@@ -19,7 +19,7 @@ function memoryStorage(initial: Record<string, string> = {}) {
 }
 
 const throwingStorage = {
-    getItem: (): string | null => {
+    getItem: () => {
         throw new Error('blocked');
     },
     setItem: () => {

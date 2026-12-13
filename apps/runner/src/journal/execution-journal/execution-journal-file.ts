@@ -14,12 +14,6 @@ import {
 import type { ComputerExecutionJournal, ExecutionJournalSink } from './execution-journal-types.ts';
 import { journalValue } from './execution-journal-values.ts';
 
-/**
- * The in-memory document stays the source of truth for the live turn; each
- * mutation also queues one log record, so a crash mid-turn loses nothing and no
- * write is larger than the mutation that caused it. The sink hears each batch
- * inside the write chain, right after it reached disk.
- */
 export class FileExecutionJournal implements ComputerExecutionJournal {
     private writeChain = Promise.resolve();
     private pending: ExecutionJournalMutation[] = [];
@@ -38,7 +32,7 @@ export class FileExecutionJournal implements ComputerExecutionJournal {
         parentToolCallId?: string;
         toolCallId: string;
         toolName: string;
-    }): Promise<void> {
+    }) {
         if (!(input.toolCallId && input.toolName)) {
             return;
         }
@@ -62,7 +56,7 @@ export class FileExecutionJournal implements ComputerExecutionJournal {
         preliminary: boolean;
         toolCallId: string;
         toolName: string;
-    }): Promise<void> {
+    }) {
         if (!(input.toolCallId && input.toolName)) {
             return;
         }
@@ -83,7 +77,7 @@ export class FileExecutionJournal implements ComputerExecutionJournal {
         occurredAt?: string;
         patch: ExecutionJournalSubagentPatch;
         toolCallId: string;
-    }): Promise<void> {
+    }) {
         this.push({
             occurredAt: input.occurredAt ?? this.now().toISOString(),
             patch: input.patch,
@@ -93,12 +87,7 @@ export class FileExecutionJournal implements ComputerExecutionJournal {
         await this.flush();
     }
 
-    /**
-     * Blocks past the contract's ceiling are dropped rather than written: a
-     * journal Server cannot parse loses every tool call too, not just the
-     * reasoning that overflowed.
-     */
-    recordReasoningStart(input: { id: string; occurredAt?: string }): void {
+    recordReasoningStart(input: { id: string; occurredAt?: string }) {
         if (!input.id) {
             return;
         }
@@ -109,7 +98,7 @@ export class FileExecutionJournal implements ComputerExecutionJournal {
         });
     }
 
-    appendReasoning(input: { id: string; text: string }): void {
+    appendReasoning(input: { id: string; text: string }) {
         if (!(input.id && input.text)) {
             return;
         }
@@ -127,7 +116,7 @@ export class FileExecutionJournal implements ComputerExecutionJournal {
         });
     }
 
-    async recordReasoningEnd(input: { id: string; occurredAt?: string }): Promise<void> {
+    async recordReasoningEnd(input: { id: string; occurredAt?: string }) {
         this.push({
             endedAt: input.occurredAt ?? this.now().toISOString(),
             id: input.id,
@@ -136,7 +125,7 @@ export class FileExecutionJournal implements ComputerExecutionJournal {
         await this.flush();
     }
 
-    async flushReasoning(): Promise<void> {
+    async flushReasoning() {
         await this.flush();
     }
 
@@ -144,7 +133,7 @@ export class FileExecutionJournal implements ComputerExecutionJournal {
         status: Exclude<ExecutionJournalStatus, 'completed' | 'running'>,
         reason: 'stream_abort' | 'stream_error',
         error?: unknown
-    ): Promise<void> {
+    ) {
         this.push({
             at: this.now().toISOString(),
             error:
@@ -156,7 +145,6 @@ export class FileExecutionJournal implements ComputerExecutionJournal {
         await this.flush();
     }
 
-    /** Settles the turn: the log is closed out and replaced by one snapshot. */
     async finish(status: Exclude<ExecutionJournalStatus, 'running'>, error?: unknown) {
         this.push({
             at: this.now().toISOString(),
@@ -168,16 +156,11 @@ export class FileExecutionJournal implements ComputerExecutionJournal {
         await this.writeSnapshot();
     }
 
-    snapshot(): ExecutionJournalDocument {
+    snapshot() {
         return structuredClone(this.document);
     }
 
-    /**
-     * Applies the record to the live document and queues it for the log.
-     * Consecutive reasoning deltas for one block coalesce, so a flush writes one
-     * record per block rather than one per streamed token.
-     */
-    private push(record: ExecutionJournalMutation): void {
+    private push(record: ExecutionJournalMutation) {
         if (!applyExecutionJournalMutation(this.document, record)) {
             return;
         }
@@ -199,7 +182,7 @@ export class FileExecutionJournal implements ComputerExecutionJournal {
         return findExecutionJournalReasoning(this.document, id);
     }
 
-    private async flush(): Promise<void> {
+    private async flush() {
         if (this.pending.length === 0) {
             return;
         }
@@ -211,13 +194,12 @@ export class FileExecutionJournal implements ComputerExecutionJournal {
         });
     }
 
-    private writeSnapshot(): Promise<void> {
+    private writeSnapshot() {
         const serialized = JSON.stringify(this.document);
         return this.enqueueWrite(() => writeExecutionJournalSnapshot(this.path, serialized));
     }
 
-    // Serializes disk writes; the caller still observes the failure through the returned promise.
-    private enqueueWrite(task: () => Promise<void>): Promise<void> {
+    private enqueueWrite(task: () => Promise<void>) {
         const write = this.writeChain.then(task);
         this.writeChain = write.catch(() => undefined);
         return write;

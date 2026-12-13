@@ -27,7 +27,7 @@ export type WidgetVisualProps = z.output<typeof widgetVisualPropsSchema>;
  * else the first h1-h3 heading, else a generic label. Used for notification
  * previews, search, and the unavailable state.
  */
-export function visualFallbackText(props: { html?: unknown; title?: unknown }): string {
+export function visualFallbackText(props: { html?: unknown; title?: unknown }) {
     const title = typeof props.title === 'string' ? props.title.trim() : '';
     if (title) {
         return title.slice(0, 500);
@@ -47,17 +47,10 @@ export type VisualFenceSegment =
     | { kind: 'text'; text: string }
     | { html: string; kind: 'visual'; open: boolean; title?: string };
 
-/** The tag that opens a visual: exactly three backticks and the word. */
 const visualFenceTag = '```visual';
 
-/** A backtick or tilde run opening a fenced block of some other language. */
 const enclosingFenceOpenPattern = /^[ \t]{0,3}(`{3,}|~{3,})/u;
 
-/**
- * The terminator: a backtick run that ends a body line or is followed by
- * whitespace. The word boundary is what keeps a run inside markup — a visual
- * that draws the fence syntax it is teaching — from closing the fence early.
- */
 const closingRunPattern = /`{3,}(?=\s|$)/u;
 
 /**
@@ -78,7 +71,7 @@ const closingRunPattern = /`{3,}(?=\s|$)/u;
  * exactly `visual`, and a tag inside another fenced block — the ```` ```` ````
  * examples the visuals skill itself ships — belongs to that block.
  */
-export function splitVisualFences(content: string): VisualFenceSegment[] {
+export function splitVisualFences(content: string) {
     const segments: VisualFenceSegment[] = [];
     let textStart = 0;
     let cursor = 0;
@@ -87,8 +80,6 @@ export function splitVisualFences(content: string): VisualFenceSegment[] {
     while (cursor <= content.length) {
         const lineEnd = lineEndIndex(content, cursor);
         const line = content.slice(cursor, lineEnd);
-        // A fence only opens or closes at a true line start; after a closing
-        // run the cursor sits mid-line, and the rest of that line is prose.
         const startsLine = cursor === 0 || content[cursor - 1] === '\n';
 
         if (enclosingRun) {
@@ -126,8 +117,7 @@ export function splitVisualFences(content: string): VisualFenceSegment[] {
     return segments;
 }
 
-/** The absolute index of the first real fence opener on this line, if any. */
-function findVisualOpener(content: string, lineStart: number, line: string): number | null {
+function findVisualOpener(content: string, lineStart: number, line: string) {
     let from = 0;
 
     while (from <= line.length) {
@@ -153,12 +143,6 @@ function findVisualOpener(content: string, lineStart: number, line: string): num
     return null;
 }
 
-/**
- * The fence that starts at `opener`: its title, its body, and the index the
- * message resumes at. The body ends at the first backtick run of a body line —
- * on its own line the run drops the newline before it, glued to the markup it
- * keeps that line — and anything after the run on that line is prose again.
- */
 function readVisualFence(content: string, opener: number, openerLineEnd: number) {
     const title = content.slice(opener + visualFenceTag.length, openerLineEnd).trim();
 
@@ -207,17 +191,17 @@ function lineEndIndex(content: string, from: number) {
     return index < 0 ? content.length : index;
 }
 
-function visualSegment(title: string | undefined, html: string, open: boolean): VisualFenceSegment {
+function visualSegment(title: string | undefined, html: string, open: boolean) {
     const trimmedTitle = title?.trim();
     return {
         html,
         kind: 'visual',
         open,
         ...(trimmedTitle ? { title: trimmedTitle } : {}),
-    };
+    } satisfies VisualFenceSegment;
 }
 
-function extractTagText(html: string, pattern: RegExp): string | null {
+function extractTagText(html: string, pattern: RegExp) {
     const match = html.match(pattern);
     if (!match?.[1]) {
         return null;

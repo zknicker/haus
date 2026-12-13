@@ -18,7 +18,6 @@ export const sendChatMessageProcedure = chatProcedure
 
         publishTaskSessionResets(result.sessions);
         publishRealtime(result.events);
-        // Durable pending work is authoritative; the response never waits on its wire nudge.
         void ctx.postCommitWork.wakeRecipients(ctx.agentDelivery, result);
 
         return result.receipt;

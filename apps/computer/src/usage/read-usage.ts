@@ -19,7 +19,7 @@ export async function readComputerUsage(
         now?: () => Date;
         openRouterManagementKey?: string | null;
     } = {}
-): Promise<UsageOverview> {
+) {
     const now = options.now?.() ?? new Date();
     const log = options.logUsageFailure ?? reportUsageFailure;
     const loadClaudeUsage = options.loadClaudeUsage ?? readClaudePlanUsage;
@@ -118,7 +118,7 @@ export async function readComputerUsage(
         connectedProviders.push('openrouter');
     }
 
-    return {
+    const overview: UsageOverview = {
         capturedAt: now.toISOString(),
         claude,
         codex,
@@ -126,4 +126,5 @@ export async function readComputerUsage(
         grok,
         openRouter,
     };
+    return overview;
 }

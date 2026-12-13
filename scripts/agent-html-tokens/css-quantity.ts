@@ -1,12 +1,3 @@
-/**
- * The arithmetic half of CSS value work: read a length or bare number,
- * evaluate the expression inside a `calc()`, compare the arguments of a
- * `min()` / `max()`, and print the answer back as a literal.
- *
- * `rem` folds to pixels on the way out, because the frame a snapshot lands in
- * has no app root font size to resolve against.
- */
-
 import { matchingParen } from './css-syntax.ts';
 
 const PIXELS_PER_REM = 16;
@@ -16,28 +7,29 @@ export interface Quantity {
     unit: string;
 }
 
-/** The value of a `calc()` body, or null when the arithmetic is undecidable. */
-export function evaluate(expression: string): Quantity | null {
+export function evaluate(expression: string) {
     return sum(expression.trim());
 }
 
-/** One `min()` / `max()` argument, or null when it is not a plain quantity. */
-export function factor(text: string): Quantity | null {
+export const factor: (text: string) => Quantity | null = (text) => {
     const trimmed = text.trim();
 
     if (trimmed.startsWith('(')) {
         const close = matchingParen(trimmed, 0);
 
-        return close === trimmed.length - 1 ? sum(trimmed.slice(1, close)) : null;
+        return (
+            close === trimmed.length - 1 ? sum(trimmed.slice(1, close)) : null
+        ) satisfies Quantity | null;
     }
 
     const matched = /^(-?\d*\.?\d+)([a-z%]*)$/.exec(trimmed);
 
-    return matched ? { amount: Number.parseFloat(matched[1]), unit: matched[2] } : null;
-}
+    return (
+        matched ? { amount: Number.parseFloat(matched[1]), unit: matched[2] } : null
+    ) satisfies Quantity | null;
+};
 
-/** The winning argument of `min(...)` / `max(...)`, printed. */
-export function pick(name: string, args: (Quantity | null)[]): string | null {
+export function pick(name: string, args: (Quantity | null)[]) {
     const first = args[0];
 
     if (args.length === 0 || first === null || args.some((arg) => arg?.unit !== first.unit)) {
@@ -52,8 +44,7 @@ export function pick(name: string, args: (Quantity | null)[]): string | null {
     });
 }
 
-/** A quantity as CSS text, with `rem` converted to pixels. */
-export function format(quantity: Quantity | null): string | null {
+export function format(quantity: Quantity | null) {
     if (quantity === null) {
         return null;
     }
@@ -65,7 +56,7 @@ export function format(quantity: Quantity | null): string | null {
     return `${rounded}${inPixels ? 'px' : quantity.unit}`;
 }
 
-function sum(expression: string): Quantity | null {
+function sum(expression: string) {
     const terms = expression.split(/\s+(?=[+-]\s)/);
     let total = product(terms[0]);
 
@@ -85,7 +76,7 @@ function sum(expression: string): Quantity | null {
     return total;
 }
 
-function product(expression: string): Quantity | null {
+function product(expression: string) {
     const parts = splitFactors(expression);
     let total = factor(parts[0]);
 
@@ -96,8 +87,7 @@ function product(expression: string): Quantity | null {
     return total;
 }
 
-/** `a * b / c` -> `['a', '*', 'b', '/', 'c']`, at paren depth zero. */
-function splitFactors(expression: string): string[] {
+function splitFactors(expression: string) {
     const parts: string[] = [];
     let depth = 0;
     let buffer = '';
@@ -125,18 +115,22 @@ function splitFactors(expression: string): string[] {
     return parts;
 }
 
-function apply(left: Quantity, operator: string, right: Quantity | null): Quantity | null {
+function apply(left: Quantity, operator: string, right: Quantity | null) {
     if (right === null) {
         return null;
     }
 
     if (operator === '/') {
-        return right.unit === '' && right.amount !== 0
-            ? { amount: left.amount / right.amount, unit: left.unit }
-            : null;
+        return (
+            right.unit === '' && right.amount !== 0
+                ? { amount: left.amount / right.amount, unit: left.unit }
+                : null
+        ) satisfies Quantity | null;
     }
 
-    return left.unit === '' || right.unit === ''
-        ? { amount: left.amount * right.amount, unit: left.unit || right.unit }
-        : null;
+    return (
+        left.unit === '' || right.unit === ''
+            ? { amount: left.amount * right.amount, unit: left.unit || right.unit }
+            : null
+    ) satisfies Quantity | null;
 }

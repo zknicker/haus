@@ -1,4 +1,4 @@
-import { type AttachmentUploadResult, resolveAttachmentMediaType } from '@haus/api';
+import { resolveAttachmentMediaType } from '@haus/api';
 import { asError, settle } from '@haus/effect';
 import { and, eq, inArray } from 'drizzle-orm';
 import { Effect, Exit } from 'effect';
@@ -19,7 +19,7 @@ export async function uploadStagedAttachment(
     root: AttachmentRoot,
     runtime: ServerRuntime,
     input: AttachmentUploadInput
-): Promise<AttachmentUploadResult> {
+) {
     const attemptId = createOpaqueId('upl');
     const [claimed] = await db
         .update(attachmentsTable)
@@ -115,8 +115,6 @@ function runStagedUpload(
                 .update(attachmentsTable)
                 .set({
                     byteSize: sizeBytes,
-                    // Browsers declare an empty type for pasted and unknown files, and
-                    // the App's fallback is octet-stream: the bytes are authoritative.
                     mediaType: resolveAttachmentMediaType({
                         declared: claimed.mediaType,
                         filename: claimed.filename,

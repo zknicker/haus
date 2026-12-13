@@ -9,7 +9,7 @@ import {
     pullRequestReviewPayload,
     workflowJobPayload,
     workflowRunPayload,
-} from './github-delivery-fixtures.ts';
+} from './github-delivery.fixture.ts';
 
 function events(input: unknown) {
     return githubTriggerEventsSchema.parse(input);

@@ -1,13 +1,12 @@
-function asRecord(value: unknown): Record<string, unknown> | null {
-    return value && typeof value === 'object' && !Array.isArray(value)
-        ? (value as Record<string, unknown>)
-        : null;
+function asRecord(value: unknown) {
+    return (
+        value && typeof value === 'object' && !Array.isArray(value)
+            ? (value as Record<string, unknown>)
+            : null
+    ) satisfies Record<string, unknown> | null;
 }
 
-function readNestedNumber(
-    source: Record<string, unknown> | null,
-    path: readonly string[]
-): number | null {
+function readNestedNumber(source: Record<string, unknown> | null, path: readonly string[]) {
     let current: unknown = source;
 
     for (const key of path) {
@@ -17,10 +16,7 @@ function readNestedNumber(
     return typeof current === 'number' ? current : null;
 }
 
-function readNestedString(
-    source: Record<string, unknown> | null,
-    path: readonly string[]
-): string | null {
+function readNestedString(source: Record<string, unknown> | null, path: readonly string[]) {
     let current: unknown = source;
 
     for (const key of path) {

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import type { DecisionChangedEvent } from '@haus/api';
 import { decisionChangedTopic } from '../src/realtime/topics.ts';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 import type { HausClient } from './haus-client.ts';
 import { collectStream } from './realtime-stream.ts';
 import { seedTaskAgent } from './task-agent.fixture.ts';

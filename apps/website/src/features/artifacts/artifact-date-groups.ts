@@ -6,17 +6,11 @@ export interface ArtifactDateGroup<A = ArtifactMetadata> {
     label: string;
 }
 
-/**
- * Buckets a newest-first list by when each file last changed, in the viewer's
- * zone: Today, Yesterday, the weekday through the past week, then the day
- * ("Oct 3") for the rest of this month, the month ("September") for the rest
- * of this year, and the year before that. Order follows the input.
- */
 export function groupArtifactsByDate<A extends Pick<ArtifactMetadata, 'updated_at'>>(
     artifacts: readonly A[],
     now: number,
     timeZone: string
-): ArtifactDateGroup<A>[] {
+) {
     const today = zonedDay(new Date(now), timeZone);
     const groups = new Map<string, ArtifactDateGroup<A>>();
     for (const artifact of artifacts) {
@@ -28,13 +22,12 @@ export function groupArtifactsByDate<A extends Pick<ArtifactMetadata, 'updated_a
             groups.set(key, { artifacts: [artifact], key, label });
         }
     }
-    return [...groups.values()];
+    return [...groups.values()] satisfies ArtifactDateGroup<A>[];
 }
 
 interface ZonedDay {
     day: number;
     month: number;
-    /** Days since the epoch for this calendar date, for whole-day differences. */
     ordinal: number;
     year: number;
 }
@@ -64,7 +57,7 @@ function bucketFor(date: Date, today: ZonedDay, timeZone: string) {
     return { key: `year:${day.year}`, label: String(day.year) };
 }
 
-function zonedDay(date: Date, timeZone: string): ZonedDay {
+function zonedDay(date: Date, timeZone: string) {
     const parts = new Intl.DateTimeFormat('en-US', {
         day: 'numeric',
         month: 'numeric',
@@ -76,7 +69,12 @@ function zonedDay(date: Date, timeZone: string): ZonedDay {
     const year = part('year');
     const month = part('month');
     const day = part('day');
-    return { day, month, ordinal: Date.UTC(year, month - 1, day) / 86_400_000, year };
+    return {
+        day,
+        month,
+        ordinal: Date.UTC(year, month - 1, day) / 86_400_000,
+        year,
+    } satisfies ZonedDay;
 }
 
 function format(date: Date, timeZone: string, options: Intl.DateTimeFormatOptions) {

@@ -9,16 +9,16 @@ import { analyzeLayout, type LayoutFacts } from './layout-probe.ts';
 
 type Point = [number, number];
 
-const line = (overrides: Partial<SeriesLine> & { points: Point[] }): SeriesLine => ({
-    dashed: false,
-    label: '',
-    plotWidth: 700,
-    stroke: 'rgb(57, 135, 229)',
-    svg: 0,
-    ...overrides,
-});
+const line = (overrides: Partial<SeriesLine> & { points: Point[] }) =>
+    ({
+        dashed: false,
+        label: '',
+        plotWidth: 700,
+        stroke: 'rgb(57, 135, 229)',
+        svg: 0,
+        ...overrides,
+    }) satisfies SeriesLine;
 
-// The ui-mockup cell: actual runs half the month, a hair above a straight pace line.
 const pace = line({
     dashed: true,
     label: 'Goal pace',
@@ -30,9 +30,9 @@ const pace = line({
 });
 const actual = line({
     label: 'Actual',
-    points: Array.from({ length: 15 }, (_, day): Point => {
+    points: Array.from({ length: 15 }, (_, day) => {
         const x = (day / 30) * 700;
-        return [x, 64 - (60 * x) / 700 - (day % 3) * 0.4];
+        return [x, 64 - (60 * x) / 700 - (day % 3) * 0.4] satisfies Point;
     }),
 });
 
@@ -47,10 +47,10 @@ test('an actual line riding its pace line is flagged with names, gap and share',
 test('a series oscillating around its flat dashed average is not flagged', () => {
     const daily = line({
         label: 'Daily',
-        points: Array.from({ length: 30 }, (_, day): Point => [
-            day * 24,
-            100 + (day % 2 ? 24 : -24),
-        ]),
+        points: Array.from(
+            { length: 30 },
+            (_, day) => [day * 24, 100 + (day % 2 ? 24 : -24)] satisfies Point
+        ),
     });
     const average = line({
         dashed: true,
@@ -67,7 +67,7 @@ test('a series oscillating around its flat dashed average is not flagged', () =>
 test('two series that track a few px apart are not flagged', () => {
     const shifted = line({
         label: 'Ahead',
-        points: actual.points.map(([x, y]): Point => [x, y - 4]),
+        points: actual.points.map(([x, y]) => [x, y - 4] satisfies Point),
         stroke: 'rgb(0, 160, 120)',
     });
     expect(coincidentLines([actual, shifted])).toEqual([]);
@@ -110,7 +110,6 @@ test('gridlines, ticks and closed shapes are not plausible series', () => {
             [40, 64],
         ])
     ).toBeNull();
-    // An area outline: along the top, then back along the baseline.
     expect(
         columnsOf([
             [0, 40],

@@ -8,7 +8,7 @@ export async function authenticateHausSession(
     db: HausDatabase,
     accessToken: string | null,
     now: () => number
-): Promise<HausSessionIdentity> {
+) {
     if (!(accessToken && isHausToken(accessToken))) {
         throw new HausAuthError('auth_required', 'Sign in to use this Haus server.');
     }
@@ -50,5 +50,5 @@ export async function authenticateHausSession(
         ...activeIdentity,
         accessTokenExpiresAt: activeIdentity.accessTokenExpiresAt.getTime(),
         sessionExpiresAt: activeIdentity.sessionExpiresAt.getTime(),
-    };
+    } satisfies HausSessionIdentity;
 }

@@ -6,14 +6,7 @@ import * as Runtime from 'effect/Runtime';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { makeServerRuntime } from '../server-runtime.ts';
 import { McpDeniedError, McpUpstreamError } from './errors.ts';
-import {
-    fakeQuery,
-    fakeUpdate,
-    grantDb,
-    invoke,
-    makeClient,
-    tick,
-} from './runtime-test-fixtures.ts';
+import { fakeQuery, fakeUpdate, grantDb, invoke, makeClient, tick } from './mcp-runtime.fixture.ts';
 import { McpRuntime } from './runtime.ts';
 import { modelToolName } from './tool-catalog.ts';
 

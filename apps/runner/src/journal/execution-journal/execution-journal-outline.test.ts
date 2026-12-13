@@ -13,15 +13,13 @@ const secretOutput = 'SECRET-OUTPUT-BODY';
 const secretReport = 'SECRET-SUBAGENT-REPORT';
 const secretReasoning = 'SECRET-REASONING-TEXT';
 
-function tool(
-    overrides: Partial<ExecutionJournalTool> & Pick<ExecutionJournalTool, 'toolCallId'>
-): ExecutionJournalTool {
+function tool(overrides: Partial<ExecutionJournalTool> & Pick<ExecutionJournalTool, 'toolCallId'>) {
     return {
         startedAt: '2026-10-01T10:00:01.000Z',
         status: 'completed',
         toolName: 'bash',
         ...overrides,
-    };
+    } satisfies ExecutionJournalTool;
 }
 
 const document: ExecutionJournalDocument = {
@@ -194,7 +192,6 @@ test('files a call as bookkeeping exactly when the turn trace mutes it', () => {
         reasoning: [],
         tools: executionBookkeepingCases.map((fixture, index) =>
             tool({
-                // The fixtures are plain JSON, which every journal input is.
                 input: fixture.input as ExecutionJournalTool['input'],
                 toolCallId: `call_${index}`,
                 toolName: fixture.toolName,

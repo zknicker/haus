@@ -1,13 +1,7 @@
 import { AGENT_DESCRIPTION_MAX_LENGTH } from '@haus/api';
 import type * as z from 'zod';
 
-/**
- * The refusal an Agent sees when its profile write is invalid. A description rides every message
- * the Agent sends, so the fix is named outright instead of hiding behind a generic invalid-request
- * line; a conversation style or signature emoji refusal carries its own schema message. Anything
- * else falls back to the route's own message.
- */
-export function describeInvalidAgentProfileWrite(error: z.ZodError, fallback: string): string {
+export function describeInvalidAgentProfileWrite(error: z.ZodError, fallback: string) {
     const tooLong = error.issues.some(
         (issue) => issue.path[0] === 'description' && issue.code === 'too_big'
     );

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { formatImageGenerationLink } from '@haus/api';
-import { imageGenerationFixture } from './image-generation-fixture.ts';
+import { imageGenerationFixture } from './image-generation.fixture.ts';
 import { splitImageGenerationContent } from './message-image-generations.ts';
 
 const a = imageGenerationFixture({ id: 'img_a' });
@@ -39,7 +39,6 @@ test('a link the Server did not record stays visible text', () => {
     const content = `${link('img_forged')}`;
     const segments = splitImageGenerationContent(content, [a]);
     expect(segments[0]).toMatchObject({ kind: 'text', text: content });
-    // The recorded generation still renders, after the text.
     expect(segments[1]).toMatchObject({ generations: [a], kind: 'images' });
 });
 

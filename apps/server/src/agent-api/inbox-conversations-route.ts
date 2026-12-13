@@ -11,11 +11,6 @@ import {
 const defaultLimit = 20;
 const maxLimit = 50;
 
-/**
- * `GET /api/agent/inbox/conversations`, behind `haus inbox check`. The list is
- * all or nothing: any failure is a retryable 503, never a partial inbox that
- * reads as "nothing else is unread".
- */
 export function registerAgentInboxConversationsRoute(
     app: FastifyInstance,
     options: { db: HausDatabase }
@@ -55,8 +50,7 @@ export function registerAgentInboxConversationsRoute(
     });
 }
 
-/** The parsed query, or the CLI-facing reason it is invalid. */
-export function parseInboxConversationsQuery(raw: unknown): InboxConversationsQuery | string {
+export function parseInboxConversationsQuery(raw: unknown) {
     const query = (raw ?? {}) as Record<string, unknown>;
     const view = query.view ?? 'unread';
     if (!agentInboxViews.includes(view as InboxConversationsQuery['view'])) {
@@ -77,5 +71,5 @@ export function parseInboxConversationsQuery(raw: unknown): InboxConversationsQu
         before,
         limit: limitValue,
         view: view as InboxConversationsQuery['view'],
-    };
+    } satisfies InboxConversationsQuery | string;
 }

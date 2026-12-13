@@ -1,26 +1,14 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-/** Keychain service for every Computer Secrets token; the account is the Server attachment id. */
 export const secretsKeychainService = 'haus.computer.1password';
 
 export const securityPath = '/usr/bin/security';
 
-/** `security` exits with the low byte of the OSStatus; 44 is errSecItemNotFound. */
 export const keychainItemNotFoundExitCode = 44;
 
-/**
- * Whether the token can be read right now. Any failure other than "not found"
- * means the Keychain refused the read, which on a headless Computer is the
- * login Keychain locking itself after its idle timeout.
- */
 export type KeychainTokenState = 'locked' | 'missing' | 'present';
 
-/**
- * Where the token lives: one macOS login Keychain item per Server attachment.
- * The path is explicit because Agent processes run with their own HOME, and
- * `security` resolves the default keychain list from HOME.
- */
 export interface SecretsKeychain {
     delete(account: string): Promise<void>;
     path: string;
@@ -40,9 +28,6 @@ export function loginKeychain(path = join(homedir(), 'Library/Keychains/login.ke
     return {
         path,
         async write(account: string, token: string) {
-            // `security -i` reads the command from stdin, so the token never
-            // appears in this process's argv (visible to `ps`). Both values are
-            // word-split there, so they must be plain tokens.
             if (!(/^[A-Za-z0-9_-]+$/.test(account) && /^ops_[A-Za-z0-9+/=_-]+$/.test(token))) {
                 throw new Error('Refusing to store a malformed 1Password token.');
             }
@@ -54,8 +39,6 @@ export function loginKeychain(path = join(homedir(), 'Library/Keychains/login.ke
             }
         },
         async probe(account: string) {
-            // Same read `haus-secrets` makes, so the report matches what Agents
-            // hit; the value is discarded unread.
             const result = await run(findTokenArgs(account, path), { stdout: 'ignore' });
             return tokenState(result.exitCode);
         },
@@ -86,11 +69,13 @@ export function loginKeychain(path = join(homedir(), 'Library/Keychains/login.ke
     } satisfies SecretsKeychain;
 }
 
-export function tokenState(exitCode: number): KeychainTokenState {
+export function tokenState(exitCode: number) {
     if (exitCode === 0) {
-        return 'present';
+        return 'present' satisfies KeychainTokenState;
     }
-    return exitCode === keychainItemNotFoundExitCode ? 'missing' : 'locked';
+    return (
+        exitCode === keychainItemNotFoundExitCode ? 'missing' : 'locked'
+    ) satisfies KeychainTokenState;
 }
 
 function findTokenArgs(account: string, path: string) {

@@ -42,8 +42,6 @@ for (const intent of ['hover', 'focus'] as const) {
             nonce: 'navigation-history',
             content: 'Cached navigation message',
         });
-        // Idle warming may fetch #all before the intent does; either way its
-        // history must be warm before the click.
         const history = page.waitForResponse(
             (response) =>
                 response.url().includes('chat.messages') &&
@@ -70,7 +68,6 @@ for (const intent of ['hover', 'focus'] as const) {
             element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
             for (let index = 0; index < 12; index += 1) {
                 await new Promise(requestAnimationFrame);
-                // A kept-alive Chat stays mounted hidden; only a displayed surface counts.
                 const surface = [
                     ...document.querySelectorAll('[data-slot="chat-surface"][aria-label="all"]'),
                 ].find((node) => node.checkVisibility());
@@ -98,7 +95,6 @@ for (const intent of ['hover', 'focus'] as const) {
 }
 
 test('a Project row opens on press and still drags to reorder', async ({ page }, testInfo) => {
-    // Per repeat, so `--repeat-each` can prove the drag is not timing-sensitive.
     const run = testInfo.repeatEachIndex;
     const { server, session } = await createTestServer(page, {
         displayName: 'Project press',
@@ -132,12 +128,10 @@ test('a Project row opens on press and still drags to reorder', async ({ page },
         throw new Error('Project rows have no layout.');
     }
 
-    // The press opens #alpha before the pointer moves, like a Chrome tab.
     await page.mouse.move(alphaBox.x + alphaBox.width / 2, alphaBox.y + alphaBox.height / 2);
     await page.mouse.down();
     await expect(page).toHaveURL(new RegExp(`/chats/${alphaId}$`, 'u'));
 
-    // The same press still drags #alpha below #beta, and the drop opens nothing else.
     await page.mouse.move(betaBox.x + betaBox.width / 2, betaBox.y + betaBox.height, {
         steps: 12,
     });

@@ -8,16 +8,10 @@ import {
     text,
     timestamp,
 } from 'drizzle-orm/pg-core';
-import { agentsTable } from './agents.ts';
+import { agentsTable } from './agents-chats-messages.ts';
 import { bunJsonb } from './bun-jsonb.ts';
 import { serversTable } from './servers.ts';
 
-/**
- * One run's synced execution journal (ADR 0048): detailed tool evidence the
- * Computer uploads while the run executes, readable by Server Owners and Admins.
- * `run_started_at` drives retention; `outline` is the Computer-built skeleton
- * that arrives with the run's settling records.
- */
 export const agentExecutionJournalsTable = pgTable(
     'agent_execution_journals',
     {
@@ -45,10 +39,6 @@ export const agentExecutionJournalsTable = pgTable(
     ]
 );
 
-/**
- * The run's journal records in upload order. Append-only: a record is never
- * changed, and an `open` record supersedes every record of its run before it.
- */
 export const agentExecutionJournalRecordsTable = pgTable(
     'agent_execution_journal_records',
     {

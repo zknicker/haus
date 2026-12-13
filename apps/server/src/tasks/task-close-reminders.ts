@@ -8,7 +8,7 @@ import { retireQueuedReminderFires } from '../reminders/retire-fires.ts';
 export async function cancelTaskReminders(
     tx: HausDatabase,
     input: { chatId: string; serverId: string }
-): Promise<PreparedRealtimeEvent[]> {
+) {
     const canceled = await tx
         .update(remindersTable)
         .set({

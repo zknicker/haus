@@ -2,16 +2,10 @@ import { collarPoint, type DeerPose, deerSheet, type TeamPose } from './team.ts'
 
 export interface TeamArt {
     readonly deer: CanvasImageSource;
-    /** The same sheet, dimmed for the far deer of each pair. */
     readonly farDeer: CanvasImageSource;
     readonly sleigh: CanvasImageSource;
 }
 
-/**
- * Paints one pose, back to front: the far traces, the far deer, the sleigh,
- * the near traces, the near deer, then Rudolph's red glow. The traces run
- * taut from the sleigh's prow through each collar.
- */
 export function drawTeam(
     context: CanvasRenderingContext2D,
     pose: TeamPose,
@@ -49,12 +43,7 @@ export function drawTeam(
     drawNoseGlow(context, pose.nose, dark);
 }
 
-/**
- * A copy of the gallop sheet at `brightness(0.78) saturate(0.9)`, made once:
- * Safari's canvas has no `filter`, and a per-frame filter costs more than a
- * second sheet.
- */
-export function dimSheet(image: HTMLImageElement): HTMLCanvasElement | null {
+export function dimSheet(image: HTMLImageElement) {
     const canvas = document.createElement('canvas');
     canvas.width = image.naturalWidth;
     canvas.height = image.naturalHeight;
@@ -69,7 +58,6 @@ export function dimSheet(image: HTMLImageElement): HTMLCanvasElement | null {
     return canvas;
 }
 
-/** `brightness(0.78) saturate(0.9)` on straight RGBA, in place. */
 export function dimPixels(data: Uint8ClampedArray) {
     const s = 0.9;
     const k = 0.78;
@@ -116,7 +104,6 @@ function drawDeer(
     );
 }
 
-/** Rudolph's nose: a small red halo, added light on the night ground. */
 function drawNoseGlow(context: CanvasRenderingContext2D, [x, y]: TeamPose['nose'], dark: boolean) {
     const radius = 5;
     const alpha = dark ? 0.6 : 0.3;

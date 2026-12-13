@@ -1,11 +1,6 @@
-import {
-    type AmazonProductIdentity,
-    type AmazonProductSummary,
-    amazonProductSummarySchema,
-} from '@haus/api';
+import { type AmazonProductIdentity, amazonProductSummarySchema } from '@haus/api';
 import { z } from 'zod';
 
-/** A standard RankWrangler error response, such as `TEMPORARILY_UNAVAILABLE`. */
 export class RankWranglerError extends Error {
     readonly code: string;
     readonly retryable: boolean;
@@ -32,7 +27,7 @@ const errorBodySchema = z.object({
     }),
 });
 
-export function rankWranglerPayload(result: unknown): unknown {
+export function rankWranglerPayload(result: unknown) {
     const envelope = envelopeSchema.parse(result);
     const text = envelope.content?.find((block) => block.type === 'text')?.text;
     if (envelope.isError) {
@@ -63,31 +58,27 @@ const getPayloadSchema = z.object({
     }),
 });
 
-/**
- * `get` with `include: summaryFields`. RankWrangler waits for the short name
- * and cutout, settling unfinished ones as `null` / `unavailable`.
- */
-export function parseProductSummary(result: unknown): AmazonProductSummary {
+export function parseProductSummary(result: unknown) {
     const { data } = getPayloadSchema.parse(rankWranglerPayload(result));
     return amazonProductSummarySchema.parse({ ...data.listing, ...identityOf(data) });
 }
 
-/**
- * RankWrangler stores one Product per variation family, so `get` for a variant
- * ASIN answers with the family's ASIN. The chip keeps the ASIN it was written with.
- */
 export function asRequestedProduct<Product extends AmazonProductIdentity>(
     found: Product,
     requested: AmazonProductIdentity
-): Product {
-    return { ...found, asin: requested.asin, marketplaceId: requested.marketplaceId };
+) {
+    return {
+        ...found,
+        asin: requested.asin,
+        marketplaceId: requested.marketplaceId,
+    } satisfies Product;
 }
 
 function identityOf(data: { asin: string; marketplaceId: string }) {
     return { asin: data.asin, marketplaceId: data.marketplaceId };
 }
 
-function parseJson(text: string | undefined): unknown {
+function parseJson(text: string | undefined) {
     if (!text) {
         return undefined;
     }

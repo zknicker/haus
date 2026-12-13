@@ -7,14 +7,8 @@ import { requireTaskActor, type TaskActor } from './task-actor.ts';
 import { requireTaskPlace, requireTaskVersion } from './task-errors.ts';
 import { prepareTaskUpdatedEvent } from './task-events.ts';
 import { lockTask, readTask } from './task-read.ts';
-import type { TaskWriteResult } from './task-write-result.ts';
 
-/** `task.update`: title or description. */
-export async function updateTask(
-    db: HausDatabase,
-    actor: TaskActor,
-    input: TaskUpdateInput
-): Promise<TaskWriteResult> {
+export async function updateTask(db: HausDatabase, actor: TaskActor, input: TaskUpdateInput) {
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
         await requireTaskActor(tx, input.serverId, actor);

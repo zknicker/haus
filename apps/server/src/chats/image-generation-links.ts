@@ -17,20 +17,13 @@ export interface ResolvedImageGenerationLinks {
     links: ImageGenerationLink[];
 }
 
-/**
- * The Message-boundary operation every writer runs (ADR 0044 pattern): an
- * `image-generation://` link survives only when the generation exists and the
- * author can already see it; any other becomes its plain label text. Links
- * dedupe by first occurrence. Run inside the transaction that holds the Server
- * lock and inserts the Message, then record with `recordImageGenerationLinks`.
- */
 export async function resolveImageGenerationLinks(
     db: Pick<HausDatabase, 'select'>,
     input: { author: ImageGenerationViewer; content: string; serverId: string }
-): Promise<ResolvedImageGenerationLinks> {
+) {
     const generationIds = readLinkedGenerationIds(input.content);
     if (generationIds.length === 0) {
-        return { content: input.content, links: [] };
+        return { content: input.content, links: [] } satisfies ResolvedImageGenerationLinks;
     }
     const visible = await readVisibleImageGenerationIds(db, {
         generationIds,
@@ -40,16 +33,7 @@ export async function resolveImageGenerationLinks(
     return applyImageGenerationLinks(input.content, visible);
 }
 
-/**
- * Keeps links whose generation id is in `allowed` and rewrites every other
- * `image-generation://` link to its label, repeating until none is left: a
- * rewrite can join text into new link syntax. Replay passes the links a
- * Message recorded, so a retry reproduces the stored content exactly.
- */
-export function applyImageGenerationLinks(
-    content: string,
-    allowed: ReadonlySet<string>
-): ResolvedImageGenerationLinks {
+export function applyImageGenerationLinks(content: string, allowed: ReadonlySet<string>) {
     let current = content;
     for (;;) {
         const rejected = parseHausRichReferences(current).filter((reference) => {
@@ -70,14 +54,13 @@ export function applyImageGenerationLinks(
             generationId,
             ordinal,
         })),
-    };
+    } satisfies ResolvedImageGenerationLinks;
 }
 
-/** Inserts one Message's links; the caller already holds the Server lock. */
 export async function recordImageGenerationLinks(
     db: HausDatabase,
     input: { chatId: string; links: ImageGenerationLink[]; messageId: string; serverId: string }
-): Promise<void> {
+) {
     if (input.links.length === 0) {
         return;
     }
@@ -92,11 +75,10 @@ export async function recordImageGenerationLinks(
     );
 }
 
-/** The content a replayed send must match: authorization the original send recorded. */
 export async function replayImageGenerationLinks(
     db: Pick<HausDatabase, 'select'>,
     input: { content: string; messageId: string; serverId: string }
-): Promise<string> {
+) {
     const rows = await db
         .select({ generationId: imageGenerationLinksTable.generationId })
         .from(imageGenerationLinksTable)
@@ -113,7 +95,7 @@ export async function replayImageGenerationLinks(
     ).content;
 }
 
-function readLinkedGenerationIds(content: string): string[] {
+function readLinkedGenerationIds(content: string) {
     const ids = new Set<string>();
     for (const reference of parseHausRichReferences(content)) {
         const generationId = generationIdOf(reference);
@@ -124,7 +106,7 @@ function readLinkedGenerationIds(content: string): string[] {
     return [...ids];
 }
 
-function generationIdOf(reference: { id: string; kind: string }): string | null {
+function generationIdOf(reference: { id: string; kind: string }) {
     return reference.kind === 'image-generation'
         ? parseImageGenerationReferenceTarget(reference.id)
         : null;

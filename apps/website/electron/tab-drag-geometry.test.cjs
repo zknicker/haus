@@ -11,7 +11,6 @@ const {
 
 const band = { height: 44, width: 800, x: 200, y: 0 };
 const windows = [
-    // Front: a window over the left half of the back one.
     {
         content: { height: 600, width: 500, x: 0, y: 300 },
         id: 1,
@@ -48,14 +47,10 @@ test('a band on screen follows its window content and zoom', () => {
 test('only the front window under the cursor takes the tab, and only on its band', () => {
     const options = { excludeId: null, serverId: 'acme' };
     expect(bandUnderCursor(windows, { x: 600, y: 50 }, options)).toBe(2);
-    // A few px of air above or below the band still count.
     expect(bandUnderCursor(windows, { x: 600, y: 75 }, options)).toBe(2);
-    // Window 2's body, not its band.
     expect(bandUnderCursor(windows, { x: 600, y: 200 }, options)).toBeNull();
-    // Window 1, in front, has its own band at y 300; below it is its body.
     expect(bandUnderCursor(windows, { x: 300, y: 320 }, options)).toBe(1);
     expect(bandUnderCursor(windows, { x: 300, y: 500 }, options)).toBeNull();
-    // Off every window.
     expect(bandUnderCursor(windows, { x: 1250, y: 50 }, options)).toBeNull();
 });
 

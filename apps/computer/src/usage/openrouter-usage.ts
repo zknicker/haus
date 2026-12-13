@@ -23,7 +23,7 @@ export async function readOpenRouterUsage(
         fetch?: OpenRouterFetch;
         managementApiKey?: string | null;
     } = {}
-): Promise<OpenRouterOverview> {
+) {
     const managementApiKey = options.managementApiKey?.trim() || null;
     if (!managementApiKey) {
         return emptyOverview(
@@ -52,10 +52,7 @@ export async function readOpenRouterUsage(
     return buildOverview(payload.data, capturedAt);
 }
 
-function buildOverview(
-    rows: z.infer<typeof activityRowSchema>[],
-    capturedAt: Date
-): OpenRouterOverview {
+function buildOverview(rows: z.infer<typeof activityRowSchema>[], capturedAt: Date) {
     const dates = utcDates(capturedAt);
     const dateSet = new Set(dates);
     const keys = new Map<string, { label: string; providerName: string; totalUsageUsd: number }>();
@@ -119,14 +116,10 @@ function buildOverview(
         totalByokUsageUsd,
         totalRequests,
         totalUsageUsd,
-    };
+    } satisfies OpenRouterOverview;
 }
 
-function emptyOverview(
-    capturedAt: Date,
-    status: 'empty' | 'unconfigured',
-    message: string
-): OpenRouterOverview {
+function emptyOverview(capturedAt: Date, status: 'empty' | 'unconfigured', message: string) {
     return {
         days: 30,
         keys: [],
@@ -137,10 +130,10 @@ function emptyOverview(
         totalByokUsageUsd: 0,
         totalRequests: 0,
         totalUsageUsd: 0,
-    };
+    } satisfies OpenRouterOverview;
 }
 
-function utcDates(capturedAt: Date): string[] {
+function utcDates(capturedAt: Date) {
     const day = new Date(
         Date.UTC(capturedAt.getUTCFullYear(), capturedAt.getUTCMonth(), capturedAt.getUTCDate())
     );

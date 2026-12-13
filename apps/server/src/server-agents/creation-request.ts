@@ -12,7 +12,7 @@ import { readCreatedAgent } from './agent-created-shape.ts';
 import { requireAgentCreationGuidance } from './creation-guidance.ts';
 import { AgentCreateConflictError } from './errors.ts';
 
-export function agentCreationRequestHash(input: AgentCreateAgentRequest): string {
+export function agentCreationRequestHash(input: AgentCreateAgentRequest) {
     return createHash('sha256')
         .update(
             JSON.stringify([
@@ -21,9 +21,7 @@ export function agentCreationRequestHash(input: AgentCreateAgentRequest): string
                 input.description,
                 input.avatarConcept,
                 input.brief,
-                // The slot channel lists held, so a request without a Project keeps its hash.
                 input.project === null ? [] : [input.project],
-                // Appended only when set, so requests stored before the field keep their hash.
                 ...(input.signatureEmoji === null ? [] : [input.signatureEmoji]),
             ])
         )
@@ -48,13 +46,12 @@ export async function resolveCreationContext(
     return { chatId, chat };
 }
 
-/** Retry identity belongs to the created Agent, independently of any announcement. */
 export async function readAgentCreationReplay(
     db: HausDatabase,
     runner: ResolvedRunner,
     chatId: string,
     input: AgentCreateAgentRequest
-): Promise<AgentCreateAgentReceipt | null> {
+) {
     const [row] = await db
         .select()
         .from(agentsTable)
@@ -87,26 +84,24 @@ export async function readAgentCreationReplay(
         reasoningEffort: row.desiredReasoningEffort,
         runtimeId: row.desiredRuntimeId,
         target: input.target,
-    };
+    } satisfies AgentCreateAgentReceipt | null;
 }
 
-/** Reject invalid requests before spending an avatar generation. Recheck under the lock. */
 export async function precheckAgentCreation(
     db: HausDatabase,
     runner: ResolvedRunner,
     input: AgentCreateAgentRequest
-): Promise<{ replayed: boolean }> {
+) {
     const { chatId } = await resolveCreationContext(db, runner, input.target);
     if (await readAgentCreationReplay(db, runner, chatId, input)) {
-        return { replayed: true };
+        return { replayed: true } satisfies { replayed: boolean };
     }
     await assertFreshAgentView(db, runner, chatId);
     await requireAgentCreationGuidance(db, runner, input.brief);
     await requireCreationHome(db, runner, input.project);
-    return { replayed: false };
+    return { replayed: false } satisfies { replayed: boolean };
 }
 
-/** The live Project `--project` names, or else the creating Agent's own home. */
 export async function requireCreationHome(
     db: Pick<HausDatabase, 'select'>,
     runner: ResolvedRunner,

@@ -3,13 +3,6 @@ import { useState } from 'react';
 import { getDesktopBridge } from '../../lib/desktop-bridge.ts';
 import { getHausServerOrigin, hausTrpc } from '../../lib/haus-server.tsx';
 
-/**
- * Downloads files and folders as one zip (`artifact.zip`). The Server checks
- * the selection and its size cap first, then hands back a short-lived link
- * that streams the archive; the browser's download manager saves it (and can
- * cancel it), and the desktop hands it to the system browser, as single-file
- * downloads do. A refused selection (too large, gone) shows as a toast.
- */
 export function useArtifactZipDownload(serverId: string) {
     const utils = hausTrpc.useUtils();
     const [preparing, setPreparing] = useState(false);

@@ -1,6 +1,6 @@
 import { CLAIM_IN_REVIEW_STALE_DAYS } from '@haus/api';
 import { and, eq, lt, sql } from 'drizzle-orm';
-import { type BootSweep, type SweepTimers, startBootSweep } from '../boot-sweep.ts';
+import { type SweepTimers, startBootSweep } from '../boot-sweep.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { messageClaimsTable } from '../postgres/schema.ts';
 import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
@@ -11,22 +11,7 @@ import { prepareClaimEvent } from './claim-events.ts';
 const sweepIntervalMs = 60 * 60 * 1000;
 const staleMs = CLAIM_IN_REVIEW_STALE_DAYS * 24 * 60 * 60 * 1000;
 
-/**
- * Closes every `in_review` claim nobody has touched for the stale window: the
- * claim row itself unchanged, and its inline reply chain without a new message.
- * Review that went quiet is finished work nobody said so about, and `closed`
- * is reversible: a human reopens it through the ordinary update path.
- *
- * Each close takes the same path a human update does — Server row lock, claim
- * row lock, version bump, `claim.updated` — so App caches invalidate exactly as
- * they do for an operator's change. Neither `message_claims` nor the claim events
- * carry an actor or a reason, so a stale close is indistinguishable from any
- * other close; nothing here invents a field to say otherwise.
- */
-export async function closeStaleInReviewClaims(
-    db: HausDatabase,
-    now: Date
-): Promise<PreparedRealtimeEvent[]> {
+export async function closeStaleInReviewClaims(db: HausDatabase, now: Date) {
     const quietBefore = new Date(now.getTime() - staleMs);
     const candidates = await db
         .select({
@@ -49,12 +34,11 @@ export async function closeStaleInReviewClaims(
     return events;
 }
 
-/** Runs the stale close on boot and hourly after that. */
 export function startStaleClaimSweep(
     db: HausDatabase,
     clock: { now(): Date },
     timers?: SweepTimers
-): BootSweep {
+) {
     return startBootSweep({
         intervalMs: sweepIntervalMs,
         name: 'stale in-review claim sweep',
@@ -67,7 +51,7 @@ async function closeStaleClaim(
     db: HausDatabase,
     claim: { chatId: string; messageId: string; serverId: string },
     window: { now: Date; quietBefore: Date }
-): Promise<PreparedRealtimeEvent | null> {
+) {
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, claim.serverId);
         await tx.execute(sql`
@@ -75,8 +59,6 @@ async function closeStaleClaim(
             where server_id = ${claim.serverId} and message_id = ${claim.messageId}
             for update
         `);
-        // Re-read under the lock: a reply or an operator edit between the
-        // candidate scan and this transaction takes the claim out of scope.
         const [current] = await tx
             .select({ messageId: messageClaimsTable.messageId })
             .from(messageClaimsTable)

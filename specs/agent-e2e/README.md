@@ -5,34 +5,11 @@ read_when:
   - auditing Agent behavior after a cross-cutting architecture change
 ---
 
-# Agent E2E
+# Agent E2E history
 
-Agent E2E verifies Haus's user-visible Agent contract through the real App,
-Server, Computer, and model. Research products can establish an expected
-baseline, but scenario names and assertions describe only Haus behavior.
-
-## Method
-
-1. Establish the expected behavior through product research and record the
-   prompt, model, transcript, timing, and screenshots.
-2. Repeat the same business interaction in Haus through the real Haus App.
-3. Record the Haus result before changing implementation.
-4. Encode stable user-visible behavior as a `bun run test:agents` scenario.
-5. Keep internal races, retries, bounds, and failure injection in deterministic
-   Server or Computer tests.
-6. Keep subjective model choices as observations rather than brittle gates.
-
-Use GPT-5.6 Terra by default. Use GPT-5.6 Sol only when the scenario itself
-requires materially stronger research, planning, or instruction following.
-
-## Coverage classes
-
-| Class | Proves | Rule |
-| --- | --- | --- |
-| Agent tests | A real message produces the promised Agent outcome across Server, Computer, and model. | Write a `test:agents` scenario: settle the turn, then assert structural Server state plus literal markers. |
-| App E2E | Deterministic App navigation, cache, reconnect, and presentation behavior. | Use the isolated `test:app` Playwright stack and fake only the model boundary. |
-| Deterministic | Durability, races, retries, authorization, bounds, and recovery invariants. | Use real product services and stores; fake only external boundaries, time, or failure. |
-| Observation | Useful model judgment without a deterministic required outcome. | Record evidence; do not gate releases on one sample. |
+The [testing guide](../../docs/operations/testing.md#evals) describes the active
+cases and grading method. The historical ledger below records earlier experiments.
+Its command names, coverage and results belong to those builds.
 
 ## Scenario ledger
 
@@ -165,7 +142,7 @@ Status values:
   `scripts/agent-tests/scenarios/` and drive real Server-to-Computer-to-model
   behavior headlessly through the hosted tRPC and Agent API contracts, against
   Agents created per scenario and retired after its verdict. See
-  [Testing](../../docs/operations/testing.md#agent-tests).
+  [Testing](../../docs/operations/testing.md#evals).
 - `bun run test:tracer` is the single full-stack Playwright spec: one mention
   typed into the real App composer reaches the Agent and its reply renders.
 - `bun run eval:prompt` drives real Server-to-Computer-to-model behavior focused

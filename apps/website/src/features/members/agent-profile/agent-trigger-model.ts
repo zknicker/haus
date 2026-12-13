@@ -10,18 +10,12 @@ import {
 import { formatByteSize, formatRelativeTime } from '../../../lib/format.ts';
 import { githubProblemTitle } from './trigger-github-model.ts';
 
-/**
- * A row speaks up about its state only when the Trigger is not doing its job:
- * armed is the norm, so it carries no chip, and disabled is a resting state
- * someone chose rather than a failure, so it stays neutral. An armed GitHub
- * Trigger with a problem names it, because it is armed and still not firing.
- */
 export function triggerRowStatus(
     trigger: { status: TriggerStatus } & (
         | { kind: 'webhook' }
         | { github: Pick<GithubTriggerView, 'problem'>; kind: 'github' }
     )
-): string | null {
+) {
     if (trigger.status === 'disabled') {
         return 'Disabled';
     }
@@ -37,10 +31,6 @@ export interface TriggerKindOption {
     label: string;
 }
 
-/**
- * Every kind a human can pick, in picker order. A new kind is a new entry
- * here and a new row in the picker.
- */
 export const triggerKindOptions: readonly TriggerKindOption[] = [
     {
         description: 'An outside system POSTs to a private URL',
@@ -54,9 +44,7 @@ export const triggerKindOptions: readonly TriggerKindOption[] = [
     },
 ];
 
-export function triggerKindOption(kind: TriggerKind): TriggerKindOption {
-    // The Trigger kinds and this list are the same closed set, so a miss is
-    // a programming error rather than a rendering case.
+export function triggerKindOption(kind: TriggerKind) {
     const option = triggerKindOptions.find((candidate) => candidate.kind === kind);
     if (!option) {
         throw new Error(`Unknown trigger kind: ${kind}`);
@@ -73,10 +61,6 @@ export function triggerKindLabel(kind: TriggerKind) {
     return triggerKindLabels[kind];
 }
 
-/**
- * Fire count and last-fired time are the same fact until a Trigger has fired:
- * "0 fires" adds nothing to "Never fired", so an unfired Trigger says it once.
- */
 export function formatTriggerActivity(
     trigger: Pick<Trigger, 'fireCount' | 'lastFiredAt'>,
     now = Date.now()
@@ -89,11 +73,6 @@ export function formatTriggerActivity(
     return `Last fired ${formatRelativeTime(trigger.lastFiredAt, now)} · ${fires}`;
 }
 
-/**
- * A human author is named by handle; an Agent-created Trigger has no creating
- * user, so it credits the Agent that owns it. The row says "Created by", so the
- * value is the author alone rather than a sentence that repeats its own label.
- */
 export function triggerCreatorName(trigger: Pick<Trigger, 'createdByHandle'>, ownerName: string) {
     return trigger.createdByHandle ? `@${trigger.createdByHandle}` : ownerName;
 }
@@ -114,10 +93,6 @@ function formatTriggerDate(value: string, timeZone: string) {
     }).format(new Date(value));
 }
 
-/**
- * One fire's supporting facts, skipping the ones the sender never supplied
- * rather than printing "none" three times.
- */
 export function formatTriggerFireDetail(
     fire: Pick<TriggerFire, 'contentType' | 'dedupeKey' | 'payloadBytes'>
 ) {
@@ -137,28 +112,22 @@ export interface TriggerDraft {
     title: string;
 }
 
-/** The instruction bound is a byte bound on the Server, so measure bytes. */
 function byteLength(value: string) {
     return new TextEncoder().encode(value).length;
 }
 
-/**
- * Field issues are stated only once a value is actually wrong. An empty name
- * disables Create rather than shouting at someone who has not typed yet.
- */
-export function triggerTitleIssue(title: string): string | null {
+export function triggerTitleIssue(title: string) {
     return title.trim().length > triggerTitleMaxLength
         ? `Keep the name under ${triggerTitleMaxLength} characters.`
         : null;
 }
 
-export function triggerInstructionIssue(instruction: string): string | null {
+export function triggerInstructionIssue(instruction: string) {
     return byteLength(instruction.trim()) > triggerInstructionMaxBytes
         ? `Keep the instruction under ${triggerInstructionMaxBytes} bytes.`
         : null;
 }
 
-/** Create needs a name and a kind; the instruction is optional throughout. */
 export function canCreateTrigger(draft: TriggerDraft) {
     return (
         draft.title.trim().length > 0 &&
@@ -173,15 +142,10 @@ export interface TriggerEditPatch {
     title?: string;
 }
 
-/**
- * The edit form saves only what actually changed, and clearing the instruction
- * is `null` rather than an empty string. Returns `null` when nothing is dirty,
- * so "no patch" and "an empty patch" cannot both exist.
- */
 export function triggerEditPatch(
     draft: Pick<TriggerDraft, 'instruction' | 'title'>,
     trigger: Pick<Trigger, 'instruction' | 'title'>
-): TriggerEditPatch | null {
+) {
     const title = draft.title.trim();
     const instruction = draft.instruction.trim();
     const patch: TriggerEditPatch = {};
@@ -193,7 +157,7 @@ export function triggerEditPatch(
         patch.instruction = instruction.length > 0 ? instruction : null;
     }
 
-    return Object.keys(patch).length > 0 ? patch : null;
+    return (Object.keys(patch).length > 0 ? patch : null) satisfies TriggerEditPatch | null;
 }
 
 export function canSaveTriggerEdit(
@@ -208,38 +172,22 @@ export function canSaveTriggerEdit(
     );
 }
 
-/**
- * A disabled Trigger ignores its stimulus, so a test fire has nothing to do. A
- * GitHub test fire rehearses the Agent side with a sample delivery, so it runs
- * even while the Trigger has a problem.
- */
 export function canTestTrigger(trigger: Pick<Trigger, 'status'>) {
     return trigger.status === 'armed';
 }
 
-/**
- * Server refusals lead with a stable code (`github_access_required: …`) for
- * Agents and tests; a person reads only the sentence after it.
- */
 export function refusalText(message: string) {
     return message.replace(/^[a-z_]+: /u, '');
 }
 
-/** Which Trigger drawer the section has open, as the section stores it. */
 export type TriggerSheetState = { kind: 'create' } | { kind: 'detail'; triggerId: string };
 
-/** The same drawer once its record has been resolved against the live list. */
 export type TriggerSheetMode = { kind: 'create' } | { kind: 'detail'; trigger: Trigger };
 
-/**
- * A detail drawer is open only while its row still exists, so a deleted
- * Trigger closes it without a second piece of state saying so — and the open
- * detail always renders the row the section renders.
- */
 export function resolveTriggerSheetMode(
     state: TriggerSheetState | null,
     triggers: readonly Trigger[]
-): TriggerSheetMode | null {
+) {
     if (!state) {
         return null;
     }
@@ -247,5 +195,5 @@ export function resolveTriggerSheetMode(
         return state;
     }
     const trigger = triggers.find((candidate) => candidate.id === state.triggerId);
-    return trigger ? { kind: 'detail', trigger } : null;
+    return (trigger ? { kind: 'detail', trigger } : null) satisfies TriggerSheetMode | null;
 }

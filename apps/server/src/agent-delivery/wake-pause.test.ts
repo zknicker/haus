@@ -19,15 +19,15 @@ const compaction: TurnFailure = {
     rateLimitStreak: 0,
 };
 
-function fail(state: WakeState, failure: TurnFailure, at: Date): WakeState {
+function fail(state: WakeState, failure: TurnFailure, at: Date) {
     return nextWakeState(state, failure, at, noJitter);
 }
 
-function delayOf(state: WakeState, at: Date): number | null {
+function delayOf(state: WakeState, at: Date) {
     return state.retryAfter ? state.retryAfter.getTime() - at.getTime() : null;
 }
 
-function plus(at: Date, ms: number): Date {
+function plus(at: Date, ms: number) {
     return new Date(at.getTime() + ms);
 }
 
@@ -53,7 +53,6 @@ describe('wake pause', () => {
             sameFailureStreak: 3,
         });
         expect(delayOf(state, at)).toBe(hourMs);
-        // The sweep and dispatch hold automatic work for the whole hour.
         expect(isBackedOff(state, plus(at, hourMs - 1).getTime())).toBe(true);
         expect(isBackedOff(state, plus(at, hourMs).getTime())).toBe(false);
 

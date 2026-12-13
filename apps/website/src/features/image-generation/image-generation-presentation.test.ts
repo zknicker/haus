@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test';
-import { failedResult, imageGenerationFixture, readyResult } from './image-generation-fixture.ts';
 import {
     formatElapsed,
     formatImageGenerationCost,
     imageGenerationFilename,
     imageGenerationFooter,
 } from './image-generation-presentation.ts';
+import { failedResult, imageGenerationFixture, readyResult } from './image-generation.fixture.ts';
 
 const now = Date.parse('2026-10-13T12:00:12.000Z');
 

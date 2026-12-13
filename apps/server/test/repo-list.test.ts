@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { type RepoFolderAnswer, repoListSchema } from '@haus/api';
 import { hashComputerSecret } from '../src/computers/service.ts';
 import { connectComputer, type FrameClient } from './agent-invocations.fixture.ts';
-import { type GithubFixture, startGithubFixture } from './github-fixture.ts';
+import { type GithubFixture, startGithubFixture } from './github.fixture.ts';
 import type { HausClient } from './haus-client.ts';
 import { addMember } from './model-connection.fixture.ts';
 

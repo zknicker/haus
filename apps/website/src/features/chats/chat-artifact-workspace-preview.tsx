@@ -76,10 +76,6 @@ export function WorkspaceArtifactContent({
                     target={target}
                 />
             </div>
-            {/* File facts are status, not chrome: a quiet hairline-topped footer
-                keeps them available without competing with the bar above, on
-                the band's px-3 chrome gutter. Language sits trailing,
-                editor-status-bar style. */}
             <div className="workspace-file-footer flex shrink-0 items-center justify-between gap-3 px-3 py-1.5">
                 <span className="text-muted min-w-0 truncate text-xs tabular-nums">
                     {formatWorkspaceFileMetadata(file.sizeBytes, file.updatedAt, {
@@ -170,10 +166,6 @@ export function formatWorkspaceFileBytes(sizeBytes: number) {
 
 export function WorkspaceArtifactEmpty({ detail, title }: { detail: string; title: string }) {
     return (
-        // Upper third, not dead center: a vertically centered message in a
-        // tall pane floats unanchored. Stock EmptyState anatomy, like every
-        // other empty state in the app — the hand-rolled bordered icon box
-        // this replaces matched nothing.
         <div className="flex h-full min-h-0 justify-center overflow-auto px-8 pt-[18vh]">
             <EmptyState>
                 <EmptyState.Header>

@@ -5,30 +5,25 @@ import type { BrowserViews } from './browser-views-context.ts';
 
 export type HistoryDirection = 'back' | 'forward';
 
-/** What Back or Forward does in a tab: walk the web page's own history, the tab's, or nothing. */
 export type PageHistoryStep = { kind: 'view' } | { kind: 'tab'; delta: -1 | 1 } | null;
 
-/**
- * A web page walks its own history first; past its start, the tab's (ADR 0039).
- * So a site chosen on the new tab page, or a web page the sidebar replaced,
- * steps back to the page before it.
- */
 export function pageHistoryStep(input: {
     direction: HistoryDirection;
     history: TabHistory;
     view: Pick<BrowserTab, 'canGoBack' | 'canGoForward'> | null;
-}): PageHistoryStep {
+}) {
     const { direction, history, view } = input;
     const back = direction === 'back';
     if (view && (back ? view.canGoBack : view.canGoForward)) {
-        return { kind: 'view' };
+        return { kind: 'view' } satisfies PageHistoryStep;
     }
     const delta = back ? -1 : 1;
     const index = history.index + delta;
-    return index >= 0 && index < history.entries.length ? { kind: 'tab', delta } : null;
+    return (
+        index >= 0 && index < history.entries.length ? { kind: 'tab', delta } : null
+    ) satisfies PageHistoryStep;
 }
 
-/** ⌘[ / ⌘] and the toolbar arrows: steps `tabId` by `pageHistoryStep`. */
 export function stepPageHistory(input: {
     direction: HistoryDirection;
     tabId: string;

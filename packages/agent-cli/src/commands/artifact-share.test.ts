@@ -1,54 +1,45 @@
-import { afterEach, expect, spyOn, test } from 'bun:test';
-import type { AgentApiRequest, AgentApiRequester } from '../agent-api-client.ts';
-import { parseArgs } from '../parse.ts';
-import { ARTIFACT_SHARE_SUBCOMMAND, runArtifactShare } from './artifact-share.ts';
-
-const command = { ...ARTIFACT_SHARE_SUBCOMMAND, section: 'drive' } as Parameters<
-    typeof parseArgs
->[0];
-const stdout = spyOn(process.stdout, 'write').mockImplementation(() => true);
-afterEach(() => stdout.mockClear());
+import { expect, test } from 'bun:test';
+import type { ArtifactPublicLinkResult } from '@haus/api';
+import { runAgentCliProcess, withAgentServer } from '../agent-cli.test-support.ts';
 
 const url = 'https://haus.test/f/abcdefghijklmnopqrstuvwxyz012345';
 
-function client(link: unknown) {
-    const requests: { route: string; input?: AgentApiRequest }[] = [];
-    const requester: AgentApiRequester = {
-        request: <T>(route: string, _schema: unknown, input?: AgentApiRequest) => {
-            requests.push({ route, input });
-            return Promise.resolve({ artifact_id: 'art_abcdef1', link } as T);
-        },
-    };
-    return { requester, requests };
+async function share(argv: string[], link: ArtifactPublicLinkResult['link']) {
+    return await withAgentServer(
+        () => Response.json({ artifact_id: 'art_abcdef1', link }),
+        async (env, requests) => {
+            const result = await runAgentCliProcess(['drive', 'share', ...argv], env);
+            expect(result.exitCode).toBe(0);
+            return { requests, stdout: result.stdout };
+        }
+    );
 }
 
 test('share posts the public-link route for an id and prints the url', async () => {
-    const { requester, requests } = client({
+    const { requests, stdout } = await share(['art_abcdef1'], {
         can_disable: true,
         created_at: '2026-10-15T00:00:00.000Z',
         creator: { type: 'agent', agent_id: 'agt_1' },
         url,
     });
-    await runArtifactShare(parseArgs(command, ['art_abcdef1']), requester);
     expect(requests).toEqual([
-        { route: '/api/agent/artifacts/art_abcdef1/public-link', input: { method: 'POST' } },
+        { body: '', method: 'POST', path: '/api/agent/artifacts/art_abcdef1/public-link' },
     ]);
-    expect(JSON.parse(String(stdout.mock.calls[0]?.[0]))).toEqual({
+    expect(JSON.parse(stdout)).toEqual({
         artifact_id: 'art_abcdef1',
         url,
     });
 });
 
 test('share --disable posts the disable route', async () => {
-    const { requester, requests } = client(null);
-    await runArtifactShare(
-        parseArgs(command, ['https://haus.test/s/demo/artifacts/art_abcdef1', '--disable']),
-        requester
+    const { requests, stdout } = await share(
+        ['https://haus.test/s/demo/artifacts/art_abcdef1', '--disable'],
+        null
     );
-    expect(requests.map((request) => request.route)).toEqual([
+    expect(requests.map((request) => request.path)).toEqual([
         '/api/agent/artifacts/art_abcdef1/public-link/disable',
     ]);
-    expect(JSON.parse(String(stdout.mock.calls[0]?.[0]))).toEqual({
+    expect(JSON.parse(stdout)).toEqual({
         artifact_id: 'art_abcdef1',
         disabled: true,
     });

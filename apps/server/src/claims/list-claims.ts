@@ -12,19 +12,14 @@ import { readMessageTaskLinks } from '../tasks/task-reference-links.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { projectMessageClaims } from './claim-shape.ts';
 
-/**
- * The Board and List lens. Background claims are an Agent's own bookkeeping,
- * so they stay out of the default answer and are counted instead;
- * `includeBackground` widens the lens to everything.
- */
 export async function listClaims(
     db: HausDatabase,
     member: HausUser | null,
     input: { chatId?: string; includeBackground: boolean; serverId: string }
-): Promise<ClaimList> {
+) {
     await requireServerMembership(db, member, input.serverId);
     if (!member) {
-        return { backgroundCount: 0, claims: [] };
+        return { backgroundCount: 0, claims: [] } satisfies ClaimList;
     }
     const predicates = [eq(messageClaimsTable.serverId, input.serverId), visibleChats(member.id)];
     if (input.chatId) {
@@ -101,5 +96,5 @@ export async function listClaims(
             claim,
         });
     }
-    return { backgroundCount, claims };
+    return { backgroundCount, claims } satisfies ClaimList;
 }

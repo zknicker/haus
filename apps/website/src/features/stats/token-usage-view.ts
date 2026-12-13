@@ -35,7 +35,6 @@ export interface ConfigurationUsage extends TokenTotals, TokenUsageAgentIdentity
     runtimeLabel: string;
 }
 
-/** One stacked chart series: a single Agent, or every Agent past the color slots. */
 export type ChartSeries = TokenTotals & {
     color: string;
     id: string;
@@ -53,11 +52,6 @@ export interface TokenUsageView {
 
 export interface TokenUsageScope {
     agentIds?: string[];
-    /**
-     * Agents known to the Server regardless of whether they billed tokens. Usage
-     * rows alone cannot describe a roster, so a quiet Agent would otherwise
-     * vanish from the per-Agent filters instead of reading as zero.
-     */
     knownAgents?: TokenUsageAgentIdentity[];
     runtimeId?: string;
 }
@@ -68,7 +62,7 @@ export function buildTokenUsageView(
     selectedAgentId: null | string = null,
     now: Date = new Date(),
     scope: TokenUsageScope = {}
-): TokenUsageView {
+) {
     const rangeDates = usageDatesThroughToday(days, now);
     const startDate = rangeDates[0] ?? '';
     const endDate = rangeDates.at(-1) ?? '';
@@ -86,9 +80,6 @@ export function buildTokenUsageView(
     );
     const selectedAgent = agents.find((agent) => agent.agentId === selectedAgentId) ?? null;
     const effectiveAgentId = selectedAgent?.agentId ?? null;
-    // Volume picks which Agents are named; the roster picks their colors (see
-    // agentSeriesColorMap). Naming ignores the selection, so narrowing to one
-    // Agent keeps the color it had in the full view.
     const roster = colorRoster(usage.breakdown, scope.knownAgents ?? []);
     const namedColors = agentSeriesColorMap(
         roster,
@@ -97,7 +88,7 @@ export function buildTokenUsageView(
             .slice(0, agentSeriesColors.length)
             .map((agent) => agent.agentId)
     );
-    const colorFor = (agentId: string): string =>
+    const colorFor = (agentId: string) =>
         namedColors.get(agentId) ??
         (agentId === effectiveAgentId
             ? (agentSeriesColorMap(roster, [agentId]).get(agentId) ?? otherSeriesColor)
@@ -142,13 +133,13 @@ export function buildTokenUsageView(
         configurations: buildConfigurations(scopedBreakdown),
         selectedAgent,
         totals,
-    };
+    } satisfies TokenUsageView;
 }
 
 function buildAgents(
     breakdown: TokenUsageOverview['breakdown'],
     knownAgents: TokenUsageAgentIdentity[]
-): AgentUsage[] {
+) {
     const agents = new Map<string, AgentUsage>();
     for (const known of knownAgents) {
         agents.set(known.agentId, { ...identityOf(known), ...emptyTotals() });
@@ -163,10 +154,7 @@ function buildAgents(
     );
 }
 
-function buildChartSeries(
-    rankedAgents: AgentUsage[],
-    colorFor: (agentId: string) => string
-): ChartSeries[] {
+function buildChartSeries(rankedAgents: AgentUsage[], colorFor: (agentId: string) => string) {
     const named = rankedAgents.filter((agent) => colorFor(agent.agentId) !== otherSeriesColor);
     const series: ChartSeries[] = named.map((agent) => ({
         ...totalsOf(agent),
@@ -191,10 +179,10 @@ function buildChartSeries(
     for (const agent of rest) {
         addTotals(other, agent);
     }
-    return [...series, other];
+    return [...series, other] satisfies ChartSeries[];
 }
 
-function buildConfigurations(breakdown: TokenUsageOverview['breakdown']): ConfigurationUsage[] {
+function buildConfigurations(breakdown: TokenUsageOverview['breakdown']) {
     const configurations = new Map<string, ConfigurationUsage>();
     for (const item of breakdown) {
         const id = `${item.agentId}:${item.runtimeId}:${item.modelId}`;
@@ -212,15 +200,10 @@ function buildConfigurations(breakdown: TokenUsageOverview['breakdown']): Config
     return [...configurations.values()].sort((a, b) => b.totalTokens - a.totalTokens);
 }
 
-/**
- * The stable color key: the Server's Agent list (oldest first), then Agents seen
- * only in usage rows, by id. It reads the whole overview, not the range or
- * scope, so neither can reorder it.
- */
 function colorRoster(
     breakdown: TokenUsageOverview['breakdown'],
     knownAgents: TokenUsageAgentIdentity[]
-): string[] {
+) {
     const known = new Set(knownAgents.map((agent) => agent.agentId));
     const unlisted = [...new Set(breakdown.map((item) => item.agentId))]
         .filter((agentId) => !known.has(agentId))
@@ -228,7 +211,6 @@ function colorRoster(
     return [...known, ...unlisted];
 }
 
-/** The inclusive UTC day range a usage window covers, oldest first. */
 export function usageDatesThroughToday(days: number, now: Date) {
     const end = new Date(now);
     end.setUTCHours(0, 0, 0, 0);
@@ -239,7 +221,6 @@ export function usageDatesThroughToday(days: number, now: Date) {
     });
 }
 
-/** One axis label for a UTC usage day. */
 export function formatUsageDay(date: string) {
     return new Intl.DateTimeFormat(undefined, {
         day: 'numeric',
@@ -248,26 +229,26 @@ export function formatUsageDay(date: string) {
     }).format(new Date(`${date}T00:00:00.000Z`));
 }
 
-function identityOf(source: TokenUsageAgentIdentity): TokenUsageAgentIdentity {
+function identityOf(source: TokenUsageAgentIdentity) {
     return {
         agentAvatarUrl: source.agentAvatarUrl,
         agentHandle: source.agentHandle,
         agentId: source.agentId,
         agentName: source.agentName,
-    };
+    } satisfies TokenUsageAgentIdentity;
 }
 
-function emptyTotals(): TokenTotals {
+function emptyTotals() {
     return {
         cacheReadTokens: 0,
         cacheWriteTokens: 0,
         inputTokens: 0,
         outputTokens: 0,
         totalTokens: 0,
-    };
+    } satisfies TokenTotals;
 }
 
-function totalsOf(source: TokenTotals): TokenTotals {
+function totalsOf(source: TokenTotals) {
     const totals = emptyTotals();
     addTotals(totals, source);
     return totals;

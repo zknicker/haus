@@ -1,34 +1,25 @@
 import { type SQL, sql } from 'drizzle-orm';
 
-/** One member's calendar year in one Server, bounded and bucketed in their zone. */
 export interface AdventScope {
     serverId: string;
-    /** A validated IANA zone; every hour, day, and the year's bounds use it. */
     timeZone: string;
     userId: string;
     year: number;
 }
 
-/** Local midnight on Jan 1 of the scope year, as an instant. */
-export function yearStart(scope: AdventScope): SQL {
+export function yearStart(scope: AdventScope) {
     return sql`make_timestamptz(${scope.year}::int, 1, 1, 0, 0, 0, ${scope.timeZone}::text)`;
 }
 
-/** Local midnight on Jan 1 of the following year, as an instant. */
-export function yearEnd(scope: AdventScope): SQL {
+export function yearEnd(scope: AdventScope) {
     return sql`make_timestamptz(${scope.year + 1}::int, 1, 1, 0, 0, 0, ${scope.timeZone}::text)`;
 }
 
-/** `column` falls inside the scope's local calendar year. */
-export function inYear(scope: AdventScope, column: SQL): SQL {
+export function inYear(scope: AdventScope, column: SQL) {
     return sql`${column} >= ${yearStart(scope)} and ${column} < ${yearEnd(scope)}`;
 }
 
-/**
- * `chat` (an alias of `chats`) is a live Chat the member can read: any channel,
- * any Captain chat, or a DM they are a side of.
- */
-export function readableChat(scope: AdventScope, alias: string): SQL {
+export function readableChat(scope: AdventScope, alias: string) {
     const chat = sql.raw(alias);
     return sql`(
         ${chat}.deleted_at is null
@@ -39,21 +30,7 @@ export function readableChat(scope: AdventScope, alias: string): SQL {
     )`;
 }
 
-/**
- * The member's own messages this year in Chats they can read, as a CTE body.
- * Each readable Chat is one probe of the existing
- * `chat_messages_author_user_idx` (server, chat, author), so the read grows
- * with the member's Chats and messages rather than every message in the
- * Server, and needs no new index. A calendar request builds it once per pass
- * (see `stats/message-pass.ts`), not once per fact.
- *
- * Columns: `id`, `chat_id`, `sequence`, `created_at`, `local_at` (wall-clock
- * time in the scope zone), `kind`, `room_id` (the Chat itself), and
- * `conversation_id` (the inline reply chain's root, else the message itself).
- * `content` is selected only when a fact must match words in it; it never
- * leaves the query.
- */
-export function memberMessages(scope: AdventScope, options: { content?: boolean } = {}): SQL {
+export function memberMessages(scope: AdventScope, options: { content?: boolean } = {}) {
     const content = options.content ? sql`, message.content` : sql``;
     return sql`
         select
@@ -83,16 +60,11 @@ export function memberMessages(scope: AdventScope, options: { content?: boolean 
     `;
 }
 
-function dmSide(scope: AdventScope, chat: SQL): SQL {
+function dmSide(scope: AdventScope, chat: SQL) {
     return sql`(${chat}.dm_member_one_user_id = ${scope.userId} or ${chat}.dm_member_two_user_id = ${scope.userId})`;
 }
 
-/**
- * Agents that work for the member: ones they created, plus ones they keep a DM
- * with. Agents are Server-wide, so this is the closest durable tie between a
- * human and an Agent's turns and tokens. CTE body with `id`, `display_name`.
- */
-export function memberAgents(scope: AdventScope): SQL {
+export function memberAgents(scope: AdventScope) {
     return sql`
         select agent.id, agent.display_name
         from agents agent
@@ -113,8 +85,7 @@ export function memberAgents(scope: AdventScope): SQL {
     `;
 }
 
-/** A Server member's name as others see it: display name, else handle. */
-export function personName(userColumn: SQL, scope: AdventScope): SQL {
+export function personName(userColumn: SQL, scope: AdventScope) {
     return sql`(
         select coalesce(person.display_name, membership.handle)
         from users person

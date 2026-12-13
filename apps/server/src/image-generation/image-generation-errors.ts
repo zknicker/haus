@@ -1,4 +1,3 @@
-/** A create request the chosen model cannot render exactly; the message names the nearest option. */
 export class ImageGenerationRequestError extends Error {
     constructor(message: string) {
         super(message);
@@ -6,7 +5,6 @@ export class ImageGenerationRequestError extends Error {
     }
 }
 
-/** The provider's Owner-supplied key is not stored; no record is created. */
 export class ImageGenerationNoKeyError extends Error {
     readonly reason = 'no-key';
 
@@ -19,7 +17,6 @@ export class ImageGenerationNoKeyError extends Error {
     }
 }
 
-/** The idempotency nonce already names a different generation request. */
 export class ImageGenerationNonceConflictError extends Error {
     constructor() {
         super('That image generation nonce already belongs to a different request.');
@@ -34,7 +31,6 @@ export class ImageGenerationNotFoundError extends Error {
     }
 }
 
-/** A reference attachment that is missing, not ready, not an image, or not visible to the Agent. */
 export class ImageGenerationReferenceError extends Error {
     constructor(message: string) {
         super(message);

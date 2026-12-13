@@ -14,7 +14,7 @@
             "node": "./src/node/config.ts"
         },
         "./development-chat-demos": "./src/development-chat-demos.ts",
-        "./execution-bookkeeping-fixtures": "./src/execution-bookkeeping-fixtures.ts",
+        "./execution-bookkeeping-fixtures": "./src/execution-bookkeeping.fixture.ts",
         "./haus-cli-command": "./src/haus-cli-command.ts",
         "./truncate": "./src/pi/truncate.ts",
         "./computer-runtime": "./src/computer-runtime.ts",

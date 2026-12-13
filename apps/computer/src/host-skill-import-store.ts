@@ -11,7 +11,7 @@ export async function acceptHostSkillImport(input: {
     command: AgentSkillImportCommand;
     dataRoot: string;
     serverId: string;
-}): Promise<AgentSkillImportRecord> {
+}) {
     const previous = await readSkillImportRecord(
         input.dataRoot,
         input.serverId,
@@ -41,24 +41,18 @@ export async function finishHostSkillImport(input: {
         | Omit<Extract<AgentSkillImportRecord, { status: 'applied' }>, 'updatedAt'>
         | Omit<Extract<AgentSkillImportRecord, { status: 'failed' }>, 'updatedAt'>;
     serverId: string;
-}): Promise<AgentSkillImportRecord> {
+}) {
     return await writeSkillImportRecord(input.dataRoot, input.serverId, {
         ...input.record,
         updatedAt: new Date().toISOString(),
     });
 }
 
-export async function listAgentSkillImportReports(
-    dataRoot: string,
-    serverId: string
-): Promise<AgentSkillImportRecord[]> {
+export async function listAgentSkillImportReports(dataRoot: string, serverId: string) {
     return (await readSkillImportRecords(dataRoot, serverId)).slice(0, 100);
 }
 
-export async function listAcceptedHostSkillImports(
-    dataRoot: string,
-    serverId: string
-): Promise<Extract<AgentSkillImportRecord, { status: 'accepted' }>[]> {
+export async function listAcceptedHostSkillImports(dataRoot: string, serverId: string) {
     return (await readSkillImportRecords(dataRoot, serverId)).filter(
         (record): record is Extract<AgentSkillImportRecord, { status: 'accepted' }> =>
             record.status === 'accepted'

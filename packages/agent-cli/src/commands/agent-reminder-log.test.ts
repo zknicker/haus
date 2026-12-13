@@ -150,18 +150,14 @@ describe('Agent reminder CLI: reminder log', () => {
     });
 });
 
-function args(values: Record<string, string>, flags: Record<string, boolean> = {}): ParsedArgs {
-    return { flags, help: false, positionals: [], values };
+function args(values: Record<string, string>, flags: Record<string, boolean> = {}) {
+    return { flags, help: false, positionals: [], values } satisfies ParsedArgs;
 }
 
-function requester(respond: (route: string, input: AgentApiRequest) => unknown): AgentApiRequester {
+function requester(respond: (route: string, input: AgentApiRequest) => unknown) {
     return {
-        async request<T>(
-            route: string,
-            schema: z.ZodType<T>,
-            input: AgentApiRequest = {}
-        ): Promise<T> {
+        async request<T>(route: string, schema: z.ZodType<T>, input: AgentApiRequest = {}) {
             return schema.parse(respond(route, input));
         },
-    };
+    } satisfies AgentApiRequester;
 }

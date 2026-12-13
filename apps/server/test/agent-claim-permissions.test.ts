@@ -6,7 +6,7 @@ import { AgentDelivery } from '../src/agent-delivery/delivery.ts';
 import type { ResolvedRunner } from '../src/computers/runner-credentials.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { testSqlAgentHome } from './agent-home.ts';
-import { FakeTransport } from './background-claim-fixture.ts';
+import { FakeTransport } from './background-claim.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
@@ -35,7 +35,6 @@ test('any member Agent moves status along the transition table, not only the hol
     await claimAgentClaims(connection.db, ada, { numbers: [claim.number], target: server.target });
     await update(ada, claim.number, 'in_review');
 
-    // Rook reviews Ada's claim and finishes it without holding it.
     const done = await update(rook, claim.number, 'done');
     expect(done.claim).toMatchObject({ assignee: { handle: 'ada' }, status: 'done' });
 
@@ -105,7 +104,6 @@ test('an Agent cannot assign a person, and loses to a stale revision', async () 
     `;
     const claim = await createClaim(server, 'Approve the budget');
 
-    // Claims are Agent work (ADR 0037): a person is @mentioned, never assigned.
     await expect(
         assignAgentClaim(connection.db, ada, delivery, {
             assignee: '@perm-owner',
@@ -188,10 +186,7 @@ async function createClaim(server: { chatId: string; id: string }, content: stri
     return created.claim;
 }
 
-async function seedAgent(
-    server: { chatId: string; id: string; target: string },
-    handle: string
-): Promise<ResolvedRunner> {
+async function seedAgent(server: { chatId: string; id: string; target: string }, handle: string) {
     const agentId = `agt_${handle}${server.id.slice(4, 12)}`;
     await harness.sql`
         insert into agents (id, server_id, handle, display_name, home_timezone, home_project_id)
@@ -205,5 +200,5 @@ async function seedAgent(
         runId: `run_${handle}`,
         runnerId: `rnr_${handle}`,
         serverId: server.id,
-    };
+    } satisfies ResolvedRunner;
 }

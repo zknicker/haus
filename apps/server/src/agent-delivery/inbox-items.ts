@@ -19,18 +19,11 @@ import { inboxSender } from './inbox-sender.ts';
 import type * as store from './store.ts';
 import { readTaskContexts, withoutVisibleTasks } from './task-context.ts';
 
-/**
- * Renders queued Chat-backed rows (never a chatless attention, whose run frames
- * it separately) as the canonical envelopes the Computer projects. Bodies
- * always ride the frame; which of them reach the model is the lane decision.
- * A frame that may drain these rows names its Agent, so a Task mention it has
- * no visible context for carries that Task's context package.
- */
 export async function buildInboxItems(
     db: HausDatabase,
     rows: store.InboxItemRow[],
     drainAgentId?: string
-): Promise<AgentInboxItem[]> {
+) {
     const serverId = rows[0]?.serverId;
     const messageIds = rows.map((row) => row.dedupeKey).filter((id) => id.startsWith('msg_'));
     const messageRows =
@@ -93,12 +86,10 @@ interface InboxItemFacets {
     taskContext: AgentTaskContext | undefined;
 }
 
-function toInboxItem(row: store.InboxItemRow, facets: InboxItemFacets): AgentInboxItem {
+function toInboxItem(row: store.InboxItemRow, facets: InboxItemFacets) {
     const { apiMessage, pullRequestNotice, target } = facets;
     const attention = Boolean(pullRequestNotice);
     const sender = inboxSender({ attention, message: apiMessage, source: row.source, target });
-    // Only a human-authored envelope carries the human's saved zone; a claim
-    // assignment wrapping a human's message is a system envelope.
     const senderTimezone = sender.senderType === 'human' ? apiMessage?.sender.timezone : undefined;
     return {
         ...messageFacets(apiMessage),
@@ -116,10 +107,9 @@ function toInboxItem(row: store.InboxItemRow, facets: InboxItemFacets): AgentInb
         id: row.dedupeKey,
         sequence: attention ? 0 : facets.sequence,
         target,
-    };
+    } satisfies AgentInboxItem;
 }
 
-/** The envelope facets a backing Chat message contributes; a fire has none. */
 function messageFacets(apiMessage: HausAgentMessage | undefined) {
     if (!apiMessage) {
         return {};
@@ -133,7 +123,7 @@ function messageFacets(apiMessage: HausAgentMessage | undefined) {
     };
 }
 
-function requirePullRequestNotice(row: store.InboxItemRow): PullRequestChange {
+function requirePullRequestNotice(row: store.InboxItemRow) {
     const change = parsePullRequestChangeKey(row.dedupeKey);
     if (!change) {
         throw new PullRequestNoticeKeyError(row.dedupeKey);
@@ -141,7 +131,6 @@ function requirePullRequestNotice(row: store.InboxItemRow): PullRequestChange {
     return change;
 }
 
-/** Named so a failed dispatch's log says which item stopped it. */
 class PullRequestNoticeKeyError extends Error {
     override readonly name = 'PullRequestNoticeKeyError';
 

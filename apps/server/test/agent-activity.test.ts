@@ -13,7 +13,7 @@ import {
     recordComputerAgentActivityWithStatus,
 } from '../src/server-agents/agent-activity.ts';
 import { lockServerRow } from '../src/servers/server-lock.ts';
-import { activityFrame, seedActivity, startRun, summary } from './agent-activity-fixture.ts';
+import { activityFrame, seedActivity, startRun, summary } from './agent-activity.fixture.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 
 let cluster: TestDatabase;

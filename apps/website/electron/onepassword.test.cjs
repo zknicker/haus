@@ -23,7 +23,6 @@ const expectedItems = [
     { field: 'password', id: 'item0000000000000000000002', title: 'GitHub' },
 ];
 
-/** `op item get` fields for `Dummy API Key`: a username worth keeping, and three to drop. */
 const dummyApiKeyFields = [
     { id: 'credential', label: 'credential', type: 'CONCEALED', value: 'secret-value' },
     { id: 'username', label: 'username', type: 'STRING', value: 'alice' },
@@ -241,7 +240,6 @@ describe('createServiceAccount', () => {
         expect(result.serviceAccountName).toMatch(
             /^Haus Computer Zachs MacBook Pro \d{4}-\d{2}-\d{2}$/
         );
-        // One `item list` plus one `item get` per listed item, then the service account.
         expect(calls.map((args) => args[0])).toEqual(['item', 'item', 'item', 'service-account']);
         const serviceAccountCall = calls.at(-1);
         expect(serviceAccountCall[2]).toBe(result.serviceAccountName);

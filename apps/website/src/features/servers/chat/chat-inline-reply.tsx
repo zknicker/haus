@@ -5,7 +5,6 @@ import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'framer-
 import { Icon } from '../../../components/ui/icon.tsx';
 import { replyReferenceExcerpt } from '../../chats/inline-reply-preview.tsx';
 
-/** The app-local selection carried by the Channel/DM composer. */
 export interface ChatInlineReplyTarget {
     author: ChatMessage['author'];
     content: string;
@@ -14,7 +13,7 @@ export interface ChatInlineReplyTarget {
     root: ChatMessageReplyReference;
 }
 
-export function toChatInlineReplyTarget(message: ChatMessage): ChatInlineReplyTarget {
+export function toChatInlineReplyTarget(message: ChatMessage) {
     const parent = {
         author: message.author,
         content: message.content.slice(0, 280),
@@ -32,10 +31,9 @@ export function toChatInlineReplyTarget(message: ChatMessage): ChatInlineReplyTa
         messageId: message.id,
         parent,
         root: message.reply?.root ?? parent,
-    };
+    } satisfies ChatInlineReplyTarget;
 }
 
-/** The compact selection banner above the composer editor. */
 export function ChatInlineReplyReference({
     onCancel,
     target,

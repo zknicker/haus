@@ -39,21 +39,17 @@ export function WorkingLog({
     status: 'active' | 'completed';
 }) {
     const isActive = status === 'active';
-    // Group mode (no duration header) renders Codex-style: a collapsed
-    // drawer that exists from the first step. The header carries the active
-    // work summary while the drawer owns exact tool rows; only the text
-    // changes, never the structure.
     const groupMode = !showDurationHeader;
     const now = useNow(isActive && start !== null, start);
     const activeSeconds = isActive ? formatActiveActivitySeconds({ now, start }) : null;
     const thinkingOnly = isThinkingOnly(items);
     const firstPendingClarificationId = findFirstPendingClarificationId(items);
     const hasPendingPrompt = Boolean(firstPendingClarificationId);
-    const inferredDefaultOpen = groupMode
-        ? hasPendingPrompt
-        : isActive || (!thinkingOnly && hasNarration(items));
-    const defaultOpen = defaultOpenOverride ?? inferredDefaultOpen;
-    const [open, setOpen] = React.useState(defaultOpen);
+    const [open, setOpen] = React.useState(
+        () =>
+            defaultOpenOverride ??
+            inferDefaultOpen({ groupMode, hasPendingPrompt, isActive, items, thinkingOnly })
+    );
     const panelId = React.useId();
 
     React.useEffect(() => {
@@ -89,11 +85,8 @@ export function WorkingLog({
     return (
         <ToolRowHoverRoot value={rowHover.contextValue}>
             <ThinkingSteps
-                // Group mode keeps the horizontal hover affordance without
-                // compressing the surrounding turn rhythm.
                 className={cn(
                     'w-full max-w-(--chat-card-width)',
-                    // The hover rail positions against this container.
                     groupMode && 'relative -ml-2 w-[calc(100%+0.5rem)]',
                     groupMode && animateEnter && 'chat-step-enter'
                 )}
@@ -111,29 +104,16 @@ export function WorkingLog({
                     onHoverStart={groupMode ? rowHover.clearActiveItem : undefined}
                     wrapperClassName={groupMode ? 'relative z-10 w-full' : undefined}
                 >
-                    {groupMode ? (
-                        <span className="flex min-w-0 items-center gap-2">
-                            {groupIcon ? (
-                                <span className="-ml-1 flex size-4 shrink-0 items-center justify-center">
-                                    <Icon
-                                        className="text-muted size-4"
-                                        icon={groupIcon}
-                                        strokeWidth={1.5}
-                                    />
-                                </span>
-                            ) : null}
-                            <WorkGroupHeaderText isActive={isActive} label={groupLabel} />
-                        </span>
-                    ) : isActive && activeSeconds ? (
-                        <span>
-                            Working for{' '}
-                            <span className="inline-block min-w-[2.2ch] text-left tabular-nums">
-                                {activeSeconds}
-                            </span>
-                        </span>
-                    ) : (
-                        formatActivityHeader({ end, isActive, now, start })
-                    )}
+                    <WorkingLogHeader
+                        activeSeconds={activeSeconds}
+                        end={end}
+                        groupIcon={groupIcon}
+                        groupLabel={groupLabel}
+                        groupMode={groupMode}
+                        isActive={isActive}
+                        now={now}
+                        start={start}
+                    />
                 </ThinkingStepsHeader>
                 <ThinkingStepsContent
                     className={showDurationHeader ? undefined : cn('relative z-10 pt-1')}
@@ -213,7 +193,6 @@ function isThinkingOnly(items: ActivityItem[]) {
 
 function useNow(enabled: boolean, start: string | null) {
     const [now, setNow] = React.useState(() => Date.now());
-    // A hidden kept chat view (`KeptChatViews`) stops ticking until it shows.
     const viewShown = useViewShown();
     useViewShownChange((shown) => {
         if (shown && enabled) {
@@ -256,4 +235,60 @@ function useNow(enabled: boolean, start: string | null) {
     }, [enabled, start, viewShown]);
 
     return now;
+}
+
+function WorkingLogHeader({
+    activeSeconds,
+    end,
+    groupIcon,
+    groupLabel,
+    groupMode,
+    isActive,
+    now,
+    start,
+}: {
+    activeSeconds: ReturnType<typeof formatActiveActivitySeconds>;
+    end: string | null;
+    groupIcon: ReturnType<typeof getWorkGroupIcon> | null;
+    groupLabel: ReturnType<typeof useStableWorkGroupLabel>;
+    groupMode: boolean;
+    isActive: boolean;
+    now: ReturnType<typeof useNow>;
+    start: string | null;
+}) {
+    return groupMode ? (
+        <span className="flex min-w-0 items-center gap-2">
+            {groupIcon ? (
+                <span className="-ml-1 flex size-4 shrink-0 items-center justify-center">
+                    <Icon className="text-muted size-4" icon={groupIcon} strokeWidth={1.5} />
+                </span>
+            ) : null}
+            <WorkGroupHeaderText isActive={isActive} label={groupLabel} />
+        </span>
+    ) : isActive && activeSeconds ? (
+        <span>
+            Working for{' '}
+            <span className="inline-block min-w-[2.2ch] text-left tabular-nums">
+                {activeSeconds}
+            </span>
+        </span>
+    ) : (
+        formatActivityHeader({ end, isActive, now, start })
+    );
+}
+
+function inferDefaultOpen({
+    groupMode,
+    hasPendingPrompt,
+    isActive,
+    items,
+    thinkingOnly,
+}: {
+    groupMode: boolean;
+    hasPendingPrompt: boolean;
+    isActive: boolean;
+    items: ActivityItem[];
+    thinkingOnly: boolean;
+}) {
+    return groupMode ? hasPendingPrompt : isActive || (!thinkingOnly && hasNarration(items));
 }

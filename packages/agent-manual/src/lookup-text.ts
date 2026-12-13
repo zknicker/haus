@@ -1,9 +1,3 @@
-/**
- * Light lookup normalization shared by Manual search and get: case, punctuation,
- * path separators, and English plurals. Deliberately no synonyms; aliases carry
- * observed vocabulary instead.
- */
-
 const STOP_WORDS = new Set([
     'a',
     'about',
@@ -41,11 +35,10 @@ const STOP_WORDS = new Set([
     'your',
 ]);
 
-/** Shortest query term eligible for edit-distance-one typo matching. */
 const MIN_FUZZY_TERM_LENGTH = 5;
 
 /** Lowercase, collapse every non-alphanumeric run (`/ - _ . "`) to one space. */
-export function normalizeLookup(text: string): string {
+export function normalizeLookup(text: string) {
     return text
         .toLocaleLowerCase()
         .replace(/[^a-z0-9]+/gu, ' ')
@@ -53,22 +46,22 @@ export function normalizeLookup(text: string): string {
 }
 
 /** Normalized, singular form of a lookup id, alias, or title for exact matching. */
-export function lookupKey(text: string): string {
+export function lookupKey(text: string) {
     return normalizeLookup(text).split(' ').filter(Boolean).map(singular).join(' ');
 }
 
 /** Distinct meaningful query terms, singularized. */
-export function queryTerms(text: string): string[] {
+export function queryTerms(text: string) {
     return [...new Set(textTokens(text).filter((token) => !STOP_WORDS.has(token)))];
 }
 
 /** Every singularized token in a field, stop words included, for matching. */
-export function textTokens(text: string): string[] {
+export function textTokens(text: string) {
     return normalizeLookup(text).split(' ').filter(Boolean).map(singular);
 }
 
 /** A corpus token one edit away from an unknown query term, or null. */
-export function fuzzyMatch(term: string, tokens: Iterable<string>): string | null {
+export function fuzzyMatch(term: string, tokens: Iterable<string>) {
     if (term.length < MIN_FUZZY_TERM_LENGTH) {
         return null;
     }
@@ -80,7 +73,7 @@ export function fuzzyMatch(term: string, tokens: Iterable<string>): string | nul
     return null;
 }
 
-function singular(token: string): string {
+function singular(token: string) {
     if (token.length > 4 && token.endsWith('ies')) {
         return `${token.slice(0, -3)}y`;
     }
@@ -93,7 +86,7 @@ function singular(token: string): string {
     return token;
 }
 
-function withinOneEdit(left: string, right: string): boolean {
+function withinOneEdit(left: string, right: string) {
     if (Math.abs(left.length - right.length) > 1) {
         return false;
     }

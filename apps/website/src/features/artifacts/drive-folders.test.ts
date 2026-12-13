@@ -30,10 +30,9 @@ test('a folder path becomes a navigable trail, outermost first; the root has non
 
 test('a folder’s tint comes from its own path, so siblings never reshuffle it', () => {
     const before = ['docs', 'scripts'].map(artifactFolderTone);
-    // A new sibling (sorting first) used to deal every tint over again.
     expect(['docs', 'scripts'].map(artifactFolderTone)).toEqual(before);
     expect(artifactFolderTone('Docs')).toBe(artifactFolderTone('docs'));
-    const tones = new Set(
+    const tones = new Set<string>(
         Array.from({ length: 40 }, (_, index) => artifactFolderTone(`KEY-${index}`))
     );
     expect(tones.has('neutral')).toBe(false);

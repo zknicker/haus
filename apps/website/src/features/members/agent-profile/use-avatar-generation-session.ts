@@ -8,11 +8,6 @@ import {
     stagedVariant,
 } from './avatar-generation-session.ts';
 
-/**
- * Drives one Agent's generation session: generate appends variants, save sends
- * the staged one through ordinary `avatar.set`. The state lives with the
- * always-mounted generator, not the dialog, so closing keeps it.
- */
 export function useAvatarGenerationSession({
     agentId,
     serverId,
@@ -26,8 +21,6 @@ export function useAvatarGenerationSession({
         avatarGenerationSessionReducer,
         initialAvatarGenerationSession
     );
-    // Run ids never repeat, so a result from before a save or a newer run is
-    // recognizably stale even after the session resets.
     const lastRunId = React.useRef(0);
 
     const startGeneration = React.useCallback(async () => {
@@ -50,7 +43,7 @@ export function useAvatarGenerationSession({
         }
     }, [generate, session]);
 
-    const save = React.useCallback(async (): Promise<boolean> => {
+    const save = React.useCallback(async () => {
         const variant = stagedVariant(session);
         if (!variant || session.saving) {
             return false;
@@ -84,15 +77,14 @@ export function useAvatarGenerationSession({
     };
 }
 
-/** The Server admits one generation per Agent and two per Server. */
-export function avatarGenerationErrorMessage(cause: unknown): string {
+export function avatarGenerationErrorMessage(cause: unknown) {
     if (trpcErrorCode(cause) === 'TOO_MANY_REQUESTS') {
         return 'Another avatar is still being drawn. Try again in a moment.';
     }
     return errorMessage(cause, 'The avatar could not be generated.');
 }
 
-function trpcErrorCode(cause: unknown): string | null {
+function trpcErrorCode(cause: unknown) {
     if (typeof cause !== 'object' || cause === null || !('data' in cause)) {
         return null;
     }
@@ -100,6 +92,6 @@ function trpcErrorCode(cause: unknown): string | null {
     return typeof data?.code === 'string' ? data.code : null;
 }
 
-function errorMessage(cause: unknown, fallback: string): string {
+function errorMessage(cause: unknown, fallback: string) {
     return cause instanceof Error && cause.message ? cause.message : fallback;
 }

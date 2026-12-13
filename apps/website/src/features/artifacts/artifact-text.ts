@@ -6,26 +6,23 @@ interface ArtifactFile {
     filename: string;
 }
 
-/**
- * How the viewer draws a file as text, or null when it is not text: HTML as a
- * sandboxed page, Markdown rendered, and source, plain text, JSON and CSV as
- * code. Office documents, slides and other spreadsheets stay downloads.
- */
-export function artifactTextRenderer(artifact: ArtifactFile): FileTextRenderer | null {
+export function artifactTextRenderer(artifact: ArtifactFile) {
     switch (artifactFileKind(artifact)) {
         case 'html':
-            return 'html';
+            return 'html' satisfies FileTextRenderer | null;
         case 'code':
         case 'text':
-            return 'code';
+            return 'code' satisfies FileTextRenderer | null;
         case 'document':
-            return matches(artifact, ['text/markdown'], ['md', 'mdx', 'markdown'])
-                ? 'markdown'
-                : null;
+            return (
+                matches(artifact, ['text/markdown'], ['md', 'mdx', 'markdown']) ? 'markdown' : null
+            ) satisfies FileTextRenderer | null;
         case 'spreadsheet':
-            return matches(artifact, ['text/csv', 'text/tab-separated-values'], ['csv', 'tsv'])
-                ? 'code'
-                : null;
+            return (
+                matches(artifact, ['text/csv', 'text/tab-separated-values'], ['csv', 'tsv'])
+                    ? 'code'
+                    : null
+            ) satisfies FileTextRenderer | null;
         default:
             return null;
     }

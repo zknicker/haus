@@ -115,7 +115,7 @@ export function TaskConversation({
                 isPending={messages.isPending}
                 rowCount={entries?.length ?? 0}
                 scrollerRef={scrollerRef}
-                timelineContent={(scrollContentRef) => (
+                renderTimelineContent={(scrollContentRef) => (
                     <TaskRunTranscriptProvider value={runTranscript}>
                         <ChatTranscript
                             agentMessages="prose"

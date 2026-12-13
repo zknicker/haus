@@ -3,14 +3,11 @@ import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promi
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { detachServerWorkspaces, reclaimStaleWorkspaces } from './computer-volumes.ts';
-import { fakeHdiutil, holderListing } from './disk-fixtures.ts';
+import { fakeHdiutil, holderListing } from './disk.fixture.ts';
 
 let dataRoot: string;
 let agentsRoot: string;
-const quiet = () => [
-    spyOn(console, 'warn').mockImplementation(() => undefined),
-    spyOn(console, 'error').mockImplementation(() => undefined),
-];
+const quiet = () => [spyOn(console, 'warn'), spyOn(console, 'error')];
 
 beforeEach(async () => {
     dataRoot = await realpath(await mkdtemp(join(tmpdir(), 'haus-computer-volumes-')));
@@ -104,6 +101,6 @@ async function writeLedger(agentRoots: string[]) {
     );
 }
 
-async function readLedger(): Promise<Record<string, number>> {
+async function readLedger() {
     return JSON.parse(await readFile(join(dataRoot, 'workspace-storage.json'), 'utf8')).allocations;
 }

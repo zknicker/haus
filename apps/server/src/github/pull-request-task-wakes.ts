@@ -10,7 +10,7 @@ export interface PullRequestTaskWake {
 export async function readPullRequestTaskWakes(
     db: Pick<HausDatabase, 'select'>,
     pull: { number: number; repository: string; serverId: string }
-): Promise<PullRequestTaskWake[]> {
+) {
     const rows = await db
         .select({ agentId: tasksTable.agentId, chatId: tasksTable.chatId })
         .from(taskPullRequestsTable)

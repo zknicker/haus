@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { renderWithTrpc } from '../../../test-support/trpc-test-provider.tsx';
-import { testAgent } from '../agent-fixtures.ts';
+import { testAgent } from '../agent.fixture.ts';
 import { CaptainProfileForm } from './captain-profile-form.tsx';
 
 const owner: ServerDetail = {

@@ -2,7 +2,6 @@ import {
     type ImageGenerationKeyRemoveInput,
     type ImageGenerationKeySetInput,
     type ImageGenerationProvider,
-    type ImageGenerationProviderStatus,
     type ImageGenerationSettings,
     imageGenerationProviders,
 } from '@haus/api';
@@ -16,28 +15,22 @@ import { imageGenerationModelsFor } from './image-generation-registry.ts';
 
 type Reader = Pick<HausDatabase, 'select'>;
 
-/**
- * The Server Owner's own provider keys. No function here returns a key to a
- * caller outside Server image generation: reads expose connection state and
- * `updatedAt` only; `readImageGenerationKey` serves the provider adapters.
- */
-
-/** Every provider, in registry order, with whether the Owner has connected it. */
 export async function readImageGenerationSettings(
     db: Reader,
     member: HausUser | null,
     serverId: string
-): Promise<ImageGenerationSettings> {
+) {
     await requireOwner(db, member, serverId);
-    return { providers: await readProviderStatuses(db, serverId) };
+    return {
+        providers: await readProviderStatuses(db, serverId),
+    } satisfies ImageGenerationSettings;
 }
 
-/** Adds or replaces the provider's key and returns that provider's new status. */
 export async function setImageGenerationKey(
     db: HausDatabase,
     member: HausUser | null,
     input: ImageGenerationKeySetInput
-): Promise<ImageGenerationProviderStatus> {
+) {
     await requireOwner(db, member, input.serverId);
     await db
         .insert(imageGenerationKeysTable)
@@ -53,12 +46,11 @@ export async function setImageGenerationKey(
     return await readProviderStatus(db, input.serverId, input.provider);
 }
 
-/** Deletes the provider's key and returns that provider's new status. */
 export async function removeImageGenerationKey(
     db: HausDatabase,
     member: HausUser | null,
     input: ImageGenerationKeyRemoveInput
-): Promise<ImageGenerationProviderStatus> {
+) {
     await requireOwner(db, member, input.serverId);
     await db
         .delete(imageGenerationKeysTable)
@@ -71,11 +63,7 @@ export async function removeImageGenerationKey(
     return await readProviderStatus(db, input.serverId, input.provider);
 }
 
-/** The providers whose key this Server holds. Never returns a key. */
-export async function readConnectedImageProviders(
-    db: Reader,
-    serverId: string
-): Promise<Map<ImageGenerationProvider, Date>> {
+export async function readConnectedImageProviders(db: Reader, serverId: string) {
     const rows = await db
         .select({
             provider: imageGenerationKeysTable.provider,
@@ -86,12 +74,11 @@ export async function readConnectedImageProviders(
     return new Map(rows.map((row) => [row.provider, row.updatedAt]));
 }
 
-/** The one read that returns a key: for the provider adapters, never an API response. */
 export async function readImageGenerationKey(
     db: Reader,
     serverId: string,
     provider: ImageGenerationProvider
-): Promise<string | null> {
+) {
     const [row] = await db
         .select({ secret: imageGenerationKeysTable.secret })
         .from(imageGenerationKeysTable)
@@ -105,10 +92,7 @@ export async function readImageGenerationKey(
     return row?.secret.apiKey ?? null;
 }
 
-async function readProviderStatuses(
-    db: Reader,
-    serverId: string
-): Promise<ImageGenerationProviderStatus[]> {
+async function readProviderStatuses(db: Reader, serverId: string) {
     const connected = await readConnectedImageProviders(db, serverId);
     return imageGenerationProviders.map((provider) => {
         const updatedAt = connected.get(provider);
@@ -121,11 +105,7 @@ async function readProviderStatuses(
     });
 }
 
-async function readProviderStatus(
-    db: Reader,
-    serverId: string,
-    provider: ImageGenerationProvider
-): Promise<ImageGenerationProviderStatus> {
+async function readProviderStatus(db: Reader, serverId: string, provider: ImageGenerationProvider) {
     const statuses = await readProviderStatuses(db, serverId);
     const status = statuses.find((candidate) => candidate.provider === provider);
     if (!status) {

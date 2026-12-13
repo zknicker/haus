@@ -21,14 +21,12 @@ export interface SeedDevelopmentServerOptions {
     serverOrigin?: string;
 }
 
-/** Idempotent seed steps that run on every sign-in, for a fresh or an existing Server. */
 export async function ensureDevelopmentSeedSteps(
     db: HausDatabase,
     server: ServerSummary,
     userId: string,
     options: SeedDevelopmentServerOptions
 ) {
-    await ensureDevelopmentComputerAttachment(db, server, options);
     if (options.attachmentRoot) {
         await ensureDevelopmentChatAttachment(db, options.attachmentRoot, server.id);
     }
@@ -48,4 +46,5 @@ export async function ensureDevelopmentSeedSteps(
         serverId: server.id,
         userId,
     });
+    await ensureDevelopmentComputerAttachment(db, server, options);
 }

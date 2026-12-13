@@ -30,13 +30,10 @@ test('the Agent prompt keeps collaboration principles and leaves notice mechanic
     expect(prompt).not.toContain('## Message Notifications');
     expect(prompt).not.toContain('The notice is not itself a request');
 
-    // Silence semantics (specs/inbox.md; scripts/agent-tests fyi-silence-* and ack-reaction-*).
     expect(prompt).toContain(
         "a person's thanks, ack, or sign-off gets one fitting emoji (`haus message react --message-id <id> --emoji <emoji>`) with no message"
     );
     expect(prompt).toContain('an explicit FYI gets nothing');
-    // A literal emoji elsewhere in the prompt becomes every Agent's default thanks reaction; the
-    // only one allowed is the signature emoji in the pickup bullet.
     expect(prompt.match(/\p{Extended_Pictographic}/gu)).toEqual(['👀']);
     expect(prompt).toContain('react with your signature emoji (👀) on pickup');
 });
@@ -128,9 +125,6 @@ test('keeps the managed prompt within its reviewed size budget', () => {
         initialRole: 'the operator’s right hand',
     });
 
-    // Review ratchet, not a runtime limit. Never trim other prompt text to fit this cap: an
-    // addition raises it to the measured render with a one-line reason in the commit or PR, and a
-    // shrink lowers it. Its history is in git (`git log -L` on this line).
     expect(prompt.length).toBeLessThanOrEqual(28_512);
     expect(prompt.toLowerCase()).not.toContain('thread');
     expect(prompt).not.toContain('dm:@');

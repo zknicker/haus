@@ -1,4 +1,4 @@
-import type { ReminderScriptCommand, ReminderScriptResult } from '@haus/api';
+import type { ReminderScriptResult } from '@haus/api';
 import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
@@ -13,10 +13,7 @@ import { reminderEnvelope } from './reminder-envelope.ts';
 import { scriptsFor } from './reminder-script-placement.ts';
 import { decideReminderWake } from './reminder-wake-decision.ts';
 
-export async function listReminderScriptCommands(
-    db: HausDatabase,
-    computerId: string
-): Promise<ReminderScriptCommand[]> {
+export async function listReminderScriptCommands(db: HausDatabase, computerId: string) {
     const rows = await db
         .select({
             agentId: reminderAgentAttentionTable.agentId,

@@ -2,7 +2,6 @@
 
 const { browserUrl } = require('./browser-url.cjs');
 
-/** Chrome's page zoom steps, as zoom factors. */
 const zoomSteps = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5];
 const epsilon = 0.001;
 
@@ -16,7 +15,6 @@ function nextZoomFactor(current, action) {
     return 1;
 }
 
-/** Runs one navigate action on a tab's page; `state` is the tab's published state. */
 function runPageAction(contents, state, input, publish) {
     const history = contents.navigationHistory;
     switch (input.action) {
@@ -65,10 +63,6 @@ function runPageAction(contents, state, input, publish) {
     }
 }
 
-/**
- * Find in page. A session starts with the first `find` and ends with
- * `stopFind`; match counts arriving after it ends are dropped.
- */
 function trackFindInPage(contents, state, publish) {
     contents.on('found-in-page', (_event, result) => {
         if (state.find === null) {
@@ -89,7 +83,6 @@ function findInPage(contents, state, input) {
     state.find ??= { activeMatch: 0, matches: 0 };
     contents.findInPage(input.text, {
         forward: input.forward !== false,
-        // Electron's `findNext` means "begin a new session".
         findNext: input.newSession === true,
     });
 }

@@ -1,6 +1,6 @@
 import { and, asc, eq, isNotNull, lte, sql } from 'drizzle-orm';
 import type { AgentDelivery } from '../agent-delivery/delivery.ts';
-import { type BootSweep, type SweepTimers, startBootSweep } from '../boot-sweep.ts';
+import { type SweepTimers, startBootSweep } from '../boot-sweep.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { githubInstallationsTable, pullRequestReadingsTable } from '../postgres/schema.ts';
 import { publishRealtime } from '../realtime/topic.ts';
@@ -12,7 +12,6 @@ import { type GithubPullRequestFacts, readGithubPullRequest } from './pull-reque
 import { prepareLinkedTaskEvents } from './pull-request-task-events.ts';
 import { enqueuePullRequestWakes, pullRequestTransitions } from './pull-request-wake.ts';
 
-/** A burst of check events settles into one read after this long. */
 const coalesceMs = 5000;
 const rowsPerPass = 25;
 
@@ -26,11 +25,10 @@ export interface PullRequestRefreshDependencies {
     wakeAgents(wakes: { agentId: string; serverId: string }[]): void;
 }
 
-/** Reads marked pull requests on a fixed interval, one at a time. */
 export function startPullRequestRefresher(
     dependencies: PullRequestRefreshDependencies,
     options: { intervalMs: number; timers?: SweepTimers }
-): BootSweep {
+) {
     const tokens = createInstallationTokens(dependencies.app);
     return startBootSweep({
         intervalMs: options.intervalMs,
@@ -40,16 +38,10 @@ export function startPullRequestRefresher(
     });
 }
 
-/**
- * One serial pass over marked readings: never a fan-out, since each read holds
- * no database connection but its write does. A retryable failure ends the pass
- * with the mark in place, so a rate limit waits for the next interval. Any
- * other failure clears the mark and keeps the last reading: nothing is guessed.
- */
 export async function refreshPullRequestReadings(
     dependencies: PullRequestRefreshDependencies,
     options: { closing?: AbortSignal; now?: Date; tokens?: InstallationTokens } = {}
-): Promise<void> {
+) {
     const { db } = dependencies;
     const now = options.now ?? new Date();
     const tokens = options.tokens ?? createInstallationTokens(dependencies.app);
@@ -102,7 +94,7 @@ export async function refreshPullRequestReadings(
 export async function findPullRequestInstallation(
     db: Pick<HausDatabase, 'select'>,
     row: { repository: string; serverId: string }
-): Promise<number | null> {
+) {
     const owner = row.repository.split('/')[0] ?? '';
     const [installation] = await db
         .select({ installationId: githubInstallationsTable.installationId })
@@ -123,7 +115,7 @@ async function writeReading(
     row: ReadingRow,
     facts: GithubPullRequestFacts,
     now: Date
-): Promise<void> {
+) {
     const { events, wakes } = await dependencies.db.transaction(async (tx) => {
         await lockServerRow(tx, row.serverId);
         await tx
@@ -148,12 +140,7 @@ async function writeReading(
     }
 }
 
-/**
- * A mark that arrived during the read stays, so that change gets its own read.
- * Postgres keeps microseconds and the row read back as a JavaScript Date keeps
- * milliseconds, so the stored mark is compared at the precision that was read.
- */
-async function clearMark(db: Pick<HausDatabase, 'update'>, row: ReadingRow): Promise<void> {
+async function clearMark(db: Pick<HausDatabase, 'update'>, row: ReadingRow) {
     await db
         .update(pullRequestReadingsTable)
         .set({ refreshRequestedAt: null })
@@ -173,7 +160,7 @@ function rowKey(row: ReadingRow) {
     );
 }
 
-function readingChanged(row: ReadingRow, facts: GithubPullRequestFacts): boolean {
+function readingChanged(row: ReadingRow, facts: GithubPullRequestFacts) {
     return (
         row.source !== 'github' ||
         row.additions !== facts.additions ||

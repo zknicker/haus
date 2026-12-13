@@ -48,7 +48,6 @@ describe('Agent availability', () => {
         expect(deriveAgentAvailability({ ...base, activeRunId: 'run_123' })).toBe('working');
         expect(deriveAgentAvailability({ ...base, stopped: true })).toBe('stopped');
         expect(deriveAgentAvailability({ ...base, consecutiveFailures: 1 })).toBe('error');
-        // A wake pause stays `error`; the pause detail rides `wakePause`.
         expect(
             deriveAgentAvailability({ ...base, consecutiveFailures: 3, pausedAt: new Date() })
         ).toBe('error');

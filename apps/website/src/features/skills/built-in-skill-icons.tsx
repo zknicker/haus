@@ -1,25 +1,17 @@
 import { type ComponentType, useId } from 'react';
 
-/**
- * Illustrated marks for the skills Haus itself ships (factory-managed skills,
- * see docs/features/agents.md). Every other skill draws the shared skill tile.
- *
- * These are art, like brand marks: each draws its own opaque tile, so its
- * literal colors read the same on light and dark surfaces and never mix with
- * theme tokens. Keyed by the skill's stable `name`, which is what a factory
- * skill keeps across reseeds.
- */
 const builtInSkillIcons = {
     visuals: VisualsSkillIcon,
 } satisfies Record<string, ComponentType>;
 
-export function builtInSkillIcon(name: string): ComponentType | null {
-    return Object.hasOwn(builtInSkillIcons, name)
-        ? builtInSkillIcons[name as keyof typeof builtInSkillIcons]
-        : null;
+export function builtInSkillIcon(name: string) {
+    return (
+        Object.hasOwn(builtInSkillIcons, name)
+            ? builtInSkillIcons[name as keyof typeof builtInSkillIcons]
+            : null
+    ) satisfies ComponentType | null;
 }
 
-/** `visuals` — inline charts and artifact pages: three rising bars on a soft sky tile. */
 function VisualsSkillIcon() {
     const sky = useId();
     return (

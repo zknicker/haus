@@ -39,12 +39,12 @@ test('task unfollow refuses a target that is not a Task', async () => {
     ).rejects.toBeInstanceOf(AgentCliError);
 });
 
-function args(target: string): ParsedArgs {
+function args(target: string) {
     return {
         flags: {},
         help: false,
         positionals: [],
         valueLists: {},
         values: { '--target': target },
-    };
+    } satisfies ParsedArgs;
 }

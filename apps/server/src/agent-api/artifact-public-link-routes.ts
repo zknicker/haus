@@ -8,10 +8,6 @@ import { authorizeAgentRunner, sendAgentApiError } from './auth.ts';
 
 const params = z.object({ artifactId: z.string().min(1).max(128) });
 
-/**
- * `haus files share`: `POST /api/agent/artifacts/:artifactId/public-link` creates or reuses the
- * file's public link, and `…/public-link/disable` disables it (specs/artifact-public-links.md).
- */
 export function registerAgentArtifactPublicLinkRoutes(
     app: FastifyInstance,
     options: { appOrigin: string; db: HausDatabase }

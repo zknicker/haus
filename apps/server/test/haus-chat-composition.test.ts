@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { captureAllTopics, publishedSince } from './realtime-capture.ts';
+import { collectStream } from './realtime-stream.ts';
 
 let harness: HausServerHarness;
 let owner: HausClient;
@@ -54,85 +55,52 @@ test('composition is best-effort, live-only, and never persisted', async () => {
         text: 'not replayed',
     });
 
-    const subscription = subscribeToComposition(peer, chatId, serverId);
-    await subscription.started;
-    await expect(subscription.noEventFor(100)).resolves.toBeUndefined();
+    const stream = collectStream(peer.trpc.chat.onComposition, { chatId, serverId });
+    try {
+        await stream.started;
 
-    await owner.trpc.chat.publishComposition.mutate({
-        chatId,
-        compositionId: 'composition-live',
-        serverId,
-        text: 'live draft',
-    });
-    await expect(subscription.nextEvent).resolves.toMatchObject({
-        chatId,
-        compositionId: 'composition-live',
-        serverId,
-        text: 'live draft',
-    });
-
-    // Composition announces nothing on any realtime topic.
-    expect(await publishedSince(realtime, serverId)).toEqual([]);
-    realtime.stop();
+        await owner.trpc.chat.publishComposition.mutate({
+            chatId,
+            compositionId: 'composition-live',
+            serverId,
+            text: 'live draft',
+        });
+        await expect(stream.next()).resolves.toMatchObject({
+            chatId,
+            compositionId: 'composition-live',
+            serverId,
+            text: 'live draft',
+        });
+        expect(await publishedSince(realtime, serverId)).toEqual([]);
+    } finally {
+        stream.stop();
+        realtime.stop();
+    }
 });
 
 test('composition delivery fails once membership is revoked', async () => {
-    const subscription = subscribeToComposition(peer, chatId, serverId);
-    await subscription.started;
-    await harness.sql`
-        update server_memberships set revoked_at = now()
-        where server_id = ${serverId} and user_id = ${peerUserId}
-    `;
-    await owner.trpc.chat.publishComposition.mutate({
-        chatId,
-        compositionId: 'composition-revoked',
-        serverId,
-        text: 'must not arrive',
-    });
+    const stream = collectStream(peer.trpc.chat.onComposition, { chatId, serverId });
+    try {
+        await stream.started;
+        await harness.sql`
+            update server_memberships set revoked_at = now()
+            where server_id = ${serverId} and user_id = ${peerUserId}
+        `;
+        await owner.trpc.chat.publishComposition.mutate({
+            chatId,
+            compositionId: 'composition-revoked',
+            serverId,
+            text: 'must not arrive',
+        });
 
-    await expect(subscription.nextEvent).rejects.toThrow(/member/i);
+        await expect(stream.ended()).resolves.toMatchObject({
+            data: { code: 'FORBIDDEN', hausRefusal: 'membership_lost' },
+        });
+        expect(stream.events).toEqual([]);
+    } finally {
+        stream.stop();
+    }
 });
-
-const subscriptionTimeoutMs = 5000;
-
-function subscribeToComposition(
-    client: HausClient,
-    subscribedChatId: string,
-    subscribedServerId: string
-) {
-    const started = Promise.withResolvers<void>();
-    const nextEvent = Promise.withResolvers<unknown>();
-    const subscription = client.trpc.chat.onComposition.subscribe(
-        { chatId: subscribedChatId, serverId: subscribedServerId },
-        {
-            onData: (event) => nextEvent.resolve(event),
-            onError: (error) => {
-                started.reject(error);
-                nextEvent.reject(error);
-            },
-            onStarted: () => started.resolve(),
-        }
-    );
-    const timeout = setTimeout(() => {
-        subscription.unsubscribe();
-        nextEvent.reject(new Error('Timed out waiting for a composition event.'));
-    }, subscriptionTimeoutMs);
-
-    started.promise.catch(() => undefined);
-    nextEvent.promise.finally(() => clearTimeout(timeout)).catch(() => undefined);
-    return {
-        nextEvent: nextEvent.promise,
-        noEventFor: async (milliseconds: number) => {
-            await Promise.race([
-                nextEvent.promise.then(() => {
-                    throw new Error('Received a replayed composition event.');
-                }),
-                Bun.sleep(milliseconds),
-            ]);
-        },
-        started: started.promise,
-    };
-}
 
 async function signIn(subject: string) {
     const token = await harness.humans.mintSessionToken(subject);

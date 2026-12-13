@@ -61,7 +61,7 @@ test('runs at most two warms at once, each Chat once, and stops when disposed', 
     expect(warmed).toEqual(['a', 'b', 'c']);
 });
 
-function chat(id: string, lastActivityAt: string | null, unreadCount: number): Chat {
+function chat(id: string, lastActivityAt: string | null, unreadCount: number) {
     return {
         archivedAt: null,
         archivedByUserId: null,
@@ -85,5 +85,5 @@ function chat(id: string, lastActivityAt: string | null, unreadCount: number): C
         peerUserId: null,
         serverId: 'srv_one',
         unreadCount,
-    };
+    } satisfies Chat;
 }

@@ -14,8 +14,6 @@ let attachmentRoot: string;
 beforeAll(async () => {
     cluster = await startMigratedDatabase();
     attachmentRoot = await mkdtemp(join(tmpdir(), 'haus-lifecycle-attachments-'));
-    // One connection, so the observer's own pool cannot be mistaken for the
-    // application's backends.
     observer = new SQL({ max: 1, url: cluster.databaseUrl });
 });
 

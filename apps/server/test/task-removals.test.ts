@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from 'bun:test';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 
 const fixture = agentCreationFixture();
 const studioId = `cmp_${'t'.repeat(16)}`;

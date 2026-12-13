@@ -7,7 +7,6 @@ interface Frame {
     params?: { path?: string };
 }
 
-/** The socket tRPC's wsClient opens, driven by the test: it records frames and replays Server frames. */
 class FakeSocket extends EventTarget {
     static readonly CONNECTING = 0;
     static readonly OPEN = 1;
@@ -45,7 +44,7 @@ class FakeSocket extends EventTarget {
     }
 }
 
-async function until<T>(read: () => T | undefined): Promise<T> {
+async function until<T>(read: () => T | undefined) {
     for (let attempt = 0; attempt < 100; attempt += 1) {
         const value = read();
         if (value !== undefined) {

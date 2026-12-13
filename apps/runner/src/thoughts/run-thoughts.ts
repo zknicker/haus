@@ -1,5 +1,5 @@
 import type { AgentThoughtFrame } from '@haus/api';
-import type { ComputerToolClassification } from '../activity/activity-tool-fixtures.ts';
+import type { ComputerToolClassification } from '../activity/tool-activity.ts';
 import { toolCategory } from '../turn/run-activity.ts';
 import type { ToolCallTurnEvent, TurnEvent } from '../turn/turn-event.ts';
 import { describeFileChange, describeToolAction } from './thought-action.ts';

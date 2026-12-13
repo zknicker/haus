@@ -10,8 +10,6 @@ const fakeWindow = () => {
 };
 
 test('⌘W from a focused page asks the renderer without refocusing the App first', () => {
-    // Refocusing the App moved workspace focus off the page, so the renderer
-    // saw nothing closable and closed the whole window.
     const win = fakeWindow();
     runBrowserWindowAction(win, { hasActiveTab: () => true }, 'close-tab');
     expect(win.webContents.calls).toEqual([]);
@@ -64,6 +62,5 @@ test('Reload Page reloads the focused web page, else asks the renderer to refetc
     const appPage = fakeWindow();
     runBrowserWindowAction(appPage, { pageAction: () => false }, 'reload');
     expect(appPage.webContents.sent).toEqual([['desktop:browser:shortcut', 'reload']]);
-    // Never the Haus renderer itself.
     expect(appPage.webContents.loads).toEqual([]);
 });

@@ -31,10 +31,6 @@ describe('Haus pumpkin', () => {
     });
 
     test('frames the artwork so its mass, not its stem-topped outline, centers in the box', () => {
-        // Measured: the silhouette's area centroid is (94.3, 112.6) — the stem
-        // fills the top of the box with almost no mass, so unframed the body
-        // rode 1.1px low at 22px. The frame moves the viewBox so that centroid
-        // lands on the box center (96, 102), where the row icons and gear sit.
         const centroid = { x: 94.3, y: 112.6 };
 
         expect(centroid.x - PUMPKIN_FRAME.x).toBeCloseTo(96, 0);
@@ -49,8 +45,6 @@ describe('Haus pumpkin', () => {
 
         expect(pumpkinEyes).toHaveLength(ghostEyes.length);
         expect(PUMPKIN_EYES_SCALE).toBeGreaterThan(0.75);
-        // Every point keeps its offset from the first one, times one uniform
-        // scale on both axes, so no eye is stretched, tilted or reshaped.
         pumpkinEyes.forEach((value, index) => {
             const origin = index % 2;
             expect(value - pumpkinEyes[origin]).toBeCloseTo(
@@ -67,7 +61,6 @@ describe('Haus pumpkin', () => {
         for (const layer of ['halo', 'interior', 'rim-color', 'rim-light', 'rim-core', 'edge']) {
             expect(markup).toContain(`haus-ghost__${layer}`);
         }
-        // The ghost's three mesh blobs, plus the interior color patches.
         expect(markup.match(/<circle/g)).toHaveLength(3 + PUMPKIN_PATCHES.length);
         expect(markup).not.toContain('haus-ghost__body');
     });
@@ -78,13 +71,11 @@ describe('Haus pumpkin', () => {
         const form = markup.indexOf('haus-ghost__form');
 
         expect(patches).toBeGreaterThan(markup.indexOf('haus-ghost__interior'));
-        // Over the color, under the white light, so the speculars stay crisp.
         expect(form).toBeGreaterThan(markup.indexOf('haus-ghost__rim-color'));
         expect(form).toBeLessThan(markup.indexOf('haus-ghost__rim-light'));
         for (const paint of PUMPKIN_FORM) {
             expect(markup).toContain(`-form-${paint.id}`);
         }
-        // The patches ride the drift loops like the mesh does.
         expect(markup.slice(patches, form)).toContain('haus-ghost__blob--');
         const ghost = renderToStaticMarkup(<HausGhost fill="iridescent" />);
         expect(ghost).not.toContain('haus-ghost__form');
@@ -108,7 +99,6 @@ describe('Haus pumpkin', () => {
             MARK_RIB.blur,
             MARK_RIB.opacity,
         ]);
-        // It runs from the stem socket to the belly's centre dip.
         expect(PUMPKIN_BODY_PATH).toContain('98 180');
         expect(PUMPKIN_CENTRE_RIB_PATH.endsWith('98 180')).toBe(true);
     });
@@ -126,7 +116,6 @@ describe('Haus pumpkin', () => {
         }
         expect(markup).not.toContain('#00adff');
         expect(markup).toContain(PUMPKIN_GLASS.stemGreen);
-        // Inside the body clip, so the glass rim and highlight still paint over it.
         expect(markup.indexOf('haus-ghost__tint')).toBeGreaterThan(clipIndex);
     });
 

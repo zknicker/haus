@@ -49,7 +49,7 @@ function messageEvent(
             'authorUserId' | 'conversationKind' | 'mentionedUserIds' | 'replyToAuthorUserId'
         >
     > = {}
-): MessageCreatedEvent {
+) {
     return {
         authorUserId: facts.authorUserId ?? null,
         chatId,
@@ -61,7 +61,7 @@ function messageEvent(
         serverId: 'server_one',
         taskId: null,
         taskOriginAuthorUserId: null,
-    };
+    } satisfies MessageCreatedEvent;
 }
 
 const dm = (sequence: number) => messageEvent(sequence, 'cht_dm', { conversationKind: 'dm' });
@@ -158,7 +158,6 @@ test('a message its Chat has been read through never notifies', async () => {
     subject.chatRead({ chatId: 'cht_dm', sequence: 5 });
     await subject.messageCreated(dm(4));
     await subject.messageCreated(dm(5));
-    // A read of another Chat, or through an older sequence, does not cover a newer message.
     subject.chatRead({ chatId: 'cht_other', sequence: 9 });
     subject.chatRead({ chatId: 'cht_dm', sequence: 3 });
     await subject.messageCreated(dm(7));

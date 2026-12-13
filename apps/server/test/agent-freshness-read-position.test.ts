@@ -7,7 +7,7 @@ import { recordExactMessagesServed } from '../src/agent-delivery/cursors.ts';
 import type { ResolvedRunner } from '../src/computers/runner-credentials.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { agentsTable } from '../src/postgres/schema.ts';
-import { postMessage, readPosition, readerRunner, seedReader } from './agent-read-fixture.ts';
+import { postMessage, readPosition, readerRunner, seedReader } from './agent-read.fixture.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 
 let cluster: TestDatabase;

@@ -30,28 +30,18 @@ import type { LibraryItem } from './library-items.ts';
 import { libraryHref } from './library-params.ts';
 import { useArtifactCreatorDirectory } from './use-artifact-creator-directory.ts';
 
-/** What a selection of several items offers, and runs. */
 export interface SelectionActions {
     actions: (items: readonly LibraryItem[]) => ArtifactAction<SelectionActionId>[];
-    /** Moves `items` into `folder` (a drop); a move into itself or where they already are is a no-op. */
     moveInto: (items: readonly LibraryItem[], folder: string) => void;
     run: (id: SelectionActionId, items: readonly LibraryItem[]) => void;
 }
 
-/**
- * The library's bulk actions over a selection: Download (one zip, or the file
- * itself for a lone file), Copy links, Move to…, and Delete… (only the files
- * this member may delete, the Server's rule), plus moves by drag and drop.
- * Each runs as one Server request however many items are selected.
- */
 export function useSelectionActions(input: {
-    /** The open folder: zip entries are named relative to it. */
     folder: string;
-    /** Called once a bulk delete lands, so the library drops the deleted selection. */
     onDeleted: () => void;
     serverId: string;
     slug: string;
-}): { dialogs: React.ReactNode; selection: SelectionActions } {
+}) {
     const { folder, serverId, slug } = input;
     const { server } = useServerContext();
     const directory = useArtifactCreatorDirectory(serverId);
@@ -148,11 +138,13 @@ export function useSelectionActions(input: {
             />
         </>
     );
-    return { dialogs, selection };
+    return { dialogs, selection } satisfies {
+        dialogs: React.ReactNode;
+        selection: SelectionActions;
+    };
 }
 
-/** One request carries at most `artifactBatchMaxItems`; a larger selection says so instead. */
-function withinBatch(count: number): boolean {
+function withinBatch(count: number) {
     if (count <= artifactBatchMaxItems) {
         return true;
     }
@@ -162,8 +154,10 @@ function withinBatch(count: number): boolean {
     return false;
 }
 
-function moveItem(item: LibraryItem): ArtifactMoveItem {
-    return item.kind === 'file'
-        ? { kind: 'file', path: item.path, revisionId: item.file.revision_id }
-        : { kind: 'folder', path: item.path };
+function moveItem(item: LibraryItem) {
+    return (
+        item.kind === 'file'
+            ? { kind: 'file', path: item.path, revisionId: item.file.revision_id }
+            : { kind: 'folder', path: item.path }
+    ) satisfies ArtifactMoveItem;
 }

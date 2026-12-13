@@ -15,7 +15,7 @@ export interface ChatContextFullness {
 export function getChatContextFullness(input: {
     models: readonly ContextWindowModel[];
     rows: readonly TranscriptRow[];
-}): ChatContextFullness | null {
+}) {
     const message = [...input.rows]
         .reverse()
         .find(
@@ -51,10 +51,10 @@ export function getChatContextFullness(input: {
         contextWindow,
         percent: Math.min(tokenCount / contextWindow, 1),
         tokenCount,
-    };
+    } satisfies ChatContextFullness | null;
 }
 
-function readUsageTokenCount(usage: unknown): number | null {
+function readUsageTokenCount(usage: unknown) {
     if (!usage || typeof usage !== 'object') {
         return null;
     }
@@ -78,11 +78,11 @@ function readUsageTokenCount(usage: unknown): number | null {
     );
 }
 
-function readTokenCount(value: unknown): number | null {
+function readTokenCount(value: unknown) {
     return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
 }
 
-function sumTokenCounts(values: unknown[]): number | null {
+function sumTokenCounts(values: unknown[]) {
     const total = values.reduce<number>((sum, value) => sum + (readTokenCount(value) ?? 0), 0);
     return total > 0 ? total : null;
 }

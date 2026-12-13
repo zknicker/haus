@@ -1,17 +1,16 @@
 import { queryTerms } from './lookup-text.ts';
-import { createManualLookup, type ManualMatch, type ManualSearchScope } from './lookup.ts';
+import { createManualLookup, type ManualSearchScope } from './lookup.ts';
 import { manualTopics } from './topics.ts';
-import type { ManualTopic } from './types.ts';
 
 const lookup = createManualLookup(manualTopics);
 
 /** Exact stable-id lookup; aliases and normalized forms go through resolveManualTopic. */
-export function getManualTopic(topicId: string): ManualTopic | null {
+export function getManualTopic(topicId: string) {
     return manualTopics.find((topic) => topic.id === topicId) ?? null;
 }
 
 /** Resolve what an Agent typed: exact id, then a normalized id, alias, or title. */
-export function resolveManualTopic(input: string): ManualTopic | null {
+export function resolveManualTopic(input: string) {
     return lookup.resolve(input);
 }
 
@@ -22,7 +21,7 @@ export function resolveManualTopic(input: string): ManualTopic | null {
 export function searchManualTopics(
     query: string,
     input: { limit: number; scope: ManualSearchScope }
-): ManualTopic[] {
+) {
     const terms = queryTerms(query);
     return lookup
         .rank(query, input.scope)
@@ -35,7 +34,7 @@ export function searchManualTopics(
 export function nearestManualTopics(
     query: string,
     input: { limit: number; scope: ManualSearchScope }
-): ManualMatch[] {
+) {
     return lookup
         .rank(query, input.scope)
         .filter(({ matchedTerms }) => matchedTerms.length > 0)

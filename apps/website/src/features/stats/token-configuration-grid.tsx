@@ -8,6 +8,45 @@ import { formatPercent, formatTokens } from './usage-format.ts';
 
 export function TokenConfigurationGrid({ rows }: { rows: ConfigurationUsage[] }) {
     const total = rows.reduce((sum, row) => sum + row.totalTokens, 0);
+    const columns = configurationColumns(total);
+
+    return (
+        <ItemCardGroup variant="transparent">
+            <ItemCardGroup.Header>
+                <ItemCardGroup.Title>Token usage detail</ItemCardGroup.Title>
+            </ItemCardGroup.Header>
+            {rows.length > 0 ? (
+                <DataGrid
+                    aria-label="Token usage by Captain, runtime, and model"
+                    columns={columns}
+                    contentClassName="min-w-[720px]"
+                    data={rows}
+                    defaultSortDescriptor={{ column: 'totalTokens', direction: 'descending' }}
+                    getRowId={(item) => item.id}
+                />
+            ) : (
+                <Card>
+                    <Card.Content className="flex justify-center py-12">
+                        <EmptyState>
+                            <EmptyState.Header>
+                                <EmptyState.Media variant="icon">
+                                    <Icon className="size-5" icon={ChartHistogramIcon} />
+                                </EmptyState.Media>
+                                <EmptyState.Title>No token usage yet</EmptyState.Title>
+                                <EmptyState.Description className="max-w-sm text-pretty">
+                                    Once a Captain processes tokens in this range, this breaks the
+                                    total down by Captain, runtime, and model.
+                                </EmptyState.Description>
+                            </EmptyState.Header>
+                        </EmptyState>
+                    </Card.Content>
+                </Card>
+            )}
+        </ItemCardGroup>
+    );
+}
+
+function configurationColumns(total: number) {
     const columns: DataGridColumn<ConfigurationUsage>[] = [
         {
             cell: (item) => (
@@ -71,52 +110,11 @@ export function TokenConfigurationGrid({ rows }: { rows: ConfigurationUsage[] })
             sortFn: (a, b) => a.totalTokens - b.totalTokens,
         },
     ];
-
-    return (
-        <ItemCardGroup variant="transparent">
-            <ItemCardGroup.Header>
-                <ItemCardGroup.Title>Token usage detail</ItemCardGroup.Title>
-            </ItemCardGroup.Header>
-            {rows.length > 0 ? (
-                <DataGrid
-                    aria-label="Token usage by Captain, runtime, and model"
-                    columns={columns}
-                    contentClassName="min-w-[720px]"
-                    data={rows}
-                    defaultSortDescriptor={{ column: 'totalTokens', direction: 'descending' }}
-                    getRowId={(item) => item.id}
-                />
-            ) : (
-                // Column headers with no rows read as a broken table, and the
-                // seven-column scroll floor would push the message off a narrow
-                // viewport, so the empty range drops the grid and keeps only the
-                // panel the grid would have filled.
-                <Card>
-                    <Card.Content className="flex justify-center py-12">
-                        <EmptyState>
-                            <EmptyState.Header>
-                                <EmptyState.Media variant="icon">
-                                    <Icon className="size-5" icon={ChartHistogramIcon} />
-                                </EmptyState.Media>
-                                <EmptyState.Title>No token usage yet</EmptyState.Title>
-                                <EmptyState.Description className="max-w-sm text-pretty">
-                                    Once a Captain processes tokens in this range, this breaks the
-                                    total down by Captain, runtime, and model.
-                                </EmptyState.Description>
-                            </EmptyState.Header>
-                        </EmptyState>
-                    </Card.Content>
-                </Card>
-            )}
-        </ItemCardGroup>
-    );
+    return columns;
 }
 
-function numericColumn(
-    id: 'cacheReadTokens' | 'inputTokens' | 'outputTokens',
-    header: string
-): DataGridColumn<ConfigurationUsage> {
-    return {
+function numericColumn(id: 'cacheReadTokens' | 'inputTokens' | 'outputTokens', header: string) {
+    const column: DataGridColumn<ConfigurationUsage> = {
         align: 'end',
         allowsSorting: true,
         cell: (item) => <p className="text-muted tabular-nums">{formatTokens(item[id])}</p>,
@@ -125,4 +123,5 @@ function numericColumn(
         minWidth: 85,
         sortFn: (a, b) => a[id] - b[id],
     };
+    return column;
 }

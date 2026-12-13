@@ -4,7 +4,6 @@ import { agentMessageSchema, claimActorSchema } from '../agent-api-schemas.ts';
 import { AgentCliError } from '../agent-error.ts';
 import { shortMessageId } from '../agent-format.ts';
 
-/** Loosened so a newer Server's claim-conflict field does not strand an older Computer. */
 const claimConflictResponseSchema = z.looseObject(claimConflictSchema.shape);
 
 export const claimRowSchema = z.object({
@@ -26,7 +25,7 @@ export const claimResultSchema = z.object({
 });
 type ClaimResult = z.infer<typeof claimResultSchema>;
 
-export function formatClaimList(claims: ClaimRow[], omitted: number): string {
+export function formatClaimList(claims: ClaimRow[], omitted: number) {
     if (claims.length === 0) {
         return 'No claims found. A claim is a message with claim metadata — claim work with haus claim, or create new work with haus claim create.\n';
     }
@@ -37,7 +36,7 @@ export function formatClaimList(claims: ClaimRow[], omitted: number): string {
     return `${claims.map((claim) => claimLine(claim)).join('\n')}${more}\n\nClaim before you work: haus claim --target <target> --number <n>\n`;
 }
 
-export function formatClaimsCreated(claims: ClaimRow[], fallbackTarget: string): string {
+export function formatClaimsCreated(claims: ClaimRow[], fallbackTarget: string) {
     return `${claims
         .map(
             (claim) =>
@@ -46,7 +45,7 @@ export function formatClaimsCreated(claims: ClaimRow[], fallbackTarget: string):
         .join('\n')}\n`;
 }
 
-export function formatClaimResults(results: ClaimResult[], fallbackTarget: string): string {
+export function formatClaimResults(results: ClaimResult[], fallbackTarget: string) {
     const counts = [
         `${results.filter((row) => row.outcome === 'claimed').length} claimed`,
         countLabel(results, 'already_yours', 'already yours'),
@@ -61,7 +60,7 @@ export function formatClaimResults(results: ClaimResult[], fallbackTarget: strin
  * already-held claim still authorizes it. A lone lock conflict keeps the
  * structured conflict block.
  */
-export function claimRefusal(results: ClaimResult[]): AgentCliError | null {
+export function claimRefusal(results: ClaimResult[]) {
     if (results.some((row) => row.outcome !== 'refused')) {
         return null;
     }
@@ -110,7 +109,7 @@ function countLabel(results: ClaimResult[], outcome: ClaimResult['outcome'], lab
     return count > 0 ? `${count} ${label}` : '';
 }
 
-function claimLine(claim: ClaimRow): string {
+function claimLine(claim: ClaimRow) {
     const assignee = claim.assignee ? ` ${assigneeLabel(claim.assignee)}` : ' unassigned';
     const where = claim.target ? ` in ${claim.target}` : '';
     const title = claim.message.content.replaceAll(/\s+/gu, ' ').trim();

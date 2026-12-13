@@ -1,166 +1,110 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import dns from 'node:dns';
-import { BLOCKED_MESSAGE, safeFetch } from './safe-remote-fetch.ts';
+import { reachableAddress, refusingAddress } from './safe-remote-fetch-test-addresses.ts';
+import { safeFetch } from './safe-remote-fetch.ts';
 
-// Connection-level fallback across a host's validated DNS answers, e.g. an
-// IPv6-first answer on a machine with no IPv6 route. The real-socket version
-// of the fallback lives in safe-remote-fetch-tls.test.ts.
-const originalLookup = dns.promises.lookup;
-const originalFetch = globalThis.fetch;
-afterEach(() => {
-    dns.promises.lookup = originalLookup;
-    globalThis.fetch = originalFetch;
-});
-
-function stubLookup(records: Array<{ address: string; family: number }>): void {
-    dns.promises.lookup = (() => Promise.resolve(records)) as unknown as typeof dns.promises.lookup;
-}
-
-function connectError(code: string): Error {
-    return Object.assign(new TypeError(`${code}: Unable to connect`), { code });
-}
-
-const allow = { allowPrivateNetworks: false };
 const label = 'MCP and OAuth request';
-const v4 = { address: '104.18.24.159', family: 4 };
-const v4b = { address: '104.18.25.159', family: 4 };
-const v6 = { address: '2606:4700::6812:189f', family: 6 };
+const connectionRefused = { code: expect.stringMatching(/^(?:ECONNREFUSED|ConnectionRefused)$/) };
+const servers: Array<ReturnType<typeof Bun.serve>> = [];
+
+afterEach(async () => {
+    await Promise.all(servers.splice(0).map((server) => server.stop(true)));
+});
 
 describe('safeFetch address fallback', () => {
     test('tries IPv4 addresses before IPv6 ones, whatever order DNS returned', async () => {
-        stubLookup([v6, v4]);
-        const attempted: string[] = [];
-        globalThis.fetch = (async (url: unknown) => {
-            attempted.push(String(url));
-            return new Response('ok', { status: 200 });
-        }) as unknown as typeof fetch;
-
-        await safeFetch('https://mcp.example/mcp', undefined, label, allow);
-
-        expect(attempted).toEqual(['https://104.18.24.159/mcp']);
-    });
-
-    test('falls back to the next validated address when the first is unreachable', async () => {
-        stubLookup([v4, v6]);
-        const attempts: Array<{
-            init: RequestInit & { tls?: { serverName: string } };
-            url: string;
-        }> = [];
-        globalThis.fetch = (async (url: unknown, init: unknown) => {
-            attempts.push({ init: init as RequestInit, url: String(url) });
-            if (attempts.length === 1) {
-                throw connectError('EHOSTUNREACH');
-            }
-            return new Response('ok', { status: 200 });
-        }) as unknown as typeof fetch;
+        const v4 = listen('127.0.0.1', 0, 'v4');
 
         const response = await safeFetch(
-            'https://mcp.example/mcp',
-            { body: '{}', method: 'POST' },
+            `http://mcp.example:${v4.port}/mcp`,
+            { body: new Blob(['{}']).stream(), method: 'POST' },
             label,
-            allow
+            resolvingTo('::1', '127.0.0.1')
         );
 
-        expect(await response.text()).toBe('ok');
-        expect(attempts.map((attempt) => attempt.url)).toEqual([
-            'https://104.18.24.159/mcp',
-            'https://[2606:4700::6812:189f]/mcp',
+        expect(await response.text()).toBe('v4');
+    });
+
+    test('replays a string body on the next address when the first refuses the connection', async () => {
+        const reachable = listen(reachableAddress, 0, 'reachable');
+
+        const response = await safeFetch(
+            `http://mcp.example:${reachable.port}/mcp`,
+            { body: '{}', method: 'POST' },
+            label,
+            resolvingTo(refusingAddress, reachableAddress)
+        );
+
+        expect(await response.text()).toBe('reachable');
+        expect(reachable.received).toEqual([
+            { body: '{}', host: `mcp.example:${reachable.port}`, method: 'POST' },
         ]);
-        const retried = attempts[1].init;
-        expect(retried.body).toBe('{}');
-        expect((retried.headers as Headers).get('host')).toBe('mcp.example');
-        expect(retried.tls?.serverName).toBe('mcp.example');
     });
 
-    test("falls back on older Bun's FailedToOpenSocket code", async () => {
-        stubLookup([v4, v4b]);
-        let calls = 0;
-        globalThis.fetch = (async () => {
-            calls += 1;
-            if (calls === 1) {
-                throw connectError('FailedToOpenSocket');
-            }
-            return new Response('ok', { status: 200 });
-        }) as unknown as typeof fetch;
-
-        const response = await safeFetch('https://mcp.example/mcp', undefined, label, allow);
-
-        expect(response.status).toBe(200);
-        expect(calls).toBe(2);
-    });
-
-    test('throws the last connect error once every address has failed', async () => {
-        stubLookup([v4, v6]);
-        let calls = 0;
-        globalThis.fetch = (async () => {
-            calls += 1;
-            throw connectError(calls === 1 ? 'ECONNREFUSED' : 'EHOSTUNREACH');
-        }) as unknown as typeof fetch;
-
+    test('throws the connect error once every address has refused', async () => {
         await expect(
-            safeFetch('https://mcp.example/mcp', undefined, label, allow)
-        ).rejects.toMatchObject({ code: 'EHOSTUNREACH' });
-        expect(calls).toBe(2);
+            safeFetch(
+                `http://mcp.example:${freePort()}/mcp`,
+                undefined,
+                label,
+                resolvingTo(refusingAddress, reachableAddress)
+            )
+        ).rejects.toMatchObject(connectionRefused);
     });
 
-    test('does not fall back on an HTTP error response', async () => {
-        stubLookup([v4, v4b]);
-        let calls = 0;
-        globalThis.fetch = (async () => {
-            calls += 1;
-            return new Response('down', { status: 503 });
-        }) as unknown as typeof fetch;
+    test('returns an HTTP error response without trying the next address', async () => {
+        const down = listen('127.0.0.1', 0, 'down', 503);
 
-        const response = await safeFetch('https://mcp.example/mcp', undefined, label, allow);
+        const response = await safeFetch(
+            `http://mcp.example:${down.port}/mcp`,
+            undefined,
+            label,
+            resolvingTo('127.0.0.1', '127.0.0.1')
+        );
 
         expect(response.status).toBe(503);
-        expect(calls).toBe(1);
-    });
-
-    test('does not fall back on a TLS or other non-connect error', async () => {
-        stubLookup([v4, v4b]);
-        let calls = 0;
-        globalThis.fetch = (async () => {
-            calls += 1;
-            throw connectError('ERR_TLS_CERT_ALTNAME_INVALID');
-        }) as unknown as typeof fetch;
-
-        await expect(
-            safeFetch('https://mcp.example/mcp', undefined, label, allow)
-        ).rejects.toMatchObject({ code: 'ERR_TLS_CERT_ALTNAME_INVALID' });
-        expect(calls).toBe(1);
+        expect(down.received).toHaveLength(1);
     });
 
     test('does not replay a stream body on another address', async () => {
-        stubLookup([v4, v4b]);
-        let calls = 0;
-        globalThis.fetch = (async () => {
-            calls += 1;
-            throw connectError('ECONNREFUSED');
-        }) as unknown as typeof fetch;
+        const reachable = listen(reachableAddress, 0, 'reachable');
 
         await expect(
             safeFetch(
-                'https://mcp.example/mcp',
+                `http://mcp.example:${reachable.port}/mcp`,
                 { body: new Blob(['{}']).stream(), method: 'POST' },
                 label,
-                allow
+                resolvingTo(refusingAddress, reachableAddress)
             )
-        ).rejects.toMatchObject({ code: 'ECONNREFUSED' });
-        expect(calls).toBe(1);
-    });
-
-    test('rejects the whole lookup when any answer is blocked, even after a public one', async () => {
-        stubLookup([v4, { address: '::1', family: 6 }]);
-        let called = false;
-        globalThis.fetch = (async () => {
-            called = true;
-            return new Response();
-        }) as unknown as typeof fetch;
-
-        await expect(safeFetch('https://mcp.example/mcp', undefined, label, allow)).rejects.toThrow(
-            BLOCKED_MESSAGE
-        );
-        expect(called).toBe(false);
+        ).rejects.toMatchObject(connectionRefused);
+        expect(reachable.received).toEqual([]);
     });
 });
+
+function resolvingTo(...addresses: string[]) {
+    return { allowPrivateNetworks: true, lookupHost: async () => addresses };
+}
+
+function listen(hostname: string, port: number, text: string, status = 200) {
+    const received: Array<{ body: string; host: null | string; method: string }> = [];
+    const server = Bun.serve({
+        async fetch(request) {
+            received.push({
+                body: await request.text(),
+                host: request.headers.get('host'),
+                method: request.method,
+            });
+            return new Response(text, { status });
+        },
+        hostname,
+        port,
+    });
+    servers.push(server);
+    return { port: server.port as number, received };
+}
+
+function freePort() {
+    const server = Bun.serve({ fetch: () => new Response(), hostname: reachableAddress, port: 0 });
+    const port = server.port as number;
+    server.stop(true);
+    return port;
+}

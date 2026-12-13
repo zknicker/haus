@@ -3,8 +3,8 @@ import { connectHausDatabase, type HausConnection } from '../src/postgres/connec
 import { createTask } from '../src/tasks/task-create.ts';
 import type { HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
-import { taskFixture } from './task-fixture.ts';
-import { startTestTask } from './task-place-fixture.ts';
+import { startTestTask } from './task-place.fixture.ts';
+import { taskFixture } from './task.fixture.ts';
 
 const agentId = 'agt_task_api';
 let allChatId: string;

@@ -1,27 +1,11 @@
 import type { GeneratedAvatar } from '@haus/api/avatar-generation';
 
-/**
- * One Agent's avatar generation session: the concept being drafted, every
- * variant generated so far, which one is staged, and the latest run.
- *
- * The session outlives the dialog. Closing never throws work away — an
- * in-flight run keeps going and lands as a new page, and unsaved variants stay
- * until a successful save or until the generator remounts for another Agent.
- * Only a save in flight blocks dismissal.
- */
 export interface AvatarGenerationSession {
     concept: string;
-    /** The newest run, or null before the first one and after a save. */
     run: AvatarGenerationRun | null;
-    /**
-     * Set by a successful save. The session keeps rendering its variants while
-     * the dialog animates out, and resets the next time the dialog opens.
-     */
     saved: boolean;
-    /** Failure of the last save; tied to the staged variant, not to generation. */
     saveError: string | null;
     saving: boolean;
-    /** A variant id, or `latestRunSlot` for the pending or failed run. */
     staged: string | null;
     variants: readonly AvatarVariant[];
 }
@@ -35,7 +19,6 @@ export interface AvatarVariant {
     id: string;
 }
 
-/** Stage page for the latest run while it is generating or after it failed. */
 export const latestRunSlot = 'latest-run';
 
 export type AvatarGenerationAction =
@@ -62,17 +45,17 @@ export const initialAvatarGenerationSession: AvatarGenerationSession = {
 export function avatarGenerationSessionReducer(
     session: AvatarGenerationSession,
     action: AvatarGenerationAction
-): AvatarGenerationSession {
+) {
     switch (action.type) {
         case 'conceptChanged':
-            return { ...session, concept: action.concept };
+            return { ...session, concept: action.concept } satisfies AvatarGenerationSession;
         case 'generationStarted':
             return {
                 ...session,
                 run: { id: action.runId, status: 'generating' },
                 saveError: null,
                 staged: latestRunSlot,
-            };
+            } satisfies AvatarGenerationSession;
         case 'generationSucceeded': {
             if (!isCurrentRun(session, action.runId)) {
                 return session;
@@ -81,48 +64,58 @@ export function avatarGenerationSessionReducer(
             return {
                 ...session,
                 run: null,
-                // Follow the new variant only if the reader was waiting on it;
-                // someone comparing earlier variants keeps their place.
                 staged: session.staged === latestRunSlot ? variant.id : session.staged,
                 variants: [...session.variants, variant],
-            };
+            } satisfies AvatarGenerationSession;
         }
         case 'generationFailed':
             if (!isCurrentRun(session, action.runId)) {
                 return session;
             }
-            return { ...session, run: { error: action.error, id: action.runId, status: 'failed' } };
+            return {
+                ...session,
+                run: { error: action.error, id: action.runId, status: 'failed' },
+            } satisfies AvatarGenerationSession;
         case 'staged':
-            return session.staged === action.slot
-                ? session
-                : { ...session, saveError: null, staged: action.slot };
+            return (
+                session.staged === action.slot
+                    ? session
+                    : { ...session, saveError: null, staged: action.slot }
+            ) satisfies AvatarGenerationSession;
         case 'saveStarted':
-            return { ...session, saveError: null, saving: true };
+            return { ...session, saveError: null, saving: true } satisfies AvatarGenerationSession;
         case 'saveFailed':
-            return { ...session, saveError: action.error, saving: false };
+            return {
+                ...session,
+                saveError: action.error,
+                saving: false,
+            } satisfies AvatarGenerationSession;
         case 'saved':
-            // Dropping the run is what keeps a result still in flight from
-            // landing in a session whose avatar was already chosen.
-            return { ...session, run: null, saved: true, saving: false };
+            return {
+                ...session,
+                run: null,
+                saved: true,
+                saving: false,
+            } satisfies AvatarGenerationSession;
         case 'opened':
-            return session.saved ? initialAvatarGenerationSession : session;
+            return (
+                session.saved ? initialAvatarGenerationSession : session
+            ) satisfies AvatarGenerationSession;
         default:
             return session;
     }
 }
 
-export function stagedVariant(session: AvatarGenerationSession): AvatarVariant | null {
+export function stagedVariant(session: AvatarGenerationSession) {
     return session.variants.find((variant) => variant.id === session.staged) ?? null;
 }
 
-/** Pages in order: every variant, then the latest run while it draws or after it fails. */
-export function sessionSlots(session: AvatarGenerationSession): string[] {
+export function sessionSlots(session: AvatarGenerationSession) {
     const slots = session.variants.map((variant) => variant.id);
     return session.run ? [...slots, latestRunSlot] : slots;
 }
 
-/** The slot `delta` pages from the staged one, wrapping at both ends. */
-export function adjacentSlot(session: AvatarGenerationSession, delta: number): string | null {
+export function adjacentSlot(session: AvatarGenerationSession, delta: number) {
     const slots = sessionSlots(session);
     if (slots.length < 2) {
         return null;
@@ -131,11 +124,10 @@ export function adjacentSlot(session: AvatarGenerationSession, delta: number): s
     return slots[(index + delta + slots.length) % slots.length] ?? null;
 }
 
-export function isGenerating(session: AvatarGenerationSession): boolean {
+export function isGenerating(session: AvatarGenerationSession) {
     return session.run?.status === 'generating';
 }
 
-/** A stale result — from a run superseded by a save or a newer run — never lands. */
-function isCurrentRun(session: AvatarGenerationSession, runId: number): boolean {
+function isCurrentRun(session: AvatarGenerationSession, runId: number) {
     return session.run?.status === 'generating' && session.run.id === runId;
 }

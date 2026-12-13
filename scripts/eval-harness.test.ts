@@ -19,24 +19,29 @@ describe('eval harness', () => {
 
     test('local auth refreshes an opaque access session and revokes its resume token at cleanup', async () => {
         const calls: Array<{ body: Record<string, string>; path: string }> = [];
-        const fetcher: typeof fetch = async (input, init) => {
-            const url = new URL(input.toString());
-            const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, string>;
-            calls.push({ body, path: url.pathname });
-            if (url.pathname === '/auth/dev/session') {
-                const second = Boolean(body.sessionToken);
-                return Response.json({
-                    session: {
-                        accessToken: second ? 'rotated-access-token' : 'short-access-token',
-                        expiresAt: new Date(Date.now() + (second ? 60_000 : 1000)).toISOString(),
-                    },
-                    sessionToken: 'stable-resume-token',
-                });
-            }
-            return new Response(null, { status: 204 });
-        };
-
-        const auth = await createDevAuthSession('http://127.0.0.1:8090', fetcher);
+        using server = Bun.serve({
+            port: 0,
+            hostname: '127.0.0.1',
+            async fetch(request) {
+                const url = new URL(request.url);
+                const body = (await request.json()) as Record<string, string>;
+                calls.push({ body, path: url.pathname });
+                if (url.pathname === '/auth/dev/session') {
+                    const second = Boolean(body.sessionToken);
+                    return Response.json({
+                        session: {
+                            accessToken: second ? 'rotated-access-token' : 'short-access-token',
+                            expiresAt: new Date(
+                                Date.now() + (second ? 60_000 : 1000)
+                            ).toISOString(),
+                        },
+                        sessionToken: 'stable-resume-token',
+                    });
+                }
+                return new Response(null, { status: 204 });
+            },
+        });
+        const auth = await createDevAuthSession(server.url.href);
         await expect(auth.getToken()).resolves.toBe('rotated-access-token');
         await auth.close();
 
@@ -54,6 +59,6 @@ describe('eval harness', () => {
     });
 
     test('development auth refuses a non-loopback Server URL', async () => {
-        await expect(createDevAuthSession('https://haus.chat', fetch)).rejects.toThrow(/loopback/u);
+        await expect(createDevAuthSession('https://haus.chat')).rejects.toThrow(/loopback/u);
     });
 });

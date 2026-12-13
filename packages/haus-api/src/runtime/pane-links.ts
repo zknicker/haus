@@ -1,9 +1,5 @@
 import { type ChatPaneTarget, chatPaneTargetKey } from './contracts.ts';
 
-// The haus:// link scheme for chat pane targets. This is the one shared
-// parser for every consumer of the scheme — app link clicks and the Runtime
-// pane_open agent tool must agree on what a link means and what is unsafe.
-
 export function isWorkspaceChatPaneTarget(
     target: ChatPaneTarget
 ): target is Extract<ChatPaneTarget, { kind: `workspace${string}` }> {
@@ -14,17 +10,13 @@ export function isWorkspaceChatPaneTarget(
     );
 }
 
-// Open semantics shared by user gestures and agent UI intents. Workspace
-// targets merge into one workspace tab (tree + open file): a file open
-// replaces that tab in place, a directory or root open focuses it without
-// clobbering the open file. Everything else appends-or-focuses by key.
-export function mergeChatPaneOpenTarget(
-    targets: ChatPaneTarget[],
-    target: ChatPaneTarget
-): { activeKey: string; targets: ChatPaneTarget[] } {
+export function mergeChatPaneOpenTarget(targets: ChatPaneTarget[], target: ChatPaneTarget) {
     const key = chatPaneTargetKey(target);
     if (targets.some((candidate) => chatPaneTargetKey(candidate) === key)) {
-        return { activeKey: key, targets };
+        return { activeKey: key, targets } satisfies {
+            activeKey: string;
+            targets: ChatPaneTarget[];
+        };
     }
 
     if (isWorkspaceChatPaneTarget(target)) {
@@ -32,21 +24,27 @@ export function mergeChatPaneOpenTarget(
         const workspaceTarget = targets[workspaceIndex];
         if (workspaceTarget) {
             if (target.kind !== 'workspaceFile') {
-                return { activeKey: chatPaneTargetKey(workspaceTarget), targets };
+                return { activeKey: chatPaneTargetKey(workspaceTarget), targets } satisfies {
+                    activeKey: string;
+                    targets: ChatPaneTarget[];
+                };
             }
             return {
                 activeKey: key,
                 targets: targets.map((candidate, index) =>
                     index === workspaceIndex ? target : candidate
                 ),
-            };
+            } satisfies { activeKey: string; targets: ChatPaneTarget[] };
         }
     }
 
-    return { activeKey: key, targets: [...targets, target] };
+    return { activeKey: key, targets: [...targets, target] } satisfies {
+        activeKey: string;
+        targets: ChatPaneTarget[];
+    };
 }
 
-export function parseChatPaneTargetLink(href: string): ChatPaneTarget | null {
+export function parseChatPaneTargetLink(href: string) {
     let url: URL;
 
     if (/[\\/]\.{1,2}(?:[\\/]|$)/u.test(href)) {
@@ -70,9 +68,9 @@ export function parseChatPaneTargetLink(href: string): ChatPaneTarget | null {
 
     switch (url.hostname) {
         case 'workspace':
-            return path
-                ? { kind: 'workspaceFile', path }
-                : { kind: 'workspaceDirectory', path: '' };
+            return (
+                path ? { kind: 'workspaceFile', path } : { kind: 'workspaceDirectory', path: '' }
+            ) satisfies ChatPaneTarget | null;
         default:
             return null;
     }

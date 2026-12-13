@@ -17,17 +17,6 @@ import { StripListMark, StripListRow, stripMarkSize } from './strip-list-row.tsx
 const sparklineHeight = 14;
 const sparklineWidth = 48;
 
-/**
- * One Agent's week as a row of the Agents meter: its face, its name and the
- * tokens it burned this week on the first line, then a bar against the
- * busiest week beside the shape the week came in.
- *
- * The bar answers "who is most active" at a glance down the column; the
- * sparkline answers "is this new". A runaway Agent carries its spike as a chip
- * on the name line and the row takes the warning tint, so it reads before any
- * number does. A working Agent spends one more line on the step it is on, in
- * accent, as the week cards it replaced did.
- */
 export function CaptainActivityRow({
     activity,
     onOpen,
@@ -35,7 +24,6 @@ export function CaptainActivityRow({
 }: {
     activity: ActiveAgent;
     onOpen: () => void;
-    /** This week against the busiest one, 0–100. */
     share: number;
 }) {
     const isLive = activity.activityLabel !== null;
@@ -86,11 +74,6 @@ export function CaptainActivityRow({
     );
 }
 
-/**
- * The spike as a stock warning chip: an up arrow and how far past usual today
- * ran. Warning rather than `TrendChip`'s "up", which HeroUI colors as success —
- * a runaway is not good news.
- */
 export function AgentSpikeChip({ spike }: { spike: AgentSpike }) {
     return (
         <Chip className="shrink-0" color="warning" size="sm" variant="primary">

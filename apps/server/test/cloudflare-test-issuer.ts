@@ -16,10 +16,7 @@ export interface CloudflareTestIssuer {
 
 const keyId = 'haus-cloudflare-test-key';
 
-/** Local RS256 Access issuer for offline Server auth tests. */
-export async function startCloudflareTestIssuer(
-    audience = 'haus-test-access-audience'
-): Promise<CloudflareTestIssuer> {
+export async function startCloudflareTestIssuer(audience = 'haus-test-access-audience') {
     const { privateKey, publicKey } = await generateKeyPair('RS256', { extractable: true });
     const jwk = await exportJWK(publicKey as KeyObject);
     const jwks = JSON.stringify({ keys: [{ ...jwk, alg: 'RS256', kid: keyId, use: 'sig' }] });
@@ -58,5 +55,5 @@ export async function startCloudflareTestIssuer(
                 .sign(privateKey);
         },
         url,
-    };
+    } satisfies CloudflareTestIssuer;
 }

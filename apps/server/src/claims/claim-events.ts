@@ -8,11 +8,6 @@ export interface ClaimPlacement {
     messageId: string;
 }
 
-/**
- * Prepares `claim.changed` for a claim row the caller is about to commit. The
- * App invalidates the claim Message's entity and `claim.list`, so the event
- * names the Chat the Message sits in.
- */
 export function prepareClaimEvent(
     input: ClaimPlacement & {
         serverId: string;
@@ -27,12 +22,11 @@ export function prepareClaimEvent(
     });
 }
 
-/** Locks the claim row for update and returns its placement, or null when it is gone. */
 export async function lockClaimPlacement(
     tx: Pick<HausDatabase, 'select'>,
     serverId: string,
     messageId: string
-): Promise<ClaimPlacement | null> {
+) {
     const [row] = await tx
         .select({
             chatId: messageClaimsTable.chatId,

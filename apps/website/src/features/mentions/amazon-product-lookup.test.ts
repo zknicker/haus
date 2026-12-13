@@ -13,7 +13,6 @@ test('a lookup moves loading, retrying, then temporarily unavailable', () => {
 });
 
 test('a refetch after giving up keeps the explanation instead of bare loading', () => {
-    // React Query resets status to pending and failureCount to 0 when it refetches without data.
     expect(status({ errorUpdateCount: 1 })).toBe('temporarilyUnavailable');
     expect(status({ errorUpdateCount: 1, failureCount: 1 })).toBe('temporarilyUnavailable');
 });

@@ -1,9 +1,15 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer, type ServerResponse } from 'node:http';
+import type { OAuthClientMetadata } from '@modelcontextprotocol/client';
 
 interface Authorization {
     challenge: string;
     redirectUri: string;
+}
+
+interface McpMessage {
+    id?: string | number;
+    method?: string;
 }
 
 export async function startControlledOAuthMcpProvider() {
@@ -11,108 +17,73 @@ export async function startControlledOAuthMcpProvider() {
     let accessToken = 'controlled-access';
     let registrations = 0;
     let tokenOutage = false;
-    const handle = async (request: Request): Promise<Response> => {
+    const register = async (request: Request) => {
+        registrations += 1;
+        const metadata = (await request.json()) as OAuthClientMetadata;
+        return Response.json({
+            ...metadata,
+            client_id: `controlled-client-${registrations}`,
+            token_endpoint_auth_method: 'none',
+        });
+    };
+    const approve = async (request: Request, origin: string) => {
+        const form = await request.formData();
+        const state = String(form.get('state') ?? '');
+        const code = randomBytes(18).toString('base64url');
+        authorizations.set(code, {
+            challenge: String(form.get('code_challenge') ?? ''),
+            redirectUri: String(form.get('redirect_uri') ?? ''),
+        });
+        const callback = new URL(String(form.get('redirect_uri')));
+        callback.searchParams.set('code', code);
+        callback.searchParams.set('state', state);
+        callback.searchParams.set('iss', origin);
+        return Response.redirect(callback.toString());
+    };
+    const token = async (request: Request) =>
+        tokenOutage
+            ? Response.json({ error: 'server_error' }, { status: 500 })
+            : exchangeCode(new URLSearchParams(await request.text()), authorizations, accessToken);
+    const mcp = async (request: Request, origin: string) => {
+        if (request.headers.get('authorization') !== `Bearer ${accessToken}`) {
+            return new Response(null, {
+                headers: {
+                    'www-authenticate': `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp"`,
+                },
+                status: 401,
+            });
+        }
+        return answerMcp((await request.json()) as McpMessage);
+    };
+    const handle = async (request: Request) => {
         const url = new URL(request.url);
         const origin = url.origin;
+        const post = request.method === 'POST';
         if (url.pathname.startsWith('/.well-known/oauth-protected-resource')) {
-            return Response.json({
-                authorization_servers: [origin],
-                resource: `${origin}/mcp`,
-            });
+            return Response.json({ authorization_servers: [origin], resource: `${origin}/mcp` });
         }
         if (
             url.pathname === '/.well-known/oauth-authorization-server' ||
             url.pathname === '/.well-known/openid-configuration'
         ) {
-            return Response.json({
-                authorization_endpoint: `${origin}/authorize`,
-                authorization_response_iss_parameter_supported: true,
-                code_challenge_methods_supported: ['S256'],
-                grant_types_supported: ['authorization_code', 'refresh_token'],
-                issuer: origin,
-                registration_endpoint: `${origin}/register`,
-                response_types_supported: ['code'],
-                token_endpoint: `${origin}/token`,
-                token_endpoint_auth_methods_supported: ['none'],
-            });
+            return authorizationServerMetadata(origin);
         }
-        if (url.pathname === '/register' && request.method === 'POST') {
-            registrations += 1;
-            const metadata = (await request.json()) as Record<string, unknown>;
-            return Response.json({
-                ...metadata,
-                client_id: `controlled-client-${registrations}`,
-                token_endpoint_auth_method: 'none',
-            });
+        if (url.pathname === '/register' && post) {
+            return await register(request);
         }
         if (url.pathname === '/authorize') {
             return new Response('Authorize the controlled account.');
         }
-        if (url.pathname === '/approve' && request.method === 'POST') {
-            const form = await request.formData();
-            const state = String(form.get('state') ?? '');
-            const code = randomBytes(18).toString('base64url');
-            authorizations.set(code, {
-                challenge: String(form.get('code_challenge') ?? ''),
-                redirectUri: String(form.get('redirect_uri') ?? ''),
-            });
-            const callback = new URL(String(form.get('redirect_uri')));
-            callback.searchParams.set('code', code);
-            callback.searchParams.set('state', state);
-            callback.searchParams.set('iss', origin);
-            return Response.redirect(callback.toString());
+        if (url.pathname === '/approve' && post) {
+            return await approve(request, origin);
         }
-        if (url.pathname === '/token' && request.method === 'POST') {
-            return tokenOutage
-                ? Response.json({ error: 'server_error' }, { status: 500 })
-                : exchangeCode(
-                      new URLSearchParams(await request.text()),
-                      authorizations,
-                      accessToken
-                  );
+        if (url.pathname === '/token' && post) {
+            return await token(request);
         }
-        if (url.pathname === '/mcp' && request.method === 'POST') {
-            if (request.headers.get('authorization') !== `Bearer ${accessToken}`) {
-                return new Response(null, {
-                    headers: {
-                        'www-authenticate': `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp"`,
-                    },
-                    status: 401,
-                });
-            }
-            const message = (await request.json()) as {
-                id?: string | number;
-                method?: string;
-            };
-            if (message.method === 'notifications/initialized') {
-                return new Response(null, { status: 202 });
-            }
-            if (message.method === 'initialize') {
-                return rpc(message.id, {
-                    capabilities: { tools: {} },
-                    protocolVersion: '2025-06-18',
-                    serverInfo: { name: 'controlled@example.test', version: '1.0.0' },
-                });
-            }
-            if (message.method === 'tools/list') {
-                return rpc(message.id, {
-                    tools: [
-                        {
-                            description: 'Echo a controlled value.',
-                            inputSchema: {
-                                additionalProperties: false,
-                                properties: { value: { type: 'string' } },
-                                required: ['value'],
-                                type: 'object',
-                            },
-                            name: 'echo',
-                            title: 'Controlled echo',
-                        },
-                    ],
-                });
-            }
+        if (url.pathname === '/mcp' && post) {
+            return await mcp(request, origin);
         }
-        return new Response('Not found', { status: 404 });
+        return notFound();
     };
     const server = createServer(async (incoming, outgoing) => {
         try {
@@ -143,11 +114,9 @@ export async function startControlledOAuthMcpProvider() {
     return {
         origin: `http://127.0.0.1:${port}`,
         registrations: () => registrations,
-        /** Expires the issued access token; new sign-ins receive the replacement. */
         rotateAccessToken: (next: string) => {
             accessToken = next;
         },
-        /** Makes the token endpoint fail with a server error, a transient outage. */
         setTokenOutage: (outage: boolean) => {
             tokenOutage = outage;
         },
@@ -159,15 +128,11 @@ export async function startControlledOAuthMcpProvider() {
     };
 }
 
-/**
- * A refresh carries no code, so it answers invalid_grant: the provider honors
- * no refresh token, like Cloudflare Access rejecting a stale one.
- */
 function exchangeCode(
     body: URLSearchParams,
     authorizations: Map<string, Authorization>,
     accessToken: string
-): Response {
+) {
     const code = body.get('code') ?? '';
     const authorization = authorizations.get(code);
     if (
@@ -186,8 +151,7 @@ function exchangeCode(
     });
 }
 
-/** Approves an authorization URL as the person would, returning the callback URL. */
-export async function approveControlledAuthorization(authorization: URL): Promise<URL> {
+export async function approveControlledAuthorization(authorization: URL) {
     const response = await fetch(`${authorization.origin}/approve`, {
         body: new URLSearchParams({
             code_challenge: authorization.searchParams.get('code_challenge') ?? '',
@@ -212,7 +176,56 @@ async function sendResponse(outgoing: ServerResponse, response: Response) {
     outgoing.end(Buffer.from(await response.arrayBuffer()));
 }
 
-function rpc(id: string | number | undefined, result: unknown) {
+function authorizationServerMetadata(origin: string) {
+    return Response.json({
+        authorization_endpoint: `${origin}/authorize`,
+        authorization_response_iss_parameter_supported: true,
+        code_challenge_methods_supported: ['S256'],
+        grant_types_supported: ['authorization_code', 'refresh_token'],
+        issuer: origin,
+        registration_endpoint: `${origin}/register`,
+        response_types_supported: ['code'],
+        token_endpoint: `${origin}/token`,
+        token_endpoint_auth_methods_supported: ['none'],
+    });
+}
+
+function answerMcp(message: McpMessage) {
+    if (message.method === 'notifications/initialized') {
+        return new Response(null, { status: 202 });
+    }
+    if (message.method === 'initialize') {
+        return rpc(message.id, {
+            capabilities: { tools: {} },
+            protocolVersion: '2025-06-18',
+            serverInfo: { name: 'controlled@example.test', version: '1.0.0' },
+        });
+    }
+    if (message.method === 'tools/list') {
+        return rpc(message.id, {
+            tools: [
+                {
+                    description: 'Echo a controlled value.',
+                    inputSchema: {
+                        additionalProperties: false,
+                        properties: { value: { type: 'string' } },
+                        required: ['value'],
+                        type: 'object',
+                    },
+                    name: 'echo',
+                    title: 'Controlled echo',
+                },
+            ],
+        });
+    }
+    return notFound();
+}
+
+function notFound() {
+    return new Response('Not found', { status: 404 });
+}
+
+function rpc<Result>(id: string | number | undefined, result: Result) {
     return Response.json({ id, jsonrpc: '2.0', result });
 }
 

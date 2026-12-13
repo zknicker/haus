@@ -1,18 +1,8 @@
-// The crash ledger. Every run records the Agents and chats it creates under
-// its own run stamp; a later run sweeps whatever a crashed run left behind by
-// EXACT recorded id — never by name pattern, handle shape, or age, so a sweep
-// can only ever remove what an agent-test run itself created.
-
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 export const agentTestsStateDirectory = path.join('.context', 'agent-tests');
 
-/**
- * One ledger per dev stack: two stacks in one checkout (an eval build beside
- * the worktree's own stack) have different Servers, so neither may sweep ids
- * the other recorded.
- */
 export function ledgerFileName(stackId) {
     const id = typeof stackId === 'string' ? stackId.trim() : '';
     return id ? `state.${id.replace(/[^\w.-]/gu, '_')}.json` : 'state.json';
@@ -54,7 +44,6 @@ export function createRunLedger({
     return {
         file,
         stamp,
-        /** Records a created Agent, with the confirmation a delete will need. */
         rememberAgent(agent) {
             return serialize((state) => {
                 const agents = run(state).agents;
@@ -67,7 +56,6 @@ export function createRunLedger({
                 }
             });
         },
-        /** Records a chat this run created so a crash cannot orphan it. */
         rememberChat(chatId) {
             return serialize((state) => {
                 const chatIds = run(state).chatIds;
@@ -76,7 +64,6 @@ export function createRunLedger({
                 }
             });
         },
-        /** Drops Agent ids a delete confirmed, in this run or a swept one. */
         forgetAgents(agentIds) {
             const removed = new Set(agentIds);
             return serialize((state) => {
@@ -85,7 +72,6 @@ export function createRunLedger({
                 }
             });
         },
-        /** Drops chat ids a delete confirmed, in this run or a swept one. */
         forgetChats(chatIds) {
             const removed = new Set(chatIds);
             return serialize((state) => {
@@ -94,11 +80,6 @@ export function createRunLedger({
                 }
             });
         },
-        /**
-         * What earlier runs left behind. Reading never clears it: only a
-         * confirmed delete may forget an id, so a failed sweep defers the ids
-         * to the next run instead of orphaning them.
-         */
         leftovers() {
             return serialize((state) =>
                 Object.entries(state.runs)
@@ -137,11 +118,6 @@ async function readState(file) {
     }
 }
 
-/**
- * Chats the standing-pool ledger recorded per handle are still exact ids this
- * lane created, so they are adopted as one prior run and swept normally rather
- * than orphaned by the cutover.
- */
 function adoptLegacyChats(state, chatsByHandle) {
     const chatIds = Object.values(chatsByHandle ?? {}).flatMap((owned) =>
         Array.isArray(owned) ? owned : []

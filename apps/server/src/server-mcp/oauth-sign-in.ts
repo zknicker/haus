@@ -4,6 +4,7 @@ import { configuredOAuthClient } from './oauth-clients.ts';
 import {
     AuthorizationOriginError,
     createMcpOAuthProvider,
+    type McpOAuthRuntime,
     requireOAuthConnection,
 } from './oauth.ts';
 import type { McpRuntime } from './runtime.ts';
@@ -13,20 +14,15 @@ export type McpOAuthStartResult =
     | { authorizationUrl: string; status: 'ready' }
     | { authorizationServerOrigin: string; status: 'trust-required' };
 
-/**
- * Starts a browser sign-in. Nothing the connection works with changes here:
- * its tokens stay until the callback replaces them, so an abandoned sign-in
- * leaves a working connection working.
- */
 export async function startMcpAuthorization(
-    runtime: McpRuntime,
+    runtime: McpOAuthRuntime,
     input: {
         allowAuthorizationServerOrigin: boolean;
         connectionId: string;
         redirectUrl: string;
         routingState: string;
     }
-): Promise<McpOAuthStartResult> {
+) {
     const connection = await requireOAuthConnection(runtime, input.connectionId);
     assertSecureOrLoopbackUrl(input.redirectUrl, 'OAuth redirect', {
         allowPrivateNetworks: env.HAUS_MCP_ALLOW_PRIVATE_NETWORKS,
@@ -51,7 +47,6 @@ export async function startMcpAuthorization(
         const configured = configuredOAuthClient(connection.preset);
         const result = await auth(provider, {
             fetchFn: provider.fetch,
-            // Stored tokens would otherwise be refreshed, returning no authorization URL.
             forceReauthorization: true,
             ...(configured?.scopeOverridesResource ? { scope: configured.scope } : {}),
             serverUrl: connection.url,
@@ -59,9 +54,8 @@ export async function startMcpAuthorization(
         if (result !== 'REDIRECT' || !authorizationUrl) {
             throw new Error('The MCP authorization server did not return an authorization URL.');
         }
-        return { authorizationUrl, status: 'ready' };
+        return { authorizationUrl, status: 'ready' } satisfies McpOAuthStartResult;
     } catch (cause) {
-        // Undo this attempt, keeping any tokens the live client refreshed meanwhile.
         const current = await runtime.readSecret(input.connectionId);
         const restored = { ...existing, tokens: current.tokens };
         if (cause instanceof AuthorizationOriginError) {
@@ -69,18 +63,20 @@ export async function startMcpAuthorization(
                 ...restored,
                 approvedAuthorizationServerOrigins: current.approvedAuthorizationServerOrigins,
             });
-            return { authorizationServerOrigin: cause.origin, status: 'trust-required' };
+            return {
+                authorizationServerOrigin: cause.origin,
+                status: 'trust-required',
+            } satisfies McpOAuthStartResult;
         }
         await runtime.writeSecret(input.connectionId, restored);
         throw cause;
     }
 }
 
-/** Exchanges the callback code; a failed exchange keeps the tokens the connection had. */
 export async function completeMcpAuthorization(
     runtime: McpRuntime,
     input: { code: string; connectionId: string; redirectUrl: string; state: string; iss?: string }
-): Promise<void> {
+) {
     const connection = await requireOAuthConnection(runtime, input.connectionId);
     const provider = await createMcpOAuthProvider(runtime, input.connectionId, input.redirectUrl, {
         allowAuthorizationServerOrigin: false,

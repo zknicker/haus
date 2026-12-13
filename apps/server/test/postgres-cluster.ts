@@ -17,24 +17,13 @@ import {
     waitForReadyCluster,
 } from './postgres-process.ts';
 
-/**
- * A throwaway PostgreSQL database that Server tests exercise instead of a mock.
- * Inside the suite runner every database lives in the run's one shared cluster;
- * a file run alone gets a cluster of its own. Either way no two files share rows.
- *
- * `postgres` runs as a direct child rather than through `pg_ctl start`, which
- * daemonises it: a daemonised cluster outlives a killed test runner or
- * Playwright web server and leaks for the life of the machine.
- */
 export interface TestDatabase {
     databaseUrl: string;
     stop(): Promise<void>;
 }
 
 export interface PostgresClusterOptions {
-    /** Pins a language-aware default collation for tests that exercise collation boundaries. */
     icuLocale?: string;
-    /** Raises PostgreSQL's connection ceiling for a cluster many test processes share. */
     maxConnections?: number;
 }
 
@@ -44,8 +33,7 @@ const sharedAdminUrlVariable = 'HAUS_TEST_POSTGRES_URL';
 const sharedTemplateVariable = 'HAUS_TEST_POSTGRES_TEMPLATE';
 const sharedMaxConnections = 2000;
 
-/** A fresh database with every migration applied. */
-export async function startMigratedDatabase(): Promise<TestDatabase> {
+export async function startMigratedDatabase() {
     const shared = readSharedPostgres();
     if (shared) {
         return createSharedDatabase(shared.adminUrl, shared.template);
@@ -60,8 +48,7 @@ export async function startMigratedDatabase(): Promise<TestDatabase> {
     return cluster;
 }
 
-/** A fresh, empty database, for tests that migrate it themselves. */
-export async function startEmptyDatabase(): Promise<TestDatabase> {
+export async function startEmptyDatabase() {
     const shared = readSharedPostgres();
     if (shared) {
         return createSharedDatabase(shared.adminUrl, null);
@@ -69,10 +56,6 @@ export async function startEmptyDatabase(): Promise<TestDatabase> {
     return startPostgresCluster();
 }
 
-/**
- * Starts the suite runner's one cluster and migrates its template database once.
- * The returned environment points every test process at it.
- */
 export async function startSharedTestPostgres() {
     const cluster = await startPostgresCluster({ maxConnections: sharedMaxConnections });
     try {
@@ -99,13 +82,7 @@ export async function startSharedTestPostgres() {
     }
 }
 
-/**
- * A throwaway cluster of this file's own, for tests that change cluster-wide
- * state such as roles or the default collation.
- */
-export async function startPostgresCluster(
-    options: PostgresClusterOptions = {}
-): Promise<TestDatabase> {
+export async function startPostgresCluster(options: PostgresClusterOptions = {}) {
     const binaries = resolvePostgresBinaries();
     const root = mkdtempSync(join(tmpdir(), 'haus-postgres-'));
     preparePostgresServerDirectory(root);
@@ -141,22 +118,15 @@ export async function startPostgresCluster(
         'full_page_writes=off',
         ...(options.maxConnections ? ['-c', `max_connections=${options.maxConnections}`] : []),
     ]);
-    const server = spawn(
-        postgres.command,
-        postgres.args,
-        // stderr is buffered rather than discarded: a postmaster that dies during
-        // startup reports why on stderr, and dropping it leaves only an exit code.
-        { env: clusterEnvironment(), stdio: ['ignore', 'ignore', 'pipe'] }
-    );
+    const server = spawn(postgres.command, postgres.args, {
+        env: clusterEnvironment(),
+        stdio: ['ignore', 'ignore', 'pipe'],
+    });
     let startupErrors = '';
     server.stderr?.on('data', (chunk) => {
         startupErrors += String(chunk);
     });
 
-    // SIGINT is PostgreSQL's fast shutdown: it releases the cluster's System V
-    // shared-memory segment, which SIGKILL leaks — and macOS allows only 32
-    // before no cluster can start at all. Teardown resolves only after the
-    // child is reaped and its exact temporary root is removed.
     const stopAtProcessExit = () => {
         server.kill('SIGINT');
         rmSync(root, { force: true, recursive: true });
@@ -185,8 +155,6 @@ export async function startPostgresCluster(
         return stopPromise;
     };
 
-    // A test that throws before its teardown would otherwise leave the data
-    // directory behind even though the child dies with this process.
     process.once('exit', stopAtProcessExit);
 
     try {
@@ -208,7 +176,7 @@ export async function startPostgresCluster(
     return {
         databaseUrl: `postgres://${clusterUser}@127.0.0.1:${port}/${clusterDatabase}`,
         stop,
-    };
+    } satisfies TestDatabase;
 }
 
 function readSharedPostgres() {
@@ -220,10 +188,7 @@ function readSharedPostgres() {
     return { adminUrl, template };
 }
 
-async function createSharedDatabase(
-    adminUrl: string,
-    template: string | null
-): Promise<TestDatabase> {
+async function createSharedDatabase(adminUrl: string, template: string | null) {
     const name = `haus_test_${crypto.randomUUID().replaceAll('-', '')}`;
     const admin = new SQL({ max: 1, url: adminUrl });
     try {
@@ -239,7 +204,7 @@ async function createSharedDatabase(
             stopPromise ??= dropSharedDatabase(adminUrl, name);
             return stopPromise;
         },
-    };
+    } satisfies TestDatabase;
 }
 
 async function dropSharedDatabase(adminUrl: string, name: string) {

@@ -6,7 +6,6 @@ import {
 } from '../../lib/targeted-read-coalescer.ts';
 import { useSubscriptionRestart } from './use-subscription-restart.ts';
 
-/** `taskLabel.onUpdated`: the label catalog, the one read that carries a label. */
 export function useTaskLabelStream(serverId: string | undefined) {
     const coalescer = useTargetedReadCoalescer();
     const stream = useSubscriptionRestart('taskLabel.onUpdated', serverId, () => {

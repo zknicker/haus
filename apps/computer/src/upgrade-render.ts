@@ -1,12 +1,5 @@
 import type { ComputerUpdateProgress } from './update-contract.ts';
 
-/**
- * Dependency-free progress rendering for the synchronous `haus-computer
- * upgrade` command. A TTY gets one live line per phase (rewritten in place,
- * finalized on phase change); anything else gets sparse plain lines with no
- * ANSI codes and no carriage returns.
- */
-
 export interface UpgradeOutput {
     isTTY: boolean;
     write(text: string): void;
@@ -20,7 +13,7 @@ export interface UpgradeRenderer {
 const BAR_WIDTH = 24;
 const CLEAR_LINE = '\r[2K';
 
-export function createUpgradeRenderer(output: UpgradeOutput): UpgradeRenderer {
+export function createUpgradeRenderer(output: UpgradeOutput) {
     let livePhase: ComputerUpdateProgress['phase'] | null = null;
     let liveLine = '';
 
@@ -57,16 +50,15 @@ export function createUpgradeRenderer(output: UpgradeOutput): UpgradeRenderer {
             livePhase = progress.phase;
             liveLine = line;
         },
-    };
+    } satisfies UpgradeRenderer;
 }
 
-/** One-sentence outcome when another process already holds the update job. */
-export function describeConcurrentUpdate(progress: ComputerUpdateProgress): string {
+export function describeConcurrentUpdate(progress: ComputerUpdateProgress) {
     const target = progress.targetVersion ? ` to ${progress.targetVersion}` : '';
     return `Another Haus Computer update${target} is already in progress (${concurrentState(progress)}). Re-run haus-computer upgrade to check on it.`;
 }
 
-function ttyLine(progress: ComputerUpdateProgress): string | null {
+function ttyLine(progress: ComputerUpdateProgress) {
     if (progress.phase === 'downloading') {
         const downloaded = progress.downloadedBytes ?? 0;
         if (progress.totalBytes === null) {
@@ -80,7 +72,7 @@ function ttyLine(progress: ComputerUpdateProgress): string | null {
     return plainLine(progress);
 }
 
-function plainLine(progress: ComputerUpdateProgress): string | null {
+function plainLine(progress: ComputerUpdateProgress) {
     switch (progress.phase) {
         case 'requested':
             return `Update requested: ${target(progress)}.`;
@@ -106,7 +98,7 @@ function plainLine(progress: ComputerUpdateProgress): string | null {
     }
 }
 
-function failureLine(progress: ComputerUpdateProgress): string {
+function failureLine(progress: ComputerUpdateProgress) {
     const failedPhase = progress.failedPhase;
     const step = failedPhase === null ? null : failedStepLabels[failedPhase];
     return step ? `Update failed while ${step}.` : 'Update failed.';
@@ -125,7 +117,7 @@ const failedStepLabels: Record<Exclude<ComputerUpdateProgress['phase'], 'failed'
     'waiting-for-agents': 'waiting for active Agents',
 };
 
-function concurrentState(progress: ComputerUpdateProgress): string {
+function concurrentState(progress: ComputerUpdateProgress) {
     if (progress.phase === 'downloading' && progress.downloadedBytes !== null) {
         const total = progress.totalBytes === null ? '' : ` of ${formatBytes(progress.totalBytes)}`;
         return `downloading, ${formatBytes(progress.downloadedBytes)}${total}`;
@@ -136,11 +128,11 @@ function concurrentState(progress: ComputerUpdateProgress): string {
     return progress.phase;
 }
 
-function target(progress: ComputerUpdateProgress): string {
+function target(progress: ComputerUpdateProgress) {
     return progress.targetVersion ? `Haus Computer ${progress.targetVersion}` : 'Haus Computer';
 }
 
-function formatBytes(bytes: number): string {
+function formatBytes(bytes: number) {
     if (bytes >= 1_000_000) {
         return `${(bytes / 1_000_000).toFixed(1)} MB`;
     }

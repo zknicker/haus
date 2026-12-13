@@ -12,20 +12,12 @@ export interface TranscriptMessageBlockProps extends Omit<
     'children'
 > {
     attachments?: ReactNode;
-    /** False when the body lays out its own bubbles (a reply split around visual cards). */
     bubble?: boolean;
     children?: ReactNode;
     from: 'user' | 'assistant';
     messageId?: string;
 }
 
-/**
- * One message inside a transcript turn: its prose in a bubble that hugs the
- * text up to a readable measure, then its attachments. An Agent's message
- * sits at the start edge and a person's at the end edge (`data-from`); the
- * turn decides the bubble's fill. Messages appear at full weight the instant
- * they are sent: no entrance motion, and nothing marks a send as unconfirmed.
- */
 export function TranscriptMessageBlock({
     attachments,
     bubble = true,
@@ -58,10 +50,6 @@ export function TranscriptMessageBlock({
     );
 }
 
-/**
- * A bubble row: the bubble in a track that hugs it up to the bubble measure,
- * and the cell the turn's hover actions open in.
- */
 export function TranscriptBubble({
     children,
     messageId,

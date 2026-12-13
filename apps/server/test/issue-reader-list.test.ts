@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { agentIssueSingleResponseSchema } from '@haus/api';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 
 const fixture = agentCreationFixture();
 let orbit: { token: string };

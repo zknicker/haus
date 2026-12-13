@@ -7,7 +7,6 @@ import { requireServerMembership } from '../servers/server-access.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import type { AvatarImageService } from './service.ts';
 
-/** Authorizes and generates one transient preview for an editable Agent. */
 export async function generateAgentAvatar(
     db: HausDatabase,
     member: HausUser | null,

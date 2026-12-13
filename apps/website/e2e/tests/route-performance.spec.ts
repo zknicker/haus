@@ -82,9 +82,11 @@ test('default channel marks leave the icon catalog unloaded until the picker ope
     page,
 }) => {
     const catalogRequests: string[] = [];
+    const catalogRequested = Promise.withResolvers<void>();
     page.on('request', (request) => {
         if (request.url().includes('channel-icon-catalog.generated')) {
             catalogRequests.push(request.url());
+            catalogRequested.resolve();
         }
     });
     const warmed = page.waitForResponse((response) =>
@@ -96,7 +98,8 @@ test('default channel marks leave the icon catalog unloaded until the picker ope
     expect(catalogRequests).toEqual([]);
     await openNewMenuItem(page, 'New project');
     await page.getByRole('button', { name: 'Icon and color', exact: true }).click();
-    await expect.poll(() => catalogRequests.length).toBe(1);
+    await catalogRequested.promise;
+    expect(catalogRequests).toHaveLength(1);
     await page.getByRole('searchbox', { name: 'Search icons' }).fill('rocket');
     await expect(page.getByRole('button', { name: 'Rocket', exact: true })).toBeVisible();
 });

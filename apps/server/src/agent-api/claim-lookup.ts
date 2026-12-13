@@ -11,7 +11,7 @@ export async function resolveAgentClaimTarget(
     db: HausDatabase,
     runner: ResolvedRunner,
     target: string
-): Promise<string> {
+) {
     return await resolveAgentTarget(db, runner, target);
 }
 

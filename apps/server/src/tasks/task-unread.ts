@@ -1,24 +1,24 @@
-import { type SQL, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { listedChats } from '../chats/chat-unread.ts';
 import { chatMessagesTable, chatsTable } from '../postgres/schema.ts';
 
-export function taskUnreadCount(userId: string): SQL<number> {
+export function taskUnreadCount(userId: string) {
     return sql<number>`(select count(*)::integer ${countedMessages(userId)})`;
 }
 
-export function taskNewestCountedMessageIds(userId: string, limit: number): SQL<string[]> {
+export function taskNewestCountedMessageIds(userId: string, limit: number) {
     return sql<string[]>`array(
         select reply.id ${countedMessages(userId)} order by reply.sequence desc limit ${limit}
     )`;
 }
 
-export function taskCountedMessage(userId: string): SQL {
+export function taskCountedMessage(userId: string) {
     return sql`exists (
         select 1 ${countedMessages(userId)} and reply.id = ${chatMessagesTable.id}
     )`;
 }
 
-export function unreadTasks(userId: string): SQL {
+export function unreadTasks(userId: string) {
     return sql`(
         ${chatsTable.kind} = 'task'
         and ${chatsTable.deletedAt} is null
@@ -31,7 +31,7 @@ export function unreadTasks(userId: string): SQL {
     )`;
 }
 
-function countedMessages(userId: string): SQL {
+function countedMessages(userId: string) {
     return sql`
         from chat_messages reply
         left join chat_reads task_read

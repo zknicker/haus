@@ -1,19 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { connect, type Socket } from 'node:net';
 
-/**
- * A minimal WebSocket client over raw TCP that never answers ping frames —
- * the shape of a Computer that went silent (sleep, network loss) without
- * closing its socket. Ordinary WebSocket clients always auto-answer pings.
- */
 export interface SilentComputerSocket {
-    /** Sends a client close frame and ends the TCP stream in the same write. */
     closeAfter(text: string): void;
     readonly ended: Promise<void>;
     send(text: string): void;
 }
 
-export async function openSilentComputerSocket(url: URL): Promise<SilentComputerSocket> {
+export async function openSilentComputerSocket(url: URL) {
     const tcp = connect(Number(url.port), url.hostname);
     const ended = new Promise<void>((resolve) => {
         tcp.once('close', () => resolve());
@@ -43,7 +37,7 @@ export async function openSilentComputerSocket(url: URL): Promise<SilentComputer
         send: (text) => {
             tcp.write(clientFrame(0x1, Buffer.from(text)));
         },
-    };
+    } satisfies SilentComputerSocket;
 }
 
 function upgraded(tcp: Socket) {
@@ -55,7 +49,6 @@ function upgraded(tcp: Socket) {
                 return;
             }
             tcp.off('data', onData);
-            // Keep draining server frames (including pings) without answering them.
             tcp.on('data', () => undefined);
             if (head.startsWith('HTTP/1.1 101')) {
                 resolve();

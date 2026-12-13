@@ -1,14 +1,6 @@
-/**
- * The layers a solid figure adds to the glass stack: drifting color patches
- * on its interior, and form shading over its color. Both render nothing for
- * a figure without them, so the ghost's markup is untouched.
- */
-
 import { FORM_BODY, type FormPaint, type GlassFigure } from './haus-ghost-figure.ts';
 import type { GhostGlassIds } from './haus-ghost-glass-defs.tsx';
 
-/** Interior color patches, blurred into one field and riding the ghost's own
-    drift loops. Painted under the ribs and the stem glaze. */
 export function GlassPatches({ figure, ids }: { figure: GlassFigure; ids: GhostGlassIds }) {
     if (!figure.patches) {
         return null;
@@ -30,8 +22,6 @@ export function GlassPatches({ figure, ids }: { figure: GlassFigure; ids: GhostG
     );
 }
 
-/** Form shading: core shadow, lobe crowns, recesses, bounce light and the
-    stem's cylinder. Painted over the color and under the white light. */
 export function GlassForm({ figure, ids }: { figure: GlassFigure; ids: GhostGlassIds }) {
     if (!figure.form) {
         return null;

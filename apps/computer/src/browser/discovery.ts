@@ -25,7 +25,7 @@ export function existingBrowserCandidates(input: {
     applications: ChromeApplication[];
     processes: ProcessRecord[];
     root: string;
-}): Omit<DiscoveredBrowser, 'available'>[] {
+}) {
     const browsers = new Map<string, Omit<DiscoveredBrowser, 'available'>>();
     for (const record of input.processes) {
         if (
@@ -48,17 +48,16 @@ export function existingBrowserCandidates(input: {
             userDataDir,
         });
     }
-    return [...browsers.values()];
+    return [...browsers.values()] satisfies Omit<DiscoveredBrowser, 'available'>[];
 }
 
-export function chromeUserDataDir(command: string): string | null {
+export function chromeUserDataDir(command: string) {
     const match = command.match(/(?:^| )--user-data-dir(?:=| )(.+?)(?= --|$)/u);
     const value = match?.[1]?.trim().replace(/^"(.*)"$/u, '$1');
     return value && path.isAbsolute(value) ? value : null;
 }
 
-function isHausProfile(userDataDir: string, root: string): boolean {
-    // Never offer another Server attachment's managed profile for adoption.
+function isHausProfile(userDataDir: string, root: string) {
     const serversRoot =
         path.basename(path.dirname(path.dirname(root))) === 'servers'
             ? path.dirname(path.dirname(root))

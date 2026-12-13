@@ -22,10 +22,7 @@ export class ServerSlugTakenError extends Error {
     }
 }
 
-export async function createServer(
-    db: HausDatabase,
-    input: CreateServerInput
-): Promise<ServerDetail> {
+export async function createServer(db: HausDatabase, input: CreateServerInput) {
     const server = { displayName: input.displayName, id: createOpaqueId('srv'), slug: input.slug };
     let viewerUserId = '';
     const channel = {
@@ -68,5 +65,5 @@ export async function createServer(
         role: 'owner',
         slug: server.slug,
         viewerUserId,
-    };
+    } satisfies ServerDetail;
 }

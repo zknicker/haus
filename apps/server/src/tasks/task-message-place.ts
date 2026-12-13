@@ -5,12 +5,6 @@ import { chatsTable } from '../postgres/schema.ts';
 
 const originChannelsTable = alias(chatsTable, 'origin_channel');
 
-/**
- * What a read of messages joined to their Chat selects to name each one's
- * place: the Chat, and through `originChannelJoin` the Channel a Task's Chat
- * started in. Selecting it in the read a list already makes is what keeps a
- * Task message's place from costing a read per row.
- */
 export const messagePlaceColumns = {
     chatId: chatsTable.id,
     chatKind: chatsTable.kind,
@@ -37,17 +31,21 @@ export interface MessagePlaceRow {
     parentChatName: null | string;
 }
 
-export function messagePlaceOf(row: MessagePlaceRow): TaskMessagePlace {
+export function messagePlaceOf(row: MessagePlaceRow) {
     if (row.chatKind !== 'task') {
         return {
             chatId: row.chatId,
             chatKind: row.chatKind,
             chatName: row.chatKind === 'channel' ? row.chatName : null,
-        };
+        } satisfies TaskMessagePlace;
     }
     const { parentChatId, parentChatKind, parentChatName } = row;
     if (!(parentChatId && parentChatKind === 'channel')) {
         throw new Error(`Task Chat ${row.chatId} has no Channel to hang off.`);
     }
-    return { chatId: parentChatId, chatKind: 'channel', chatName: parentChatName };
+    return {
+        chatId: parentChatId,
+        chatKind: 'channel',
+        chatName: parentChatName,
+    } satisfies TaskMessagePlace;
 }

@@ -1,18 +1,7 @@
 import * as React from 'react';
 
-/**
- * Counts which components rendered in each commit of a test root, so a test
- * can assert that an unrelated cache change renders nothing. A root
- * `Profiler` runs `onRender` in the layout phase of every commit with work
- * below it, when the root's current tree is the one just committed. The walk
- * descends only into subtrees React re-entered this render (a skipped
- * subtree keeps its old child fibers) and counts component fibers whose
- * PerformedWork flag is set: their function or class render ran.
- */
 export interface RenderCensus {
-    /** Renders of components with this name since the last reset, optionally only under `key`. */
     count(name: string, key?: string): number;
-    /** Every component render since the last reset, as `name` or `name#key`. */
     renders(): readonly string[];
     reset(): void;
 }
@@ -66,11 +55,10 @@ interface Fiber {
     type: unknown;
 }
 
-// React fiber tags and flags (react-reconciler ReactWorkTags / ReactFiberFlags).
 const componentTags = new Set([0, 1, 11, 15]);
 const performedWork = 1;
 
-function findRootFiber(container: object): Fiber | null {
+function findRootFiber(container: object) {
     const key = Object.keys(container).find((name) => name.startsWith('__reactContainer$'));
     const hostRoot = key ? (container as Record<string, Fiber>)[key] : undefined;
     const fiberRoot = hostRoot?.stateNode as { current: Fiber } | undefined;
@@ -85,7 +73,6 @@ function walk(fiber: Fiber, seen: string[]) {
             const name = componentName(current);
             seen.push(current.key === null ? name : `${name}#${current.key}`);
         }
-        // An untouched subtree still points at the children of its last render.
         const reentered = current.alternate === null || current.child !== current.alternate.child;
         if (reentered && current.child) {
             stack.push(current.child);
@@ -96,7 +83,7 @@ function walk(fiber: Fiber, seen: string[]) {
     }
 }
 
-function componentName(fiber: Fiber): string {
+function componentName(fiber: Fiber) {
     const type = fiber.type as { displayName?: string; name?: string; render?: { name?: string } };
     return type?.displayName ?? type?.name ?? type?.render?.name ?? 'Anonymous';
 }

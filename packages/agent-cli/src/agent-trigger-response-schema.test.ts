@@ -28,12 +28,6 @@ const triggerBase = {
     version: 1,
 };
 
-/**
- * A current Server's webhook and github Triggers, plus a field a future
- * Server release might additively send at every nesting level: the trigger
- * itself, its `github` block, one of its event filters, and its repository
- * scope.
- */
 const webhookTriggerWithUnknownFields = {
     ...triggerBase,
     anchorTarget: 'dm:zach',

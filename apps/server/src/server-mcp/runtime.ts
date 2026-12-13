@@ -40,7 +40,6 @@ export interface McpToolDefinition {
     name: string;
     title: string | null;
 }
-/** A catalog tool plus Server-only search text naming its connection and service. */
 export interface McpCatalogTool extends McpToolDefinition {
     searchText: string;
 }
@@ -110,7 +109,7 @@ export class McpRuntime {
         agentId: string,
         _traceContext?: TraceCarrier,
         signal?: AbortSignal
-    ): Promise<McpCatalogTool[]> {
+    ) {
         signal?.throwIfAborted();
         const scope = { serverId, agentId };
         const connections = await readGrantedConnections(this.db, scope);
@@ -138,7 +137,7 @@ export class McpRuntime {
         toolName: string;
         traceContext?: TraceCarrier;
         signal?: AbortSignal;
-    }): Promise<unknown> {
+    }) {
         const args = asMcpArguments(input.args);
         const scope = { serverId: input.serverId, agentId: input.agentId };
         const connection = await authorizeToolConnection(this.db, scope, input.toolName);
@@ -182,16 +181,12 @@ export class McpRuntime {
         }
         return narrowMcpToolResult(outcome.result);
     }
-    async closeConnection(connectionId: string): Promise<void> {
+    async closeConnection(connectionId: string) {
         this.inventory.forget(connectionId);
         clearAmazonProductCache(this);
         await this.clients.closeConnection(connectionId, this.closeTimeoutMs);
     }
-    /** Server product readers authorize membership and select a connected account before calling. */
-    async readAmazonProducts(
-        connectionId: string,
-        args: Record<string, unknown>
-    ): Promise<unknown> {
+    async readAmazonProducts(connectionId: string, args: Record<string, unknown>) {
         return await this.runUpstream(
             connectionId,
             'invocation',
@@ -206,7 +201,7 @@ export class McpRuntime {
             AMAZON_READ_TIMEOUT_MS
         );
     }
-    async close(): Promise<void> {
+    async close() {
         await this.inventory.close();
         await this.clients.closeAll(this.closeTimeoutMs);
     }
@@ -221,26 +216,22 @@ export class McpRuntime {
         }
         return connection;
     }
-    readSecret(connectionId: string): Promise<McpSecret> {
+    readSecret(connectionId: string) {
         return readMcpSecret(this.db, connectionId);
     }
-    writeSecret(connectionId: string, secret: McpSecret): Promise<void> {
+    writeSecret(connectionId: string, secret: McpSecret) {
         return writeMcpSecret(this.db, connectionId, secret);
     }
-    ownsClient(connectionId: string, client: MCPClient): boolean {
+    ownsClient(connectionId: string, client: MCPClient) {
         return this.clients.owns(connectionId, client);
     }
-    private createClient(
-        connectionId: string,
-        signal: AbortSignal,
-        scope: Scope.CloseableScope
-    ): Promise<MCPClient> {
+    private createClient(connectionId: string, signal: AbortSignal, scope: Scope.CloseableScope) {
         return createConnectionClient(this, connectionId, signal, { runtime: this.runtime, scope });
     }
-    start(): Promise<void> {
+    start() {
         return this.inventory.start();
     }
-    inventoryFailed(connectionId: string, cause: unknown): void {
+    inventoryFailed(connectionId: string, cause: unknown) {
         const failure = classifyMcpUpstreamError(cause, 'discovery');
         this.runtime.runSync(
             Effect.logWarning(
@@ -262,7 +253,7 @@ export class McpRuntime {
         traceContext?: TraceCarrier,
         signal?: AbortSignal,
         invocationTimeout = this.invocationTimeoutMs
-    ): Promise<T> {
+    ) {
         try {
             return await runMcpUpstream({
                 clients: this.clients,
@@ -274,8 +265,6 @@ export class McpRuntime {
                 use,
             });
         } catch (cause) {
-            // Background inventory and Agent calls both land here, so a provider that
-            // rejected the refresh shows up in Settings, not only in Agent errors.
             await markMcpSignInRequired(this.db, connectionId, cause).catch((error: unknown) =>
                 this.runtime.runSync(
                     Effect.logWarning('Could not mark the MCP connection sign-in required').pipe(

@@ -263,20 +263,20 @@ function granted(number: number, outcome: 'already_yours' | 'claimed') {
     return { claimConflict: null, number, outcome, reason: null, claim: claimRow(number) };
 }
 
-function claimArgs(numbers: string[]): ParsedArgs {
+function claimArgs(numbers: string[]) {
     return {
         flags: {},
         help: false,
         positionals: [],
         valueLists: { '--number': numbers },
         values: { '--target': '#general' },
-    };
+    } satisfies ParsedArgs;
 }
 
-function stubClient(body: unknown): AgentApiRequester {
+function stubClient(body: unknown) {
     return {
         request: async <T>(_route: string, schema: z.ZodType<T>) => schema.parse(body) as T,
-    };
+    } satisfies AgentApiRequester;
 }
 
 function claimDeps(client: AgentApiRequester, outputs: string[]) {

@@ -167,10 +167,12 @@ function recordingConsole(onWarning: (values: readonly unknown[]) => void) {
     };
 }
 
-async function expectFiberFailure(promise: Promise<unknown>): Promise<void> {
+async function expectFiberFailure(promise: Promise<unknown>) {
     expect(Runtime.isFiberFailure(await promise.catch((cause) => cause))).toBe(true);
 }
 
-function fiberFailureCause(cause: unknown): Cause.Cause<unknown> | undefined {
-    return Runtime.isFiberFailure(cause) ? cause[Runtime.FiberFailureCauseId] : undefined;
+function fiberFailureCause(cause: unknown) {
+    return (
+        Runtime.isFiberFailure(cause) ? cause[Runtime.FiberFailureCauseId] : undefined
+    ) satisfies Cause.Cause<unknown> | undefined;
 }

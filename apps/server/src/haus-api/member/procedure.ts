@@ -7,11 +7,6 @@ import {
 import { ParticipantHandleTakenError } from '../../servers/participant-handles.ts';
 import { memberProcedure } from '../server/procedure.ts';
 
-/**
- * Membership work for one Haus-authenticated human. The last-Owner invariant
- * is a conflict rather than a permission problem: the request was legitimate,
- * the Server simply cannot lose its final Owner.
- */
 export const serverMemberProcedure = memberProcedure.use(async ({ next }) => {
     const result = await next();
 

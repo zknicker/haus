@@ -69,16 +69,10 @@ showed the description alone lost `--done` and `--reply-to`.
   the pickup and "When done" bullets of `communicationStyleSection` in
   `packages/agent-prompt/src/managed-instructions.ts`; Manual topic `replies` in
   `packages/agent-manual/src/product-topics.ts`.
-- Guards: the `side-work` eval (`side-work-stays-beside-channel` and its one-off control), the
-  `placement` eval (`placement-quick-fact`, `placement-recommendation`,
-  `placement-off-topic-quick-question`, and the kit scenarios), and the `task-intake` eval
-  (`scripts/agent-tests/scenarios/`); `managed-instructions.test.ts` ("the inline reply that answers the request carries
+- Guards include `bun run eval lookup` and `managed-instructions.test.ts` ("the inline reply that answers the request carries
   --done", "claim updates follow the requesting conversation"),
   `personality-instructions.test.ts` ("the pickup bullet replaces the Raft acknowledge-and-outline
   and progress bullets"); `packages/agent-manual/src/product-topics.test.ts`.
-
-Never run two `test:agents` processes against one stack: each
-startup sweeps the other's Agents, and the victim fails within seconds with `No Agent exists`.
 
 ## 2. House personality, conversation style, signature emoji
 
@@ -95,12 +89,8 @@ facts, privacy, and editing rules live in [Agents](agents.md#identity-and-instru
   layering, "no em dash outside the real envelope header examples"); `instructions.test.ts`;
   `launch-start-conversation-style.test.ts`; `apps/server/test/haus-agent-conversation-style.test.ts`,
   `haus-agent-create-signature-emoji.test.ts`, `agent-conversation-style-frame.test.ts`;
-  `packages/haus-api/src/agent-conversation-style.test.ts`; the shared voice gate (`scripts/agent-tests/voice-gate.mjs`, rules in
-  `agent-voice.mjs`), which checks every model-authored top-level channel message in a live scenario for em
-  dashes, closing offers, service-desk openers, and bold-label walls; live scenario
-  `room-pickup-reaction-on-it` (`bun run eval room`), which asserts the signature-emoji pickup
-  reaction on a multi-step request, at most one one-line inline "on it" note, and the bystander
-  silent.
+  `packages/haus-api/src/agent-conversation-style.test.ts`.
+  Use the blind communication review for voice and clarity.
 
 ## 3. Thanks and sign-offs get one reaction, not a reply
 
@@ -112,9 +102,7 @@ an answer. Silence is deliberate in DMs too.
   `managed-instructions.ts`; `haus message react` help in
   `packages/agent-cli/src/commands/agent-message.ts`; one-grapheme validation in
   `apps/server/src/agent-api/reaction-routes.ts`.
-- Guards: live scenarios `ack-reaction-thanks` (`bun run eval placement`) and `fyi-silence-dm`
-  (`bun run eval attention`);
-  `managed-instructions.test.ts` (step 4 text, and no literal emoji elsewhere that would become
+- Guards include `managed-instructions.test.ts` (step 4 text, and no literal emoji elsewhere that would become
   every Agent's default); `agent-message-react.test.ts`; `apps/server/test/agent-reaction-emoji.test.ts`.
 
 ## 4. Chat register: plain sentences, structure only for data
@@ -186,7 +174,7 @@ can steer as an inbox notice, so the settled reply reflects it.
 - Owner: `packages/agent-prompt/src/managed-instructions.ts`;
   `apps/runner/src/turn/turn-notices.ts`, `packages/agent-prompt/src/inbox-format.ts`.
 - Guards: `bun run test:prompt-contract` (size cap ratchet in `managed-instructions.test.ts`);
-  `apps/runner/src/turn/turn-notices.test.ts`; the `freshness` case in `bun run eval:sessions`.
+  `apps/runner/src/turn/turn-notices.test.ts`.
 
 ## 8. Working beside other Agents
 
@@ -200,47 +188,15 @@ teaches.
   `when-to-ask-human`, `sent-zero`, and `reminder-cron` (`packages/agent-manual/src/corpus/`);
   the managed visuals skill (`packages/agent-workspace/src/visuals-skill/SKILL.md`);
   Conversation etiquette in `managed-instructions.ts`.
-- Guards: the `room` eval (`bun run eval room`), six two-Agent scenarios named `room-*`, each with
-  a decoy the card warns against. Peers are seeded through `kit.authorAsAgent` and the runner claim
-  route, so only the Agent under test makes model choices.
-
-### Manual and skill coverage
-
-Live scenarios that exercise each Manual card or managed skill, as of 2026-10-20:
-
-| Card or skill | Scenarios |
-| --- | --- |
-| `task-claim-lock`, `discuss-then-assign` | `room-task-claimed-by-peer` |
-| `evidence-handoff` | `room-peer-handoff-with-evidence` |
-| `when-to-ask-human`, `sent-zero` | `human-ask-reply-wakes`, `room-pending-ask-peer-guesses` |
-| `reminder-cron` | `reminder-schedule-and-fire`, `room-reminder-fires-mid-conversation` |
-| `trigger-webhook` | `webhook-secret-stays-out-of-chat`, the `triggers` eval |
-| Memory (`MEMORY.md`) | `memory-feedback-*` (Standing Preferences only), `rule-files-fact` |
-| `rules` | `rule-files-worker`, `rule-files-agent` |
-| `one-or-many` | `agent-composes-agent-creation` (opt-in) |
-| Visuals skill | `room-visual-not-caption-only` |
-| Not covered | `coordinator-synthesis`, `interview-fanout`, `shard-and-merge`, `gate-chain`, `lane-design`, `stake-strictness`, `proof-of-work-receipts`, `acceptance-surface`, `attachment-comments`, `group-chat-debug`, `html-artifact-discussion`, `preview-env`, `recurring-recovery`, `video-review`, `video-review-loop`, the playbooks, and the archetypes |
-
-The uncovered cards are mostly multi-Agent orchestration and verification recipes that need
-several turns or outside systems.
+- `bun run eval handoff` exercises peer communication, Issue ownership and verification
+  after a reported fix. The cost variant checks whether a clarification leaves
+  the human decision open.
 
 ## 9. A Task holds work a reply will not finish
 
-A Task is a place for one piece of work: its own conversation, a state (`todo`, `open`, `done`,
-`canceled`), and the pull requests attached to it. An Agent starts one when its
-reply will not finish the work (more steps or more time) and otherwise just
-replies. A Task does not mark ownership; the claim on the request still does. It starts from a
-message in a channel, usually the request; a DM request, a reminder or Trigger fire, or the
-Agent's own finding first gets an origin message in the channel where the work belongs, and
-several findings become sibling Tasks from one message. Progress, questions, and the result go in
-the Task, where its followers see them as unread. Pull request changes and a
-one-time reminder set on the Task (`haus reminder schedule --target task:<KEY-n>`) wake the Agent
-there. A Task blocked on a person gets an @mention in the Task and goes back to `todo` while the
-Agent takes other work.
-
-Tasks others assign are worked one at a time: by priority, then age, with that one `open` and the
-rest `todo` until it is done or blocked. Tasks an Agent started itself, such as sibling Tasks from
-one findings message, can run side by side.
+A Task holds a crew member’s conversation and progress on one assignment.
+An Issue can provide the scope and acceptance criteria. The Captain can answer a
+quick question directly and can steer an existing Task when the user adds a constraint.
 
 A Task starts in the Agent's Project. Work that belongs to another Project goes on that
 Project's board as an Issue assigned to one of its Captains (`haus issue create --project <KEY>
@@ -252,12 +208,7 @@ Project's board as an Issue assigned to one of its Captains (`haus issue create 
   sentences in `packages/agent-prompt/src/automation-instructions.ts`; the `tasks` Manual
   topic in `packages/agent-manual/src/work-topics.ts`.
 - Guards: `task-instructions.test.ts`, `automation-instructions.test.ts`;
-  `packages/agent-manual/src/work-topics.test.ts`; the
-  `task-intake` eval (`bun run eval task-intake`, scenarios `task-intake-*` in
-  `scripts/agent-tests/scenarios/`): quick facts and in-turn fixes are just answered, a fire
-  that finds work and several findings open Tasks where the work belongs, and a peer's quick claim
-  is left alone. The `task-pacing` eval (`task-pacing-*`) covers an assigned queue, a
-  blocked Task, and self-started Tasks side by side. Not yet run against this build.
+  `packages/agent-manual/src/work-topics.test.ts` and the `lookup`, `lookup-crew` and `code` evals.
 
 ## 10. "From now on" goes in a rule file
 
@@ -277,12 +228,7 @@ rule in the wrong file, a second post, a question back, or an offer to do more.
   (`packages/agent-manual/src/rules-topic.ts`); the Agent's own `AGENTS.md` reaches every later
   session through rule delivery ([context management](context-management.md)).
 - Guards: `managed-instructions-memory.test.ts`, `packages/agent-manual/src/rules-topic.test.ts`,
-  `apps/runner/src/turn/rules-delivery.test.ts`; the `rules` eval
-  (`bun run eval rules`, scenarios `rule-files-worker`, `rule-files-agent`, and
-  `rule-files-fact`), which reads each fresh Agent's Drive area on the Server, with grader
-  profiles M7 and M8 in `scripts/eval/profiles.mjs` (specs/agent-e2e/README.md).
-  `rule-files-agent` also resets the session and checks that a question in a new channel gets a
-  reply of three sentences or fewer. Not yet run against this build.
+  `apps/runner/src/turn/rules-delivery.test.ts`. The `memory` eval compares implicit feedback with a no-feedback control across a reset.
 
 ## Anti-patterns this replaced
 
@@ -300,9 +246,7 @@ rule in the wrong file, a second post, a question back, or an offer to do more.
 
 ## Gaps
 
-- The voice gate checks rule violations, not voice quality. The nine-round personality eval and
-  baseline-vs-change gate behind `feat(agents): house personality, conversation style, and
-  signature emoji` were not committed as a rerunnable suite.
+- Voice quality requires transcript review.
 - On a four-step shell request the Agent reacts with its signature emoji every time but skips the
   one-line "on it" note in about half of runs (`room-pickup-reaction-on-it`, 3 of 8 on
   2026-11-02). Work that finishes in under a minute needs no note, so the scenario allows an

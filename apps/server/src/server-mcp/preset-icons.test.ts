@@ -6,9 +6,7 @@ import { shapeMcpConnection } from './state.ts';
 
 const resolvedIcon = { dark: null, light: 'data:image/png;base64,iVBORw0KGgo=' };
 
-function row(
-    overrides: Partial<typeof mcpConnectionsTable.$inferSelect>
-): typeof mcpConnectionsTable.$inferSelect {
+function row(overrides: Partial<typeof mcpConnectionsTable.$inferSelect>) {
     return {
         accountLabel: null,
         auth: 'oauth',
@@ -24,7 +22,7 @@ function row(
         tools: [],
         url: 'https://app.merchbase.co/mcp',
         ...overrides,
-    };
+    } satisfies typeof mcpConnectionsTable.$inferSelect;
 }
 
 describe('bundled preset icons', () => {

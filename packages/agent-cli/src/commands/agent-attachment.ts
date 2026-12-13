@@ -48,7 +48,7 @@ export const ATTACHMENT_SUBCOMMANDS: SubCommand[] = [
     },
 ];
 
-export async function runAttachmentUpload(args: ParsedArgs, deps: AttachmentDeps): Promise<number> {
+export async function runAttachmentUpload(args: ParsedArgs, deps: AttachmentDeps) {
     const filePath = args.values['--path'];
     if (!filePath) {
         throw new AgentCliError('INVALID_ARG', 'Provide --path with a local file.');
@@ -71,7 +71,6 @@ export async function runAttachmentUpload(args: ParsedArgs, deps: AttachmentDeps
     if (data.byteLength > MAX_ATTACHMENT_BYTES) {
         throw new AgentCliError('INVALID_ARG', 'Attachment exceeds the 50MB limit.');
     }
-    // Unlike Raft, upload is independent of a target; message send attaches it later.
     const response = await deps.client.request(
         '/api/agent/attachments/upload',
         agentAttachmentUploadResponseSchema,
@@ -93,7 +92,7 @@ export async function runAttachmentUpload(args: ParsedArgs, deps: AttachmentDeps
     return 0;
 }
 
-export async function runAttachmentView(args: ParsedArgs, deps: AttachmentDeps): Promise<number> {
+export async function runAttachmentView(args: ParsedArgs, deps: AttachmentDeps) {
     const id = args.positionals[0];
     if (!id) {
         throw new AgentCliError('INVALID_ARG', 'An attachment id is required.');
@@ -108,12 +107,12 @@ export async function runAttachmentView(args: ParsedArgs, deps: AttachmentDeps):
     return 0;
 }
 
-function defaultDeps(): AttachmentDeps {
+function defaultDeps() {
     return {
         client: createAgentApiClient(),
         readFile: (filePath) => fs.readFile(filePath),
         stat: (filePath) => fs.stat(filePath),
         write: (text) => process.stdout.write(text),
         writeFile: (filePath, data) => fs.writeFile(filePath, data),
-    };
+    } satisfies AttachmentDeps;
 }

@@ -1,7 +1,4 @@
-/** Width, height, and media type read from image header bytes; null when the format is unknown. */
-export function readImageHeader(
-    bytes: Uint8Array
-): { height: number; mediaType: string; width: number } | null {
+export function readImageHeader(bytes: Uint8Array) {
     return readPng(bytes) ?? readJpeg(bytes) ?? readWebp(bytes);
 }
 
@@ -26,7 +23,6 @@ function readJpeg(bytes: Uint8Array) {
             continue;
         }
         const marker = bytes[offset + 1];
-        // Start-of-frame markers carry the size; 0xc4, 0xc8, and 0xcc are not frames.
         if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
             return {
                 height: view.getUint16(offset + 5),

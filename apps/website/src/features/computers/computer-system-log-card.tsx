@@ -150,8 +150,12 @@ function ComputerSystemLogGridEmptyState({ state }: { state: ComputerSystemLogGr
     );
 }
 
-function systemEventRow(event: ComputerSystemEvent): ComputerSystemEventRow {
-    return { event: systemEventLabel(event), id: event.id, occurredAt: event.occurredAt };
+function systemEventRow(event: ComputerSystemEvent) {
+    return {
+        event: systemEventLabel(event),
+        id: event.id,
+        occurredAt: event.occurredAt,
+    } satisfies ComputerSystemEventRow;
 }
 
 const systemEventColumns: DataGridColumn<ComputerSystemEventRow>[] = [

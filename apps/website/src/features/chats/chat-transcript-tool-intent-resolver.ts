@@ -8,9 +8,11 @@ import {
 import type { ToolIntent, ToolIntentKind } from './chat-transcript-tool-intent-types.ts';
 import { isEditTool } from './tool-steps/tool-step-icons.ts';
 
-export function getToolIntent(item: ActivityItem): ToolIntent | null {
+export const getToolIntent: (item: ActivityItem) => ToolIntent | null = (item) => {
     if (item.row.kind === 'system') {
-        return item.row.systemKind === 'thinking' ? { kind: 'thinking' } : null;
+        return (
+            item.row.systemKind === 'thinking' ? { kind: 'thinking' } : null
+        ) satisfies ToolIntent | null;
     }
 
     if (item.row.kind === 'subagent') {
@@ -19,11 +21,11 @@ export function getToolIntent(item: ActivityItem): ToolIntent | null {
             ...(item.row.subagent.title
                 ? { subject: item.row.subagent.title, subjectVisibility: 'header' }
                 : {}),
-        };
+        } satisfies ToolIntent | null;
     }
 
     if (item.row.kind !== 'tool') {
-        return { kind: 'tool' };
+        return { kind: 'tool' } satisfies ToolIntent | null;
     }
 
     const name = item.row.toolCall.name.trim();
@@ -52,52 +54,56 @@ export function getToolIntent(item: ActivityItem): ToolIntent | null {
                 : subject
                   ? { subject, subjectVisibility: resolveSubjectVisibility(subject, exactKind) }
                   : {}),
-        };
+        } satisfies ToolIntent | null;
     }
 
+    return getFamilyToolIntent(normalizedName, subject);
+};
+
+function getFamilyToolIntent(normalizedName: string, subject: string | null) {
     if (isEditTool(normalizedName) || isFileEditToolName(normalizedName)) {
         return {
             kind: 'file-edit',
             ...(subject ? { subject, subjectVisibility: resolveSubjectVisibility(subject) } : {}),
-        };
+        } satisfies ToolIntent | null;
     }
 
     if (isFileReadToolName(normalizedName)) {
         return {
             kind: 'file-read',
             ...(subject ? { subject, subjectVisibility: resolveSubjectVisibility(subject) } : {}),
-        };
+        } satisfies ToolIntent | null;
     }
 
     if (isCodeSearchToolName(normalizedName)) {
         return {
             kind: 'code-search',
             ...(subject ? { subject, subjectVisibility: resolveSubjectVisibility(subject) } : {}),
-        };
+        } satisfies ToolIntent | null;
     }
 
     if (normalizedName.includes('calendar')) {
-        return { kind: 'calendar' };
+        return { kind: 'calendar' } satisfies ToolIntent | null;
     }
 
     if (normalizedName.includes('browser')) {
-        return { kind: 'browser' };
+        return { kind: 'browser' } satisfies ToolIntent | null;
     }
 
     if (normalizedName.includes('web') || normalizedName.startsWith('mcp__web')) {
-        return { kind: 'web' };
+        return { kind: 'web' } satisfies ToolIntent | null;
     }
 
     if (normalizedName.includes('skill')) {
-        return { kind: 'skill' };
+        return { kind: 'skill' } satisfies ToolIntent | null;
     }
 
     if (normalizedName.includes('memory')) {
-        return { kind: 'memory' };
+        return { kind: 'memory' } satisfies ToolIntent | null;
     }
 
     if (normalizedName.includes('wiki')) {
-        return { kind: 'wiki' };
+        return { kind: 'wiki' } satisfies ToolIntent | null;
     }
 
     if (subject) {
@@ -105,10 +111,10 @@ export function getToolIntent(item: ActivityItem): ToolIntent | null {
             kind: 'tool',
             subject,
             subjectVisibility: resolveSubjectVisibility(subject, 'tool'),
-        };
+        } satisfies ToolIntent | null;
     }
 
-    return { kind: 'tool' };
+    return { kind: 'tool' } satisfies ToolIntent | null;
 }
 
 function resolveToolSubject(item: ActivityItem, normalizedName: string) {
@@ -131,7 +137,7 @@ function resolveToolSubject(item: ActivityItem, normalizedName: string) {
     return target;
 }
 
-function inferCommandIntent(command: string | null): ToolIntent | null {
+function inferCommandIntent(command: string | null) {
     if (!command) {
         return null;
     }
@@ -139,7 +145,7 @@ function inferCommandIntent(command: string | null): ToolIntent | null {
     const normalized = command.trim().toLowerCase();
 
     if (normalized.includes('calendar')) {
-        return { kind: 'calendar' };
+        return { kind: 'calendar' } satisfies ToolIntent | null;
     }
 
     if (
@@ -151,19 +157,19 @@ function inferCommandIntent(command: string | null): ToolIntent | null {
             kind: 'command',
             subject: command,
             subjectVisibility: resolveSubjectVisibility(command, 'command'),
-        };
+        } satisfies ToolIntent | null;
     }
 
     if (/^(?:rg|grep|ag|ack)\b/u.test(normalized)) {
-        return { kind: 'code-search' };
+        return { kind: 'code-search' } satisfies ToolIntent | null;
     }
 
     if (/^(?:find|ls|tree)\b/u.test(normalized)) {
-        return { kind: 'file-list' };
+        return { kind: 'file-list' } satisfies ToolIntent | null;
     }
 
     if (/^(?:cat|head|tail|sed|nl)\b/u.test(normalized)) {
-        return { kind: 'file-read' };
+        return { kind: 'file-read' } satisfies ToolIntent | null;
     }
 
     return null;

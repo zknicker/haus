@@ -25,7 +25,6 @@ import {
 } from './reminders.ts';
 import { AgentTargetError } from './resolve-target.ts';
 
-/** One change per update; the title and description are one label and may change together. */
 const updateSchema = agentReminderCommandSchema
     .extend({
         description: z.string().min(1).nullable().optional(),

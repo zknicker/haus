@@ -4,7 +4,7 @@ import { readExistingAgentMessage } from '../src/chats/send-agent-message-replay
 import { readExistingChatMessage } from '../src/chats/send-message-replay.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { chatMessagesTable } from '../src/postgres/schema.ts';
-import { postMessage, seedReader } from './agent-read-fixture.ts';
+import { postMessage, seedReader } from './agent-read.fixture.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 
 let cluster: TestDatabase;

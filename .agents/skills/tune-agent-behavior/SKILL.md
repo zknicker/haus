@@ -16,7 +16,7 @@ Run `bun run docs:list` and read the docs whose `read_when` matches. Always read
 
 - AGENTS.md, "Agent System Prompt Changes" (the guarded prompt contract and cap ratchet).
 - `docs/features/agent-conversation-behavior.md` (the current behavior contract).
-- The eval sections of `docs/operations/testing.md` ("Agent Tests", "Evals").
+- The eval sections of `docs/operations/testing.md` ("Evals").
 
 Work the seven phases in order. Each phase ends on its artifact; a phase is done when the artifact
 exists in writing, not when it feels understood.
@@ -27,8 +27,8 @@ Before reading any code, write one paragraph per situation: how a good human tea
 where the reply goes, how long it is, when it stops, and what would count as wrong. Grade every
 observed transcript against that paragraph, never against what the prompt happens to say.
 
-Artifact: a spec paragraph per situation. It lives in the scenario's grader profile
-(`scripts/eval/profiles.mjs`) and in the behavior doc or spec that
+Artifact: a spec paragraph per situation. It lives in the workflow's review question
+(`scripts/eval/grade.mjs`) and in the behavior doc or spec that
 owns the situation.
 
 ## 2. Trace the teaching chain
@@ -84,48 +84,22 @@ Artifact: the diff, its cap change, and the review findings resolved.
 
 ## 5. Scenarios and grader
 
-Reuse an existing scenario under `scripts/agent-tests/scenarios/` when it matches the situation;
-add one only for a situation no scenario covers. Keep each to one or two live turns.
-
-Split the oracle in two:
-
-- **Scenario asserts structure.** Placement labels, post counts, markers, and which execution
-  journal send carried `--done` and `--reply-to`.
-- **Grader scores quality.** Brevity caps, tail phrases, question counts, and the judge live in the
-  grader (`scripts/eval/grade.mjs`, driven by the profiles), read from saved reports.
-
-Journals sync asynchronously. Any assertion read from the execution journal uses a bounded retry
-and asserts that at least one send was found; otherwise the gate passes vacuously on an empty
-journal.
-
-Artifact: scenario files and grader profiles that pass on the change and record the baseline.
+Pick the closest case in `scripts/eval/args.mjs`. Define the smallest counterexample.
+Verify deterministic evidence and a negative example before spending a live turn.
+Keep human judgment in the blind review. Use the five dimensions in
+[Testing](../../../docs/operations/testing.md#evals).
 
 ## 6. Baseline vs change
 
-```sh
-bun run eval <name> --baseline <sha> --passes 3
-```
-
-Same model on both sides, stacks run serially, n of at least 3: session variance swamps a single
-run. One stack per build and one scenario process per stack; two processes against one stack
-corrupt each other's evidence. Report rates, not gates.
-
-If the eval model is not the runtime the real Agent uses, say so in the report. When the claim
-matters, run once more on that runtime with `--model`.
-
-The registered evals, their options, and the report layout are in `docs/operations/testing.md`
-("Evals").
-
-Artifact: per-scenario pass rates and grader scores for baseline and change.
+Use `bun run eval <case> --baseline <sha>` for three alternating pairs.
+Inspect `review.json` without the build labels. Complete each verdict and the
+blocker flag, record your rationale, then use `bun run eval --regrade <directory>`.
+A missing observation or model mismatch prevents comparison.
 
 ## 7. Report
 
-The eval runner writes the HTML report: headline tiles, pass bars, the grader table, side-by-side
-transcripts, and caveats. Publish it or link it, then write the plain-language framing for a reader
-who has never seen the prompt. Follow [references/report-outline.md](references/report-outline.md)
-section by section.
-
-Artifact: the published report and its framing, ending on one recommendation.
+Report the affected workflow, comparison counts, regressions and missing proof.
+Include a short example and a recommendation. Keep raw evidence local.
 
 ## Operator pitfalls
 

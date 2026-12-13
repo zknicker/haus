@@ -3,23 +3,12 @@ import { measureBand } from './tab-band-dom.ts';
 import { type BandLayout, hiddenTabs, type Point } from './tab-drag-geometry.ts';
 import type { TabDragState } from './tab-drag-machine.ts';
 
-/** How close to a crowded row's shown edge the pointer starts scrolling it. */
 const edgeZonePx = 24;
-/** The fastest scroll, per frame, reached a further zone past the edge. */
 const maxStepPx = 16;
 
-/**
- * Chrome-style auto-scroll: while the pointer drags tabs near or past a
- * shown edge of the crowded row drawing them, that row scrolls toward its
- * hidden tabs every frame, faster the further the pointer pushes, and the
- * dragged block (held inside what shows) changes slot as the tabs pass. An
- * edge facing the other pane's row scrolls only while the pointer
- * is still inside the row, so crossing to the other row does not.
- */
 export function createTabAutoScroll(
     band: () => HTMLElement | null,
     state: () => TabDragState,
-    /** Re-resolves the drag at the pointer after the row moved under it. */
     move: (point: Point) => void
 ) {
     let frame = 0;
@@ -41,7 +30,6 @@ export function createTabAutoScroll(
     };
 
     return {
-        /** After every move: keeps scrolling while the pointer presses an edge. */
         check() {
             if (frame !== 0 || !target()) {
                 return;
@@ -62,12 +50,11 @@ export function createTabAutoScroll(
     };
 }
 
-/** This frame's scroll of the row drawing the dragged tabs, in px (negative scrolls left); 0 for none. */
 export function autoScrollStep(
     layout: BandLayout,
     row: PaneSide,
     { draggedIds, pointerX }: { draggedIds: readonly string[]; pointerX: number }
-): number {
+) {
     const rows = [...layout.rows].sort((a, b) => a.bounds.left - b.bounds.left);
     const drawing = rows.find((candidate) => candidate.row === row);
     if (!drawing) {
@@ -88,6 +75,6 @@ export function autoScrollStep(
     return 0;
 }
 
-function speed(depth: number): number {
+function speed(depth: number) {
     return Math.max(1, Math.round(Math.min(1, depth / (2 * edgeZonePx)) * maxStepPx));
 }

@@ -1,8 +1,6 @@
 import { runSignedUpdate } from './update.ts';
 
-export async function runAttachmentUpdate(
-    input: Parameters<typeof runSignedUpdate>[0]
-): ReturnType<typeof runSignedUpdate> {
+export async function runAttachmentUpdate(input: Parameters<typeof runSignedUpdate>[0]) {
     let restarting = false;
     try {
         return await runSignedUpdate({
@@ -14,7 +12,6 @@ export async function runAttachmentUpdate(
         });
     } catch (error) {
         if (restarting) {
-            // The drain may have disposed our runtime. Let the resident replace this daemon.
             console.error(error);
             process.exit(1);
         }

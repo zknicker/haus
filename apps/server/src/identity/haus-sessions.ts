@@ -23,10 +23,7 @@ export { HausAuthError } from './haus-session-types.ts';
 export const hausAccessTokenLifetimeMs = 60_000;
 export const hausResumeLifetimeMs = 14 * 24 * 60 * 60 * 1000;
 
-export function createHausSessions(
-    db: HausDatabase,
-    options: HausSessionsOptions = {}
-): HausSessions {
+export function createHausSessions(db: HausDatabase, options: HausSessionsOptions = {}) {
     const accessLifetimeMs = Math.min(
         options.accessLifetimeMs ?? hausAccessTokenLifetimeMs,
         60 * 60 * 1000
@@ -40,7 +37,7 @@ export function createHausSessions(
         sessionId: string;
         sessionExpiresAt: Date;
         userId: string;
-    }): Promise<IssuedHausSession> => {
+    }) => {
         const issuedAt = now();
         const accessExpiresAt = Math.min(
             issuedAt + accessLifetimeMs,
@@ -85,7 +82,7 @@ export function createHausSessions(
             },
             resumeToken: input.resumeToken,
             sessionExpiresAt,
-        };
+        } satisfies IssuedHausSession;
     };
 
     const create = async (admission: CloudflareAdmission) => {
@@ -269,5 +266,5 @@ export function createHausSessions(
                 .returning({ sessionId: hausSessionsTable.id });
             return revoked?.sessionId ?? null;
         },
-    };
+    } satisfies HausSessions;
 }

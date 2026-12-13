@@ -13,11 +13,11 @@ export async function queryAgents(
     member: HausUser | null,
     serverId: string,
     agentId?: string
-): Promise<Agent[]> {
+) {
     await requireServerMembership(db, member, serverId);
 
     if (!member) {
-        return [];
+        return [] satisfies Agent[];
     }
 
     const captainChat = alias(chatsTable, 'captain_chat');

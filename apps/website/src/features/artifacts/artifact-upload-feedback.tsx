@@ -4,15 +4,8 @@ import type { ArtifactUploadState } from '../../hooks/artifacts/use-artifact-upl
 import { formatArtifactBytes } from './artifact-format.ts';
 import type { UploadPlan } from './upload-plan.ts';
 
-/** How many replaced files the question names before summarizing the rest. */
 const namedReplacements = 5;
 
-/**
- * The one question an upload can ask: some picked files already exist (and
- * differ from what is there; identical ones were skipped). It names them.
- * Replace overwrites them, Skip keeps them and uploads only the new ones, and
- * closing the dialog uploads nothing.
- */
 export function ArtifactUploadConfirm({
     onCancel,
     onConfirm,
@@ -71,11 +64,6 @@ export function ArtifactUploadConfirm({
     );
 }
 
-/**
- * Upload progress at the top of the library: files and bytes while it runs,
- * with Cancel, then every refused or failed file until dismissed. A clean
- * upload ends in a toast instead and leaves nothing here.
- */
 export function ArtifactUploadStatus({
     onCancel,
     onDismiss,
@@ -88,7 +76,6 @@ export function ArtifactUploadStatus({
     if (state.phase === 'uploading') {
         const { doneFiles, sentBytes, totalBytes, totalFiles } = state.progress;
         return (
-            // Inset like the group labels, so the bar's text shares the files' left edge.
             <div className="artifact-upload-status">
                 <ProgressBar
                     aria-label="Upload progress"

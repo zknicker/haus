@@ -16,7 +16,6 @@ test('Computer login preserves its code and finishes after approval', async ({ p
     tamperedVerificationUrl.searchParams.set('flow', 'setup');
     await page.goto(tamperedVerificationUrl.toString());
     await expect(page.getByRole('heading', { name: 'Approve Haus Computer?' })).toBeVisible();
-    // The OTP input holds the eight characters; the hyphen is display format only.
     await expect(page.getByLabel('Device login code')).toHaveValue(
         started.userCode.replace('-', '')
     );
@@ -47,7 +46,7 @@ test('Computer login preserves its code and finishes after approval', async ({ p
     await expect(page.getByRole('heading', { name: 'Device connected' })).toHaveCount(0);
 });
 
-async function beginLogin(origin: string): Promise<DeviceGrant> {
+async function beginLogin(origin: string) {
     const response = await fetch(new URL('/computer/login', origin), {
         body: JSON.stringify({ origin }),
         headers: { 'content-type': 'application/json' },

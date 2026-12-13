@@ -30,6 +30,6 @@ export type AgentTaskRefusalCode = z.infer<typeof agentTaskRefusalCodeSchema>;
 /** A Task's target, `task:k3mq7xta`, as Agent receipts and inbox rows name it. */
 export const TASK_TARGET_PATTERN = /^task:([0-9a-hjkmnp-tv-z]{8})$/u;
 
-export function formatTaskTarget(shortId: string): string {
+export function formatTaskTarget(shortId: string) {
     return `task:${shortId}`;
 }

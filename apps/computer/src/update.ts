@@ -18,7 +18,7 @@ import { tryAcquirePidLock, withUpdateLock } from './update-locks.ts';
 
 export const productionComputerManifestUrl = 'https://releases.haus.chat/computer/latest.json';
 
-export async function readUpdateProgress(dataRoot: string): Promise<ComputerUpdateProgress> {
+export async function readUpdateProgress(dataRoot: string) {
     try {
         const stored = JSON.parse(
             await readFile(progressPath(dataRoot), 'utf8')
@@ -32,16 +32,13 @@ export async function readUpdateProgress(dataRoot: string): Promise<ComputerUpda
             targetVersion: stored.targetVersion ?? null,
             totalBytes: stored.totalBytes ?? null,
             updatedAt: stored.updatedAt ?? new Date().toISOString(),
-        };
+        } satisfies ComputerUpdateProgress;
     } catch {
         return progress('idle', null, null);
     }
 }
 
-export async function writeUpdateProgress(
-    dataRoot: string,
-    next: ComputerUpdateProgress
-): Promise<void> {
+export async function writeUpdateProgress(dataRoot: string, next: ComputerUpdateProgress) {
     await mkdir(dataRoot, { mode: 0o700, recursive: true });
     const destination = progressPath(dataRoot);
     const temporary = `${destination}.${process.pid}.tmp`;
@@ -59,7 +56,7 @@ export function progress(
             'activeAgentCount' | 'downloadedBytes' | 'failedPhase' | 'totalBytes'
         >
     > = {}
-): ComputerUpdateProgress {
+) {
     return {
         activeAgentCount: fields.activeAgentCount ?? null,
         detail,
@@ -69,13 +66,13 @@ export function progress(
         targetVersion,
         totalBytes: fields.totalBytes ?? null,
         updatedAt: new Date().toISOString(),
-    };
+    } satisfies ComputerUpdateProgress;
 }
 
 export async function readProductionRelease(
     manifestUrl = process.env.HAUS_COMPUTER_RELEASE_MANIFEST_URL ?? productionComputerManifestUrl,
     init: { signal?: AbortSignal } = {}
-): Promise<SignedComputerRelease> {
+) {
     const response = await fetch(manifestUrl, { signal: init.signal });
     if (!response.ok) {
         throw new Error(`Production release check failed (${response.status}).`);
@@ -86,7 +83,7 @@ export async function readProductionRelease(
 export function verifySignedRelease(
     signed: SignedComputerRelease,
     publicKey = requiredPublicKey()
-): void {
+) {
     const valid = verify(
         null,
         Buffer.from(computerReleaseSigningPayload(signed.release)),
@@ -111,12 +108,15 @@ export async function runSignedUpdate(input: {
     release: SignedComputerRelease;
     restart: () => Promise<void>;
     verifyArtifact?: (path: string) => Promise<void>;
-}): Promise<SignedUpdateOutcome> {
+}) {
     const { dataRoot, release } = input;
     const targetVersion = release.release.version;
     const releaseLock = await tryAcquirePidLock(join(dataRoot, 'update-job.lock'));
     if (!releaseLock) {
-        return { progress: await readUpdateProgress(dataRoot), status: 'already-running' };
+        return {
+            progress: await readUpdateProgress(dataRoot),
+            status: 'already-running',
+        } satisfies SignedUpdateOutcome;
     }
     const publish = async (next: ComputerUpdateProgress) => {
         await writeUpdateProgress(dataRoot, next);
@@ -167,10 +167,9 @@ export async function runSignedUpdate(input: {
         failedPhase = 'restarting';
         await publish(progress('restarting', targetVersion, 'Restarting Haus Computer.'));
         await input.restart();
-        return { status: 'updated', version: targetVersion };
+        return { status: 'updated', version: targetVersion } satisfies SignedUpdateOutcome;
     } catch (cause) {
         if (failedPhase === 'restarting') {
-            // Already installed; the next start reports the version after a failed restart.
             throw cause;
         }
         const current = await readUpdateProgress(dataRoot);
@@ -196,17 +195,14 @@ export async function rollbackComputer(input: {
     onPhase?: (phase: 'restarting' | 'restoring') => void;
     restart: () => Promise<void>;
     rollback?: () => Promise<void>;
-}): Promise<void> {
+}) {
     input.onPhase?.('restoring');
     await (input.rollback ?? rollbackComputerApp)();
     input.onPhase?.('restarting');
     await input.restart();
 }
 
-export async function admitActiveRun(
-    dataRoot: string,
-    runId: string
-): Promise<(() => Promise<void>) | null> {
+export async function admitActiveRun(dataRoot: string, runId: string) {
     return await withUpdateLock(dataRoot, async () => {
         const { phase } = await readUpdateProgress(dataRoot);
         if (['waiting-for-agents', 'installing', 'restarting'].includes(phase)) {
@@ -224,7 +220,7 @@ async function waitForActiveRuns(
     dataRoot: string,
     targetVersion: string,
     publish: (next: ComputerUpdateProgress) => Promise<void>
-): Promise<void> {
+) {
     for (;;) {
         const active = await readdir(activeRunsRoot(dataRoot)).catch(() => []);
         const alive = await Promise.all(
@@ -272,7 +268,7 @@ async function closeTurnAdmission(
     });
 }
 
-function requiredPublicKey(): string {
+function requiredPublicKey() {
     if (!computerReleasePublicKey) {
         throw new Error('This Computer does not contain a production release trust anchor.');
     }

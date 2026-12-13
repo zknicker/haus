@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { AgentApiRequest } from '../agent-api-client.ts';
-import { args, githubTrigger, requester } from './agent-trigger-test-fixtures.ts';
+import { args, githubTrigger, requester } from './agent-trigger.fixture.ts';
 import { runTriggerCreate, runTriggerList, runTriggerShow } from './agent-trigger.ts';
 
 test('lists a GitHub Trigger with its scope, events, and suppressed count, no URL', async () => {

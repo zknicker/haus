@@ -10,7 +10,7 @@ import type { TriggerDeps } from './agent-trigger-actions.ts';
 import { hasConfigFlags, readTriggerConfig, readTriggerKind } from './agent-trigger-config.ts';
 import { describeTrigger } from './agent-trigger-view.ts';
 
-export async function runTriggerUpdate(args: ParsedArgs, deps: TriggerDeps): Promise<number> {
+export async function runTriggerUpdate(args: ParsedArgs, deps: TriggerDeps) {
     const id = requireId(args);
     const config = hasConfigFlags(args)
         ? readTriggerConfig(args, await readTriggerKind(deps.client, id), 'update')
@@ -35,7 +35,7 @@ export async function runTriggerUpdate(args: ParsedArgs, deps: TriggerDeps): Pro
 }
 
 /** A GitHub sample names its event with `--event`, the delivery's `X-GitHub-Event`. */
-export async function runTriggerPreview(args: ParsedArgs, deps: TriggerDeps): Promise<number> {
+export async function runTriggerPreview(args: ParsedArgs, deps: TriggerDeps) {
     const id = requireId(args);
     const event = args.values['--event']?.trim();
     if (!event) {
@@ -63,7 +63,7 @@ export async function runTriggerPreview(args: ParsedArgs, deps: TriggerDeps): Pr
 const previewNote =
     'Selection preview only; no fire recorded or Agent woken. Trigger status and connection readiness are shown by haus trigger show.\n';
 
-async function readPayload(path: string | undefined): Promise<unknown> {
+async function readPayload(path: string | undefined) {
     if (!path) {
         throw new AgentCliError('INVALID_ARG', 'Provide --payload-file with a webhook JSON file.');
     }
@@ -81,7 +81,7 @@ async function readPayload(path: string | undefined): Promise<unknown> {
     }
 }
 
-function requireId(args: ParsedArgs): string {
+function requireId(args: ParsedArgs) {
     const id = args.values['--id']?.trim();
     if (!id) {
         throw new AgentCliError('INVALID_ARG', 'Provide --id from haus trigger list.');

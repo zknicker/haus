@@ -24,16 +24,9 @@ export interface AppPlace {
 }
 
 export type AppPlaceAnchor =
-    /** An id in `settingsNavItems`; its label is the segment after "Settings". */
     | { kind: 'settings-section'; id: string }
-    /**
-     * An id in `captainDrills`; its label is the segment after "All settings" for an editor
-     * All settings lists, else after "Captain panel".
-     */
     | { kind: 'captain-setting'; id: string }
-    /** A route in `serverPageRoutes`, under `/s/:slug`. Covers no segment. */
     | { kind: 'page'; path: string }
-    /** A repo-relative App source file that renders `text` as a UI label. */
     | { kind: 'label'; file: string; text: string };
 
 /** Source files and anchors several places share, so a moved label is fixed in one spot. */
@@ -43,38 +36,38 @@ export const triggerManageGroup = 'features/members/agent-profile/trigger-manage
 export const computersGroup = 'features/computers/devices-page.tsx';
 export const secretsRow = 'features/computers/secrets-capability-row.tsx';
 
-export function label(file: string, text: string): AppPlaceAnchor {
-    return { kind: 'label', file: `apps/website/src/${file}`, text };
+export function label(file: string, text: string) {
+    return { kind: 'label', file: `apps/website/src/${file}`, text } satisfies AppPlaceAnchor;
 }
 
-export function settingsEntry(): AppPlaceAnchor {
+export function settingsEntry() {
     return label('features/shell/sidebar-settings-action.tsx', 'Settings');
 }
 
-export function settingsSection(id: string): AppPlaceAnchor {
-    return { kind: 'settings-section', id };
+export function settingsSection(id: string) {
+    return { kind: 'settings-section', id } satisfies AppPlaceAnchor;
 }
 
-export function captainSetting(id: string): AppPlaceAnchor {
-    return { kind: 'captain-setting', id };
+export function captainSetting(id: string) {
+    return { kind: 'captain-setting', id } satisfies AppPlaceAnchor;
 }
 
 /** The Captain panel beside a Captain's chat (specs/agent-panel.md). */
-export function captainPanel(): AppPlaceAnchor[] {
+export function captainPanel() {
     return [
         label('features/agent-panel/agent-panel.tsx', 'Captain panel'),
         { kind: 'page', path: 'captain/:agentId' },
-    ];
+    ] satisfies AppPlaceAnchor[];
 }
 
-export function channelActions(): AppPlaceAnchor {
+export function channelActions() {
     return label('features/servers/chat/channel-actions.tsx', 'Project actions');
 }
 
-export function computers(): AppPlaceAnchor {
+export function computers() {
     return label(computersGroup, 'Devices');
 }
 
-export function secrets(): AppPlaceAnchor {
+export function secrets() {
     return label('features/computers/computer-tools-section.tsx', 'Tools');
 }

@@ -24,22 +24,15 @@ export type ExecutionJournalIngestOutcome =
     | { readonly serverId: string; readonly status: 'stored' }
     | { readonly status: 'refused' };
 
-/**
- * Stores one uploaded frame of a run's execution journal (ADR 0048). A Computer
- * writes the journals of the Agents assigned to it; the runner writes the
- * journals of runs the Server minted it a run credential for. Inserts are
- * idempotent by sequence, so a resent frame changes nothing; an `open` record
- * drops every stored record of the run sequenced before it, which it replaces.
- */
 export async function ingestExecutionJournalFrame(
     db: HausDatabase,
     input: { frame: RecordsEnvelope; writer: ExecutionJournalWriter }
-): Promise<ExecutionJournalIngestOutcome> {
+) {
     const { frame } = input;
     const records = parseRecords(frame);
     const serverId = records ? await writerServerId(db, input.writer, frame) : null;
     if (!(records && serverId)) {
-        return { status: 'refused' };
+        return { status: 'refused' } satisfies ExecutionJournalIngestOutcome;
     }
     const run = {
         agentId: frame.agentId,
@@ -63,8 +56,6 @@ export async function ingestExecutionJournalFrame(
             });
         const opening = stored[0];
         if (opensAt >= 0 && opening) {
-            // Only what came before the open: a late resend of this frame must
-            // not drop records stored after it.
             await tx
                 .delete(agentExecutionJournalRecordsTable)
                 .where(
@@ -95,7 +86,7 @@ export async function ingestExecutionJournalFrame(
                 );
         }
     });
-    return { serverId, status: 'stored' };
+    return { serverId, status: 'stored' } satisfies ExecutionJournalIngestOutcome;
 }
 
 async function writerServerId(
@@ -138,10 +129,7 @@ async function writerServerId(
     return run?.serverId ?? null;
 }
 
-/** Every record parsed, in sequence order, and every `open` naming this run; else null. */
-function parseRecords(
-    frame: RecordsEnvelope
-): Array<{ record: ExecutionJournalUploadRecord; sequence: number }> | null {
+function parseRecords(frame: RecordsEnvelope) {
     const parsed: Array<{ record: ExecutionJournalUploadRecord; sequence: number }> = [];
     let previous = 0;
     for (const entry of frame.records) {
@@ -167,7 +155,7 @@ function runRecords(run: { agentId: string; runId: string; serverId: string }) {
     );
 }
 
-function lastOpenIndex(records: readonly { record: ExecutionJournalUploadRecord }[]): number {
+function lastOpenIndex(records: readonly { record: ExecutionJournalUploadRecord }[]) {
     for (let index = records.length - 1; index >= 0; index -= 1) {
         if (records[index]?.record.type === 'open') {
             return index;

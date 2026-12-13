@@ -1,3 +1,4 @@
+import type { Agent } from '@haus/api';
 import { Skeleton } from '@heroui/react';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -20,36 +21,25 @@ export function AgentsUsageOverview({ serverId }: { serverId: string }) {
     const [searchParams, setSearchParams] = useSearchParams();
     const requestedComputerId = searchParams.get('computer');
     const runtimeId = searchParams.get('runtime') || undefined;
-    // Agent scope is URL-backed like the Computer and runtime filters, so an
-    // Agent profile can link here already scoped to itself.
     const selectedAgentId = searchParams.get('agent');
     const computer = computers.data?.find((item) => item.id === requestedComputerId);
     const computerId = computer?.id;
     const scope = useMemo(
-        () => ({
-            agentIds: requestedComputerId
-                ? computerId
-                    ? (agents.data ?? [])
-                          .filter((agent) => agent.computerId === computerId)
-                          .map((agent) => agent.id)
-                    : []
-                : undefined,
-            knownAgents: (agents.data ?? []).map((agent) => ({
-                agentAvatarUrl: agent.avatarUrl,
-                agentHandle: agent.handle,
-                agentId: agent.id,
-                agentName: agent.displayName,
-            })),
-            runtimeId,
-        }),
+        () =>
+            buildUsageScope({
+                agents: agents.data ?? [],
+                computerId,
+                requestedComputerId,
+                runtimeId,
+            }),
         [agents.data, computerId, requestedComputerId, runtimeId]
     );
-    // A scoped link must not paint Server-wide totals on its way to the scope
-    // it asked for, so every roster the scope depends on has to settle first.
-    const isFilterPending =
-        (Boolean(requestedComputerId) &&
-            ((!agents.data && agents.isPending) || (!computers.data && computers.isPending))) ||
-        (Boolean(selectedAgentId) && agents.isPending);
+    const isFilterPending = isUsageFilterPending({
+        agents,
+        computers,
+        requestedComputerId,
+        selectedAgentId,
+    });
     const filterChips = usageFilterChips({
         agentsPending: agents.isPending,
         computerLabel: computer ? computerLabel(computer) : undefined,
@@ -61,18 +51,7 @@ export function AgentsUsageOverview({ serverId }: { serverId: string }) {
     });
     const [days, setDays] = useState<TokenUsageRange>(30);
     const selectAgent = (agentId: null | string) =>
-        setSearchParams(
-            (params) => {
-                const next = new URLSearchParams(params);
-                if (agentId) {
-                    next.set('agent', agentId);
-                } else {
-                    next.delete('agent');
-                }
-                return next;
-            },
-            { replace: true }
-        );
+        setSearchParams((params) => withAgentParam(params, agentId), { replace: true });
     const tokenUsage = usage.data?.tokenUsage;
     const view = useMemo(
         () =>
@@ -83,9 +62,6 @@ export function AgentsUsageOverview({ serverId }: { serverId: string }) {
     );
 
     return (
-        // A Settings section: the settings frame owns the band's breadcrumb.
-        // Scope and range stay in the column with the cards they filter; the
-        // 3rem band fits compact chrome only (Select has no compact size).
         <SettingsPageColumn>
             <SettingsPageHeader title="Usage" />
             {filterChips.length > 0 ? (
@@ -133,6 +109,61 @@ export function AgentsUsageOverview({ serverId }: { serverId: string }) {
             )}
         </SettingsPageColumn>
     );
+}
+
+function isUsageFilterPending({
+    agents,
+    computers,
+    requestedComputerId,
+    selectedAgentId,
+}: {
+    agents: ReturnType<typeof useAgents>;
+    computers: ReturnType<typeof useComputers>;
+    requestedComputerId: string | null;
+    selectedAgentId: string | null;
+}) {
+    return (
+        (Boolean(requestedComputerId) &&
+            ((!agents.data && agents.isPending) || (!computers.data && computers.isPending))) ||
+        (Boolean(selectedAgentId) && agents.isPending)
+    );
+}
+
+function withAgentParam(params: URLSearchParams, agentId: null | string) {
+    const next = new URLSearchParams(params);
+    if (agentId) {
+        next.set('agent', agentId);
+    } else {
+        next.delete('agent');
+    }
+    return next;
+}
+
+function buildUsageScope({
+    agents,
+    computerId,
+    requestedComputerId,
+    runtimeId,
+}: {
+    agents: readonly Agent[];
+    computerId: string | undefined;
+    requestedComputerId: string | null;
+    runtimeId: string | undefined;
+}) {
+    return {
+        agentIds: requestedComputerId
+            ? computerId
+                ? agents.filter((agent) => agent.computerId === computerId).map((agent) => agent.id)
+                : []
+            : undefined,
+        knownAgents: agents.map((agent) => ({
+            agentAvatarUrl: agent.avatarUrl,
+            agentHandle: agent.handle,
+            agentId: agent.id,
+            agentName: agent.displayName,
+        })),
+        runtimeId,
+    };
 }
 
 function TokenUsageSkeleton() {

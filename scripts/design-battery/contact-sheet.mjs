@@ -1,5 +1,3 @@
-// Contact sheet for one design-battery run: every captured item in dark and
-// light, inlined so the file can be opened or shared on its own.
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 

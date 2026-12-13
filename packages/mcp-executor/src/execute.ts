@@ -9,7 +9,7 @@ export interface McpExecution {
 }
 
 /** A finite foreign-process adapter. The caller's turn owns its cancellation. */
-export async function executeMcpCode(input: McpExecution): Promise<unknown> {
+export async function executeMcpCode(input: McpExecution) {
     input.signal?.throwIfAborted();
     if (Buffer.byteLength(input.code) > limits.codeBytes) {
         throw new Error('MCP execution exceeded its code size limit.');
@@ -49,7 +49,6 @@ export async function executeMcpCode(input: McpExecution): Promise<unknown> {
                     child.stdin.write(encodeMessage({ type: 'reply', id: message.id, value }));
                 });
             invocations.add(invocation);
-            // Failure ends the worker; the read loop then settles at EOF.
             void invocation.catch(abort).finally(() => invocations.delete(invocation));
         }
         signal.throwIfAborted();

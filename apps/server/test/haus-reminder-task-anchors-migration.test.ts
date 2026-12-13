@@ -65,7 +65,7 @@ test('0125 keeps existing reminders and lets a Task reminder anchor on its origi
         await cluster.stop();
         await rm(folder, { force: true, recursive: true });
     }
-}, 60_000);
+});
 
 async function seedWorld(database: SQL) {
     await database.begin(async (tx) => {

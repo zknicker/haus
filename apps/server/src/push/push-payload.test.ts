@@ -141,7 +141,6 @@ describe('buildPushPayload', () => {
     });
 
     test('the longest names and preview stay well inside the 4 KB APNs limit', () => {
-        // Four-byte characters are the worst case for UTF-8 size per UTF-16 unit pair.
         const wide = '𝕏'.repeat(1000);
         const payload = buildPushPayload(
             row({
@@ -172,7 +171,7 @@ describe('buildPushPayload', () => {
     });
 });
 
-function row(overrides: Partial<PushMessage>): PushMessage {
+function row(overrides: Partial<PushMessage>) {
     return {
         authorAgentAvatarId: null,
         authorAgentDisplayName: null,
@@ -190,5 +189,5 @@ function row(overrides: Partial<PushMessage>): PushMessage {
         taskId: null,
         taskShortId: null,
         ...overrides,
-    };
+    } satisfies PushMessage;
 }

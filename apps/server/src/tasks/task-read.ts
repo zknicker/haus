@@ -10,16 +10,10 @@ import { taskFollowedSql } from './task-followed.ts';
 
 type TaskReader = Pick<HausDatabase, 'select'>;
 
-/**
- * Tasks on one Server matching `where`, oldest first, as the contract shapes
- * them. With a `viewer`, a DM origin shows only to a reader of that DM
- * (specs/tasks.md, "The Task target"), and `followed` is that reader's;
- * without one it is false.
- */
 export async function readTasks(
     db: TaskReader,
     input: { serverId: string; viewer?: TaskActor; where?: SQL }
-): Promise<Task[]> {
+) {
     const rows = await db
         .select({
             activity: taskActivitySql,
@@ -43,7 +37,7 @@ export async function readTask(
     serverId: string,
     taskId: string,
     viewer?: TaskActor
-): Promise<Task> {
+) {
     const [task] = await readTasks(db, {
         serverId,
         where: eq(tasksTable.id, taskId),
@@ -55,7 +49,6 @@ export async function readTask(
     return task;
 }
 
-/** Locks one Task row for a write; every mutation checks `expectedVersion` against it. */
 export async function lockTask(tx: TaskReader, serverId: string, taskId: string) {
     const [task] = await tx
         .select()
@@ -71,12 +64,7 @@ export async function lockTask(tx: TaskReader, serverId: string, taskId: string)
 
 export type LockedTask = Awaited<ReturnType<typeof lockTask>>;
 
-/** Clears each DM origin `viewer` cannot read; a Channel origin shows to everyone. */
-async function withVisibleOrigins(
-    db: TaskReader,
-    viewer: TaskActor,
-    tasks: Task[]
-): Promise<Task[]> {
+async function withVisibleOrigins(db: TaskReader, viewer: TaskActor, tasks: Task[]) {
     const serverId = tasks[0]?.serverId;
     const originChatIds = [
         ...new Set(tasks.flatMap(({ origin }) => (origin ? [origin.chatId] : []))),

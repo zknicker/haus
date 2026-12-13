@@ -2,7 +2,6 @@ import { eq } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { mcpSecretsTable } from '../postgres/schema.ts';
 
-/** Per-connection credentials and OAuth state stored apart from the connection row. */
 export interface McpSecret {
     approvedAuthorizationServerOrigins: string[];
     clientInformation?: Record<string, unknown>;
@@ -17,7 +16,7 @@ export interface McpSecret {
     verifier?: string;
 }
 
-export async function readMcpSecret(db: HausDatabase, connectionId: string): Promise<McpSecret> {
+export async function readMcpSecret(db: HausDatabase, connectionId: string) {
     const [row] = await db
         .select({ secret: mcpSecretsTable.secret })
         .from(mcpSecretsTable)
@@ -26,11 +25,7 @@ export async function readMcpSecret(db: HausDatabase, connectionId: string): Pro
     return (row?.secret as unknown as McpSecret | undefined) ?? emptySecret();
 }
 
-export async function writeMcpSecret(
-    db: HausDatabase,
-    connectionId: string,
-    secret: McpSecret
-): Promise<void> {
+export async function writeMcpSecret(db: HausDatabase, connectionId: string, secret: McpSecret) {
     await db
         .insert(mcpSecretsTable)
         .values({ connectionId, secret: secret as unknown as Record<string, unknown> })
@@ -43,6 +38,11 @@ export async function writeMcpSecret(
         });
 }
 
-export function emptySecret(): McpSecret {
-    return { approvedAuthorizationServerOrigins: [], headers: {}, oauthScopes: [] };
+export function emptySecret() {
+    const secret: McpSecret = {
+        approvedAuthorizationServerOrigins: [],
+        headers: {},
+        oauthScopes: [],
+    };
+    return secret;
 }

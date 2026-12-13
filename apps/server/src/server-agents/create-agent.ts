@@ -27,25 +27,18 @@ import { type AgentModelCatalog, assertModelAvailable } from './agent-model-cata
 import { toAgent } from './agent-shape.ts';
 import { resolveCaptainOwner } from './captain-owner.ts';
 
-/**
- * Who is creating an Agent. The App path carries a signed-in human and is
- * authorized by their Server role; the Agent path's authority is the runner
- * credential itself, which already proves an active managed Agent of the Server.
- */
 export type AgentCreator = { agentId: string; kind: 'agent' } | { kind: 'human'; user: HausUser };
 
 export interface CreatedAgentFromApp extends AgentCreated {
-    /** The home Project's change, for the App's Project and channel reads. */
     events: PreparedRealtimeEvent[];
 }
 
-/** Creates one Captain with its one shared Captain chat (ADR 0062). */
 export async function createAgent(
     db: HausDatabase,
     member: HausUser | null,
     input: CreateAgentInput,
     catalog: AgentModelCatalog
-): Promise<CreatedAgentFromApp> {
+) {
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
         const creator = await requireAgentCreationAuthority(tx, member, input.serverId);
@@ -78,7 +71,6 @@ export async function createAgent(
     });
 }
 
-/** Shared write seam for the App's creation flow and one Agent creating another. */
 export async function createAgentInTransaction(
     db: HausDatabase,
     creator: AgentCreator,
@@ -88,7 +80,7 @@ export async function createAgentInTransaction(
     },
     avatar: (AvatarBytes & { mediaType: AvatarMediaType }) | null,
     catalog: AgentModelCatalog
-): Promise<AgentCreated & { driveEvents: PreparedRealtimeEvent[]; homeProjectId: string }> {
+) {
     const createdByAgentId = creator.kind === 'agent' ? creator.agentId : null;
     const createdByUserId = creator.kind === 'human' ? creator.user.id : null;
 
@@ -159,8 +151,6 @@ export async function createAgentInTransaction(
         ownerUserId,
         serverId: input.serverId,
     });
-    // The new Agent introduces itself once in `#all`, as soon as it can run,
-    // rather than waiting for its first delivery. The caller dispatches after commit.
     await enqueueAgentGreeting(db, {
         agentId,
         allChannelId: await requireAllChannelId(db, input.serverId),
@@ -214,20 +204,18 @@ export async function createAgentInTransaction(
             serverId: input.serverId,
             stopped: false,
         }),
-    };
+    } satisfies AgentCreated & { driveEvents: PreparedRealtimeEvent[]; homeProjectId: string };
 }
 
-/** The new Captain chat, announced so every member's chat list gains it. */
 export function captainChatCreatedEvents(serverId: string, chatId: string | null) {
     return chatId ? [prepareLifecycleEvent({ chatId, serverId }, 'created')] : [];
 }
 
-/** Authorizes the App's Agent-creation boundary and names the human creator. */
 async function requireAgentCreationAuthority(
     db: Pick<HausDatabase, 'select'>,
     member: HausUser | null,
     serverId: string
-): Promise<HausUser> {
+) {
     const server = await requireServerMembership(db, member, serverId);
     if (!member) {
         throw new AgentConfigDeniedError('Sign in to create an Agent.');
@@ -238,10 +226,6 @@ async function requireAgentCreationAuthority(
     return member;
 }
 
-/**
- * ADR 0057 decision 7: a new Agent's Machine needs its attacher's consent, given
- * by creating the Agent themselves or by making the Computer Shared.
- */
 async function requireMachineConsent(
     db: Pick<HausDatabase, 'select'>,
     creator: HausUser,

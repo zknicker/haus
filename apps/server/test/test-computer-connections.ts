@@ -9,8 +9,8 @@ export function registerServerRuntime() {
     return runtime;
 }
 
-export function registerTestConnections(): () => ComputerConnections {
+export function registerTestConnections() {
     const runtime = makeTestRuntime();
     afterAll(() => runtime.dispose());
-    return () => new ComputerConnections(runtime);
+    return (() => new ComputerConnections(runtime)) satisfies () => ComputerConnections;
 }

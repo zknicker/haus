@@ -8,7 +8,7 @@ import {
 import { createExecutor } from './quickjs.ts';
 
 /** Internal stdio entrypoint; it receives neither runner identity nor credentials. */
-export async function runMcpExecutorWorker(): Promise<void> {
+export async function runMcpExecutorWorker() {
     const executor = await createExecutor();
     const pending = new Map<number, (value: unknown) => void>();
     let started = false;

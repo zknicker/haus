@@ -17,7 +17,6 @@ export type ServerMemberActionKind =
     | 'revoke-owner';
 
 export interface ServerMemberRowAction {
-    /** Set when the Server would refuse; the row explains rather than hides. */
     disabledReason: string | null;
     kind: ServerMemberActionKind;
     label: string;
@@ -31,18 +30,7 @@ interface ActionCandidate {
     label: string;
 }
 
-/**
- * Which management actions this viewer is offered on one member row, decided by
- * the same rule the Server enforces. Actions the viewer simply lacks authority
- * for are omitted rather than shown disabled — a Member does not need a list of
- * things they cannot do. The last-Owner protection is the exception: it is a
- * Server invariant rather than a missing permission, so it stays visible with
- * its reason.
- */
-export function serverMemberRowActions(
-    directory: ServerMemberDirectory,
-    target: ServerMember
-): ServerMemberRowAction[] {
+export function serverMemberRowActions(directory: ServerMemberDirectory, target: ServerMember) {
     const targetIsLastOwner = isLastOwner(directory, target);
 
     return candidatesFor(directory, target).flatMap((candidate) => {
@@ -73,17 +61,11 @@ export function serverMemberRowActions(
     });
 }
 
-/**
- * What the confirmation says will happen. Hosted Users have no display profile,
- * so every description names the human by their short id and states the role at
- * stake — a dialog that says only "Remove from Server" cannot be checked
- * against the row the human meant to act on.
- */
 export function memberChangeDescription(
     target: ServerMember,
     action: ServerMemberRowAction,
     slug: string
-): string {
+) {
     const who = humanDisplayName(target);
 
     if (action.kind === 'leave') {
@@ -97,14 +79,14 @@ export function memberChangeDescription(
     return `${who} goes from ${target.role} to ${action.nextRole ?? target.role} on /${slug}.`;
 }
 
-export function isLastOwner(directory: ServerMemberDirectory, target: ServerMember): boolean {
+export function isLastOwner(directory: ServerMemberDirectory, target: ServerMember) {
     return (
         target.role === 'owner' &&
         directory.members.filter((entry) => entry.role === 'owner').length === 1
     );
 }
 
-function candidatesFor(directory: ServerMemberDirectory, target: ServerMember): ActionCandidate[] {
+function candidatesFor(directory: ServerMemberDirectory, target: ServerMember) {
     const isSelf = target.userId === directory.viewerUserId;
     const candidates: ActionCandidate[] = [];
 
@@ -151,12 +133,12 @@ function toRowAction(
     candidate: ActionCandidate,
     targetRole: ServerRole,
     disabledReason: string | null
-): ServerMemberRowAction {
+) {
     return {
         disabledReason,
         kind: candidate.kind,
         label: candidate.label,
         nextRole: candidate.action.kind === 'changeRole' ? candidate.action.nextRole : null,
         requiresSlug: requiresSlugConfirmation(candidate.action, targetRole),
-    };
+    } satisfies ServerMemberRowAction;
 }

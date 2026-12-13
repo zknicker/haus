@@ -13,7 +13,7 @@ export async function followMentionedIntoTask(
         serverId: string;
         taskChatId: string;
     }
-): Promise<Set<string>> {
+) {
     const reactivated = new Set<string>();
     for (const agentId of input.mentioned) {
         const previousFollow = input.followByAgent.get(agentId);

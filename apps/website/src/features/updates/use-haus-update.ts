@@ -40,7 +40,6 @@ export function useHausUpdate() {
 
 function useHausUpdateState(serverId: string, canOperate: boolean) {
     const websiteUpdate = useWebsiteUpdate();
-    // Server reaps silent attachments, so the listed health is already live.
     const computers = useComputers(serverId, { enabled: canOperate });
     const visibleComputers = canOperate ? (computers.data ?? []) : [];
     const offlineComputers = useOfflineComputers(visibleComputers);
@@ -85,7 +84,6 @@ function useHausUpdateState(serverId: string, canOperate: boolean) {
         dismissRestartOffer: sequenced.dismissRestartOffer,
         isRestartOffered: sequenced.isRestartOffered && isAppReady,
         isRunning: sequenced.isRunning,
-        // Hidden until the first Computer list settles, so no Computer update flashes in late.
         isSettled: !(canOperate && computers.isPending),
         offlineComputers,
         releaseError: release.error,

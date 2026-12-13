@@ -7,7 +7,7 @@ import {
     getSnapshotChangeLines,
     snapshotDigest,
 } from './dev-stack-log-format.mjs';
-
+import { isStartupComplete } from './dev-stack-startup.mjs';
 function snapshot(overrides = {}) {
     return {
         config: {
@@ -81,4 +81,18 @@ test('prefixes Computer logs with the current service name', () => {
         '🖥️ computer runner ready'
     );
     assert.match(formatHeader(snapshot(), { colorize: false }), /booting local stack/u);
+});
+
+test('a headless stack is ready without opening a Website port', () => {
+    const state = snapshot();
+    for (const service of ['computer', 'haus', 'postgres']) {
+        state.processes[service].status = 'running';
+    }
+    for (const service of ['desktop', 'runner', 'storage']) {
+        state.processes[service] = { status: 'disabled' };
+    }
+    assert.equal(isStartupComplete(state), false);
+    state.processes.website.status = 'disabled';
+    assert.equal(isStartupComplete(state), true);
+    assert.match(formatReadyBlock(state), /Website\s+disabled/u);
 });

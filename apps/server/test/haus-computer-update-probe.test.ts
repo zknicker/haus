@@ -9,7 +9,6 @@ const silentUpdateComputerId = 'cmp_probesilentupd00';
 const credentials: Record<string, string> = {
     [silentUpdateComputerId]: 'probe-silent-update-credential-00000',
 };
-// Routine liveness is far slower than the update's probe, so only the probe can reap.
 const liveness = { intervalMs: 60_000, probeTimeoutMs: 200, timeoutMs: 120_000 };
 let harness: HausServerHarness;
 let owner: HausClient;

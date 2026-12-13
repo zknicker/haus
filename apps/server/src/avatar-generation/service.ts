@@ -54,12 +54,11 @@ export class AvatarImageService {
         private readonly logger: AvatarGenerationLogger = defaultLogger
     ) {}
 
-    /** Whether generation can succeed at all on this Server. */
-    get available(): boolean {
+    get available() {
         return this.provider.available;
     }
 
-    async generate(input: AvatarGenerationInput): Promise<NormalizedAvatarImage> {
+    async generate(input: AvatarGenerationInput) {
         const request = avatarGenerationRequestSchema.parse({ concept: input.concept });
         const requestId = `img_${randomUUID().replaceAll('-', '')}`;
         const startedAt = Date.now();
@@ -152,7 +151,7 @@ class AvatarGenerationLimiter {
 
     constructor(private readonly globalLimit: number) {}
 
-    tryAcquire(actorKey: string): boolean {
+    tryAcquire(actorKey: string) {
         if (this.actors.has(actorKey) || this.globalCount >= this.globalLimit) {
             return false;
         }
@@ -161,7 +160,7 @@ class AvatarGenerationLimiter {
         return true;
     }
 
-    release(actorKey: string): void {
+    release(actorKey: string) {
         if (!this.actors.delete(actorKey)) {
             return;
         }
@@ -169,6 +168,6 @@ class AvatarGenerationLimiter {
     }
 }
 
-function defaultLogger(event: AvatarGenerationLogEvent): void {
+function defaultLogger(event: AvatarGenerationLogEvent) {
     console.info('[haus] avatar generation', event);
 }

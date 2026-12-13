@@ -13,14 +13,10 @@ import { useTabId } from './tab-presence.ts';
 export interface DesktopPageOpeners {
     openArtifact: (target: ArtifactPageTarget, title?: string) => void;
     openFiles: (chatId: string) => void;
-    /**
-     * Any in-Server page by path. `gesture` defaults to the in-flight click's; a handler
-     * that navigates after an `await` reads `currentOpenGesture()` first and passes it.
-     */
     openPage: (path: string, gesture?: OpenGesture) => void;
 }
 
-export function useDesktopPageOpeners(): DesktopPageOpeners | null {
+export function useDesktopPageOpeners() {
     const tabs = useOptionalDesktopTabs();
     const slug = React.use(DesktopShellContext)?.server.slug;
     const tabId = useTabId();

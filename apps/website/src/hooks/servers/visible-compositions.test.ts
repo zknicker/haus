@@ -3,7 +3,7 @@ import test from 'node:test';
 import type { CompositionEvent } from '@haus/api';
 import { visibleCompositions } from './visible-compositions.ts';
 
-function composition(actorUserId: string): CompositionEvent {
+function composition(actorUserId: string) {
     return {
         actorUserId,
         chatId: 'cht_all',
@@ -11,7 +11,7 @@ function composition(actorUserId: string): CompositionEvent {
         emittedAt: '2026-07-26T12:00:00.000Z',
         serverId: 'srv_main',
         text: 'typing…',
-    };
+    } satisfies CompositionEvent;
 }
 
 test('compositions from current members are shown', () => {

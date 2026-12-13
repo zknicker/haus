@@ -7,12 +7,6 @@ import type { SharedArtifactLinkTarget } from './shared-artifact-link.ts';
 import type { SharedArtifactScope } from './shared-artifact-scope.tsx';
 import { useSharedArtifactOpen } from './use-shared-artifact-open.ts';
 
-/**
- * A library artifact linked inline: the shared reference grammar (kind mark,
- * title, dotted underline, no fill) once its metadata reads. Until then, and
- * when the artifact is missing or not visible, it stays the link the author
- * wrote, still opening in the App.
- */
 export function SharedArtifactChip({
     children,
     scope,

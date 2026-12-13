@@ -70,7 +70,7 @@ export function useUploadServerAttachment() {
     });
 }
 
-function readUploadResult(value: unknown): AttachmentUploadResult {
+function readUploadResult(value: unknown) {
     if (
         typeof value !== 'object' ||
         value === null ||

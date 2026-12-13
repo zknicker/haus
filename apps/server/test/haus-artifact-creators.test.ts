@@ -56,7 +56,6 @@ beforeAll(async () => {
         values (${agentId}, ${serverId}, 'Wren', 'creator-wren', 'UTC', ${await testSqlAgentHome(harness.sql, serverId)})
     `;
     const actor = { kind: 'human', member, serverId } as const;
-    // Updated order (newest first): agent-d, user-c, user-b, user-a, user-f, agent-e.
     const plan = [
         ['user-a', 3, 1],
         ['user-b', 4, 2],
@@ -78,7 +77,6 @@ beforeAll(async () => {
             storage,
             stream: chunks(name),
         });
-        // Artifact creation order is the reverse of update order, so a createdAt sort would fail.
         await harness.sql`
             update artifact_revisions set created_at = ${minute(updatedMinute)}
             where request_id = ${`creator-${name}`}

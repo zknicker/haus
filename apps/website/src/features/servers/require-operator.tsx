@@ -2,10 +2,6 @@ import type { ServerRole } from '@haus/api/membership';
 import { EmptyState } from '@heroui-pro/react';
 import type React from 'react';
 
-/**
- * Operator-only gate for Server admin surfaces. Members see one shared empty
- * state instead of each page hand-rolling its own centered message.
- */
 export function RequireOperator({
     children,
     description,
@@ -14,7 +10,7 @@ export function RequireOperator({
     children: React.ReactNode;
     description?: string;
     role: ServerRole;
-}): React.ReactElement {
+}) {
     if (role === 'owner' || role === 'admin') {
         return <>{children}</>;
     }

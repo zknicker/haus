@@ -121,7 +121,7 @@ test('names a stable failure code beside every kind', () => {
             'authentication-required',
         ],
     ] as const) {
-        expect(classifyRuntimeFailureCause(error)).toEqual({ code, kind });
+        expect<unknown>(classifyRuntimeFailureCause(error)).toEqual({ code, kind });
     }
 });
 

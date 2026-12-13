@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { fileURLToPath } from 'node:url';
-import { type Browser, chromium } from '@playwright/test';
+import { type Browser, chromium, type Page } from '@playwright/test';
 
 let browser: Browser;
-let bundle: string;
+let server: ReturnType<typeof Bun.serve>;
 
 beforeAll(async () => {
     const result = await Bun.build({
@@ -75,48 +75,44 @@ beforeAll(async () => {
     if (!result.success) {
         throw new AggregateError(result.logs, 'Could not build message menu fixture');
     }
-    bundle = await new Response(result.outputs[0]).text();
+    const bundle = await new Response(result.outputs[0]).text();
+    server = Bun.serve({
+        hostname: '127.0.0.1',
+        port: 0,
+        fetch(request) {
+            if (new URL(request.url).pathname === '/fixture.js') {
+                return new Response(bundle, {
+                    headers: { 'content-type': 'application/javascript' },
+                });
+            }
+            return new Response(
+                '<style>[data-slot="emoji-picker-grid"]{width:320px;height:240px;overflow:auto}</style><div id="root"></div><div id="session"></div><div id="react"></div><script type="module" src="/fixture.js"></script>',
+                { headers: { 'content-type': 'text/html' } }
+            );
+        },
+    });
     browser = await chromium.launch({ channel: 'chrome', headless: true });
 });
 
 afterAll(async () => {
     await browser?.close();
+    await server?.stop();
 });
 
 test('Copy link uses the clicked destination and resets for plain text', async () => {
-    const page = await browser.newPage();
+    const context = await browser.newContext({
+        permissions: ['clipboard-read', 'clipboard-write'],
+    });
+    const page = await context.newPage();
     try {
-        await page.route('https://haus.test/**', (route) => {
-            const script = route.request().url().endsWith('/fixture.js');
-            return route.fulfill({
-                contentType: script ? 'application/javascript' : 'text/html',
-                body: script
-                    ? bundle
-                    : '<style>[data-slot="emoji-picker-grid"]{width:320px;height:240px;overflow:auto}</style><div id="root"></div><div id="session"></div><div id="react"></div><script type="module" src="/fixture.js"></script>',
-            });
-        });
-        await page.addInitScript(() => {
-            Object.defineProperty(navigator, 'clipboard', {
-                value: {
-                    writeText: (value: string) => {
-                        document.documentElement.dataset.copied = value;
-                        return Promise.resolve();
-                    },
-                },
-            });
-        });
-        await page.goto('https://haus.test/');
+        await page.goto(server.url.href);
         await page.getByText('Front', { exact: true }).click({ button: 'right' });
         await page.getByRole('menuitem', { name: 'Copy link', exact: true }).click();
-        expect(await page.locator('html').getAttribute('data-copied')).toBe(
-            'https://example.com/front?q=one#preview'
-        );
+        await expectClipboard(page, 'https://example.com/front?q=one#preview');
 
         await page.getByText('Back', { exact: true }).click({ button: 'right' });
         await page.getByRole('menuitem', { name: 'Copy link', exact: true }).click();
-        expect(await page.locator('html').getAttribute('data-copied')).toBe(
-            'https://haus.test/back'
-        );
+        await expectClipboard(page, new URL('/back', server.url).href);
 
         await page.getByText('Plain text', { exact: true }).click({ button: 'right' });
         expect(await page.getByRole('menuitem', { name: 'Copy link', exact: true }).count()).toBe(
@@ -124,7 +120,7 @@ test('Copy link uses the clicked destination and resets for plain text', async (
         );
         expect(await page.getByRole('menuitem', { name: 'Session details' }).count()).toBe(0);
         await page.getByRole('menuitem', { name: 'Copy message', exact: true }).click();
-        expect(await page.locator('html').getAttribute('data-copied')).toBe('Full message');
+        await expectClipboard(page, 'Full message');
 
         await page.getByText('Session turn', { exact: true }).click({ button: 'right' });
         await page.getByRole('menuitem', { name: 'Session details', exact: true }).click();
@@ -141,6 +137,13 @@ test('Copy link uses the clicked destination and resets for plain text', async (
         expect(await page.locator('html').getAttribute('data-reacted')).toBe('😍');
         expect(await page.getByRole('menu').count()).toBe(0);
     } finally {
-        await page.close();
+        await context.close();
     }
-}, 30_000);
+});
+
+async function expectClipboard(page: Page, expected: string) {
+    await page.waitForFunction(
+        async (text) => (await navigator.clipboard.readText()) === text,
+        expected
+    );
+}

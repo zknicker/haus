@@ -69,7 +69,7 @@ export function getActivityEnd(items: ActivityItem[]) {
     return null;
 }
 
-function getActivityStartTimestamp(item: ActivityItem | undefined): string | null {
+function getActivityStartTimestamp(item: ActivityItem | undefined) {
     if (!item) {
         return null;
     }
@@ -85,7 +85,7 @@ function getActivityStartTimestamp(item: ActivityItem | undefined): string | nul
     return null;
 }
 
-function getActivityEndTimestamp(item: ActivityItem | undefined): string | null {
+function getActivityEndTimestamp(item: ActivityItem | undefined) {
     if (!item) {
         return null;
     }
@@ -191,20 +191,15 @@ export function getAssistantNarrationText(item: TranscriptItem) {
     return text.length > 0 ? text : null;
 }
 
-/**
- * Icon for a collapsed work group header: the running tool's icon while
- * work executes, the shared icon when every tool resolves to one kind, and
- * the generic tools icon for mixed groups.
- */
-export function getWorkGroupIcon(items: ActivityItem[]): ToolStepIcon | null {
+export function getWorkGroupIcon(items: ActivityItem[]) {
     const toolNames = items.flatMap((item) =>
         item.row.kind === 'tool' && !isNarrationToolRow(item.row) ? [item.row.toolCall.name] : []
     );
 
     if (toolNames.length === 0) {
-        // Thinking-only groups carry the same header shape as tool groups:
-        // icon plus label.
-        return items.some(isThinkingActivityItem) ? BrainIcon : null;
+        return (
+            items.some(isThinkingActivityItem) ? BrainIcon : null
+        ) satisfies ToolStepIcon | null;
     }
 
     for (let index = items.length - 1; index >= 0; index -= 1) {
@@ -218,7 +213,9 @@ export function getWorkGroupIcon(items: ActivityItem[]): ToolStepIcon | null {
     const icons = new Set(toolNames.map((name) => resolveToolStepIcon(name)));
     const [firstIcon] = icons;
 
-    return icons.size === 1 && firstIcon ? firstIcon : resolveToolStepIcon('tool');
+    return (
+        icons.size === 1 && firstIcon ? firstIcon : resolveToolStepIcon('tool')
+    ) satisfies ToolStepIcon | null;
 }
 
 function isNarrationToolRow(row: TranscriptRow) {

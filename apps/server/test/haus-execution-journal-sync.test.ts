@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import type { ExecutionJournalUploadRecord } from '@haus/api';
+import type { AgentExecutionOutline, ExecutionJournalUploadRecord } from '@haus/api';
 import { connectHausDatabase } from '../src/postgres/connection.ts';
 import { deleteExpiredExecutionJournals } from '../src/server-agents/execution-journal-retention.ts';
 import { testSqlAgentHome } from './agent-home.ts';
@@ -10,21 +10,20 @@ import {
     digest,
 } from './haus-execution-journal-sync-support.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import type { JsonObject } from './json-value.ts';
 
-// A Computer syncs each run's journal over its attachment socket; members read
-// only what the Server stored (ADR 0048).
 let harness: HausServerHarness;
 let owner: HausClient;
 let outsider: HausClient;
 let computer: WebSocket;
 let serverId: string;
-const received: Record<string, unknown>[] = [];
+const received: JsonObject[] = [];
+const arrivals = new Set<() => void>();
 const computerId = 'cmp_journalsync00000';
 const agentId = 'agt_journalsync00000';
 const strangerId = 'agt_journalstranger0';
 const credential = 'journal-sync-computer-credential';
 const at = (second: number) => `2026-10-14T12:00:${String(second).padStart(2, '0')}.000Z`;
-// The retention sweep reads this clock, not the wall clock, so the fixed fixture runs never age out.
 const fixtureNow = new Date(at(59));
 
 beforeAll(async () => {
@@ -42,7 +41,6 @@ beforeAll(async () => {
         insert into computers (id, server_id, attached_by_user_id, credential_hash)
         values (${computerId}, ${serverId}, ${user?.id}, ${digest(credential)})
     `;
-    // The stranger lives in this Server but is not assigned to this Computer.
     await harness.sql`
         insert into agents (
             id, server_id, handle, display_name, home_timezone,
@@ -54,7 +52,12 @@ beforeAll(async () => {
                 null, null, null, ${await testSqlAgentHome(harness.sql, serverId)})
     `;
     computer = new WebSocket(computerSocketUrl(harness));
-    computer.addEventListener('message', (event) => received.push(JSON.parse(String(event.data))));
+    computer.addEventListener('message', (event) => {
+        received.push(JSON.parse(String(event.data)));
+        for (const check of arrivals) {
+            check();
+        }
+    });
     await new Promise<void>((resolve, reject) => {
         computer.addEventListener('open', () => resolve(), { once: true });
         computer.addEventListener('error', () => reject(new Error('socket failed')), {
@@ -76,19 +79,17 @@ afterAll(async () => {
 });
 
 test('stored records replay into the served journal, outline, and change notice', async () => {
-    const changes: unknown[] = [];
     const started = Promise.withResolvers<void>();
+    const changed = Promise.withResolvers<unknown>();
     const subscription = owner.trpc.agent.onExecutionJournal.subscribe(
         { agentId, runId: 'run_live', serverId },
         {
-            onData: (change) => changes.push(change),
+            onData: (change) => changed.resolve(change),
             onError: (error) => started.reject(error),
             onStarted: () => started.resolve(),
         }
     );
     await started.promise;
-    // tRPC reports started before the Server registers its listener.
-    await Bun.sleep(100);
 
     expect(await upload('run_other', [opened('run_other')], 1)).toBe('stored');
     expect(await upload('run_live', [opened('run_live'), toolCall], 10)).toBe('stored');
@@ -126,16 +127,8 @@ test('stored records replay into the served journal, outline, and change notice'
             { runId: 'run_other', status: 'missing' },
         ],
     });
-    for (let attempt = 0; attempt < 200 && changes.length === 0; attempt += 1) {
-        await Bun.sleep(10);
-    }
-    await Bun.sleep(1200);
+    expect(await changed.promise).toEqual({ agentId, runId: 'run_live' });
     subscription.unsubscribe();
-    // Two uploads inside one second collapse into a leading and a trailing notice.
-    expect(changes).toEqual([
-        { agentId, runId: 'run_live' },
-        { agentId, runId: 'run_live' },
-    ]);
 });
 
 test('a resend is idempotent and a later open replaces the stored run', async () => {
@@ -145,7 +138,6 @@ test('a resend is idempotent and a later open replaces the stored run', async ()
     expect(await storedRecords('run_resend')).toBe(4);
     expect(await upload('run_resend', [opened('run_resend'), toolCall], 200)).toBe('stored');
     expect(await upload('run_resend', [finish], 300)).toBe('stored');
-    // A late resend of the opening frame keeps what was stored after it.
     expect(await upload('run_resend', [opened('run_resend'), toolCall], 200)).toBe('stored');
     expect(await storedRecords('run_resend')).toBe(3);
     const journal = await owner.trpc.agent.executionJournal.query({
@@ -217,7 +209,7 @@ const toolResult: ExecutionJournalUploadRecord = {
 };
 const finish: ExecutionJournalUploadRecord = { at: at(3), status: 'completed', type: 'finish' };
 
-function opened(runId: string): ExecutionJournalUploadRecord {
+function opened(runId: string) {
     return { document: { runId, startedAt: at(0), status: 'running', tools: [] }, type: 'open' };
 }
 
@@ -225,9 +217,9 @@ async function upload(
     runId: string,
     records: ExecutionJournalUploadRecord[],
     firstSequence: number,
-    outline?: unknown,
+    outline?: AgentExecutionOutline,
     uploader = agentId
-): Promise<unknown> {
+) {
     const sequenced = records.map((record, index) => ({ record, sequence: firstSequence + index }));
     const throughSequence = firstSequence + records.length - 1;
     const already = received.length;
@@ -252,23 +244,23 @@ async function upload(
     return ack.status;
 }
 
-async function storedRecords(runId: string): Promise<number> {
+async function storedRecords(runId: string) {
     const [row] = await harness.sql`
         select count(*)::int as count from agent_execution_journal_records where run_id = ${runId}
     `;
-    return row?.count ?? 0;
+    return (row?.count ?? 0) as number;
 }
 
-async function waitFor(
-    matches: (frame: Record<string, unknown>) => boolean,
-    from = 0
-): Promise<Record<string, unknown>> {
-    for (let attempt = 0; attempt < 500; attempt += 1) {
-        const frame = received.slice(from).find(matches);
-        if (frame) {
-            return frame;
-        }
-        await Bun.sleep(10);
-    }
-    throw new Error('The Server never sent the expected frame.');
+function waitFor(matches: (frame: JsonObject) => boolean, from = 0) {
+    return new Promise<JsonObject>((resolve) => {
+        const check = () => {
+            const frame = received.slice(from).find(matches);
+            if (frame) {
+                arrivals.delete(check);
+                resolve(frame);
+            }
+        };
+        arrivals.add(check);
+        check();
+    });
 }

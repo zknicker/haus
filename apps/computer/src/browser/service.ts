@@ -28,18 +28,15 @@ export class BrowserServiceCoordinator {
         this.transitions = runtime.runSync(Effect.makeSemaphore(1));
     }
 
-    ownsRuntime(runtime: EffectRuntime<never>): boolean {
+    ownsRuntime(runtime: EffectRuntime<never>) {
         return this.runtime === runtime;
     }
 
-    get(): BrowserService | null {
+    get() {
         return this.active;
     }
 
-    reconcile(
-        root: string,
-        desired: () => Promise<BrowserServiceDesiredState>
-    ): Promise<BrowserService | null> {
+    reconcile(root: string, desired: () => Promise<BrowserServiceDesiredState>) {
         return settle(
             this.runtime,
             this.transitions.withPermits(1)(
@@ -86,7 +83,7 @@ export class BrowserServiceCoordinator {
         );
     }
 
-    disconnect(): Promise<void> {
+    disconnect() {
         return settle(
             this.runtime,
             this.transitions.withPermits(1)(
@@ -100,7 +97,7 @@ export class BrowserServiceCoordinator {
 
 let browserServices: BrowserServiceCoordinator | null = null;
 
-export function getBrowserService(): BrowserService | null {
+export function getBrowserService() {
     return browserServices?.get() ?? null;
 }
 
@@ -108,7 +105,7 @@ export function reconcileBrowserService(
     root: string,
     desired: () => Promise<BrowserServiceDesiredState>,
     runtime: EffectRuntime<never>
-): Promise<BrowserService | null> {
+) {
     if (!browserServices?.ownsRuntime(runtime)) {
         if (browserServices?.get()) {
             throw new Error('Browser connection belongs to another Computer daemon runtime.');
@@ -118,7 +115,7 @@ export function reconcileBrowserService(
     return browserServices.reconcile(root, desired);
 }
 
-export async function disconnectBrowserService(): Promise<void> {
+export async function disconnectBrowserService() {
     const coordinator = browserServices;
     if (coordinator) {
         await coordinator.disconnect();

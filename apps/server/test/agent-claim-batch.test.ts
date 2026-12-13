@@ -35,7 +35,6 @@ test('a batch claim answers per claim and keeps every granted claim and its even
     const mine = await createClaim(server, 'Tag the release');
     await claimAgentClaims(connection.db, rook, { numbers: [held.number], target });
     await claimAgentClaims(connection.db, ada, { numbers: [mine.number], target });
-    // An unrelated human edit bumps the version; only the holder decides a claim.
     await owner.trpc.claim.update.mutate({
         expectedVersion: first.version,
         messageId: first.messageId,
@@ -158,10 +157,7 @@ async function createClaim(server: { chatId: string; id: string }, content: stri
     return created.claim;
 }
 
-async function seedAgentRunner(
-    server: { chatId: string; id: string },
-    handle: string
-): Promise<ResolvedRunner> {
+async function seedAgentRunner(server: { chatId: string; id: string }, handle: string) {
     const agentId = `agt_${handle}${server.id.slice(4, 12)}`;
     await harness.sql`
         insert into agents (id, server_id, handle, display_name, home_timezone, home_project_id)
@@ -175,5 +171,5 @@ async function seedAgentRunner(
         runId: `run_${handle}`,
         runnerId: `rnr_${handle}`,
         serverId: server.id,
-    };
+    } satisfies ResolvedRunner;
 }

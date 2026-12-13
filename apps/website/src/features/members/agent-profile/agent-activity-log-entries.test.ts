@@ -77,18 +77,15 @@ test('journal reads are admitted at most three at a time, in request order', () 
         false,
         false,
     ]);
-    // A repeat request neither queues twice nor re-admits.
     queue.request('a');
     queue.settle('b');
     expect(queue.isAdmitted('d')).toBe(true);
     expect(queue.isAdmitted('e')).toBe(false);
-    // Settling an unknown or already-settled read admits nothing more.
     queue.settle('b');
     queue.settle('zzz');
     expect(queue.isAdmitted('e')).toBe(false);
     queue.settle('a');
     expect(queue.isAdmitted('e')).toBe(true);
-    // Settled reads stay admitted: reopening a turn keeps its trace.
     expect(queue.isAdmitted('b')).toBe(true);
     expect(notified).toBe(5);
 });
@@ -116,11 +113,7 @@ test('linked hover notifies only when the pointed turn or span changes', () => {
     expect(store.get()).toBeNull();
 });
 
-function entry(
-    runId: string,
-    startedAt: Date | number,
-    agent: ActivityLogEntry['agent'] = tiny
-): ActivityLogEntry {
+function entry(runId: string, startedAt: Date | number, agent: ActivityLogEntry['agent'] = tiny) {
     const iso = new Date(startedAt).toISOString();
     const turn = {
         durationMs: 60_000,
@@ -137,7 +130,11 @@ function entry(
         status: 'completed',
         trigger: null,
     } satisfies AgentActivityTurn;
-    return { agent, row: { count: 1, latest: turn, since: iso }, title: { kind: 'none' } };
+    return {
+        agent,
+        row: { count: 1, latest: turn, since: iso },
+        title: { kind: 'none' },
+    } satisfies ActivityLogEntry;
 }
 
 test('an outline draws top-level marks on the turn axis, toned by kind like a read trace', () => {
@@ -220,7 +217,6 @@ test('an outline draws top-level marks on the turn axis, toned by kind like a re
         { kind: 'web', start: 0.7, status: 'completed', width: 0.01 },
         { kind: 'media', start: 0.71, status: 'completed', width: 0.01 },
         { kind: 'file', start: 0.72, status: 'completed', width: 0.01 },
-        // An MCP or unrecognized call keeps the general tool hue, as in a read trace.
         { kind: 'tool', start: 0.73, status: 'completed', width: 0.01 },
         { kind: 'tool', start: 0.74, status: 'completed', width: 0.01 },
     ]);

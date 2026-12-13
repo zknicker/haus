@@ -7,25 +7,20 @@ import {
 
 export type BrowserTabLocation = Extract<TabLocation, { kind: 'browser' }>;
 
-/**
- * A web page's open request as a tab gesture: Chrome's background-tab disposition (⌘- or
- * middle-click, Open Link in New Tab) is a background tab beside the page; every other
- * (`target=_blank`, a popup) is a plain Open in the right pane.
- */
-export function browserOpenGesture(request: BrowserOpenRequest): 'auto' | 'backgroundTab' {
-    return request.background ? 'backgroundTab' : 'auto';
+export function browserOpenGesture(request: BrowserOpenRequest) {
+    return (request.background ? 'backgroundTab' : 'auto') satisfies 'auto' | 'backgroundTab';
 }
 
-/**
- * A new web tab's location, titled by host until it loads: a fresh view named by the App, or
- * the live popup view `viewId` Electron already opened.
- */
-export function newBrowserLocation(url: string, viewId = newBrowserViewId()): BrowserTabLocation {
-    return { kind: 'browser', title: new URL(url).hostname, url, viewId };
+export function newBrowserLocation(url: string, viewId: string = newBrowserViewId()) {
+    return {
+        kind: 'browser',
+        title: new URL(url).hostname,
+        url,
+        viewId,
+    } satisfies BrowserTabLocation;
 }
 
-/** The tab whose current page is `viewId`, so a view's focus or popup maps to its tab. */
-export function tabShowingView(state: DesktopTabsState, viewId: string): string | null {
+export function tabShowingView(state: DesktopTabsState, viewId: string) {
     for (const tab of Object.values(state.tabs)) {
         const location = currentLocation(tab);
         if (location.kind === 'browser' && location.viewId === viewId) {
@@ -35,11 +30,7 @@ export function tabShowingView(state: DesktopTabsState, viewId: string): string 
     return null;
 }
 
-/**
- * Views any open tab's history still names. A view outside this set belongs only to closed
- * tabs or entries trimmed off a history, so Electron destroys it; reopening restores by URL.
- */
-export function referencedViewIds(state: DesktopTabsState): Set<string> {
+export function referencedViewIds(state: DesktopTabsState) {
     const ids = new Set<string>();
     for (const tab of Object.values(state.tabs)) {
         for (const { location } of tab.history.entries) {
@@ -51,13 +42,11 @@ export function referencedViewIds(state: DesktopTabsState): Set<string> {
     return ids;
 }
 
-/** The current tab of the focused pane. */
-export function focusedTabId(state: DesktopTabsState): string | null {
+export function focusedTabId(state: DesktopTabsState) {
     return state[state.focusedPane]?.selectedTabId ?? null;
 }
 
-/** The focused pane's web page, which takes menu page actions, find, and ⌘L. */
-export function focusedViewId(state: DesktopTabsState): string | null {
+export function focusedViewId(state: DesktopTabsState) {
     const tabId = focusedTabId(state);
     const tab = tabId ? state.tabs[tabId] : undefined;
     const location = tab ? currentLocation(tab) : null;

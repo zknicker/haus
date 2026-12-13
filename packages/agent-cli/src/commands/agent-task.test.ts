@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { AgentCliError } from '../agent-error.ts';
 import { runTaskArchive } from './agent-task-actions.ts';
 import { runTaskAttachPullRequest, runTaskStart } from './agent-task-place-actions.ts';
-import { args, harness, task } from './agent-task-test-fixtures.ts';
+import { args, harness, task } from './agent-task.fixture.ts';
 
 const startArgs = {
     '--from': 'msg_1a2b3c4d5e6f',

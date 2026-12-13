@@ -19,9 +19,6 @@ import {
     writePrivateSecretSink,
 } from './private-secret-sink.ts';
 
-// Adapted from Raft v1.21.23 packages/cli/src/commands/integration/app.test.ts
-// (the private secret sink cases).
-
 let work: string;
 
 beforeEach(() => {

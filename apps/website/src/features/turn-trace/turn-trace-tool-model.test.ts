@@ -15,14 +15,14 @@ function at(seconds: number) {
     return new Date(Date.UTC(2026, 2, 31, 15, 0, seconds)).toISOString();
 }
 
-function tool(overrides: Partial<AgentExecutionJournalTool> = {}): AgentExecutionJournalTool {
+function tool(overrides: Partial<AgentExecutionJournalTool> = {}) {
     return {
         startedAt: at(1),
         status: 'completed',
         toolCallId: 'call-1',
         toolName: 'bash',
         ...overrides,
-    };
+    } satisfies AgentExecutionJournalTool;
 }
 
 test('classifyTraceTool reads each runtime tool shape into typed fields', () => {

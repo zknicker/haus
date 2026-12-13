@@ -3,21 +3,14 @@
 const { existsSync } = require('node:fs');
 const path = require('node:path');
 
-/** Color themes pick the live Dock icon. Mirrors `AppIcon` in `src/lib/color-themes.ts`. */
 const appIcons = ['ghost', 'pumpkin', 'santa'];
 const packagedIconsDirectory = 'app-icons';
-/** The compiled Dock PNG for every theme icon other than the bundle's own ghost. */
 const themeIconFiles = { pumpkin: 'AppIcon-pumpkin.png', santa: 'AppIcon-santa.png' };
 
 function isAppIcon(value) {
     return appIcons.includes(value);
 }
 
-/**
- * The one owner of the running App's Dock icon on macOS. A packaged ghost is the bundle icon,
- * restored by `setIcon(null)` (AppKit's `setApplicationIconImage:nil`). Development builds have
- * no Haus bundle, so the ghost there is the compiled `AppIcon.png` when it exists.
- */
 function createDockAppIcon({
     app,
     electronDirectory = __dirname,
@@ -40,7 +33,6 @@ function createDockAppIcon({
         ),
     };
 
-    /** Startup: packaged builds already show the bundle icon; development builds need the ghost. */
     function install() {
         if (!app.isPackaged) {
             set('ghost');

@@ -3,14 +3,6 @@
 const { execFile } = require('node:child_process');
 const { existsSync } = require('node:fs');
 
-/**
- * The local 1Password CLI as desktop main runs it: under 1Password's
- * desktop-app integration, so every call is approved in 1Password itself
- * (Touch ID). Failures map to a reason the settings UI can explain; stdout is
- * never echoed back, and anything shaped like a token is masked.
- */
-
-/** GUI apps launched from Finder get a minimal PATH; `op` usually lives in one of these. */
 const opCandidates = ['/opt/homebrew/bin/op', '/usr/local/bin/op', '/usr/bin/op'];
 
 const approvalTimeoutMs = 120_000;
@@ -36,7 +28,6 @@ function runOp(args) {
     });
 }
 
-/** Maps `op` failures to `{ status: 'unavailable', reason, message }`. */
 function describeOpFailure(error) {
     if (error?.code === 'ENOENT' || error?.code === 'op-missing') {
         return unavailable(

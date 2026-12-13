@@ -5,12 +5,6 @@ import { findTaskByChatId } from '../tasks/task-chat.ts';
 
 type MessageEventReader = Pick<HausDatabase, 'execute' | 'select'>;
 
-/**
- * Builds and validates `message.created` from the row a send is about to
- * commit (specs/realtime-events.md). The caller publishes it after commit.
- * The author, kind, reply author, and Task origin author are the facts
- * `messageNotificationReason` reads.
- */
 export async function prepareMessageCreatedEvent(
     db: MessageEventReader,
     message: {
@@ -21,7 +15,6 @@ export async function prepareMessageCreatedEvent(
         sequence: number;
         serverId: string;
     },
-    /** The inline parent's human author, when this is a reply to a human. */
     replyToAuthorUserId: string | null
 ) {
     const conversation = await readConversation(db, {
@@ -48,11 +41,7 @@ export async function prepareMessageCreatedEvent(
 async function readConversation(
     db: Pick<HausDatabase, 'execute'>,
     input: { chatId: string; serverId: string }
-): Promise<{
-    inTask: boolean;
-    kind: 'captain' | 'channel' | 'dm';
-    originAuthorUserId: string | null;
-}> {
+) {
     const rows = (await db.execute(sql`
         select coalesce(parent.kind, chat.kind) as kind, parent.id as parent_chat_id,
             origin.author_user_id as origin_author_user_id
@@ -79,5 +68,9 @@ async function readConversation(
         inTask: (rows[0]?.parent_chat_id ?? null) !== null,
         kind,
         originAuthorUserId: rows[0]?.origin_author_user_id ?? null,
+    } satisfies {
+        inTask: boolean;
+        kind: 'captain' | 'channel' | 'dm';
+        originAuthorUserId: string | null;
     };
 }

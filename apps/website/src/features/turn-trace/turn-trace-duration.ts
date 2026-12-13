@@ -1,15 +1,10 @@
-/**
- * A step's duration for the trace's right-hand column. A settled leaf call
- * under a second is noise beside a 45s one, so it shows nothing; a running
- * step always shows its elapsed whole seconds so the clock visibly ticks.
- */
 export function formatTraceDuration(
     durationMs: number | null,
     {
         isRunning = false,
         showSubsecond = false,
     }: { isRunning?: boolean; showSubsecond?: boolean } = {}
-): string | null {
+) {
     if (durationMs === null) {
         return isRunning ? '0s' : null;
     }
@@ -25,7 +20,7 @@ export function formatTraceDuration(
     return formatSeconds(Math.round(durationMs / 1000));
 }
 
-function formatSeconds(total: number): string {
+function formatSeconds(total: number) {
     if (total < 60) {
         return `${total}s`;
     }

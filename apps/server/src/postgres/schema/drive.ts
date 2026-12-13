@@ -12,9 +12,8 @@ import {
     text,
     timestamp,
 } from 'drizzle-orm/pg-core';
-import { agentsTable } from './agents.ts';
+import { agentsTable, chatMessagesTable } from './agents-chats-messages.ts';
 import { artifactsTable } from './artifacts.ts';
-import { chatMessagesTable } from './chat-messages.ts';
 import { serversTable } from './servers.ts';
 
 export const driveAreaCountersTable = pgTable(

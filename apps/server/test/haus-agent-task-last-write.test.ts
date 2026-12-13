@@ -1,19 +1,25 @@
 import { beforeAll, expect, test } from 'bun:test';
 import { implicitVersionAttempts, withImplicitVersion } from '../src/agent-api/task-route-shell.ts';
 import { TaskConflictError, TaskInvariantError } from '../src/tasks/task-errors.ts';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 
-/** Agent writes without `expectedVersion`: the last write wins; with one, they fail closed. */
 const fixture = agentCreationFixture();
 let runner: { token: string };
 
-async function call(path: string, body: unknown) {
+interface TaskReply {
+    code?: string;
+    message: { id: string };
+    task: { archivedAt: string | null; shortId: string };
+}
+
+async function call<Body>(path: string, body: Body) {
     const response = await fetch(new URL(path, fixture.harness.url), {
         body: JSON.stringify(body),
         headers: { authorization: `Bearer ${runner.token}`, 'content-type': 'application/json' },
         method: 'POST',
     });
-    return { body: (await response.json()) as Record<string, any>, status: response.status };
+    const reply: TaskReply = await response.json();
+    return { body: reply, status: response.status };
 }
 
 beforeAll(async () => {
@@ -90,7 +96,7 @@ test('concurrent implicit writes to one Task all land', async () => {
         target: '#product',
         title: 'Contended',
     });
-    const { shortId } = started.body.task as { shortId: string };
+    const { shortId } = started.body.task;
 
     const writes = await Promise.all([
         call('/api/agent/tasks/archive', { task: shortId }),

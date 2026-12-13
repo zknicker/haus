@@ -12,10 +12,7 @@ export interface HostedMcpProcess {
     stop(): Promise<void>;
 }
 
-export async function openHostedMcpProcess(
-    definition: HostedMcpDefinition,
-    storageRoot: string
-): Promise<HostedMcpProcess> {
+export async function openHostedMcpProcess(definition: HostedMcpDefinition, storageRoot: string) {
     await mkdir(storageRoot, { recursive: true, mode: 0o700 });
     const temporaryRoot = await mkdtemp(join(tmpdir(), 'haus-mcp-'));
     const socket = join(temporaryRoot, 'http.sock');
@@ -52,16 +49,14 @@ export async function openHostedMcpProcess(
                 workerGroups.delete(event.pid);
             }
         } catch {
-            // Arbitrary connector output is discarded, never logged.
+            return;
         }
     });
-    // A private stdin pipe carries startup authority and detects parent death.
     child.stdin.on('error', () => undefined);
     const exited = new Promise<number | null>((resolve, reject) => {
         child.once('error', reject);
         child.once('exit', resolve);
     });
-    // Install rejection handling before spawn can fail while readiness is probing.
     void exited.catch(() => undefined);
     child.stdin.write(
         `${JSON.stringify({ root: storageRoot, socket, control_token: controlToken })}\n`
@@ -86,7 +81,7 @@ export async function openHostedMcpProcess(
             stopping ??= stop();
             return stopping;
         },
-    };
+    } satisfies HostedMcpProcess;
 
     async function stop() {
         child.stdin.end();
@@ -103,7 +98,6 @@ export async function openHostedMcpProcess(
             if (timer) {
                 clearTimeout(timer);
             }
-            // Account workers own groups so call timeout can reap their descendants too.
             for (const pid of workerGroups) {
                 signalGroup('SIGKILL', pid);
             }

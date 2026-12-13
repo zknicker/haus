@@ -2,12 +2,10 @@ import { Data } from 'effect';
 
 export type McpUpstreamCode = 'MCP_AUTH_REQUIRED' | 'MCP_TIMEOUT' | 'MCP_UNAVAILABLE';
 
-/** Foreign MCP client construction failed before a usable client existed. */
 export class McpClientAcquireError extends Data.TaggedError('McpClientAcquireError')<{
     readonly cause: unknown;
 }> {}
 
-/** The cache retired an entry while an acquisition or operation was still in flight. */
 export class McpClientRetiredError extends Data.TaggedError('McpClientRetiredError') {}
 
 export type McpIconIoOperation =
@@ -18,7 +16,6 @@ export type McpIconIoOperation =
     | 'mcp.icon.reader.read'
     | 'mcp.icon.reader.release';
 
-/** Foreign icon fetch or stream IO failed; icon resolution can safely fall back. */
 export class McpIconIoError extends Data.TaggedError('McpIconIoError')<{
     readonly cause: unknown;
     readonly operation: McpIconIoOperation;
@@ -28,7 +25,6 @@ export class McpDeniedError extends Error {
     readonly code = 'MCP_DENIED';
 }
 
-/** Operator-facing reconnect requirement raised when a stored OAuth grant needs a new browser flow. */
 export class McpReconnectRequiredError extends Error {
     constructor() {
         super('Reconnect this MCP server in Haus.');
@@ -36,7 +32,6 @@ export class McpReconnectRequiredError extends Error {
     }
 }
 
-/** Closed, content-free classification recorded as `haus.failure.kind` on MCP spans. */
 export type McpUpstreamFailureKind =
     | 'auth'
     | 'http_status'
@@ -62,13 +57,12 @@ export class McpUpstreamError extends Error {
 
 export type McpFailureKind = 'error' | 'mcp-tagged' | 'null' | 'object' | 'primitive';
 
-/** Safe diagnostic classification; never inspect or serialize foreign error text. */
-export function mcpFailureKind(cause: unknown): McpFailureKind {
+export function mcpFailureKind(cause: unknown) {
     if (cause === null) {
-        return 'null';
+        return 'null' satisfies McpFailureKind;
     }
     if (typeof cause !== 'object' && typeof cause !== 'function') {
-        return 'primitive';
+        return 'primitive' satisfies McpFailureKind;
     }
     try {
         if (
@@ -76,24 +70,24 @@ export function mcpFailureKind(cause: unknown): McpFailureKind {
             cause instanceof McpClientRetiredError ||
             cause instanceof McpIconIoError
         ) {
-            return 'mcp-tagged';
+            return 'mcp-tagged' satisfies McpFailureKind;
         }
-        return cause instanceof Error ? 'error' : 'object';
+        return (cause instanceof Error ? 'error' : 'object') satisfies McpFailureKind;
     } catch {
-        return 'object';
+        return 'object' satisfies McpFailureKind;
     }
 }
 
-export function asMcpArguments(value: unknown): Record<string, unknown> {
+export function asMcpArguments(value: unknown) {
     if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
         return value as Record<string, unknown>;
     }
     throw new McpDeniedError('MCP tool arguments must be an object.');
 }
 
-function defaultFailureKind(code: McpUpstreamCode): McpUpstreamFailureKind {
+function defaultFailureKind(code: McpUpstreamCode) {
     if (code === 'MCP_AUTH_REQUIRED') {
-        return 'auth';
+        return 'auth' satisfies McpUpstreamFailureKind;
     }
-    return code === 'MCP_TIMEOUT' ? 'timeout' : 'other';
+    return (code === 'MCP_TIMEOUT' ? 'timeout' : 'other') satisfies McpUpstreamFailureKind;
 }

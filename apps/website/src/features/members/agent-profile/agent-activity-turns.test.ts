@@ -74,7 +74,7 @@ test('renders a durable interrupted turn when granular frames were not retained'
     expect(formatActivityTurnCounts(turn!)).toBe('2 commands (1 interrupted) · 0 messages');
 });
 
-function activityEvent(overrides: Partial<AgentActivityEvent> = {}): AgentActivityEvent {
+function activityEvent(overrides: Partial<AgentActivityEvent> = {}) {
     return {
         agentId: 'agent_one',
         category: 'working',
@@ -88,10 +88,10 @@ function activityEvent(overrides: Partial<AgentActivityEvent> = {}): AgentActivi
         runId: 'run_one',
         serverId: 'server_one',
         ...overrides,
-    };
+    } satisfies AgentActivityEvent;
 }
 
-function settledTurn(overrides: Partial<AgentTurn> = {}): AgentTurn {
+function settledTurn(overrides: Partial<AgentTurn> = {}) {
     return {
         activity: {
             operations: [
@@ -112,7 +112,8 @@ function settledTurn(overrides: Partial<AgentTurn> = {}): AgentTurn {
         startedAt: '2026-08-11T12:00:00.000Z',
         status: 'completed',
         summary: null,
+        totalTokens: null,
         trigger: null,
         ...overrides,
-    };
+    } satisfies AgentTurn;
 }

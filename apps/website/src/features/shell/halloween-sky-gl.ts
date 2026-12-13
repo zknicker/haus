@@ -1,6 +1,5 @@
 import { skyFragmentShader, skyVertexShader } from './halloween-sky-shader.ts';
 
-/** One frame of the sky, in CSS px; `scale` is backing px per CSS px. */
 export interface SkyFrame {
     height: number;
     moon: { radius: number; x: number; y: number };
@@ -16,11 +15,7 @@ export interface SkyRenderer {
 
 const pendingRelease = new WeakMap<HTMLCanvasElement, ReturnType<typeof setTimeout>>();
 
-/**
- * The sky's WebGL1 program on one canvas, or `null` when WebGL is unavailable
- * or the program fails to build — the caller then renders nothing.
- */
-export function createSkyRenderer(canvas: HTMLCanvasElement): SkyRenderer | null {
+export function createSkyRenderer(canvas: HTMLCanvasElement) {
     clearTimeout(pendingRelease.get(canvas));
     pendingRelease.delete(canvas);
     const gl = canvas.getContext('webgl', {
@@ -43,7 +38,6 @@ export function createSkyRenderer(canvas: HTMLCanvasElement): SkyRenderer | null
     gl.useProgram(program);
     const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    // One triangle that covers the viewport.
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const position = gl.getAttribLocation(program, 'a');
     gl.enableVertexAttribArray(position);
@@ -60,8 +54,6 @@ export function createSkyRenderer(canvas: HTMLCanvasElement): SkyRenderer | null
         dispose() {
             gl.deleteBuffer(buffer);
             gl.deleteProgram(program);
-            // Released a task later: StrictMode remounts on the same canvas at
-            // once, and a released context would come back lost.
             pendingRelease.set(
                 canvas,
                 setTimeout(() => {
@@ -85,10 +77,10 @@ export function createSkyRenderer(canvas: HTMLCanvasElement): SkyRenderer | null
             gl.uniform3f(uniforms.moon, frame.moon.x, frame.moon.y, frame.moon.radius);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
         },
-    };
+    } satisfies SkyRenderer | null;
 }
 
-function buildProgram(gl: WebGLRenderingContext): WebGLProgram | null {
+function buildProgram(gl: WebGLRenderingContext) {
     const vertex = compileShader(gl, gl.VERTEX_SHADER, skyVertexShader);
     const fragment = compileShader(gl, gl.FRAGMENT_SHADER, skyFragmentShader);
     const program = gl.createProgram();
@@ -98,7 +90,6 @@ function buildProgram(gl: WebGLRenderingContext): WebGLProgram | null {
     gl.attachShader(program, vertex);
     gl.attachShader(program, fragment);
     gl.linkProgram(program);
-    // Linked programs keep their own copy; the shader objects can go.
     gl.deleteShader(vertex);
     gl.deleteShader(fragment);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
@@ -109,11 +100,7 @@ function buildProgram(gl: WebGLRenderingContext): WebGLProgram | null {
     return program;
 }
 
-function compileShader(
-    gl: WebGLRenderingContext,
-    type: number,
-    source: string
-): WebGLShader | null {
+function compileShader(gl: WebGLRenderingContext, type: number, source: string) {
     const shader = gl.createShader(type);
     if (!shader) {
         return null;
@@ -128,7 +115,6 @@ function compileShader(
     return shader;
 }
 
-/** Frees the context now rather than waiting for GC; browsers cap live contexts. */
 function loseContext(gl: WebGLRenderingContext) {
     gl.getExtension('WEBGL_lose_context')?.loseContext();
 }

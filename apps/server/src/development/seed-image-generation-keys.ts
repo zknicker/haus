@@ -4,26 +4,17 @@ import { imageGenerationKeysTable } from '../postgres/schema.ts';
 
 export type DevelopmentImageGenerationKeys = Partial<Record<ImageGenerationProvider, string>>;
 
-/** The development Server's own provider credentials, as the dev stack resolves them. */
-export function readDevelopmentImageGenerationKeys(
-    values: NodeJS.ProcessEnv
-): DevelopmentImageGenerationKeys {
+export function readDevelopmentImageGenerationKeys(values: NodeJS.ProcessEnv) {
     return {
         gemini: values.HAUS_GEMINI_API_KEY || undefined,
         openai: values.HAUS_OPENAI_API_KEY || undefined,
-    };
+    } satisfies DevelopmentImageGenerationKeys;
 }
 
-/**
- * Connects image generation on the demo Server from the dev stack's own provider
- * credentials. Idempotent and never overwrites: a key the Owner set in Settings
- * (or an earlier seed) is left untouched. The caller owns the development gate.
- * Returns the providers newly seeded; never logs or returns a key.
- */
 export async function seedDevelopmentImageGenerationKeys(
     db: HausDatabase,
     input: { keys: DevelopmentImageGenerationKeys; serverId: string }
-): Promise<ImageGenerationProvider[]> {
+) {
     const seeded: ImageGenerationProvider[] = [];
     for (const provider of ['openai', 'gemini'] as const) {
         const apiKey = input.keys[provider];

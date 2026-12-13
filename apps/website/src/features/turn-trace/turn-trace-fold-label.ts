@@ -1,27 +1,29 @@
 import type { TraceLabel } from './turn-trace-tense.ts';
 import type { TurnTraceTool, TurnTraceToolKind } from './turn-trace-tool-model.ts';
 
-/**
- * The label of a folded run of same-kind calls: `Read 3 files`, `Ran 5
- * commands`, or — when every member reads the same — that label `×5`.
- */
-export function formatFoldLabel(
-    kind: TurnTraceToolKind,
-    members: readonly TurnTraceTool[]
-): TraceLabel {
+export function formatFoldLabel(kind: TurnTraceToolKind, members: readonly TurnTraceTool[]) {
     const count = members.length;
     const first = members[0]?.labels;
     const same = (member: TurnTraceTool) =>
         member.labels.past === first?.past && member.target?.path === members[0]?.target?.path;
     if (first && members.every(same)) {
-        return { past: `${first.past} ×${count}`, present: `${first.present} ×${count}` };
+        return {
+            past: `${first.past} ×${count}`,
+            present: `${first.present} ×${count}`,
+        } satisfies TraceLabel;
     }
     const [past, present, noun] = foldVerbs[kind] ?? genericVerbs;
     if (kind === 'image') {
         const media = mediaNoun(members);
-        return { past: `${past} ${count} ${media}`, present: `${present} ${count} ${media}` };
+        return {
+            past: `${past} ${count} ${media}`,
+            present: `${present} ${count} ${media}`,
+        } satisfies TraceLabel;
     }
-    return { past: `${past} ${count} ${noun}`, present: `${present} ${count} ${noun}` };
+    return {
+        past: `${past} ${count} ${noun}`,
+        present: `${present} ${count} ${noun}`,
+    } satisfies TraceLabel;
 }
 
 const genericVerbs = ['Used', 'Using', 'tools'] as const;
@@ -39,8 +41,7 @@ const foldVerbs: Record<string, readonly [string, string, string]> = {
     web: ['Made', 'Making', 'web requests'],
 };
 
-/** A media fold names what it made: `images`, `videos`, or both. */
-function mediaNoun(members: readonly TurnTraceTool[]): string {
+function mediaNoun(members: readonly TurnTraceTool[]) {
     const videos = members.filter((member) => member.image?.media === 'video').length;
     if (videos === 0) {
         return 'images';

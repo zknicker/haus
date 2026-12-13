@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import type { Project } from '@haus/api';
 import { TRPCClientError } from '@trpc/client';
-import { testChat } from '../features/chats/chat-fixtures.ts';
-import { testAgent } from '../features/members/agent-fixtures.ts';
+import { testChat } from '../features/chats/chat.fixture.ts';
+import { testAgent } from '../features/members/agent.fixture.ts';
 import {
     agentHomeProject,
     matchesProjectSearch,

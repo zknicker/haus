@@ -215,11 +215,7 @@ test('preserves split UTF-8 while retaining and draining bounded bytes', async (
     expect(drained).toBe(true);
 });
 
-function streamAfter(
-    release: Promise<void>,
-    name: string,
-    events: string[]
-): ReadableStream<Uint8Array> {
+function streamAfter(release: Promise<void>, name: string, events: string[]) {
     const encoder = new TextEncoder();
     return new ReadableStream({
         async start(controller) {
@@ -231,7 +227,7 @@ function streamAfter(
     });
 }
 
-function closedStream(value: string): ReadableStream<Uint8Array> {
+function closedStream(value: string) {
     return new ReadableStream({
         start(controller) {
             controller.enqueue(new TextEncoder().encode(value));
@@ -245,7 +241,7 @@ function crossGatedStream(
     started: (() => void) | undefined,
     aborted: Promise<void>,
     value: string
-): ReadableStream<Uint8Array> {
+) {
     return new ReadableStream({
         async start(controller) {
             started?.();
@@ -256,7 +252,7 @@ function crossGatedStream(
     });
 }
 
-function byteStream(chunks: Uint8Array[], onDrained: () => void): ReadableStream<Uint8Array> {
+function byteStream(chunks: Uint8Array[], onDrained: () => void) {
     return new ReadableStream({
         pull(controller) {
             const chunk = chunks.shift();

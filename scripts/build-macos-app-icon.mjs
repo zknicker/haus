@@ -16,8 +16,6 @@ const generatedIconsDirectory = path.join(
     'generated-icons'
 );
 
-// The ghost is the bundle icon. Theme icons (pumpkin, santa) only ship a Dock PNG that the
-// running App swaps in with `app.dock.setIcon`.
 const macIcons = [
     {
         source: 'mac-icon.icon',

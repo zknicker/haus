@@ -40,7 +40,6 @@ function seedTranscript(harness: ReturnType<typeof createRealtimeHarness>) {
     );
 }
 
-/** Event ops, then the ops of a restart after a completion (owned reads only). */
 async function drive(
     path: string,
     useStream: () => void,

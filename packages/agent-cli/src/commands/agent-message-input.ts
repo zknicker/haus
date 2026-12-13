@@ -39,7 +39,7 @@ export function validateDraftOptions({
  * presence and non-emptiness are checked here; the Server owns fire existence,
  * ownership, and kind, and its INVALID_ARG message passes straight through.
  */
-export function optionalCause(args: ParsedArgs): string | undefined {
+export function optionalCause(args: ParsedArgs) {
     const raw = args.values['--cause'];
     if (raw === undefined) {
         return undefined;
@@ -51,6 +51,6 @@ export function optionalCause(args: ParsedArgs): string | undefined {
     return cause;
 }
 
-export function heredocError(code: string, message: string): AgentCliError {
+export function heredocError(code: string, message: string) {
     return new AgentCliError(code, message, { nextAction: HEREDOC_RECIPE });
 }

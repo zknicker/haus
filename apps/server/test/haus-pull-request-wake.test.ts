@@ -13,7 +13,7 @@ import { type HausServerHarness, startHausServerHarness } from './haus-server-ha
 import { type PullRequestWakeReading, respondAsGithub } from './pull-request-wake-github.ts';
 import { captureTopic } from './realtime-capture.ts';
 import { seedTaskAgent } from './task-agent.fixture.ts';
-import { startTestTask, type TestTask } from './task-place-fixture.ts';
+import { startTestTask, type TestTask } from './task-place.fixture.ts';
 
 const url = 'https://github.com/Acme/Api/pull/1423';
 const headSha = 'ec26c3e57ca3a959ca5aad62de7213c562f8c821';

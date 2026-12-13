@@ -9,7 +9,6 @@ export const developmentAuthFixture = {
     userId: 'usr_dev_haus_owner',
 } as const;
 
-/** Creates the one local development human on an empty database; never links by email. */
 export async function ensureDevelopmentAuthUser(db: HausDatabase) {
     const [existing] = await db
         .select({ id: usersTable.id })

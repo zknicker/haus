@@ -2,12 +2,6 @@ import { createHash } from 'node:crypto';
 import { createHomedAgent } from './project.ts';
 import { assertOpaqueId, createClient, runPsql } from './server.ts';
 
-/**
- * An Agent in one Channel that can post as itself the way a real Agent does:
- * a Server-minted runner credential calling `POST /api/agent/messages/send`.
- * The browser flow under test is the human side of being addressed, so the
- * Agent side stays a real Server call rather than a hand-written row.
- */
 export async function createChannelAgent(input: {
     channelName: string;
     databaseUrl: string;
@@ -15,8 +9,6 @@ export async function createChannelAgent(input: {
     slug: string;
     token: string;
 }) {
-    // Computer ids and credential hashes are unique across the whole test
-    // database, so each Server that seeds one derives its own.
     const agentCredentialHash = createHash('sha256').update(input.serverId).digest('hex');
     const agentComputerId = `cmp_${agentCredentialHash.slice(0, 16)}`;
     const owner = createClient(input.token);
@@ -69,11 +61,6 @@ export async function createChannelAgent(input: {
         agentId: created.agent.id,
         chatId,
         ownerUserId,
-        /**
-         * Posts as the Agent; `target` defaults to its own Channel. A send held
-         * for unseen messages has now shown them, so it is sent once more, as a
-         * real Agent would after reading. Answers the sent Message's id.
-         */
         send: async (content: string, nonce: string, target = `#${input.channelName}`) => {
             const post = async () => {
                 const response = await agentPost('/api/agent/messages/send', {

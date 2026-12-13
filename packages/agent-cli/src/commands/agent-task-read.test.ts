@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { runTaskList, runTaskShow } from './agent-task-actions.ts';
-import { args, harness, task } from './agent-task-test-fixtures.ts';
+import { args, harness, task } from './agent-task.fixture.ts';
 
 test('list asks for the active Tasks the caller started by default', async () => {
     const { calls, lines, run } = harness(() => ({ omitted: 0, tasks: [task] }));

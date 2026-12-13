@@ -1,9 +1,3 @@
-/**
- * The execution-journal contract: the detailed evidence an Owner or Admin may
- * read for one agent run. The Computer uploads each run's journal records while
- * it runs (`agent-execution-journal-upload.ts`); the Server stores them and
- * serves the replayed document (ADR 0048).
- */
 import * as z from 'zod';
 import { idSchema } from './chat.ts';
 

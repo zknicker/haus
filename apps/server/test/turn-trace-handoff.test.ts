@@ -19,7 +19,7 @@ import { traceAgentDispatch } from '../src/agent-delivery/dispatch-telemetry.ts'
 import { RunnerLink } from '../src/runner/runner-link.ts';
 import { relayRunnerTurnSpan } from '../src/runner/turn-span-relay.ts';
 import { McpClientCache } from '../src/server-mcp/client-cache.ts';
-import { makeClient } from '../src/server-mcp/runtime-test-fixtures.ts';
+import { makeClient } from '../src/server-mcp/mcp-runtime.fixture.ts';
 import { runMcpUpstream } from '../src/server-mcp/upstream-operation.ts';
 
 afterEach(drainCleanups);

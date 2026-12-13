@@ -24,7 +24,6 @@ afterEach(async () => {
     await rm(root, { force: true, recursive: true });
 });
 
-/** Stands in for pnpm: records the command and lays down the varlock shim. */
 const fakeInstall: InstallCommand = async ({ command, cwd }) => {
     commands.push(command);
     await mkdir(join(cwd, 'node_modules', '.bin'), { recursive: true });

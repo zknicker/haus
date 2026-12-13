@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { allChannelDescription } from '../src/servers/contracts.ts';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 import { createTestProject } from './project.fixture.ts';
 
 const fixture = agentCreationFixture();
@@ -40,7 +40,6 @@ test('humans set, trim, clear, and keep a channel description', async () => {
     expect(created.description).toBe('Release coordination.');
 
     const base = { chatId: created.id, serverId: fixture.serverId };
-    // Omitting the field leaves the stored description alone.
     const kept = await fixture.owner.trpc.project.update.mutate({ ...base, name: 'ship' });
     expect(kept.chat.description).toBe('Release coordination.');
 

@@ -14,22 +14,15 @@ import {
     visibleChatTypingThought,
 } from './chat-typing-thought.ts';
 
-/**
- * The engaged Agent's latest thought for this Chat, held for one spring-in
- * and hold; the same line again while it is up extends that hold instead.
- * The last shown thought stays recallable until its run stops engaging the
- * Chat. Transient state only: never cached, gone on unmount.
- */
 export function useChatTypingThought(
     serverId: string,
     chatId: string | undefined,
     engagements: readonly Pick<ChatEngagement, 'agentId' | 'runId'>[]
-): ChatTypingThoughts {
+) {
     const [thought, setThought] = React.useState<ChatTypingThought | null>(null);
     const [latest, setLatest] = React.useState<ChatTypingThought | null>(null);
     const nextId = React.useRef(0);
     const lastShownAt = React.useRef<number | null>(null);
-    // Engagements (Agent and run) that have shown a bubble here.
     const shownEngagements = React.useRef(new Set<string>());
     const onScreen = React.useRef<ChatTypingThoughtOnScreen | null>(null);
     const holdTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -43,8 +36,6 @@ export function useChatTypingThought(
         }, hideAt - performance.now());
     }, []);
 
-    // An extension is not a new bubble: it keeps the bubble's key, so no re-entry,
-    // and leaves the spacing mark where the bubble first showed.
     const present = React.useCallback(
         (next: ChatTypingThought) => {
             const now = performance.now();
@@ -75,9 +66,7 @@ export function useChatTypingThought(
         if (!next) {
             return;
         }
-        // Newest wins: a thought still waiting for its turn is replaced.
         clearTimeout(waitTimer.current);
-        // The line already on screen extends at once rather than waiting to re-enter.
         if (
             resolveChatTypingThoughtArrival(onScreen.current, next, performance.now()).kind !==
             'show'
@@ -104,18 +93,19 @@ export function useChatTypingThought(
         []
     );
 
-    // Recall belongs to one engagement: drop it the moment its run stops engaging.
     const engagedLatest = visibleChatTypingThought(engagements, latest);
     if (latest && !engagedLatest) {
         setLatest(null);
     }
-    return { latest: engagedLatest, live: visibleChatTypingThought(engagements, thought) };
+    return {
+        latest: engagedLatest,
+        live: visibleChatTypingThought(engagements, thought),
+    } satisfies ChatTypingThoughts;
 }
 
 const tailInset = 14;
 const tailWidth = 16;
 
-/** The rim is traced around body and tail together, so the two read as one shape. */
 const silhouette = [
     'drop-shadow(0 0.5px 0 var(--thought-bubble-rim))',
     'drop-shadow(0 -0.5px 0 var(--thought-bubble-rim))',
@@ -124,11 +114,6 @@ const silhouette = [
     'drop-shadow(0 8px 14px var(--thought-bubble-lift))',
 ].join(' ');
 
-/**
- * A small speech bubble whose tail points down at the thinking Agent's
- * avatar in the strip. It overlays the transcript, never takes layout, never
- * takes the pointer, and sits beneath the launched faces.
- */
 export function ChatTypingThoughtBubble({
     stripRef,
     thought,
@@ -162,8 +147,6 @@ function ThoughtBubble({
     const enter = chatTypingThoughtTiming.enterMs / 1000;
     const exit = chatTypingThoughtTiming.exitMs / 1000;
 
-    // Grows out of the tail with one small spring while a slight blur settles;
-    // the words trail the shape in so the bubble lands before it is read.
     return (
         <motion.span
             animate={
@@ -228,7 +211,6 @@ function ThoughtBubble({
     );
 }
 
-/** The thinking Agent's avatar top-center in strip coordinates; its dots when the avatar is not shown. */
 function measureAvatarTop(strip: HTMLElement | null, agentId: string) {
     const target =
         strip?.querySelector<HTMLElement>(`[data-typist-avatar="${CSS.escape(agentId)}"]`) ??

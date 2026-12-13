@@ -6,7 +6,7 @@ import { chatsTable, tasksTable } from '../postgres/schema.ts';
 
 type Reader = Pick<HausDatabase, 'select'>;
 
-export function parseTaskTarget(target: string): string | null {
+export function parseTaskTarget(target: string) {
     return TASK_TARGET_PATTERN.exec(target)?.[1] ?? null;
 }
 
@@ -14,7 +14,7 @@ export async function resolveTaskTargetChat(
     db: Reader,
     runner: Pick<ResolvedRunner, 'serverId'>,
     shortId: string
-): Promise<{ chatId: string; taskId: string } | null> {
+) {
     const [row] = await db
         .select({ chatId: tasksTable.chatId, taskId: tasksTable.id })
         .from(tasksTable)

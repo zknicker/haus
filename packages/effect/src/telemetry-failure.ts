@@ -11,16 +11,18 @@ class TelemetrySpanFailure extends Error {
 }
 
 /** Remove Effect's span annotation proxies before returning an operation Exit. */
-export function originalTelemetryExit<A, E>(exit: Exit.Exit<A, E>): Exit.Exit<A, E> {
-    return Exit.isSuccess(exit) ? exit : Exit.failCause(originalCause(exit.cause));
+export function originalTelemetryExit<A, E>(exit: Exit.Exit<A, E>) {
+    return (
+        Exit.isSuccess(exit) ? exit : Exit.failCause(originalCause(exit.cause))
+    ) satisfies Exit.Exit<A, E>;
 }
 
 /** Build the content-free Exit used only to close the OpenTelemetry span. */
-export function telemetrySpanExit<A, E>(
-    exit: Exit.Exit<ObservedTelemetryResult<A>, E>
-): Exit.Exit<void, TelemetrySpanFailure> {
+export function telemetrySpanExit<A, E>(exit: Exit.Exit<ObservedTelemetryResult<A>, E>) {
     if (Exit.isSuccess(exit)) {
-        return exit.value[1] === 'failure' ? Exit.fail(new TelemetrySpanFailure()) : Exit.void;
+        return (
+            exit.value[1] === 'failure' ? Exit.fail(new TelemetrySpanFailure()) : Exit.void
+        ) satisfies Exit.Exit<void, TelemetrySpanFailure>;
     }
     if (Cause.isInterruptedOnly(exit.cause)) {
         return Exit.failCause(Cause.map(exit.cause, () => new TelemetrySpanFailure()));
@@ -28,7 +30,7 @@ export function telemetrySpanExit<A, E>(
     return Exit.fail(new TelemetrySpanFailure());
 }
 
-function originalCause<E>(cause: Cause.Cause<E>): Cause.Cause<E> {
+function originalCause<E>(cause: Cause.Cause<E>) {
     return Cause.match(cause, {
         onDie: (defect) => Cause.die(Cause.originalError(defect)),
         onEmpty: Cause.empty,

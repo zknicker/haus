@@ -34,7 +34,7 @@ const pairs = [
 
 export const taskOriginNonce = 'task-origin:%';
 
-export async function readStructure(database: SQL): Promise<Structure> {
+export async function readStructure(database: SQL) {
     const [counts] = (await database`
         SELECT
             (SELECT count(*)::integer FROM chat_messages
@@ -84,10 +84,10 @@ export async function readStructure(database: SQL): Promise<Structure> {
         counts: { ...counts, mismatchedPairs },
         missingChats: await countMissing(database, 'chat_id', 'chats'),
         missingMessages: await countMissing(database, 'message_id', 'chat_messages'),
-    };
+    } satisfies Structure;
 }
 
-export function judgeStructure(after: Structure, before?: Structure): InvariantResult[] {
+export function judgeStructure(after: Structure, before?: Structure) {
     const results: InvariantResult[] = [
         {
             detail: before
@@ -124,12 +124,12 @@ export function judgeStructure(after: Structure, before?: Structure): InvariantR
     return results;
 }
 
-function noWorse(name: string, value: number, baseline: number | undefined): InvariantResult {
+function noWorse(name: string, value: number, baseline: number | undefined) {
     return {
         detail: baseline === undefined ? `${value}` : `${baseline} → ${value}`,
         name,
         ok: value === 0 || (baseline !== undefined && value <= baseline),
-    };
+    } satisfies InvariantResult;
 }
 
 async function countMissing(database: SQL, suffix: string, target: 'chats' | 'chat_messages') {

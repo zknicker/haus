@@ -20,12 +20,12 @@ function isRouteTab(value: string | null): value is RouteTab {
     return value !== null && routeTabIds.has(value as RouteTab);
 }
 
-export function getRouteTab(pathname: string): RouteTab | null {
+export function getRouteTab(pathname: string) {
     const segments = pathname.split('/').filter(Boolean);
     const primaryTab = segments[0] === 'dashboard' ? (segments[1] ?? null) : (segments[0] ?? null);
 
     if (primaryTab === 'chats') {
-        return 'chat';
+        return 'chat' satisfies RouteTab | null;
     }
 
     if (isRouteTab(primaryTab)) {

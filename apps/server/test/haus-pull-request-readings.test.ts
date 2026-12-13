@@ -9,7 +9,7 @@ import { markGithubTriggersProblem } from '../src/github/trigger-problems.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { ServerPostCommitWork } from '../src/server-post-commit-work.ts';
 import { TriggerRateLimiter } from '../src/triggers/trigger-rate-limit.ts';
-import { checkSuitePayload, pullRequestPayload } from './github-delivery-fixtures.ts';
+import { checkSuitePayload, pullRequestPayload } from './github-delivery.fixture.ts';
 import { createFakeGithub } from './github-fake.ts';
 import { type GithubTriggerWorld, seedGithubTriggerWorld } from './github-trigger-seed.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
@@ -91,7 +91,6 @@ test('a read replaces the frozen snapshot with what GitHub says now', async () =
 });
 
 test('a mark written by Postgres itself, with microseconds, clears after its read', async () => {
-    // Migration 0113 marked every backfilled row with now(), which keeps microseconds.
     await harness.sql`
         update pull_request_readings
         set refresh_requested_at = '2026-11-01 12:00:00.123456+00'

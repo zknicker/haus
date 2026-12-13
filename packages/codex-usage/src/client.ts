@@ -37,7 +37,7 @@ export function normalizeCodexUsageResponse(
         headers?: Headers;
         now?: Date;
     } = {}
-): CodexUsageSnapshot {
+) {
     const response = codexUsageResponseSchema.parse(input);
     const now = options.now ?? new Date();
 
@@ -56,10 +56,10 @@ export function normalizeCodexUsageResponse(
             primaryWindow: response.rate_limit?.primary_window ?? undefined,
             secondaryWindow: response.rate_limit?.secondary_window ?? undefined,
         }),
-    };
+    } satisfies CodexUsageSnapshot;
 }
 
-export async function getCodexUsage(options: CodexUsageOptions = {}): Promise<CodexUsageSnapshot> {
+export async function getCodexUsage(options: CodexUsageOptions = {}) {
     const fetchImpl = options.fetch ?? fetch;
     const signal = options.signal ?? AbortSignal.timeout(options.timeoutMs ?? 15_000);
     const loaded = options.credentials
@@ -130,7 +130,7 @@ async function fetchCodexUsageResponse(options: {
     fetch: typeof fetch;
     signal: AbortSignal;
     url: string;
-}): Promise<Response> {
+}) {
     const headers = new Headers({
         accept: 'application/json',
         authorization: `Bearer ${options.accessToken}`,

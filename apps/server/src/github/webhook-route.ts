@@ -3,14 +3,12 @@ import { bodyRefusal } from '../triggers/trigger-route.ts';
 import type { GithubDelivery, GithubIngestOutcome } from './delivery-ingest.ts';
 import { verifyGithubSignature } from './webhook-signature.ts';
 
-/** GitHub caps webhook payloads at 25 MB; Haus accepts deliveries up to 10 MiB. */
 export const githubWebhookBodyLimit = 10 * 1024 * 1024;
 const deliveryGuidMaxLength = 64;
 
 export interface GithubWebhookRouteOptions {
     ingest(delivery: GithubDelivery): Promise<GithubIngestOutcome>;
     path: string;
-    /** The App's webhook secret, or null when the App is not configured. */
     webhookSecret: string | null;
 }
 
@@ -19,13 +17,6 @@ interface Refusal {
     status: number;
 }
 
-/**
- * `POST /api/github/webhook`: every installation's deliveries
- * (specs/github-triggers.md#endpoint). The body is read raw so the signature
- * covers the exact bytes GitHub signed; it is parsed only once it verifies.
- * Every accepted delivery answers the same `202`, so the endpoint never
- * reveals whether an installation is bound here.
- */
 export function registerGithubWebhookRoute(
     app: FastifyInstance,
     options: GithubWebhookRouteOptions
@@ -38,8 +29,6 @@ export function registerGithubWebhookRoute(
         scope.post(options.path, { bodyLimit: githubWebhookBodyLimit }, (request, reply) =>
             handleWebhook(options, request, reply)
         );
-        // Fastify refuses an oversized body before the handler runs, so the
-        // earlier answers in the endpoint's order are repeated here first.
         scope.setErrorHandler((error, request, reply) => {
             const refusal = bodyRefusal(error);
             if (!refusal) {
@@ -95,12 +84,16 @@ async function handleWebhook(
     return reply.code(202).send({ routed: outcome.kind === 'accepted' ? outcome.routed : 0 });
 }
 
-function configurationRefusal(options: GithubWebhookRouteOptions): Refusal | null {
-    return options.webhookSecret ? null : { code: 'github_app_unconfigured', status: 503 };
+function configurationRefusal(options: GithubWebhookRouteOptions) {
+    return (
+        options.webhookSecret ? null : { code: 'github_app_unconfigured', status: 503 }
+    ) satisfies Refusal | null;
 }
 
-function headerRefusal(request: FastifyRequest): Refusal | null {
-    return readHeaders(request) ? null : { code: 'invalid_github_headers', status: 400 };
+function headerRefusal(request: FastifyRequest) {
+    return (
+        readHeaders(request) ? null : { code: 'invalid_github_headers', status: 400 }
+    ) satisfies Refusal | null;
 }
 
 function readHeaders(request: FastifyRequest) {
@@ -113,19 +106,20 @@ function readHeaders(request: FastifyRequest) {
     return { event, guid, signature };
 }
 
-function header(request: FastifyRequest, name: string): string | null {
+function header(request: FastifyRequest, name: string) {
     const value = request.headers[name];
     const first = (Array.isArray(value) ? value[0] : value)?.trim();
     return first ? first : null;
 }
 
-/** A JSON object body, or undefined for anything else (form encoding, arrays, garbage). */
-function parseJson(body: Buffer): object | undefined {
+function parseJson(body: Buffer) {
     try {
         const parsed: unknown = JSON.parse(body.toString('utf8'));
-        return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
-            ? parsed
-            : undefined;
+        return (
+            parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
+                ? parsed
+                : undefined
+        ) satisfies object | undefined;
     } catch {
         return undefined;
     }

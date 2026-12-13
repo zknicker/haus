@@ -14,11 +14,6 @@ import { readInlineReplyChain } from './inline-reply-recipients.ts';
 import { followMentionedIntoTask } from './task-recipients.ts';
 
 export interface AgentMessageRecipientPlan {
-    /**
-     * Why this delivery names the Agent personally: its own Captain or Task chat, an @mention, a
-     * committed Jev routing, or the sole Agent of a one-human channel. Null is an ordinary
-     * ambient delivery.
-     */
     addressedReason: AddressedReason | null;
     agentId: string;
     mentioned: boolean;
@@ -33,10 +28,7 @@ interface PlanInput {
     serverId: string;
 }
 
-export async function planAgentMessageRecipients(
-    db: HausDatabase,
-    input: PlanInput
-): Promise<AgentMessageRecipientPlan[]> {
+export async function planAgentMessageRecipients(db: HausDatabase, input: PlanInput) {
     const [chat] = await db
         .select({
             captainAgentId: chatsTable.captainAgentId,
@@ -47,10 +39,9 @@ export async function planAgentMessageRecipients(
         .where(and(eq(chatsTable.serverId, input.serverId), eq(chatsTable.id, input.chatId)))
         .limit(1);
     if (!chat || chat.kind === 'dm') {
-        return [];
+        return [] satisfies AgentMessageRecipientPlan[];
     }
     if (chat.kind === 'captain') {
-        // A Captain chat reaches its own Captain and no other agent, even one @mentioned there.
         return chat.captainAgentId && chat.captainAgentId !== input.authorAgentId
             ? await activeAddressedRecipient(
                   db,
@@ -62,11 +53,8 @@ export async function planAgentMessageRecipients(
     }
     const projectId = chat.kind === 'task' ? chat.parentChatId : input.chatId;
     if (!projectId) {
-        return [];
+        return [] satisfies AgentMessageRecipientPlan[];
     }
-    // Sequential, not Promise.all: `db` is often the caller's transaction, and
-    // overlapping reads on that one connection deadlocked the send against the
-    // Server row lock the same transaction already held.
     const everyone = await listHearingCandidates(db, input.serverId);
     const place = await readHearingPlace(db, { projectId, serverId: input.serverId });
     const candidates = hearersOf(everyone, place).filter(
@@ -95,10 +83,9 @@ export async function planAgentMessageRecipients(
             },
         ];
     });
-    return [...taskAgent, ...heardAgents];
+    return [...taskAgent, ...heardAgents] satisfies AgentMessageRecipientPlan[];
 }
 
-/** Every message in a Task's chat reaches its own Task agent, addressed (ADR 0062). */
 async function readTaskAgentRecipient(db: HausDatabase, input: PlanInput) {
     const [task] = await db
         .select({ agentId: tasksTable.agentId })
@@ -122,7 +109,7 @@ interface HeardPlace {
     reactivated: Set<string>;
 }
 
-async function readChannelPlace(db: HausDatabase, input: PlanInput): Promise<HeardPlace> {
+async function readChannelPlace(db: HausDatabase, input: PlanInput) {
     const chain = input.messageId
         ? await readInlineReplyChain(db, { ...input, messageId: input.messageId })
         : null;
@@ -130,7 +117,7 @@ async function readChannelPlace(db: HausDatabase, input: PlanInput): Promise<Hea
         follows: chain ?? new Map(),
         place: chain ? 'reply' : 'channel',
         reactivated: new Set(),
-    };
+    } satisfies HeardPlace;
 }
 
 async function readTaskFollows(
@@ -138,7 +125,7 @@ async function readTaskFollows(
     input: PlanInput,
     candidates: { id: string }[],
     mentioned: Set<string>
-): Promise<HeardPlace> {
+) {
     const rows = await db
         .select({
             agentId: agentTaskFollowsTable.agentId,
@@ -160,19 +147,15 @@ async function readTaskFollows(
         serverId: input.serverId,
         taskChatId: input.chatId,
     });
-    return { follows, place: 'task', reactivated };
+    return { follows, place: 'task', reactivated } satisfies HeardPlace;
 }
 
-/**
- * A retired agent keeps its chat as history but never receives new work, so its own chat
- * resolves a recipient only while the agent is active.
- */
 async function activeAddressedRecipient(
     db: HausDatabase,
     serverId: string,
     agentId: string,
     addressedReason: 'captain_chat' | 'task_chat'
-): Promise<AgentMessageRecipientPlan[]> {
+) {
     const [agent] = await db
         .select({ id: agentsTable.id })
         .from(agentsTable)

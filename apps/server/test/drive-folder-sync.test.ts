@@ -9,8 +9,8 @@ import { pullDrive } from '../../computer/src/drive/pull.ts';
 import { planDrivePush, sendDrivePush } from '../../computer/src/drive/push.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { recordRunTrigger } from '../src/server-agents/record-agent-turn.ts';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
-import { MemoryArtifactStorage } from './artifact-drive-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
+import { MemoryArtifactStorage } from './artifact-drive.fixture.ts';
 
 const blobs = Bun.serve({
     fetch: (request) => {

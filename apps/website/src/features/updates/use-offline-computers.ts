@@ -11,9 +11,7 @@ export interface OfflineComputerNotice {
     name: string;
 }
 
-export function useOfflineComputers(
-    computers: readonly ComputerUpdateComputer[]
-): OfflineComputerNotice[] {
+export function useOfflineComputers(computers: readonly ComputerUpdateComputer[]) {
     const latest = React.useRef(computers);
     const timers = React.useRef(new Map<string, number>());
     const visibleIds = React.useRef(new Set<string>());
@@ -114,7 +112,6 @@ export function nextUpdateExpiry(
             phase: computer.updatePhase,
             updateUpdatedAt: computer.updateUpdatedAt,
         };
-        // Offline and stalled-while-connected updates both turn into failures at expiry.
         const expiry =
             offlineComputerUpdateExpiry(progress) ?? stalledComputerUpdateExpiry(progress);
         return expiry !== null && expiry > observedAt ? [expiry] : [];

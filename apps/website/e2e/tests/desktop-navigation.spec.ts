@@ -33,7 +33,6 @@ test('the sidebar goes in the left pane, pages open beside their source, and Set
         .locator('.desktop-tab-frame[data-frame-pane="primary"]:visible')
         .getByRole('button', { name: new RegExp(`^Open task ${title},`, 'u') });
 
-    // Opening a place: a selected tab right after the chat, in its pane; never a split.
     const tabs = tabRow(page, 'Tabs').locator('.workspace-tab');
     await openTask.click();
     await expect(tabRow(page, 'Right pane tabs')).toHaveCount(0);
@@ -41,12 +40,10 @@ test('the sidebar goes in the left pane, pages open beside their source, and Set
     await expect(tabs.nth(1)).toContainText(title);
     await expect(tabs.nth(1)).toHaveAttribute('data-active', 'true');
 
-    // Move to right pane puts the Task there.
     await moveTabToRightPane(page, title);
     await expect(right).toHaveCount(1);
     await expect(right.first()).toContainText(title);
 
-    // Go: with the right pane focused, a sidebar row still navigates the left pane's tab.
     await right.first().click();
     await openSection(page, 'Tasks');
     await expect(left).toHaveCount(1);
@@ -54,12 +51,9 @@ test('the sidebar goes in the left pane, pages open beside their source, and Set
     await expect(right).toHaveCount(1);
     await expect(right.first()).toContainText(title);
 
-    // Back undoes Go in the left tab.
     await page.evaluate(() => window.dispatchEvent(new Event('test:desktop-history')));
     await expect(left.first()).toContainText('all');
 
-    // Modifiers open beside the source in its own pane, never on the right: Command-click
-    // and middle-click a background tab, each after the last.
     await openTask.click({ modifiers: ['Meta'] });
     await expect(left).toHaveCount(2);
     await expect(left.nth(0)).toHaveAttribute('data-active', 'true');
@@ -69,24 +63,19 @@ test('the sidebar goes in the left pane, pages open beside their source, and Set
     await expect(left.nth(0)).toHaveAttribute('data-active', 'true');
     await expect(right).toHaveCount(1);
 
-    // Settings is a page, as in Capy: the Account menu pushes it onto the left pane's tab…
     await openSettings(page);
     await expect(left).toHaveCount(3);
     await expect(left.nth(0)).toContainText('Profile');
     await expect(left.nth(0)).toHaveAttribute('data-active', 'true');
-    // …and its "← Settings" row steps that tab back to the page before Settings.
     await page.getByRole('row', { exact: true, name: 'Back to chat' }).click();
     await expect(left.nth(0)).not.toContainText('Profile');
     await expect(left).toHaveCount(3);
     await openSettings(page);
     await expect(left.nth(0)).toContainText('Profile');
 
-    // The Settings rail is the Settings page's own drill-down: with Settings in the right
-    // pane, a rail section pushes in that tab and never Goes in the left pane.
     await left.filter({ hasText: 'Profile' }).click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Move to right pane' }).click();
     await expect(right).toHaveCount(2);
-    // Focusing it puts its rail in the sidebar.
     await right
         .filter({ hasText: 'Profile' })
         .getByRole('button', { exact: true, name: 'Profile' })

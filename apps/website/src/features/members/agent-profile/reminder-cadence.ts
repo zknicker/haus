@@ -1,9 +1,3 @@
-/**
- * A Reminder's `repeat` grammar, parsed once and phrased for a person. Calendar
- * cadences (`daily@HH:MM`, `weekly:mon,wed@HH:MM`) are wall-clock promises in
- * the Reminder's own timezone; fixed intervals (`every:N[mhd]`) are durations
- * and never gain a clock time.
- */
 export type ReminderCadence =
     | { kind: 'calendar'; hour: number; minute: number; weekdays: readonly number[] | null }
     | { kind: 'interval'; label: string }
@@ -11,40 +5,33 @@ export type ReminderCadence =
 
 const weekdayCodes = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
-export function parseReminderCadence(repeat: string): ReminderCadence {
+export function parseReminderCadence(repeat: string) {
     const interval = intervalLabel(repeat);
     if (interval) {
-        return { kind: 'interval', label: interval };
+        return { kind: 'interval', label: interval } satisfies ReminderCadence;
     }
     const calendar = /^(daily|weekly:([a-z,]+))@(\d{2}):(\d{2})$/u.exec(repeat);
     const hour = Number(calendar?.[3]);
     const minute = Number(calendar?.[4]);
     if (!calendar || hour > 23 || minute > 59) {
-        return { kind: 'unknown', repeat };
+        return { kind: 'unknown', repeat } satisfies ReminderCadence;
     }
     if (calendar[1] === 'daily') {
-        return { hour, kind: 'calendar', minute, weekdays: null };
+        return { hour, kind: 'calendar', minute, weekdays: null } satisfies ReminderCadence;
     }
     const weekdays = [...new Set(calendar[2]?.split(',').map((day) => weekdayCodes.indexOf(day)))];
     if (weekdays.length === 0 || weekdays.includes(-1)) {
-        return { kind: 'unknown', repeat };
+        return { kind: 'unknown', repeat } satisfies ReminderCadence;
     }
-    return { hour, kind: 'calendar', minute, weekdays: weekdays.sort() };
+    return { hour, kind: 'calendar', minute, weekdays: weekdays.sort() } satisfies ReminderCadence;
 }
 
-/**
- * "Every Monday at 3:57 PM", with the slot moved into the viewer's zone. The
- * slot is converted on the date of the next fire, so DST and a slot that lands
- * on another calendar day for the viewer (Monday 9 AM New York is Monday 10 PM
- * Tokyo; Monday 9 PM New York is Tuesday morning there) both come out right.
- * An unknown schedule zone leaves the slot exactly as written.
- */
 export function formatViewerCadence(
     repeat: string,
     reference: { fireAt: string; timezone: string },
     viewerZone: string,
     locale?: string
-): string {
+) {
     const cadence = parseReminderCadence(repeat);
     if (cadence.kind === 'interval') {
         return cadence.label;
@@ -57,8 +44,7 @@ export function formatViewerCadence(
     return `${frequency(days ?? null, locale)} at ${slot.time}`;
 }
 
-/** History has no schedule timezone: frequency only, without an ambiguous clock time. */
-export function formatReminderCadence(repeat: string | null, locale?: string): string {
+export function formatReminderCadence(repeat: string | null, locale?: string) {
     if (!repeat) {
         return 'Once';
     }
@@ -69,7 +55,7 @@ export function formatReminderCadence(repeat: string | null, locale?: string): s
     return cadence.kind === 'calendar' ? frequency(cadence.weekdays, locale) : cadence.repeat;
 }
 
-export function isKnownTimeZone(zone: string): boolean {
+export function isKnownTimeZone(zone: string) {
     try {
         new Intl.DateTimeFormat('en-US', { timeZone: zone });
         return true;
@@ -78,8 +64,7 @@ export function isKnownTimeZone(zone: string): boolean {
     }
 }
 
-/** A calendar day as a sortable `YYYY-MM-DD` key in one zone. */
-export function dayKey(date: Date, timeZone: string): string {
+export function dayKey(date: Date, timeZone: string) {
     const parts = new Intl.DateTimeFormat('en-US', {
         day: '2-digit',
         month: '2-digit',
@@ -90,8 +75,7 @@ export function dayKey(date: Date, timeZone: string): string {
     return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
-/** Whole calendar days from one `dayKey` to another. */
-export function daysBetween(from: string, to: string): number {
+export function daysBetween(from: string, to: string) {
     return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 }
 
@@ -100,7 +84,7 @@ function viewerSlot(
     reference: { fireAt: string; timezone: string },
     viewerZone: string,
     locale?: string
-): { dayShift: number; time: string } {
+) {
     const zone = isKnownTimeZone(reference.timezone) ? reference.timezone : null;
     const [year, month, day] = dayKey(new Date(reference.fireAt), zone ?? 'UTC')
         .split('-')
@@ -115,17 +99,15 @@ function viewerSlot(
             minute: '2-digit',
             timeZone: shown,
         }).format(instant),
-    };
+    } satisfies { dayShift: number; time: string };
 }
 
-/** The instant a zone's wall clock reads `wall` (a UTC-encoded wall time). */
-function zonedInstant(wall: number, timeZone: string): Date {
+function zonedInstant(wall: number, timeZone: string) {
     const first = wall - offsetMinutes(new Date(wall), timeZone) * 60_000;
-    // A second pass settles the offset when the first guess crossed a DST edge.
     return new Date(wall - offsetMinutes(new Date(first), timeZone) * 60_000);
 }
 
-function offsetMinutes(date: Date, timeZone: string): number {
+function offsetMinutes(date: Date, timeZone: string) {
     const name =
         new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longOffset' })
             .formatToParts(date)
@@ -138,7 +120,7 @@ function offsetMinutes(date: Date, timeZone: string): number {
     return match[1] === '-' ? -minutes : minutes;
 }
 
-function frequency(weekdays: readonly number[] | null, locale?: string): string {
+function frequency(weekdays: readonly number[] | null, locale?: string) {
     if (!weekdays) {
         return 'Daily';
     }
@@ -152,7 +134,7 @@ function frequency(weekdays: readonly number[] | null, locale?: string): string 
     return `Every ${new Intl.ListFormat(locale, { type: 'conjunction' }).format(names)}`;
 }
 
-function intervalLabel(repeat: string): string | null {
+function intervalLabel(repeat: string) {
     const interval = /^every:(\d+)([mhd])$/u.exec(repeat);
     if (!interval) {
         return null;

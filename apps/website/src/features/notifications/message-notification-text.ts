@@ -11,11 +11,6 @@ export interface MessageNotificationNames {
     humans: HumanDirectory;
 }
 
-/**
- * A notification's text: the author, then where they wrote when it is not
- * their DM with you (`#channel`), and the message flattened to one line.
- * Pressing it opens the conversation, or the Inbox on an open Decision asked of this reader.
- */
 export function messageNotificationText(input: {
     chatId: string;
     message: Pick<ChatMessage, 'author' | 'body' | 'content'>;
@@ -23,7 +18,7 @@ export function messageNotificationText(input: {
     reason: MessageNotificationReason;
     slug: string;
     viewerUserId: string;
-}): MessageNotificationText {
+}) {
     const author = messageAuthorName(input.message, input.names);
     const place = messagePlace(input);
     const { body } = input.message;
@@ -37,17 +32,13 @@ export function messageNotificationText(input: {
             ? inboxDecisionRoute(input.slug, body.decision.id)
             : serverChatRoute(input.slug, input.chatId),
         title: place ? `${author} in ${place}` : author,
-    };
+    } satisfies MessageNotificationText;
 }
 
-/**
- * The live name first, then the name stored with the message, then a stable
- * id label — so a retired Agent or departed member still reads as someone.
- */
 export function messageAuthorName(
     message: Pick<ChatMessage, 'author'>,
     names: Pick<MessageNotificationNames, 'agents' | 'humans'>
-): string {
+) {
     const author = message.author;
     if (author.kind === 'agent') {
         const agent = names.agents.find((candidate) => candidate.id === author.agentId);
@@ -60,15 +51,11 @@ export function messageAuthorName(
     return author.profile?.displayName ?? names.humans.name(author.userId);
 }
 
-/**
- * Null for a top-level DM message, or a Channel this reader's list cannot name. A Captain chat is
- * named by its Captain.
- */
 function messagePlace(input: {
     chatId: string;
     names: Pick<MessageNotificationNames, 'agents' | 'chats'>;
     reason: MessageNotificationReason;
-}): null | string {
+}) {
     if (input.reason === 'dm') {
         return null;
     }
@@ -78,5 +65,5 @@ function messagePlace(input: {
             input.names.agents.find((agent) => agent.id === chat.peerAgentId)?.displayName ?? null
         );
     }
-    return chat?.name ? `#${chat.name}` : null;
+    return (chat?.name ? `#${chat.name}` : null) satisfies null | string;
 }

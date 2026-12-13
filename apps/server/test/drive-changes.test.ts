@@ -8,8 +8,8 @@ import {
 import { publishArtifact } from '../src/artifacts/publish.ts';
 import { connectHausDatabase } from '../src/postgres/connection.ts';
 import { findUserById } from '../src/users/haus-user.ts';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
-import { MemoryArtifactStorage } from './artifact-drive-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
+import { MemoryArtifactStorage } from './artifact-drive.fixture.ts';
 
 const storage = new MemoryArtifactStorage();
 const fixture = agentCreationFixture(undefined, { artifactStorage: storage });

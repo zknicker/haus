@@ -5,12 +5,6 @@ import path from 'node:path';
 
 export const IOS_BUNDLE_ID = 'chat.haus.ios';
 
-/**
- * Every signed bundle in the IPA needs its own App Store profile: the app,
- * its Notification Service extension, and its Widgets extension.
- * `cleanupVariable` names the GITHUB_ENV key cleanup-apple-material.sh
- * deletes after the job.
- */
 export const IOS_RELEASE_PROFILES = Object.freeze([
     Object.freeze({
         bundleId: IOS_BUNDLE_ID,
@@ -111,7 +105,6 @@ function profilesRequestURL(name) {
 }
 
 function selectProfile(document, release, now) {
-    // Apple's name filter also returns profiles whose names contain the query.
     const profiles = (Array.isArray(document?.data) ? document.data : []).filter(
         (profile) => profile?.attributes?.name === release.name
     );
@@ -138,6 +131,10 @@ function selectProfile(document, release, now) {
     if (!(new Date(attributes.expirationDate).getTime() > now)) {
         throw new Error('App Store provisioning profile is expired');
     }
+    validateProfileBundle(document, profile, release);
+    return { content: decodeProfile(attributes.profileContent), name: attributes.name, uuid };
+}
+function validateProfileBundle(document, profile, release) {
     const bundleId = profile?.relationships?.bundleId?.data?.id;
     const includedBundle = document.included?.find(
         (entry) => entry?.type === 'bundleIds' && entry.id === bundleId
@@ -145,7 +142,8 @@ function selectProfile(document, release, now) {
     if (includedBundle?.attributes?.identifier !== release.bundleId) {
         throw new Error(`App Store provisioning profile does not belong to ${release.bundleId}`);
     }
-    const encodedContent = attributes.profileContent;
+}
+function decodeProfile(encodedContent) {
     if (!(typeof encodedContent === 'string' && encodedContent.length > 0)) {
         throw new Error('App Store provisioning profile content is empty');
     }
@@ -153,7 +151,7 @@ function selectProfile(document, release, now) {
     if (content.length === 0) {
         throw new Error('App Store provisioning profile content is empty');
     }
-    return { content, name: attributes.name, uuid };
+    return content;
 }
 
 function exposeCleanupPath(githubEnvironmentPath, variable, profilePath) {

@@ -5,8 +5,8 @@ import { runAttachmentUpload } from './agent-attachment.ts';
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d]);
 
-function args(values: Record<string, string>): ParsedArgs {
-    return { flags: {}, help: false, positionals: [], valueLists: {}, values };
+function args(values: Record<string, string>) {
+    return { flags: {}, help: false, positionals: [], valueLists: {}, values } satisfies ParsedArgs;
 }
 
 function deps(data: Buffer) {
@@ -31,8 +31,8 @@ function deps(data: Buffer) {
     };
 }
 
-function sentMediaType(requests: AgentApiRequest[]): unknown {
-    return (requests[0]?.body as { mediaType?: string }).mediaType;
+function sentMediaType(requests: AgentApiRequest[]) {
+    return (requests[0]?.body as { mediaType?: string } | undefined)?.mediaType;
 }
 
 test('upload sends the media type detected from the file content', async () => {

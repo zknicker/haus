@@ -10,21 +10,11 @@ import {
 import { measureBand } from './tab-band-dom.ts';
 import { draggedBoxes, type Point } from './tab-drag-geometry.ts';
 
-/**
- * A press on a tab, Chrome's `Tab::OnMousePressed`: Shift-Command adds the
- * range from the anchor, Shift selects it, Command toggles the tab, and a
- * plain press on an unselected tab selects it alone. A plain press on a tab
- * already in a multi-selection changes nothing yet, so the whole selection can
- * drag; if it ends as a click (`collapseOnClick`), the tab is selected alone.
- * Returns the tabs a drag from here would carry (the pane's selection after
- * the press), or null when the press deselected the tab: Chrome does not drag
- * a tab Command-click just deselected.
- */
 export function pressTab(
     tabs: DesktopTabsApi,
     tabId: string,
     modifiers: Pick<PointerEvent, 'ctrlKey' | 'metaKey' | 'shiftKey'>
-): { collapseOnClick: boolean; tabIds: readonly string[] } | null {
+) {
     const pane = paneOfTab(tabs.state, tabId);
     if (!pane) {
         return null;
@@ -43,36 +33,31 @@ export function pressTab(
         next = desktopTabsReducer(next, { kind: 'select', tabId });
     }
     const tabIds = paneSelection(next, pane);
-    return tabIds.includes(tabId) ? { collapseOnClick, tabIds } : null;
+    return (tabIds.includes(tabId) ? { collapseOnClick, tabIds } : null) satisfies {
+        collapseOnClick: boolean;
+        tabIds: readonly string[];
+    } | null;
 }
 
-/**
- * The pointer's offset from the dragged block's top left: inside the pressed
- * tab, plus the dragged tabs drawn before it, so the block gathers around the
- * pressed tab under the pointer.
- */
 export function blockGrab(
     band: HTMLElement,
     element: Element,
     tabIds: readonly string[],
     tabId: string,
     point: Point
-): Point {
+) {
     const rect = element.getBoundingClientRect();
     const layout = measureBand(band);
     const gap = layout.rows.find((row) => row.tabs.some((tab) => tab.id === tabId))?.gap ?? 0;
     const before = draggedBoxes(layout, tabIds.slice(0, Math.max(0, tabIds.indexOf(tabId))));
     const lead = before.reduce((sum, box) => sum + box.width + gap, 0);
-    return { x: point.x - rect.left + lead, y: point.y - rect.top };
+    return { x: point.x - rect.left + lead, y: point.y - rect.top } satisfies Point;
 }
 
-function selectionGesture(
-    modifiers: Pick<PointerEvent, 'ctrlKey' | 'metaKey' | 'shiftKey'>
-): SelectionGesture | null {
-    // macOS Control-click is a secondary click; Command is the selection modifier there.
+function selectionGesture(modifiers: Pick<PointerEvent, 'ctrlKey' | 'metaKey' | 'shiftKey'>) {
     const command = isMacPlatform() ? modifiers.metaKey : modifiers.ctrlKey;
     if (modifiers.shiftKey) {
-        return command ? 'addRange' : 'range';
+        return (command ? 'addRange' : 'range') satisfies SelectionGesture | null;
     }
-    return command ? 'toggle' : null;
+    return (command ? 'toggle' : null) satisfies SelectionGesture | null;
 }

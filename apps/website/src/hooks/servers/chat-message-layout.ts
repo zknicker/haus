@@ -1,18 +1,6 @@
 import type { ChatMessage } from '@haus/api';
 import type { HausOutputs } from '../../lib/haus-server.tsx';
 
-/**
- * What a transcript list keeps per message id (specs/realtime-events.md,
- * "Normalized transcript cache"): the facts the row model groups and orders
- * by, plus the other parts of a message that never change once it commits.
- * Messages are append-only, so these are fixed for the life of the id. The
- * mutable annotations (reactions, claim, Task previews)
- * and the prose live only on the `chat.message` entity a row reads.
- *
- * `author` carries its profile because the transcript names a deleted author
- * from it; `attachments` because Attachments lists a chat's loaded attachments
- * without reading every entity.
- */
 export type ChatMessageLayout = Pick<
     ChatMessage,
     | 'attachments'
@@ -28,7 +16,6 @@ export type ChatMessageLayout = Pick<
     | 'serverId'
 >;
 
-/** One loaded `chat.messages` page as a transcript list holds it: ids and layout facts. */
 export interface TranscriptPage {
     entries: readonly ChatMessageLayout[];
     nextAfterSequence: number | null;
@@ -36,7 +23,6 @@ export interface TranscriptPage {
     scannedThroughSequence: number;
 }
 
-/** A transcript list's loaded pages merged oldest-first. */
 export interface TranscriptLayout {
     entries: readonly ChatMessageLayout[];
     nextAfterSequence: number | null;
@@ -45,7 +31,7 @@ export interface TranscriptLayout {
 
 export type ChatMessagePage = HausOutputs['chat']['messages'];
 
-export function toChatMessageLayout(message: ChatMessage): ChatMessageLayout {
+export function toChatMessageLayout(message: ChatMessage) {
     return {
         attachments: message.attachments,
         author: message.author,
@@ -58,22 +44,19 @@ export function toChatMessageLayout(message: ChatMessage): ChatMessageLayout {
         runId: message.runId,
         sequence: message.sequence,
         serverId: message.serverId,
-    };
+    } satisfies ChatMessageLayout;
 }
 
-export function toTranscriptPage(page: ChatMessagePage): TranscriptPage {
+export function toTranscriptPage(page: ChatMessagePage) {
     return {
         entries: page.messages.map(toChatMessageLayout).sort(bySequence),
         nextAfterSequence: page.nextAfterSequence,
         nextBeforeSequence: page.nextBeforeSequence,
         scannedThroughSequence: page.scannedThroughSequence,
-    };
+    } satisfies TranscriptPage;
 }
 
-/** Combines newest-first cursor pages into one oldest-first transcript, first copy of an id wins. */
-export function mergeTranscriptPages(
-    pages: readonly TranscriptPage[] | undefined
-): TranscriptLayout | undefined {
+export function mergeTranscriptPages(pages: readonly TranscriptPage[] | undefined) {
     if (!pages) {
         return undefined;
     }
@@ -89,20 +72,13 @@ export function mergeTranscriptPages(
         entries: [...byId.values()].sort(bySequence),
         nextAfterSequence: pages[0]?.nextAfterSequence ?? null,
         nextBeforeSequence: pages.at(-1)?.nextBeforeSequence ?? null,
-    };
+    } satisfies TranscriptLayout | undefined;
 }
 
-/**
- * Appends a tail read's entries to the newest page, deduplicated by id in
- * sequence order, and moves its scan position forward (never back).
- */
-export function appendToNewestPage(
-    pages: readonly TranscriptPage[],
-    tail: TranscriptPage
-): TranscriptPage[] {
+export function appendToNewestPage(pages: readonly TranscriptPage[], tail: TranscriptPage) {
     const [newest, ...older] = pages;
     if (!newest) {
-        return [...pages];
+        return [...pages] satisfies TranscriptPage[];
     }
     const known = new Set(newest.entries.map((entry) => entry.id));
     const added = tail.entries.filter((entry) => !known.has(entry.id));
@@ -111,7 +87,7 @@ export function appendToNewestPage(
         tail.scannedThroughSequence
     );
     if (added.length === 0 && scannedThroughSequence === newest.scannedThroughSequence) {
-        return [...pages];
+        return [...pages] satisfies TranscriptPage[];
     }
     return [
         {
@@ -120,7 +96,7 @@ export function appendToNewestPage(
             scannedThroughSequence,
         },
         ...older,
-    ];
+    ] satisfies TranscriptPage[];
 }
 
 function bySequence(left: ChatMessageLayout, right: ChatMessageLayout) {

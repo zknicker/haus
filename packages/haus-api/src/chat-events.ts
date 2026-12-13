@@ -2,14 +2,6 @@ import * as z from 'zod';
 import { idSchema } from './chat-contract-primitives.ts';
 
 /**
- * Chat realtime events (specs/realtime-events.md). Each has its own
- * subscription taking `serverStreamInputSchema`. Events carry ids and small
- * facts, never rows: the App answers each one with a read: a tail read
- * (`chat.messages` after its cached tail) or invalidating `chat.message` entries, so the read
- * is the truth and a duplicate, late, or reordered event converges.
- */
-
-/**
  * `chat.onMessageCreated`: a message committed. `sequence` lets the App skip
  * a tail read its cache already covers. The author, kind, reply author, and
  * Task origin author are the facts `messageNotificationReason` reads.

@@ -46,50 +46,15 @@ export function ReferenceChipView({
     const activatable = Boolean(
         onActivate && (kind === 'agent' || kind === 'chat' || kind === 'task')
     );
-    const chipColor = getMentionChipColor(kind);
-    const chipStyle = referenceChipStyle(appearance, chipColor);
     const chip = (
-        <Chip
-            className={cn(
-                'reference-chip max-w-full align-middle whitespace-nowrap',
-                kind === 'chat' && 'reference-chip--channel',
-                kind === 'pull-request' && 'reference-chip--pull-request',
-                kind === 'skill' && 'reference-chip--skill',
-                kind === 'product' && 'reference-chip--product',
-                className
-            )}
-            color={chipColor}
-            contentEditable={false}
-            size="md"
-            style={chipStyle}
+        <ReferenceChipFace
+            appearance={appearance}
+            className={className}
+            displayLabel={displayLabel}
+            kind={kind}
+            pending={metadata?.pending === true}
             title={previewable || kind === 'product' ? undefined : displayLabel}
-            variant="tertiary"
-        >
-            {kind === 'product' ? (
-                <ProductReferenceThumbnail
-                    key={appearance.iconDataUrl}
-                    pending={metadata?.pending === true}
-                    src={appearance.iconDataUrl}
-                />
-            ) : (
-                <MentionAppearanceIcon
-                    agentAvatar={appearance.agentAvatar}
-                    channelAppearance={appearance.channelAppearance}
-                    className={cn(
-                        'reference-chip__mark',
-                        appearance.agentAvatar
-                            ? undefined
-                            : cn(
-                                  'shrink-0 opacity-90',
-                                  kind === 'skill' ? 'size-[16px]' : 'size-[18px]'
-                              )
-                    )}
-                    icon={appearance.icon}
-                    iconDataUrl={appearance.iconDataUrl}
-                />
-            )}
-            <Chip.Label className="min-w-0 truncate">{displayLabel}</Chip.Label>
-        </Chip>
+        />
     );
 
     if (!(previewable || activatable)) {
@@ -134,7 +99,7 @@ export function ReferenceChipView({
 function referenceChipStyle(
     appearance: ReturnType<typeof getMentionAppearance>,
     chipColor: ReturnType<typeof getMentionChipColor>
-): (React.CSSProperties & { '--chip-fg'?: string }) | undefined {
+) {
     const brandForeground = chipColor === 'default' ? appearance.brandColor : undefined;
     const channelStyle = appearance.channelAppearance
         ? getChannelColorStyle(appearance.channelAppearance.color)
@@ -142,10 +107,11 @@ function referenceChipStyle(
     if (!(brandForeground || channelStyle)) {
         return undefined;
     }
-    return {
+    const style: React.CSSProperties & { '--chip-fg'?: string } = {
         ...channelStyle,
         ...(brandForeground ? { '--chip-fg': brandForeground } : {}),
     };
+    return style;
 }
 
 function chipHasPreview(
@@ -157,7 +123,68 @@ function chipHasPreview(
     return Boolean(content) || (preview && isPreviewReference(kind, id));
 }
 
-/** An openable chip: a click opens it, and on desktop a middle-click opens it in a new tab. */
 function openProps(onActivate: ReferenceActivation | undefined, target: ReferenceActivationTarget) {
     return onActivate ? { [opensPlaceAttribute]: '', onClick: () => onActivate(target) } : {};
+}
+
+function ReferenceChipFace({
+    appearance,
+    className,
+    displayLabel,
+    kind,
+    pending,
+    title,
+}: {
+    appearance: ReturnType<typeof getMentionAppearance>;
+    className?: string;
+    displayLabel: string;
+    kind: ReferenceKind;
+    pending: boolean;
+    title?: string;
+}) {
+    const chipColor = getMentionChipColor(kind);
+    const chipStyle = referenceChipStyle(appearance, chipColor);
+    return (
+        <Chip
+            className={cn(
+                'reference-chip max-w-full align-middle whitespace-nowrap',
+                kind === 'chat' && 'reference-chip--channel',
+                kind === 'pull-request' && 'reference-chip--pull-request',
+                kind === 'skill' && 'reference-chip--skill',
+                kind === 'product' && 'reference-chip--product',
+                className
+            )}
+            color={chipColor}
+            contentEditable={false}
+            size="md"
+            style={chipStyle}
+            title={title}
+            variant="tertiary"
+        >
+            {kind === 'product' ? (
+                <ProductReferenceThumbnail
+                    key={appearance.iconDataUrl}
+                    pending={pending}
+                    src={appearance.iconDataUrl}
+                />
+            ) : (
+                <MentionAppearanceIcon
+                    agentAvatar={appearance.agentAvatar}
+                    channelAppearance={appearance.channelAppearance}
+                    className={cn(
+                        'reference-chip__mark',
+                        appearance.agentAvatar
+                            ? undefined
+                            : cn(
+                                  'shrink-0 opacity-90',
+                                  kind === 'skill' ? 'size-[16px]' : 'size-[18px]'
+                              )
+                    )}
+                    icon={appearance.icon}
+                    iconDataUrl={appearance.iconDataUrl}
+                />
+            )}
+            <Chip.Label className="min-w-0 truncate">{displayLabel}</Chip.Label>
+        </Chip>
+    );
 }

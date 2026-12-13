@@ -7,7 +7,6 @@ import {
     agentsTable,
     agentTokenUsageDailyTable,
     channelParticipantsTable,
-    chatMessagesTable,
     chatsTable,
     computersTable,
     mcpConnectionsTable,
@@ -17,12 +16,13 @@ import {
 } from '../postgres/schema.ts';
 import { insertProject } from '../projects/insert-project.ts';
 import { listAccessibleServers } from '../servers/accessible-servers.ts';
-import { allChannelDescription, allChannelName, type ServerSummary } from '../servers/contracts.ts';
+import { allChannelDescription, allChannelName } from '../servers/contracts.ts';
 import { demoTokenUsage } from './demo-token-usage.ts';
 import { developmentComputerCredentialHash } from './seed-computer-attachment.ts';
 import { demoAgent } from './seed-demo-agent.ts';
 import { insertSeedAvatars } from './seed-demo-avatars.ts';
 import { seedServerDemoTasks } from './seed-demo-tasks.ts';
+import { insertSeedServerMessages } from './seed-server-messages.ts';
 import { ensureDevelopmentSeedSteps, type SeedDevelopmentServerOptions } from './seed-steps.ts';
 
 const demoInventory = {
@@ -39,12 +39,11 @@ const demoInventory = {
     ],
 };
 
-/** Creates the one idempotent Server-owned demo workspace for a signed-in dev user. */
 export async function seedDevelopmentServer(
     db: HausDatabase,
     userId: string,
     options: SeedDevelopmentServerOptions = {}
-): Promise<ServerSummary> {
+) {
     const existing = await listAccessibleServers(db, userId);
     if (existing[0]) {
         await ensureDevelopmentSeedSteps(db, existing[0], userId, options);
@@ -61,12 +60,6 @@ export async function seedDevelopmentServer(
         const tinyId = createOpaqueId('agt');
         const mcpId = createOpaqueId('mcp');
         const now = new Date();
-        // Messages that later rows point at need stable ids, so mint them up front.
-        const planMessageId = createOpaqueId('msg');
-        const shipTaskMessageId = createOpaqueId('msg');
-        const auditTaskMessageId = createOpaqueId('msg');
-        const sizeCapMessageId = createOpaqueId('msg');
-        const polishMessageId = createOpaqueId('msg');
         const avatars = await insertSeedAvatars(tx);
 
         await tx
@@ -152,121 +145,26 @@ export async function seedDevelopmentServer(
             .update(chatsTable)
             .set({ lastActivityAt: now, lastMessageSequence: 1 })
             .where(inArray(chatsTable.id, [blippyDmId, tinyDmId]));
-        await tx.insert(chatMessagesTable).values([
-            demoMessage(serverId, channelId, 1, {
-                authorUserId: userId,
-                content: 'Morning team — what should we focus on today?',
-            }),
-            demoMessage(serverId, channelId, 2, {
-                authorAgentId: blippyId,
-                content: 'I’ll keep the plan tight and surface decisions early.',
-            }),
-            demoMessage(serverId, channelId, 3, {
-                authorAgentId: tinyId,
-                content: 'I’ll pressure-test the details and keep the work grounded.',
-            }),
-            demoMessage(
-                serverId,
-                channelId,
-                4,
-                {
-                    authorUserId: userId,
-                    content: 'Here’s the plan for the week — shout if anything looks wrong.',
-                },
-                planMessageId
-            ),
-            demoMessage(
-                serverId,
-                channelId,
-                5,
-                {
-                    authorUserId: userId,
-                    content: 'Ship the avatar upload flow end to end.',
-                },
-                shipTaskMessageId
-            ),
-            demoMessage(
-                serverId,
-                channelId,
-                6,
-                {
-                    authorAgentId: tinyId,
-                    content: 'Audit the member directory for stale copy.',
-                },
-                auditTaskMessageId
-            ),
-            demoMessage(serverId, demoChannelId, 1, {
-                authorUserId: userId,
-                content: 'What should we polish next?',
-            }),
-            demoMessage(
-                serverId,
-                demoChannelId,
-                2,
-                {
-                    authorAgentId: blippyId,
-                    content: 'The core flow first. GEN-4 tracks it, so everything else can wait.',
-                },
-                polishMessageId
-            ),
-            demoMessage(serverId, blippyDmId, 1, {
-                authorAgentId: blippyId,
-                content: 'Blippy online. What are we building?',
-            }),
-            demoMessage(serverId, tinyDmId, 1, {
-                authorAgentId: tinyId,
-                content: 'Tiny here. Send me the sharp edges.',
-            }),
-        ]);
-
-        const planReply = { replyRootMessageId: planMessageId, replyToMessageId: planMessageId };
-        await tx.insert(chatMessagesTable).values([
-            {
-                ...demoMessage(serverId, channelId, 7, {
-                    authorAgentId: blippyId,
-                    content: 'Reading it now — the sequencing looks right to me.',
-                }),
-                ...planReply,
-            },
-            {
-                ...demoMessage(
-                    serverId,
-                    channelId,
-                    8,
-                    {
-                        authorAgentId: tinyId,
-                        content: 'One risk: the upload path needs a size cap. Filed it as GEN-3.',
-                    },
-                    sizeCapMessageId
-                ),
-                ...planReply,
-            },
-            {
-                ...demoMessage(serverId, channelId, 9, {
-                    authorUserId: userId,
-                    content: 'Good catch — folding that in.',
-                }),
-                replyRootMessageId: planMessageId,
-                replyToMessageId: sizeCapMessageId,
-            },
-        ]);
+        const messages = await insertSeedServerMessages(tx, {
+            blippyDmId,
+            blippyId,
+            channelId,
+            demoChannelId,
+            serverId,
+            tinyDmId,
+            tinyId,
+            userId,
+        });
 
         await seedServerDemoTasks(tx, {
             agents: { blippyId, tinyId },
             channels: { allId: channelId, demoId: demoChannelId },
             computerId,
-            messages: {
-                auditTaskMessageId,
-                planMessageId,
-                polishMessageId,
-                shipTaskMessageId,
-                sizeCapMessageId,
-            },
+            messages,
             serverId,
             userId,
         });
 
-        // One Server-managed MCP connection for the Agent Connections surface to grant.
         await tx.insert(mcpConnectionsTable).values({
             auth: 'none',
             connected: true,
@@ -278,7 +176,6 @@ export async function seedDevelopmentServer(
             url: 'https://example.invalid/mcp',
         });
 
-        // Ninety days of usage populate every dashboard range.
         await tx.insert(agentTokenUsageDailyTable).values(
             demoTokenUsage(serverId, now, [
                 { id: blippyId, modelId: 'gpt-5.6-sol', weight: 1 },
@@ -290,22 +187,4 @@ export async function seedDevelopmentServer(
     });
     await ensureDevelopmentSeedSteps(db, seeded, userId, options);
     return seeded;
-}
-
-function demoMessage(
-    serverId: string,
-    chatId: string,
-    sequence: number,
-    author: { authorAgentId: string; content: string } | { authorUserId: string; content: string },
-    id = createOpaqueId('msg')
-) {
-    return {
-        ...author,
-        chatId,
-        id,
-        nonce: `dev-${chatId}-${sequence}`,
-        replyRootMessageId: id,
-        sequence,
-        serverId,
-    };
 }

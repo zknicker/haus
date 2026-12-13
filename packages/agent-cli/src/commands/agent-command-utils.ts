@@ -2,7 +2,7 @@ import { isTaskShortId, TASK_TARGET_PATTERN } from '@haus/api';
 import { AgentCliError } from '../agent-error.ts';
 import type { ParsedArgs } from '../parse.ts';
 
-export function requiredValue(args: ParsedArgs, flag: string): string {
+export function requiredValue(args: ParsedArgs, flag: string) {
     const value = args.values[flag]?.trim();
     if (!value) {
         throw new AgentCliError('INVALID_ARG', `${flag} is required.`);
@@ -10,11 +10,7 @@ export function requiredValue(args: ParsedArgs, flag: string): string {
     return value;
 }
 
-export function optionalInteger(
-    args: ParsedArgs,
-    flag: string,
-    options: { minimum: number }
-): number | undefined {
+export function optionalInteger(args: ParsedArgs, flag: string, options: { minimum: number }) {
     const value = args.values[flag];
     if (value === undefined) {
         return undefined;
@@ -29,7 +25,7 @@ export function optionalInteger(
     return parsed;
 }
 
-export function assertAgentTarget(target: string): void {
+export function assertAgentTarget(target: string) {
     refuseRemovedThreadTarget(target);
     const channel = /^#[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/u;
     const captain = /^captain:@[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/u;
@@ -40,7 +36,7 @@ export function assertAgentTarget(target: string): void {
     }
 }
 
-export function refuseRemovedThreadTarget(target: string): void {
+export function refuseRemovedThreadTarget(target: string) {
     const match = /^(#[^:]+|captain:@[^:]+):([^:]+)$/u.exec(target.trim());
     if (!match) {
         return;
@@ -56,7 +52,7 @@ export function refuseRemovedThreadTarget(target: string): void {
 }
 
 /** A Task's short id, bare or as its `task:` target. */
-export function taskShortIdArgument(value: string | undefined, flag: string): string {
+export function taskShortIdArgument(value: string | undefined, flag: string) {
     const ref = stripTaskPrefix(value);
     if (!isTaskShortId(ref)) {
         throw new AgentCliError('INVALID_ARG', `${flag} needs a Task short id like k3mq7xta.`, {
@@ -67,7 +63,7 @@ export function taskShortIdArgument(value: string | undefined, flag: string): st
 }
 
 /** A Task's short id, or its full `tsk_` id. */
-export function taskRefArgument(value: string | undefined, flag: string): string {
+export function taskRefArgument(value: string | undefined, flag: string) {
     const ref = stripTaskPrefix(value);
     return ref.startsWith('tsk_') ? ref : taskShortIdArgument(ref, flag);
 }
@@ -77,6 +73,6 @@ function stripTaskPrefix(value: string | undefined) {
     return raw.startsWith('task:') ? raw.slice('task:'.length) : raw;
 }
 
-export function valuesFor(args: ParsedArgs, flag: string): string[] {
+export function valuesFor(args: ParsedArgs, flag: string) {
     return args.valueLists?.[flag] ?? (args.values[flag] ? [args.values[flag]] : []);
 }

@@ -13,15 +13,9 @@ import {
 } from './tab-drag-geometry.ts';
 import { projectRow } from './tab-drag-projection.ts';
 
-/**
- * The row handoff end to end: each step lays the rows out from the
- * projection (as the DOM would after React commits), then paints the dragged
- * tab the way the engine does. Wherever its row changes, the painted left
- * must stay exactly pointer minus grab.
- */
-
-function windowTabs(primary: string[], secondary: string[]): DesktopTabsState {
-    const pane = (ids: string[]): PaneState => ({ selectedTabId: ids[0] ?? '', tabIds: ids });
+function windowTabs(primary: string[], secondary: string[]) {
+    const pane = (ids: string[]) =>
+        ({ selectedTabId: ids[0] ?? '', tabIds: ids }) satisfies PaneState;
     return {
         closed: [],
         focusedPane: 'primary',
@@ -29,10 +23,9 @@ function windowTabs(primary: string[], secondary: string[]): DesktopTabsState {
         primary: pane(primary),
         secondary: pane(secondary),
         tabs: {},
-    };
+    } satisfies DesktopTabsState;
 }
 
-/** The left row spans 0–600 with 150px tabs; the right row 600–1200 with 100px tabs. */
 const rowShapes = {
     primary: { left: 0, right: 600, tabWidth: 150 },
     secondary: { left: 600, right: 1200, tabWidth: 100 },
@@ -42,7 +35,7 @@ const gap = 4;
 function layoutOf(
     state: DesktopTabsState,
     drag: { slot: { index: number; row: PaneSide }; tabIds: readonly string[] }
-): BandLayout {
+) {
     const rows = (['primary', 'secondary'] as const).map((key) => {
         const shape = rowShapes[key];
         const ids = projectRow(state, key, drag);
@@ -59,10 +52,14 @@ function layoutOf(
             })),
         };
     });
-    return { band: { bottom: 40, left: 0, right: 1200, top: 0 }, rows, viewportWidth: 1200 };
+    return {
+        band: { bottom: 40, left: 0, right: 1200, top: 0 },
+        rows,
+        viewportWidth: 1200,
+    } satisfies BandLayout;
 }
 
-function paintedLeft(layout: BandLayout, tabId: string, offset: number): number {
+function paintedLeft(layout: BandLayout, tabId: string, offset: number) {
     const box = layout.rows.flatMap((row) => row.tabs).find((tab) => tab.id === tabId);
     return (box?.left ?? Number.NaN) + offset;
 }
@@ -88,7 +85,6 @@ function sweep(
         });
         drag = { slot: slot ?? drag.slot, tabIds };
         rowsSeen.add(drag.slot.row);
-        // React commits the new projection; the engine repaints against it.
         const after = layoutOf(state, drag);
         const offset = dragOffset(after, { draggedIds: tabIds, grabX, pointer });
         expect(offset).not.toBeNull();

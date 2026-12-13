@@ -199,13 +199,10 @@ describe('Haus OpenAPI contract', () => {
         };
 
         expect(validate('ChatMessage', message)).toBe(true);
-        // The body kind is not optional: a reader must never have to infer it.
         expect(validate('ChatMessage', { ...message, body_kind: undefined })).toBe(false);
         expect(validate('ChatMessage', { ...message, body_kind: 'proposal' })).toBe(false);
-        // Asks are retired (ADR 0037): a human is asked by @mention in a text Message.
         expect(validate('ChatMessage', { ...message, body_kind: 'ask' })).toBe(false);
         expect(validate('ChatMessage', { ...message, ask: null })).toBe(false);
-        // Worker is linked from text (ADR 0044), never a body.
         expect(validate('ChatMessage', { ...message, body_kind: 'worker' })).toBe(false);
         expect(document.components?.schemas).not.toHaveProperty('MessageAsk');
     });

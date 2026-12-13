@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 import { openCaptainChat } from './captain-chat.fixture.ts';
 import type { HausClient } from './haus-client.ts';
 import { createTestProject } from './project.fixture.ts';

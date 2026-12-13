@@ -8,14 +8,6 @@ import {
 } from '../../lib/app-update-required.ts';
 import { getDesktopBridge } from '../../lib/desktop-bridge.ts';
 
-/**
- * Watches every Server query and mutation for the Server's protocol-mismatch
- * rejection. The gate covers the whole Haus App because `server.list` and the
- * open Server run on load, so a stale client trips it before showing product
- * data. Hosted browser tabs and the current thin desktop shell reload the
- * canonical Haus App. Older releases with a bundled renderer are
- * taught to install a desktop update.
- */
 export function UpdateRequiredGate({
     children,
     queryClient,
@@ -29,7 +21,7 @@ export function UpdateRequiredGate({
     return <UpdateRequiredScreen mode={updateRequiredMode()} />;
 }
 
-function useProtocolMismatch(queryClient: QueryClient): boolean {
+function useProtocolMismatch(queryClient: QueryClient) {
     const [mismatched, setMismatched] = React.useState(false);
 
     React.useEffect(() => {
@@ -57,7 +49,6 @@ function useProtocolMismatch(queryClient: QueryClient): boolean {
             }
         });
 
-        // Catch errors already present when this effect mounts.
         for (const query of queryCache.getAll()) {
             flagIfMismatch(query.state.error);
         }

@@ -1,24 +1,19 @@
 import type { BrowserHistoryEntry } from '../../hooks/browser/use-browser-history.ts';
 import { classifyBrowserAddress, formatBrowserDisplayUrl } from './browser-address.ts';
 
-/** A matched span, as `[start, end)` offsets into the text it marks. */
 export type BrowserMatchRange = readonly [number, number];
 
-/** One row under the address field. */
 export type BrowserAddressSuggestion =
     | {
-          /** What committing the typed text does: open it as an address, or search for it. */
           kind: 'go' | 'search';
           id: 'input';
           label: string;
-          /** The text to navigate with; the toolbar resolves it. */
           value: string;
       }
     | {
           kind: 'history';
           id: string;
           entry: BrowserHistoryEntry;
-          /** The condensed URL shown beside the title. */
           displayUrl: string;
           title: string;
           titleMatch: BrowserMatchRange | null;
@@ -28,22 +23,15 @@ export type BrowserAddressSuggestion =
 
 export const browserAddressSuggestionLimit = 8;
 
-/**
- * The rows under the focused address field. Untouched (`query` null), it lists recent history
- * minus the page already open. Once the user types, the first row commits the text itself and
- * history matches follow, ranked by where the text matches, then by recency. Recency is each
- * entry's unique position, so tied rows never reorder between keystrokes.
- */
 export function selectBrowserAddressSuggestions({
     history,
     pageUrl,
     query,
 }: {
-    /** Most recent first. */
     history: BrowserHistoryEntry[];
     pageUrl: string;
     query: string | null;
-}): BrowserAddressSuggestion[] {
+}) {
     const entries = dedupeByUrl(history);
     const text = query?.trim() ?? '';
     if (query === null) {
@@ -53,7 +41,7 @@ export function selectBrowserAddressSuggestions({
             .map((entry) => historyRow(entry, ''));
     }
     if (!text) {
-        return [];
+        return [] satisfies BrowserAddressSuggestion[];
     }
     const intent = classifyBrowserAddress(text);
     const first: BrowserAddressSuggestion = {
@@ -72,14 +60,10 @@ export function selectBrowserAddressSuggestions({
         .sort((a, b) => a.tier - b.tier || a.recency - b.recency)
         .slice(0, browserAddressSuggestionLimit - 1)
         .map(({ entry }) => historyRow(entry, needle));
-    return [first, ...matches];
+    return [first, ...matches] satisfies BrowserAddressSuggestion[];
 }
 
-/**
- * Where `needle` falls in an entry, best first: 0 at the start of the address (its host), 1 at
- * the start of a word in the title or address, 2 anywhere in the title or full URL.
- */
-export function matchTier(entry: BrowserHistoryEntry, needle: string): number | null {
+export function matchTier(entry: BrowserHistoryEntry, needle: string) {
     const address = formatBrowserDisplayUrl(entry.url).toLowerCase();
     if (address.startsWith(needle)) {
         return 0;
@@ -94,18 +78,19 @@ export function matchTier(entry: BrowserHistoryEntry, needle: string): number | 
     return null;
 }
 
-/** The span to bold: the first word-start occurrence of `needle`, else its first occurrence. */
-export function findBrowserMatch(text: string, needle: string): BrowserMatchRange | null {
+export function findBrowserMatch(text: string, needle: string) {
     if (!needle) {
         return null;
     }
     const haystack = text.toLowerCase();
     const atWord = wordStart(haystack, needle);
     const start = atWord === -1 ? haystack.indexOf(needle) : atWord;
-    return start === -1 ? null : [start, start + needle.length];
+    return (
+        start === -1 ? null : [start, start + needle.length]
+    ) satisfies BrowserMatchRange | null;
 }
 
-function historyRow(entry: BrowserHistoryEntry, needle: string): BrowserAddressSuggestion {
+function historyRow(entry: BrowserHistoryEntry, needle: string) {
     const displayUrl = formatBrowserDisplayUrl(entry.url);
     const title = entry.title.trim() || displayUrl;
     return {
@@ -117,7 +102,7 @@ function historyRow(entry: BrowserHistoryEntry, needle: string): BrowserAddressS
         titleMatch: findBrowserMatch(title, needle),
         displayUrlMatch: title === displayUrl ? null : findBrowserMatch(displayUrl, needle),
         value: entry.url,
-    };
+    } satisfies BrowserAddressSuggestion;
 }
 
 function wordStart(haystack: string, needle: string) {

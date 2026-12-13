@@ -3,11 +3,6 @@ import { artifactKindLabel, formatArtifactBytes, formatArtifactDate } from './ar
 import { artifactFileKind } from './icons/artifact-file-kind.ts';
 import { useArtifactCreatorDirectory } from './use-artifact-creator-directory.ts';
 
-/**
- * A file's facts as compact label and value rows. The path row already names
- * the file. Images add their pixel size and, when the file records one, print
- * density.
- */
 export function ArtifactInspector({
     artifact,
     serverId,

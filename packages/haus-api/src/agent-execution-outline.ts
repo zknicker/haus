@@ -1,11 +1,3 @@
-/**
- * The execution-outline contract: a compact, bounded skeleton of one run's
- * execution journal. An outline names each step's kind, a short scrubbed label,
- * its place in the run's tree, and its timing, and never carries command output,
- * message bodies, reports, reasoning text, images, or tool inputs. The Computer
- * builds it with the classifier its activity projector uses and uploads it with
- * the run's settling journal records; the Server stores and serves it.
- */
 import * as z from 'zod';
 import { idSchema } from './chat.ts';
 import { executionToolKindSchema } from './execution-tool-kind.ts';
@@ -34,16 +26,12 @@ export type AgentExecutionOutlineStepKind = z.infer<typeof executionOutlineStepK
 
 const executionOutlineStepSchema = z
     .object({
-        /** Nesting under sub-agents; top-level steps are 0. */
         depth: z.number().int().nonnegative().max(16),
-        /** Absent while the step is still running. */
         durationMs: z.number().int().nonnegative().safe().optional(),
         id: z.string().trim().min(1).max(256),
         kind: executionOutlineStepKindSchema,
         label: z.string().max(EXECUTION_OUTLINE_LABEL_MAX_CHARS),
-        /** The delegating step whose sub-agent made this one. */
         parentId: z.string().trim().min(1).max(256).optional(),
-        /** Offset from the outline's `startedAt`. */
         startOffsetMs: z.number().int().nonnegative().safe(),
         status: z.enum(['completed', 'failed', 'interrupted', 'running']),
         subagent: z
@@ -53,11 +41,6 @@ const executionOutlineStepSchema = z
             })
             .strict()
             .optional(),
-        /**
-         * A `tool` step's call kind, from the classifier the turn trace uses, so
-         * an outlined turn colors its calls as a read trace does. Only `tool`
-         * steps carry one.
-         */
         toolKind: executionToolKindSchema.optional(),
     })
     .strict()

@@ -82,11 +82,6 @@ describe('visual widget contracts', () => {
         expect(splitVisualFences(content)).toEqual([{ kind: 'text', text: content }]);
     });
 
-    /**
-     * The bytes a real eval run produced: Grok glued the opener to the end of
-     * its last sentence. The fence is still a fence — the alternative is the
-     * whole chart dumped into the transcript as raw markup.
-     */
     test('recovers a fence the model glued to the end of a sentence', () => {
         const segments = splitVisualFences(
             'Monday closed at **$750**, a soft day against a **$964** daily run rate.```visual Sales through Sep 14\n<h2>Sales</h2>\n<div>bars</div>\n```\n\nMCP is up. Check back after the morning sync.'
@@ -139,11 +134,6 @@ describe('visual widget contracts', () => {
         ]);
     });
 
-    /**
-     * A terminator ends a line or has whitespace after it. Without that word
-     * boundary a visual that draws the fence syntax it teaches would cut its own
-     * body in half at the first backtick run inside its markup.
-     */
     test('a backtick run inside markup does not terminate the body', () => {
         expect(
             splitVisualFences(

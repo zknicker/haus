@@ -11,7 +11,7 @@ export interface MessageDeps {
     write(text: string): void;
 }
 
-export function defaultMessageDeps(): MessageDeps {
+export function defaultMessageDeps() {
     return {
         client: createAgentApiClient(),
         compositionId: process.env.HAUS_COMPOSITION_ID?.trim() || undefined,
@@ -19,5 +19,5 @@ export function defaultMessageDeps(): MessageDeps {
         readStdin: readAgentStdin,
         stdinIsTty: Boolean(process.stdin.isTTY),
         write: (text) => process.stdout.write(text),
-    };
+    } satisfies MessageDeps;
 }

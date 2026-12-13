@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { agentUpdatedTopic, chatLifecycleTopic } from '../src/realtime/topics.ts';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 import { createTestProject } from './project.fixture.ts';
 import { captureTopic, settleRealtime } from './realtime-capture.ts';
 
@@ -33,7 +33,6 @@ test('creation records the Agent and memberships without messages, Tasks, or inb
     });
     expect(await conversationCounts()).toEqual(before);
     await settleRealtime();
-    // The Server Owner's new DM with the Agent is announced, then its Project.
     expect(lifecycle.events.map((event) => event.action)).toEqual(['created', 'updated']);
     expect(await updates.next()).toMatchObject({ agentId, serverId: fixture.serverId });
     lifecycle.stop();
@@ -128,7 +127,6 @@ test('an archived target refuses the creation', async () => {
     expect(await countAgentsNamed('Archived')).toBe(0);
 });
 
-// Last, because the gate stays closed for this Chat until the Agent reads it again.
 test('a Chat that moved since the Agent last read it refuses the creation', async () => {
     const runner = await fixture.mintRunner('run_create_stale');
     await fixture.owner.trpc.chat.send.mutate({
@@ -155,7 +153,6 @@ async function countAgentsNamed(displayName: string) {
     return row.total;
 }
 
-/** Creation's one inbox write is the new Agent's own greeting wake (haus-agent-creation-greeting). */
 async function conversationCounts() {
     const [row] = await fixture.harness.sql`
         select

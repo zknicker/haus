@@ -59,19 +59,29 @@ test('the same failure on different requests stays separate rows', () => {
     expect(rows.map((row) => row.count)).toEqual([1, 1]);
 });
 
-function messageTrigger(messageId: string): AgentActivityTurn['trigger'] {
-    return { author: 'human', chatId: 'cht_one', kind: 'message', messageId, preview: null };
+function messageTrigger(messageId: string) {
+    return {
+        author: 'human',
+        chatId: 'cht_one',
+        kind: 'message',
+        messageId,
+        preview: null,
+    } satisfies AgentActivityTurn['trigger'];
 }
 
-function failed(runId: string, startedAt: string, failureKind = 'runtime'): AgentActivityTurn {
-    return { ...settled(runId, startedAt), failureKind, status: 'failed' };
+function failed(runId: string, startedAt: string, failureKind = 'runtime') {
+    return {
+        ...settled(runId, startedAt),
+        failureKind,
+        status: 'failed',
+    } satisfies AgentActivityTurn;
 }
 
-function completed(runId: string, startedAt: string): AgentActivityTurn {
+function completed(runId: string, startedAt: string) {
     return settled(runId, startedAt);
 }
 
-function settled(runId: string, startedAt: string): SettledTurn {
+function settled(runId: string, startedAt: string) {
     return {
         durationMs: 120_000,
         endedAt: startedAt,
@@ -86,5 +96,5 @@ function settled(runId: string, startedAt: string): SettledTurn {
         startedAt,
         status: 'completed',
         trigger: null,
-    };
+    } satisfies SettledTurn;
 }

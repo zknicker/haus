@@ -4,8 +4,6 @@ import { memberUpdatedTopic } from '../src/realtime/topics.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
-// Every App load syncs the human profile. Only a sync that writes something
-// may wake every member's App with a profile refresh.
 let harness: HausServerHarness;
 let owner: HausClient;
 let serverId: string;
@@ -25,8 +23,10 @@ beforeAll(async () => {
                     announced.push(event);
                 }
             }
-        } catch {
-            // Aborted at teardown.
+        } catch (error) {
+            if (!stopWatching.signal.aborted) {
+                throw error;
+            }
         }
     })();
 });
@@ -53,7 +53,6 @@ test('an identical identity sync on the next App load announces nothing', async 
     const before = announced.length;
     await owner.trpc.member.syncIdentity.mutate({ ...identity, serverId });
     await owner.trpc.member.syncIdentity.mutate({ ...identity, serverId });
-    // A sign-in from another device only fills blanks the human already owns.
     await owner.trpc.member.syncIdentity.mutate({
         ...identity,
         name: 'Someone Else',
@@ -75,7 +74,6 @@ test('a changed profile is a real write and announces once', async () => {
     expect(announced.length).toBe(before + 1);
 });
 
-// Announcements are emitted after the mutation commits, inside the same request.
 function settle() {
     return Bun.sleep(50);
 }

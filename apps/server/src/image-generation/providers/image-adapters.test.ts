@@ -1,12 +1,14 @@
 import { describe, expect, test } from 'bun:test';
-import { agentImageGenerationCreateInputSchema } from '@haus/api';
+import {
+    type AgentImageGenerationCreateInput,
+    agentImageGenerationCreateInputSchema,
+} from '@haus/api';
 import { resolveImageGenerationRequest } from '../image-generation-request.ts';
 import { GeminiImageAdapter } from './gemini-image-adapter.ts';
 import { ImageProviderError } from './image-provider.ts';
 import { OpenAiImageAdapter } from './openai-image-adapter.ts';
 
-/** A PNG header carrying only the claimed size; adapters read nothing else. */
-function pngHeader(width: number, height: number): Uint8Array {
+function pngHeader(width: number, height: number) {
     const bytes = new Uint8Array(33);
     bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
     const view = new DataView(bytes.buffer);
@@ -17,7 +19,7 @@ function pngHeader(width: number, height: number): Uint8Array {
     return bytes;
 }
 
-function providerRequest(overrides: Record<string, unknown>, references = 0) {
+function providerRequest(overrides: Partial<AgentImageGenerationCreateInput>, references = 0) {
     const { model, request } = resolveImageGenerationRequest(
         agentImageGenerationCreateInputSchema.parse({
             model: 'gpt-image-2.5-sunburst',
@@ -47,7 +49,13 @@ function fakeFetch(respond: (url: string, init: RequestInit) => Response) {
     return { calls, fetcher };
 }
 
-const openAiBody = (width: number, height: number, usage?: object) =>
+interface OpenAiUsage {
+    input_tokens: number;
+    input_tokens_details: { image_tokens: number; text_tokens: number };
+    output_tokens: number;
+}
+
+const openAiBody = (width: number, height: number, usage?: OpenAiUsage) =>
     Response.json({
         data: [{ b64_json: Buffer.from(pngHeader(width, height)).toString('base64') }],
         usage,
@@ -73,9 +81,7 @@ describe('OpenAiImageAdapter', () => {
             width: 1024,
         });
         expect(calls[0]?.url).toBe('https://api.openai.com/v1/images/generations');
-        expect((calls[0]?.init.headers as Record<string, string>).authorization).toBe(
-            'Bearer sk-test-key'
-        );
+        expect(new Headers(calls[0]?.init.headers).get('authorization')).toBe('Bearer sk-test-key');
         expect(JSON.parse(String(calls[0]?.init.body))).toMatchObject({
             background: 'opaque',
             model: 'gpt-image-2.5-sunburst',
@@ -169,7 +175,7 @@ describe('GeminiImageAdapter', () => {
         expect(calls[0]?.url).toBe(
             'https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-2.1:generateContent'
         );
-        expect((calls[0]?.init.headers as Record<string, string>)['x-goog-api-key']).toBe('g-key');
+        expect(new Headers(calls[0]?.init.headers).get('x-goog-api-key')).toBe('g-key');
         const body = JSON.parse(String(calls[0]?.init.body));
         expect(body.generationConfig).toEqual({
             imageConfig: { aspectRatio: '16:9', imageSize: '1K' },

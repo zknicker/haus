@@ -25,7 +25,7 @@ export async function revokeRunCredential(attachment: ComputerAttachment, runner
     });
 }
 
-async function postJson<Response>(origin: string, path: string, body: object): Promise<Response> {
+async function postJson<Response>(origin: string, path: string, body: object) {
     const response = await fetch(new URL(path, origin), {
         body: JSON.stringify(body),
         headers: { 'content-type': 'application/json' },

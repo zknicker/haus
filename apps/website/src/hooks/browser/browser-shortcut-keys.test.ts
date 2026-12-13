@@ -11,8 +11,8 @@ const main = require('../../../electron/browser-shortcuts.cjs') as {
 const keys: [key: string, code: string][] = [
     ...'abcdefghijklmnopqrstuvwxyz'
         .split('')
-        .map((key): [string, string] => [key, `Key${key.toUpperCase()}`]),
-    ...'0123456789'.split('').map((key): [string, string] => [key, `Digit${key}`]),
+        .map((key) => [key, `Key${key.toUpperCase()}`] satisfies [string, string]),
+    ...'0123456789'.split('').map((key) => [key, `Digit${key}`] satisfies [string, string]),
     ['=', 'Equal'],
     ['+', 'Equal'],
     ['-', 'Minus'],
@@ -81,7 +81,6 @@ test('Control is the command key off macOS only', () => {
     expect(appShortcut(press('l', { ctrlKey: true }), false)).toBe('address');
     expect(appShortcut(press('1', { metaKey: true }), false)).toBeNull();
     expect(appShortcut(press('Tab', { ctrlKey: true }), true)).toBe('next-tab');
-    // The side-pane toggle is gone with the side pane (ADR 0039).
     expect(appShortcut(press('b', { metaKey: true, shiftKey: true }), true)).toBeNull();
 });
 

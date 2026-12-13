@@ -17,18 +17,9 @@ import {
     unique,
     uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { agentsTable } from './agents.ts';
+import { agentsTable } from './agents-chats-messages.ts';
 import { bunJsonb } from './bun-jsonb.ts';
 
-/**
- * One image generation: one image, owned by the requesting Agent. Like Cloud
- * Agent work (ADR 0044) it belongs to no Message or Chat; Messages link to it
- * through `image_generation_links`. `computer_id` is a historical pointer with
- * no foreign key. `attachment_id` names the ready image's attachment and is a
- * plain pointer too. The prompt is stored for the lightbox and the Agent's QC;
- * provider responses beyond the image bytes, usage, and an error summary never
- * land here.
- */
 export const imageGenerationsTable = pgTable(
     'image_generations',
     {
@@ -45,12 +36,10 @@ export const imageGenerationsTable = pgTable(
         id: text('id').primaryKey(),
         model: text('model').notNull(),
         modelDisplayName: text('model_display_name').notNull(),
-        /** The Agent CLI's idempotency key for the create request. */
         nonce: text('nonce').notNull(),
         prompt: text('prompt').notNull(),
         provider: text('provider').notNull().$type<ImageGenerationProvider>(),
         request: bunJsonb('request').notNull().$type<ImageGenerationRequest>(),
-        /** Resolution class of the rendered image; set only when ready. */
         resolution: text('resolution').$type<ImageGenerationResolution>(),
         serverId: text('server_id').notNull(),
         state: text('state').notNull().default('pending').$type<ImageGenerationState>(),

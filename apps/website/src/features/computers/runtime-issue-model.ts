@@ -14,7 +14,7 @@ export function runtimeIssueLabel(runtimeId: string) {
     return `${label} authentication failed`;
 }
 
-export function runtimeLoginCommand(runtimeId: string): string | null {
+export function runtimeLoginCommand(runtimeId: string) {
     switch (runtimeId) {
         case 'grok-build':
             return 'grok login';

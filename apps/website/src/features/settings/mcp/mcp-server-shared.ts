@@ -41,7 +41,7 @@ export interface McpConnectionDraft {
 
 export function connectionStatusLabel(
     connection: Pick<McpConnection, 'auth' | 'connected'> & { preset?: McpPreset | null }
-): string {
+) {
     if (connection.preset === 'skool') {
         return connection.connected ? 'Account connected' : 'Sign in required';
     }
@@ -57,7 +57,7 @@ export function connectionStatusLabel(
     return connection.connected ? 'Ready' : 'Unavailable';
 }
 
-export function createConnectionDraft(): McpConnectionDraft {
+export function createConnectionDraft() {
     return {
         auth: 'none',
         headers: [],
@@ -66,10 +66,10 @@ export function createConnectionDraft(): McpConnectionDraft {
         oauthClientSecret: '',
         oauthScopes: '',
         url: '',
-    };
+    } satisfies McpConnectionDraft;
 }
 
-export function buildSaveInput(draft: McpConnectionDraft): McpConnectionSaveInput {
+export function buildSaveInput(draft: McpConnectionDraft) {
     const headers = toSecretRecord(draft.headers);
     return {
         auth: draft.auth,
@@ -80,11 +80,11 @@ export function buildSaveInput(draft: McpConnectionDraft): McpConnectionSaveInpu
             draft.auth === 'oauth' ? draft.oauthClientSecret || undefined : undefined,
         oauthScopes: draft.auth === 'oauth' ? splitArgs(draft.oauthScopes) : undefined,
         url: draft.url.trim(),
-    };
+    } satisfies McpConnectionSaveInput;
 }
 
-export function createSecretDraftEntry(): SecretDraftEntry {
-    return { key: crypto.randomUUID(), name: '', value: '' };
+export function createSecretDraftEntry() {
+    return { key: crypto.randomUUID(), name: '', value: '' } satisfies SecretDraftEntry;
 }
 
 export function splitArgs(value: string) {
@@ -99,12 +99,7 @@ export function toSecretRecord(entries: SecretDraftEntry[]) {
     );
 }
 
-/**
- * The OAuth callback on the Haus Server. A loopback origin uses the literal
- * 127.0.0.1 (RFC 8252 §7.3): providers such as GitHub accept any port only for
- * the IP literal, never for `localhost`.
- */
-export function mcpOAuthRedirectUrl(serverOrigin: string): string {
+export function mcpOAuthRedirectUrl(serverOrigin: string) {
     const url = new URL('/mcp/oauth/callback', serverOrigin);
     if (url.hostname === 'localhost') {
         url.hostname = '127.0.0.1';

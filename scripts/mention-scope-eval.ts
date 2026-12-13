@@ -1,10 +1,3 @@
-// Mention-scope eval (ADR 0030). Sends every labeled case in
-// apps/server/src/message-routing/evals/mention-scope-cases.json to Jev with the
-// production mention-scope question and reports per-case answers, the confusion
-// matrix at the routing threshold, and accuracy/coverage across thresholds.
-//
-// This is a dev tool, not CI: each case is a real TypeSafe call.
-// Usage: agent-varlock -- bunx varlock run -- bun scripts/mention-scope-eval.ts [--only <id>]
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { RoutingState } from '../apps/server/src/message-routing/jev.ts';
@@ -65,7 +58,7 @@ await writeFile(
 );
 console.log(`\nraw outcomes: ${file}`);
 
-async function judgeCase(item: EvalCase): Promise<Outcome> {
+async function judgeCase(item: EvalCase) {
     const state = caseState(item);
     const started = performance.now();
     for (let attempt = 0; ; attempt += 1) {
@@ -99,7 +92,7 @@ async function judgeCase(item: EvalCase): Promise<Outcome> {
                 confidence: scope.confidence,
                 probability: scope.probabilities[scope.choice] ?? null,
                 elapsedMs: Math.round(performance.now() - started),
-            };
+            } satisfies Outcome;
         } catch (error) {
             if (attempt >= 1) {
                 return {
@@ -110,13 +103,13 @@ async function judgeCase(item: EvalCase): Promise<Outcome> {
                     probability: null,
                     elapsedMs: Math.round(performance.now() - started),
                     error: String(error),
-                };
+                } satisfies Outcome;
             }
         }
     }
 }
 
-function caseState(item: EvalCase): RoutingState {
+function caseState(item: EvalCase) {
     const { agents, humans, authorId } = corpus.channel;
     const linked = (text: string) => {
         let result = text;
@@ -153,10 +146,9 @@ function caseState(item: EvalCase): RoutingState {
             explicitAgentIds: mentioned(item.text),
             replyRecipientAgentIds: [],
         },
-    };
+    } satisfies RoutingState;
 }
 
-/** Mirrors `decodeMentionScopeDecision`: confidence alone gates; probability is diagnostic. */
 function narrows(outcome: Outcome, threshold: number) {
     return outcome.choice === 'mentioned' && (outcome.confidence ?? 0) >= threshold;
 }

@@ -6,16 +6,11 @@ import { prepareClaimEvent } from './claim-events.ts';
 
 type ClaimAssignmentWriter = Pick<HausDatabase, 'insert' | 'select' | 'update'>;
 
-/**
- * Releases claim ownership held by one departing Agent. The caller owns the
- * Server lock, so claim writers cannot race this selection or its ordered
- * updates.
- */
 export async function clearClaimAssignments(
     db: ClaimAssignmentWriter,
     serverId: string,
     agentId: string
-): Promise<PreparedRealtimeEvent[]> {
+) {
     const assigneeColumn = messageClaimsTable.assigneeAgentId;
     const assigned = await db
         .select({

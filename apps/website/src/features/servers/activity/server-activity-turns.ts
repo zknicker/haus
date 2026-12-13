@@ -1,19 +1,10 @@
 import type { AgentCurrentActivity, AgentTurn } from '@haus/api';
-import type {
-    ActivityLogAgent,
-    ActivityLogAgentTurns,
-} from '../../members/agent-profile/agent-activity-log-entries.ts';
+import type { ActivityLogAgent } from '../../members/agent-profile/agent-activity-log-entries.ts';
 import {
     type AgentActivityTurn,
     groupAgentActivityTurns,
 } from '../../members/agent-profile/agent-activity-turns.ts';
 
-/**
- * The Server Activity page's turns, per Agent: each Agent's settled turns
- * from `agent.serverTurns`, plus the run it is working on now from the
- * Server's current-activity projection. A run that already settled reads as
- * settled; turns of Agents no longer listed are dropped.
- */
 export function readServerActivityGroups({
     agents,
     current,
@@ -24,7 +15,7 @@ export function readServerActivityGroups({
     current: readonly AgentCurrentActivity[];
     now?: number;
     settled: readonly AgentTurn[];
-}): ActivityLogAgentTurns[] {
+}) {
     return agents.flatMap((agent) => {
         const agentSettled = settled.filter((turn) => turn.agentId === agent.id);
         const settledRuns = new Set(agentSettled.map((turn) => turn.runId));
@@ -37,11 +28,7 @@ export function readServerActivityGroups({
     });
 }
 
-/**
- * A working run from its current activity. Its step history stays with the
- * live journal (Owner/Admin); the log needs only when it started.
- */
-function runningTurn(activity: AgentCurrentActivity, now: number): AgentActivityTurn {
+function runningTurn(activity: AgentCurrentActivity, now: number) {
     const startedAt = activity.runStartedAt ?? activity.occurredAt;
     return {
         durationMs: Math.max(0, now - Date.parse(startedAt)),
@@ -53,5 +40,5 @@ function runningTurn(activity: AgentCurrentActivity, now: number): AgentActivity
         runId: activity.runId,
         startedAt,
         trigger: null,
-    };
+    } satisfies AgentActivityTurn;
 }

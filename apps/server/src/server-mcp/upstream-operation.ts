@@ -19,7 +19,7 @@ interface McpUpstreamOperation<T> {
     use(client: MCPClient, signal: AbortSignal): Promise<T>;
 }
 
-export async function runMcpUpstream<T>(input: McpUpstreamOperation<T>): Promise<T> {
+export async function runMcpUpstream<T>(input: McpUpstreamOperation<T>) {
     try {
         return await input.clients.run(
             input.connectionId,
@@ -40,7 +40,6 @@ export async function runMcpUpstream<T>(input: McpUpstreamOperation<T>): Promise
                                 `The MCP ${input.operation} timed out.`
                             ),
                     }),
-                    // Closed enum only: the span never carries upstream text.
                     Effect.tapError((error) =>
                         Effect.annotateCurrentSpan('haus.failure.kind', error.failureKind)
                     ),
@@ -59,10 +58,7 @@ export async function runMcpUpstream<T>(input: McpUpstreamOperation<T>): Promise
     }
 }
 
-function classifyRuntimeFailure(
-    cause: unknown,
-    operation: 'discovery' | 'invocation'
-): McpUpstreamError {
+function classifyRuntimeFailure(cause: unknown, operation: 'discovery' | 'invocation') {
     if (cause instanceof McpForeignOperationError || cause instanceof McpClientAcquireError) {
         return classifyMcpUpstreamError(cause.cause, operation);
     }

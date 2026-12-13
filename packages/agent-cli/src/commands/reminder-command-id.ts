@@ -9,10 +9,8 @@ export const reminderCommandIdFlag = {
     valueName: '<id>',
 };
 
-export function scheduleCommandId(args: ParsedArgs): string | undefined {
+export function scheduleCommandId(args: ParsedArgs) {
     const id = args.values['--command-id']?.trim();
-    // A calendar repeat's derived first fire is not part of the request, so its
-    // input stays identical on retry without a saved --fire-at.
     const timed = Boolean(args.values['--fire-at']) || isCalendarRepeat(args.values['--repeat']);
     if (id !== undefined && (!id || id.length > 128 || !timed)) {
         throw new AgentCliError(

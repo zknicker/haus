@@ -2,7 +2,6 @@ import { triggerTestInputSchema, triggerTestResultSchema } from '@haus/api';
 import { testOperatorTrigger } from '../../triggers/operator-trigger-test.ts';
 import { triggerClock, triggerProcedure } from './procedure.ts';
 
-/** Fires the Trigger through the same path, limiter, and envelope a real delivery takes. */
 export const testTriggerProcedure = triggerProcedure
     .input(triggerTestInputSchema)
     .output(triggerTestResultSchema)

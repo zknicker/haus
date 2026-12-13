@@ -1,14 +1,10 @@
 import type { AgentTrigger, GithubTriggerEvent, GithubTriggerProblem } from '@haus/api';
 import { formatUtcTime } from '../agent-format.ts';
 
-// How `haus trigger` prints a Trigger. A webhook is reached at its URL; a
-// GitHub Trigger has none, so it prints its installation, scope, events, and
-// any problem instead. Neither view ever carries a secret.
-
 type GithubAgentTrigger = Extract<AgentTrigger, { kind: 'github' }>;
 
 /** One header line per Trigger, plus detail lines for a GitHub Trigger. */
-export function describeTrigger(trigger: AgentTrigger): string {
+export function describeTrigger(trigger: AgentTrigger) {
     const fired = trigger.lastFiredAt
         ? `${trigger.fireCount} fires, last ${formatUtcTime(trigger.lastFiredAt)}`
         : 'never fired';
@@ -25,7 +21,7 @@ export function describeTrigger(trigger: AgentTrigger): string {
 }
 
 /** What the human has to do about a problem; the Agent cannot fix any of them itself. */
-export function problemFix(problem: GithubTriggerProblem): string {
+export function problemFix(problem: GithubTriggerProblem) {
     switch (problem) {
         case 'installation_removed':
             return 'The Haus GitHub App was uninstalled or removed from Haus. A GitHub org owner reinstalls it, and a Haus Owner or Admin adds it under Settings → Connections → GitHub.';
@@ -44,7 +40,7 @@ export function problemFix(problem: GithubTriggerProblem): string {
     }
 }
 
-function githubDetailLines(trigger: GithubAgentTrigger): string[] {
+function githubDetailLines(trigger: GithubAgentTrigger) {
     const { github } = trigger;
     const scope =
         github.repositories.scope === 'installation'
@@ -58,7 +54,7 @@ function githubDetailLines(trigger: GithubAgentTrigger): string[] {
 }
 
 /** `workflow_run completed conclusions=failure branches=main`, filters in a stable order. */
-export function describeEvent(entry: GithubTriggerEvent): string {
+export function describeEvent(entry: GithubTriggerEvent) {
     const parts: string[] = [entry.event];
     if ('actions' in entry) {
         parts.push(entry.actions.join(','));
@@ -72,6 +68,6 @@ export function describeEvent(entry: GithubTriggerEvent): string {
     return parts.join(' ');
 }
 
-function problemLabel(problem: GithubTriggerProblem): string {
+function problemLabel(problem: GithubTriggerProblem) {
     return problem.replaceAll('_', ' ');
 }

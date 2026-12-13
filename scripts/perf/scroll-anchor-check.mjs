@@ -1,22 +1,4 @@
 #!/usr/bin/env node
-// Correctness guard for transcript render optimizations (content-visibility,
-// row virtualization, scroll restore). Run it after touching how message rows
-// size or mount; a perf win that breaks anchoring is not a win.
-//
-// 1. Scroll-up anchoring: wheel up through older-page loads; a reference row
-//    visible before each step must move by exactly the user's scroll, however
-//    much content renders or loads above it. Reports the max row drift (px) and
-//    every non-zero drift. Expect 0-1px.
-// 2. View in chat: deep-link the thread of an old loaded message, choose
-//    "View in chat", and sample whether that message lands and stays in view.
-// 3. View in chat on the oldest loaded message: it lands at the top, where the
-//    scroll loads the next older page; the message must stay put through it.
-//
-// Transcript rows outside the render window are empty placeholders without a
-// `data-message-id`; references, targets, and drift only use rendered rows.
-//
-// Usage: node scripts/perf/scroll-anchor-check.mjs [--chat all] [--base <url>]
-//          [--serve-dist <dir>] [--shots <dir>] [--headed]
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import {
@@ -70,9 +52,6 @@ async function scrollUpAnchoring() {
         await page.mouse.wheel(0, -400);
         await page.waitForTimeout(250);
         const after = await probe(before.refId);
-        // The wheel moves the reference row down by 400px, or by what was left
-        // above it. Anything else is content above it moving the row: a
-        // prepended page or rows rendering at their real height.
         const userScroll = Math.min(400, before.scrollTop);
         const drift = Math.round(after.refTop - before.refTop - userScroll);
         drifts.push(drift);
@@ -96,7 +75,7 @@ async function scrollUpAnchoring() {
         loads += after.count > before.count ? 1 : 0;
         last = after;
         if (i > 5 && after.scrollTop === 0 && after.count === before.count) {
-            await page.waitForTimeout(1200); // give a pending older page a chance
+            await page.waitForTimeout(1200);
             const again = await probe();
             if (again.count === after.count && again.scrollTop === 0) {
                 break;
@@ -132,7 +111,6 @@ async function viewInChat(rowId, step) {
         elapsed = ms;
         samples.push({ ms, ...(await locate(rowId)) });
     }
-    // Older pages may still be loading in the first samples; judge from the landing on.
     const landed = samples.slice(
         Math.max(
             0,
@@ -161,7 +139,6 @@ function probe(refId) {
         const turns = rows.filter((r) => r.dataset.messageId?.startsWith('turn:'));
         return {
             count: items.length,
-            // 60 rows in from the top: far from the bottom, inside the jump's loaded window.
             jumpTargetId: (turns[60] ?? turns[0])?.dataset.messageId ?? null,
             oldestTurnId:
                 items

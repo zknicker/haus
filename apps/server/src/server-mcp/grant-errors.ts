@@ -1,11 +1,5 @@
 import { McpDeniedError } from './errors.ts';
 
-/**
- * Grant refusals stay `McpDeniedError`s, so the human tRPC path keeps its FORBIDDEN mapping and
- * message; the subclasses let the Agent API give each refusal its own stable code.
- */
-
-/** The Project and the connection are not on the same Server. */
 export class McpGrantScopeError extends McpDeniedError {
     constructor() {
         super('The Project and MCP connection must share a Server.');
@@ -13,7 +7,6 @@ export class McpGrantScopeError extends McpDeniedError {
     }
 }
 
-/** Access can only be turned on for a connection that is connected. */
 export class McpGrantDisconnectedError extends McpDeniedError {
     constructor() {
         super('Connect this MCP server before adding it to a Project.');
@@ -21,7 +14,6 @@ export class McpGrantDisconnectedError extends McpDeniedError {
     }
 }
 
-/** The calling Agent is not a connection admin on this Server. */
 export class ConnectionAdminRequiredError extends McpDeniedError {
     constructor() {
         super(

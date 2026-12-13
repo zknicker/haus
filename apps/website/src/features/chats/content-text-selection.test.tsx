@@ -5,8 +5,6 @@ import { SettingsFact } from '../settings/layout/settings-text.tsx';
 import { TranscriptMessageBlock } from './chat-transcript-message-block.tsx';
 import { FileTextPreview } from './file-text-preview.tsx';
 
-// The App's chrome is unselectable by default (global.css); these are the
-// content regions that opt back in so their text copies like a document.
 const optIn = 'data-selectable-text=""';
 const quoteSource = { href: 'haus://workspace/notes.md', label: 'notes.md' };
 
@@ -49,7 +47,6 @@ test('a markdown file preview and a source file preview are selectable', () => {
     );
 
     expect(markdown).toContain(optIn);
-    // Source draws in a <pre>, which global.css opts in directly.
     expect(source).toContain('<pre><code>const a = 1;</code></pre>');
 });
 

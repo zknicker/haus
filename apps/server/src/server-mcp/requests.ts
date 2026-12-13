@@ -6,7 +6,6 @@ interface McpRequest {
     started: boolean;
 }
 
-/** Explicit cancellation also works when Bun's HTTP compatibility layer omits close events. */
 export class McpRequests {
     private readonly entries = new Map<string, McpRequest>();
 
@@ -20,7 +19,7 @@ export class McpRequests {
         return { signal: entry.controller.signal, dispose: () => this.entries.delete(key) };
     }
 
-    cancelExisting(token: string, requestId: string): boolean {
+    cancelExisting(token: string, requestId: string) {
         const entry = this.entries.get(this.key(token, requestId));
         if (!entry) {
             return false;

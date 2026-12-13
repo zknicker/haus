@@ -1,7 +1,7 @@
-import { type SQL, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { chatsTable } from '../postgres/schema.ts';
 
-export function visibleChats(userId: string): SQL {
+export function visibleChats(userId: string) {
     return sql`(
         (
             ${chatsTable.kind} = 'dm'

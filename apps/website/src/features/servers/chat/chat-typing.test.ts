@@ -13,12 +13,13 @@ test.each([
 });
 
 test('typists follow engagement order, one per Agent, skipping unknown Agents', () => {
-    const engagement = (agentId: string, runId: string): ChatEngagement => ({
-        agentId,
-        chatId: 'cht_general',
-        runId,
-        startedAt: '2026-09-23T12:00:00.000Z',
-    });
+    const engagement = (agentId: string, runId: string) =>
+        ({
+            agentId,
+            chatId: 'cht_general',
+            runId,
+            startedAt: '2026-09-23T12:00:00.000Z',
+        }) satisfies ChatEngagement;
     const agents = [
         { avatarUrl: null, displayName: 'Juniper', id: 'agt_juniper' },
         { avatarUrl: '/cove.png', displayName: 'Cove', id: 'agt_cove' },

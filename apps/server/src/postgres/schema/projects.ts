@@ -9,7 +9,7 @@ import {
     type UpdateDeleteAction,
     unique,
 } from 'drizzle-orm/pg-core';
-import { chatsTable } from './chats.ts';
+import { chatsTable } from './agents-chats-messages.ts';
 import { computersTable } from './computers.ts';
 import { taskKeysTable } from './task-keys.ts';
 

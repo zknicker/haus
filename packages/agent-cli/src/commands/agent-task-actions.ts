@@ -9,7 +9,7 @@ import {
     taskSingleSchema,
 } from './agent-task-view.ts';
 
-export async function runTaskList(args: ParsedArgs, deps: TaskDeps): Promise<number> {
+export async function runTaskList(args: ParsedArgs, deps: TaskDeps) {
     const all = args.flags['--all'] === true;
     const archived = args.flags['--archived'] === true;
     const project = args.values['--project'];
@@ -34,7 +34,7 @@ export async function runTaskList(args: ParsedArgs, deps: TaskDeps): Promise<num
     return 0;
 }
 
-export async function runTaskShow(args: ParsedArgs, deps: TaskDeps): Promise<number> {
+export async function runTaskShow(args: ParsedArgs, deps: TaskDeps) {
     const detail = await deps.client.request('/api/agent/tasks/show', taskShowSchema, {
         method: 'GET',
         query: { task: positionalTask(args) },
@@ -43,7 +43,7 @@ export async function runTaskShow(args: ParsedArgs, deps: TaskDeps): Promise<num
     return 0;
 }
 
-export async function runTaskArchive(args: ParsedArgs, deps: TaskDeps): Promise<number> {
+export async function runTaskArchive(args: ParsedArgs, deps: TaskDeps) {
     const { task } = await deps.client.request('/api/agent/tasks/archive', taskSingleSchema, {
         body: { expectedVersion: expectedVersion(args), task: positionalTask(args) },
         method: 'POST',
@@ -54,7 +54,7 @@ export async function runTaskArchive(args: ParsedArgs, deps: TaskDeps): Promise<
     return 0;
 }
 
-export async function runTaskUnarchive(args: ParsedArgs, deps: TaskDeps): Promise<number> {
+export async function runTaskUnarchive(args: ParsedArgs, deps: TaskDeps) {
     const { task } = await deps.client.request('/api/agent/tasks/unarchive', taskSingleSchema, {
         body: { expectedVersion: expectedVersion(args), task: positionalTask(args) },
         method: 'POST',

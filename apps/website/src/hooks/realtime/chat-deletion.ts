@@ -6,12 +6,6 @@ import { runChatLoss } from '../servers/server-loss.ts';
 
 type ChatReadsCoalescer = Pick<TargetedReadCoalescer, 'invalidate' | 'purgeChat'>;
 
-/**
- * The one App path for a Chat the Server no longer has: a `chat.onLifecycle`
- * `deleted` event and a per-Chat stream's `chat_missing` refusal both run it.
- * It purges every read of the Chat (`runChatLoss`) and refreshes the lists and
- * Agent Chat rows that still name it.
- */
 export function applyChatDeletion({
     chatId,
     coalescer,
@@ -27,7 +21,6 @@ export function applyChatDeletion({
     invalidateChatLifecycleReads(coalescer, serverId, chatId);
 }
 
-/** Without a Chat id (recovery), every cached `chat.get` of the Server refreshes. */
 export function invalidateChatLifecycleReads(
     coalescer: Pick<TargetedReadCoalescer, 'invalidate'>,
     serverId: string,

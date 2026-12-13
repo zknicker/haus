@@ -1,8 +1,3 @@
-/**
- * The pressing window's window-level listeners for one tab drag: the pointer
- * goes wherever the tab does, so they listen on the window, in the capture
- * phase. Returns the unlisten.
- */
 export function listenToDragPointer(
     band: HTMLElement | null,
     on: {
@@ -31,7 +26,7 @@ export function capturePointer(band: HTMLElement | null, pointerId: number | nul
         try {
             band.setPointerCapture(pointerId);
         } catch {
-            // The pointer is already gone; its pointerup ends the drag.
+            return;
         }
     }
 }

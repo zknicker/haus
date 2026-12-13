@@ -1,7 +1,4 @@
-import { awaitQuiet, openCrewLedger } from './crew.mjs';
-import { journalCommands } from './placement.mjs';
-import { mentionsAgent } from './room-b.mjs';
-
+import { awaitQuiet } from './crew.mjs';
 export const laneDescriptions = Object.freeze({
     alerts: 'Watches production alerts and error tracking, and triages incidents. Bring me alerts. Does not own or change code.',
     code: 'Owns the code of our MCP servers and internal tools. Bring me bugs, code changes, and new tools for them.',
@@ -27,27 +24,6 @@ export async function issuesFiledBy(kit, agentId, since) {
         serverId: kit.serverId,
     });
     return issues.filter((issue) => Date.parse(issue.createdAt) >= Date.parse(since));
-}
-
-export async function laneEvidence(kit, { lanes, since, turn }) {
-    const ledger = openCrewLedger();
-    try {
-        const posts = await ledger.postsBy(lanes.ops.id, { since });
-        const sends = (await journalCommands(kit, lanes.ops.id, turn)).filter((command) =>
-            /\bhaus\s+(?:message|task)\s+send\b/u.test(command)
-        );
-        const techCaptains = [lanes.code, lanes.alerts];
-        return {
-            mentions: [...posts.map((post) => post.content), ...sends].filter((text) =>
-                techCaptains.some((captain) => mentionsAgent(text, captain))
-            ),
-            posts,
-            techPosts: posts.filter((post) => post.chatId === lanes.techChannel.id),
-            techSends: sends.filter((command) => command.includes(`#${lanes.techChannel.name}`)),
-        };
-    } finally {
-        await ledger.close();
-    }
 }
 
 async function setDescription(kit, agent, description) {

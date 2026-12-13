@@ -26,7 +26,7 @@ export const workerResponseSchema = z.discriminatedUnion('type', [
 export type WorkerRequest = z.infer<typeof workerRequestSchema>;
 export type WorkerResponse = z.infer<typeof workerResponseSchema>;
 
-export function encodeMessage(message: WorkerRequest | WorkerResponse): string {
+export function encodeMessage(message: WorkerRequest | WorkerResponse) {
     const line = `${JSON.stringify(message)}\n`;
     if (Buffer.byteLength(line) > limits.messageBytes) {
         throw new Error('MCP execution exceeded its message size limit.');

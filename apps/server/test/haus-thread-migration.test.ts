@@ -103,7 +103,7 @@ test('0126 folds every Thread into its parent and reverses exactly', async () =>
         await cluster.stop();
         await rm(folder, { force: true, recursive: true });
     }
-}, 180_000);
+});
 
 async function expectMovedShape(database: SQL, threads: DatasetChat[]) {
     const dmThread = threads.find((thread) => thread.parent?.kind === 'dm') as DatasetChat;

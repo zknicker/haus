@@ -4,11 +4,7 @@ import {
     type ExecutionJournalValue,
 } from '@haus/api';
 
-/**
- * Clips one string leaf to the journal's per-value ceiling. The suffix keeps the
- * reader honest about what was dropped instead of silently ending mid-output.
- */
-export function capJournalString(value: string): string {
+export function capJournalString(value: string) {
     if (value.length <= EXECUTION_JOURNAL_VALUE_MAX_CHARS) {
         return value;
     }
@@ -17,12 +13,7 @@ export function capJournalString(value: string): string {
     return `${kept}\n…[truncated ${String(dropped)} more characters]`;
 }
 
-/**
- * Projects an arbitrary runtime value into the journal's serializable shape,
- * capping every string leaf so a payload shape such as `{ stdout, stderr }`
- * survives with each field clipped rather than the whole value discarded.
- */
-export function journalValue(value: unknown, seen = new WeakSet<object>()): ExecutionJournalValue {
+export function journalValue(value: unknown, seen = new WeakSet<object>()) {
     if (value === null || typeof value === 'boolean') {
         return value;
     }
@@ -30,28 +21,33 @@ export function journalValue(value: unknown, seen = new WeakSet<object>()): Exec
         return capJournalString(value);
     }
     if (typeof value === 'number') {
-        return Number.isFinite(value) ? value : String(value);
+        return (Number.isFinite(value) ? value : String(value)) satisfies ExecutionJournalValue;
     }
     if (typeof value === 'bigint') {
         return capJournalString(value.toString());
     }
     if (value instanceof Error) {
-        return { message: capJournalString(value.message), name: value.name };
+        return {
+            message: capJournalString(value.message),
+            name: value.name,
+        } satisfies ExecutionJournalValue;
     }
     if (typeof value === 'undefined') {
         return null;
     }
     if (typeof value === 'object') {
         if (seen.has(value)) {
-            return '[Circular]';
+            return '[Circular]' satisfies ExecutionJournalValue;
         }
         seen.add(value);
         if (Array.isArray(value)) {
-            return value.map((item) => journalValue(item, seen));
+            const items: ExecutionJournalValue[] = value.map((item) => journalValue(item, seen));
+            return items;
         }
-        return Object.fromEntries(
+        const entries: Record<string, ExecutionJournalValue> = Object.fromEntries(
             Object.entries(value).map(([key, item]) => [key, journalValue(item, seen)])
         );
+        return entries;
     }
     return capJournalString(String(value));
 }
@@ -80,8 +76,7 @@ export function isJournalDocument(
     );
 }
 
-/** Journals written before reasoning capture omit the field entirely. */
-function isReasoningList(value: unknown): boolean {
+function isReasoningList(value: unknown) {
     if (value === undefined) {
         return true;
     }
@@ -101,6 +96,6 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null;
 }
 
-export function isMissingFile(error: unknown): boolean {
+export function isMissingFile(error: unknown) {
     return isRecord(error) && error.code === 'ENOENT';
 }

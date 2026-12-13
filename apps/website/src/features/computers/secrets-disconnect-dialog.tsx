@@ -1,9 +1,5 @@
 import { AlertDialog, Button } from '@heroui/react';
 
-/**
- * Disconnect only makes the Computer forget the token. 1Password's CLI cannot
- * delete a service account, so the dialog names the one to revoke by hand.
- */
 export function SecretsDisconnectDialog({
     computerName,
     isOpen,

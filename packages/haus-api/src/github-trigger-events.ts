@@ -1,9 +1,5 @@
 import * as z from 'zod';
 
-// The closed `github` Trigger vocabulary (specs/github-triggers.md#events):
-// which deliveries a Trigger may listen to, the filters each one takes, the
-// App permission each one needs, and the problems a Trigger can be in.
-
 /** OR groups on one Trigger; event names may repeat. */
 export const githubTriggerEventsMax = 10;
 /** Values in one filter list. */
@@ -86,7 +82,6 @@ function filterList<T extends z.ZodType>(item: T) {
     return z.array(item).min(1).max(githubTriggerFilterValuesMax).optional();
 }
 
-/** An absent `actions` list takes the event's default, never "any action". */
 function actionList<const Options extends readonly [string, ...string[]]>(
     options: Options,
     defaults: [Options[number], ...Options[number][]]

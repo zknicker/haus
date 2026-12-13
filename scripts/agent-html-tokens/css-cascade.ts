@@ -1,14 +1,3 @@
-/**
- * A tiny cascade walker over the stylesheets the web app loads, good enough to
- * answer "what value does this custom property have on `:root` in this colour
- * scheme?" without a browser.
- *
- * It reads custom-property declarations only, tracks the selector stack so
- * `@layer` / `@supports` wrappers cannot masquerade as selectors, and keeps the
- * winner per name: an explicit theme selector beats a bare `:root`, and later
- * source order beats earlier.
- */
-
 import { readFileSync } from 'node:fs';
 
 export type Scheme = 'dark' | 'light';
@@ -32,8 +21,7 @@ const LIGHT_SELECTORS = [
     "[data-theme='default']",
 ];
 
-/** Read every source in order and return the winning declaration per name. */
-export function collectCascade(sources: string[], scheme: Scheme): Cascade {
+export function collectCascade(sources: string[], scheme: Scheme) {
     const cascade: Cascade = new Map();
     let order = 0;
 
@@ -63,14 +51,7 @@ export function collectCascade(sources: string[], scheme: Scheme): Cascade {
     return cascade;
 }
 
-interface Entry {
-    containers: string[];
-    name: string;
-    selector: string;
-    value: string;
-}
-
-function* readDeclarations(css: string): Generator<Entry> {
+function* readDeclarations(css: string) {
     const stack: string[] = [];
     let buffer = '';
 
@@ -109,8 +90,7 @@ function* readDeclarations(css: string): Generator<Entry> {
     }
 }
 
-/** `null` when the block does not apply; 1 for an explicit theme selector. */
-function matchRank(selector: string, containers: string[], scheme: Scheme): number | null {
+function matchRank(selector: string, containers: string[], scheme: Scheme) {
     const conditional = containers.some(
         (container) => container.startsWith('@supports') || container.startsWith('@media')
     );
@@ -141,12 +121,6 @@ const ROOT_SELECTORS = [':root', ':host'];
 
 const NEGATION = /:not\(([^()]*)\)/g;
 
-/**
- * A selector part reaches the root element in this scheme only when it is
- * the root, a theme selector, or a negation of the other scheme. Any other
- * condition (a descendant, an opt-in attribute such as
- * `[data-vibrant-palette]`) is one the app's root does not meet.
- */
 function partRank(part: string, wanted: string[], other: string[]) {
     if (hasCombinator(part)) {
         return null;
@@ -173,8 +147,7 @@ function partRank(part: string, wanted: string[], other: string[]) {
     return themed ? 1 : 0;
 }
 
-/** A descendant, child or sibling combinator targets another element, never the root. */
-function hasCombinator(part: string): boolean {
+function hasCombinator(part: string) {
     let depth = 0;
 
     for (const char of part) {
@@ -190,6 +163,6 @@ function hasCombinator(part: string): boolean {
     return false;
 }
 
-function stripComments(css: string): string {
+function stripComments(css: string) {
     return css.replace(/\/\*[\s\S]*?\*\//g, '');
 }

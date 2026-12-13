@@ -7,20 +7,6 @@ import { openWithGesture } from '../desktop-tabs/tab-navigation.ts';
 import { browserOpenGesture, newBrowserLocation, tabShowingView } from './browser-view-tabs.ts';
 import { useBrowserWorkspaceLinks, type WebLinkOpen } from './use-browser-workspace-links.ts';
 
-/**
- * Turns web links into tabs by the ADR 0039 verbs and keeps pane focus in step
- * with native key focus:
- *
- * - A plain web link is Open: a new selected web tab in the right pane (stacking
- *   there when the link is in the right pane). ⌘- or middle-click and a page
- *   menu's Open Link in New Tab open a background tab beside the source; ⇧ a
- *   selected one there.
- * - The source is the link's own tab: an App link's tab, or the tab showing the
- *   requesting web view.
- * - A popup Electron already opened (`viewId`) becomes the new tab's page, keeping its opener.
- * - A web view taking key focus focuses its tab's pane.
- * - A page closing itself (`window.close()`) closes the tab showing it, as in Chrome.
- */
 export function useBrowserViewRequests(tabs: DesktopTabsApi) {
     const latest = React.useRef(tabs);
     latest.current = tabs;

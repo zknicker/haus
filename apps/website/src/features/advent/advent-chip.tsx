@@ -10,13 +10,6 @@ import { doorArt, nicheArt } from './door-art.ts';
 import { useLocalToday } from './local-today.ts';
 import { useOpenedDays } from './use-opened-days.ts';
 
-/**
- * The advent calendar's way in: a small chip after the Inbox date, in the
- * greeting's own column, with today's painted door, "Day N", and an accent
- * dot while today's door is still shut. It shows only under a Christmas
- * theme (the `snowy-roofline` scene) and only from Dec 1 to Jan 6, local
- * time. The chip is the date line's height, so it moves nothing.
- */
 export function AdventChip() {
     const { scene } = useColorThemeDefinition();
     const season = adventSeason(useLocalToday());
@@ -36,8 +29,6 @@ function AdventEntry({ season }: { season: AdventSeason }) {
 
     return (
         <>
-            {/* A React Aria Button, not a native one: Safari never focuses a clicked
-                button, so the dialog would hand focus back to the page body on close. */}
             <Button
                 aria-label={
                     allOpen

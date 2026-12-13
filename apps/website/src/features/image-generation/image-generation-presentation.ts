@@ -1,13 +1,11 @@
 import type { ImageGeneration, ImageGenerationCost } from '@haus/api';
 
-/** `$0.11`, or `~$0.11` while the figure is the registry estimate rather than provider usage. */
-export function formatImageGenerationCost(cost: ImageGenerationCost): string {
+export function formatImageGenerationCost(cost: ImageGenerationCost) {
     const amount = formatUsd(cost.usd);
     return cost.basis === 'estimate' ? `~${amount}` : amount;
 }
 
-/** Cents once a render costs a dime; sub-dime prices keep the third digit that tells models apart. */
-function formatUsd(usd: number): string {
+function formatUsd(usd: number) {
     if (usd >= 0.1) {
         return `$${usd.toFixed(2)}`;
     }
@@ -18,8 +16,7 @@ function formatUsd(usd: number): string {
     return `$${fixed.endsWith('0') ? fixed.slice(0, -1) : fixed}`;
 }
 
-/** `12s`, `1m 05s`. */
-export function formatElapsed(ms: number): string {
+export function formatElapsed(ms: number) {
     const seconds = Math.max(0, Math.floor(ms / 1000));
     if (seconds < 60) {
         return `${seconds}s`;
@@ -27,12 +24,6 @@ export function formatElapsed(ms: number): string {
     return `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, '0')}s`;
 }
 
-/**
- * The card footer's two lines. Line one is always the full model name; line
- * two is `status · facts`, where the status word is shown only while the
- * generation is live. A failed render reads "Didn't render", plus the cost
- * when the provider billed it.
- */
 export interface ImageGenerationFooter {
     readonly facts: string;
     readonly live: boolean;
@@ -40,10 +31,7 @@ export interface ImageGenerationFooter {
     readonly status: 'generating' | null;
 }
 
-export function imageGenerationFooter(
-    generation: ImageGeneration,
-    nowMs: number
-): ImageGenerationFooter {
+export function imageGenerationFooter(generation: ImageGeneration, nowMs: number) {
     const model = generation.modelDisplayName;
     const { result } = generation;
     switch (result.state) {
@@ -54,14 +42,14 @@ export function imageGenerationFooter(
                 live: true,
                 model,
                 status: 'generating',
-            };
+            } satisfies ImageGenerationFooter;
         case 'ready':
             return {
                 facts: `${result.resolution} · ${formatImageGenerationCost(result.cost)}`,
                 live: false,
                 model,
                 status: null,
-            };
+            } satisfies ImageGenerationFooter;
         case 'failed':
             return {
                 facts: result.cost
@@ -70,22 +58,20 @@ export function imageGenerationFooter(
                 live: false,
                 model,
                 status: null,
-            };
+            } satisfies ImageGenerationFooter;
         default:
             return assertNever(result);
     }
 }
 
-/** The save-as name: the generation id plus the extension the bytes carry. */
-export function imageGenerationFilename(generation: ImageGeneration, mediaType?: string): string {
+export function imageGenerationFilename(generation: ImageGeneration, mediaType?: string) {
     const subtype = mediaType?.split(';')[0]?.split('/')[1]?.trim();
     const extension =
         subtype === 'jpeg' ? 'jpg' : subtype && /^[a-z0-9]{2,5}$/u.test(subtype) ? subtype : 'png';
     return `${generation.id}.${extension}`;
 }
 
-/** Words for the viewer's accessible name: model plus the one fact a screen reader needs. */
-export function imageGenerationLabel(generation: ImageGeneration): string {
+export function imageGenerationLabel(generation: ImageGeneration) {
     const { state } = generation.result;
     if (state === 'failed') {
         return `Image generation failed: ${generation.modelDisplayName}`;

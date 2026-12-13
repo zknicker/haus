@@ -7,14 +7,10 @@ import {
     resolveMessageCause,
 } from './message-cause.ts';
 
-/**
- * The cause of an Agent message: the fire its `--cause` names, refused with
- * `MessageCauseError` when unknown or another Agent's, or else the inferred one.
- */
 export async function resolveAgentMessageCause(
     db: HausDatabase,
     input: { agentId: string; cause?: string; chatId: string; runId: string; serverId: string }
-): Promise<AttributedMessageCause | undefined> {
+) {
     if (!input.cause) {
         return await inferMessageCause(db, input);
     }
@@ -25,23 +21,13 @@ export async function resolveAgentMessageCause(
             cause: input.cause,
             serverId: input.serverId,
         }),
-    };
+    } satisfies AttributedMessageCause | undefined;
 }
 
-/**
- * The cause of an Agent message that carried no `--cause`.
- *
- * A fire is inferable only when it was the whole reason the run had anything to
- * say: the sending run was served exactly one inbox item, that item is the
- * fire, and the message landed in the fire's anchor Chat (a Task also answers
- * for its Channel). Any other shape — a second
- * item, a human message alongside the fire, an answer somewhere else — leaves
- * the message unmarked rather than guessing which item it answered.
- */
 export async function inferMessageCause(
     db: HausDatabase,
     input: { agentId: string; chatId: string; runId: string; serverId: string }
-): Promise<AttributedMessageCause | undefined> {
+) {
     const served = await db
         .select({ dedupeKey: agentInboxTable.dedupeKey, chatId: agentInboxTable.chatId })
         .from(agentInboxTable)
@@ -69,10 +55,8 @@ export async function inferMessageCause(
                 cause: item.dedupeKey,
                 serverId: input.serverId,
             }),
-        };
+        } satisfies AttributedMessageCause | undefined;
     } catch (cause) {
-        // A fire whose automation is gone leaves the message unmarked; nothing
-        // about a missing cause should fail the send.
         if (cause instanceof MessageCauseError) {
             return undefined;
         }
@@ -80,14 +64,11 @@ export async function inferMessageCause(
     }
 }
 
-function isFireIdentity(dedupeKey: string): boolean {
+function isFireIdentity(dedupeKey: string) {
     return dedupeKey.startsWith('trf_') || dedupeKey.startsWith('rmf_');
 }
 
-async function answeredChatIds(
-    db: HausDatabase,
-    input: { chatId: string; serverId: string }
-): Promise<string[]> {
+async function answeredChatIds(db: HausDatabase, input: { chatId: string; serverId: string }) {
     const [chat] = await db
         .select({ kind: chatsTable.kind, parentChatId: chatsTable.parentChatId })
         .from(chatsTable)

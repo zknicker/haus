@@ -13,7 +13,7 @@ import {
     summarizeReminderRuns,
 } from './agent-reminder-model.ts';
 
-function reminder(overrides: Partial<Reminder> & Pick<Reminder, 'id'>): Reminder {
+function reminder(overrides: Partial<Reminder> & Pick<Reminder, 'id'>) {
     return {
         anchorChatId: 'chat_1',
         anchorMessageId: 'msg_1',
@@ -33,10 +33,10 @@ function reminder(overrides: Partial<Reminder> & Pick<Reminder, 'id'>): Reminder
         version: 1,
         wakeOnChange: false,
         ...overrides,
-    };
+    } satisfies Reminder;
 }
 
-function execution(overrides: Partial<ReminderHistoryEntry> = {}): ReminderHistoryEntry {
+function execution(overrides: Partial<ReminderHistoryEntry> = {}) {
     return {
         answer: null,
         fireId: 'fire_1',
@@ -47,13 +47,17 @@ function execution(overrides: Partial<ReminderHistoryEntry> = {}): ReminderHisto
         script: null,
         title: 'Reminder',
         ...overrides,
-    };
+    } satisfies ReminderHistoryEntry;
 }
 
-function script(
-    overrides: Partial<NonNullable<ReminderHistoryEntry['script']>>
-): NonNullable<ReminderHistoryEntry['script']> {
-    return { durationMs: null, exitCode: null, outcome: null, timedOut: false, ...overrides };
+function script(overrides: Partial<NonNullable<ReminderHistoryEntry['script']>>) {
+    return {
+        durationMs: null,
+        exitCode: null,
+        outcome: null,
+        timedOut: false,
+        ...overrides,
+    } satisfies NonNullable<ReminderHistoryEntry['script']>;
 }
 
 test('the schedule keeps only reminders that are still coming', () => {
@@ -196,7 +200,6 @@ test('a run states its duration, exit code, and (when it woke) its tokens, and n
     expect(
         formatReminderRunDetail({ durationMs: null, outcome: 'woke', scriptExitCode: null })
     ).toBeNull();
-    // A quiet or unchanged run spent no tokens, so none is shown even if the field is zero.
     expect(
         formatReminderRunDetail({
             durationMs: 50,

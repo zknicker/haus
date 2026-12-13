@@ -1,8 +1,3 @@
-/**
- * Voice sections of the Agent system prompt. The house personality
- * renders for every Agent; the conversation style layers on top only when one is set.
- */
-
 /** Reaction an Agent uses to signal pickup when it has no signature emoji of its own. */
 export const defaultSignatureEmoji = '👀';
 

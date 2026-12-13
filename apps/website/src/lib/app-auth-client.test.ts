@@ -9,7 +9,6 @@ import {
 test('local development keeps explicit sign-out until a sign-in refresh clears it', async () => {
     const priorDev = process.env.DEV;
     const priorMode = process.env.MODE;
-    const priorFetch = Object.getOwnPropertyDescriptor(globalThis, 'fetch');
     const priorWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
     const values = new Map<string, string>();
     const paths: string[] = [];
@@ -26,12 +25,20 @@ test('local development keeps explicit sign-out until a sign-in refresh clears i
         },
     };
 
+    using server = Bun.serve({
+        hostname: '127.0.0.1',
+        port: 0,
+        fetch(request) {
+            paths.push(new URL(request.url).pathname);
+            return Response.json(appSession);
+        },
+    });
     process.env.DEV = 'true';
     process.env.MODE = 'development';
     Object.defineProperty(globalThis, 'window', {
         configurable: true,
         value: {
-            location: { hostname: '127.0.0.1' },
+            location: { hostname: '127.0.0.1', origin: server.url.origin },
             localStorage: {
                 getItem: (key: string) => values.get(key) ?? null,
                 removeItem: (key: string) => values.delete(key),
@@ -39,14 +46,6 @@ test('local development keeps explicit sign-out until a sign-in refresh clears i
             },
         },
     });
-    Object.defineProperty(globalThis, 'fetch', {
-        configurable: true,
-        value: async (input: URL | RequestInfo) => {
-            paths.push(String(input));
-            return Response.json(appSession);
-        },
-    });
-
     try {
         expect(isLocalDevFixtureEnabled()).toBe(true);
         expect(await readAppSession()).toEqual({ kind: 'session', session: appSession });
@@ -60,11 +59,6 @@ test('local development keeps explicit sign-out until a sign-in refresh clears i
         expect(paths).toEqual(['/auth/dev/session', '/auth/dev/session']);
     } finally {
         setLocalDevSignOutPreference(false);
-        if (priorFetch) {
-            Object.defineProperty(globalThis, 'fetch', priorFetch);
-        } else {
-            Reflect.deleteProperty(globalThis, 'fetch');
-        }
         if (priorWindow) {
             Object.defineProperty(globalThis, 'window', priorWindow);
         } else {

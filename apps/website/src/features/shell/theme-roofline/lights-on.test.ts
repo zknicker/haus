@@ -22,7 +22,6 @@ afterEach(() => {
 
 const start = 600;
 const playing: LightsOn = { phase: 'playing', start };
-/** Bulbs every 40px, as geometry.ts hangs them. */
 const strand = (count: number) => Array.from({ length: count }, (_, index) => 120 + index * 40);
 const runOf = (xs: number[]) => ({ first: xs[0] ?? 0, last: xs.at(-1) ?? 0 });
 
@@ -45,7 +44,6 @@ test('a long strand compresses its wave, so it is lit by 1.5s', () => {
 });
 
 test('the wave keeps its pace under the tabs it skips', () => {
-    // A gap where tabs sit: the bulb after it waits for the wave to cross.
     const xs = [120, 160, 200, 480, 520];
     const delays = xs.map((x) => bulbDelay(x, runOf(xs)));
 
@@ -89,7 +87,6 @@ test('bulbs wait dark until the first running frame, then play at display rate',
     expect(bulbLight(waiting, start, 0).lit).toBe(0);
     expect(lightsOnBurst(waiting)).toBe(false);
 
-    // Unfocused at first paint: held frames keep them dark.
     expect(stepLightsOn(waiting, start, 'held')).toBe(waiting);
 
     const started = stepLightsOn(waiting, start + 3, 'running');
@@ -113,7 +110,6 @@ test('reduced motion paints the bulbs already lit', () => {
 test('plays once per window until a Christmas theme is switched on again', () => {
     expect(initialLightsOn().phase).toBe('waiting');
     spendLightsOn();
-    // A remount (placement, look) starts lit.
     expect(initialLightsOn().phase).toBe('lit');
     armLightsOn();
     expect(initialLightsOn().phase).toBe('waiting');

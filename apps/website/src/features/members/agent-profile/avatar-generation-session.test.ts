@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test';
 import {
     type AvatarGenerationAction,
-    type AvatarGenerationSession,
     adjacentSlot,
     avatarGenerationSessionReducer,
     initialAvatarGenerationSession,
@@ -19,7 +18,7 @@ const avatar = (bytesBase64: string) => ({
     width: 256 as const,
 });
 
-function play(...actions: AvatarGenerationAction[]): AvatarGenerationSession {
+function play(...actions: AvatarGenerationAction[]) {
     return actions.reduce(avatarGenerationSessionReducer, initialAvatarGenerationSession);
 }
 
@@ -73,7 +72,6 @@ test('a failed regenerate keeps every variant and stages the failure', () => {
         id: 2,
         status: 'failed',
     });
-    // The variant is still one tap away.
     const back = avatarGenerationSessionReducer(session, { slot: 'variant-1', type: 'staged' });
     expect(stagedVariant(back)?.id).toBe('variant-1');
 });
@@ -109,7 +107,6 @@ test('a generation error clears when the next run starts', () => {
 });
 
 test('the session carries a run across close and reopen', () => {
-    // Closing is not a session action; reopening only resets a saved session.
     const generating = play(...firstVariant, { runId: 2, type: 'generationStarted' });
     const reopened = avatarGenerationSessionReducer(generating, { type: 'opened' });
     expect(reopened).toBe(generating);

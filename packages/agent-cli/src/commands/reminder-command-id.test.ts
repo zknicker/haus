@@ -17,7 +17,7 @@ test('separate CLI invocations send the identical persisted schedule command', a
     const bodies: unknown[] = [];
     const deps = {
         client: {
-            request<T>(_route: string, schema: z.ZodType<T>, input?: AgentApiRequest): Promise<T> {
+            request<T>(_route: string, schema: z.ZodType<T>, input?: AgentApiRequest) {
                 bodies.push(input?.body);
                 return Promise.resolve(
                     schema.parse({

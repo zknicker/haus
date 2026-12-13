@@ -1,4 +1,3 @@
-import type { Chat } from '@haus/api';
 import { and, eq } from 'drizzle-orm';
 import { listChats } from '../chats/list-chats.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -9,7 +8,7 @@ export async function listAgentChats(
     db: HausDatabase,
     member: HausUser | null,
     input: { agentId: string; serverId: string }
-): Promise<Chat[]> {
+) {
     const visibleChats = await listChats(db, member, input.serverId);
     const [agent] = await db
         .select({ homeProjectId: agentsTable.homeProjectId })

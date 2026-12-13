@@ -17,16 +17,10 @@ class DeliveryRetrySweepError extends Data.TaggedError('DeliveryRetrySweepError'
     readonly cause: unknown;
 }> {}
 
-/**
- * Periodically resends unacknowledged deliveries and drains any pending inbox
- * left behind an offline Computer. Reconnect handles the common case; this sweep
- * covers a Computer that stays attached but dropped a start frame, and re-drives
- * work that could not dispatch while its Computer was offline.
- */
 export async function startDeliveryRetrySweep<R>(
     delivery: Pick<AgentDelivery, 'sweep'>,
     options: DeliveryRetrySweepOptions<R>
-): Promise<DeliveryRetrySweep> {
+) {
     const scope = await settle(options.runtime, Scope.make());
     let closing = false;
     let closePromise: Promise<void> | null = null;
@@ -71,10 +65,10 @@ export async function startDeliveryRetrySweep<R>(
             closePromise = settle(options.runtime, Scope.close(scope, Exit.succeed(undefined)));
             return closePromise;
         },
-    };
+    } satisfies DeliveryRetrySweep;
 }
 
-function failureKind(cause: unknown): string {
+function failureKind(cause: unknown) {
     if (cause instanceof Error) {
         return cause.name;
     }

@@ -27,7 +27,6 @@ const directory = artifactCreatorDirectory(
 const summary = (creator: ArtifactCreatorSummary['creator']) =>
     ({ creator }) as ArtifactCreatorSummary;
 
-// The Server's order: most recently active first.
 const summaries = [
     summary({ type: 'user', user_id: 'u_ada' }),
     summary({ agent_id: 'ag_blippy', type: 'agent' }),

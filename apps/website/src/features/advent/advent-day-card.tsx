@@ -4,22 +4,11 @@ import { motion, useReducedMotion } from 'motion/react';
 import { AdventLine, adventFallbackLine } from './advent-line.tsx';
 import { dayOrnament, ornamentArt } from './ornaments.ts';
 
-/**
- * A door's text as far as the calendar read has got: nothing yet (the text
- * area stays blank), the entry, or the in-voice fallback when the read
- * failed. The fallback never stands in numbers.
- */
 export type AdventDayText =
     | { readonly kind: 'pending' }
     | { readonly kind: 'failed' }
     | { readonly entry: AdventEntry; readonly kind: 'entry' };
 
-/**
- * The card a door opens onto, in place of the doors: the day's ornament large
- * beside the innkeeper's line, with "See all days" right under the words, so
- * the dialog fits the card and nothing is left behind it. It slides in (no
- * slide with reduced motion). Dec 24 is the recap.
- */
 export function AdventDayCard({
     day,
     onBack,
@@ -124,7 +113,6 @@ function RecapBody({
     );
 }
 
-/** The day's ornament standing in a soft pool of the niche's light. */
 function CardOrnament({ day, size }: { day: number; size: number }) {
     const ornament = dayOrnament(day);
     return (

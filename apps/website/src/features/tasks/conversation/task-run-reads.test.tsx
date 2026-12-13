@@ -99,6 +99,7 @@ function turn(runId: string, index: number) {
         startedAt: `2026-12-01T10:0${index}:00.000Z`,
         status: 'completed',
         summary: null,
+        totalTokens: null,
         trigger: null,
     };
     return settled;

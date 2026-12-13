@@ -3,21 +3,19 @@ import { join, relative } from 'node:path';
 
 export interface SourceFile {
     content: string;
-    /** Path relative to `apps/website/src`, with forward slashes. */
     path: string;
 }
 
 const sourceRoot = join(import.meta.dir, '..');
 
-/** Every non-test `.ts`/`.tsx` file under `apps/website/src`, for source contract tests. */
-export function readAppSourceFiles(): SourceFile[] {
+export function readAppSourceFiles() {
     return listSourceFiles(sourceRoot).map((path) => ({
         content: readFileSync(path, 'utf8'),
         path: relative(sourceRoot, path).split('\\').join('/'),
     }));
 }
 
-function listSourceFiles(dir: string): string[] {
+const listSourceFiles: (dir: string) => string[] = (dir) => {
     return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
         const path = join(dir, entry.name);
         if (entry.isDirectory()) {
@@ -28,4 +26,4 @@ function listSourceFiles(dir: string): string[] {
         }
         return [path];
     });
-}
+};

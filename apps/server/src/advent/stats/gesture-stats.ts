@@ -1,19 +1,8 @@
 import { sql } from 'drizzle-orm';
-import type { AdventFactStats } from '../fact-stats.ts';
 import { type AdventScope, inYear, readableChat } from '../year-scope.ts';
 import { type AdventReader, readCount, readRow } from './read-row.ts';
 
-/**
- * What the member did besides writing: files, reactions, tasks, new channels,
- * and being mentioned. Each is one query over its own table, limited to Chats
- * the member can read.
- */
-
-/** Files the member attached to a sent message. */
-export async function readFilesShared(
-    db: AdventReader,
-    scope: AdventScope
-): Promise<AdventFactStats['files-shared'] | null> {
+export async function readFilesShared(db: AdventReader, scope: AdventScope) {
     return await readCount(
         db,
         sql`
@@ -30,11 +19,8 @@ export async function readFilesShared(
     );
 }
 
-export async function readFavoriteReaction(
-    db: AdventReader,
-    scope: AdventScope
-): Promise<AdventFactStats['favorite-reaction'] | null> {
-    return await readRow(
+export async function readFavoriteReaction(db: AdventReader, scope: AdventScope) {
+    return await readRow<{ count: number; emoji: string }>(
         db,
         sql`
             select reaction.emoji, count(*)::int as count
@@ -53,14 +39,7 @@ export async function readFavoriteReaction(
     );
 }
 
-/**
- * Messages by anyone else that mention the member, in Chats the member can
- * read: a mention inside another pair's DM is not theirs to count.
- */
-export async function readInDemand(
-    db: AdventReader,
-    scope: AdventScope
-): Promise<AdventFactStats['in-demand'] | null> {
+export async function readInDemand(db: AdventReader, scope: AdventScope) {
     return await readCount(
         db,
         sql`
@@ -76,15 +55,7 @@ export async function readInDemand(
     );
 }
 
-/**
- * Tasks the member created that reached `done` or `closed` this year. Tasks are
- * Agent work (ADR 0037), so no human is ever the assignee; `updated_at` is the
- * closest durable stamp of the close.
- */
-export async function readTasksClosed(
-    db: AdventReader,
-    scope: AdventScope
-): Promise<AdventFactStats['tasks-closed'] | null> {
+export async function readTasksClosed(db: AdventReader, scope: AdventScope) {
     return await readCount(
         db,
         sql`
@@ -100,15 +71,7 @@ export async function readTasksClosed(
     );
 }
 
-/**
- * Channels the member created this year. Channel creation enrolls the creator
- * in the same transaction, so their participant row shares the Chat's
- * `created_at`; no other row can.
- */
-export async function readNewChannels(
-    db: AdventReader,
-    scope: AdventScope
-): Promise<AdventFactStats['new-channels'] | null> {
+export async function readNewChannels(db: AdventReader, scope: AdventScope) {
     const row = await readRow<{ count: number; latest: string | null }>(
         db,
         sql`

@@ -78,7 +78,7 @@ async function selectAroundMessagePage(
     predicates: SQL<unknown>[],
     aroundMessageId: string,
     limit: number
-): Promise<MessagePage> {
+) {
     const [anchor] = await selectMessageRows(
         db,
         [...predicates, eq(chatMessagesTable.id, aroundMessageId)],
@@ -128,7 +128,7 @@ async function selectAroundMessagePage(
         nextAfterSequence:
             newerRows.length > newerCount ? (messages.at(-1)?.sequence ?? null) : null,
         nextBeforeSequence: olderRows.length > olderCount ? (messages[0]?.sequence ?? null) : null,
-    };
+    } satisfies MessagePage;
 }
 
 async function selectAfterMessagePage(
@@ -136,7 +136,7 @@ async function selectAfterMessagePage(
     predicates: SQL<unknown>[],
     afterSequence: number,
     limit: number
-): Promise<MessagePage> {
+) {
     const rows = await selectMessageRows(
         db,
         [...predicates, gt(chatMessagesTable.sequence, afterSequence)],
@@ -153,7 +153,7 @@ async function selectAfterMessagePage(
         messages,
         nextAfterSequence: rows.length > limit ? (messages.at(-1)?.sequence ?? null) : null,
         nextBeforeSequence: hasOlder ? beforeCursor : null,
-    };
+    } satisfies MessagePage;
 }
 
 async function selectBeforeMessagePage(
@@ -161,7 +161,7 @@ async function selectBeforeMessagePage(
     predicates: SQL<unknown>[],
     beforeSequence: number,
     limit: number
-): Promise<MessagePage> {
+) {
     const rows = await selectMessageRows(
         db,
         [...predicates, lt(chatMessagesTable.sequence, beforeSequence)],
@@ -178,14 +178,14 @@ async function selectBeforeMessagePage(
         messages,
         nextAfterSequence: hasNewer ? afterCursor : null,
         nextBeforeSequence: rows.length > limit ? (messages[0]?.sequence ?? null) : null,
-    };
+    } satisfies MessagePage;
 }
 
 async function selectLatestMessagePage(
     db: HausDatabase,
     predicates: SQL<unknown>[],
     limit: number
-): Promise<MessagePage> {
+) {
     const rows = await selectMessageRows(
         db,
         predicates,
@@ -197,14 +197,14 @@ async function selectLatestMessagePage(
         messages,
         nextAfterSequence: null,
         nextBeforeSequence: rows.length > limit ? (messages[0]?.sequence ?? null) : null,
-    };
+    } satisfies MessagePage;
 }
 
 export async function selectMessagePage(
     db: HausDatabase,
     predicates: SQL<unknown>[],
     input: ChatMessagesInput
-): Promise<MessagePage> {
+) {
     if (input.aroundMessageId !== undefined) {
         return await selectAroundMessagePage(db, predicates, input.aroundMessageId, input.limit);
     }

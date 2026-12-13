@@ -220,12 +220,12 @@ describe('Effect migration policy', () => {
     });
 });
 
-function disposition(risks: Partial<Record<RiskName, number>>): LifecycleDisposition {
+function disposition(risks: Partial<Record<RiskName, number>>) {
     return {
         disposition: 'finite-cleanup',
         reason: 'A finite operation releases its local resource before returning.',
         risks: completeRisks(risks),
-    };
+    } satisfies LifecycleDisposition;
 }
 
 function report(path: string, risks: Partial<Record<RiskName, number>>) {
@@ -237,12 +237,12 @@ function report(path: string, risks: Partial<Record<RiskName, number>>) {
     };
 }
 
-function completeRisks(risks: Partial<Record<RiskName, number>>): Record<RiskName, number> {
+function completeRisks(risks: Partial<Record<RiskName, number>>) {
     return {
         abortController: risks.abortController ?? 0,
         catchAndIgnore: risks.catchAndIgnore ?? 0,
         finallyBlock: risks.finallyBlock ?? 0,
         manualPromise: risks.manualPromise ?? 0,
         timer: risks.timer ?? 0,
-    };
+    } satisfies Record<RiskName, number>;
 }

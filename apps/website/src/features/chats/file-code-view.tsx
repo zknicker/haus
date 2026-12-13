@@ -6,16 +6,6 @@ import {
 } from '../../components/quote/selection-quote.tsx';
 import { codeHighlightLanguage, countCodeLines } from '../../lib/code-language.ts';
 
-/**
- * Read-only, IDE-style view of a text file: the stock CodeBlock (the app's one
- * shiki renderer) with soft wrap and a hanging line-number gutter.
- *
- * Numbers are CSS counters on shiki's per-line spans (`.code-block--numbered .line` in the
- * theme), so a wrapped line keeps its number on its first row and copying or
- * quoting code never carries numbers. The view only sizes the number column
- * from the line count. Large files skip tokenizing (`codeHighlightLanguage`)
- * and stay plain, unnumbered text.
- */
 export function FileCodeView({
     content,
     path,
@@ -23,7 +13,6 @@ export function FileCodeView({
 }: {
     content: string;
     path: string;
-    /** Where a quoted selection links back to. */
     quoteSource: SelectionQuoteSource;
 }) {
     const digits = String(countCodeLines(content)).length;

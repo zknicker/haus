@@ -1,10 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { app, run, split, web } from './desktop-tabs-test-fixtures.ts';
+import { app, run, split, web } from './desktop-tabs.fixture.ts';
 import { paneHistorySteps } from './use-pane-history.ts';
 
 describe('paneHistorySteps', () => {
     test('each pane steps only its own shown tab', () => {
-        // Left: inbox → chat → files (back to the chat). Right: tasks, no history.
         const state = run(
             split(),
             { kind: 'navigate', location: app('chats/c1'), mode: 'push', tabId: 't0' },
@@ -24,7 +23,6 @@ describe('paneHistorySteps', () => {
             { kind: 'navigate', location: app('activity'), mode: 'push', tabId: 't1' },
             { kind: 'openNewTab', location: app('inbox') }
         );
-        // ⌘T opened a fresh tab in the focused (left) pane; the right pane keeps its history.
         expect(paneHistorySteps(state, 'primary', null)).toEqual({ back: false, forward: false });
         expect(paneHistorySteps(state, 'secondary', null)).toEqual({ back: true, forward: false });
         const back = run(state, { kind: 'select', tabId: 't0' });

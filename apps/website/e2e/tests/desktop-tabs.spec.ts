@@ -20,7 +20,6 @@ test('the sidebar navigates the current tab, Back returns, and Command-click ope
     const tabs = tabRow(page, 'Tabs').locator('.workspace-tab');
     await expect(tabs).toHaveCount(1);
 
-    // The sidebar navigates the one tab rather than opening another.
     await openChannel(page, 'all');
     await expect(page.getByRole('textbox', { name: 'Message all' })).toBeVisible();
     await expect(tabs).toHaveCount(1);
@@ -29,12 +28,10 @@ test('the sidebar navigates the current tab, Back returns, and Command-click ope
     await expect(tabs).toHaveCount(1);
     await expect(tabs).toContainText('Tasks');
 
-    // Back (⌘[, the Go menu) walks the tab's own history.
     await desktopEvent(page, 'test:desktop-history');
     await expect(page.getByRole('textbox', { name: 'Message all' })).toBeVisible();
     await expect(tabs).toContainText('all');
 
-    // Command-click on a sidebar row opens a background tab after the left pane's tab.
     await sectionLink(page, 'Tasks').click({ modifiers: ['Meta'] });
     await expect(tabs).toHaveCount(2);
     await expect(tabs.nth(0)).toContainText('all');
@@ -43,10 +40,8 @@ test('the sidebar navigates the current tab, Back returns, and Command-click ope
     await expect(tabs.nth(1)).not.toHaveAttribute('data-active', 'true');
     await expect(page.getByRole('textbox', { name: 'Message all' })).toBeVisible();
 
-    // Command-Shift-click opens a selected tab; ⌘W closes it back to the background one.
     await sectionLink(page, 'Drive').click({ modifiers: ['Meta', 'Shift'] });
     await expect(tabs).toHaveCount(3);
-    // After the opener's earlier background tab, as in Chrome.
     await expect(tabs.nth(2)).toContainText('Drive');
     await expect(tabs.nth(2)).toHaveAttribute('data-active', 'true');
     await expect(page.getByRole('textbox', { name: 'Message all' })).toBeHidden();
@@ -55,7 +50,6 @@ test('the sidebar navigates the current tab, Back returns, and Command-click ope
     await tabs.nth(1).getByRole('button', { exact: true, name: 'Tasks' }).click();
     await expect(tabs.nth(1)).toHaveAttribute('data-active', 'true');
 
-    // ⌘W closes the current tab; ⌘⇧T reopens it with its history.
     await desktopEvent(page, 'test:desktop-close');
     await expect(tabs).toHaveCount(1);
     await expect(page.getByRole('textbox', { name: 'Message all' })).toBeVisible();
@@ -65,17 +59,14 @@ test('the sidebar navigates the current tab, Back returns, and Command-click ope
     await expect(tabs).toHaveCount(2);
     await expect(tabs.nth(1)).toContainText('Tasks');
 
-    // Tabs, their order, and their histories survive a reload.
     await page.reload();
     await expect(tabs).toHaveCount(2);
     await expect(tabs.nth(1)).toHaveAttribute('data-active', 'true');
     await tabs.nth(0).getByRole('button', { name: 'all', exact: true }).click();
     await expect(page.getByRole('textbox', { name: 'Message all' })).toBeVisible();
-    // The window opened on Home, so Back from #all returns there.
     await desktopEvent(page, 'test:desktop-history');
     await expect(tabs.nth(0)).toContainText('Home');
 
-    // Closing the window's last tab leaves the window on a fresh Home tab; closing that does nothing.
     await desktopEvent(page, 'test:desktop-close');
     await desktopEvent(page, 'test:desktop-close');
     await expect(tabs).toHaveCount(1);
@@ -110,7 +101,6 @@ test('panes: a Task opens beside its source in its pane, Move to right pane spli
     const composer = page.getByRole('textbox', { name: 'Message all' });
     const openTask = new RegExp(`^Open task ${title},`, 'u');
 
-    // Opening a place (ADR 0046): a selected tab right after the chat, in its pane; never a split.
     await page.getByRole('button', { name: openTask }).click();
     await expect(tabRow(page, 'Right pane tabs')).toHaveCount(0);
     await expect(only).toHaveCount(2);
@@ -118,31 +108,26 @@ test('panes: a Task opens beside its source in its pane, Move to right pane spli
     await expect(only.nth(1)).toContainText(title);
     await expect(only.nth(1)).toHaveAttribute('data-active', 'true');
 
-    // The same link again selects that tab instead of duplicating it.
     await only.nth(0).click();
     await paneBody(page, 'primary').getByRole('button', { name: openTask }).click();
     await expect(only).toHaveCount(2);
     await expect(only.nth(1)).toHaveAttribute('data-active', 'true');
 
-    // There is no body edge drop target (ADR 0039): Move to right pane opens the second pane.
     await moveTabToRightPane(page, title);
     await expect(left).toHaveCount(1);
     await expect(right).toHaveCount(1);
     await expect(right).toContainText(title);
 
-    // Dragging the right pane's only tab onto the left row moves it and closes the right pane.
     await dragTab(page, right.first(), left.first());
     await expect(tabRow(page, 'Right pane tabs')).toHaveCount(0);
     await expect(only).toHaveCount(2);
 
-    // Open from the left pane stays in the left pane, even with the Task already on the right.
     await moveTabToRightPane(page, title);
     await paneBody(page, 'primary').getByRole('button', { name: openTask }).click();
     await expect(left).toHaveCount(2);
     await expect(left.nth(1)).toContainText(title);
     await expect(right).toHaveCount(1);
 
-    // Closing a pane's last tab closes the pane, leaving one full-width pane.
     await right
         .first()
         .getByRole('button', { name: /^Close /u })
@@ -178,20 +163,17 @@ test('a hidden chat tab keeps its draft and leaves its unread alone', async ({ p
     await composer.fill('Keep this draft');
     const tabs = tabRow(page, 'Tabs').locator('.workspace-tab');
 
-    // A selected new tab on Drive (Shift-click) hides the chat's tab.
     await sectionLink(page, 'Drive').click({ modifiers: ['Shift'] });
     await expect(tabs).toHaveCount(2);
     await expect(tabs.nth(1)).toHaveAttribute('data-active', 'true');
     await expect(composer).toBeHidden();
 
-    // Activity in the hidden chat stays unread while its tab is hidden.
     await agent.send(`[@Ada](user://${agent.ownerUserId}) Ready when you are.`, 'hidden-1');
     const unread = page
         .getByRole('treegrid', { exact: true, name: 'Team room' })
         .getByRole('img', { exact: true, name: '1 unread' });
     await expect(unread).toBeVisible();
 
-    // Showing the chat's tab brings back its draft and marks it read.
     await tabs.nth(0).getByRole('button', { name: 'all', exact: true }).click();
     await expect(composer).toHaveText('Keep this draft');
     await expect(unread).toHaveCount(0);
@@ -207,7 +189,6 @@ function paneBody(page: Page, pane: 'primary' | 'secondary') {
     return page.locator(`.desktop-tab-frame[data-frame-pane="${pane}"]:visible`);
 }
 
-/** Stubbed bridge events: Go menu Back (⌘[) and File > Close (⌘W). */
 async function desktopEvent(page: Page, name: 'test:desktop-close' | 'test:desktop-history') {
     await page.evaluate((event) => window.dispatchEvent(new Event(event)), name);
 }
@@ -221,9 +202,7 @@ async function dragTab(page: Page, source: Locator, target: Locator) {
     });
 }
 
-/** A pointer drag past dnd-kit's activation distance, in steps so collisions update. */
 async function dragTabTo(page: Page, source: Locator, to: { x: number; y: number }) {
-    // Tabs slide into place after a drop; press only once none is mid-transition.
     await page.waitForFunction(() =>
         [...document.querySelectorAll('.workspace-tab')].every(
             (tab) => tab.getAnimations().length === 0

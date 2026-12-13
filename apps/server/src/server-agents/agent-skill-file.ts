@@ -1,4 +1,4 @@
-import type { AgentSkillFile, AgentSkillFileRequest } from '@haus/api';
+import type { AgentSkillFileRequest } from '@haus/api';
 import { and, eq } from 'drizzle-orm';
 import type { ComputerConnections } from '../computers/connections.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -11,7 +11,7 @@ export async function readAgentSkillFile(
     connections: ComputerConnections,
     member: HausUser | null,
     input: { agentId: string; name: string; serverId: string }
-): Promise<AgentSkillFile> {
+) {
     const result = await requestAgentSkillFile(db, connections, member, input, {
         kind: 'read',
         name: input.name,
@@ -33,7 +33,7 @@ export async function updateAgentSkillFile(
         name: string;
         serverId: string;
     }
-): Promise<AgentSkillFile> {
+) {
     const result = await requestAgentSkillFile(db, connections, member, input, {
         content: input.content,
         expectedHash: input.expectedHash,
@@ -56,7 +56,7 @@ export async function deleteAgentSkillFile(
         name: string;
         serverId: string;
     }
-): Promise<{ deleted: true }> {
+) {
     const result = await requestAgentSkillFile(db, connections, member, input, {
         expectedHash: input.expectedHash,
         kind: 'delete',
@@ -65,7 +65,7 @@ export async function deleteAgentSkillFile(
     if (result.kind !== 'deleted') {
         throw new Error('The Computer returned the wrong Agent skill response.');
     }
-    return { deleted: true };
+    return { deleted: true } satisfies { deleted: true };
 }
 
 async function requestAgentSkillFile(

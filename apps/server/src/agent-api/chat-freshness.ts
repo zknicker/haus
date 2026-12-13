@@ -8,11 +8,6 @@ import {
     unseenAttention,
 } from './freshness-attention.ts';
 
-/**
- * Refuses when the Agent has an unseen Message from someone else in the target
- * Chat, by the send hold's rule (`unseenAttention`), and otherwise advances its
- * seen cursor. Sits beside `claim-freshness`, the same rule for the Claim lane.
- */
 export async function assertFreshAgentView(
     db: HausDatabase,
     runner: ResolvedRunner,
@@ -23,8 +18,6 @@ export async function assertFreshAgentView(
         throw new Error('The target Chat no longer exists.');
     }
     if (scope.latest <= scope.after) {
-        // The read position may already cover the head; carry the session's
-        // seen cursor up to it as a clean check does.
         await advanceSeenThroughVisible(db, scope);
         return;
     }

@@ -1,6 +1,3 @@
-// Runtime aliases keep execution-runtime contracts readable while the shared package names the external bridge as agent-runtime.
-// They are first-party aliases, not compatibility for an older public API.
-
 import * as contracts from './contracts.ts';
 import * as model_identity from './model-identity.ts';
 import * as model_providers from './model-providers.ts';

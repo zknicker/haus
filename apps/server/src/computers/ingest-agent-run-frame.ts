@@ -5,16 +5,12 @@ import { recordComputerAgentActivityWithStatus } from '../server-agents/agent-ac
 import type { AgentThoughts } from '../server-agents/agent-thought.ts';
 import type { ServerPostCommitWork } from '../server-post-commit-work.ts';
 
-/**
- * A run's presentation frames: durable semantic activity, committed then
- * broadcast, and volatile thoughts, phrased and announced only. True once consumed.
- */
 export async function ingestAgentRunFrame(
     db: HausDatabase,
     input: { computerId: string; frame: unknown; serverId: string },
     thoughts: AgentThoughts,
     background: Pick<ServerPostCommitWork, 'run'>
-): Promise<boolean> {
+) {
     const activity = agentActivityFrameSchema.safeParse(input.frame);
     if (activity.success) {
         const committed = await recordComputerAgentActivityWithStatus(db, {

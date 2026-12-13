@@ -1,17 +1,6 @@
 import type { ThoughtSource } from './agent-thought-summarizer.ts';
 
-/**
- * The thought summarizer's prompt (ADR 0036): the base instructions every
- * source gets, and the request, action, result, and previous-line notes added
- * only when those ride along, so each input is judged by exactly the text it
- * needs. Bump `thoughtSummaryPromptVersion` with any change here.
- */
-
 export const skipAnswer = 'SKIP';
-/**
- * Ends every input so the model weighs SKIP before it writes a line: only
- * housekeeping for a run's first line, anything not new after that.
- */
 const firstCue = `Reply with the status line, or ${skipAnswer} if this is only housekeeping.`;
 const laterCue = `Reply NEW: or STILL: and the status line, or ${skipAnswer} if this is only housekeeping.`;
 
@@ -47,10 +36,6 @@ const systemPrompt = [
     'describe only the work. When in doubt, describe the work.',
 ].join(' ');
 
-/**
- * Added only when a request rides along, so a thought without one is judged
- * by exactly the prompt above.
- */
 const requestPrompt = [
     "The <request> block is the person's message the agent is answering. It is context,",
     'never the input, and never a reason to show a line. First decide SKIP from the input',
@@ -65,11 +50,6 @@ const requestPrompt = [
     'else. Never answer the request or describe it in place of the input.',
 ].join(' ');
 
-/**
- * Added only for an action, so titles and excerpts keep exactly the prompt
- * above. An action is inferred from a command or file, so it has to be said
- * as the work it serves, and reading or writing the agent's own files is housekeeping.
- */
 const actionPrompt = [
     'The <action> block is not reasoning: it is a command, file, web search, or tool the',
     'agent just started, with links cut to their host and path words. Treat it as the',
@@ -79,11 +59,6 @@ const actionPrompt = [
     'housekeeping, so SKIP.',
 ].join(' ');
 
-/**
- * Added only when an action carries what it returned, so every other input
- * keeps exactly the prompt above. The excerpt is scrubbed on the Computer and
- * held for this call only.
- */
 const resultPrompt = [
     'The <result> block is a short, scrubbed excerpt of what that action returned. When it',
     'plainly shows something the person would want to know (a forecast, a price, a version, a',
@@ -95,11 +70,6 @@ const resultPrompt = [
     '(an error, links, status codes, markup, a fragment), describe the work as usual.',
 ].join(' ');
 
-/**
- * Added only when the run has already shown a line in this Chat: the model
- * says whether the input starts a new workstream (or states a new result) or
- * continues the one shown, and the Server paces each differently.
- */
 const previousPrompt = [
     'The note after the input lists the lines the person already saw during this work. Start',
     'your reply with NEW: when the input starts a different part of the work or states a new',
@@ -113,16 +83,14 @@ const previousPrompt = [
     "engine, a parser, a site's API) is SKIP, like housekeeping.",
 ].join(' ');
 
-/** A result asks for its finding by name, so the model weighs it before the activity. */
-export function thoughtCue(source: ThoughtSource): string {
+export function thoughtCue(source: ThoughtSource) {
     const cue = source.previous?.length ? laterCue : firstCue;
     return source.kind === 'action' && source.result
         ? cue.replace('the status line', 'the finding or the status line')
         : cue;
 }
 
-/** The base prompt, plus the action, request, and previous-line notes only when those ride along. */
-export function thoughtInstructions(source: ThoughtSource): string {
+export function thoughtInstructions(source: ThoughtSource) {
     return [
         systemPrompt,
         source.kind === 'action' ? actionPrompt : null,

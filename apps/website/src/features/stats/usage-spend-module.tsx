@@ -58,7 +58,6 @@ export function UsageSpendModule({ liveUsage }: { liveUsage: UsageOverview }) {
                                 fill={openRouterKeyColors[index % openRouterKeyColors.length]}
                                 key={key.id}
                                 name={key.label}
-                                // Only the topmost segment rounds, so the stack reads as one bar.
                                 radius={index === keys.length - 1 ? [4, 4, 0, 0] : undefined}
                                 stackId="spend"
                             />

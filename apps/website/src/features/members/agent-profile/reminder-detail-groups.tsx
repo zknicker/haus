@@ -12,10 +12,6 @@ import { formatReminderTime, reminderWakeRulesLabel } from './agent-reminder-mod
 import { AutomationFactRow } from './automation-fact-row.tsx';
 import { formatReminderScheduleDetail, reminderKind } from './reminder-schedule-presentation.ts';
 
-/**
- * When it runs, in the viewer's time. The schedule's own timezone lives here
- * and nowhere else: the row it was opened from stays one short line.
- */
 export function ReminderScheduleGroup({
     reminder,
     serverId,
@@ -45,7 +41,6 @@ export function ReminderScheduleGroup({
     );
 }
 
-/** What the Agent is asked to do when it wakes, in full. */
 export function ReminderInstructionsGroup({ text }: { text: string }) {
     return (
         <ItemCardGroup variant="transparent">
@@ -55,7 +50,6 @@ export function ReminderInstructionsGroup({ text }: { text: string }) {
             <ItemCardGroup className="overflow-hidden">
                 <ItemCard>
                     <ItemCard.Content>
-                        {/* The one place the full text reads, so it wraps. */}
                         <ItemCard.Description
                             className="max-w-full break-words whitespace-pre-wrap"
                             data-selectable-text=""
@@ -69,11 +63,6 @@ export function ReminderInstructionsGroup({ text }: { text: string }) {
     );
 }
 
-/**
- * Where the Reminder came from: the chat it was set in, when, and whether it
- * carries a script. Its owner is not a row — it is the Agent whose profile
- * this is.
- */
 export function ReminderContextGroup({
     reminder,
     serverId,
@@ -98,7 +87,6 @@ export function ReminderContextGroup({
                         className="text-accent font-medium"
                         to={serverChatRoute(serverSlug, reminder.anchorChatId)}
                     >
-                        {/* Blank while chats load rather than flashing a fallback. */}
                         {chat ? chatPlace(chat) : chats.data ? 'Open chat' : ' '}
                     </Link>
                 </AutomationFactRow>

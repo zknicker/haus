@@ -1,4 +1,3 @@
-import type * as React from 'react';
 import type { ComputerLoginStatus } from './computer-login-view.tsx';
 
 export function loginTitle(status: ComputerLoginStatus | undefined, setupFlow: boolean) {
@@ -22,10 +21,7 @@ export function loginTitle(status: ComputerLoginStatus | undefined, setupFlow: b
     }
 }
 
-export function loginDescription(
-    status: ComputerLoginStatus | undefined,
-    signedIn: boolean
-): React.ReactNode {
+export function loginDescription(status: ComputerLoginStatus | undefined, signedIn: boolean) {
     switch (status) {
         case 'approved':
             return 'Haus Computer is completing its secure connection. Keep this page open for a moment.';

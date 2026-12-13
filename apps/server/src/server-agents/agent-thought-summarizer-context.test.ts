@@ -18,7 +18,7 @@ const firstCue = '\nReply with the status line, or SKIP if this is only housekee
 const laterCue =
     '\nReply NEW: or STILL: and the status line, or SKIP if this is only housekeeping.';
 
-function userText(body: Record<string, unknown> | undefined): string {
+function userText(body: Record<string, unknown> | undefined) {
     const [content] = (body?.contents ?? []) as { parts: { text: string }[] }[];
     return content?.parts[0]?.text ?? '';
 }
@@ -94,7 +94,6 @@ describe('Gemini thought summarizer context', () => {
             previous: ['Pulling the CI runs', 'Checking the build status'],
         });
 
-        // A run's first thought keeps exactly the prompt it had before.
         const bare = '<title>\nInspecting CI logs\n</title>';
         expect(userText(gemini.bodies[0])).toBe(`${bare}${firstCue}`);
         expect(userText(gemini.bodies[1])).toBe(`${bare}${firstCue}`);

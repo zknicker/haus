@@ -7,13 +7,6 @@ import { testSqlAgentHome } from './agent-home.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
-/**
- * Trigger history has two independent clocks, matching Reminder history: a
- * fire expires from `received_at`, while a removed Trigger tombstone expires
- * from `deleted_at`. Any non-seen Agent inbox row is unfinished work and blocks
- * both deletes. Provenance is not part of this retention graph.
- */
-
 let agentId: string;
 let channelId: string;
 let connection: HausConnection;

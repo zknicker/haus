@@ -3,8 +3,6 @@
 const { expect, test } = require('bun:test');
 const { detachRequest, harness, startDrag } = require('./tab-drag-test-fakes.cjs');
 
-// Bands on screen: left y 28–72, x 240–1140; right y 28–72, x 1540–2440.
-
 function tornOff(options) {
     const h = harness(options);
     h.call('desktop:tab-drag:start', h.left, startDrag);

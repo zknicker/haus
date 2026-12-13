@@ -8,10 +8,6 @@ import { LoadingMark } from '../../components/ui/loading-mark.tsx';
 import type { OnePasswordConnectStep } from '../../hooks/servers/use-onepassword-connect.ts';
 import { SettingsRowError } from '../settings/layout/settings-text.tsx';
 
-/**
- * Connect 1Password: approve in 1Password, pick one vault, approve the new
- * read-only service account. Each approval happens in the 1Password app.
- */
 export function SecretsConnectDialog({
     computerName,
     onClose,
@@ -129,7 +125,7 @@ export function SecretsConnectDialog({
     );
 }
 
-function stepTitle(state: OnePasswordConnectStep): string {
+function stepTitle(state: OnePasswordConnectStep) {
     switch (state.step) {
         case 'idle':
         case 'approving':
@@ -147,7 +143,7 @@ function stepTitle(state: OnePasswordConnectStep): string {
     }
 }
 
-function stepDescription(state: OnePasswordConnectStep): string {
+function stepDescription(state: OnePasswordConnectStep) {
     switch (state.step) {
         case 'idle':
         case 'approving':

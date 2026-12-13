@@ -1,4 +1,4 @@
-import type { BrowserRequest, BrowserResult } from '@haus/api';
+import type { BrowserRequest } from '@haus/api';
 import { and, eq } from 'drizzle-orm';
 import type { ComputerConnections } from '../computers/connections.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -22,7 +22,7 @@ export async function requestBrowser(
         operation: BrowserRequest['operation'];
         serverId: string;
     }
-): Promise<NonNullable<BrowserResult['result']>> {
+) {
     const server = await requireServerMembership(db, member, input.serverId);
     if (!member || (server.role !== 'owner' && server.role !== 'admin')) {
         throw new BrowserDeniedError('Only a Server Owner or Admin can manage a Computer Browser.');

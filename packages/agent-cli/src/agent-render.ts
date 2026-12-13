@@ -25,7 +25,7 @@ export function renderSendResponse(
     target: string,
     response: AgentSendResponse,
     options: SendReceiptOptions = {}
-): string {
+) {
     return response.state === 'sent'
         ? renderSentReceipt(target, response, options)
         : renderHeld(target, response);
@@ -35,7 +35,7 @@ export function renderSendResponse(
 export function renderHistory(
     response: AgentHistoryResponse,
     options: { anchored?: boolean } = {}
-): string {
+) {
     const readThrough = response.last_read.after;
     const lines = [
         `## Message History for ${response.target} (${response.messages.length} messages)`,
@@ -54,11 +54,7 @@ export function renderHistory(
     return `${lines.join('\n')}\n`;
 }
 
-export function renderSearchResult(
-    source: string,
-    message: AgentCliMessage,
-    query: string
-): string {
+export function renderSearchResult(source: string, message: AgentCliMessage, query: string) {
     return [
         `<result ref="msg:${message.id}">`,
         `Source: ${source}`,
@@ -71,14 +67,14 @@ export function renderSearchResult(
     ].join('\n');
 }
 
-export function renderSearchFooter(): string {
+export function renderSearchFooter() {
     return 'Use haus message read --target <target> --around <id> to read surrounding context.';
 }
 
 export function renderServerInfo(
     response: AgentServerInfo,
     filters: { home?: boolean; query?: string } = {}
-): string {
+) {
     const lines = [
         '## Server summary',
         `${response.total.channels} channels · ${response.total.agents} agents · ${response.total.humans} humans`,
@@ -116,7 +112,7 @@ export function renderServerInfo(
     return `${lines.join('\n')}\n`;
 }
 
-export function renderChannelInfo(channel: AgentChannel): string {
+export function renderChannelInfo(channel: AgentChannel) {
     return [
         `## Channel #${channel.handle}`,
         `Project: ${channel.project ?? 'none (the team room)'}`,
@@ -130,7 +126,7 @@ export function renderChannelInfo(channel: AgentChannel): string {
     ].join('\n');
 }
 
-export function renderChannelMembers(response: AgentChannelMembers): string {
+export function renderChannelMembers(response: AgentChannelMembers) {
     const members = response.members.map((member) => {
         if (!member.handle) {
             throw new AgentCliError('INVALID_JSON_RESPONSE', 'Channel member handle is missing.');
@@ -147,10 +143,7 @@ export function renderChannelMembers(response: AgentChannelMembers): string {
     ].join('\n');
 }
 
-function renderHeld(
-    target: string,
-    response: Extract<AgentSendResponse, { state: 'held' }>
-): string {
+function renderHeld(target: string, response: Extract<AgentSendResponse, { state: 'held' }>) {
     const shown = response.shownMessages.length;
     const lines = [
         `Freshness hold: showing latest ${shown} of ${response.newMessageCount} newer messages.`,
@@ -180,7 +173,7 @@ function renderHeld(
     return `${lines.join('\n')}\n`;
 }
 
-function historyFooter(response: AgentHistoryResponse): string | null {
+function historyFooter(response: AgentHistoryResponse) {
     if (!response.has_more) {
         return null;
     }
@@ -197,7 +190,7 @@ function historyFooter(response: AgentHistoryResponse): string | null {
     return `--- ${response.messages.length} messages shown. ${teachings.join(' ')} ---`;
 }
 
-function preview(content: string, query: string): string {
+function preview(content: string, query: string) {
     const matchAt = content.toLocaleLowerCase().indexOf(query.toLocaleLowerCase());
     if (matchAt < 0 || query.length === 0) {
         const end = Math.min(content.length, 200);
@@ -217,19 +210,18 @@ function preview(content: string, query: string): string {
 function renderPerson(
     person: { description: string | null; handle: string; id: string; timezone?: string | null },
     kind: 'agent' | 'user'
-): string {
+) {
     if (kind === 'agent') {
         return `[@${person.handle}](${formatAgentReferenceTarget(person.id)})${descriptionSuffix(person.description)}`;
     }
     return `[@${person.handle}](${formatUserReferenceTarget(person.id)})${timezoneSuffix(person.timezone)}${descriptionSuffix(person.description)}`;
 }
 
-/** A human's zone: what an Agent resolves their daily@/weekly: reminders in. */
-function timezoneSuffix(timezone: string | null | undefined): string {
+function timezoneSuffix(timezone: string | null | undefined) {
     return ` [timezone: ${timezone ?? 'unknown'}]`;
 }
 
-function descriptionSuffix(description: string | null): string {
+function descriptionSuffix(description: string | null) {
     return description ? ` — ${description}` : '';
 }
 
@@ -240,7 +232,7 @@ function handleList(handles: readonly string[]) {
 function serverInfoNextCommands(
     response: AgentServerInfo,
     filters: { home?: boolean; query?: string }
-): string[] {
+) {
     const sectionFlags = [
         ['channels', '--channels'],
         ['agents', '--agents'],
@@ -262,10 +254,10 @@ function serverInfoNextCommands(
     });
 }
 
-function quoteCommandValue(value: string): string {
+function quoteCommandValue(value: string) {
     return `'${value.replaceAll("'", `'"'"'`)}'`;
 }
 
-function escapeXml(value: string): string {
+function escapeXml(value: string) {
     return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }

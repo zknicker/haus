@@ -16,11 +16,6 @@ import {
 import { field, login, type Payload, text } from './payload.ts';
 import { serializeProjection } from './text-limits.ts';
 
-/**
- * The trimmed, event-specific record a `github` fire stores instead of the raw
- * body (specs/github-triggers.md#projection). It is serialized once, capped at
- * the stored payload ceiling, and shared by every Trigger the delivery wakes.
- */
 export interface GithubProjection {
     action: string | null;
     event: GithubTriggerEventName;
@@ -41,13 +36,11 @@ const projectors = {
 } satisfies Record<GithubTriggerEventName, (payload: Payload) => object>;
 
 export function projectGithubDelivery(input: {
-    /** The bound installation's account login; webhook bodies carry only its id. */
     installationAccount: string;
     event: GithubTriggerEventName;
     payload: Payload;
-    /** Marks a sample projection sent by `trigger.test`. */
     test?: boolean;
-}): GithubProjection {
+}) {
     const { payload } = input;
     const repository = field(payload, 'repository');
     const action = text(payload, 'action');
@@ -63,5 +56,9 @@ export function projectGithubDelivery(input: {
         sender: { login: login(payload, 'sender') },
         ...projectors[input.event](payload),
     };
-    return { action, event: input.event, serialized: serializeProjection(projection) };
+    return {
+        action,
+        event: input.event,
+        serialized: serializeProjection(projection),
+    } satisfies GithubProjection;
 }

@@ -1,13 +1,3 @@
-/*
- * Motion contract: the folder animates from an ancestor, so a whole tile
- * (icon and label) is the target. Give that ancestor `artifact-folder-trigger`.
- * Hover (`:hover`, `[data-hovered]`), keyboard focus (`[data-focus-visible]`,
- * `:focus-visible`) or `[data-open]` (the selected folder) tips the front
- * panel open and fans the peeking files up; press (`[data-pressed]`,
- * `:active`) settles the whole icon down a step. Transitions only, so every
- * state is interruptible; reduced motion keeps the icon still. Rules live in
- * `default-theme.css` (Artifact icons).
- */
 import { type CSSProperties, useId } from 'react';
 import { cn } from '../../../lib/utils.ts';
 import { ArtifactFileIcon, insideHairline } from './artifact-file-icon.tsx';
@@ -16,21 +6,13 @@ import type { ArtifactFileKind } from './artifact-file-kind.ts';
 export const artifactFolderTones = ['neutral', 'blue', 'violet', 'green', 'amber', 'rose'] as const;
 export type ArtifactFolderTone = (typeof artifactFolderTones)[number];
 
-/** Something peeking out of a folder: a photo when an image URL is known, else a mini sheet. */
 export interface ArtifactFolderPreview {
     imageUrl?: string;
     kind: ArtifactFileKind;
 }
 
-// Below this the peeking items read as noise; rows get a flat 16-unit folder.
 const smallBelow = 20;
 
-/**
- * A library folder: a tinted back panel with a tab, a lighter front panel,
- * and up to three of its files peeking out between them. Paints derive from
- * the tone's hue token in `default-theme.css` (Artifact icons). Decorative:
- * the folder's name is always rendered beside it.
- */
 export function ArtifactFolderIcon({
     className,
     previews = [],
@@ -120,7 +102,6 @@ export function ArtifactFolderIcon({
                 ) : null;
             })}
             <g className="artifact-folder-icon__front">
-                {/* The lip's shadow is the panel itself raised, so it spans the full width and follows the corners. */}
                 <path d={large.shadow} fill={`url(#${shadeFill})`} />
                 <path d={large.front} fill={`url(#${frontFill})`} />
                 <path
@@ -141,15 +122,12 @@ export function ArtifactFolderIcon({
 }
 
 interface PreviewSlot {
-    /** How far the item spreads sideways and turns when the folder opens. */
     fan: { rotate: number; x: number };
     rotate: number;
     x: number;
     y: number;
 }
 
-// Top-center anchors in the 64 grid. Later items overlap earlier ones, so the
-// fan reads left to right; tops sit above the front panel's edge at y 26.
 const previewSlots: readonly (readonly PreviewSlot[])[] = [
     [{ x: 32, y: 9, rotate: -4, fan: { x: 0, rotate: -2 } }],
     [
@@ -163,7 +141,6 @@ const previewSlots: readonly (readonly PreviewSlot[])[] = [
     ],
 ];
 
-// Photos run deep into the folder so their bottoms stay hidden as they rise.
 const photo = { width: 23, height: 26, inset: 1.6, edge: 0.5 } as const;
 const sheetSize = 28;
 
@@ -202,7 +179,6 @@ function FolderPreviewItem({
                         rx="2.2"
                         width={width}
                     />
-                    {/* The frame's edge is inset by half its width so it never straddles the paper's silhouette. */}
                     <rect
                         height={height - edge}
                         rx={2.2 - edge / 2}
@@ -236,7 +212,6 @@ function FolderPreviewItem({
     );
 }
 
-/** A rounded rectangle as a path, so panels can be offset and combined. */
 function panel({ height, radius: r, width, x, y }: Panel, dy = 0) {
     const top = y + dy;
     return `M${x} ${top + r}a${r} ${r} 0 0 1 ${r}-${r}h${width - r * 2}a${r} ${r} 0 0 1 ${r} ${r}v${height - r * 2}a${r} ${r} 0 0 1-${r} ${r}h-${width - r * 2}a${r} ${r} 0 0 1-${r}-${r}Z`;
@@ -250,9 +225,6 @@ interface Panel {
     y: number;
 }
 
-// The front panel. Its lip highlight is the panel minus itself lowered
-// (even-odd, clipped to the panel), and its shadow is the panel raised, so
-// both follow the corners edge to edge.
 const largeFront = { x: 6, y: 26, width: 52, height: 29, radius: 4 } as const;
 const lipDepth = 1.2;
 const shadeDepth = 3;
@@ -267,7 +239,6 @@ const large = {
     shade: shadeDepth,
 } as const;
 
-// Whole-pixel edges at 16px: back 14 × 12 with its tab, front 14 × 8.
 const smallFront = { x: 1, y: 6, width: 14, height: 8, radius: 1.5 } as const;
 
 const small = {

@@ -164,17 +164,6 @@
                 "timer": 0
             }
         },
-        "apps/computer/src/index.ts": {
-            "disposition": "external-adapter",
-            "reason": "The Computer composition root bridges WebSocket closure and the terminal restart timer to owned services.",
-            "risks": {
-                "abortController": 0,
-                "catchAndIgnore": 0,
-                "finallyBlock": 0,
-                "manualPromise": 1,
-                "timer": 0
-            }
-        },
         "apps/computer/src/invocations/attachment-invocations.ts": {
             "disposition": "finite-cleanup",
             "reason": "An agent-fence that arrives before the invocation handler is ready waits in the arrival queue on one resolver, which the queue settles when it delivers the fence or when the handler fails to start; no timer or listener is attached.",
@@ -364,11 +353,11 @@
         },
         "apps/computer/src/login.ts": {
             "disposition": "finite-cleanup",
-            "reason": "The awaited login command removes its TTY listener and temporary credential file before returning.",
+            "reason": "The awaited login command unregisters its temporary terminal listener before returning.",
             "risks": {
                 "abortController": 0,
                 "catchAndIgnore": 0,
-                "finallyBlock": 2,
+                "finallyBlock": 1,
                 "manualPromise": 0,
                 "timer": 0
             }
@@ -685,7 +674,7 @@
             "disposition": "effect-owned",
             "reason": "The injected Server runtime owns MCP acquisition, operations, retirement, bounded close, and interruption translation.",
             "risks": {
-                "abortController": 6,
+                "abortController": 5,
                 "catchAndIgnore": 5,
                 "finallyBlock": 1,
                 "manualPromise": 1,
@@ -703,7 +692,7 @@
                 "timer": 0
             }
         },
-        "apps/server/src/server-mcp/runtime-test-fixtures.ts": {
+        "apps/server/src/server-mcp/mcp-runtime.fixture.ts": {
             "disposition": "test-support",
             "reason": "Deterministic MCP lifecycle fixtures expose a one-tick timer only to runtime tests.",
             "risks": {
@@ -824,17 +813,6 @@
                 "timer": 2
             }
         },
-        "apps/server/src/server-agents/agent-thought.ts": {
-            "disposition": "finite-cleanup",
-            "reason": "Only threads an injectable schedule into the thought cadence; the cadence owns its timers.",
-            "risks": {
-                "abortController": 0,
-                "catchAndIgnore": 0,
-                "finallyBlock": 0,
-                "manualPromise": 0,
-                "timer": 1
-            }
-        },
         "apps/server/src/server-agents/thought-cadence.ts": {
             "disposition": "finite-cleanup",
             "reason": "Each request holds at most one waiting-frame timer and one held still-line timer, each firing once or cancelled when a newer line shows; entries expire after ten idle minutes. Phrasing runs as post-commit background work.",
@@ -843,7 +821,7 @@
                 "catchAndIgnore": 0,
                 "finallyBlock": 1,
                 "manualPromise": 0,
-                "timer": 2
+                "timer": 1
             }
         },
         "apps/server/src/hosted-mcp/process.ts": {
@@ -857,7 +835,7 @@
                 "timer": 2
             }
         },
-        "apps/server/src/hosted-mcp/test-fixture.ts": {
+        "apps/server/src/hosted-mcp/hosted-mcp.fixture.ts": {
             "disposition": "test-support",
             "reason": "Private socket and detached account worker fixture for Server supervision and process-tree cleanup tests.",
             "risks": {
@@ -1074,6 +1052,39 @@
                 "catchAndIgnore": 0,
                 "finallyBlock": 1,
                 "manualPromise": 0,
+                "timer": 0
+            }
+        },
+        "apps/computer/src/attachment-connection.ts": {
+            "disposition": "external-adapter",
+            "reason": "The attachment connection resolves its socket lifetime only after connection work and any partition deletion settle.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 0,
+                "manualPromise": 1,
+                "timer": 0
+            }
+        },
+        "apps/computer/src/login-session-store.ts": {
+            "disposition": "finite-cleanup",
+            "reason": "Atomic login-session persistence removes its temporary credential file on success or failure.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 1,
+                "manualPromise": 0,
+                "timer": 0
+            }
+        },
+        "apps/computer/src/file-events.test-support.ts": {
+            "disposition": "test-support",
+            "reason": "Computer tests wait for actual filesystem changes and close the test-only watcher when the condition settles.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 1,
+                "manualPromise": 1,
                 "timer": 0
             }
         }

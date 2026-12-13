@@ -1,6 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { chatsTable } from '../postgres/schema/chats.ts';
+import { chatsTable } from '../postgres/schema/agents-chats-messages.ts';
 
 export async function seedDevelopmentProjectAppearance(
     db: HausDatabase,

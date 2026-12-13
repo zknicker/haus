@@ -6,7 +6,6 @@ export interface AttachmentFrameSender {
     send(frame: unknown): boolean;
 }
 
-/** Owns accepted work and response routing for the full attachment-daemon lifetime. */
 export class AttachmentDaemonWork {
     readonly resettingAgents = new Set<string>();
     readonly retiredAgents = new Set<string>();
@@ -18,23 +17,23 @@ export class AttachmentDaemonWork {
 
     constructor(private readonly runtime: DaemonRuntime) {}
 
-    attachSender(sender: AttachmentFrameSender): () => void {
+    attachSender(sender: AttachmentFrameSender) {
         if (this.closing) {
-            return () => undefined;
+            return (() => undefined) satisfies () => void;
         }
         this.sender = sender;
-        return () => {
+        return (() => {
             if (this.sender === sender) {
                 this.sender = null;
             }
-        };
+        }) satisfies () => void;
     }
 
-    send(frame: unknown): boolean {
+    send(frame: unknown) {
         return this.sender?.send(frame) ?? false;
     }
 
-    track<Result>(operation: Promise<Result>): Promise<Result> {
+    track<Result>(operation: Promise<Result>) {
         if (this.closing) {
             return Promise.reject(new Error('The attachment daemon is shutting down.'));
         }
@@ -46,15 +45,15 @@ export class AttachmentDaemonWork {
         return operation;
     }
 
-    writerSnapshot(): Promise<unknown>[] {
-        return [...this.writers];
+    writerSnapshot() {
+        return [...this.writers] satisfies Promise<unknown>[];
     }
 
-    get isClosing(): boolean {
+    get isClosing() {
         return this.closing;
     }
 
-    close(): Promise<void> {
+    close() {
         if (this.closePromise) {
             return this.closePromise;
         }
@@ -83,10 +82,7 @@ export class AttachmentDaemonWork {
     }
 }
 
-function shutdownStage<Value>(
-    operation: (signal: AbortSignal) => Promise<Value>,
-    detail: string
-): Effect.Effect<Value, AttachmentShutdownForeignError> {
+function shutdownStage<Value>(operation: (signal: AbortSignal) => Promise<Value>, detail: string) {
     return Effect.tryPromise({
         catch: (cause) => new AttachmentShutdownForeignError({ cause }),
         try: operation,

@@ -15,7 +15,6 @@ import { type ArtifactActor, artifactAccess } from './access.ts';
 import { liveArtifactAtPath } from './path.ts';
 import { ArtifactError, type ArtifactStorage, requireArtifactStorage } from './storage.ts';
 
-/** The author key of a revision Haus wrote itself (specs/artifact-drive.md). */
 export const hausAuthorKey = 'haus';
 
 export async function getArtifact(
@@ -56,7 +55,6 @@ export async function getArtifact(
     };
 }
 
-/** The live file at a drive path, by the same case- and normalization-folded key writes use. */
 export async function getArtifactAtPath(
     db: HausDatabase,
     actor: ArtifactActor,
@@ -74,7 +72,6 @@ export async function getArtifactAtPath(
     return metadata;
 }
 
-/** The live file at `path` as an App record, at `revisionId` when that revision is its own. */
 export async function getArtifactRecordAtPath(
     db: HausDatabase,
     actor: ArtifactActor,
@@ -90,7 +87,6 @@ export async function getArtifactRecordAtPath(
     return (await getArtifact(db, actor, origin, artifact.id, revisionId)).record;
 }
 
-/** Every ready revision of one artifact, newest revision number first, 50 per page. */
 export async function listArtifactVersions(
     db: HausDatabase,
     actor: ArtifactActor,
@@ -121,7 +117,6 @@ export async function listArtifactVersions(
     return rows.map((row) => artifactRecord(row, origin, access.slug));
 }
 
-/** The live head of an artifact, or null while its first publish is still in flight. */
 export async function currentArtifactMetadata(
     db: HausDatabase,
     serverId: string,
@@ -172,7 +167,7 @@ export async function downloadArtifact(
     };
 }
 
-export function artifactMetadata(row: ArtifactRow, origin: string, slug: string): ArtifactMetadata {
+export function artifactMetadata(row: ArtifactRow, origin: string, slug: string) {
     const stableUrl = new URL(`/s/${encodeURIComponent(slug)}/artifacts/${row.artifact.id}`, origin)
         .href;
     if (!row.revision.sha256) {
@@ -193,13 +188,9 @@ export function artifactMetadata(row: ArtifactRow, origin: string, slug: string)
         title: artifactTitle(row),
         updated_at: row.revision.createdAt.toISOString(),
         version_url: `${stableUrl}?revision=${row.revision.id}`,
-    };
+    } satisfies ArtifactMetadata;
 }
 
-/**
- * A revision published without its own title took its file name, so that title follows the file
- * through renames; a title someone chose stays as written.
- */
 export function artifactTitle(row: ArtifactRow) {
     return hasDefaultTitle(row.revision)
         ? artifactPathBasename(row.artifact.path)
@@ -217,8 +208,7 @@ interface ArtifactRow {
     revision: typeof revisions.$inferSelect;
 }
 
-/** The App's view of a revision: its metadata plus the revision's author and image facts. */
-export function artifactRecord(row: ArtifactRow, origin: string, slug: string): ArtifactRecord {
+export function artifactRecord(row: ArtifactRow, origin: string, slug: string) {
     const { imageDpi, imageHeight, imageWidth } = row.revision;
     return {
         ...artifactMetadata(row, origin, slug),
@@ -230,11 +220,10 @@ export function artifactRecord(row: ArtifactRow, origin: string, slug: string): 
                 : null,
         parent_revision_id: row.revision.parentRevisionId,
         task_id: row.revision.taskId,
-    };
+    } satisfies ArtifactRecord;
 }
 
-/** The Agent-route shape: deployed CLIs parse metadata strictly, so App-only fields drop. */
-export function toArtifactMetadata(record: ArtifactRecord): ArtifactMetadata {
+export function toArtifactMetadata(record: ArtifactRecord) {
     const {
         author: _author,
         base_revision_id: _base,
@@ -246,7 +235,6 @@ export function toArtifactMetadata(record: ArtifactRecord): ArtifactMetadata {
     return metadata;
 }
 
-/** `artifact_revision_author_shape` guarantees one author column, or none for a Haus write. */
 export function revisionAuthor(
     revision: Pick<typeof revisions.$inferSelect, 'authorAgentId' | 'authorKey' | 'authorUserId'>
 ) {
@@ -269,15 +257,14 @@ export function artifactCreatorFilter(creator: ArtifactCreator | undefined) {
         : eq(artifacts.creatorUserId, creator.user_id);
 }
 
-/** `artifacts_creator_shape` guarantees exactly one creator column; any other shape is corrupt. */
 export function artifactCreator(
     artifact: Pick<typeof artifacts.$inferSelect, 'creatorAgentId' | 'creatorUserId'>
-): ArtifactCreator {
+) {
     if (artifact.creatorAgentId && !artifact.creatorUserId) {
-        return { type: 'agent', agent_id: artifact.creatorAgentId };
+        return { type: 'agent', agent_id: artifact.creatorAgentId } satisfies ArtifactCreator;
     }
     if (artifact.creatorUserId && !artifact.creatorAgentId) {
-        return { type: 'user', user_id: artifact.creatorUserId };
+        return { type: 'user', user_id: artifact.creatorUserId } satisfies ArtifactCreator;
     }
     throw new Error('Artifact has no single creator.');
 }

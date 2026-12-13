@@ -6,8 +6,7 @@ import { ReferenceMarkdown } from './reference-markdown.tsx';
 
 let restoreDom: () => void;
 
-/** The first element named `tag` under `node` (the fake DOM has no `querySelector`). */
-function find(node: Node, tag: string): Node | null {
+const find: (node: Node, tag: string) => Node | null = (node, tag) => {
     if (node.nodeName.toLowerCase() === tag) {
         return node;
     }
@@ -18,14 +17,12 @@ function find(node: Node, tag: string): Node | null {
         }
     }
     return null;
-}
+};
 beforeAll(() => {
     restoreDom = installFakeDom();
 });
 afterAll(() => restoreDom());
 
-// A press that re-rendered the message (focusing its pane) remounted every element under the
-// pointer: the browser dropped the click, so a link in an unfocused pane needed two clicks.
 test('re-rendering a message keeps its elements, so a press under the pointer still clicks', async () => {
     const { act } = React;
     const { createRoot } = await import('react-dom/client');

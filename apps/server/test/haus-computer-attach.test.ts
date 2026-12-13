@@ -31,10 +31,7 @@ async function createServer(harness: HausServerHarness, subject: string, slug: s
     }
 }
 
-async function createLoginSession(
-    harness: HausServerHarness,
-    subject: string
-): Promise<ComputerLoginSession> {
+async function createLoginSession(harness: HausServerHarness, subject: string) {
     const client = createHausClient(harness, await harness.humans.mintSessionToken(subject));
     try {
         const started = await fetch(new URL('/computer/login', harness.url), {
@@ -92,7 +89,7 @@ test('Computer attach allows an Owner and keeps the human login separate from ex
         const response = await attach(harness, input);
 
         expect(response.status).toBe(200);
-        const result = (await response.json()) as AttachedComputer & Record<string, unknown>;
+        const result: AttachedComputer = await response.json();
         expect(result).toMatchObject({
             idempotent: false,
             serverId: server.id,
@@ -115,7 +112,7 @@ test('Computer attach allows an Owner and keeps the human login separate from ex
     } finally {
         await harness.close();
     }
-}, 60_000);
+});
 
 test('Computer attach returns the same attachment after a crash and concurrent retry', async () => {
     const harness = await startHausServerHarness();
@@ -161,7 +158,7 @@ test('Computer attach returns the same attachment after a crash and concurrent r
     } finally {
         await harness.close();
     }
-}, 60_000);
+});
 
 test('Computer attach reports missing Server, wrong account, and insufficient role directly', async () => {
     const harness = await startHausServerHarness();
@@ -212,7 +209,7 @@ test('Computer attach reports missing Server, wrong account, and insufficient ro
     } finally {
         await harness.close();
     }
-}, 60_000);
+});
 
 test('Computer attach accepts an Admin and isolates multiple Server credentials', async () => {
     const harness = await startHausServerHarness();
@@ -252,4 +249,4 @@ test('Computer attach accepts an Admin and isolates multiple Server credentials'
     } finally {
         await harness.close();
     }
-}, 60_000);
+});

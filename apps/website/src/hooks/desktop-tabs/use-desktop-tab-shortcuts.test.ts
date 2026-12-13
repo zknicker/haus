@@ -1,12 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import type { BrowserShortcut } from '../browser/browser-shortcut-keys.ts';
 import type { DesktopTabsState } from './desktop-tabs-model.ts';
-import { app, run, split } from './desktop-tabs-test-fixtures.ts';
+import { app, run, split } from './desktop-tabs.fixture.ts';
 import { runTabShortcut } from './use-desktop-tab-shortcuts.ts';
 import { tabInFocusedRow } from './use-desktop-tabs-controller.ts';
 
-/** primary: inbox, a, b (b selected); secondary: tasks. */
-function threeAndOne(): DesktopTabsState {
+function threeAndOne() {
     return run(
         split(),
         { background: false, fromTabId: null, kind: 'openTab', location: app('a') },

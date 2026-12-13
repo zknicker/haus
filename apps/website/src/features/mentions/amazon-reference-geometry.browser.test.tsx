@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { type Browser, chromium, type Page } from '@playwright/test';
+import { type Browser, chromium } from '@playwright/test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { AmazonReferenceChip } from './amazon-reference.tsx';
 import { ReferenceChip } from './reference-chip.tsx';
@@ -132,7 +132,7 @@ function readMetrics() {
     };
 }
 
-async function newPage(body: string): Promise<Page> {
+async function newPage(body: string) {
     const page = await browser.newPage({
         deviceScaleFactor: 2,
         viewport: { height: 640, width: 980 },

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { type GithubTriggerEvents, githubTriggerEventsSchema } from '@haus/api';
+import { githubTriggerEventsSchema } from '@haus/api';
 import type { Payload } from '../src/github/event-projection/payload.ts';
 import { matchesGithubEvents, repositoryInScope } from '../src/github/trigger-matching.ts';
 import {
@@ -11,9 +11,9 @@ import {
     pushPayload,
     releasePayload,
     workflowRunPayload,
-} from './github-delivery-fixtures.ts';
+} from './github-delivery.fixture.ts';
 
-function events(input: unknown): GithubTriggerEvents {
+function events(input: unknown) {
     return githubTriggerEventsSchema.parse(input);
 }
 

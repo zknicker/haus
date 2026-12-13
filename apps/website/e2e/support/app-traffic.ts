@@ -1,12 +1,5 @@
 import type { Page } from '@playwright/test';
 
-/**
- * Records what the App sends to its Server and website origins, the way
- * `scripts/perf/idle-network.mjs` does: each HTTP tRPC procedure (split out
- * of batched URLs), each other same-origin fetch, and each App socket's
- * opens, closes, subscription starts, and socket calls (`session.refresh`).
- * Idle specs read the entries after a mark so first-load reads stay out.
- */
 export type TrafficEntry =
     | { kind: 'trpc'; procedure: string }
     | { kind: 'fetch'; procedure: string }
@@ -17,13 +10,11 @@ export type TrafficEntry =
 
 export interface AppTraffic {
     mark(): number;
-    /** Resolves once no subscription has started and no tRPC read was sent for `quietMs`. */
     settled(options?: { quietMs?: number; timeoutMs?: number }): Promise<void>;
-    /** Every entry recorded since `since` (a value from `mark`), in order. */
     since(mark: number): TrafficEntry[];
 }
 
-export function recordAppTraffic(page: Page): AppTraffic {
+export function recordAppTraffic(page: Page) {
     const entries: { at: number; entry: TrafficEntry }[] = [];
     const record = (entry: TrafficEntry) => entries.push({ at: performance.now(), entry });
     const appOrigins = () => [new URL(page.url()).origin, serverOrigin()];
@@ -83,11 +74,10 @@ export function recordAppTraffic(page: Page): AppTraffic {
                 await page.waitForTimeout(Math.max(100, quietMs - quietFor));
             }
         },
-    };
+    } satisfies AppTraffic;
 }
 
-/** `name ×count` lines for a failure message, most frequent first. */
-export function describeTraffic(entries: readonly TrafficEntry[]): string {
+export function describeTraffic(entries: readonly TrafficEntry[]) {
     const counts = new Map<string, number>();
     for (const entry of entries) {
         const key = 'procedure' in entry ? `${entry.kind} ${entry.procedure}` : entry.kind;
@@ -103,9 +93,9 @@ function serverOrigin() {
     return `http://127.0.0.1:${process.env.HAUS_SERVER_PORT}`;
 }
 
-function parseFrames(payload: string | Buffer): { method?: string; params?: { path?: string } }[] {
+function parseFrames(payload: string | Buffer) {
     if (typeof payload !== 'string' || !(payload.startsWith('{') || payload.startsWith('['))) {
-        return [];
+        return [] satisfies { method?: string; params?: { path?: string } }[];
     }
     try {
         const parsed = JSON.parse(payload) as unknown;
@@ -114,6 +104,6 @@ function parseFrames(payload: string | Buffer): { method?: string; params?: { pa
             params?: { path?: string };
         }[];
     } catch {
-        return [];
+        return [] satisfies { method?: string; params?: { path?: string } }[];
     }
 }

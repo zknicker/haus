@@ -12,7 +12,6 @@ import {
     validateDraftOptions,
 } from './agent-message-input.ts';
 
-/** The Server's body-validation refusal, which an older Server gives an unknown `done`. */
 const INVALID_SEND_REQUEST = 'The message send request was invalid.';
 
 export const messageSendSubcommand: SubCommand = {
@@ -56,7 +55,7 @@ export const messageSendSubcommand: SubCommand = {
     usage: 'haus message send --target <t> [--reply-to <messageId>] [--attachment-id <id> ...] [--cause <fireId>] [--done] [--send-draft] [--anyway]',
 };
 
-export async function runSend(args: ParsedArgs, deps: MessageDeps): Promise<number> {
+export async function runSend(args: ParsedArgs, deps: MessageDeps) {
     if (args.flags['--content']) {
         throw heredocError('CONTENT_FLAG_UNSUPPORTED', '--content is not supported.');
     }
@@ -86,9 +85,6 @@ export async function runSend(args: ParsedArgs, deps: MessageDeps): Promise<numb
     if (!(sendDraft || stdin.trim())) {
         throw heredocError('MISSING_CONTENT', 'Message content is required on stdin.');
     }
-    // One nonce per invocation keeps a re-driven send idempotent server-side.
-    // No automatic transport retry: a lost held response must be re-driven by
-    // the agent so the catch-up context is actually reviewed (spec §6).
     const body = {
         ...(attachmentIds.length > 0 ? { attachmentIds } : {}),
         ...(cause ? { cause } : {}),
@@ -107,10 +103,6 @@ export async function runSend(args: ParsedArgs, deps: MessageDeps): Promise<numb
         });
     let doneSent = done;
     const response = await send(done).catch((error: unknown) => {
-        // Computer releases ship before the Server that accepts `done`, and an
-        // older Server refuses unknown fields before writing anything. Resend
-        // plain; engagement then ends at turn end. Remove once every Server
-        // accepts `done`.
         if (done && isInvalidSendRequest(error)) {
             doneSent = false;
             return send(false);
@@ -121,7 +113,7 @@ export async function runSend(args: ParsedArgs, deps: MessageDeps): Promise<numb
     return 0;
 }
 
-function isInvalidSendRequest(error: unknown): boolean {
+function isInvalidSendRequest(error: unknown) {
     return (
         error instanceof AgentCliError &&
         error.code === 'INVALID_ARG' &&

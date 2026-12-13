@@ -26,11 +26,11 @@ export const batchedChatlessInboxSources = [
     'crew_finish',
 ] as const;
 
-export function isBatchedChatlessInboxSource(source: string): boolean {
+export function isBatchedChatlessInboxSource(source: string) {
     return (batchedChatlessInboxSources as readonly string[]).includes(source);
 }
 
-export function isChatlessInboxSource(source: string): boolean {
+export function isChatlessInboxSource(source: string) {
     return (chatlessInboxSources as readonly string[]).includes(source);
 }
 

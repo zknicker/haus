@@ -18,7 +18,7 @@ export class TaskRecurringReminderError extends Error {
 export async function readTaskReminderAnchor(
     db: Pick<HausDatabase, 'select'>,
     input: { chatId: string; serverId: string }
-): Promise<{ anchorChatId: string; anchorMessageId: string }> {
+) {
     const [newest] = await db
         .select({ id: chatMessagesTable.id })
         .from(chatMessagesTable)
@@ -35,7 +35,10 @@ export async function readTaskReminderAnchor(
             'This Task has no messages yet, and a reminder on it anchors on one of its own. Post in the Task first.'
         );
     }
-    return { anchorChatId: input.chatId, anchorMessageId: newest.id };
+    return { anchorChatId: input.chatId, anchorMessageId: newest.id } satisfies {
+        anchorChatId: string;
+        anchorMessageId: string;
+    };
 }
 
 export async function readReminderOwner(
@@ -74,7 +77,7 @@ export async function readReminderOwner(
 export async function refuseRecurringTaskReminder(
     db: Pick<HausDatabase, 'select'>,
     input: { anchorChatId: string; repeat: string | null | undefined; serverId: string }
-): Promise<void> {
+) {
     if (!input.repeat) {
         return;
     }

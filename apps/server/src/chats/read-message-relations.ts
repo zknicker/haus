@@ -14,16 +14,7 @@ export async function readMessageRelations(
     db: Pick<HausDatabase, 'select'>,
     serverId: string,
     messageId: string
-): Promise<{
-    attachments: AttachmentMetadata[];
-    body: MessageBody | undefined;
-    driveCitations: ChatMessage['driveCitations'];
-    imageGenerations: ChatMessage['imageGenerations'];
-    reactions: ChatMessage['reactions'] | undefined;
-    reply: ChatMessage['reply'];
-    taskLinks: ChatMessage['taskLinks'];
-}> {
-    // The caller may hold a transaction connection, so keep these reads sequential.
+) {
     const attachments = await readMessageAttachments(db, serverId, [messageId]);
     const images = await readLinkedImageGenerations(db, serverId, [messageId]);
     const reactions = await readChatMessageReactions(db, serverId, [messageId]);
@@ -47,5 +38,13 @@ export async function readMessageRelations(
         reactions: reactions.get(messageId),
         reply: message ? await readInlineReplyContext(db, serverId, message) : null,
         taskLinks: taskLinks.get(messageId) ?? [],
+    } satisfies {
+        attachments: AttachmentMetadata[];
+        body: MessageBody | undefined;
+        driveCitations: ChatMessage['driveCitations'];
+        imageGenerations: ChatMessage['imageGenerations'];
+        reactions: ChatMessage['reactions'] | undefined;
+        reply: ChatMessage['reply'];
+        taskLinks: ChatMessage['taskLinks'];
     };
 }

@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import type { HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
-import { taskFixture } from './task-fixture.ts';
-import { startTestTask } from './task-place-fixture.ts';
+import { startTestTask } from './task-place.fixture.ts';
+import { taskFixture } from './task.fixture.ts';
 
 let harness: HausServerHarness;
 let owner: HausClient;
@@ -77,12 +77,10 @@ test('a Server holding real Tasks purges completely', async () => {
         confirmation: server.slug,
         serverId,
     });
-    let status = await owner.trpc.server.deletionStatus.query({ deletionId });
-    for (let attempt = 0; attempt < 200 && status.status === 'pending'; attempt += 1) {
-        await Bun.sleep(10);
-        status = await owner.trpc.server.deletionStatus.query({ deletionId });
-    }
-    expect(status.status).toBe('completed');
+    await harness.restart();
+    expect(await harness.sql`select status from server_deletions where id = ${deletionId}`).toEqual(
+        [{ status: 'completed' }]
+    );
     expect(await counts()).toEqual([
         {
             follows: 0,

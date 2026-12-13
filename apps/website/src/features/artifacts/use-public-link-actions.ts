@@ -2,7 +2,6 @@ import { toast } from '@heroui/react';
 import { useArtifactPublicLinkMutations } from '../../hooks/artifacts/use-artifact-public-link.ts';
 import { copyArtifactLink } from './artifact-link.ts';
 
-/** The ⋮ menu actions for public links: copy (creating the link first) and disable. */
 export function usePublicLinkActions(serverId: string) {
     const mutations = useArtifactPublicLinkMutations(serverId);
     return {

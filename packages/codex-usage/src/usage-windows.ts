@@ -13,7 +13,7 @@ export function buildUsageWindows(options: {
     now: Date;
     primaryWindow: Record<string, unknown> | undefined;
     secondaryWindow: Record<string, unknown> | undefined;
-}): CodexUsageWindow[] {
+}) {
     const slots = collectWindowSlots(options);
     const ids = assignWindowIds(slots);
 
@@ -24,7 +24,7 @@ function collectWindowSlots(options: {
     headers: Headers | undefined;
     primaryWindow: Record<string, unknown> | undefined;
     secondaryWindow: Record<string, unknown> | undefined;
-}): WindowSlot[] {
+}) {
     const sources = [
         {
             fallbackId: 'current-session',
@@ -56,10 +56,7 @@ function collectWindowSlots(options: {
     return slots;
 }
 
-// The two slots are classified together: the window id is a two-member union,
-// so one slot's evidence constrains the other's, and a collision must resolve
-// rather than drop a window the App still has to render.
-function assignWindowIds(slots: WindowSlot[]): CodexUsageWindowId[] {
+function assignWindowIds(slots: WindowSlot[]) {
     const candidates = slots.map((slot) => classifyWindowSlot(slot.rawWindow));
     const [first, second] = candidates;
 
@@ -68,34 +65,28 @@ function assignWindowIds(slots: WindowSlot[]): CodexUsageWindowId[] {
     }
 
     if (first.id !== null && second.id !== null && first.id !== second.id) {
-        return [first.id, second.id];
+        return [first.id, second.id] satisfies CodexUsageWindowId[];
     }
 
-    // A promotion from a long countdown is evidence just like a reported
-    // duration. Weighing only the reported duration here dropped the promotion,
-    // and the promoted slot fell back to its position the moment a second slot
-    // existed.
     if (first.id !== null && second.id === null) {
         const remaining = otherWindowId(first.id);
         if (canTakeWindowId(second, remaining)) {
-            return [first.id, remaining];
+            return [first.id, remaining] satisfies CodexUsageWindowId[];
         }
     }
 
     if (second.id !== null && first.id === null) {
         const remaining = otherWindowId(second.id);
         if (canTakeWindowId(first, remaining)) {
-            return [remaining, second.id];
+            return [remaining, second.id] satisfies CodexUsageWindowId[];
         }
     }
 
     return slots.map((slot) => slot.fallbackId);
 }
 
-function classifyWindowSlot(rawWindow: Record<string, unknown> | undefined): WindowCandidate {
+function classifyWindowSlot(rawWindow: Record<string, unknown> | undefined) {
     const authoritativeId = classifyWindowDuration(numberField(rawWindow, 'limit_window_seconds'));
-    // reset_after_seconds is time remaining, not window length. A long countdown
-    // rules out a 5h window; a short one proves nothing, so it may only promote.
     const resetAfterSeconds = numberField(rawWindow, 'reset_after_seconds');
     const rejectsSession =
         resetAfterSeconds !== null && resetAfterSeconds > SESSION_WINDOW_MAX_SECONDS;
@@ -103,30 +94,34 @@ function classifyWindowSlot(rawWindow: Record<string, unknown> | undefined): Win
     return {
         id: authoritativeId ?? (rejectsSession ? 'current-week' : null),
         rejectsSession,
-    };
+    } satisfies WindowCandidate;
 }
 
-function classifyWindowDuration(seconds: number | null): CodexUsageWindowId | null {
+function classifyWindowDuration(seconds: number | null) {
     if (seconds === null) {
         return null;
     }
 
     if (seconds <= SESSION_WINDOW_MAX_SECONDS) {
-        return 'current-session';
+        return 'current-session' satisfies CodexUsageWindowId | null;
     }
 
-    return seconds >= WEEK_WINDOW_MIN_SECONDS ? 'current-week' : null;
+    return (
+        seconds >= WEEK_WINDOW_MIN_SECONDS ? 'current-week' : null
+    ) satisfies CodexUsageWindowId | null;
 }
 
-function canTakeWindowId(candidate: WindowCandidate, id: CodexUsageWindowId): boolean {
+function canTakeWindowId(candidate: WindowCandidate, id: CodexUsageWindowId) {
     return !(id === 'current-session' && candidate.rejectsSession);
 }
 
-function otherWindowId(id: CodexUsageWindowId): CodexUsageWindowId {
-    return id === 'current-session' ? 'current-week' : 'current-session';
+function otherWindowId(id: CodexUsageWindowId) {
+    return (
+        id === 'current-session' ? 'current-week' : 'current-session'
+    ) satisfies CodexUsageWindowId;
 }
 
-function toUsageWindow(slot: WindowSlot, id: CodexUsageWindowId, now: Date): CodexUsageWindow {
+function toUsageWindow(slot: WindowSlot, id: CodexUsageWindowId, now: Date) {
     const resetAfterSeconds = numberField(slot.rawWindow, 'reset_after_seconds');
     const resetAt = numberField(slot.rawWindow, 'reset_at');
 
@@ -137,14 +132,10 @@ function toUsageWindow(slot: WindowSlot, id: CodexUsageWindowId, now: Date): Cod
         resetAfterSeconds,
         resetsAt: resolveResetsAt(resetAt, resetAfterSeconds, now),
         usedPercent: clampPercent(slot.usedPercent),
-    };
+    } satisfies CodexUsageWindow;
 }
 
-function resolveResetsAt(
-    resetAt: number | null,
-    resetAfterSeconds: number | null,
-    now: Date
-): string | null {
+function resolveResetsAt(resetAt: number | null, resetAfterSeconds: number | null, now: Date) {
     if (resetAt !== null) {
         return new Date(resetAt * 1000).toISOString();
     }
@@ -156,7 +147,7 @@ function resolveResetsAt(
     return null;
 }
 
-function clampPercent(value: number): number {
+function clampPercent(value: number) {
     return Math.max(0, Math.min(100, value));
 }
 

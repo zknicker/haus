@@ -55,8 +55,6 @@ test('a pending row retires only when its own durable message lands', () => {
 test('a durable row that beats its own receipt still retires the stand-in', () => {
     send('nonce_1', 'first');
 
-    // The transcript learned about the message over the event stream before
-    // the send resolved, so no message id has been recorded yet.
     dropDeliveredPendingChatMessages(chatId, new Set(['msg_1', 'nonce_1']));
 
     expect(readPendingChatMessages(chatId)).toEqual([]);

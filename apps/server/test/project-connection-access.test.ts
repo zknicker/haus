@@ -3,7 +3,7 @@ import { connectHausDatabase, type HausConnection } from '../src/postgres/connec
 import { authorizeToolConnection, readGrantedConnections } from '../src/server-mcp/agent-access.ts';
 import { agentHasConnection } from '../src/server-mcp/project-grants.ts';
 import { modelToolName } from '../src/server-mcp/tool-catalog.ts';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 import { ensureCaptainsProject } from './agent-home.fixture.ts';
 
 const fixture = agentCreationFixture();

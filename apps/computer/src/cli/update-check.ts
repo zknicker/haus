@@ -2,13 +2,6 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isNewerVersion } from '../update.ts';
 
-/**
- * Best-effort freshness check behind the CLI status line. The latest release
- * version is cached in the data root so repeated commands stay instant; a
- * stale cache triggers one short network check, and failure degrades to the
- * stale value or "unknown" instead of blocking the command.
- */
-
 export type ComputerUpdateStatus =
     | { kind: 'development' }
     | { kind: 'unknown' }
@@ -26,9 +19,9 @@ export async function readComputerUpdateStatus(input: {
     sourceRevision: string;
     timeoutMs?: number;
     ttlMs?: number;
-}): Promise<ComputerUpdateStatus> {
+}) {
     if (input.sourceRevision === 'development') {
-        return { kind: 'development' };
+        return { kind: 'development' } satisfies ComputerUpdateStatus;
     }
     const now = input.now ?? Date.now;
     const cache = await readReleaseCheckCache(input.dataRoot);
@@ -48,12 +41,16 @@ export async function readComputerUpdateStatus(input: {
         }
     }
     if (latestVersion === null || !/^\d+\.\d+\.\d+$/u.test(latestVersion)) {
-        return { kind: 'unknown' };
+        return { kind: 'unknown' } satisfies ComputerUpdateStatus;
     }
     if (isNewerVersion(latestVersion, input.currentVersion)) {
-        return { currentVersion: input.currentVersion, kind: 'update-available', latestVersion };
+        return {
+            currentVersion: input.currentVersion,
+            kind: 'update-available',
+            latestVersion,
+        } satisfies ComputerUpdateStatus;
     }
-    return { kind: 'up-to-date', version: input.currentVersion };
+    return { kind: 'up-to-date', version: input.currentVersion } satisfies ComputerUpdateStatus;
 }
 
 interface ReleaseCheckCache {
@@ -65,7 +62,7 @@ function releaseCheckCachePath(dataRoot: string) {
     return join(dataRoot, 'release-check.json');
 }
 
-async function readReleaseCheckCache(dataRoot: string): Promise<ReleaseCheckCache | null> {
+async function readReleaseCheckCache(dataRoot: string) {
     try {
         const value = JSON.parse(await readFile(releaseCheckCachePath(dataRoot), 'utf8')) as {
             checkedAt?: unknown;
@@ -78,7 +75,10 @@ async function readReleaseCheckCache(dataRoot: string): Promise<ReleaseCheckCach
         ) {
             return null;
         }
-        return { checkedAt: value.checkedAt as number, latestVersion: value.latestVersion };
+        return {
+            checkedAt: value.checkedAt as number,
+            latestVersion: value.latestVersion,
+        } satisfies ReleaseCheckCache | null;
     } catch {
         return null;
     }
@@ -91,6 +91,6 @@ async function writeReleaseCheckCache(dataRoot: string, cache: ReleaseCheckCache
             mode: 0o600,
         });
     } catch {
-        // A read-only data root only costs a repeat check next run.
+        return;
     }
 }

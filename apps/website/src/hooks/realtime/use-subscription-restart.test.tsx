@@ -46,6 +46,15 @@ test('a chat_missing refusal runs the full Chat deletion, not only the transcrip
         );
     });
 
+    const purged = Promise.withResolvers<void>();
+    const unsubscribe = queryClient.getQueryCache().subscribe(() => {
+        if (
+            queryClient.getQueryState(chatGet) === undefined &&
+            queryClient.getQueryState(agentChats)?.isInvalidated
+        ) {
+            purged.resolve();
+        }
+    });
     await act(async () => {
         stream?.failed(
             Object.assign(new Error('NOT_FOUND'), {
@@ -53,8 +62,9 @@ test('a chat_missing refusal runs the full Chat deletion, not only the transcrip
             }),
             () => undefined
         );
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        await purged.promise;
     });
+    unsubscribe();
 
     expect(queryClient.getQueryState(chatGet)).toBeUndefined();
     expect(queryClient.getQueryState(keptChatGet)?.data).toEqual({ id: 'cht_kept' });

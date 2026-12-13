@@ -53,14 +53,6 @@ export function ChatMarkdownText({
             );
         }
 
-        // A table has no inline-animated form: the streaming renderer paints
-        // spans of text, and a row of cells is not text. Rendering it through
-        // the settled path means the DOM a row arrives in is the DOM it keeps,
-        // so the message never reflows when the animation window closes. The
-        // block margins are part of that: streaming prose runs at `my-0` and
-        // the scroller's own margin is scoped to the settled block layout, so
-        // without them the table would sit flush against the text until settle
-        // and then push it 12px apart.
         if (block.kind === 'table') {
             return (
                 <ReferenceMarkdown
@@ -204,11 +196,7 @@ function ChatMarkdownHeading({
     );
 }
 
-function sliceMentions(
-    mentions: readonly Mention[] | undefined,
-    start: number,
-    end: number
-): Mention[] | undefined {
+function sliceMentions(mentions: readonly Mention[] | undefined, start: number, end: number) {
     if (!mentions || mentions.length === 0) {
         return undefined;
     }

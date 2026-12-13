@@ -1,10 +1,6 @@
-import { afterAll, expect, test } from 'bun:test';
+import { afterAll, expect, spyOn, test } from 'bun:test';
 import * as React from 'react';
 import { installFakeDom } from '../../../test-support/fake-dom.ts';
-
-// A stamped sticker renders its burst and its glyph side by side, both keyed by
-// the stamp token. Sharing the bare token made React log "Encountered two
-// children with the same key" on every live reaction arrival.
 
 const restoreDom = installFakeDom();
 afterAll(() => restoreDom());
@@ -13,11 +9,7 @@ const { ReactionSticker } = await import('./reaction-sticker.tsx');
 const { createRoot } = await import('react-dom/client');
 
 test('a stamped sticker gives its burst and glyph distinct keys', async () => {
-    const errors: string[] = [];
-    const realError = console.error;
-    console.error = (...args: unknown[]) => {
-        errors.push(args.map(String).join(' '));
-    };
+    const errors = spyOn(console, 'error');
     try {
         const container = document.createElement('div');
         const root = createRoot(container);
@@ -36,11 +28,12 @@ test('a stamped sticker gives its burst and glyph distinct keys', async () => {
                 />
             )
         );
-        // No unmount: React Aria's press cleanup reads `SVGElement`, which the
-        // fake DOM lacks. The root dies with the test process.
+        expect(
+            errors.mock.calls
+                .map((args) => args.map(String).join(' '))
+                .filter((line) => line.includes('same key'))
+        ).toEqual([]);
     } finally {
-        console.error = realError;
+        errors.mockRestore();
     }
-
-    expect(errors.filter((line) => line.includes('same key'))).toEqual([]);
 });

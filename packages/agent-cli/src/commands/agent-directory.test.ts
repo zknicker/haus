@@ -3,22 +3,18 @@ import type { AgentApiRequest, AgentApiRequester } from '../agent-api-client.ts'
 import type { ParsedArgs } from '../parse.ts';
 import { CHANNEL_SUBCOMMANDS, runChannelMembers, runServerInfo } from './agent-directory.ts';
 
-function args(values: Record<string, string>): ParsedArgs {
-    return { flags: {}, help: false, positionals: [], valueLists: {}, values };
+function args(values: Record<string, string>) {
+    return { flags: {}, help: false, positionals: [], valueLists: {}, values } satisfies ParsedArgs;
 }
 
-function requester(
-    seen: AgentApiRequest[],
-    response: unknown,
-    routes: string[] = []
-): AgentApiRequester {
+function requester(seen: AgentApiRequest[], response: unknown, routes: string[] = []) {
     return {
         request(path, schema, input) {
             routes.push(path);
             seen.push(input ?? {});
             return Promise.resolve(schema.parse(response));
         },
-    };
+    } satisfies AgentApiRequester;
 }
 
 test('the channel family only inspects: people create Projects and set Agent homes', () => {

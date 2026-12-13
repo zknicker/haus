@@ -1,7 +1,6 @@
 import {
     AGENT_CONVERSATION_STYLE_MAX_LENGTH,
     AGENT_DESCRIPTION_MAX_LENGTH,
-    type AgentSelfProfileUpdateInput,
     agentSelfProfileUpdateInputSchema,
 } from '@haus/api';
 import type * as z from 'zod';
@@ -20,7 +19,6 @@ interface ProfileDeps {
 
 type Profile = z.infer<typeof agentProfileResponseSchema>['profile'];
 
-/** The pickup reaction an Agent uses when it has not chosen one. Computer applies it. */
 const DEFAULT_SIGNATURE_EMOJI = '👀';
 
 export const PROFILE_SUBCOMMANDS: SubCommand[] = [
@@ -79,7 +77,7 @@ export const PROFILE_SUBCOMMANDS: SubCommand[] = [
     },
 ];
 
-export async function runProfileShow(args: ParsedArgs, deps: ProfileDeps): Promise<number> {
+export async function runProfileShow(args: ParsedArgs, deps: ProfileDeps) {
     if (args.positionals.length > 1) {
         throw new AgentCliError('INVALID_ARG', 'Profile show accepts at most one @handle.');
     }
@@ -99,7 +97,7 @@ export async function runProfileShow(args: ParsedArgs, deps: ProfileDeps): Promi
     return 0;
 }
 
-export async function runProfileUpdate(args: ParsedArgs, deps: ProfileDeps): Promise<number> {
+export async function runProfileUpdate(args: ParsedArgs, deps: ProfileDeps) {
     const body = await readProfileUpdate(args, deps);
     const response = await deps.client.request(
         '/api/agent/profile/update',
@@ -114,10 +112,7 @@ export async function runProfileUpdate(args: ParsedArgs, deps: ProfileDeps): Pro
 }
 
 /** Turns the flags into one self-update body, refusing contradictions before any request. */
-export async function readProfileUpdate(
-    args: ParsedArgs,
-    deps: Pick<ProfileDeps, 'readStdin'>
-): Promise<AgentSelfProfileUpdateInput> {
+export async function readProfileUpdate(args: ParsedArgs, deps: Pick<ProfileDeps, 'readStdin'>) {
     const description = args.values['--description'];
     const style = args.values['--conversation-style'];
     const emoji = args.values['--emoji'];
@@ -190,10 +185,10 @@ function renderProfile(profile: Profile) {
     return `${lines.join('\n')}\n`;
 }
 
-function defaultDeps(): ProfileDeps {
+function defaultDeps() {
     return {
         client: createAgentApiClient(),
         readStdin: readAgentStdin,
         write: (text) => process.stdout.write(text),
-    };
+    } satisfies ProfileDeps;
 }

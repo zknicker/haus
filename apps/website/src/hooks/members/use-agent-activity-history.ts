@@ -1,9 +1,4 @@
-import type {
-    AgentActivityCursor,
-    AgentActivityEvent,
-    AgentActivityHistoryPage,
-    AgentTurnTrigger,
-} from '@haus/api';
+import type { AgentActivityCursor, AgentActivityEvent, AgentActivityHistoryPage } from '@haus/api';
 import { useQueries } from '@tanstack/react-query';
 import * as React from 'react';
 import { hausTrpc } from '../../lib/haus-server.tsx';
@@ -11,17 +6,10 @@ import { queryPolicy } from '../../lib/query-policy.ts';
 
 const activityPageSize = 50;
 
-/** The newest Activity History page an Agent's profile and Activity section read. */
 export function agentActivityHistoryInput(serverId: string, agentId: string) {
     return { agentId, limit: activityPageSize, serverId };
 }
 
-/**
- * An Agent's Activity History, a page at a time, with the trigger of every run
- * the pages name. The Server shell's activity stream writes live events into
- * the cached newest page (`agent-history-cache.ts`), so this read never
- * subscribes or refetches per event.
- */
 export function useAgentActivityHistory(serverId: string, agentId: string) {
     const utils = hausTrpc.useUtils();
     const scope = `${serverId}:${agentId}`;
@@ -99,9 +87,7 @@ export function useAgentTurnActivityHistory(
     );
 }
 
-function collectRunTriggers(
-    pages: Array<{ data?: AgentActivityHistoryPage }>
-): ReadonlyMap<string, AgentTurnTrigger | null> {
+function collectRunTriggers(pages: Array<{ data?: AgentActivityHistoryPage }>) {
     return new Map(
         pages.flatMap((page) =>
             (page.data?.runTriggers ?? []).map((entry) => [entry.runId, entry.trigger] as const)
@@ -113,7 +99,7 @@ function dedupeEvents(
     pages: Array<{
         data?: AgentActivityHistoryPage;
     }>
-): AgentActivityEvent[] {
+) {
     const seen = new Set<string>();
     const events: AgentActivityEvent[] = [];
     for (const page of pages) {

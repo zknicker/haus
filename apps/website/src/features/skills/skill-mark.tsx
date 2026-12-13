@@ -1,12 +1,6 @@
 import { useId } from 'react';
 import { builtInSkillIcon } from './built-in-skill-icons.tsx';
 
-/**
- * A skill's mark, drawn inside a host box — `ItemCard.Icon` in lists and
- * grids, `Modal.Icon` in dialogs — which owns the size, fill, and radius. The
- * SKILL.md contract carries no icon, so every skill shares one illustrated
- * cube; only the skills Haus ships draw their own illustration.
- */
 export function SkillMark({ name }: { name: string }) {
     const Illustration = builtInSkillIcon(name);
     if (Illustration) {
@@ -15,12 +9,6 @@ export function SkillMark({ name }: { name: string }) {
     return <SkillCube />;
 }
 
-/**
- * The shared skill mark: a small packaged cube, warm on top and violet on its
- * sides, so a plain skill reads as a little product rather than a line glyph.
- * Art, like a brand mark — literal colors that hold on light and dark tiles.
- * The host sizes the `svg`.
- */
 function SkillCube() {
     const top = useId();
     const left = useId();

@@ -3,7 +3,6 @@ import * as React from 'react';
 
 const TOAST_DURATION_MS = 2400;
 
-/** Matches HeroUI `Alert`'s `status` prop so consumers can pass it straight through. */
 type SaveToastStatus = NonNullable<AlertVariants['status']>;
 
 interface SaveToastState {

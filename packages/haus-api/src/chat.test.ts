@@ -121,7 +121,6 @@ test('Server messages and durable events keep stable Server and Chat identity', 
         taskOriginAuthorUserId: null,
     });
     expect(created).toMatchObject({ messageId: 'msg_one', sequence: 1 });
-    // Events carry ids and facts only: the App reads the row, never a payload copy.
     expect(() => messageCreatedEventSchema.parse({ ...created, message })).toThrow();
     expect(() =>
         messageCreatedEventSchema.parse({ ...created, cursor: '4', type: 'message.created' })

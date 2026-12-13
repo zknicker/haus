@@ -1,9 +1,5 @@
 import { computerProtocolVersion } from '@haus/api';
 
-/**
- * Just enough of a socket for these fixtures. Specs reach for the global
- * `WebSocket` and for `ws`, and both satisfy this.
- */
 export interface AttachmentSocket {
     addEventListener: (
         type: string,
@@ -13,11 +9,6 @@ export interface AttachmentSocket {
     send: (data: string) => void;
 }
 
-/**
- * The Computer attachment socket as a fixture drives it. Specs that need a
- * Computer to say something — an update phase, an inventory report —
- * bootstrap through here so they all speak the current protocol.
- */
 export function socketOpen(socket: AttachmentSocket) {
     return new Promise<void>((resolve, reject) => {
         socket.addEventListener('open', () => resolve(), { once: true });
@@ -35,7 +26,6 @@ export function socketMessage(socket: AttachmentSocket) {
     });
 }
 
-/** The bootstrap answer, past the session fences a Server sends a Computer first. */
 export function bootstrapAnswer(socket: AttachmentSocket) {
     return new Promise<unknown>((resolve) => {
         socket.addEventListener('message', (event) => {
@@ -47,11 +37,6 @@ export function bootstrapAnswer(socket: AttachmentSocket) {
     });
 }
 
-/**
- * `idle` bootstraps a Computer that still needs an update, so Server answers
- * `update-required` and refuses its ordinary frames; `complete` bootstraps one
- * on the current protocol, which is what every ordinary frame requires.
- */
 export function sendBootstrap(
     socket: AttachmentSocket,
     credential: string,

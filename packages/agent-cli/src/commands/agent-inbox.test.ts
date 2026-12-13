@@ -130,10 +130,7 @@ test('inbox check rejects bad flags before network I/O', async () => {
     expect(routed.requests).toEqual([]);
 });
 
-async function inboxCheck(
-    client: AgentApiRequester,
-    values: Record<string, string>
-): Promise<string> {
+async function inboxCheck(client: AgentApiRequester, values: Record<string, string>) {
     let written = '';
     const args: ParsedArgs = { flags: {}, help: false, positionals: [], values };
     await runInboxCheck(args, {
@@ -146,7 +143,6 @@ async function inboxCheck(
     return written;
 }
 
-/** Answers each route with a body, or rejects with the given error. */
 function routedClient(routes: { list: unknown; pending: unknown }) {
     const requests: string[] = [];
     const client: AgentApiRequester = {

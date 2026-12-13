@@ -40,20 +40,22 @@ export function messageNotificationReason(
     message: MessageNotificationFacts,
     userId: string,
     viewer: { subscribed?: boolean } = {}
-): MessageNotificationReason | null {
+) {
     if (message.authorUserId === userId) {
         return null;
     }
     if (message.conversationKind === 'dm') {
-        return 'dm';
+        return 'dm' satisfies MessageNotificationReason | null;
     }
     if (message.mentionedUserIds.includes(userId)) {
-        return 'mention';
+        return 'mention' satisfies MessageNotificationReason | null;
     }
     if (message.replyToAuthorUserId === userId || message.taskOriginAuthorUserId === userId) {
-        return 'reply';
+        return 'reply' satisfies MessageNotificationReason | null;
     }
-    return message.conversationKind === 'captain' && viewer.subscribed ? 'subscribed' : null;
+    return (
+        message.conversationKind === 'captain' && viewer.subscribed ? 'subscribed' : null
+    ) satisfies MessageNotificationReason | null;
 }
 
 /**
@@ -61,7 +63,7 @@ export function messageNotificationReason(
  * access is checked. DM members are not named on the message; the Server adds
  * them from the DM itself.
  */
-export function messageNotificationCandidates(message: MessageNotificationFacts): string[] {
+export function messageNotificationCandidates(message: MessageNotificationFacts) {
     const named = new Set([
         ...message.mentionedUserIds,
         ...(message.replyToAuthorUserId ? [message.replyToAuthorUserId] : []),

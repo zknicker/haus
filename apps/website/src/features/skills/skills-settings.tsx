@@ -13,7 +13,6 @@ import {
 import { HostSkillDialog } from './host-skill-dialog.tsx';
 import { HostSkillSection } from './host-skill-section.tsx';
 
-/** Settings → Skills: browse the skills installed on this Server's Computers. */
 export function SkillsSettings({ serverId }: { serverId: string }) {
     const computers = useComputers(serverId);
     const agents = useAgents(serverId);
@@ -53,10 +52,6 @@ export function SkillsSettings({ serverId }: { serverId: string }) {
                 />
             ) : computers.data ? (
                 installed.length > 0 ? (
-                    // The first section carries the search, so it keeps one
-                    // key while results change and the field never remounts
-                    // mid-typing. A search that matches nothing keeps the
-                    // section, empty, rather than dropping its header.
                     (sections.length > 0 ? sections : [{ ...installed[0], skills: [] }]).map(
                         (section, index) => (
                             <HostSkillSection
@@ -83,7 +78,6 @@ export function SkillsSettings({ serverId }: { serverId: string }) {
                     />
                 )
             ) : (
-                // Blank while the inventory loads: no skeleton, no flash of empty.
                 <div aria-busy="true" className="min-h-32">
                     <span className="sr-only">Loading Skills</span>
                 </div>

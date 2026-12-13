@@ -1,9 +1,7 @@
 import { afterAll, expect, mock, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { testAgent } from '../agent-fixtures.ts';
+import { testAgent } from '../agent.fixture.ts';
 
-// Bun keeps module mocks for the rest of the worker, so copy the real hook first and put it
-// back once this file is done (see haus-server-routes.test.tsx).
 const actualAdmin = { ...(await import('../../../hooks/members/use-agent-connection-admin.ts')) };
 
 mock.module('../../../hooks/members/use-agent-connection-admin.ts', () => ({

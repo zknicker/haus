@@ -5,11 +5,6 @@ const { assertTrustedRenderer } = require('./trusted-renderer.cjs');
 const { showWindow } = require('./window-lifecycle.cjs');
 const { isSafeWindowRoute } = require('./window-routing.cjs');
 
-/**
- * The App's window commands: open a window on a route, close or focus its own,
- * and hand a booting window its opener's query cache. Returns the cache
- * handoff `createWindow` requests through.
- */
 function registerWindowIpc({ app, appUrl, BrowserWindow, createWindow, ipcMain }) {
     const queryCache = registerQueryCacheHandoff({ appUrl, BrowserWindow, ipcMain });
     ipcMain.handle('desktop:window:open', (event, route) => {

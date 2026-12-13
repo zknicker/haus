@@ -9,11 +9,6 @@ import type { ArtifactAccess } from './access.ts';
 import { currentArtifactMetadata } from './read.ts';
 import { ArtifactError } from './storage.ts';
 
-/**
- * Builds the 409 a stale write receives. `current` is the head of the artifact the base revision
- * belongs to, wherever it lives now (so a moved file reports its new path), falling back to the
- * artifact at the written path.
- */
 export async function revisionConflict(
     tx: HausDatabase,
     access: Pick<ArtifactAccess, 'serverId' | 'slug'>,

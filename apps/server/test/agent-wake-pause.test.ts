@@ -48,12 +48,10 @@ test('the same failure three times pauses; the sweep skips it until a human lift
     expect(paused?.pausedAt).not.toBeNull();
     expect(paused?.retryAfter?.getTime()).toBeGreaterThan(Date.now() + hourMs - 60_000);
 
-    // Paused: neither the sweep nor more automated work wakes it.
     await delivery.sweep();
     await delivery.deliver(work(seed, 'another reminder', 'reminder'));
     expect(runner.starts()).toHaveLength(3);
 
-    // The probe is due: exactly one run, however often the sweep fires.
     await expireRetryAfter(seed.agentId);
     await delivery.sweep();
     const probeRunId = runner.starts().at(-1)?.runId ?? '';
@@ -65,7 +63,6 @@ test('the same failure three times pauses; the sweep skips it until a human lift
     expect(probed?.pauseStep).toBe(1);
     expect(probed?.retryAfter?.getTime()).toBeGreaterThan(Date.now() + 4 * hourMs - 60_000);
 
-    // A human message lifts the pause at once and announces it after commit.
     const updates = watchServerUpdates();
     await delivery.deliver(work(seed, 'try again', 'human'));
     expect(runner.starts()).toHaveLength(5);
@@ -201,8 +198,10 @@ function watchServerUpdates() {
             for await (const { event } of agentUpdatedTopic.subscribe(controller.signal)) {
                 events.push(event);
             }
-        } catch {
-            // Aborting the subscription ends the watch.
+        } catch (error) {
+            if (!controller.signal.aborted) {
+                throw error;
+            }
         }
     })();
     return {

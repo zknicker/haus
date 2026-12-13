@@ -1,46 +1,34 @@
 import type { PaneSide } from '../../../hooks/desktop-tabs/desktop-tabs-model.ts';
 import type { BandLayout, Point, Rect, RowLayout } from './tab-drag-geometry.ts';
 
-/**
- * Reads the window band's DOM into the pure `BandLayout`. Rows mark
- * themselves `data-tab-row`; their `.workspace-tab-list` is the offset parent
- * of their tabs, so `offsetLeft` gives each tab's resting position untouched
- * by drag offsets or slide animations.
- */
-export function measureBand(band: HTMLElement): BandLayout {
+export function measureBand(band: HTMLElement) {
     const rows = [...band.querySelectorAll<HTMLElement>('[data-tab-row]')].flatMap((row) => {
         const measured = measureRow(row);
         return measured ? [measured] : [];
     });
-    return { band: rectOf(band), rows, viewportWidth: window.innerWidth };
+    return { band: rectOf(band), rows, viewportWidth: window.innerWidth } satisfies BandLayout;
 }
 
-export function tabElement(band: HTMLElement, tabId: string): HTMLElement | null {
+export function tabElement(band: HTMLElement, tabId: string) {
     return band.querySelector<HTMLElement>(`[data-tab-id="${CSS.escape(tabId)}"]`);
 }
 
-/** A typical tab's width, for a tab not yet drawn in this window. */
-export function typicalTabWidth(layout: BandLayout): number {
+export function typicalTabWidth(layout: BandLayout) {
     return layout.rows.flatMap((row) => row.tabs)[0]?.width ?? 160;
 }
 
-/**
- * Where a torn-off window's only tab will sit: this window's first row's
- * first slot, at the dragged tab's top. Every window shares the band layout.
- */
-export function firstSlotPoint(layout: BandLayout, draggedTop: number): Point {
+export function firstSlotPoint(layout: BandLayout, draggedTop: number) {
     const first = layout.rows[0];
     const left = first ? Math.min(...first.tabs.map((tab) => tab.left), first.bounds.right) : 0;
-    return { x: Number.isFinite(left) ? left : 0, y: draggedTop };
+    return { x: Number.isFinite(left) ? left : 0, y: draggedTop } satisfies Point;
 }
 
-function measureRow(row: HTMLElement): RowLayout | null {
+function measureRow(row: HTMLElement) {
     const key = row.dataset.tabRow;
     const list = row.querySelector<HTMLElement>('.workspace-tab-list');
     if (!(list && isPaneSide(key))) {
         return null;
     }
-    // A crowded row revealed a tab by scrolling (`tab-reveal.ts`); positions are as painted.
     const box = list.getBoundingClientRect().left + list.clientLeft;
     const origin = box - list.scrollLeft;
     const style = getComputedStyle(list);
@@ -60,12 +48,12 @@ function measureRow(row: HTMLElement): RowLayout | null {
         row: key,
         start: origin + padding.left,
         tabs,
-    };
+    } satisfies RowLayout | null;
 }
 
-function rectOf(element: Element): Rect {
+function rectOf(element: Element) {
     const { bottom, left, right, top } = element.getBoundingClientRect();
-    return { bottom, left, right, top };
+    return { bottom, left, right, top } satisfies Rect;
 }
 
 function isPaneSide(value: string | undefined): value is PaneSide {

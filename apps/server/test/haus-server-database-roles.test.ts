@@ -93,8 +93,6 @@ test('keeps product tables and migration history readable by backups', async () 
             SELECT (SELECT count(*) FROM servers)::int AS servers,
                    (SELECT count(*) FROM drizzle.__drizzle_migrations)::int AS migrations
         `) as { migrations: number; servers: number }[];
-        // Readability is the contract; the applied-migration list itself is
-        // pinned by haus-postgres-migrations.test.ts, so no exact count here.
         expect(tables[0]?.servers).toBe(0);
         expect(tables[0]?.migrations).toBeGreaterThanOrEqual(1);
     } finally {

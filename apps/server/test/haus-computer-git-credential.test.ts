@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { computerGitCredentialPath, computerGitIdentityPath } from '@haus/api';
 import { hashComputerSecret } from '../src/computers/service.ts';
 import { fakeBotUserId } from './github-fake.ts';
-import { type GithubFixture, startGithubFixture } from './github-fixture.ts';
+import { type GithubFixture, startGithubFixture } from './github.fixture.ts';
 
 const secret = 'computer-git-secret';
 const installationId = 5150;

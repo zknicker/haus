@@ -46,7 +46,7 @@ export async function replayAgentMessage(
     existing: ExistingAgentMessage,
     canonical: string,
     replyParentId: string | null
-): Promise<SendAgentMessageResult> {
+) {
     const content = await replayImageGenerationLinks(db, {
         content: canonical,
         messageId: existing.id,
@@ -62,7 +62,7 @@ export async function replayAgentMessage(
     ) {
         throw new AgentSendConflictError();
     }
-    return {
+    const replayed: SendAgentMessageResult = {
         activities: [],
         events: [],
         interrupts: [],
@@ -82,6 +82,7 @@ export async function replayAgentMessage(
         },
         wakes: [],
     };
+    return replayed;
 }
 
 export function toAgentCliMessage(
@@ -104,8 +105,8 @@ export function toAgentCliMessage(
         handle: string;
         reply?: HausAgentMessage['reply'];
     }
-): HausAgentMessage {
-    return {
+) {
+    const cliMessage: HausAgentMessage = {
         attachments: agent.attachments,
         author: {
             id: agent.agentId,
@@ -127,4 +128,5 @@ export function toAgentCliMessage(
         sender: { description: agent.description, handle: agent.handle, type: 'agent' },
         sequence: message.sequence,
     };
+    return cliMessage;
 }

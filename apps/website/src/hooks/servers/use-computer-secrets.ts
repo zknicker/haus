@@ -8,17 +8,10 @@ export interface ComputerSecretsTarget {
     serverId: string;
 }
 
-/** Whether this window can reach the local 1Password CLI (desktop App only). */
 export function canUseOnePassword() {
     return Boolean(getDesktopBridge()?.onePasswordVaults);
 }
 
-/**
- * Refresh items: desktop main lists the connected vault's items again (approved
- * in 1Password) and Server relays the new list to the Computer. No token and
- * no new service account. The Computer's re-report announces the change; the
- * invalidation here is only the acknowledgement fallback.
- */
 export function useComputerSecretsRefresh(target: ComputerSecretsTarget) {
     const utils = hausTrpc.useUtils();
     const [isListing, setIsListing] = useState(false);
@@ -26,7 +19,6 @@ export function useComputerSecretsRefresh(target: ComputerSecretsTarget) {
         onSuccess: () => {
             void utils.computer.list.invalidate({ serverId: target.serverId });
         },
-        // The Computer may reinstall its Varlock runtime; never hold a batch.
         trpc: { context: { skipBatch: true } },
     });
 

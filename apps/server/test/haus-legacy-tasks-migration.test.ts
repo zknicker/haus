@@ -150,7 +150,7 @@ test('0127 turns worked legacy Tasks into places and archives the rest', async (
         await cluster.stop();
         await rm(folder, { force: true, recursive: true });
     }
-}, 60_000);
+});
 
 function row(id: string, state: string, parent: string | null = null, anchor: unknown = null) {
     return {

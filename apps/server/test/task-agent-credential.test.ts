@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { isOutsideTaskScope } from '../src/tasks/task-credential-scope.ts';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 
 const fixture = agentCreationFixture();
 

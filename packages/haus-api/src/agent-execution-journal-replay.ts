@@ -1,9 +1,3 @@
-/**
- * How one journal mutation changes a document. The Computer's live journal, its
- * local log replay, and the Server's replay of uploaded records share these
- * appliers, so every reader reproduces the document the turn held.
- */
-
 import type {
     ExecutionJournalDocument,
     ExecutionJournalInterruptReason,
@@ -22,7 +16,7 @@ type Mutation<Type extends ExecutionJournalMutation['type']> = Extract<
 export function applyExecutionJournalMutation(
     document: ExecutionJournalDocument,
     record: ExecutionJournalMutation
-): boolean {
+) {
     switch (record.type) {
         case 'tool-call':
             return applyToolCall(document, record);
@@ -79,7 +73,7 @@ function findTool(document: ExecutionJournalDocument, toolCallId: string) {
     return document.tools.find((candidate) => candidate.toolCallId === toolCallId);
 }
 
-function applyToolCall(document: ExecutionJournalDocument, record: Mutation<'tool-call'>): boolean {
+function applyToolCall(document: ExecutionJournalDocument, record: Mutation<'tool-call'>) {
     const existing = findTool(document, record.toolCallId);
     const tool =
         existing ?? openTool(document, record.toolCallId, record.toolName, record.occurredAt);
@@ -100,10 +94,7 @@ function applyToolCall(document: ExecutionJournalDocument, record: Mutation<'too
     return true;
 }
 
-function applyToolResult(
-    document: ExecutionJournalDocument,
-    record: Mutation<'tool-result'>
-): boolean {
+function applyToolResult(document: ExecutionJournalDocument, record: Mutation<'tool-result'>) {
     const tool =
         findTool(document, record.toolCallId) ??
         openTool(document, record.toolCallId, record.toolName, record.occurredAt);
@@ -132,9 +123,8 @@ function applyToolResult(
     return true;
 }
 
-function applySubagent(document: ExecutionJournalDocument, record: Mutation<'subagent'>): boolean {
+function applySubagent(document: ExecutionJournalDocument, record: Mutation<'subagent'>) {
     const tool = findTool(document, record.toolCallId);
-    // Only a started sub-agent (which always reports a status) opens the record.
     if (!tool || (tool.subagent === undefined && record.patch.status === undefined)) {
         return false;
     }
@@ -158,7 +148,7 @@ function applySubagent(document: ExecutionJournalDocument, record: Mutation<'sub
 function applyReasoningStart(
     document: ExecutionJournalDocument,
     record: Mutation<'reasoning-start'>
-): boolean {
+) {
     const blocks = document.reasoning ?? [];
     if (
         findExecutionJournalReasoning(document, record.id) ||
@@ -174,7 +164,7 @@ function applyReasoningStart(
 function applyReasoningAppend(
     document: ExecutionJournalDocument,
     record: Mutation<'reasoning-append'>
-): boolean {
+) {
     const block = findExecutionJournalReasoning(document, record.id);
     if (!block) {
         return false;
@@ -186,10 +176,7 @@ function applyReasoningAppend(
     return true;
 }
 
-function applyReasoningEnd(
-    document: ExecutionJournalDocument,
-    record: Mutation<'reasoning-end'>
-): boolean {
+function applyReasoningEnd(document: ExecutionJournalDocument, record: Mutation<'reasoning-end'>) {
     const block = findExecutionJournalReasoning(document, record.id);
     if (!block) {
         return false;
@@ -198,10 +185,7 @@ function applyReasoningEnd(
     return true;
 }
 
-function applyInterrupt(
-    document: ExecutionJournalDocument,
-    record: Mutation<'interrupt'>
-): boolean {
+function applyInterrupt(document: ExecutionJournalDocument, record: Mutation<'interrupt'>) {
     const at = new Date(record.at);
     let changed = false;
     for (const tool of document.tools) {
@@ -223,7 +207,7 @@ function applyInterrupt(
     return changed;
 }
 
-function applyFinish(document: ExecutionJournalDocument, record: Mutation<'finish'>): boolean {
+function applyFinish(document: ExecutionJournalDocument, record: Mutation<'finish'>) {
     const at = Date.parse(record.at);
     for (const tool of document.tools) {
         settleExecutionJournalSubagent(tool, 'interrupted', record.at);
@@ -251,7 +235,7 @@ function openTool(
     toolCallId: string,
     toolName: string,
     startedAt: string
-): ExecutionJournalTool {
+) {
     const tool: ExecutionJournalTool = { startedAt, status: 'running', toolCallId, toolName };
     document.tools.push(tool);
     return tool;

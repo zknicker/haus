@@ -1,11 +1,5 @@
 import type { ArtifactFileKind } from './artifact-file-kind.ts';
 
-/**
- * The illustration inside a file sheet, drawn on the 32-unit sheet grid (see
- * `artifact-file-icon.tsx`): the printable area runs x 9.5–22.5, y 8–26, with
- * the folded corner owning the top right. `clipId` is a per-instance id for
- * glyphs that crop a scene to a frame.
- */
 export function ArtifactFileGlyph({ clipId, kind }: { clipId: string; kind: ArtifactFileKind }) {
     switch (kind) {
         case 'document':
@@ -111,7 +105,6 @@ function VideoGlyph() {
     );
 }
 
-// Bar half-heights, left to right: a quiet attack, a peak, and a tail.
 const waveform = [1.5, 3.5, 5.75, 3.75, 5, 2.5, 1.25] as const;
 
 function AudioGlyph() {

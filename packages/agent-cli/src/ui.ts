@@ -1,5 +1,3 @@
-/** ANSI styling, gated on TTY + NO_COLOR. All CLI output routes through here. */
-
 const CODES = {
     reset: '[0m',
     bold: '[1m',
@@ -13,11 +11,11 @@ const CODES = {
 type ColorName = keyof typeof CODES;
 
 /** True when the given stream is a TTY and NO_COLOR is unset. */
-export function colorEnabled(stream: NodeJS.WriteStream = process.stdout): boolean {
+export function colorEnabled(stream: NodeJS.WriteStream = process.stdout) {
     return Boolean(stream.isTTY) && !process.env.NO_COLOR;
 }
 
-function paint(text: string, color: ColorName, stream: NodeJS.WriteStream): string {
+function paint(text: string, color: ColorName, stream: NodeJS.WriteStream) {
     if (!colorEnabled(stream)) {
         return text;
     }
@@ -34,7 +32,7 @@ export const ui = {
 };
 
 /** Section heading, bold. */
-export function heading(label: string, stream: NodeJS.WriteStream = process.stdout): string {
+export function heading(label: string, stream: NodeJS.WriteStream = process.stdout) {
     return ui.bold(label, stream);
 }
 
@@ -42,7 +40,7 @@ export function heading(label: string, stream: NodeJS.WriteStream = process.stdo
  * Two-column aligned rows. Left column padded to the widest entry so summaries
  * line up. Returns the joined block.
  */
-export function rows(entries: { left: string; right: string }[], indent = '  '): string {
+export function rows(entries: { left: string; right: string }[], indent = '  ') {
     const width = entries.reduce((max, entry) => Math.max(max, entry.left.length), 0);
     return entries
         .map((entry) => `${indent}${entry.left.padEnd(width)}  ${entry.right}`)
@@ -54,7 +52,7 @@ export function rows(entries: { left: string; right: string }[], indent = '  '):
  * values line up; the final column is left unpadded. Returns the joined block.
  * Used for aligned command output in place of raw `\t` joins.
  */
-export function table(rowsOfCells: string[][], indent = '  '): string {
+export function table(rowsOfCells: string[][], indent = '  ') {
     if (rowsOfCells.length === 0) {
         return '';
     }
@@ -78,16 +76,16 @@ export function table(rowsOfCells: string[][], indent = '  '): string {
  * a trailing newline, never any ANSI regardless of TTY. All read commands route
  * machine output through here so the shape stays uniform.
  */
-export function writeJson(value: unknown, write: (text: string) => void = stdoutWrite): void {
+export function writeJson(value: unknown, write: (text: string) => void = stdoutWrite) {
     write(`${JSON.stringify(value, null, 2)}\n`);
 }
 
-function stdoutWrite(text: string): void {
+function stdoutWrite(text: string) {
     process.stdout.write(text);
 }
 
 /** Error block: `✗ message` plus one `  ↳ hint` line per hint, all on stderr. */
-export function errorBlock(message: string, ...hints: string[]): string {
+export function errorBlock(message: string, ...hints: string[]) {
     const mark = paint('✗', 'red', process.stderr);
     const lines = [`${mark} ${message}`];
     for (const hint of hints) {

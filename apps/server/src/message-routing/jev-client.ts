@@ -6,15 +6,11 @@ import {
 } from './jev.ts';
 import { decodeMentionScopeDecision, mentionScopeRequest } from './mention-scope.ts';
 
-/** The TypeSafe client behind both routing questions: one deadline, no retries, fail closed. */
 export function createJevRouter(
     apiKey: string,
     request: (url: string, init: RequestInit) => Promise<Response> = fetch
-): MessageRouter {
-    async function ask<T>(
-        body: unknown,
-        decode: (value: unknown) => T
-    ): Promise<T | { kind: 'broadcast'; reason: 'failure' | 'timeout' }> {
+) {
+    async function ask<T>(body: unknown, decode: (value: unknown) => T) {
         const signal = AbortSignal.timeout(1500);
         try {
             const response = await request('https://api.typesafe.ai/v1/systemone', {
@@ -27,11 +23,15 @@ export function createJevRouter(
                 signal,
             });
             if (!response.ok) {
-                return { kind: 'broadcast', reason: 'failure' };
+                return { kind: 'broadcast', reason: 'failure' } satisfies
+                    | T
+                    | { kind: 'broadcast'; reason: 'failure' | 'timeout' };
             }
             return decode(await response.json());
         } catch {
-            return { kind: 'broadcast', reason: signal.aborted ? 'timeout' : 'failure' };
+            return { kind: 'broadcast', reason: signal.aborted ? 'timeout' : 'failure' } satisfies
+                | T
+                | { kind: 'broadcast'; reason: 'failure' | 'timeout' };
         }
     }
     return {
@@ -40,5 +40,5 @@ export function createJevRouter(
                 decodeRoutingDecision(value, state.eligibleAgentIds)
             ),
         judgeMentionScope: (state) => ask(mentionScopeRequest(state), decodeMentionScopeDecision),
-    };
+    } satisfies MessageRouter;
 }

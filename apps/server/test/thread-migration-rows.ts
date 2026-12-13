@@ -57,7 +57,7 @@ function insertStatement(table: string, rows: DatasetRow[]) {
     return `INSERT INTO "${table}" (${columns.map((column) => `"${column}"`).join(', ')}) VALUES ${values.join(', ')}`;
 }
 
-function literal(value: DatasetValue): string {
+function literal(value: DatasetValue) {
     if (value === null) {
         return 'NULL';
     }

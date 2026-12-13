@@ -9,7 +9,6 @@ import { computersTable } from '../../postgres/schema.ts';
 import { requireServerMembership } from '../../servers/server-access.ts';
 import { memberProcedure } from '../server/procedure.ts';
 
-/** Reads a host-installed skill's `SKILL.md` live from its Computer; nothing is stored. */
 export const computerSkillFileProcedure = memberProcedure
     .input(hostSkillFileInputSchema)
     .output(hostSkillFileSchema)

@@ -14,7 +14,7 @@ import {
     unique,
     uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { agentsTable } from './agents.ts';
+import { agentsTable } from './agents-chats-messages.ts';
 import { projectsTable } from './projects.ts';
 import { serverMembershipsTable } from './server-memberships.ts';
 import { serversTable } from './servers.ts';

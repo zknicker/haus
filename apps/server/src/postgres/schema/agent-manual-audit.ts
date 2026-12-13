@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { check, foreignKey, index, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
-import { agentsTable } from './agents.ts';
+import { agentsTable } from './agents-chats-messages.ts';
 import { serversTable } from './servers.ts';
 
 export const agentManualLookupAuditTable = pgTable(

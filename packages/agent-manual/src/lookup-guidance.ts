@@ -16,7 +16,7 @@ const MISS_SUGGESTION_LIMIT = 3;
 const DEFAULT_INTENT = 'Find the Haus workflow I need';
 const DEFAULT_REASON = 'My first Manual lookup did not resolve';
 
-export function manualGetMissGuidance(topic: string): ManualMissGuidance {
+export function manualGetMissGuidance(topic: string) {
     const lines = [
         ...closestMatchLines(topic, 'all'),
         'If you do not know the exact id, search for it:',
@@ -27,13 +27,10 @@ export function manualGetMissGuidance(topic: string): ManualMissGuidance {
     return {
         message: `Manual topic '${topic}' was not found.`,
         nextAction: lines.join('\n'),
-    };
+    } satisfies ManualMissGuidance;
 }
 
-export function manualSearchMissGuidance(
-    query: string,
-    scope: ManualSearchScope
-): ManualMissGuidance {
+export function manualSearchMissGuidance(query: string, scope: ManualSearchScope) {
     const scopeNote = scope === 'recipes' ? ' among recipes' : '';
     const widen =
         scope === 'recipes'
@@ -52,18 +49,18 @@ export function manualSearchMissGuidance(
     return {
         message: `No Manual topics matched "${query}"${scopeNote}.`,
         nextAction: lines.join('\n'),
-    };
+    } satisfies ManualMissGuidance;
 }
 
-export function manualGetCommand(topic: string): string {
+export function manualGetCommand(topic: string) {
     return `haus manual get ${topic} --intent "${DEFAULT_INTENT}" --reason "${DEFAULT_REASON}"`;
 }
 
-function manualSearchCommand(keywords: string): string {
+function manualSearchCommand(keywords: string) {
     return `haus manual search "${keywords}" --intent "${DEFAULT_INTENT}" --reason "${DEFAULT_REASON}"`;
 }
 
-function closestMatchLines(query: string, scope: ManualSearchScope): string[] {
+function closestMatchLines(query: string, scope: ManualSearchScope) {
     const nearest = nearestManualTopics(query, { limit: MISS_SUGGESTION_LIMIT, scope });
     const first = nearest[0];
     if (!first) {
@@ -80,7 +77,6 @@ function closestMatchLines(query: string, scope: ManualSearchScope): string[] {
     ];
 }
 
-/** Plain keywords from a missed id, safe inside double quotes in any shell. */
-function searchKeywords(topic: string): string {
+function searchKeywords(topic: string) {
     return normalizeLookup(topic) || 'the workflow I need';
 }

@@ -101,8 +101,6 @@ test('stops indefinite progress when an offline Computer cannot confirm its upda
 });
 
 test('an offline Computer explains itself instead of leaving the card silent', () => {
-    // Offline disables both controls, so the label is the only thing the card can
-    // render; it previously fell through to an empty action slot.
     expect(computerUpdateView({ health: 'offline', phase: 'idle' })).toMatchObject({
         canCheck: false,
         canUpdate: false,

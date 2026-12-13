@@ -8,7 +8,6 @@ import { loadingMarkOnly } from './loading-mark-only.mjs';
 import { runnerBoundary } from './runner-boundary.mjs';
 import { updateRequiredCode } from './update-required-code.mjs';
 
-/** The repo's own Oxlint rules, registered as `haus/<rule>` in oxlint.config.mts. */
 export default {
     meta: { name: 'haus' },
     rules: {

@@ -2,11 +2,10 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentInboxTable, chatMessagesTable, messageClaimsTable } from '../postgres/schema.ts';
 
-/** Remove only ambient queued delivery for one inline reply chain. */
 export async function deleteQueuedInlineReplyItems(
     db: Pick<HausDatabase, 'delete'>,
     input: { agentId: string; chatId: string; rootMessageId: string; serverId: string }
-): Promise<void> {
+) {
     await db.delete(agentInboxTable).where(
         and(
             queuedFor(input.agentId),

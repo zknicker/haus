@@ -33,10 +33,12 @@ const messages: Record<ArtifactPathProblem, string> = {
 };
 
 /** NFC-normalizes and validates a drive path. Never rewrites anything but the normalization. */
-export function parseArtifactPath(raw: string): ArtifactPathResult {
+export function parseArtifactPath(raw: string) {
     const path = raw.normalize('NFC');
     const problem = artifactPathProblem(path);
-    return problem ? { ok: false, problem, message: messages[problem] } : { ok: true, path };
+    return (
+        problem ? { ok: false, problem, message: messages[problem] } : { ok: true, path }
+    ) satisfies ArtifactPathResult;
 }
 
 /** Uniqueness key: two live paths collide when their keys are equal. */
@@ -86,31 +88,31 @@ export const artifactPathSchema = z.string().transform((value, ctx) => {
 /** A folder: `''` for the drive root, otherwise a drive path prefix. */
 export const artifactFolderSchema = z.union([z.literal(''), artifactPathSchema]);
 
-function artifactPathProblem(path: string): ArtifactPathProblem | null {
+function artifactPathProblem(path: string) {
     if (path === '') {
-        return 'empty';
+        return 'empty' satisfies ArtifactPathProblem | null;
     }
     if (path.length > artifactPathMaxLength) {
-        return 'too_long';
+        return 'too_long' satisfies ArtifactPathProblem | null;
     }
     if (forbiddenCharacter.test(path)) {
-        return 'invalid_character';
+        return 'invalid_character' satisfies ArtifactPathProblem | null;
     }
     if (path.startsWith('/')) {
-        return 'leading_slash';
+        return 'leading_slash' satisfies ArtifactPathProblem | null;
     }
     if (path.endsWith('/')) {
-        return 'trailing_slash';
+        return 'trailing_slash' satisfies ArtifactPathProblem | null;
     }
     for (const segment of path.split('/')) {
         if (segment === '') {
-            return 'empty_segment';
+            return 'empty_segment' satisfies ArtifactPathProblem | null;
         }
         if (segment === '.' || segment === '..') {
-            return 'dot_segment';
+            return 'dot_segment' satisfies ArtifactPathProblem | null;
         }
         if (segment.length > artifactPathSegmentMaxLength) {
-            return 'segment_too_long';
+            return 'segment_too_long' satisfies ArtifactPathProblem | null;
         }
     }
     return null;

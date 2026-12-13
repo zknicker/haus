@@ -33,8 +33,11 @@ export async function galleryMessage(db: HausDatabase, context: GalleryContext, 
     return id;
 }
 
-export function galleryReplies(context: GalleryContext, messageId: string): GalleryContext {
-    return { ...context, reply: { rootMessageId: messageId, toMessageId: messageId } };
+export function galleryReplies(context: GalleryContext, messageId: string) {
+    return {
+        ...context,
+        reply: { rootMessageId: messageId, toMessageId: messageId },
+    } satisfies GalleryContext;
 }
 
 export async function galleryClaim(

@@ -135,7 +135,7 @@ test('execution journal requests require an explicit privileged open and real ru
     );
 });
 
-function activityEvent(overrides: Partial<AgentActivityEvent> = {}): AgentActivityEvent {
+function activityEvent(overrides: Partial<AgentActivityEvent> = {}) {
     return {
         agentId: 'agent_one',
         category: 'working',
@@ -149,12 +149,10 @@ function activityEvent(overrides: Partial<AgentActivityEvent> = {}): AgentActivi
         runId: 'run_one',
         serverId: 'server_one',
         ...overrides,
-    };
+    } satisfies AgentActivityEvent;
 }
 
-function availableJournal(
-    overrides: { journal?: Partial<AgentExecutionJournal> } = {}
-): AgentExecutionJournalResult {
+function availableJournal(overrides: { journal?: Partial<AgentExecutionJournal> } = {}) {
     const journal = overrides.journal ?? {};
     return {
         agentId: 'agent_one',
@@ -168,5 +166,5 @@ function availableJournal(
         } as AgentExecutionJournal,
         runId: 'run_one',
         status: 'available',
-    };
+    } satisfies AgentExecutionJournalResult;
 }

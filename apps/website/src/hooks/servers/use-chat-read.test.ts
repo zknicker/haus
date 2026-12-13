@@ -28,7 +28,6 @@ test('a failed read marker can retry after the controlled failure recovers', () 
     tracker.begin(target);
     expect(tracker.canAttempt(target)).toBe(false);
 
-    // Simulate markRead rejecting while the transport is unavailable.
     tracker.fail(target);
     expect(tracker.canAttempt(target)).toBe(true);
 

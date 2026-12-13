@@ -46,7 +46,7 @@ async function fetchCloudflareOAuthMetadata(
     fetcher: typeof fetch,
     metadataUrl: URL,
     expectedIssuer: string
-): Promise<CloudflareOAuthMetadata> {
+) {
     let raw: unknown;
     try {
         const response = await fetcher(metadataUrl, { signal: AbortSignal.timeout(5000) });

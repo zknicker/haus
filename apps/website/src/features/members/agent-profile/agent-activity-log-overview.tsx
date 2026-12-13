@@ -22,14 +22,6 @@ import { useActivityLogStores, useLinkedHover, useStepMarks } from './agent-acti
 import type { TurnDetailAccess } from './agent-activity-model.ts';
 import { formatTurnDuration } from './agent-turn-row-model.ts';
 
-/**
- * The day being read, as one strip pinned over
- * the log: every turn a block of one height at its real time on a dotted
- * lane, its steps drawn inside once read, idle stretches folded to a
- * broken-axis mark, today running out to now. Pointing at a block lights its
- * rows and names it in the readout; pressing it opens the turn and brings it
- * into view. Pointing at a row lights its block, and a step's own span.
- */
 export function ActivityLogOverview({
     access,
     action,
@@ -49,7 +41,6 @@ export function ActivityLogOverview({
     older: ActivityLogDay | null;
     onDayChange: (day: ActivityLogDay) => void;
     serverId: string;
-    /** Names each pointed-at turn's Agent, as the log's headers do. */
     showAgent: boolean;
 }) {
     const { hover } = useActivityLogStores();
@@ -81,9 +72,7 @@ export function ActivityLogOverview({
 
     return (
         <>
-            {/* Scrolls out of view the moment the log scrolls under the band. */}
             <span aria-hidden className="h-px" ref={sentinel} />
-            {/* The neighbours' outlines too, so a day switch lands with its steps drawn. */}
             {[older, day, newer].map((outlined) =>
                 outlined ? (
                     <ActivityLogDayOutlines
@@ -148,12 +137,10 @@ export function ActivityLogOverview({
                         <span className="-me-2 flex shrink-0 items-center">{action}</span>
                     ) : null}
                 </div>
-                {/* Below 42rem the strip's folded breaks crowd; the day bar carries the day. */}
                 <div
                     className="relative h-6 @max-2xl/activity-log:hidden"
                     onPointerLeave={() => hover.set(null)}
                 >
-                    {/* A quiet day keeps the lane, empty, so the band holds its shape. */}
                     {turns.length === 0 ? (
                         <span
                             aria-hidden
@@ -209,9 +196,7 @@ function TimelineTurn({ block, startedAt }: { block: TimelineBlock; startedAt: s
             <span
                 className={cn(
                     'relative h-3 w-full overflow-hidden rounded-xs',
-                    // Cut from the lane like a waterfall bar from its leader.
                     'shadow-[0_0_0_2px_var(--trace-ground)]',
-                    // Solid: the quiet tone over the ground, so the lane never shows through.
                     'bg-background',
                     isLinked &&
                         'shadow-[0_0_0_2px_var(--trace-ground),0_0_0_3px_var(--foreground)]',
@@ -248,7 +233,6 @@ function TimelineTurn({ block, startedAt }: { block: TimelineBlock; startedAt: s
     );
 }
 
-/** Every turn rests on one calm neutral; status speaks, as a stripe, only where it is news. */
 const statusStripes: Record<TimelineStatus, string | null> = {
     completed: null,
     failed: 'bg-danger',

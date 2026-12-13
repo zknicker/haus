@@ -1,9 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { newTabLocation, type TabHistory } from '../desktop-tabs/desktop-tabs-model.ts';
-import { web } from '../desktop-tabs/desktop-tabs-test-fixtures.ts';
+import { web } from '../desktop-tabs/desktop-tabs.fixture.ts';
 import { pageHistoryStep } from './page-history-step.ts';
 
-/** New tab page → a site, at the site. */
 const visited: TabHistory = {
     entries: [
         { key: 'a', location: newTabLocation, pageState: {} },

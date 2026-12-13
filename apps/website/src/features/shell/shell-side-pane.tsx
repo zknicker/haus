@@ -11,7 +11,6 @@ interface SidePaneSlot {
 
 const SidePaneContext = React.createContext<SidePaneSlot | null>(null);
 
-/** Owns the app-level side-pane slot beside the primary content column. */
 export function SidePaneProvider({ children }: { children: React.ReactNode }) {
     const [container, setContainer] = React.useState<HTMLElement | null>(null);
     const [takeover, setTakeover] = React.useState(false);
@@ -23,7 +22,6 @@ export function SidePaneProvider({ children }: { children: React.ReactNode }) {
     return <SidePaneContext value={slot}>{children}</SidePaneContext>;
 }
 
-/** The app frame that gives primary content and side panes sibling columns. */
 export function ShellFrame({ children }: { children: React.ReactNode }) {
     const slot = React.use(SidePaneContext);
 
@@ -49,7 +47,6 @@ export function ShellFrame({ children }: { children: React.ReactNode }) {
     );
 }
 
-/** Portals a page-owned pane into the app-level side-pane column. */
 export function ShellSidePane({
     children,
     takeover = false,

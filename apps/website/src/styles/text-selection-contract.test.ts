@@ -2,20 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/**
- * Guarded contract for text selection (.design/guidelines.md → "Text selection").
- *
- * The App reads like a native Mac app: chrome never selects, content does.
- * That is one policy in `global.css` — a `none` default on the body and one
- * opt-in list — not a scatter of call-site `select-*` classes. This pins the
- * default and the opt-ins every content kind relies on, because losing either
- * half is silent: chrome turns highlightable on click-drag and Shift-click, or
- * message text stops copying.
- */
-
 const globalCss = readFileSync(join(import.meta.dir, 'global.css'), 'utf8');
 
-/** Leaf rules as selector lists and declaration blocks, comments stripped. */
 const rules = [
     ...globalCss.replace(/\/\*[\s\S]*?\*\//gu, '').matchAll(/([^{}]+)\{([^{}]*)\}/gu),
 ].map(([, selectors = '', declarations = '']) => ({
@@ -23,7 +11,7 @@ const rules = [
     selectors: selectors.split(',').map((selector) => selector.trim()),
 }));
 
-function declarationsFor(selector: string): string {
+function declarationsFor(selector: string) {
     return rules
         .filter((rule) => rule.selectors.includes(selector))
         .map((rule) => rule.declarations)

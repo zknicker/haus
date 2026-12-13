@@ -29,7 +29,6 @@ export interface Reminder {
     anchorMessageId: string;
     createdAt: string;
     description: string | null;
-    /** `--fail-after`: consecutive failures required before waking once. Null disables it. */
     failAfter: number | null;
     fireAt: string;
     hasScript: boolean;
@@ -43,7 +42,6 @@ export interface Reminder {
     title: string;
     updatedAt: string;
     version: number;
-    /** `--wake-on-change`: a repeated waking output counts as a quiet "unchanged" run. */
     wakeOnChange: boolean;
 }
 
@@ -53,7 +51,6 @@ export interface ScheduleReminderInput {
     commandId: string;
     description?: string | null;
     failAfter?: number | null;
-    /** Optional only for calendar repeats, whose first fire the Server derives. */
     fireAt?: Date;
     repeat?: string | null;
     script?: string | null;
@@ -151,13 +148,6 @@ export function validateFailAfter(failAfter: number | null | undefined) {
     }
 }
 
-/**
- * A replayed `schedule` command matches its earlier fingerprint directly, or
- * one of the two retained fingerprints from before a write field this request
- * carries existed: the legacy one (no description, no explicit timezone) and
- * the pre-wake-rules one (no `failAfter`/`wakeOnChange`). Either still counts
- * as the same request when this one does not actually use the newer field.
- */
 export function matchesEarlierScheduleFingerprint(
     existingFingerprint: string,
     input: ScheduleReminderInput,
@@ -166,7 +156,7 @@ export function matchesEarlierScheduleFingerprint(
         legacyFingerprint: string;
         preWakeRulesFingerprint: string;
     }
-): boolean {
+) {
     const matchesLegacy =
         input.timezone === undefined &&
         context.description === null &&
@@ -178,12 +168,7 @@ export function matchesEarlierScheduleFingerprint(
     return matchesLegacy || matchesPreWakeRules;
 }
 
-/**
- * The title is the label a human reads on the cause line, so a write must keep
- * it short and on one line. The error teaches the format, because the Agent
- * reading it is the one who has to rewrite the title.
- */
-export function validReminderTitle(raw: string): string {
+export function validReminderTitle(raw: string) {
     const title = raw.trim();
     if (title.length === 0) {
         throw new Error('Reminder title is required.');
@@ -196,7 +181,7 @@ export function validReminderTitle(raw: string): string {
     return title;
 }
 
-export function validReminderDescription(raw: string): string {
+export function validReminderDescription(raw: string) {
     const description = raw.trim();
     if (description.length === 0 || description.length > REMINDER_DESCRIPTION_MAX_CHARS) {
         throw new Error(
@@ -206,10 +191,7 @@ export function validReminderDescription(raw: string): string {
     return description;
 }
 
-export function toReminder(
-    reminder: typeof remindersTable.$inferSelect,
-    ownerHandle: string
-): Reminder {
+export function toReminder(reminder: typeof remindersTable.$inferSelect, ownerHandle: string) {
     return {
         anchorChatId: reminder.anchorChatId,
         anchorMessageId: reminder.anchorMessageId,
@@ -229,5 +211,5 @@ export function toReminder(
         updatedAt: reminder.updatedAt.toISOString(),
         version: reminder.version,
         wakeOnChange: reminder.wakeOnChange,
-    };
+    } satisfies Reminder;
 }

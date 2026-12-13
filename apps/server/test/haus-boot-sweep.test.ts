@@ -1,11 +1,5 @@
-import { expect, test } from 'bun:test';
-import { type SweepTimers, startBootSweep } from '../src/boot-sweep.ts';
-
-/**
- * A boot sweep writes, so shutting the Server down has to wait for the write
- * in flight: closing the pool underneath an open delete or close transaction
- * fails it for no reason, and a test that closes its Server would see it.
- */
+import { expect, spyOn, test } from 'bun:test';
+import { startBootSweep } from '../src/boot-sweep.ts';
 
 test('close resolves only once the run in flight has settled', async () => {
     const gate = deferred();
@@ -36,11 +30,7 @@ test('close resolves only once the run in flight has settled', async () => {
 
 test('close resolves after a failing run, which is logged by name', async () => {
     const gate = deferred();
-    const logged: unknown[][] = [];
-    const originalError = console.error;
-    console.error = (...args: unknown[]) => {
-        logged.push(args);
-    };
+    const errors = spyOn(console, 'error');
     try {
         const sweep = startBootSweep({
             intervalMs: 60_000,
@@ -54,11 +44,10 @@ test('close resolves after a failing run, which is logged by name', async () => 
         gate.resolve();
 
         await sweep.close();
+        expect(errors.mock.calls).toEqual([['[haus] the test sweep failed', 'Error']]);
     } finally {
-        console.error = originalError;
+        errors.mockRestore();
     }
-
-    expect(logged).toEqual([['[haus] the test sweep failed', 'Error']]);
 });
 
 test('close aborts the signal the run in flight receives', async () => {
@@ -107,13 +96,13 @@ function deferred() {
     return { promise, resolve };
 }
 
-function inertTimers(): SweepTimers & { tick(): void } {
+function inertTimers() {
     let scheduled: (() => void) | null = null;
     return {
-        clearInterval: () => undefined,
+        clearInterval: (timer: ReturnType<typeof setInterval>) => clearInterval(timer),
         setInterval: (callback: () => void) => {
             scheduled = callback;
-            return Symbol('timer') as unknown as ReturnType<typeof setInterval>;
+            return setInterval(() => undefined, 60_000);
         },
         tick: () => scheduled?.(),
     };
@@ -121,6 +110,6 @@ function inertTimers(): SweepTimers & { tick(): void } {
 
 function settleMicrotasks() {
     return new Promise<void>((resolve) => {
-        setTimeout(resolve, 0);
+        setImmediate(resolve);
     });
 }

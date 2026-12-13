@@ -1,4 +1,4 @@
-import type { Agent, UpdateAgentProfileInput } from '@haus/api';
+import type { UpdateAgentProfileInput } from '@haus/api';
 import { and, eq } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable } from '../postgres/schema.ts';
@@ -12,7 +12,7 @@ export async function updateAgentProfile(
     db: HausDatabase,
     member: HausUser | null,
     input: UpdateAgentProfileInput
-): Promise<Agent> {
+) {
     const server = await requireServerMembership(db, member, input.serverId);
     if (!member || (server.role !== 'owner' && server.role !== 'admin')) {
         throw new AgentConfigDeniedError('Only a Server Owner or Admin can edit an Agent.');

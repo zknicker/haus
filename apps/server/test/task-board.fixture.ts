@@ -6,7 +6,7 @@ import { computerSocketFixture } from './computer-socket.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { createTestProject } from './project.fixture.ts';
-import { startTestTask, type TestTask } from './task-place-fixture.ts';
+import { startTestTask, type TestTask } from './task-place.fixture.ts';
 
 export function taskBoardFixture() {
     let harness: HausServerHarness;

@@ -6,13 +6,6 @@ import { ArtifactDisplayMenu } from './artifact-display-menu.tsx';
 import { ArtifactFilterMenu, activeFilterCount } from './artifact-filter-menu.tsx';
 import type { ArtifactKindFilter } from './library-params.ts';
 
-/**
- * The library's header controls, in the header order every page shares:
- * search (on the band only), Filter (File type and Created by), Display
- * (List or Grid, sort and order), then Upload. Inside an area they sit on the
- * open folder's path row, and the area's tree filter is its search. A folder
- * with nothing in it and no filter set shows Upload alone, if that.
- */
 export function ArtifactLibraryControls({
     creator,
     fileFilters,
@@ -26,16 +19,13 @@ export function ArtifactLibraryControls({
     uploadMenu,
 }: {
     creator: ArtifactCreator | null;
-    /** Whether the controls offer the file-type and Created by filters. */
     fileFilters: boolean;
     kind: ArtifactKindFilter;
-    /** Resets File type and Created by in one URL change. */
     onClearFilters: () => void;
     onCreatorChange: (creator: ArtifactCreator | null) => void;
     onKindChange: (kind: ArtifactKindFilter) => void;
     search: { label: string; onChange: (value: string) => void; value: string } | null;
     serverId: string;
-    /** False on an empty, unfiltered folder: Filter and the layout have nothing to act on. */
     showView: boolean;
     uploadMenu: ReactNode;
 }) {

@@ -1,4 +1,3 @@
-/** The requester may not set or clear this avatar. */
 export class AvatarDeniedError extends Error {
     constructor(message: string) {
         super(message);
@@ -6,7 +5,6 @@ export class AvatarDeniedError extends Error {
     }
 }
 
-/** Nothing on this Server owns the avatar the requester named. */
 export class AvatarOwnerNotFoundError extends Error {
     constructor(message: string) {
         super(message);
@@ -16,7 +14,6 @@ export class AvatarOwnerNotFoundError extends Error {
 
 export type AvatarRejection = 'media_type' | 'size';
 
-/** The uploaded bytes are not a usable avatar of the declared kind. */
 export class AvatarRejectedError extends Error {
     readonly code: AvatarRejection;
 

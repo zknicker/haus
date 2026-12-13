@@ -7,15 +7,11 @@ export interface PidLockOptions {
     timeoutMs: number;
 }
 
-/**
- * Cross-process lock file holding the owner's pid, with shlock(1) semantics:
- * atomic exclusive create, and a lock whose owner died is reclaimed.
- */
 export async function withPidLock<T>(
     lock: string,
     options: PidLockOptions,
     operation: () => Promise<T>
-): Promise<T> {
+) {
     const deadline = Date.now() + options.timeoutMs;
     while (!(await tryAcquire(lock))) {
         if (Date.now() >= deadline) {
@@ -30,7 +26,7 @@ export async function withPidLock<T>(
     }
 }
 
-export function processExists(pid: number): boolean {
+export function processExists(pid: number) {
     try {
         process.kill(pid, 0);
         return true;
@@ -45,7 +41,6 @@ async function tryAcquire(lock: string) {
         try {
             await handle.writeFile(`${process.pid}\n`);
         } catch (error) {
-            // An ownerless empty lock would never be reclaimed.
             await rm(lock, { force: true });
             throw error;
         } finally {
@@ -58,7 +53,6 @@ async function tryAcquire(lock: string) {
         }
     }
     const owner = Number.parseInt(await readFile(lock, 'utf8').catch(() => ''), 10);
-    // An empty file is an owner mid-write; only a recorded dead pid is stale.
     if (Number.isSafeInteger(owner) && owner > 0 && !processExists(owner)) {
         await rm(lock, { force: true });
     }

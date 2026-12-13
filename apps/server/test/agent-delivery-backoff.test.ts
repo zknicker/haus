@@ -77,7 +77,6 @@ test('repeated rate limits keep backing off and redriving without pausing', asyn
         await delivery.sweep();
         expect(runner.starts()).toHaveLength(attempt + 1);
     }
-    // Exponential from 10s, jittered by at most 10%, capped at five minutes.
     expect(delays[0]).toBeGreaterThanOrEqual(10_000);
     expect(delays[0]).toBeLessThan(12_000);
     expect(delays[4]).toBeGreaterThanOrEqual(160_000);
@@ -121,7 +120,7 @@ async function onlineAgent() {
     };
 }
 
-async function countUnsettledPending(agentId: string): Promise<number> {
+async function countUnsettledPending(agentId: string) {
     const rows = await connection.db
         .select({ id: agentInboxTable.id })
         .from(agentInboxTable)
@@ -134,7 +133,7 @@ function failedTurn(
     runId: string,
     failureKind: NonNullable<AgentTurnSummary['failureKind']>,
     outputProduced = false
-): AgentTurnSummary {
+) {
     const at = new Date().toISOString();
     return {
         activity: { operations: [] },
@@ -152,5 +151,5 @@ function failedTurn(
         tokenUsage: null,
         type: 'turn',
         visibleMessages: [],
-    };
+    } satisfies AgentTurnSummary;
 }

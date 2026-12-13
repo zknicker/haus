@@ -8,9 +8,10 @@ import {
 } from './image-generation-group.tsx';
 import { connectedKeyActions, modelPriceRange } from './image-generation-settings-model.ts';
 
-const priced = (usd: number[]): Pick<ImageGenerationModel, 'priceEstimates'> => ({
-    priceEstimates: usd.map((value) => ({ quality: null, resolution: null, usd: value })),
-});
+const priced = (usd: number[]) =>
+    ({
+        priceEstimates: usd.map((value) => ({ quality: null, resolution: null, usd: value })),
+    }) satisfies Pick<ImageGenerationModel, 'priceEstimates'>;
 
 function renderProvider(connected: boolean) {
     return renderWithTrpc(
@@ -41,7 +42,6 @@ test('a model price is a labeled estimate range', () => {
 });
 
 test('the section renders nothing for anyone but the Owner, and never reads for them', () => {
-    // A non-Owner short-circuits before any query hook, so no provider is needed.
     expect(renderToStaticMarkup(<ImageGenerationSettings isOwner={false} serverId="srv_1" />)).toBe(
         ''
     );

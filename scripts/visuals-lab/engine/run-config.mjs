@@ -1,8 +1,3 @@
-// The run's command line: every flag is resolved and validated here so the run
-// script itself only deals with an already-legal configuration.
-//
-// Driven by the visuals lab (`bun run visuals:lab`), which spawns run.mjs with
-// these flags. There is no package script behind it.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { curatedModels } from '../../../apps/runner/src/model-catalog.ts';
@@ -11,7 +6,6 @@ import { visualsBattery } from './prompts.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-/** Exits the process with a usage error rather than throwing a stack trace. */
 export const assert = (condition, message) => {
     if (!condition) {
         process.stderr.write(`${message}\n`);
@@ -57,10 +51,6 @@ export const resolveRunConfig = () => {
     };
 };
 
-/**
- * `--only` is a substring filter, but a slug that is also a prefix of longer
- * slugs would otherwise be impossible to run alone, so an exact slug wins.
- */
 export function selectItems(onlyFilter, battery = visualsBattery) {
     if (!onlyFilter) {
         return battery;

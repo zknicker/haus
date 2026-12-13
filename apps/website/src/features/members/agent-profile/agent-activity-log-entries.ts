@@ -10,12 +10,6 @@ import { formatDayLabel, localDayKey, type TurnRowTitle } from './agent-turn-row
 import { collapseRecentActivity, type RecentActivityRow } from './recent-activity-rows.ts';
 import { useAgentsTurnRowTitles } from './use-turn-row-titles.ts';
 
-/**
- * What the log renders: turns from any number of
- * Agents, each carrying who did it and what it was asked. The log itself never
- * reads per-Agent data, so an all-Agents view is the same log with a wider
- * filter.
- */
 export interface ActivityLogAgent {
     readonly avatarUrl: string | null;
     readonly displayName: string;
@@ -28,38 +22,26 @@ export interface ActivityLogEntry {
     readonly title: TurnRowTitle;
 }
 
-/** Which Agents the log shows; more than one names the Agent on each turn. */
 export interface ActivityLogFilter {
     readonly agentIds: readonly string[];
 }
 
-/**
- * One local day with turns, or a quiet stretch: consecutive days without
- * turns folded into one entry, labelled oldest to newest ("Dec 3 – Today"),
- * keyed by its newest day.
- */
 export interface ActivityLogDay {
     readonly entries: readonly ActivityLogEntry[];
     readonly key: string;
     readonly label: string;
 }
 
-/** The day the pinned band reads, with its neighbours for the day switcher. */
 export interface PinnedLogDay {
     readonly day: ActivityLogDay | null;
     readonly newer: ActivityLogDay | null;
     readonly older: ActivityLogDay | null;
 }
 
-/**
- * The band reads days with turns only; a quiet stretch is a line in the log,
- * never the band's day. With nothing chosen or scrolled to yet, that is the
- * newest day with turns. An entirely quiet log reads its one quiet stretch.
- */
-export function readPinnedDay(days: readonly ActivityLogDay[], key: string | null): PinnedLogDay {
+export function readPinnedDay(days: readonly ActivityLogDay[], key: string | null) {
     const active = days.filter((day) => day.entries.length > 0);
     if (active.length === 0) {
-        return { day: days[0] ?? null, newer: null, older: null };
+        return { day: days[0] ?? null, newer: null, older: null } satisfies PinnedLogDay;
     }
     const found = active.findIndex((day) => day.key === key);
     const index = found === -1 ? 0 : found;
@@ -67,18 +49,14 @@ export function readPinnedDay(days: readonly ActivityLogDay[], key: string | nul
         day: active[index] ?? null,
         newer: active[index - 1] ?? null,
         older: active[index + 1] ?? null,
-    };
+    } satisfies PinnedLogDay;
 }
 
-/**
- * Every local day from today through the oldest loaded turn. Consecutive days
- * without turns fold into one quiet stretch, so the newest work sits near the top.
- */
 export function readLogDays(
     entries: readonly ActivityLogEntry[],
     filter: ActivityLogFilter,
     now = Date.now()
-): ActivityLogDay[] {
+) {
     const days: ActivityLogDay[] = [];
     let quiet: { key: string; newest: string; oldest: string } | null = null;
     for (const day of readCalendarDays(entries, filter, now)) {
@@ -100,8 +78,7 @@ export function readLogDays(
     return days;
 }
 
-/** The newest turn and every running one open on arrival; the rest stay one line each. */
-export function readOpenOnArrival(days: readonly ActivityLogDay[]): ReadonlySet<string> {
+export function readOpenOnArrival(days: readonly ActivityLogDay[]) {
     const entries = days.flatMap((day) => day.entries);
     return new Set(
         entries
@@ -110,26 +87,22 @@ export function readOpenOnArrival(days: readonly ActivityLogDay[]): ReadonlySet<
     );
 }
 
-export function timelineStatus(turn: AgentActivityTurn): TimelineStatus {
-    return turn.kind === 'active' ? 'working' : turn.status;
+export function timelineStatus(turn: AgentActivityTurn) {
+    return (turn.kind === 'active' ? 'working' : turn.status) satisfies TimelineStatus;
 }
 
-/**
- * A turn's top-level steps as fractions of its axis, toned exactly as their
- * rows' bars: the overview's and a collapsed header's inner rhythm.
- */
-export function readStepMarks(steps: readonly TurnTraceStep[], axisMs: number): StepMark[] {
+export function readStepMarks(steps: readonly TurnTraceStep[], axisMs: number) {
     if (axisMs <= 0) {
-        return [];
+        return [] satisfies StepMark[];
     }
-    return steps.flatMap((step): StepMark[] => {
+    return steps.flatMap((step) => {
         if (step.kind === 'event') {
-            return [];
+            return [] satisfies StepMark[];
         }
         const status = 'status' in step ? step.status : 'completed';
         const kind = traceStepKind(step);
         if (!kind) {
-            return [];
+            return [] satisfies StepMark[];
         }
         return [
             {
@@ -138,20 +111,14 @@ export function readStepMarks(steps: readonly TurnTraceStep[], axisMs: number): 
                 status,
                 width: Math.min(1, (step.timing.durationMs ?? 0) / axisMs),
             },
-        ];
+        ] satisfies StepMark[];
     });
 }
 
-/**
- * An unread turn's top-level steps from its Computer outline, toned as
- * {@link readStepMarks} tones a read trace: bookkeeping Haus, reasoning
- * thinking, a sub-agent its own hue (a warning when its calls failed), and a
- * call by the kind the Computer classified it with, the trace's own classifier.
- */
-export function readOutlineMarks(outline: AgentExecutionOutline, turnMs: number): StepMark[] {
+export function readOutlineMarks(outline: AgentExecutionOutline, turnMs: number) {
     const axisMs = Math.max(outline.durationMs, turnMs);
     if (axisMs <= 0) {
-        return [];
+        return [] satisfies StepMark[];
     }
     return outline.steps
         .filter((step) => step.depth === 0)
@@ -163,39 +130,33 @@ export function readOutlineMarks(outline: AgentExecutionOutline, turnMs: number)
         }));
 }
 
-function readOutlineKind(step: AgentExecutionOutlineStep): TraceBarKind {
+function readOutlineKind(step: AgentExecutionOutlineStep) {
     switch (step.kind) {
         case 'bookkeeping':
-            return 'haus';
+            return 'haus' satisfies TraceBarKind;
         case 'reasoning':
-            return 'thinking';
+            return 'thinking' satisfies TraceBarKind;
         case 'subagent':
-            return 'subagent';
+            return 'subagent' satisfies TraceBarKind;
         case 'tool':
-            return step.toolKind ? traceToolKind(step.toolKind) : 'tool';
+            return (step.toolKind ? traceToolKind(step.toolKind) : 'tool') satisfies TraceBarKind;
     }
 }
 
-function readOutlineStatus(step: AgentExecutionOutlineStep): TurnTraceStatus {
-    return step.status === 'completed' && (step.subagent?.failedToolCount ?? 0) > 0
-        ? 'warning'
-        : step.status;
+function readOutlineStatus(step: AgentExecutionOutlineStep) {
+    const status: TurnTraceStatus =
+        step.status === 'completed' && (step.subagent?.failedToolCount ?? 0) > 0
+            ? 'warning'
+            : step.status;
+    return status;
 }
 
-/** One Agent's turns, as the log reads them. */
 export interface ActivityLogAgentTurns {
     readonly agent: ActivityLogAgent;
     readonly turns: readonly AgentActivityTurn[];
 }
 
-/**
- * Turns from any number of Agents as log entries, titled from their requests.
- * Failures fold within one Agent only: two Agents failing alike are two facts.
- */
-export function useLogEntries(
-    serverId: string,
-    groups: readonly ActivityLogAgentTurns[]
-): ActivityLogEntry[] {
+export function useLogEntries(serverId: string, groups: readonly ActivityLogAgentTurns[]) {
     const rows = groups.flatMap(({ agent, turns }) =>
         collapseRecentActivity(turns, Number.POSITIVE_INFINITY).map((row) => ({ agent, row }))
     );
@@ -214,15 +175,19 @@ function readQuietStretch({
     key: string;
     newest: string;
     oldest: string;
-}): ActivityLogDay {
-    return { entries: [], key, label: newest === oldest ? newest : `${oldest} – ${newest}` };
+}) {
+    return {
+        entries: [],
+        key,
+        label: newest === oldest ? newest : `${oldest} – ${newest}`,
+    } satisfies ActivityLogDay;
 }
 
 function readCalendarDays(
     entries: readonly ActivityLogEntry[],
     filter: ActivityLogFilter,
     now: number
-): ActivityLogDay[] {
+) {
     const shown = entries
         .filter((entry) => filter.agentIds.includes(entry.agent.id))
         .sort(

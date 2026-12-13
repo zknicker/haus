@@ -1,9 +1,3 @@
-/**
- * Turn a cascade entry into the self-contained literal the iOS build ships:
- * every `var()` substituted, every `calc()` folded, every colour printed as
- * hex. Anything left unresolved is a build-time bug, so it throws.
- */
-
 import { toHex } from './color.ts';
 import type { Cascade } from './css-cascade.ts';
 import { parseColor } from './css-color.ts';
@@ -14,8 +8,7 @@ import {
     normalizeWhitespace,
 } from './css-expression.ts';
 
-/** The literal value of `name`, resolved against `cascade`. */
-export function resolveVariable(cascade: Cascade, name: string): string {
+export function resolveVariable(cascade: Cascade, name: string) {
     const declaration = cascade.get(name);
 
     if (declaration === undefined) {
@@ -25,12 +18,11 @@ export function resolveVariable(cascade: Cascade, name: string): string {
     return literal(name, expandVariables(declaration.value, cascade, new Set([name])));
 }
 
-/** The literal value of a raw expression, e.g. a derived `color-mix()`. */
-export function resolveExpression(cascade: Cascade, label: string, expression: string): string {
+export function resolveExpression(cascade: Cascade, label: string, expression: string) {
     return literal(label, expandVariables(expression, cascade, new Set()));
 }
 
-function literal(label: string, expanded: string): string {
+function literal(label: string, expanded: string) {
     const folded = collapseRange(collapseCalc(normalizeWhitespace(expanded)));
 
     if (folded.includes('UNRESOLVED(')) {

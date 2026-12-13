@@ -1,16 +1,10 @@
-/**
- * Reading unknown tool payloads. Runtimes disagree on result shape, so every
- * reader here probes and degrades rather than trusting a contract.
- */
-
 export interface TurnTraceShellOutput {
     readonly exitCode: number | null;
     readonly stderr: string | null;
     readonly stdout: string | null;
 }
 
-/** Best-effort text from an unknown tool result; callers degrade to JSON. */
-export function readTraceText(value: unknown): string | null {
+export const readTraceText: (value: unknown) => string | null = (value) => {
     if (typeof value === 'string') {
         return value.length > 0 ? value : null;
     }
@@ -22,7 +16,6 @@ export function readTraceText(value: unknown): string | null {
     if (!record) {
         return null;
     }
-    // `formatted_output` is codex-acp's shell result, beside its `exit_code`.
     for (const key of [
         'output',
         'formatted_output',
@@ -38,19 +31,14 @@ export function readTraceText(value: unknown): string | null {
         }
     }
     return null;
-}
+};
 
 export interface TurnTraceFileDiff {
     readonly after: string;
     readonly before: string;
 }
 
-/**
- * An ACP edit result lists one `{ type: 'diff', path, oldText, newText }` per
- * file; a created file has no `oldText`. Picks the entry for `path`, or the
- * only entry when the step names no path.
- */
-export function readFileDiff(value: unknown, path: string | null): TurnTraceFileDiff | null {
+export function readFileDiff(value: unknown, path: string | null) {
     const entries = (Array.isArray(value) ? value : [value])
         .map(readRecord)
         .filter((entry) => entry?.type === 'diff' && typeof entry.newText === 'string');
@@ -63,14 +51,13 @@ export function readFileDiff(value: unknown, path: string | null): TurnTraceFile
     return {
         after: entry.newText as string,
         before: typeof entry.oldText === 'string' ? entry.oldText : '',
-    };
+    } satisfies TurnTraceFileDiff | null;
 }
 
-/** Web results carry their citations inline; these become source pills. */
-export function readTraceSources(value: unknown): Array<{ title: string; url: string }> {
+export function readTraceSources(value: unknown) {
     const entries = Array.isArray(value) ? value : readRecord(value)?.results;
     if (!Array.isArray(entries)) {
-        return [];
+        return [] satisfies Array<{ title: string; url: string }>;
     }
     const sources: Array<{ title: string; url: string }> = [];
     for (const entry of entries.slice(0, 12)) {
@@ -83,30 +70,27 @@ export function readTraceSources(value: unknown): Array<{ title: string; url: st
     return sources;
 }
 
-export function readShellOutput(value: unknown): TurnTraceShellOutput {
+export function readShellOutput(value: unknown) {
     const record = readRecord(value);
     const exitCode = record?.exitCode ?? record?.exit_code;
     return {
         exitCode: typeof exitCode === 'number' ? exitCode : null,
         stderr: readString(record?.stderr),
         stdout: readTraceText(value),
-    };
+    } satisfies TurnTraceShellOutput;
 }
 
-/**
- * Tool payloads are model- and MCP-authored, so nothing bounds them. A single
- * unbroken 5 MB line beats the line-based collapse, and every tool body in a
- * trace mounts at once behind its disclosure, so the DOM cap is by character.
- */
 export const traceTextMaxChars = 20_000;
 
-export function clampTraceText(value: string): { clipped: boolean; text: string } {
-    return value.length > traceTextMaxChars
-        ? { clipped: true, text: value.slice(0, traceTextMaxChars) }
-        : { clipped: false, text: value };
+export function clampTraceText(value: string) {
+    return (
+        value.length > traceTextMaxChars
+            ? { clipped: true, text: value.slice(0, traceTextMaxChars) }
+            : { clipped: false, text: value }
+    ) satisfies { clipped: boolean; text: string };
 }
 
-export function readHostname(url: string): string {
+export function readHostname(url: string) {
     try {
         return new URL(url).hostname || url;
     } catch {
@@ -114,7 +98,7 @@ export function readHostname(url: string): string {
     }
 }
 
-export function readString(value: unknown): string | null {
+export function readString(value: unknown) {
     if (typeof value !== 'string') {
         return null;
     }
@@ -122,13 +106,15 @@ export function readString(value: unknown): string | null {
     return trimmed.length > 0 ? trimmed : null;
 }
 
-export function readRecord(value: unknown): Record<string, unknown> | null {
-    return typeof value === 'object' && value !== null && !Array.isArray(value)
-        ? (value as Record<string, unknown>)
-        : null;
+export function readRecord(value: unknown) {
+    return (
+        typeof value === 'object' && value !== null && !Array.isArray(value)
+            ? (value as Record<string, unknown>)
+            : null
+    ) satisfies Record<string, unknown> | null;
 }
 
-export function stableJson(value: unknown): string | null {
+export function stableJson(value: unknown) {
     try {
         return JSON.stringify(value, null, 2) ?? null;
     } catch {
@@ -136,14 +122,8 @@ export function stableJson(value: unknown): string | null {
     }
 }
 
-/**
- * Terminal styling a command printed for a TTY (`\x1b[31m`, cursor moves,
- * OSC links) is noise once it is read as text: the escape is invisible and
- * the rest of the sequence prints as `[31m`.
- */
-export function stripTerminalEscapes(text: string): string {
+export function stripTerminalEscapes(text: string) {
     return text.replace(terminalEscapePattern, '');
 }
 
-// CSI sequences (colors, cursor moves) and OSC sequences (titles, links) ended by BEL or ST.
 const terminalEscapePattern = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;

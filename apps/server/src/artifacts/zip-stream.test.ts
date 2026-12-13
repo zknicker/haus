@@ -63,12 +63,13 @@ test('zip links expire', () => {
     expect(tickets.read(token)).toBeNull();
 });
 
-function storageOf(objects: Map<string, Uint8Array>): ArtifactStorage {
-    return {
+function storageOf(objects: Map<string, Uint8Array>) {
+    const storage: ArtifactStorage = {
         delete: () => Promise.resolve(),
         downloadUrl: (key) => key,
         read: (key) => Promise.resolve(objects.get(key) ?? new Uint8Array()),
         stream: (key) => new Blob([Uint8Array.from(objects.get(key) ?? [])]).stream(),
         upload: () => Promise.reject(new Error('read-only')),
     };
+    return storage;
 }

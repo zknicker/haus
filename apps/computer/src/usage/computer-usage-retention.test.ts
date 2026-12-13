@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { ClaudeUsageAuthError, ClaudeUsageRequestError } from '@haus/claude-usage';
 import { createComputerUsageCache } from './computer-usage-cache.ts';
 import { readComputerUsage } from './read-usage.ts';
-import { claudeOnlyReadOptions, claudeSnapshotAt, usageAt } from './usage-overview-fixtures.ts';
+import { claudeOnlyReadOptions, claudeSnapshotAt, usageAt } from './usage-overview.fixture.ts';
 
 test('a transient provider failure retains only that provider last-good snapshot', async () => {
     const dataRoot = await mkdtemp(join(tmpdir(), 'haus-usage-cache-'));

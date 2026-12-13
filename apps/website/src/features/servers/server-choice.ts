@@ -4,10 +4,7 @@ import type { ServerSummary } from '../../lib/haus-server.tsx';
 export const lastServerSlugStorageKey = 'haus.last-server-slug';
 const lastChatIdStorageKeyPrefix = 'haus.last-chat-id.';
 
-export function resolveEntryServer(
-    servers: ServerSummary[],
-    lastServerSlug: string | null
-): ServerSummary | null {
+export function resolveEntryServer(servers: ServerSummary[], lastServerSlug: string | null) {
     if (servers.length === 0) {
         return null;
     }
@@ -26,7 +23,7 @@ export function rememberLastServerSlug(
     storage.setItem(lastServerSlugStorageKey, slug);
 }
 
-export function resolveEntryChat(chats: Chat[], lastChatId: string | null): Chat | null {
+export function resolveEntryChat(chats: Chat[], lastChatId: string | null) {
     return (
         chats.find((chat) => chat.id === lastChatId) ??
         chats.find((chat) => chat.isAll) ??
@@ -50,7 +47,7 @@ export function rememberLastChatId(
     storage.setItem(lastChatIdStorageKey(serverSlug), chatId);
 }
 
-export function parseInvitationToken(value: string): string | null {
+export function parseInvitationToken(value: string) {
     const trimmed = value.trim();
     if (!trimmed) {
         return null;

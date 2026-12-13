@@ -1,12 +1,8 @@
 import { sql } from 'drizzle-orm';
 import { bigint, check, date, foreignKey, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
-import { agentsTable } from './agents.ts';
+import { agentsTable } from './agents-chats-messages.ts';
 import { serversTable } from './servers.ts';
 
-/**
- * Bounded reporting cube maintained from agent_turns by a PostgreSQL trigger.
- * Agent presentation stays normalized and is joined at read time.
- */
 export const agentTokenUsageDailyTable = pgTable(
     'agent_token_usage_daily',
     {

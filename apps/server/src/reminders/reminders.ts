@@ -43,7 +43,6 @@ export {
 export { snoozeReminder, updateReminder } from './reschedule.ts';
 export { tickReminders } from './scheduler.ts';
 
-/** Reminder row for the owning Agent, with whether its anchor Chat is still reachable. */
 export interface AuthorReminder extends Reminder {
     anchorAccessible: boolean;
 }
@@ -53,51 +52,15 @@ export async function scheduleReminder(
     agentId: string,
     input: ScheduleReminderInput,
     clock: ReminderClock
-): Promise<{ idempotent: boolean; reminder: Reminder }> {
+) {
     const now = clock.now();
-    // Replay old commands before applying the current write contract.
     const title = input.title.trim();
     const description = input.description == null ? null : input.description.trim();
     const repeat = input.repeat ? parseReminderRepeat(input.repeat) : null;
-    const fingerprint = JSON.stringify({
-        anchorChatId: input.anchorChatId,
-        anchorMessageId: input.anchorMessageId,
-        description,
-        failAfter: input.failAfter ?? null,
-        // A derived calendar first fire is not part of the request, so a replay
-        // after that slot passes still matches.
-        fireAt: input.fireAt?.toISOString() ?? null,
-        repeat: repeat?.spec ?? input.repeat ?? null,
-        script: input.script ?? null,
-        title,
-        wakeOnChange: input.wakeOnChange ?? false,
-        ...(input.timezone !== undefined ? { timezone: input.timezone } : {}),
-    });
-
-    // Pre-0060 commands did not include description. Retain this decoder until
-    // pre-0060 callers are unsupported and a migration marks or removes retained
-    // legacy fingerprints; recurring command receipts do not expire automatically.
-    const legacyFingerprint = JSON.stringify({
-        anchorChatId: input.anchorChatId,
-        anchorMessageId: input.anchorMessageId,
-        fireAt: input.fireAt?.toISOString() ?? null,
-        repeat: repeat?.spec ?? input.repeat ?? null,
-        script: input.script ?? null,
-        title,
-    });
-
-    // Pre-wake-rules commands did not include failAfter/wakeOnChange. Retain
-    // this decoder for the same reason as the legacy decoder above.
-    const preWakeRulesFingerprint = JSON.stringify({
-        anchorChatId: input.anchorChatId,
-        anchorMessageId: input.anchorMessageId,
-        description,
-        fireAt: input.fireAt?.toISOString() ?? null,
-        repeat: repeat?.spec ?? input.repeat ?? null,
-        script: input.script ?? null,
-        title,
-        ...(input.timezone !== undefined ? { timezone: input.timezone } : {}),
-    });
+    const { fingerprint, legacyFingerprint, preWakeRulesFingerprint } = scheduleFingerprints(
+        input,
+        { description, repeatSpec: repeat?.spec ?? input.repeat ?? null, title }
+    );
 
     const result = await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
@@ -187,9 +150,6 @@ export async function scheduleReminder(
                 wakeOnChange: input.wakeOnChange ?? false,
             })
             .returning();
-        // Scheduling posts nothing to the transcript. The Automations tab and the
-        // `reminder.updated` event carry the new Reminder; only the Agent's own
-        // message, sent with `--cause`, ever appears in Chat.
         const [anchorChat] = await tx
             .select({ sequence: chatsTable.lastMessageSequence })
             .from(chatsTable)
@@ -205,7 +165,7 @@ export async function scheduleReminder(
             reminderId: reminder.id,
             serverId: input.serverId,
         });
-        const shapedReminder = toReminder(reminder, agent.handle);
+        const scheduledReminder = toReminder(reminder, agent.handle);
 
         await tx.insert(reminderCommandsTable).values({
             action: 'schedule',
@@ -217,7 +177,7 @@ export async function scheduleReminder(
             id: createOpaqueId('rcm'),
             reminderId,
             requestFingerprint: fingerprint,
-            resultSnapshot: shapedReminder,
+            resultSnapshot: scheduledReminder,
             serverId: input.serverId,
         });
 
@@ -229,7 +189,7 @@ export async function scheduleReminder(
                 serverId: input.serverId,
             }),
             idempotent: false,
-            reminder: shapedReminder,
+            reminder: scheduledReminder,
         };
     });
 
@@ -239,19 +199,48 @@ export async function scheduleReminder(
     return { idempotent: result.idempotent, reminder: result.reminder };
 }
 
-/**
- * Author-facing reminder list. Access is checked per reminder: settled
- * reminders whose anchor the author can no longer reach are omitted; still-
- * scheduled ones stay visible so the author can cancel or see that the
- * anchor is gone. One inaccessible sibling must not fail the whole list.
- */
+function scheduleFingerprints(
+    input: ScheduleReminderInput,
+    normalized: { description: string | null; repeatSpec: string | null; title: string }
+) {
+    const { description, repeatSpec: repeat, title } = normalized;
+    const anchor = { anchorChatId: input.anchorChatId, anchorMessageId: input.anchorMessageId };
+    const fireAt = input.fireAt?.toISOString() ?? null;
+    const script = input.script ?? null;
+    return {
+        fingerprint: JSON.stringify(
+            withTimezone(
+                {
+                    ...anchor,
+                    description,
+                    failAfter: input.failAfter ?? null,
+                    fireAt,
+                    repeat,
+                    script,
+                    title,
+                    wakeOnChange: input.wakeOnChange ?? false,
+                },
+                input.timezone
+            )
+        ),
+        legacyFingerprint: JSON.stringify({ ...anchor, fireAt, repeat, script, title }),
+        preWakeRulesFingerprint: JSON.stringify(
+            withTimezone({ ...anchor, description, fireAt, repeat, script, title }, input.timezone)
+        ),
+    };
+}
+
+function withTimezone<Fields extends object>(fields: Fields, timezone: string | undefined) {
+    return timezone === undefined ? fields : { ...fields, timezone };
+}
+
 export async function listReminders(
     db: HausDatabase,
     input: {
         actor: { agentId: string; kind: 'agent' };
         serverId: string;
     }
-): Promise<AuthorReminder[]> {
+) {
     await requireActiveAgent(db, input.serverId, input.actor.agentId);
     const rows = await db
         .select({ agent: agentsTable, reminder: remindersTable })

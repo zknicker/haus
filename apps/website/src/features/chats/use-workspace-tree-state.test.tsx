@@ -30,12 +30,10 @@ test('open folders and their listings survive a root refetch of the same workspa
     expect([...harness.state().expandedKeys]).toEqual(['out']);
     expect(ids(harness.state().nodes)).toContain('out/preview.html');
 
-    // A `computer` server event invalidates the root listing many times a minute.
     await harness.act(() => harness.seed('', [directory('out'), file('NOTES.md'), file('new.md')]));
     expect([...harness.state().expandedKeys]).toEqual(['out']);
     expect(ids(harness.state().nodes)).toEqual(['out', 'out/preview.html', 'new.md', 'NOTES.md']);
 
-    // A folder the fresh root listing lacks closes instead of lingering.
     await harness.act(() => harness.seed('', [file('NOTES.md')]));
     expect([...harness.state().expandedKeys]).toEqual([]);
 
@@ -105,7 +103,6 @@ async function mount() {
         </QueryClientProvider>
     );
     return {
-        // Query notifications flush on a macrotask, so let one pass inside `act`.
         act: async (run: () => void) => {
             await act(async () => {
                 run();
@@ -142,14 +139,14 @@ function nextTask() {
     return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-function ids(nodes: WorkspaceTreeNode[]): string[] {
+const ids: (nodes: WorkspaceTreeNode[]) => string[] = (nodes) => {
     return nodes.flatMap((node) => [
         node.id,
         ...ids(node.kind === 'directory' ? node.children : []),
     ]);
-}
+};
 
-function directory(path: string): WorkspaceFileEntry {
+function directory(path: string) {
     return {
         kind: 'directory',
         mediaType: null,
@@ -157,10 +154,10 @@ function directory(path: string): WorkspaceFileEntry {
         path,
         sizeBytes: null,
         updatedAt: null,
-    };
+    } satisfies WorkspaceFileEntry;
 }
 
-function file(path: string): WorkspaceFileEntry {
+function file(path: string) {
     return {
         kind: 'file',
         mediaType: 'text/markdown',
@@ -168,5 +165,5 @@ function file(path: string): WorkspaceFileEntry {
         path,
         sizeBytes: 1,
         updatedAt: '2026-06-25T00:00:00.000Z',
-    };
+    } satisfies WorkspaceFileEntry;
 }

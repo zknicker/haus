@@ -91,11 +91,6 @@ export function AgentCreationDialog({
     );
 }
 
-/**
- * The form with the Server's Agents (it starts from Cove's configuration). It
- * mounts only while the dialog is open, so the closed dialog the sidebar keeps
- * does not re-render with every Agent turn.
- */
 function ServerAgentCreationForm({
     serverId,
     ...props

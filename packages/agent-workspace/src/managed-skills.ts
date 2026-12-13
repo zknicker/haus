@@ -21,8 +21,6 @@ export const visualsSkillId = 'visuals';
 export const defaultVisualsSkill: string = visualsSkillMd;
 
 export const visualsSkillFiles: Record<string, string> = {
-    // The core is always read; one topic module follows it and points at the
-    // one fragment file to copy.
     'references/design-system.md': designSystemMd,
     'references/charts.md': chartsMd,
     'references/marks-and-anatomy.md': marksAndAnatomyMd,
@@ -32,8 +30,6 @@ export const visualsSkillFiles: Record<string, string> = {
     'references/diagrams.md': diagramsMd,
     'references/pages.md': pagesMd,
     'references/icons.md': iconsMd,
-    // One fragment per file: a module's index points at the one to copy, so a
-    // turn never reads every fence the skill ships.
     ...Object.fromEntries(
         Object.entries(visualsSkillFragmentFiles).map(([file, markdown]) => [
             `references/fragments/${file}`,
@@ -56,7 +52,7 @@ export const factoryManagedSkillFiles: Readonly<Record<string, Readonly<Record<s
 export async function seedFactoryManagedSkills(
     skillsDir: string,
     skillIds: readonly string[] = Object.keys(factoryManagedSkillFiles)
-): Promise<void> {
+) {
     for (const skillId of skillIds) {
         for (const [relativePath, content] of Object.entries(
             factoryManagedSkillFiles[skillId] ?? {}
@@ -72,7 +68,7 @@ export async function seedFactoryManagedSkills(
  * One content hash per factory-managed skill over every file it ships, in sorted path order, so
  * a Computer can tell a changed skill from an identical reseed.
  */
-export function factoryManagedSkillHashes(): Record<string, string> {
+export function factoryManagedSkillHashes() {
     return Object.fromEntries(
         Object.entries(factoryManagedSkillFiles).map(([skillId, files]) => [
             skillId,

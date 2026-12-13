@@ -457,7 +457,7 @@ GitHub Trigger creation, `swift test` and a Simulator build.
 `packages/agent-manual/src/corpus/*` (rewrite `trigger-webhook` in `techniques-b.ts`),
 `specs/haus-cli.md`. GitHub adds no CLI family, Manual topic, or recipe; its Trigger vocabulary
 lives in `haus trigger create --help`. Proof: computer gate,
-agent-manual tests, `test:agents` scenarios "wake me when CI fails" (creates a `github` Trigger,
+agent-manual tests, manual scenarios "wake me when CI fails" (creates a `github` Trigger,
 posts no secret) and "set up a webhook for my service" (posts no secret in any Chat).
 
 Then integration proof on the dev stack, `autoreview`, and grouped commits.

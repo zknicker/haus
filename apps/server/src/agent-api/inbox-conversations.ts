@@ -15,25 +15,16 @@ import {
 import { visibleChatSql } from './message-view.ts';
 
 export interface InboxConversationsQuery {
-    /** Rows strictly older than this position; null for the first page. */
     before: InboxActivityPosition | null;
     limit: number;
     view: AgentInboxView;
 }
 
-/**
- * `haus inbox check` (Raft's `listAgentInbox`): every conversation that reaches
- * the Agent (specs/inbox.md#hearing) with someone else's message past its read
- * position: its home Project's channel, the Tasks it follows,
- * its DMs, and another channel while what reached the Agent there, a mention or
- * a followed reply chain, is unread. Such a channel counts only those messages.
- * One statement, so the list, its paging, and its totals share one snapshot.
- */
 export async function listAgentInboxConversations(
     db: Pick<HausDatabase, 'execute'>,
     runner: ResolvedRunner,
     query: InboxConversationsQuery
-): Promise<AgentInboxConversationsResponse> {
+) {
     const rows = (await db.execute(conversationsSql(runner))) as ConversationRow[];
     const all = rows.map(toPositioned).sort((a, b) => compareInboxActivity(a.position, b.position));
     const { before } = query;
@@ -53,7 +44,7 @@ export async function listAgentInboxConversations(
             mentions: all.filter(({ conversation }) => conversation.mentions > 0).length,
         },
         view: query.view,
-    };
+    } satisfies AgentInboxConversationsResponse;
 }
 
 interface ConversationRow {
@@ -76,16 +67,18 @@ interface PositionedConversation {
     position: InboxActivityPosition;
 }
 
-/** A row is ordered by its newest message; without one it cannot be ordered truthfully. */
-function toPositioned(row: ConversationRow): PositionedConversation {
+function toPositioned(row: ConversationRow) {
     if (row.activityAt === null || row.latestId === null) {
         throw new Error(`Inbox conversation ${row.chatId} has no newest message.`);
     }
     const position = { createdAt: row.activityAt, id: row.latestId };
-    return { conversation: toConversation(row, encodeInboxActivityKey(position)), position };
+    return {
+        conversation: toConversation(row, encodeInboxActivityKey(position)),
+        position,
+    } satisfies PositionedConversation;
 }
 
-function toConversation(row: ConversationRow, activityKey: string): AgentInboxConversation {
+function toConversation(row: ConversationRow, activityKey: string) {
     return {
         activityKey,
         chatId: row.chatId,
@@ -96,10 +89,9 @@ function toConversation(row: ConversationRow, activityKey: string): AgentInboxCo
         mentions: row.mentions,
         target: row.target,
         unread: row.outside ? row.heard : row.unread,
-    };
+    } satisfies AgentInboxConversation;
 }
 
-/** Exported for the outside-channel backlog regression test; the list goes through `listAgentInboxConversations`. */
 export function conversationsSql(runner: ResolvedRunner) {
     const { agentId, serverId } = runner;
     return sql`

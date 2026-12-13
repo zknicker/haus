@@ -1,6 +1,6 @@
 import { expect } from 'bun:test';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
-import type { agentCreationFixture } from './agent-creation-fixture.ts';
+import type { agentCreationFixture } from './agent-creation.fixture.ts';
 
 export interface Crew {
     agentId: string;

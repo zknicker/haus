@@ -10,16 +10,6 @@ import { type DoorState, doorColor } from './advent-season.ts';
 import { doorArt, nicheArt } from './door-art.ts';
 import { dayOrnament, ornamentArt } from './ornaments.ts';
 
-/**
- * One painted door of the calendar. Past doors stand open on their lit
- * niche with the day's ornament; today's glows until it is pressed, then
- * swings back on its hinge (0.5s) as the ornament pops out with a burst of
- * glints; the days to come are frosted and locked. `revealing` marks the
- * door the member just opened, the one door whose opening animates.
- *
- * The door is a bare React Aria button so the painting is the whole control;
- * its tooltip is the stock HeroUI Tooltip.
- */
 export function AdventDoor({
     day,
     entry,
@@ -113,7 +103,6 @@ export function AdventDoor({
     );
 }
 
-/** What hovering a door says: an open door's fact, today's invitation, or when a locked one opens. */
 function DoorTip({
     day,
     entry,

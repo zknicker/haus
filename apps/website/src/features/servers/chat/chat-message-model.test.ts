@@ -33,7 +33,6 @@ test('projects Server messages into the preserved transcript contract', () => {
         id: 'user_one',
         kind: 'participant',
     });
-    // Attachments render from the Server record at the surface, never as a projected file reference.
     expect(humanRow?.kind === 'message' ? 'attachments' in humanRow.message : null).toBe(false);
     expect(humanRow?.kind === 'message' ? humanRow.message.reactions : null).toEqual([
         {
@@ -109,8 +108,8 @@ test('renders an agent-created Message as its own content, with no extra row', (
     );
 });
 
-function message(id: string, sequence: number): ChatMessage {
-    return {
+function message(id: string, sequence: number) {
+    const fixture: ChatMessage = {
         attachments: [],
         author: { kind: 'human', userId: 'user_one' },
         body: { kind: 'text' },
@@ -129,4 +128,5 @@ function message(id: string, sequence: number): ChatMessage {
         sessionGeneration: null,
         taskLinks: [],
     };
+    return fixture;
 }

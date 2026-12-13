@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { runInNewContext } from 'node:vm';
 import { agentHtmlTokenNames } from '../../../apps/website/src/agent-html/tokens.ts';
 import {
     extractFragment,
@@ -6,26 +7,12 @@ import {
 } from '../../../scripts/visuals-lab/engine/skill-fragments.mjs';
 import { defaultVisualsSkill, visualsSkillFiles } from './managed-skills.ts';
 
-/**
- * The fragments are the highest-leverage text in the skill: a model copies one
- * far more faithfully than it follows a rule, so a fragment that breaks a rule
- * ships that break five ways at once. These checks walk `references/fragments/`
- * as it is seeded, not a separate copy.
- */
 const source = (slug: string) => visualsSkillFiles[`references/fragments/${slug}.md`] ?? '';
 const fragments = fragmentFiles()
     .map((file: string) => extractFragment(visualsSkillFiles[`references/fragments/${file}`], file))
-    .filter((fragment: { html: string } | null) => fragment !== null);
+    .filter((fragment) => fragment !== null);
 const visualFragments = fragments.filter((fragment) => fragment.kind === 'visual');
 
-/**
- * A chart fragment is one that computes a plot from data, and the marker for
- * that is the `<!-- scale: … -->` comment every such fragment carries: it is
- * the one comment a visual body may hold, so nothing else in the skill can
- * wear it by accident. Detecting on the marker rather than on a hardcoded list
- * means a new plotted form is linted the day it lands; the list below then
- * pins the forms that must never stop being plots.
- */
 const chartFragments = visualFragments.filter((fragment) => fragment.html.includes('<!-- scale:'));
 const plottedForms = [
     'area',
@@ -54,9 +41,6 @@ test('the skill ships a fragment file for every shape it teaches', () => {
         ).toBe(true);
     }
     for (const fragment of fragments) {
-        // Heading, then a few lines on when to use it and what to change, then
-        // the fence. A fence with no guidance above it is a snippet, not a
-        // fragment worth copying.
         const guidance = source(fragment.slug).split('```html')[0].trim();
         expect(guidance.split('\n').length, fragment.slug).toBeGreaterThan(2);
     }
@@ -64,11 +48,9 @@ test('the skill ships a fragment file for every shape it teaches', () => {
 
 test('no fragment hardcodes a color', () => {
     for (const fragment of fragments) {
-        // An `rgba(` built by concatenation from a token is fine. A literal one
-        // is a color that cannot follow the theme.
-        expect(fragment.html, fragment.slug).not.toMatch(/#[0-9a-f]{3,8}\b/iu);
-        expect(fragment.html, fragment.slug).not.toMatch(/\brgba?\(\s*[\d.]/u);
-        expect(fragment.html, fragment.slug).not.toMatch(/\b(?:hsl|oklch|lab|lch)\(/u);
+        expect<string>(fragment.html, fragment.slug).not.toMatch(/#[0-9a-f]{3,8}\b/iu);
+        expect<string>(fragment.html, fragment.slug).not.toMatch(/\brgba?\(\s*[\d.]/u);
+        expect<string>(fragment.html, fragment.slug).not.toMatch(/\b(?:hsl|oklch|lab|lch)\(/u);
     }
 });
 
@@ -83,7 +65,7 @@ test('no fragment names a token the frame does not publish', () => {
 test('the only heading in a visual fragment is the hidden summary', () => {
     for (const fragment of visualFragments) {
         for (const [tag] of fragment.html.matchAll(/<h[1-6]\b[^>]*>/giu)) {
-            expect(tag, fragment.slug).toContain('clip-path:inset(50%)');
+            expect<string>(tag, fragment.slug).toContain('clip-path:inset(50%)');
         }
     }
 });
@@ -93,8 +75,6 @@ test('a bordered box in a visual fragment is a record card, never a plate', () =
         for (const [tag] of fragment.html.matchAll(
             /<[a-z][a-z0-9]*\b[^>]*style="[^"]*"[^>]*>/giu
         )) {
-            // The hover tooltip is a bordered surface by contract, and it is
-            // not a box in the layout: it floats over one.
             if (tag.includes('class="tip"')) {
                 continue;
             }
@@ -110,25 +90,13 @@ test('a bordered box in a visual fragment is a record card, never a plate', () =
 
 test('every chart fragment opens with the summary and shows its scale', () => {
     for (const fragment of chartFragments) {
-        expect(fragment.html, fragment.slug).toContain(
+        expect<string>(fragment.html, fragment.slug).toContain(
             '<h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">'
         );
-        // The derivation, so the next reader can check the arithmetic rather
-        // than trust the pixels. Hover is optional: the static chart carries
-        // the answer, so no fragment is required to ship the tooltip layer.
-        expect(fragment.html, fragment.slug).toMatch(/<!-- scale:[^>]+-->/u);
+        expect<string>(fragment.html, fragment.slug).toMatch(/<!-- scale:[^>]+-->/u);
     }
 });
 
-/**
- * Every value axis states the `niceStep` result it drew, spelled
- * `step <n> · max <n>`, so the lint can hold each fragment to the recipe in
- * marks-and-anatomy.md: the step is 1, 2 or 5 times a power of ten and the
- * axis ends on a whole multiple of it; a `· mirrored` diverging axis counts
- * the intervals on both arms. A copied fragment with a hand-picked
- * step ($3K ticks, 15% ticks) teaches the improvisation the recipe exists to
- * stop. The donut and the ranked bar label every mark and draw no value axis.
- */
 const noValueAxis = new Set(['donut', 'ranked-horizontal-bar']);
 const isNiceStep = (step: number) => {
     const pow = 10 ** Math.floor(Math.log10(step));
@@ -146,8 +114,6 @@ test('every value axis states a nice step and a max on a whole multiple of it', 
                 ...comment.matchAll(/step (\d+(?:\.\d+)?) · max (\d+(?:\.\d+)?)( · mirrored)?/gu),
             ];
             expect(pairs.length, `${fragment.slug} names its step and max`).toBeGreaterThan(0);
-            // The rule rides inline with every pair: a model copies the fragment
-            // and skips marks-and-anatomy.md, so the fragment has to teach it.
             expect(
                 comment.split('→ step = smallest of 1, 2, 5 × 10^k at or above ').length - 1,
                 `${fragment.slug} spells out the tick rule for every axis`
@@ -168,13 +134,17 @@ test('every value axis states a nice step and a max on a whole multiple of it', 
     expect(axes).toBeGreaterThanOrEqual(12);
 });
 
-/** The recipe's own snippet, run against the worked cases the prose quotes. */
 test('the niceStep recipe lands the worked cases on round axes', () => {
     const marks = visualsSkillFiles['references/marks-and-anatomy.md'] ?? '';
     const recipe = /const niceStep[\s\S]*?const ticks = [^\n]+/u.exec(marks)?.[0] ?? '';
-    const axis = new Function('values', `${recipe}\nreturn [step, max, ticks.length];`) as (
-        values: number[]
-    ) => [number, number, number];
+    const axis = (values: number[]) => {
+        const result: [number, number, number] = runInNewContext(
+            `${recipe}
+[step, max, ticks.length];`,
+            { values }
+        );
+        return result;
+    };
     const cases: [number, number, number][] = [
         [75, 20, 80],
         [282, 100, 300],
@@ -192,7 +162,6 @@ test('the niceStep recipe lands the worked cases on round axes', () => {
     }
 });
 
-/** No chart library survives anywhere in the skill: the agent draws the SVG. */
 test('the skill ships no chart library', () => {
     const everyFile = { 'SKILL.md': defaultVisualsSkill, ...visualsSkillFiles };
     for (const [file, text] of Object.entries(everyFile)) {

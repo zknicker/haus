@@ -41,3 +41,7 @@ export function writePaneEditorDraft<Document>(
 export function clearPaneEditorDraft(key: string) {
     paneDrafts.delete(key);
 }
+
+export function isDraftDirty(content: string, snapshot: PaneEditorSnapshot<unknown> | null) {
+    return Boolean(snapshot && content !== snapshot.content);
+}

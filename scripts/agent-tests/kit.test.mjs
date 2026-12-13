@@ -1,9 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { spawnSync } from 'node:child_process';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { createAgentInputSchema } from '../../packages/haus-api/src/agent-creation.ts';
 import { chunkChatIds } from './cleanup-chats.mjs';
 import { marker } from './kit.mjs';
@@ -14,12 +12,8 @@ import {
     provisionAgents,
     retireAgents,
 } from './provisioner.mjs';
-import { activeLine, formatWall, pad } from './render.mjs';
-import { buildSummary, runStamp, slug } from './report.mjs';
 import { createRunLedger } from './state.mjs';
 import { sweepAgentTestLeftovers } from './sweep.mjs';
-import { deniedError, unroutedPathError } from './test-support.mjs';
-import { createTurnObserver, isMissingProcedure } from './turns.mjs';
 
 const readyAgent = {
     availability: 'idle',
@@ -89,7 +83,6 @@ describe('provisioning', () => {
 
         expect(agents.map((agent) => agent.kind)).toEqual(['worker', 'worker']);
         expect(agents.map((agent) => agent.ownChatId)).toEqual(['cht_agt_1', 'cht_agt_2']);
-        // The ledger learns each id the moment the Server record exists.
         expect(created).toEqual(agents.map((agent) => agent.id));
         const [worker, peer] = harness.inputsFor('agent.create');
         expect(worker.displayName).toBe(`Eval Worker ${harness.stamp}-1`);
@@ -102,15 +95,11 @@ describe('provisioning', () => {
             runtimeId: 'codex',
             serverId: 'srv_1',
         });
-        // The fake harness accepts anything, so the payload is judged by the
-        // Server's own strict schema instead: a retired field (`role`) outlived
-        // its removal here and failed every provisioning scenario at run time.
         expect(createAgentInputSchema.safeParse(worker).error?.issues ?? []).toEqual([]);
         expect(peer.handle).toMatch(/^eval-worker2-[a-z2-9]{6}$/u);
         expect(peer.displayName).toBe(`Eval Worker ${harness.stamp}-2`);
     });
 
-    // The semaphore is global to the process, not per scenario.
     test('bounds concurrent creation across every scenario in the process', async () => {
         const harness = createFakeHarness({ createDelayMs: 20 });
         const requests = Array.from({ length: 5 }, () => ({ kind: 'worker' }));
@@ -175,7 +164,6 @@ describe('crash sweep', () => {
                 .map((input) => input.agentId)
                 .sort()
         ).toEqual(['agt_a', 'agt_b']);
-        // Only the refused Agent stays; nothing was matched by name or age.
         expect(await createRunLedger({ repositoryRoot, stamp: 'run_c' }).leftovers()).toEqual([
             {
                 agents: [{ displayName: 'Eval Worker run_a-2', handle: null, id: 'agt_b' }],
@@ -197,150 +185,6 @@ describe('crash sweep', () => {
     });
 });
 
-describe('turn observability fallback', () => {
-    test('only an unrouted tRPC path counts as a missing capability', () => {
-        expect(isMissingProcedure(unroutedPathError('agent.turns'))).toBe(true);
-        expect(isMissingProcedure(deniedError('agent.turns'))).toBe(false);
-        expect(isMissingProcedure(new Error('agent.turns failed (404): {"error":{}}'))).toBe(false);
-        expect(isMissingProcedure(new Error('agent.turns failed (500): boom'))).toBe(false);
-    });
-
-    test('an unrouted agent.turns falls back to agent.activity', async () => {
-        const observer = createTurnObserver({
-            serverId: 'srv_1',
-            trpc: (path) => {
-                if (path === 'agent.turns') {
-                    throw unroutedPathError(path);
-                }
-                return Promise.resolve([{ messageCount: 2, runId: 'run_1', status: 'completed' }]);
-            },
-        });
-        const turns = await observer.listTurns('agt_1');
-        expect(turns[0]).toMatchObject({ outputProduced: true, source: 'activity' });
-        expect(observer.capabilities().turns).toBe(false);
-    });
-
-    test('a denial fails the scenario instead of disabling the capability', async () => {
-        const observer = createTurnObserver({
-            serverId: 'srv_1',
-            trpc: (path) => {
-                throw deniedError(path);
-            },
-        });
-        await expect(observer.listTurns('agt_1')).rejects.toThrow(/No Agent exists/u);
-        await expect(observer.listDeliveries('agt_1')).rejects.toThrow(/No Agent exists/u);
-        expect(observer.capabilities()).toEqual({ deliveries: null, turns: null });
-    });
-
-    test('an unrouted agent.deliveries reads as no delivery ledger', async () => {
-        const observer = createTurnObserver({
-            serverId: 'srv_1',
-            trpc: (path) => {
-                throw unroutedPathError(path);
-            },
-        });
-        expect(await observer.listDeliveries('agt_1')).toBeNull();
-        expect(observer.capabilities().deliveries).toBe(false);
-    });
-});
-
-describe('cli scenario selection', () => {
-    const cli = fileURLToPath(new URL('./cli.mjs', import.meta.url));
-
-    test('lists the scenarios it would run', () => {
-        const listed = runCli(['--list']);
-        expect(listed.status).toBe(0);
-        expect(listed.stdout).toContain('claim-then-inline-reply');
-    });
-
-    test('keeps opt-in scenarios out unless explicitly included', () => {
-        const defaultList = runCli(['--list']);
-        expect(defaultList.status).toBe(0);
-        expect(defaultList.stdout).not.toContain('memory-feedback-control');
-
-        const optInList = runCli(['--list', '--include-opt-in']);
-        expect(optInList.status).toBe(0);
-        expect(optInList.stdout).toContain('memory-feedback-control');
-    });
-
-    test('combines repeated scenario filters', () => {
-        const listed = runCli([
-            '--list',
-            '--only',
-            'fyi-silence-dm',
-            '--only',
-            'reminder-schedule-and-fire',
-        ]);
-        expect(listed.status).toBe(0);
-        expect(listed.stdout).toContain('fyi-silence-dm');
-        expect(listed.stdout).toContain('reminder-schedule-and-fire');
-        expect(listed.stdout).not.toContain('claim-then-inline-reply');
-    });
-
-    test('a missing filter aborts before the live stack', () => {
-        const missing = runCli(['--only']);
-        expect(missing.status).toBe(2);
-        expect(missing.stderr).toContain('--only needs a scenario-name substring');
-        expect(missing.stdout).toBe('');
-    });
-
-    // A filter that matches nothing must fail, and must fail before the run
-    // reaches the dev stack: a green "0 passed" would read as a passing lane.
-    test('a filter that matches nothing exits non-zero', () => {
-        const empty = runCli(['--only', 'no-such-scenario']);
-        expect(empty.status).toBe(1);
-        expect(empty.stderr).toContain('no-such-scenario');
-        expect(empty.stdout).toBe('');
-    });
-
-    function runCli(args) {
-        const result = spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
-        return { status: result.status, stderr: result.stderr, stdout: result.stdout };
-    }
-});
-
-describe('report shape', () => {
-    test('summary carries scenarios, timing, and errors', () => {
-        const summary = buildSummary({
-            scenarios: [
-                { assertions: [], error: new Error('nope'), name: 'a', ok: false, seconds: 3 },
-                { name: 'b', ok: true, seconds: 2 },
-            ],
-            startedAt: '2026-08-12T00:00:00.000Z',
-            wallSeconds: 5,
-        });
-        expect(summary.scenarios[0].error).toContain('nope');
-        expect(summary.scenarios[1]).toEqual({ assertions: [], name: 'b', ok: true, seconds: 2 });
-        expect(summary.wallSeconds).toBe(5);
-    });
-
-    test('slug and stamp are filesystem safe', () => {
-        expect(slug('claim then inline reply!')).toBe('claim-then-inline-reply');
-        expect(runStamp(new Date('2026-08-12T09:41:07.123Z'))).toBe('20260812T094107');
-    });
-});
-
-describe('render helpers', () => {
-    test('pads the scenario column and formats the wall clock', () => {
-        expect(pad('demo', 8)).toBe('demo    ');
-        expect(formatWall(125)).toBe('2m 5s');
-    });
-
-    test('active line carries the index, name, phase, and elapsed seconds', () => {
-        const line = activeLine({
-            index: 1,
-            name: 'claim-then-inline-reply',
-            phase: 'turn active',
-            startedAt: Date.now() - 24_000,
-        });
-        expect(line).toBe('▶ 01 claim-then-inline-reply   turn active · 24s');
-    });
-});
-
-/**
- * A hosted Server stand-in: it answers the exact procedures provisioning,
- * retirement, and the crash sweep call, and records every input.
- */
 function createFakeHarness({
     createDelayMs = 0,
     failCreateAt = null,

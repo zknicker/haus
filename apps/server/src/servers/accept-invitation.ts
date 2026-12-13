@@ -1,4 +1,4 @@
-import { and, eq, type SQL, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { listVerifiedEmails } from '../identity/human-identities.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
@@ -19,26 +19,10 @@ import { lockServerRow } from './server-lock.ts';
 export interface AcceptedServerInvitation {
     serverId: string;
     serverSlug: string;
-    /** The new member's user id, for the `member.updated` announcement. */
     userId: string;
 }
 
-/**
- * One transaction validates the invitation, consumes it, and commits the fresh
- * Member stint joined to exactly `#all`. A non-locking token lookup identifies
- * the Server, then the transaction takes the Server row before the invitation
- * row. Every membership-authorized write uses that order, avoiding an
- * accept-versus-revoke deadlock while the invitation lock still makes the token
- * single-use.
- *
- * Verified email aliases were captured from the signed Cloudflare identity at
- * admission time, so acceptance reads them locally before opening its lock.
- */
-export async function acceptServerInvitation(
-    db: HausDatabase,
-    userId: string,
-    token: string
-): Promise<AcceptedServerInvitation> {
+export async function acceptServerInvitation(db: HausDatabase, userId: string, token: string) {
     const verifiedEmails = await listVerifiedEmails(db, userId);
     const tokenHash = hashInvitationToken(token);
     const [located] = await db
@@ -102,14 +86,10 @@ export async function acceptServerInvitation(
             .for('update');
 
         if (standing && standing.revokedAt === null) {
-            // Their existing standing, including any administrative role, is
-            // theirs to keep; consuming the invitation would silently demote it.
             throw new AlreadyServerMemberError();
         }
 
         if (standing) {
-            // Reset in place: the row is the anchor authored history points at,
-            // so a returning human reuses it as a brand-new Member stint.
             await tx
                 .update(serverMembershipsTable)
                 .set({
@@ -140,17 +120,7 @@ export async function acceptServerInvitation(
     });
 }
 
-/**
- * Whether an invitation is still usable, judged entirely by PostgreSQL. Expiry
- * has to be read on the same clock that stamps `expires_at` and that the listed
- * status is derived from — comparing against the application's clock would let
- * an invitation read `pending` in the directory while acceptance called it
- * lapsed, or the reverse.
- *
- * Unknown, revoked, consumed, and lapsed tokens are all simply unavailable. One
- * answer for every case keeps the endpoint from confirming which tokens exist.
- */
-export function isLiveInvitation(): SQL<boolean> {
+export function isLiveInvitation() {
     return sql<boolean>`(
         ${serverInvitationsTable.revokedAt} is null
         and ${serverInvitationsTable.acceptedAt} is null

@@ -1,10 +1,4 @@
-import type {
-    GithubTriggerConfigInput,
-    Trigger,
-    TriggerFire,
-    TriggerStatus,
-    WebhookTrigger,
-} from '@haus/api';
+import type { GithubTriggerConfigInput, Trigger, TriggerStatus } from '@haus/api';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import type { GithubApiTransport } from '../github/github-api.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -13,7 +7,6 @@ import { requireServerMembership } from '../servers/server-access.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { updateGithubTriggerRow } from './github-trigger-writes.ts';
 import { TriggerAccessDeniedError, type TriggerClock } from './trigger-model.ts';
-import type { TriggerProblemEntered } from './trigger-problem-arm.ts';
 import { listTriggerFires, readTrigger, triggerRows, viewTrigger } from './trigger-queries.ts';
 import {
     deleteTriggerRow,
@@ -22,13 +15,6 @@ import {
     updateTriggerRow,
 } from './trigger-writes.ts';
 
-/**
- * The operator surface behind the Agent profile. Triggers are operator state:
- * only a Server Owner or Admin may read or change them, and the row work is the
- * same core the Agent path uses.
- */
-
-/** What `github` authoring reaches outside Haus with. */
 export interface TriggerAuthoringServices {
     githubTransport: GithubApiTransport;
 }
@@ -39,7 +25,6 @@ export interface OperatorTriggerInput {
     triggerId: string;
 }
 
-/** Triggers are operator state: only a Server Owner or Admin may read or change them. */
 export async function requireTriggerOperator(
     db: Pick<HausDatabase, 'select'>,
     member: HausUser | null,
@@ -52,11 +37,10 @@ export async function requireTriggerOperator(
     return member;
 }
 
-/** The operator's own Server handle, used to name who sent a test fire. */
 export async function readOperatorHandle(
     db: Pick<HausDatabase, 'select'>,
     input: { serverId: string; userId: string }
-): Promise<string | null> {
+) {
     const [membership] = await db
         .select({ handle: serverMembershipsTable.handle })
         .from(serverMembershipsTable)
@@ -75,7 +59,7 @@ export async function listOperatorTriggers(
     db: HausDatabase,
     member: HausUser | null,
     input: { agentId?: string; origin: string; serverId: string; status?: TriggerStatus }
-): Promise<Trigger[]> {
+) {
     await requireTriggerOperator(db, member, input.serverId);
     const rows = await triggerRows(db)
         .where(
@@ -94,7 +78,7 @@ export async function listOperatorTriggerRuns(
     db: HausDatabase,
     member: HausUser | null,
     input: OperatorTriggerInput
-): Promise<TriggerFire[]> {
+) {
     await requireTriggerOperator(db, member, input.serverId);
     await readTrigger(db, input);
     return await listTriggerFires(db, {
@@ -104,23 +88,15 @@ export async function listOperatorTriggerRuns(
     });
 }
 
-/**
- * The App's arm/disable switch. Setting the status it already has is a no-op.
- * `entered` names problem notices that arming queued, for the caller to wake.
- */
 export async function setOperatorTriggerStatus(
     db: HausDatabase,
     member: HausUser | null,
     input: OperatorTriggerInput & { status: TriggerStatus },
     clock: TriggerClock
-): Promise<{ entered: TriggerProblemEntered[]; trigger: Trigger }> {
+) {
     return await setTriggerStatusRow(db, input, operatorCheck(member, input), clock);
 }
 
-/**
- * Edits the title and standing instruction, and for a `github` Trigger its
- * configuration. The anchor and kind never move.
- */
 export async function updateOperatorTrigger(
     db: HausDatabase,
     member: HausUser | null,
@@ -131,7 +107,7 @@ export async function updateOperatorTrigger(
     },
     clock: TriggerClock,
     services: TriggerAuthoringServices
-): Promise<{ trigger: Trigger }> {
+) {
     if (input.github !== undefined) {
         await requireTriggerOperator(db, member, input.serverId);
         return {
@@ -141,30 +117,30 @@ export async function updateOperatorTrigger(
                 operatorCheck(member, input),
                 clock
             ),
-        };
+        } satisfies { trigger: Trigger };
     }
-    return { trigger: await updateTriggerRow(db, input, operatorCheck(member, input), clock) };
+    return {
+        trigger: await updateTriggerRow(db, input, operatorCheck(member, input), clock),
+    } satisfies { trigger: Trigger };
 }
 
-/** Mints a replacement secret. The response is the only place it is readable. */
 export async function rotateOperatorTriggerSecret(
     db: HausDatabase,
     member: HausUser | null,
     input: OperatorTriggerInput,
     clock: TriggerClock
-): Promise<{ secret: string; trigger: WebhookTrigger }> {
+) {
     return await rotateTriggerSecretRow(db, input, operatorCheck(member, input), clock);
 }
 
-/** Removes the trigger from active use while retaining its recent fire history. */
 export async function deleteOperatorTrigger(
     db: HausDatabase,
     member: HausUser | null,
     input: OperatorTriggerInput,
     clock: TriggerClock
-): Promise<{ deleted: true; id: string }> {
+) {
     await deleteTriggerRow(db, input, operatorCheck(member, input), clock);
-    return { deleted: true, id: input.triggerId };
+    return { deleted: true, id: input.triggerId } satisfies { deleted: true; id: string };
 }
 
 function operatorCheck(member: HausUser | null, input: { serverId: string }) {

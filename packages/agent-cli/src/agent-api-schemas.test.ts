@@ -19,10 +19,6 @@ const baseMessage = {
     sequence: 1,
 };
 
-/**
- * A current Server's inline reply, plus a field a future Server release
- * might additively send at every nesting level the shape reaches.
- */
 const replyWithUnknownFields = {
     futureReplyField: true,
     parent: {

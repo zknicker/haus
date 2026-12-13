@@ -15,11 +15,7 @@ import {
     computersTable,
 } from '../postgres/schema.ts';
 
-/** One page of an Agent's committed activity, newest run first, without run triggers. */
-export async function listAgentActivityHistory(
-    db: HausDatabase,
-    input: AgentActivityHistoryInput
-): Promise<Omit<AgentActivityHistoryPage, 'runTriggers'>> {
+export async function listAgentActivityHistory(db: HausDatabase, input: AgentActivityHistoryInput) {
     const predicates = [
         eq(agentActivityTable.serverId, input.serverId),
         eq(agentActivityTable.agentId, input.agentId),
@@ -71,13 +67,10 @@ export async function listAgentActivityHistory(
             rows.length > input.limit && last
                 ? { position: last.position, runId: last.runId }
                 : null,
-    };
+    } satisfies Omit<AgentActivityHistoryPage, 'runTriggers'>;
 }
 
-export async function readActiveAgentActivity(
-    db: HausDatabase,
-    serverId: string
-): Promise<AgentActiveActivitySnapshot> {
+export async function readActiveAgentActivity(db: HausDatabase, serverId: string) {
     const rows = await db
         .select({ activity: agentActivityTable })
         .from(agentActivityTable)
@@ -105,10 +98,6 @@ export async function readActiveAgentActivity(
             )
         )
         .where(and(eq(agentActivityTable.serverId, serverId), eq(computersTable.health, 'healthy')))
-        // `runOrder` is Agent-local for history pagination. The first recorded
-        // event is the only cross-Agent turn-start ordering fact available to
-        // this projection, so preserve each run's first-seen position while
-        // projecting its complete semantic sequence.
         .orderBy(asc(agentActivityTable.recordedAt), asc(agentActivityTable.id));
     const eventsByRun = new Map<string, AgentActivityEvent[]>();
     for (const { activity } of rows) {
@@ -123,12 +112,10 @@ export async function readActiveAgentActivity(
             .reduce<AgentCurrentActivity | null>(projectAgentCurrentActivity, null);
         return current ? [current] : [];
     });
-    return { activities };
+    return { activities } satisfies AgentActiveActivitySnapshot;
 }
 
-export function toAgentActivityEvent(
-    row: typeof agentActivityTable.$inferSelect
-): AgentActivityEvent {
+export function toAgentActivityEvent(row: typeof agentActivityTable.$inferSelect) {
     return {
         agentId: row.agentId,
         category: row.category,
@@ -143,5 +130,5 @@ export function toAgentActivityEvent(
         runId: row.runId,
         serverId: row.serverId,
         ...(row.toolRef ? { toolRef: row.toolRef } : {}),
-    };
+    } satisfies AgentActivityEvent;
 }

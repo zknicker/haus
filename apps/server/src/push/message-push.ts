@@ -9,43 +9,25 @@ import { readPushRecipients } from './push-recipients.ts';
 import type { PushSender } from './push-sender.ts';
 
 export interface MessagePush {
-    /** Stops listening and waits for pushes already in flight. */
     close(): Promise<void>;
 }
 
 export interface MessagePushOptions {
-    /** The App origin avatar URLs in a push are absolute against. */
     appOrigin: string;
-    /** How long a push waits for the human to read the message elsewhere; tests shorten it. */
     readGraceMs?: number;
 }
 
-/**
- * A focused App window marks an open Chat read as messages arrive, so a push
- * that waits this long can skip a message its human already read elsewhere.
- */
 export const pushReadGraceMs = 4000;
 
-/** Enough to absorb an idempotent replay re-emitting a recent message. */
 const rememberedMessages = 1000;
-/** Messages pushed at once; each reads its recipients and sends to every device. */
 const pushConcurrency = 4;
 const pushBacklog = 1000;
 
-/**
- * iPhone push for new messages (ADR 0038). It subscribes to the same post-commit
- * `message.created` topic realtime clients hear, and for each message pushes
- * every human the shared notification rule names: one alert per device per message,
- * sent off the send path after `pushReadGraceMs`, to humans who have not read it
- * by then. Failures are logged and recorded on the device;
- * they never reach the sender of the message. Issue assignments and subscribed
- * comments share this queue and sender; see `issue-push.ts`.
- */
 export function startMessagePush(
     db: HausDatabase,
     sender: PushSender,
     options: MessagePushOptions
-): MessagePush {
+) {
     const abort = new AbortController();
     const queue = createPushQueue({ concurrency: pushConcurrency, maxBacklog: pushBacklog });
     const seen = new Set<string>();
@@ -58,8 +40,6 @@ export function startMessagePush(
         if (seen.size > rememberedMessages) {
             seen.delete(seen.values().next().value as string);
         }
-        // The grace wait lives in the in-memory queue, like the rest of push:
-        // a restart already drops queued pushes, and close() still sends them.
         const queued = queue.enqueue(
             () =>
                 pushMessage(db, sender, event, options).catch((error: unknown) => {
@@ -102,16 +82,15 @@ export function startMessagePush(
             await queue.drain();
             await sender.close();
         },
-    };
+    } satisfies MessagePush;
 }
 
-/** Pushes one message to every human it notifies. Exported for tests. */
 export async function pushMessage(
     db: HausDatabase,
     sender: PushSender,
     event: MessageCreatedEvent,
     options: MessagePushOptions
-): Promise<void> {
+) {
     const read = await readPushRecipients(db, event);
     if (!read) {
         return;

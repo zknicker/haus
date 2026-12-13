@@ -2,7 +2,6 @@ import { defineConfig } from 'oxlint';
 import core from 'ultracite/oxlint/core';
 import landmines from 'ultracite/oxlint/landmines';
 import react from 'ultracite/oxlint/react';
-import { grandfatherOverrides } from './scripts/lint/grandfathered-overrides.mts';
 import { landminesOverrides, landminesRules } from './scripts/lint/landmines.mts';
 
 export default defineConfig({
@@ -26,7 +25,6 @@ export default defineConfig({
     ],
     rules: {
         ...landminesRules,
-        // The repo's own rules (scripts/lint/haus-rules).
         'haus/config-env-loader': 'error',
         'haus/runner-boundary': 'error',
         'haus/heroui-compound-children': 'error',
@@ -35,7 +33,6 @@ export default defineConfig({
         'haus/loading-mark-only': 'error',
         'haus/update-required-code': 'error',
 
-        // Turned off by the repo's previous lint config too.
         'default-case': 'off',
         'jsx-a11y/label-has-associated-control': 'off',
         'no-bitwise': 'off',
@@ -47,17 +44,11 @@ export default defineConfig({
         'require-await': 'off',
         'typescript/no-non-null-assertion': 'off',
         'typescript/parameter-properties': 'off',
-        // The repo keeps a few deliberate, reasoned hook-dependency suppressions.
         'react/rule-suppression': 'off',
-        // `== null` stays allowed.
         eqeqeq: ['error', 'always', { null: 'ignore' }],
         'no-eq-null': 'off',
-        // The previous cognitive-complexity ceiling of 20, carried over as the
-        // closest Oxlint metric. Existing files keep generated ceilings.
         complexity: ['error', 20],
 
-        // Ultracite's Oxlint preset enables these; the previous config did not
-        // enforce them and the tree has violations. Re-enable one at a time.
         'accessor-pairs': 'off',
         'arrow-body-style': 'off',
         'class-methods-use-this': 'off',
@@ -218,6 +209,5 @@ export default defineConfig({
             },
         },
         ...landminesOverrides,
-        ...grandfatherOverrides(),
     ],
 });

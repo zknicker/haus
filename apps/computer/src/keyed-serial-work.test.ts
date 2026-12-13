@@ -118,6 +118,6 @@ test('shutdown interrupts active and queued work and evicts their key', async ()
     await runtime.dispose();
 });
 
-function retainedKeyCount(work: KeyedSerialWork<never>): number {
+function retainedKeyCount(work: KeyedSerialWork<never>) {
     return (work as unknown as { entries: ReadonlyMap<string, unknown> }).entries.size;
 }

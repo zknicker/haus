@@ -5,7 +5,7 @@ import { TestClock } from 'effect';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { makeServerRuntime } from '../server-runtime.ts';
 import { McpInventory } from './inventory.ts';
-import { fakeQuery, fakeUpdate, tick } from './runtime-test-fixtures.ts';
+import { fakeQuery, fakeUpdate, tick } from './mcp-runtime.fixture.ts';
 
 const effectRuntime = makeServerRuntime();
 afterAll(async () => {

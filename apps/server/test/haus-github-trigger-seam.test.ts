@@ -3,10 +3,6 @@ import { createHomedAgent } from './agent-home.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
-// The GitHub seam before GitHub deliveries land: a stored `github` Trigger
-// reads as the `github` wire variant, and every path that would author or
-// rotate one refuses with a stable code instead of half-working.
-
 let anchorMessageId: string;
 let agentId: string;
 let channelId: string;
@@ -114,7 +110,6 @@ test('a stored github Trigger reads as the github variant with no URL', async ()
 });
 
 test('authoring a github Trigger checks the installation and names the fix', async () => {
-    // The seeded installation has never synced its access cache.
     await expect(
         owner.trpc.trigger.create.mutate({
             agentId,

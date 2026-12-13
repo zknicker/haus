@@ -2,23 +2,12 @@ import type { WorkspaceFileEntry as ServerWorkspaceFileEntry } from '@haus/api';
 
 export type WorkspaceFileEntry = ServerWorkspaceFileEntry;
 
-/**
- * What we know about one directory's listing. `ready` keeps its entries
- * through a background refetch, so a refresh never blanks a loaded folder.
- */
 export type WorkspaceDirectoryListing =
     | { entries: WorkspaceFileEntry[]; status: 'ready' }
     | { status: 'error' }
     | { status: 'loading' };
 export type WorkspaceDirectoryListings = Readonly<Record<string, WorkspaceDirectoryListing>>;
 
-/**
- * One row of the workspace browser, in the nested shape HeroUI's FileTree
- * renders. Directories always carry a `children` array; until their listing
- * arrives it is empty, so leaf-ness is decided by `kind`, never by child
- * count. A `notice` is the non-interactive row under an expanded folder that
- * says it is loading, empty, or failed.
- */
 export type WorkspaceTreeNode =
     | { children: WorkspaceTreeNode[]; id: string; kind: 'directory'; name: string }
     | { id: string; kind: 'file'; name: string }
@@ -26,17 +15,11 @@ export type WorkspaceTreeNode =
 
 type DirectoryNode = Extract<WorkspaceTreeNode, { kind: 'directory' }>;
 
-/**
- * Folds the per-directory listings we know about into one tree. Ancestors are
- * synthesized from the entry paths themselves, so a directory loaded directly
- * (an `initialDirectoryPath` deep in the workspace) still hangs off a spine of
- * folders instead of appearing at the root. Top-level entries render at depth 0.
- */
-export function buildWorkspaceTree(listings: WorkspaceDirectoryListings): WorkspaceTreeNode[] {
+export function buildWorkspaceTree(listings: WorkspaceDirectoryListings) {
     const roots: WorkspaceTreeNode[] = [];
     const nodesByPath = new Map<string, WorkspaceTreeNode>();
 
-    const ensureDirectory = (path: string): DirectoryNode | null => {
+    const ensureDirectory = (path: string) => {
         if (!path) {
             return null;
         }
@@ -91,30 +74,19 @@ export function buildWorkspaceTree(listings: WorkspaceDirectoryListings): Worksp
     return roots;
 }
 
-/**
- * Prunes the tree to entries whose own name matches the query, keeping the
- * folders above each match. A matching folder keeps only matching descendants
- * — matching on the name rather than the path is what stops one folder-name
- * hit from keeping everything beneath it. Notices never survive a query.
- */
 export function filterWorkspaceTree(nodes: WorkspaceTreeNode[], query: string) {
     const normalizedQuery = query.trim().toLowerCase();
     return normalizedQuery ? pruneWorkspaceNodes(nodes, normalizedQuery) : nodes;
 }
 
-/** Every directory in the tree that has rows to reveal. */
-export function workspaceExpandableKeys(nodes: WorkspaceTreeNode[]): string[] {
+export const workspaceExpandableKeys: (nodes: WorkspaceTreeNode[]) => string[] = (nodes) => {
     return nodes.flatMap((node) =>
         node.kind === 'directory' && node.children.length > 0
             ? [node.id, ...workspaceExpandableKeys(node.children)]
             : []
     );
-}
+};
 
-/**
- * False only when the listing of a folder above `path` is in hand and lacks
- * it — the folder was deleted or renamed. Unknown stays true.
- */
 export function workspaceDirectoryExists(path: string, listings: WorkspaceDirectoryListings) {
     let child = normalizeWorkspacePath(path);
     while (child) {
@@ -134,7 +106,6 @@ export function workspaceDirectoryExists(path: string, listings: WorkspaceDirect
     return true;
 }
 
-/** Every folder above `path`, outermost first, excluding `path` itself. */
 export function workspaceAncestorPaths(path: string) {
     const segments = normalizeWorkspacePath(path).split('/').filter(Boolean);
     return segments.slice(0, -1).map((_, index) => segments.slice(0, index + 1).join('/'));
@@ -154,18 +125,16 @@ const noticeNames = {
     loading: 'Loading…',
 } as const;
 
-function listingNotice(directoryPath: string, state: keyof typeof noticeNames): WorkspaceTreeNode {
-    // Real ids are normalized paths, which never contain a NUL, so a notice
-    // id cannot collide with a workspace entry.
+function listingNotice(directoryPath: string, state: keyof typeof noticeNames) {
     return {
         id: `\u0000${state}:${directoryPath}`,
         kind: 'notice',
         name: noticeNames[state],
         tone: state === 'error' ? 'danger' : 'muted',
-    };
+    } satisfies WorkspaceTreeNode;
 }
 
-function pruneWorkspaceNodes(nodes: WorkspaceTreeNode[], query: string): WorkspaceTreeNode[] {
+function pruneWorkspaceNodes(nodes: WorkspaceTreeNode[], query: string) {
     const matched: WorkspaceTreeNode[] = [];
     for (const node of nodes) {
         if (node.kind === 'notice') {

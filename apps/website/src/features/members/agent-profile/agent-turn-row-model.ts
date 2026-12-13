@@ -3,63 +3,57 @@ import { messagePreviewLine } from '../../chats/message-preview-line.ts';
 import { chatPlace } from '../../shell/tab-identity.ts';
 import type { RecentActivityRow } from './recent-activity-rows.ts';
 
-/**
- * What a turn row is titled by: the request that woke it, as its first line
- * (`text`). `pending` holds the title line blank while a running turn's trigger
- * reads; `none` means there is nothing the reader may see (private,
- * unrecorded, or a message that is gone), so the row is titled by what the
- * turn did.
- */
 export type TurnRowTitle =
     | { readonly kind: 'none' }
     | { readonly kind: 'pending'; readonly place: string | null }
     | { readonly kind: 'text'; readonly place: string | null; readonly text: string };
 
-/** A message or claim trigger quotes its message (`preview`), so a title is never a second read. */
 export function resolveTurnRowTitle(
     trigger: AgentTurnTrigger | null,
     chats: ReadonlyMap<string, Pick<Chat, 'kind' | 'name'>>
-): TurnRowTitle {
+) {
     if (!trigger || trigger.kind === 'private') {
-        return { kind: 'none' };
+        return { kind: 'none' } satisfies TurnRowTitle;
     }
-    // A sub-agent wake has no Chat, so it has no place.
     if (trigger.kind === 'subagent') {
-        return { kind: 'text', place: null, text: 'Sub-agent finished' };
+        return { kind: 'text', place: null, text: 'Sub-agent finished' } satisfies TurnRowTitle;
     }
     if (trigger.kind === 'memory_tidy') {
         return {
             kind: 'text',
             place: null,
             text: trigger.summary ? `Tidied memory · ${trigger.summary}` : 'Tidying memory',
-        };
+        } satisfies TurnRowTitle;
     }
     if (trigger.kind === 'issue') {
-        return { kind: 'text', place: null, text: `${trigger.code} · ${trigger.title}` };
+        return {
+            kind: 'text',
+            place: null,
+            text: `${trigger.code} · ${trigger.title}`,
+        } satisfies TurnRowTitle;
     }
     if (trigger.kind === 'message' || trigger.kind === 'claim') {
         const { preview } = trigger;
         if (!preview) {
-            return { kind: 'none' };
+            return { kind: 'none' } satisfies TurnRowTitle;
         }
         const text =
             messagePreviewLine(preview.content) ||
             (preview.attachmentCount > 0 ? 'Attachment' : '');
-        return text
-            ? { kind: 'text', place: placeOf(trigger.chatId, chats), text }
-            : { kind: 'none' };
+        return (
+            text ? { kind: 'text', place: placeOf(trigger.chatId, chats), text } : { kind: 'none' }
+        ) satisfies TurnRowTitle;
     }
     if (isWorkTrigger(trigger)) {
         return {
             kind: 'text',
             place: placeOf(trigger.chatId, chats),
             text: workTitles[trigger.kind],
-        };
+        } satisfies TurnRowTitle;
     }
-    return { kind: 'none' };
+    return { kind: 'none' } satisfies TurnRowTitle;
 }
 
-/** The Chat a turn's trigger names, even when the trigger quotes no message. */
 export function turnTriggerPlace(
     trigger: AgentTurnTrigger | null,
     chats: ReadonlyMap<string, Pick<Chat, 'kind' | 'name'>>
@@ -70,29 +64,25 @@ export function turnTriggerPlace(
     return placeOf(trigger.chatId, chats);
 }
 
-/**
- * The open row's way back to its Chat: `View in #product`. A DM is always a
- * person and this Agent, so it names the Agent (`View in DM with Tiny`), where
- * the title's muted place stays a bare `DM`.
- */
-export function turnChatActionLabel(place: string, agentName: string): string {
+export function turnChatActionLabel(place: string, agentName: string) {
     return place === dmPlace ? `View in DM with ${agentName}` : `View in ${place}`;
 }
 
 const dmPlace = chatPlace({ kind: 'dm', name: null });
 
-/** Status only when it is news: a completed turn says nothing. */
 export type TurnRowStatus =
     | { readonly kind: 'failed' | 'interrupted'; readonly count: number }
     | { readonly kind: 'working' }
     | null;
 
-export function getTurnRowStatus(row: RecentActivityRow): TurnRowStatus {
+export function getTurnRowStatus(row: RecentActivityRow) {
     const turn = row.latest;
     if (turn.kind === 'active') {
-        return { kind: 'working' };
+        return { kind: 'working' } satisfies TurnRowStatus;
     }
-    return turn.status === 'completed' ? null : { count: row.count, kind: turn.status };
+    return (
+        turn.status === 'completed' ? null : { count: row.count, kind: turn.status }
+    ) satisfies TurnRowStatus;
 }
 
 export interface TurnDayGroup {
@@ -101,11 +91,7 @@ export interface TurnDayGroup {
     readonly rows: readonly RecentActivityRow[];
 }
 
-/** Rows (newest first) under `Today`, `Yesterday`, then `Oct 4` headers. */
-export function groupTurnRowsByDay(
-    rows: readonly RecentActivityRow[],
-    now = Date.now()
-): TurnDayGroup[] {
+export function groupTurnRowsByDay(rows: readonly RecentActivityRow[], now = Date.now()) {
     const groups: { key: string; label: string; rows: RecentActivityRow[] }[] = [];
     for (const row of rows) {
         const date = new Date(row.latest.startedAt);
@@ -120,12 +106,7 @@ export function groupTurnRowsByDay(
     return groups;
 }
 
-/**
- * A length for a right-aligned numeric column, at most two units and no
- * zero padding, so it never outgrows the column: `<1s`, `42s`, `1m 24s`, `6m`,
- * `1h 2m`; `—` when the length is unknown. Turn rows and the hover card share it.
- */
-export function formatTurnDuration(durationMs: number): string {
+export function formatTurnDuration(durationMs: number) {
     if (!Number.isFinite(durationMs)) {
         return '—';
     }
@@ -147,11 +128,11 @@ function joinUnits(major: number, majorUnit: string, minor: number, minorUnit: s
     return minor === 0 ? `${major}${majorUnit}` : `${major}${majorUnit} ${minor}${minorUnit}`;
 }
 
-export function localDayKey(date: Date): string {
+export function localDayKey(date: Date) {
     return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 }
 
-export function formatDayLabel(date: Date, now: number): string {
+export function formatDayLabel(date: Date, now: number) {
     const today = new Date(now);
     if (localDayKey(date) === localDayKey(today)) {
         return 'Today';

@@ -10,10 +10,7 @@ export interface AttachmentRecoveryResult {
     ready: string[];
 }
 
-export async function reconcileAttachments(
-    db: HausDatabase,
-    root: AttachmentRoot
-): Promise<AttachmentRecoveryResult> {
+export async function reconcileAttachments(db: HausDatabase, root: AttachmentRoot) {
     const interrupted = await db
         .select()
         .from(attachmentsTable)
@@ -41,7 +38,7 @@ async function recoverFinalizing(
     db: HausDatabase,
     root: AttachmentRoot,
     attachment: typeof attachmentsTable.$inferSelect
-): Promise<'failed' | 'ready'> {
+) {
     if (
         attachment.attemptId === null ||
         attachment.byteSize === null ||
@@ -67,7 +64,7 @@ async function recoverFinalizing(
         await root.finalize(attachment.serverId, attachment.id, stagingKey);
     } else {
         await markFailed(db, attachment, 'missing_file');
-        return 'failed';
+        return 'failed' satisfies 'failed' | 'ready';
     }
 
     const [ready] = await db
@@ -86,7 +83,7 @@ async function recoverFinalizing(
     if (!ready) {
         throw new Error(`Finalizing attachment ${attachment.id} changed during recovery.`);
     }
-    return 'ready';
+    return 'ready' satisfies 'failed' | 'ready';
 }
 
 async function verifyFile(file: FileHandle, attachment: typeof attachmentsTable.$inferSelect) {

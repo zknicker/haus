@@ -27,11 +27,6 @@ import { deliverHumanMessage } from './human-message.fixture.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 import { RecordingRunner } from './recording-runner.ts';
 
-/**
- * `agent.turns` names the work that woke each turn. The Server records it once at
- * dispatch, so it survives a failed run requeueing its inbox rows, and it reaches
- * only readers who can see the trigger's Chat.
- */
 let cluster: TestDatabase;
 let connection: HausConnection;
 
@@ -49,11 +44,11 @@ class FakeTransport implements DeliveryTransport {
     readonly online = new Set<string>();
     readonly sent: AgentCommand[] = [];
 
-    isOnline(computerId: string): boolean {
+    isOnline(computerId: string) {
         return this.online.has(computerId);
     }
 
-    send(computerId: string, frame: AgentCommand): boolean {
+    send(computerId: string, frame: AgentCommand) {
         if (!this.online.has(computerId)) {
             return false;
         }
@@ -80,7 +75,6 @@ test('a failed turn still names and quotes the human message that woke it', asyn
     });
     const [runId = ''] = runner.starts().map((frame) => frame.runId);
     await delivery.onAck({ agentId: seed.agentId, runId });
-    // No output: the Server requeues the inbox row, which must not lose the trigger.
     await delivery.onTurnSettled(seed.computerId, summary(seed.agentId, runId, 'failed'));
 
     const [turn] = await listAgentTurns(connection.db, seed.owner, {
@@ -91,6 +85,7 @@ test('a failed turn still names and quotes the human message that woke it', asyn
     expect(turn).toMatchObject({
         runId,
         status: 'failed',
+        totalTokens: null,
         trigger: {
             author: 'human',
             chatId: seed.chatId,
@@ -132,7 +127,6 @@ test('a running turn names its trigger before it settles, gated like agent.turns
     await connection.db
         .delete(chatMessagesTable)
         .where(eq(chatMessagesTable.id, 'msg_triggerrunning01'));
-    // No stored message behind the trigger: it is named, with nothing to quote.
     expect(await readAgentRunTrigger(connection.db, seed.owner, input)).toEqual({
         trigger: {
             author: 'human',
@@ -180,11 +174,16 @@ test('a running turn names its trigger before it settles, gated like agent.turns
 
 test('a turn the Server never dispatched reports no trigger instead of guessing', async () => {
     const seed = await seedAgent();
-    await recordAgentTurnSummary(
-        connection.db,
-        seed.computerId,
-        summary(seed.agentId, 'run_triggerlegacy01', 'completed')
-    );
+    await recordAgentTurnSummary(connection.db, seed.computerId, {
+        ...summary(seed.agentId, 'run_triggerlegacy01', 'completed'),
+        tokenUsage: {
+            inputTokens: 14,
+            outputTokens: 7,
+            cacheReadTokens: 0,
+            cacheWriteTokens: 0,
+            totalTokens: 21,
+        },
+    });
 
     const turns = await listAgentTurns(connection.db, seed.owner, {
         agentId: seed.agentId,
@@ -192,6 +191,7 @@ test('a turn the Server never dispatched reports no trigger instead of guessing'
         serverId: seed.serverId,
     });
     expect(turns.map((turn) => turn.trigger)).toEqual([null]);
+    expect(turns[0]?.totalTokens).toBe(21);
 });
 
 async function insertMessage(
@@ -210,7 +210,7 @@ async function insertMessage(
     });
 }
 
-function summary(agentId: string, runId: string, status: 'completed' | 'failed'): AgentTurnSummary {
+function summary(agentId: string, runId: string, status: 'completed' | 'failed') {
     return {
         activity: { operations: [] },
         agentId,
@@ -226,7 +226,7 @@ function summary(agentId: string, runId: string, status: 'completed' | 'failed')
         tokenUsage: null,
         type: 'turn',
         visibleMessages: [],
-    };
+    } satisfies AgentTurnSummary;
 }
 
 async function seedAgent() {
@@ -264,7 +264,6 @@ async function seedAgent() {
         homeProjectId: await testAgentHome(db, serverId),
         serverId,
     });
-    // A channel only its participants read, so a non-participant sees the trigger as private.
     await db.insert(chatsTable).values({
         id: chatId,
         kind: 'channel',
@@ -275,7 +274,7 @@ async function seedAgent() {
     return { agentId, chatId, computerId, owner: { id: userId } as HausUser, serverId };
 }
 
-async function addMember(serverId: string): Promise<HausUser> {
+async function addMember(serverId: string) {
     const userId = createOpaqueId('usr');
     await connection.db
         .insert(usersTable)

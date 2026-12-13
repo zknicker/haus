@@ -13,11 +13,11 @@ export async function listUnreadPreviews(
     db: HausDatabase,
     member: Pick<HausUser, 'id'> | null,
     serverId: string
-): Promise<ChatUnreadPreview[]> {
+) {
     await requireServerMembership(db, member, serverId);
 
     if (!member) {
-        return [];
+        return [] satisfies ChatUnreadPreview[];
     }
 
     const limit = unreadPreviewMessageLimit;
@@ -63,7 +63,6 @@ export async function listUnreadPreviews(
     return rows.map((row) => toUnreadPreview(row, messages, taskByChat));
 }
 
-/** A counted id that no longer projects is a corrupt row; fail rather than show a gap. */
 function toUnreadPreview(
     row: {
         chatId: string;
@@ -73,7 +72,7 @@ function toUnreadPreview(
     },
     messages: Map<string, ChatUnreadPreview['messages'][number]>,
     taskByChat: Map<string | null, Task>
-): ChatUnreadPreview {
+) {
     const projected = [...row.messageIds].reverse().map((id) => {
         const message = messages.get(id);
         if (!message) {
@@ -86,10 +85,10 @@ function toUnreadPreview(
         earlierUnreadCount: Math.max(0, row.unreadCount - projected.length),
         messages: projected,
         task: row.kind === 'task' ? toPreviewTask(row.chatId, taskByChat.get(row.chatId)) : null,
-    };
+    } satisfies ChatUnreadPreview;
 }
 
-function toPreviewTask(chatId: string, task: Task | undefined): ChatUnreadPreview['task'] {
+function toPreviewTask(chatId: string, task: Task | undefined) {
     if (!task) {
         throw new Error(`Task Chat ${chatId} has no Task.`);
     }
@@ -99,5 +98,5 @@ function toPreviewTask(chatId: string, task: Task | undefined): ChatUnreadPrevie
         shortId: task.shortId,
         taskId: task.id,
         title: task.title,
-    };
+    } satisfies ChatUnreadPreview['task'];
 }

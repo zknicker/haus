@@ -212,7 +212,7 @@ async function resolveReminderAnchor(
     db: HausDatabase,
     runner: ResolvedRunner,
     input: { messageId?: string; target?: string }
-): Promise<{ anchorChatId: string; anchorMessageId: string }> {
+) {
     const taskShortId = input.target ? parseTaskTarget(input.target) : null;
     if (taskShortId) {
         const task = await resolveTaskTargetChat(db, runner, taskShortId);
@@ -230,7 +230,10 @@ async function resolveReminderAnchor(
     }
     const anchor = await resolveAgentMessage(db, runner, input.messageId);
     await requireAgentPostsInLane(db, { ...runner, chatId: anchor.chat_id });
-    return { anchorChatId: anchor.chat_id, anchorMessageId: anchor.id };
+    return { anchorChatId: anchor.chat_id, anchorMessageId: anchor.id } satisfies {
+        anchorChatId: string;
+        anchorMessageId: string;
+    };
 }
 
 function commandInput<Extra extends object>(

@@ -4,8 +4,6 @@ import { AgentCliError } from '../agent-error.ts';
 import type { ParsedArgs } from '../parse.ts';
 import type { SubCommand } from '../subcommand.ts';
 
-// Tolerant copies of the `@haus/api` shapes: a key a newer Server adds is dropped, never
-// refused, so an older Computer keeps working (specs/haus-cli.md §8).
 const connectionProjectSchema = z.object({
     id: z.string(),
     key: z.string(),
@@ -91,17 +89,13 @@ export const CONNECTION_SUBCOMMANDS: SubCommand[] = [
     },
 ];
 
-export async function runConnectionList(deps: ConnectionDeps): Promise<number> {
+export async function runConnectionList(deps: ConnectionDeps) {
     const response = await deps.client.request('/api/agent/connections', connectionListSchema);
     deps.write(renderConnectionList(response));
     return 0;
 }
 
-export async function runConnectionGrant(
-    args: ParsedArgs,
-    enabled: boolean,
-    deps: ConnectionDeps
-): Promise<number> {
+export async function runConnectionGrant(args: ParsedArgs, enabled: boolean, deps: ConnectionDeps) {
     const project = args.values['--project']?.trim();
     const connection = args.values['--connection']?.trim();
     if (!(project && connection)) {
@@ -119,7 +113,7 @@ export async function runConnectionGrant(
     return 0;
 }
 
-export function renderConnectionList(list: ConnectionList): string {
+export function renderConnectionList(list: ConnectionList) {
     if (list.connections.length === 0) {
         return 'This Server has no connections. A Server Owner or Admin adds them in Settings → Connections.\n';
     }
@@ -134,7 +128,7 @@ export function renderConnectionList(list: ConnectionList): string {
     return `${lines.join('\n')}\n`;
 }
 
-export function renderGrantReceipt(receipt: GrantReceipt): string {
+export function renderGrantReceipt(receipt: GrantReceipt) {
     const where = `#${receipt.project.name}`;
     const what = receipt.connection.name;
     if (!receipt.changed) {
@@ -147,9 +141,9 @@ export function renderGrantReceipt(receipt: GrantReceipt): string {
         : `${where} can no longer use ${what}.\n`;
 }
 
-function defaultDeps(): ConnectionDeps {
+function defaultDeps() {
     return {
         client: createAgentApiClient(),
         write: (text) => process.stdout.write(text),
-    };
+    } satisfies ConnectionDeps;
 }

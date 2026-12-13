@@ -1,4 +1,3 @@
-/** Byte bounds also conservatively bound tokens, without splitting a Unicode character. */
 export function voiceTextChunks(text: string, maxBytes = 450) {
     const chunks: string[] = [];
     let chunk = '';

@@ -18,16 +18,11 @@ export class ServerAccessDeniedError extends Error {
     }
 }
 
-/**
- * The one authorization gate for Server-scoped work. Every query, mutation, and
- * subscription resolves membership through here before touching Server state.
- * A human with no Haus User yet is simply not a member.
- */
 export async function requireServerMembership(
     db: Pick<HausDatabase, 'select'>,
     member: Pick<HausUser, 'id'> | null,
     serverId: string
-): Promise<ServerSummary> {
+) {
     const [server] = await db
         .select({
             displayName: serversTable.displayName,
@@ -55,15 +50,10 @@ export async function requireServerMembership(
         throw new ServerAccessDeniedError();
     }
 
-    return { ...server, role: server.role as ServerRole };
+    return { ...server, role: server.role as ServerRole } satisfies ServerSummary;
 }
 
-/** Opens one Haus server at its human-facing address, with its Channels. */
-export async function openServerBySlug(
-    db: HausDatabase,
-    member: HausUser | null,
-    slug: string
-): Promise<ServerDetail> {
+export async function openServerBySlug(db: HausDatabase, member: HausUser | null, slug: string) {
     const [found] = await db
         .select({ id: serversTable.id })
         .from(serversTable)
@@ -95,7 +85,7 @@ export async function openServerBySlug(
             name: requireChannelName(channel.name),
         })),
         viewerUserId: member?.id ?? '',
-    };
+    } satisfies ServerDetail;
 }
 
 function requireChannelName(name: string | null) {

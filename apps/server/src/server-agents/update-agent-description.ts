@@ -1,4 +1,3 @@
-import type { CreatedAgentSummary } from '@haus/api';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -6,16 +5,11 @@ import { agentsTable } from '../postgres/schema.ts';
 import { readCreatedAgent } from './agent-created-shape.ts';
 import { AgentTargetNotFoundError, assertAgentDescriptionWrite } from './errors.ts';
 
-/**
- * Rewrites another Agent's description. The handle stays: it is derived from
- * the display name at creation and is the alias every `@mention` already in
- * history keys on, so renaming is a separate operation this one does not carry.
- */
 export async function updateAgentDescription(
     db: HausDatabase,
     runner: ResolvedRunner,
     input: { agent: string; description: string }
-): Promise<CreatedAgentSummary> {
+) {
     const target = await resolveEditableAgent(db, runner.serverId, input.agent);
     assertAgentDescriptionWrite(input.description, target.description);
     await db
@@ -29,7 +23,6 @@ export async function updateAgentDescription(
     return updated;
 }
 
-/** One live Agent of this Server, addressed by `@handle` or `handle`. */
 export async function resolveEditableAgent(
     db: Pick<HausDatabase, 'select'>,
     serverId: string,

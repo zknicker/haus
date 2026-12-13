@@ -1,6 +1,5 @@
 import { spawnSync } from 'node:child_process';
 
-/** Process-group signalling and inspection for the dev stack's detached children. */
 export const shutdownTimeoutMs = Number.parseInt(
     process.env.HAUS_DEV_SHUTDOWN_TIMEOUT_MS ?? '30000',
     10

@@ -8,18 +8,11 @@ import {
 
 type CalendarRepeat = Exclude<ReminderRepeat, { kind: 'every' }>;
 
-/**
- * The zone and first fire a new reminder stores. A calendar repeat (`daily@`,
- * `weekly:`) is a wall-clock agreement, so it names its zone and its first fire
- * is a slot of that cadence: derived from now when omitted, refused when
- * supplied off-slot. One-shots and `every:` intervals keep their explicit
- * instant and store the Agent's home zone when none is given.
- */
 export function resolveScheduleTiming(
     input: { fireAt?: Date; timezone?: string },
     repeat: ReminderRepeat | null,
     context: { homeTimezone: string; now: Date }
-): { fireAt: Date; timezone: string } {
+) {
     if (repeat && isCalendarRepeat(repeat)) {
         if (input.timezone === undefined) {
             throw new Error(
@@ -31,10 +24,10 @@ export function resolveScheduleTiming(
             return {
                 fireAt: new Date(nextReminderFireAt(repeat, context.now.getTime(), timezone)),
                 timezone,
-            };
+            } satisfies { fireAt: Date; timezone: string };
         }
         requireCadenceSlot(repeat, input.fireAt, timezone);
-        return { fireAt: input.fireAt, timezone };
+        return { fireAt: input.fireAt, timezone } satisfies { fireAt: Date; timezone: string };
     }
     if (input.fireAt === undefined) {
         throw new Error(
@@ -47,20 +40,14 @@ export function resolveScheduleTiming(
             input.timezone === undefined
                 ? homeTimezone(context.homeTimezone)
                 : explicitTimezone(input.timezone),
-    };
+    } satisfies { fireAt: Date; timezone: string };
 }
 
-/**
- * An update keeps a calendar reminder on its cadence: a new fire time must be a
- * slot of the cadence the reminder will have, and a new calendar repeat with no
- * fire time moves the next fire to that cadence's next slot from now. Snooze is
- * the one deliberate off-slot fire and never comes through here.
- */
 export function alignUpdateToCadence<Values extends { fireAt?: Date; repeat?: string | null }>(
     values: Values,
     reminder: { repeat: string | null; timezone: string },
     now: Date
-): Values {
+) {
     const spec = values.repeat === undefined ? reminder.repeat : values.repeat;
     const repeat = spec ? parseReminderRepeat(spec) : null;
     if (!(repeat && isCalendarRepeat(repeat))) {
@@ -76,7 +63,7 @@ export function alignUpdateToCadence<Values extends { fireAt?: Date; repeat?: st
     return {
         ...values,
         fireAt: new Date(nextReminderFireAt(repeat, now.getTime(), reminder.timezone)),
-    };
+    } satisfies Values;
 }
 
 function isCalendarRepeat(repeat: ReminderRepeat): repeat is CalendarRepeat {
@@ -96,8 +83,7 @@ function requireCadenceSlot(repeat: CalendarRepeat, fireAt: Date, timezone: stri
     }
 }
 
-/** An Agent-supplied zone must be a canonical IANA name; offsets carry no DST rule. */
-function explicitTimezone(timezone: string): string {
+function explicitTimezone(timezone: string) {
     const canonical = canonicalIanaTimezone(timezone);
     if (canonical === null) {
         throw new Error(
@@ -107,7 +93,7 @@ function explicitTimezone(timezone: string): string {
     return canonical;
 }
 
-function homeTimezone(timezone: string): string {
+function homeTimezone(timezone: string) {
     if (!isValidReminderTimezone(timezone)) {
         throw new Error('Provide a valid IANA timezone for the reminder.');
     }

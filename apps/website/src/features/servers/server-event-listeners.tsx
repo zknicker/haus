@@ -12,13 +12,6 @@ import {
     serverSlugFromPath,
 } from './server-event-model.ts';
 
-/**
- * `server.onUpdated` and `member.onUpdated` for every accessible Server, across
- * every route, so renames, departures, and deletions of Servers other than the
- * open one still land. The current route contributes its Server before the
- * list resolves. A Server lost to a membership refusal reopens its streams only
- * once a newer Server list names it again (a re-invite).
- */
 export function ServerEventListeners() {
     const location = useLocation();
     const queryClient = useQueryClient();

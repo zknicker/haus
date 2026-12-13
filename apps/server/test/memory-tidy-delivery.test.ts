@@ -7,7 +7,7 @@ import { agentInboxTable, agentRunTriggersTable, agentTurnsTable } from '../src/
 import { agentTurnTrigger } from '../src/server-agents/agent-turn-trigger.ts';
 import { deliverHuman, offlineDelivery, type Seed, seedAgent } from './agent-inbox-harness.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
-import { settledTurn } from './settled-turn-fixture.ts';
+import { settledTurn } from './settled-turn.fixture.ts';
 
 let cluster: TestDatabase;
 let connection: HausConnection;

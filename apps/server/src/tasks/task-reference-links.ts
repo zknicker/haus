@@ -8,7 +8,6 @@ import { readTaskReferenceCandidates } from './task-reference-scan.ts';
 
 type Reader = Pick<HausDatabase, 'select'>;
 
-/** One resolved Task reference in a Message, in content order. */
 export interface TaskMessageLink {
     ordinal: number;
     taskId: string;
@@ -18,28 +17,15 @@ export interface TaskMessageLink {
 const maxCandidates = 100;
 const maxLinkTextChars = 500;
 
-/**
- * Resolves the Task references in written content against one Server: a
- * `task://` link names a Task on the Server by id or short id. Unresolved candidates are
- * dropped and stay plain text; content is never rewritten. Every Task is
- * visible to every member and Agent, so no further access check applies.
- */
 export async function resolveTaskReferences(
     db: Reader,
     input: { content: string; serverId: string }
-): Promise<TaskMessageLink[]> {
+) {
     const links = await resolveTaskLinkRows(db, input);
     return links.map(({ ordinal, taskId, text }) => ({ ordinal, taskId, text }));
 }
 
-/**
- * The same resolution as the `taskLinks` a client renders, for text resolved
- * when read rather than recorded: a Task description (`task.get`).
- */
-export async function resolveTaskLinks(
-    db: Reader,
-    input: { content: string; serverId: string }
-): Promise<TaskLink[]> {
+export async function resolveTaskLinks(db: Reader, input: { content: string; serverId: string }) {
     const links = await resolveTaskLinkRows(db, input);
     return links.map(({ shortId, taskId, text }) => ({ shortId, taskId, text }));
 }
@@ -72,11 +58,10 @@ async function resolveTaskLinkRows(db: Reader, input: { content: string; serverI
         .map((link, ordinal) => ({ ...link, ordinal }));
 }
 
-/** Inserts one Message's Task links inside the transaction that inserts the Message. */
 export async function recordTaskMessageLinks(
     tx: Pick<HausDatabase, 'insert'>,
     input: { links: readonly TaskMessageLink[]; messageId: string; serverId: string }
-): Promise<void> {
+) {
     if (input.links.length === 0) {
         return;
     }
@@ -91,16 +76,12 @@ export async function recordTaskMessageLinks(
     );
 }
 
-/**
- * One `task.updated` per Task whose Mentioned in or Reminders just changed, at the
- * Task's current version: the record did not change, but an open Task must refetch.
- */
 export async function prepareTaskLinkEvents(
     db: Reader,
     input: { serverId: string; taskIds: readonly string[] }
-): Promise<PreparedRealtimeEvent[]> {
+) {
     if (input.taskIds.length === 0) {
-        return [];
+        return [] satisfies PreparedRealtimeEvent[];
     }
     const tasks = await db
         .select({
@@ -123,9 +104,9 @@ export async function readMessageTaskLinks(
     db: Reader,
     serverId: string,
     messageIds: readonly string[]
-): Promise<Map<string, TaskLink[]>> {
+) {
     if (messageIds.length === 0) {
-        return new Map();
+        return new Map<string, TaskLink[]>();
     }
     const rows = await db
         .select({
@@ -157,17 +138,10 @@ export async function readMessageTaskLinks(
     return byMessage;
 }
 
-/**
- * Re-records which Tasks a Reminder's description references (its Task's
- * **Reminders**). Runs on Reminder create and update, in that transaction. An
- * `undefined` description is a change that left it alone (a snooze), which
- * keeps the links it already resolved. Returns the Tasks it unlinked or relinked,
- * which `prepareReminderEvents` announces beside the links that stand now.
- */
 export async function recordTaskReminderLinks(
     tx: Pick<HausDatabase, 'delete' | 'insert' | 'select'>,
     input: { description: string | null | undefined; reminderId: string; serverId: string }
-): Promise<string[]> {
+) {
     if (input.description === undefined) {
         return [];
     }
@@ -201,11 +175,10 @@ export async function recordTaskReminderLinks(
     return formerTaskIds;
 }
 
-/** The Tasks the named Reminders reference now. */
 export async function readReminderTaskIds(
     db: Reader,
     input: { reminderIds: readonly string[]; serverId: string }
-): Promise<string[]> {
+) {
     if (input.reminderIds.length === 0) {
         return [];
     }

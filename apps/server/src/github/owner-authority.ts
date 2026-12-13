@@ -2,11 +2,6 @@ import type { GithubAccount } from '@haus/api';
 import * as z from 'zod';
 import { GithubApiError, type GithubApiTransport, githubRequest } from './github-api.ts';
 
-// GitHub-side binding authority (specs/github-app-connection.md#binding): the
-// connection user owns the installation's account. An organization needs an
-// active admin membership; a user account must be the user. Ordinary members
-// and collaborators can see an installation, so seeing it proves nothing.
-
 export interface GithubUser {
     id: number;
     login: string;
@@ -15,11 +10,7 @@ export interface GithubUser {
 const userSchema = z.object({ id: z.number().int().positive(), login: z.string().min(1) });
 const membershipSchema = z.object({ role: z.string(), state: z.string() });
 
-/** The signed-in GitHub user behind a user token (`GET /user`). */
-export async function readGithubUser(
-    transport: GithubApiTransport | undefined,
-    token: string
-): Promise<GithubUser> {
+export async function readGithubUser(transport: GithubApiTransport | undefined, token: string) {
     const response = await githubRequest(
         { credential: { kind: 'user', token }, path: '/user' },
         transport
@@ -27,16 +18,12 @@ export async function readGithubUser(
     return userSchema.parse(response.body);
 }
 
-/**
- * True when `user` owns `account`. A refused or missing membership is `false`;
- * a retryable GitHub failure throws so nothing binds on a guess.
- */
 export async function ownsGithubAccount(
     transport: GithubApiTransport | undefined,
     token: string,
     user: GithubUser,
     account: GithubAccount
-): Promise<boolean> {
+) {
     if (account.type === 'User') {
         return account.id === user.id;
     }

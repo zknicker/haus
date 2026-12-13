@@ -5,16 +5,11 @@ import {
     ImageProviderError,
     type ImageProviderFetch,
     type ImageProviderRequest,
-    type ImageProviderResult,
     isRecord,
     providerFailure,
     toProviderResult,
 } from './image-provider.ts';
 
-/*
- * Gemini generateContent boundary. Endpoint, field names, and the registry-id
- * to provider-model-id map live only in this file (specs/image-generation.md).
- */
 const baseUrl = 'https://generativelanguage.googleapis.com/v1beta/models';
 const providerModelIds: Record<string, string> = {
     'gemini-3-pro-image': 'gemini-3-pro-image',
@@ -40,7 +35,7 @@ export class GeminiImageAdapter implements ImageProviderAdapter {
         this.fetcher = fetcher;
     }
 
-    async generate(request: ImageProviderRequest, apiKey: string): Promise<ImageProviderResult> {
+    async generate(request: ImageProviderRequest, apiKey: string) {
         const modelId = providerModelIds[request.model.id] ?? request.model.id;
         const response = await fetchProvider(
             this.fetcher,
@@ -56,7 +51,6 @@ export class GeminiImageAdapter implements ImageProviderAdapter {
         }
         const payload: unknown = await response.json().catch(() => null);
         const image = readImage(payload);
-        // Gemini reports no priced usage for images; the cost is the registry estimate.
         return toProviderResult(Uint8Array.from(Buffer.from(image, 'base64')), null);
     }
 }
@@ -87,7 +81,7 @@ function requestBody(request: ImageProviderRequest) {
     };
 }
 
-function readImage(payload: unknown): string {
+function readImage(payload: unknown) {
     const candidate =
         isRecord(payload) && Array.isArray(payload.candidates) ? payload.candidates[0] : null;
     const parts =

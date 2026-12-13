@@ -27,7 +27,7 @@ export interface ComputerManagementSession {
 export async function refreshComputerLogin(
     db: HausDatabase,
     input: { refreshToken: string; sessionId: string }
-): Promise<ComputerLoginSessionResponse & { status: 'refreshed' }> {
+) {
     if (!(isRefreshToken(input.refreshToken) && isComputerLoginSessionId(input.sessionId))) {
         throw computerLoginError('computer_login_malformed');
     }
@@ -107,10 +107,7 @@ export async function refreshComputerLogin(
     return result.response;
 }
 
-export async function authenticateComputerLogin(
-    db: HausDatabase,
-    input: { accessToken: string }
-): Promise<ComputerManagementSession> {
+export async function authenticateComputerLogin(db: HausDatabase, input: { accessToken: string }) {
     if (!isAccessToken(input.accessToken)) {
         throw computerLoginError('computer_login_malformed');
     }

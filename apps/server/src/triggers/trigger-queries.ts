@@ -1,4 +1,4 @@
-import type { Trigger, TriggerFire, TriggerFireDetail } from '@haus/api';
+import type { TriggerFire, TriggerFireDetail } from '@haus/api';
 import { and, asc, desc, eq, isNull } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
@@ -14,11 +14,10 @@ import { TriggerNotFoundError, toTrigger } from './trigger-model.ts';
 
 type TriggerReader = Pick<HausDatabase, 'select'>;
 
-/** Every trigger the calling Agent owns, oldest first. */
 export async function listOwnedTriggers(
     db: TriggerReader,
     input: { agentId: string; origin: string; serverId: string }
-): Promise<Trigger[]> {
+) {
     await requireActiveAgent(db, input.serverId, input.agentId);
     const rows = await triggerRows(db)
         .where(
@@ -32,14 +31,10 @@ export async function listOwnedTriggers(
     return rows.map((row) => viewTrigger(row, input.origin));
 }
 
-/**
- * One trigger, refused unless the calling Agent owns it and can still reach the
- * Chat it is anchored to.
- */
 export async function readOwnedTrigger(
     db: TriggerReader,
     input: { agentId: string; origin: string; serverId: string; triggerId: string }
-): Promise<Trigger> {
+) {
     await requireActiveAgent(db, input.serverId, input.agentId);
     const [row] = await triggerRows(db)
         .where(
@@ -63,11 +58,10 @@ export async function readOwnedTrigger(
     return viewTrigger(row, input.origin);
 }
 
-/** Reads one trigger with no ownership check; callers own authorization. */
 export async function readTrigger(
     db: TriggerReader,
     input: { origin: string; serverId: string; triggerId: string }
-): Promise<Trigger> {
+) {
     const [row] = await triggerRows(db)
         .where(
             and(
@@ -83,11 +77,10 @@ export async function readTrigger(
     return viewTrigger(row, input.origin);
 }
 
-/** Fire history without payloads, newest first. */
 export async function listTriggerFires(
     db: TriggerReader,
     input: { limit?: number; serverId: string; triggerId: string }
-): Promise<TriggerFire[]> {
+) {
     const rows = await db
         .select()
         .from(triggerFiresTable)
@@ -102,11 +95,10 @@ export async function listTriggerFires(
     return rows.map(toTriggerFire);
 }
 
-/** One fire with the payload the Server stored verbatim. */
 export async function readTriggerFire(
     db: TriggerReader,
     input: { fireId: string; serverId: string; triggerId: string }
-): Promise<TriggerFireDetail> {
+) {
     const [row] = await db
         .select()
         .from(triggerFiresTable)
@@ -121,10 +113,10 @@ export async function readTriggerFire(
     if (!row) {
         throw new TriggerNotFoundError('That trigger fire does not exist.');
     }
-    return { ...toTriggerFire(row), payload: row.payload };
+    return { ...toTriggerFire(row), payload: row.payload } satisfies TriggerFireDetail;
 }
 
-function toTriggerFire(fire: typeof triggerFiresTable.$inferSelect): TriggerFire {
+function toTriggerFire(fire: typeof triggerFiresTable.$inferSelect) {
     return {
         contentType: fire.contentType,
         dedupeKey: fire.dedupeKey,
@@ -132,7 +124,7 @@ function toTriggerFire(fire: typeof triggerFiresTable.$inferSelect): TriggerFire
         payloadBytes: fire.payloadBytes,
         receivedAt: fire.receivedAt.toISOString(),
         triggerId: fire.triggerId,
-    };
+    } satisfies TriggerFire;
 }
 
 export interface TriggerRow {
@@ -143,7 +135,7 @@ export interface TriggerRow {
     trigger: typeof triggersTable.$inferSelect;
 }
 
-export function viewTrigger(row: TriggerRow, origin: string): Trigger {
+export function viewTrigger(row: TriggerRow, origin: string) {
     return toTrigger(row.trigger, {
         createdByHandle: row.creatorHandle,
         github:
@@ -155,13 +147,6 @@ export function viewTrigger(row: TriggerRow, origin: string): Trigger {
     });
 }
 
-/**
- * One trigger with what a reader needs beside the row: the Agent that owns it,
- * the Server handle of the human who created it, and, for a `github` Trigger,
- * its configuration and installation. The creator join is a left join because an Agent-created trigger has no
- * creator, and a human keeps the trigger even after their handle or membership
- * is gone. The kind joins are left joins because only one kind matches.
- */
 export function triggerRows(db: TriggerReader) {
     return db
         .select({

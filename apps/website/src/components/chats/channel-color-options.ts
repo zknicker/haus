@@ -70,16 +70,14 @@ export interface ChannelColorTheme {
 
 type ChannelColorStyle = CSSProperties & Record<`--${string}`, string>;
 
-export function getChannelColorStyle(
-    color: string | null | undefined
-): ChannelColorStyle | undefined {
+export function getChannelColorStyle(color: string | null | undefined) {
     if (!color) {
         return undefined;
     }
 
     const theme = getChannelColorTheme(color);
 
-    return {
+    const style: ChannelColorStyle = {
         '--channel-color-bg-active-dark': colorMix(theme.darkValue, 30),
         '--channel-color-bg-active-light': colorMix(theme.lightValue, 28),
         '--channel-color-bg-dark': colorMix(theme.darkValue, 22),
@@ -90,19 +88,18 @@ export function getChannelColorStyle(
         '--channel-color-dark': theme.darkValue,
         '--channel-color-light': theme.lightValue,
     };
+    return style;
 }
 
-/**
- * Channels store a preset id (`violet`), not a hex value, so a design-system
- * palette change restyles every channel that already picked that preset.
- */
-export function getChannelColorTheme(color: string): ChannelColorTheme {
+export function getChannelColorTheme(color: string) {
     const normalized = color.trim().toLowerCase();
     const option = channelColorOptions.find((entry) => entry.id === normalized);
 
-    return option
-        ? { darkValue: option.darkValue, lightValue: option.lightValue }
-        : { darkValue: color, lightValue: color };
+    return (
+        option
+            ? { darkValue: option.darkValue, lightValue: option.lightValue }
+            : { darkValue: color, lightValue: color }
+    ) satisfies ChannelColorTheme;
 }
 
 function colorMix(color: string, percent: number) {

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
-import { startTestTask } from './task-place-fixture.ts';
+import { startTestTask } from './task-place.fixture.ts';
 
 let harness: HausServerHarness;
 let owner: HausClient;

@@ -19,7 +19,7 @@ export function useMentionComposerScaffold({
     agentId: string;
     initialMentions?: readonly Mention[];
     mentionableAgentIds: readonly string[];
-}): MentionComposerScaffold {
+}) {
     const [mentions, setMentions] = React.useState<Mention[]>(() => [...initialMentions]);
     const [activeQuery, setActiveQuery] = React.useState<ActiveMentionQuery | null>(null);
     React.useEffect(() => {
@@ -27,10 +27,6 @@ export function useMentionComposerScaffold({
             setMentions([...initialMentions]);
         }
     }, [initialMentions, mentions]);
-    // The editor emits a fresh `mentions` array on every keystroke, so an
-    // identity-keyed memo here produces a new scope array per render and
-    // invalidates every downstream query input and prefetch callback. Key the
-    // memo on the resolved scope value instead.
     const skillScopeAgentIdsKey = resolveSkillScopeAgentIdsKey({
         agentId,
         mentionableAgentIds,
@@ -48,7 +44,7 @@ export function useMentionComposerScaffold({
         setActiveQuery,
         setMentions,
         skillScopeAgentIds,
-    };
+    } satisfies MentionComposerScaffold;
 }
 
 export function resolveSkillScopeAgentIds({
@@ -85,11 +81,6 @@ export function resolveSkillScopeAgentIds({
 
 const SCOPE_KEY_SEPARATOR = '\n';
 
-/**
- * Value key for the resolved skill scope. Two renders that resolve the same
- * agent ids produce the same key, which keeps the scope array, query inputs,
- * and prefetch callbacks referentially stable across unrelated re-renders.
- */
 export function resolveSkillScopeAgentIdsKey(params: {
     agentId: string;
     mentionableAgentIds?: readonly string[];

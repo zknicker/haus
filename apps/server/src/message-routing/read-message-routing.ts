@@ -9,7 +9,7 @@ export async function readMessageRouting(
     db: HausDatabase,
     member: HausUser | null,
     input: { serverId: string; messageId: string }
-): Promise<MessageRoutingDebug> {
+) {
     const [message] = await db
         .select({ chatId: chatMessagesTable.chatId, audit: chatMessagesTable.deliveryRouting })
         .from(chatMessagesTable)
@@ -36,5 +36,5 @@ export async function readMessageRouting(
               .from(agentsTable)
               .where(and(eq(agentsTable.serverId, input.serverId), inArray(agentsTable.id, ids)))
         : [];
-    return { audit: message.audit, agents };
+    return { audit: message.audit, agents } satisfies MessageRoutingDebug;
 }

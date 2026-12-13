@@ -108,14 +108,13 @@ export const MESSAGE_SUBCOMMANDS: SubCommand[] = [
     },
 ];
 
-/** One drained envelope, kept with the identity that orders it against the rest. */
 interface CheckedEnvelope {
     createdAt: string;
     id: string;
     line: string;
 }
 
-export async function runCheck(deps: MessageDeps): Promise<number> {
+export async function runCheck(deps: MessageDeps) {
     const envelopes: CheckedEnvelope[] = [];
     let more = false;
     for (let round = 0; round < MAX_MESSAGE_CHECK_ROUNDS; round += 1) {
@@ -130,8 +129,6 @@ export async function runCheck(deps: MessageDeps): Promise<number> {
                 line: formatDeliveryEnvelope(row.target, row.message),
             });
         }
-        // A fire or a claim assignment has no Chat message but is still an inbox
-        // item: it must drain and page exactly like one.
         for (const event of response.automations) {
             envelopes.push({
                 createdAt: event.createdAt,
@@ -154,7 +151,7 @@ export async function runCheck(deps: MessageDeps): Promise<number> {
     return 0;
 }
 
-function byCreatedAtThenId(left: CheckedEnvelope, right: CheckedEnvelope): number {
+function byCreatedAtThenId(left: CheckedEnvelope, right: CheckedEnvelope) {
     const leftTime = Date.parse(left.createdAt);
     const rightTime = Date.parse(right.createdAt);
     if (Number.isNaN(leftTime) || Number.isNaN(rightTime) || leftTime === rightTime) {
@@ -163,7 +160,7 @@ function byCreatedAtThenId(left: CheckedEnvelope, right: CheckedEnvelope): numbe
     return leftTime - rightTime;
 }
 
-export async function runRead(args: ParsedArgs, deps: MessageDeps): Promise<number> {
+export async function runRead(args: ParsedArgs, deps: MessageDeps) {
     const target = requiredValue(args, '--target');
     assertAgentTarget(target);
     const anchors = ['--before', '--after', '--around'].filter((flag) => args.values[flag]);
@@ -192,8 +189,6 @@ export async function runRead(args: ParsedArgs, deps: MessageDeps): Promise<numb
         deps.write(renderHistory(response, { anchored: anchors.length > 0 }));
         return 0;
     }
-    // A Server that does not know `unread` ignores it and returns the latest
-    // page; printing that as unread would be wrong without anyone noticing.
     if (typeof response.unread_after_seq !== 'number') {
         throw new AgentCliError(
             'UNSUPPORTED_BY_SERVER',
@@ -208,7 +203,7 @@ export async function runRead(args: ParsedArgs, deps: MessageDeps): Promise<numb
     return 0;
 }
 
-export async function runResolve(args: ParsedArgs, deps: MessageDeps): Promise<number> {
+export async function runResolve(args: ParsedArgs, deps: MessageDeps) {
     const id = args.positionals[0];
     if (!id) {
         throw new AgentCliError('INVALID_ARG', 'A message id is required.');
@@ -221,7 +216,7 @@ export async function runResolve(args: ParsedArgs, deps: MessageDeps): Promise<n
     return 0;
 }
 
-export async function runReact(args: ParsedArgs, deps: MessageDeps): Promise<number> {
+export async function runReact(args: ParsedArgs, deps: MessageDeps) {
     const messageId = args.values['--message-id'];
     const emoji = args.values['--emoji'];
     if (!messageId) {

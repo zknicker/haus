@@ -6,17 +6,11 @@ import { requireServerMembership } from '../servers/server-access.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { readSettledTurns } from './list-agent-turns.ts';
 
-/**
- * Every Agent's settled turns on one Server, newest first, for the Server-wide
- * Activity page. Any member sees every Agent (as `agent.list` and `agent.turns`
- * allow); each trigger keeps `agent.turns`' Chat-visibility gate. Pages are
- * keyset-paginated on `(startedAt, runId)`.
- */
 export async function listServerTurns(
     db: HausDatabase,
     member: HausUser | null,
     input: ServerTurnsInput
-): Promise<ServerTurnsPage> {
+) {
     await requireServerMembership(db, member, input.serverId);
     const before = input.before;
     const beforeAt = before ? new Date(before.startedAt) : null;
@@ -47,5 +41,5 @@ export async function listServerTurns(
                 ? { runId: last.runId, startedAt: last.startedAt }
                 : null,
         turns: page,
-    };
+    } satisfies ServerTurnsPage;
 }

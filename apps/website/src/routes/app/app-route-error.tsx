@@ -5,12 +5,6 @@ import { isRouteErrorResponse, useNavigate, useRouteError } from 'react-router-d
 import { Icon } from '../../components/ui/icon.tsx';
 import { ServerErrorView } from './server-error-page.tsx';
 
-/**
- * The window router's last resort: an address no route matches gets a calm
- * "page not found" with the way home, never React Router's raw error page;
- * anything else thrown above a Server's own boundary gets the page-level
- * error surface.
- */
 export function AppRouteError() {
     const error = useRouteError();
     const navigate = useNavigate();

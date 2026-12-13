@@ -4,7 +4,7 @@ import { httpBatchLink } from '@trpc/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { hausTrpc, type ServerDetail } from '../../../lib/haus-server.tsx';
-import { testAgent } from '../agent-fixtures.ts';
+import { testAgent } from '../agent.fixture.ts';
 import { AgentAutomations } from './agent-content.tsx';
 
 test('pending profile lists keep headings and actions without premature empty states', () => {

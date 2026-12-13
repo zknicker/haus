@@ -18,7 +18,7 @@ test('keeps PostgreSQL credentials out of connection failures', async () => {
     expect(describeError(reported as Error)).toContain('127.0.0.1:1');
 });
 
-function describeError(error: Error): string {
+function describeError(error: Error) {
     const parts: string[] = [];
 
     for (let cause: unknown = error; cause instanceof Error; cause = cause.cause) {

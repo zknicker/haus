@@ -74,9 +74,6 @@ export function SkillDialog({
                                         variant="secondary"
                                     />
                                 )}
-                                {/* When the file was last written is a caption
-                                    on the editor, not a second header line —
-                                    and it costs the editor nothing here. */}
                                 {skill ? (
                                     <p className="text-muted text-sm">
                                         {`Last updated ${formatUpdatedAt(skill.modifiedAt)}. Other support files stay unchanged.`}

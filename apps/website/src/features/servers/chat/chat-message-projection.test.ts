@@ -22,8 +22,6 @@ test('projecting the same list twice reuses the skeleton', () => {
 });
 
 test('a refetch that hands back new layout objects keeps every row and the array', () => {
-    // A list refetch shares index-wise, so a shifted page yields fresh objects
-    // for unchanged messages; rows compare their layout facts instead.
     const first = projectTranscriptSkeleton(
         input([layout('msg_1'), layout('msg_2')]),
         emptyTranscriptSkeleton
@@ -62,11 +60,8 @@ test('only a message gaining a claim or a Task gets a new row', () => {
     assert.equal(second.rows[1]?.entity?.attachedWork, true);
 });
 
-function input(
-    entries: readonly ChatMessageLayout[],
-    attachedWork: readonly string[] = []
-): TranscriptSkeletonInput {
-    return { attachedWork: new Set(attachedWork), entries };
+function input(entries: readonly ChatMessageLayout[], attachedWork: readonly string[] = []) {
+    return { attachedWork: new Set(attachedWork), entries } satisfies TranscriptSkeletonInput;
 }
 
 test('an entity row carries the Task previews its entity owns, and only when it has some', () => {
@@ -79,11 +74,11 @@ test('an entity row carries the Task previews its entity owns, and only when it 
     assert.equal(plain.taskPreviews, undefined);
 });
 
-function layout(id: string): ChatMessageLayout {
+function layout(id: string) {
     return toChatMessageLayout(message(id));
 }
 
-function message(id: string): ChatMessage {
+function message(id: string) {
     return {
         attachments: [],
         author: { kind: 'human', userId: 'usr_1' },
@@ -103,5 +98,5 @@ function message(id: string): ChatMessage {
         sessionGeneration: null,
         taskLinks: [],
         claim: null,
-    };
+    } satisfies ChatMessage;
 }

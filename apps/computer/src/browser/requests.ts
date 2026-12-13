@@ -1,18 +1,12 @@
-import {
-    type BrowserRequest,
-    type BrowserResult,
-    browserRequestSchema,
-    browserResultSchema,
-} from '@haus/api';
+import { type BrowserRequest, browserRequestSchema, browserResultSchema } from '@haus/api';
 import { type EffectRuntime, tracePromise } from '@haus/effect';
 import { getComputerBrowserSettings, saveComputerBrowserSettings } from './settings.ts';
 
-export function parseBrowserRequest(value: unknown): BrowserRequest | null {
+export function parseBrowserRequest(value: unknown) {
     const parsed = browserRequestSchema.safeParse(value);
-    return parsed.success ? parsed.data : null;
+    return (parsed.success ? parsed.data : null) satisfies BrowserRequest | null;
 }
 
-/** Answers a `browser-request` frame; returns false for any other frame. */
 export function handleBrowserRequest(
     frame: unknown,
     input: {
@@ -21,7 +15,7 @@ export function handleBrowserRequest(
         send(frame: unknown): boolean;
         track<T>(work: Promise<T>): Promise<T>;
     }
-): boolean {
+) {
     const request = parseBrowserRequest(frame);
     if (!request) {
         return false;
@@ -38,7 +32,7 @@ export async function runBrowserRequest(
     root: string,
     request: BrowserRequest,
     runtime: EffectRuntime<never>
-): Promise<BrowserResult> {
+) {
     try {
         return await tracePromise(
             runtime,
@@ -63,7 +57,7 @@ async function runBrowserOperation(
     root: string,
     request: BrowserRequest,
     runtime: EffectRuntime<never>
-): Promise<BrowserResult> {
+) {
     const result =
         request.operation.kind === 'get'
             ? {

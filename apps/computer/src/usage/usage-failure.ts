@@ -8,34 +8,28 @@ export interface UsageFailure {
 
 export type UsageFailureLog = (failure: UsageFailure) => void;
 
-/**
- * Providers throw typed errors, so the reported code comes from the error class
- * rather than its wording. A guarded-backoff `ClaudeUsageRequestError` carries
- * no "HTTP" or "status" token, and reading it as `unknown` made the aggregate
- * cache discard the provider's last good snapshot.
- */
 export function usageFailure(
     provider: string,
     cause: unknown,
     message: string,
     log: UsageFailureLog
-): { code: UsageErrorCode; message: string; name: string } {
+) {
     const code = usageErrorCode(cause);
     log({ code, errorClass: errorClassOf(cause), provider });
-    return { code, message, name: 'UsageError' };
+    return { code, message, name: 'UsageError' } satisfies {
+        code: UsageErrorCode;
+        message: string;
+        name: string;
+    };
 }
 
-/**
- * One line per failed provider read. The class name and code are the whole
- * payload: raw provider messages can carry account or token detail.
- */
-export function reportUsageFailure(failure: UsageFailure): void {
+export function reportUsageFailure(failure: UsageFailure) {
     console.warn(
         `usage.provider.read_failed provider=${failure.provider} error=${failure.errorClass} code=${failure.code}`
     );
 }
 
-export function reportUsageRecovery(provider: string): void {
+export function reportUsageRecovery(provider: string) {
     console.info(`usage.provider.read_recovered provider=${provider}`);
 }
 
@@ -44,15 +38,9 @@ export interface UsageFailureReporter {
     settle: () => void;
 }
 
-/**
- * One line per change, not one line per read. Every unconfigured provider fails
- * on every 15-minute pass, and repeating an unchanged failure buried the
- * transitions worth reading. A settled pass that stopped reporting a provider
- * is that provider's recovery.
- */
 export function createUsageFailureReporter(
     options: { log?: UsageFailureLog; logRecovery?: (provider: string) => void } = {}
-): UsageFailureReporter {
+) {
     const log = options.log ?? reportUsageFailure;
     const logRecovery = options.logRecovery ?? reportUsageRecovery;
     const reported = new Map<string, UsageErrorCode>();
@@ -76,34 +64,35 @@ export function createUsageFailureReporter(
             }
             pass = new Set();
         },
-    };
+    } satisfies UsageFailureReporter;
 }
 
-function usageErrorCode(cause: unknown): UsageErrorCode {
+function usageErrorCode(cause: unknown) {
     const errorClass = errorClassOf(cause);
     if (errorClass.includes('Auth')) {
-        return 'auth';
+        return 'auth' satisfies UsageErrorCode;
     }
     if (errorClass.includes('Parse') || errorClass === 'ZodError') {
-        return 'parse';
+        return 'parse' satisfies UsageErrorCode;
     }
     if (errorClass.includes('Request') || cause instanceof TypeError) {
-        return 'request';
+        return 'request' satisfies UsageErrorCode;
     }
     return messageUsageErrorCode(cause instanceof Error ? cause.message : '');
 }
 
-/** Fallback for readers that still throw a plain `Error`. */
-function messageUsageErrorCode(message: string): UsageErrorCode {
+function messageUsageErrorCode(message: string) {
     if (
         /\b(auth|authentication|credential|login|signed out)\b/i.test(message) ||
         message.includes('rejected the Computer management key')
     ) {
-        return 'auth';
+        return 'auth' satisfies UsageErrorCode;
     }
-    return message.includes('HTTP') || message.includes('status') ? 'request' : 'unknown';
+    return (
+        message.includes('HTTP') || message.includes('status') ? 'request' : 'unknown'
+    ) satisfies UsageErrorCode;
 }
 
-function errorClassOf(cause: unknown): string {
+function errorClassOf(cause: unknown) {
     return cause instanceof Error ? cause.name : typeof cause;
 }

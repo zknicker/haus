@@ -18,7 +18,7 @@ export async function getOrCreatePendingAttachment(options: {
     keychain?: AttachmentKeychain | null;
     origin: string;
     slug: string;
-}): Promise<PendingAttachment> {
+}) {
     const keychain = options.keychain === undefined ? buildAttachmentKeychain : options.keychain;
     const destination = pendingAttachmentPath(options.dataRoot, options.slug);
     const directory = join(options.dataRoot, pendingDirectory);
@@ -81,7 +81,7 @@ export async function readPendingAttachment(
     dataRoot: string,
     slug: string,
     keychain: AttachmentKeychain | null = buildAttachmentKeychain
-): Promise<PendingAttachment | null> {
+) {
     const destination = pendingAttachmentPath(dataRoot, slug);
     let value: unknown;
     try {

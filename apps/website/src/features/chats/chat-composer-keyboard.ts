@@ -39,7 +39,7 @@ export function getChatComposerLineBreakUpdate({
     selectionEnd,
     selectionStart,
     value,
-}: LineBreakInput): LineBreakUpdate {
+}: LineBreakInput) {
     const start = clampSelection(selectionStart, value);
     const end = clampSelection(selectionEnd, value);
     const rangeStart = Math.min(start, end);
@@ -49,7 +49,7 @@ export function getChatComposerLineBreakUpdate({
     return {
         selection: nextSelection,
         value: `${value.slice(0, rangeStart)}\n${value.slice(rangeEnd)}`,
-    };
+    } satisfies LineBreakUpdate;
 }
 
 export function handleChatComposerKeyDown({

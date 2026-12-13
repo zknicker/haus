@@ -1,15 +1,7 @@
 import type { HausUpdateView } from './haus-update-model.ts';
 import type { HausUpdateRunResult } from './haus-update-reconciler.ts';
 
-/**
- * Overlays a settled run's failures on the observed view. A failure only offers a
- * retry while its surface is reachable: a Computer that has since disconnected keeps
- * the observed projection, which waits for reconnection and never offers a retry.
- */
-export function applyRunFailures(
-    view: HausUpdateView,
-    result: HausUpdateRunResult | null
-): HausUpdateView {
+export function applyRunFailures(view: HausUpdateView, result: HausUpdateRunResult | null) {
     if (result?.kind !== 'failed') {
         return view;
     }
@@ -49,5 +41,5 @@ export function applyRunFailures(
         headline: 'Update needs attention',
         phase: 'failed',
         primaryAction: { kind: 'retry', label: 'Try again' },
-    };
+    } satisfies HausUpdateView;
 }

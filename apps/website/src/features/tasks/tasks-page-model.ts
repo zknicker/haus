@@ -9,13 +9,15 @@ export const taskViews = [
 
 export type TaskView = (typeof taskViews)[number]['id'];
 
-export function readTaskView(params: URLSearchParams): TaskView {
+export function readTaskView(params: URLSearchParams) {
     const view = params.get('view');
-    return taskViews.some((entry) => entry.id === view) ? (view as TaskView) : 'mine';
+    return (
+        taskViews.some((entry) => entry.id === view) ? (view as TaskView) : 'mine'
+    ) satisfies TaskView;
 }
 
-export function taskListFilters(view: TaskView): TaskListFilters {
-    return view === 'archived' ? { archived: true } : {};
+export function taskListFilters(view: TaskView) {
+    return (view === 'archived' ? { archived: true } : {}) satisfies TaskListFilters;
 }
 
 export const taskStatusFilters = [

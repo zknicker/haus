@@ -1,10 +1,8 @@
-/** One file in Files a message links to: the stable URL `haus files push` prints. */
 export interface SharedArtifactLinkTarget {
     artifactId: string;
     revisionId?: string;
 }
 
-/** Which links count as this Server's library: the App's own origins and the open Server's slug. */
 export interface SharedArtifactLinkScope {
     origins: readonly string[];
     slug: string;
@@ -14,15 +12,7 @@ const artifactPathPattern = /^\/s\/([^/]+)\/artifacts\/([^/]+)\/?$/u;
 const markdownTargetPattern = /\]\(([^)\s]+)\)/gu;
 const bareUrlPattern = /https?:\/\/[^\s<>()]+/gu;
 
-/**
- * A stable artifact URL on this App, for the Server that is open. Links to
- * another origin, another Server's slug, or a workspace artifact page (whose
- * key is `kind:agent:path`, never an `art_` id) stay ordinary links.
- */
-export function parseSharedArtifactLink(
-    href: string,
-    scope: SharedArtifactLinkScope
-): SharedArtifactLinkTarget | null {
+export function parseSharedArtifactLink(href: string, scope: SharedArtifactLinkScope) {
     const url = parseUrl(href, scope.origins[0]);
     if (!(url && scope.origins.includes(url.origin))) {
         return null;
@@ -34,14 +24,12 @@ export function parseSharedArtifactLink(
         return null;
     }
     const revisionId = url.searchParams.get('revision')?.trim();
-    return revisionId ? { artifactId, revisionId } : { artifactId };
+    return (
+        revisionId ? { artifactId, revisionId } : { artifactId }
+    ) satisfies SharedArtifactLinkTarget | null;
 }
 
-/** Every distinct library artifact a message links to, in reading order. */
-export function collectSharedArtifactLinks(
-    content: string,
-    scope: SharedArtifactLinkScope
-): SharedArtifactLinkTarget[] {
+export function collectSharedArtifactLinks(content: string, scope: SharedArtifactLinkScope) {
     const hrefs = [
         ...[...content.matchAll(markdownTargetPattern)].map((match) => ({
             href: match[1] ?? '',
@@ -69,11 +57,7 @@ export function sharedArtifactKey(target: SharedArtifactLinkTarget) {
     return target.revisionId ? `${target.artifactId}@${target.revisionId}` : target.artifactId;
 }
 
-/**
- * The origins a stable URL may carry: the configured App origin (the desktop
- * App has no web origin of its own) and the page's own origin on the web.
- */
-export function appOrigins(): string[] {
+export function appOrigins() {
     const origins = new Set<string>();
     const configured = import.meta.env.VITE_HAUS_APP_ORIGIN;
     if (configured) {
@@ -90,7 +74,6 @@ export function appOrigins(): string[] {
 
 function parseUrl(href: string, base?: string) {
     try {
-        // Only root-relative paths resolve against the App; `//host` and bare words do not.
         if (!(/^https?:\/\//u.test(href) || (href.startsWith('/') && !href.startsWith('//')))) {
             return null;
         }

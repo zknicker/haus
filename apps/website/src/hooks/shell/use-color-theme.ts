@@ -6,29 +6,22 @@ import {
     readStoredColorTheme,
     writeStoredColorTheme,
 } from '../../lib/color-theme.ts';
-import { type ColorThemeDefinition, colorThemeDefinition } from '../../lib/color-themes.ts';
+import { colorThemeDefinition } from '../../lib/color-themes.ts';
 import { useCustomThemes } from './use-custom-themes.ts';
 
-// One per-device choice shared by every consumer in this window, on the web and desktop alike.
 let colorTheme: ColorTheme = readStoredColorTheme(safeLocalStorage());
 const listeners = new Set<() => void>();
 
-/** The live color theme; a custom theme deleted elsewhere reads as the default. */
-export function useColorTheme(): ColorTheme {
+export function useColorTheme() {
     const selection = React.useSyncExternalStore(subscribe, getColorTheme, getColorTheme);
     return resolveColorTheme(selection, useCustomThemes());
 }
 
-/** The live theme's definition: what consumers read instead of comparing theme ids. */
-export function useColorThemeDefinition(): ColorThemeDefinition {
+export function useColorThemeDefinition() {
     return colorThemeDefinition(useColorTheme());
 }
 
-/**
- * Mounted once, by `ThemeProvider` at the app root, which stamps the result on
- * the document root: follows picks made in other windows (storage events).
- */
-export function useColorThemeSync(): ColorTheme {
+export function useColorThemeSync() {
     React.useEffect(() => {
         const follow = (event: StorageEvent) => {
             if (event.key === colorThemeStorageKey || event.key === null) {
@@ -41,14 +34,10 @@ export function useColorThemeSync(): ColorTheme {
     return useColorTheme();
 }
 
-export function getColorTheme(): ColorTheme {
+export function getColorTheme() {
     return colorTheme;
 }
 
-/**
- * Applies instantly and persists for this device (`null` storage applies
- * without persisting).
- */
 export function selectColorTheme(
     next: ColorTheme,
     storage: Pick<Storage, 'setItem'> | null = safeLocalStorage()
@@ -70,9 +59,11 @@ function subscribe(listener: () => void) {
     };
 }
 
-function safeLocalStorage(): Storage | null {
+function safeLocalStorage() {
     try {
-        return typeof window === 'undefined' ? null : window.localStorage;
+        return (
+            typeof window === 'undefined' ? null : window.localStorage
+        ) satisfies Storage | null;
     } catch {
         return null;
     }

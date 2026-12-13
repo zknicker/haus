@@ -1,11 +1,6 @@
 import type { AvatarMediaType } from '@haus/api/avatar';
 import { avatarMaxBytes, avatarMediaTypes, avatarPixelSize } from '@haus/api/avatar';
 
-/**
- * One chosen file, center-cropped to a square and re-encoded at the avatar
- * size. `blob` uploads as bytes, `base64` rides a tRPC input, and `dataUrl`
- * is what the local App stores and previews.
- */
 export interface AvatarImage {
     base64: string;
     blob: Blob;
@@ -13,7 +8,7 @@ export interface AvatarImage {
     mediaType: AvatarMediaType;
 }
 
-export async function readAvatarImage(file: File): Promise<AvatarImage> {
+export async function readAvatarImage(file: File) {
     const mediaType = resolveMediaType(file.type);
     const source = await loadImage(file);
     const edge = Math.min(source.naturalWidth, source.naturalHeight);
@@ -53,10 +48,15 @@ export async function readAvatarImage(file: File): Promise<AvatarImage> {
 
     const dataUrl = await readDataUrl(blob);
 
-    return { base64: dataUrl.slice(dataUrl.indexOf(',') + 1), blob, dataUrl, mediaType };
+    return {
+        base64: dataUrl.slice(dataUrl.indexOf(',') + 1),
+        blob,
+        dataUrl,
+        mediaType,
+    } satisfies AvatarImage;
 }
 
-function resolveMediaType(type: string): AvatarMediaType {
+function resolveMediaType(type: string) {
     const match = avatarMediaTypes.find((candidate) => candidate === type);
 
     if (!match) {
@@ -66,8 +66,8 @@ function resolveMediaType(type: string): AvatarMediaType {
     return match;
 }
 
-function loadImage(file: File): Promise<HTMLImageElement> {
-    return new Promise((resolve, reject) => {
+function loadImage(file: File) {
+    return new Promise<HTMLImageElement>((resolve, reject) => {
         const url = URL.createObjectURL(file);
         const image = new Image();
 
@@ -83,8 +83,8 @@ function loadImage(file: File): Promise<HTMLImageElement> {
     });
 }
 
-function encodeCanvas(canvas: HTMLCanvasElement, mediaType: AvatarMediaType): Promise<Blob> {
-    return new Promise((resolve, reject) => {
+function encodeCanvas(canvas: HTMLCanvasElement, mediaType: AvatarMediaType) {
+    return new Promise<Blob>((resolve, reject) => {
         canvas.toBlob(
             (blob) => {
                 if (blob) {
@@ -99,8 +99,8 @@ function encodeCanvas(canvas: HTMLCanvasElement, mediaType: AvatarMediaType): Pr
     });
 }
 
-function readDataUrl(blob: Blob): Promise<string> {
-    return new Promise((resolve, reject) => {
+function readDataUrl(blob: Blob) {
+    return new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
 
         reader.onload = () => {

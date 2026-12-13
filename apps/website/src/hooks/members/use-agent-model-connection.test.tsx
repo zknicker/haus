@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { getQueryKey } from '@trpc/react-query';
-import { testAgent } from '../../features/members/agent-fixtures.ts';
+import { testAgent } from '../../features/members/agent.fixture.ts';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { installRealtimeTestDom } from '../../test-support/realtime-stream-harness.tsx';
 import { createCallHarness } from '../../test-support/trpc-call-harness.tsx';

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 import { createTestProject } from './project.fixture.ts';
 
 const fixture = agentCreationFixture();
@@ -75,9 +75,19 @@ test('agent.create refuses #all and an archived Project as a home', async () => 
         serverId: fixture.serverId,
     });
 
-    for (const [handle, homeProjectId, refusal] of [
-        ['allie', await readAllChannelId(), 'That Project does not exist on this Server.'],
-        ['olde', archived.id, 'This channel is archived. Restore it before adding new work.'],
+    for (const [handle, homeProjectId, code, refusal] of [
+        [
+            'allie',
+            await readAllChannelId(),
+            'NOT_FOUND',
+            'That Project does not exist on this Server.',
+        ],
+        [
+            'olde',
+            archived.id,
+            'CONFLICT',
+            'This channel is archived. Restore it before adding new work.',
+        ],
     ] as const) {
         await expect(
             fixture.owner.trpc.agent.create.mutate({
@@ -89,7 +99,7 @@ test('agent.create refuses #all and an archived Project as a home', async () => 
                 runtimeId: 'codex',
                 serverId: fixture.serverId,
             })
-        ).rejects.toThrow(refusal);
+        ).rejects.toMatchObject({ data: { code }, message: refusal });
         expect(await readAgentIdByHandle(handle)).toBeNull();
     }
 });

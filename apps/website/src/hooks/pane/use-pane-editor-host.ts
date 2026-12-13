@@ -1,6 +1,7 @@
 import * as React from 'react';
 import {
     clearPaneEditorDraft,
+    isDraftDirty,
     readPaneEditorDraft,
     writePaneEditorDraft,
 } from './pane-editor-drafts.ts';
@@ -51,7 +52,7 @@ export function usePaneEditorHost<Document>(adapter: PaneEditorTargetAdapter<Doc
         setDraftState(content);
     }, []);
     const synced = syncedRef.current;
-    const dirty = Boolean(synced && draft !== synced.content);
+    const dirty = isDraftDirty(draft, synced);
     const targetChangedDuringRender = targetKeyRef.current !== adapter.target.key;
     const pendingTargetDraft = targetChangedDuringRender
         ? readPaneEditorDraft<Document>(adapter.target.key)
@@ -63,7 +64,7 @@ export function usePaneEditorHost<Document>(adapter: PaneEditorTargetAdapter<Doc
         const wasDirty = Boolean(!targetChanged && previous && draft !== previous.content);
         targetKeyRef.current = adapter.target.key;
 
-        if (targetChanged) {
+        function switchTarget() {
             const savedDraft = readPaneEditorDraft<Document>(adapter.target.key);
             if (savedDraft) {
                 syncedRef.current = savedDraft.snapshot;
@@ -90,6 +91,11 @@ export function usePaneEditorHost<Document>(adapter: PaneEditorTargetAdapter<Doc
             clearPaneEditorDraft(adapter.target.key);
             setExternalChange(null);
             setSaveError(null);
+            return;
+        }
+
+        if (targetChanged) {
+            switchTarget();
             return;
         }
 
@@ -269,7 +275,7 @@ export function usePaneEditorHost<Document>(adapter: PaneEditorTargetAdapter<Doc
     }, [adapter, draft, replaceSnapshot]);
 
     return {
-        canSave: Boolean(!targetChangedDuringRender && synced && dirty && !adapter.isWriting),
+        canSave: !targetChangedDuringRender && Boolean(dirty && !adapter.isWriting),
         dirty: targetChangedDuringRender
             ? Boolean(
                   pendingTargetDraft &&

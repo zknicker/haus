@@ -14,7 +14,7 @@ test('Reply follows the hovered message inside a grouped human turn', () => {
     expect(getInlineReplyTargetRow(items, original.id, later)?.message.id).toBe(original.id);
 });
 
-function messageRow(id: string): TranscriptMessageRow {
+function messageRow(id: string) {
     return {
         actor: null,
         connectsToNext: false,
@@ -31,5 +31,5 @@ function messageRow(id: string): TranscriptMessageRow {
             sourceSessionKey: 'session-1',
             timestamp: '2026-09-08T12:00:00.000Z',
         },
-    };
+    } satisfies TranscriptMessageRow;
 }

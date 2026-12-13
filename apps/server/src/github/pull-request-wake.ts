@@ -23,10 +23,7 @@ interface AgentWake {
     serverId: string;
 }
 
-export function pullRequestTransitions(
-    before: ReadingState,
-    after: ReadingState
-): PullRequestTransition[] {
+export function pullRequestTransitions(before: ReadingState, after: ReadingState) {
     const transitions: PullRequestTransition[] = [];
     if (before.state === 'draft' && after.state === 'open') {
         transitions.push('ready_for_review');
@@ -44,10 +41,10 @@ export async function enqueuePullRequestWakes(
     tx: HausDatabase,
     delivery: Pick<AgentDelivery, 'enqueue'>,
     input: { reading: PullRequestWakeReading; transitions: readonly PullRequestTransition[] }
-): Promise<AgentWake[]> {
+) {
     const { reading } = input;
     if (input.transitions.length === 0) {
-        return [];
+        return [] satisfies AgentWake[];
     }
     const wakes = new Map<string, AgentWake>();
     for (const task of await readPullRequestTaskWakes(tx, reading)) {
@@ -66,7 +63,7 @@ export async function enqueuePullRequestWakes(
         }
         wakes.set(task.agentId, { agentId: task.agentId, serverId: reading.serverId });
     }
-    return [...wakes.values()];
+    return [...wakes.values()] satisfies AgentWake[];
 }
 
 function describeTransition(reading: PullRequestWakeReading, transition: PullRequestTransition) {

@@ -10,11 +10,6 @@ import * as z from 'zod';
 import type { GithubAppJwtSigner } from './app-auth.ts';
 import { type GithubApiTransport, githubNextPage, githubRequest } from './github-api.ts';
 
-// What GitHub says about an installation. Canonical facts come only from
-// `GET /app/installations/{id}` with the App JWT; a setup redirect's
-// `installation_id` is a hint that can be spoofed.
-
-/** One installation as the App sees it. */
 export interface GithubInstallationFacts {
     account: GithubAccount;
     events: string[];
@@ -39,11 +34,10 @@ const installationSchema = z.object({
     suspended_at: z.string().nullable().optional(),
 });
 
-/** Reads one installation with the App JWT; `GithubApiError` carries 404 and retryable answers. */
 export async function readGithubInstallationFacts(
     app: { signer: GithubAppJwtSigner; transport?: GithubApiTransport },
     githubInstallationId: number
-): Promise<GithubInstallationFacts> {
+) {
     const response = await githubRequest(
         {
             credential: { jwt: await app.signer.jwt(), kind: 'app' },
@@ -54,14 +48,10 @@ export async function readGithubInstallationFacts(
     return toFacts(installationSchema.parse(response.body));
 }
 
-/**
- * Installations the user token can see (`GET /user/installations`), every
- * page. Seeing one is not authority over it.
- */
 export async function listGithubUserInstallations(
     transport: GithubApiTransport | undefined,
     token: string
-): Promise<GithubInstallationFacts[]> {
+) {
     const facts: GithubInstallationFacts[] = [];
     let path: string | null = '/user/installations';
     let query: Record<string, number> | undefined = { per_page: 100 };
@@ -84,7 +74,7 @@ export async function listGithubUserInstallations(
     return facts;
 }
 
-function toFacts(installation: z.infer<typeof installationSchema>): GithubInstallationFacts {
+function toFacts(installation: z.infer<typeof installationSchema>) {
     return {
         account: installation.account,
         events: installation.events,
@@ -92,11 +82,10 @@ function toFacts(installation: z.infer<typeof installationSchema>): GithubInstal
         permissions: knownPermissions(installation.permissions),
         repositorySelection: installation.repository_selection,
         suspended: Boolean(installation.suspended_at),
-    };
+    } satisfies GithubInstallationFacts;
 }
 
-/** Keeps the permission levels Haus understands; anything else is dropped, not guessed. */
-function knownPermissions(raw: Record<string, unknown>): GithubInstallationPermissions {
+function knownPermissions(raw: Record<string, unknown>) {
     const entries = Object.entries(raw).filter(
         ([, level]) => githubInstallationPermissionsSchema.safeParse({ probe: level }).success
     );

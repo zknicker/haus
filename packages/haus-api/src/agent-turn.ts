@@ -23,6 +23,7 @@ export const agentTurnSchema = z
         startedAt: timestampSchema,
         status: z.enum(['completed', 'failed', 'interrupted']),
         summary: z.string().max(2000).nullable(),
+        totalTokens: z.number().int().nonnegative().nullable(),
         /** What woke the turn; null when the Server recorded none (older turns). */
         trigger: agentTurnTriggerSchema.nullable(),
     })

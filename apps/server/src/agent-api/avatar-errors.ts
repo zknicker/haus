@@ -6,15 +6,10 @@ import {
 } from '../avatar-generation/service.ts';
 import { sendAgentApiError } from './auth.ts';
 
-/**
- * The one avatar-generation failure vocabulary the Agent surface speaks.
- * `AVATAR_PROVIDER_UNAVAILABLE` is a deployment fact no retry changes; the
- * other three are transient and say so.
- */
 export function sendAvatarGenerationFailure(
     reply: Parameters<typeof sendAgentApiError>[0],
     cause: unknown
-): unknown | null {
+) {
     if (cause instanceof AvatarGenerationBusyError) {
         return sendAgentApiError(
             reply,

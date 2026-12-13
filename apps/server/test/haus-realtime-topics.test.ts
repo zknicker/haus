@@ -3,11 +3,8 @@ import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { captureAllTopics, publishedSince } from './realtime-capture.ts';
 import { collectStream } from './realtime-stream.ts';
-import { startTestTask } from './task-place-fixture.ts';
+import { startTestTask } from './task-place.fixture.ts';
 
-// Focused realtime topics end to end (specs/realtime-events.md): each mutation
-// publishes exactly its topic, each stream applies its own audience, and the
-// two refusal classes end streams with their codes.
 let harness: HausServerHarness;
 let owner: HausClient;
 let peer: HausClient;
@@ -111,7 +108,6 @@ test('each mutation publishes exactly its own topic', async () => {
         userId: peerUserId,
     });
 
-    // A write that fails rolls back and announces nothing.
     expect(
         await topicsOf(() =>
             send('never committed', 'topics-rollback', 'msg_doesnotexist0000').catch(
@@ -137,7 +133,6 @@ test('reader-only events reach their reader and no other member', async () => {
         serverId,
         taskId: null,
     });
-    // The peer's first read event is its own: the owner's never reached it.
     await expect(peerReads.next()).resolves.toMatchObject({ sequence: latest.message.sequence });
     expect(peerReads.events).toHaveLength(1);
     ownerReads.stop();
@@ -205,9 +200,15 @@ test('Server deletion ends the sentinel with membership_lost and only that strea
     await expect(sentinel.ended()).resolves.toMatchObject({
         data: { code: 'FORBIDDEN', hausRefusal: 'membership_lost' },
     });
-    // Other streams end only on their own next delivery; nothing delivered here.
-    await expect(agents.ended(200)).rejects.toThrow(/Timed out/);
-    agents.stop();
+    const barrier = collectStream(owner.trpc.server.onUpdated, { serverId });
+    try {
+        await barrier.started;
+        expect(agents.failure()).toBeNull();
+        expect(agents.events).toEqual([]);
+    } finally {
+        barrier.stop();
+        agents.stop();
+    }
 });
 
 test('chat.message returns the chat.messages projection and enforces Chat access', async () => {
@@ -283,7 +284,6 @@ async function signIn(subject: string) {
     return createHausClient(harness, token);
 }
 
-/** Mints the human's User through their own Server, then adds them as a member. */
 async function joinAsMember(client: HausClient, subject: string, target: string, slug: string) {
     await client.trpc.server.create.mutate({ displayName: `${slug} root`, slug: `${slug}-root` });
     const [user] = (await harness.sql`

@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from 'bun:test';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 import { seedTaskAgent } from './task-agent.fixture.ts';
 
 const fixture = agentCreationFixture();

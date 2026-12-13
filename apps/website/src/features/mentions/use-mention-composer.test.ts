@@ -107,9 +107,6 @@ describe('resolveSkillScopeAgentIds', () => {
 });
 
 describe('resolveSkillScopeAgentIdsKey', () => {
-    // The editor rebuilds its mentions array on every keystroke. The scope key
-    // must stay equal across those renders, or the memoized query input and the
-    // prefetch callback change identity and fire one prefetch per keystroke.
     it('is unchanged when only the mentions array identity changes', () => {
         const first = resolveSkillScopeAgentIdsKey({
             agentId: 'agent:primary',
@@ -153,7 +150,7 @@ describe('resolveSkillScopeAgentIdsKey', () => {
     });
 });
 
-function plannerMention(): Mention {
+function plannerMention() {
     return {
         end: 8,
         id: 'agent://agent%3Aplanner',
@@ -162,16 +159,16 @@ function plannerMention(): Mention {
         projection: 'agent-reference',
         start: 0,
         text: '@Planner',
-    };
+    } satisfies Mention;
 }
 
-function createQuery(trigger: '@' | '$' | '#'): ActiveMentionQuery {
+function createQuery(trigger: '@' | '$' | '#') {
     return {
         end: 1,
         query: '',
         start: 0,
         trigger,
-    };
+    } satisfies ActiveMentionQuery;
 }
 
 const agentOption: MentionOption = {

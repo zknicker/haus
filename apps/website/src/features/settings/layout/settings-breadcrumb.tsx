@@ -10,11 +10,6 @@ import type { BandCrumb } from '../../shell/band-trail.ts';
 import { PageBand } from '../../shell/page-band.tsx';
 import { type SettingsRouteTab, settingsNavItems } from './navigation.ts';
 
-/**
- * The way back out of a record inside Settings: "Haus › Settings › Members ›
- * Zach". A top-level page draws no trail, since the rail's current row, the
- * page title and the tab already say where you are.
- */
 export function SettingsBreadcrumb({
     pathname,
     section,
@@ -48,29 +43,22 @@ export function SettingsBreadcrumb({
     );
 }
 
-/** A member leads with their face; a connection's mark is already the page's own header. */
-function leafCrumb(leaf: LeafCrumb): BandCrumb {
-    return leaf.kind === 'human'
-        ? {
-              label: leaf.name,
-              mark: <EntityAvatar name={leaf.name} size={18} src={leaf.avatarUrl} />,
-          }
-        : { label: leaf.name };
+function leafCrumb(leaf: LeafCrumb) {
+    return (
+        leaf.kind === 'human'
+            ? {
+                  label: leaf.name,
+                  mark: <EntityAvatar name={leaf.name} size={18} src={leaf.avatarUrl} />,
+              }
+            : { label: leaf.name }
+    ) satisfies BandCrumb;
 }
 
 type LeafCrumb =
     | { avatarUrl: string | null; kind: 'human'; name: string }
     | { kind: 'connection' | 'device' | 'project'; name: string };
 
-/**
- * The record a section sub-route is showing: a human in Members, one MCP
- * connection in Connections, one device in Devices, or one Project in Projects. Agents have their own page outside Settings.
- *
- * Read here rather than pushed up from the detail page: these are the queries
- * those pages already run, so React Query serves them from the same cache
- * entries and nothing has to plumb a name back through context.
- */
-function useLeafCrumb(pathname: string, serverId: string): LeafCrumb | undefined {
+function useLeafCrumb(pathname: string, serverId: string) {
     const [userId, connectionId, computerId, projectId] = recordMarkers.map((marker) =>
         matchRecordId(pathname, marker)
     );
@@ -88,16 +76,16 @@ function useLeafCrumb(pathname: string, serverId: string): LeafCrumb | undefined
             avatarUrl: member.data.avatarUrl,
             kind: 'human',
             name: humanDisplayName(member.data),
-        };
+        } satisfies LeafCrumb | undefined;
     }
     if (connectionId && connection) {
-        return { kind: 'connection', name: connection.name };
+        return { kind: 'connection', name: connection.name } satisfies LeafCrumb | undefined;
     }
     if (computerId && computer) {
-        return { kind: 'device', name: computerLabel(computer) };
+        return { kind: 'device', name: computerLabel(computer) } satisfies LeafCrumb | undefined;
     }
     if (projectId && project) {
-        return { kind: 'project', name: project.name };
+        return { kind: 'project', name: project.name } satisfies LeafCrumb | undefined;
     }
     return undefined;
 }
@@ -113,7 +101,7 @@ const recordMarkers = [
     '/settings/projects/',
 ];
 
-function matchRecordId(pathname: string, marker: string): string | undefined {
+function matchRecordId(pathname: string, marker: string) {
     const start = pathname.indexOf(marker);
     if (start === -1) {
         return undefined;

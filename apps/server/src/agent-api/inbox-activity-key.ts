@@ -1,12 +1,6 @@
 import { agentInboxActivityKeySchema } from '@haus/api';
 
-/**
- * The opaque keyset position of an Agent inbox row: its newest message's
- * `created_at` (UTC, microseconds) and id. Clients copy it from the `More:`
- * line and never parse it.
- */
 export interface InboxActivityPosition {
-    /** Fixed-width UTC ISO with microseconds, so string order is time order. */
     createdAt: string;
     id: string;
 }
@@ -15,14 +9,13 @@ const separator = '\u0000';
 const createdAtPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/u;
 const base64urlPattern = /^[A-Za-z0-9_-]+$/u;
 
-export function encodeInboxActivityKey(position: InboxActivityPosition): string {
+export function encodeInboxActivityKey(position: InboxActivityPosition) {
     return Buffer.from(`${position.createdAt}${separator}${position.id}`, 'utf8').toString(
         'base64url'
     );
 }
 
-/** The position a key names, or null when the key is not one this Server issued. */
-export function decodeInboxActivityKey(key: string): InboxActivityPosition | null {
+export function decodeInboxActivityKey(key: string) {
     if (!(agentInboxActivityKeySchema.safeParse(key).success && base64urlPattern.test(key))) {
         return null;
     }
@@ -36,12 +29,12 @@ export function decodeInboxActivityKey(key: string): InboxActivityPosition | nul
         return null;
     }
     const position = { createdAt, id };
-    // Only the canonical spelling round-trips, so a key never aliases another.
-    return encodeInboxActivityKey(position) === key ? position : null;
+    return (
+        encodeInboxActivityKey(position) === key ? position : null
+    ) satisfies InboxActivityPosition | null;
 }
 
-/** Newest first: later `created_at`, then the greater id on a tie. */
-export function compareInboxActivity(a: InboxActivityPosition, b: InboxActivityPosition): number {
+export function compareInboxActivity(a: InboxActivityPosition, b: InboxActivityPosition) {
     if (a.createdAt !== b.createdAt) {
         return a.createdAt < b.createdAt ? 1 : -1;
     }

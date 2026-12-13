@@ -12,12 +12,6 @@ import { artifactTextRenderer } from './artifact-text.ts';
 const playableVideo = ['video/mp4', 'video/webm'];
 const playableAudio = ['audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/ogg', 'audio/webm'];
 
-/**
- * The file itself: text files as the Artifact Panel draws them, raster images
- * (press to zoom; never enlarged past their own pixels), native video and
- * audio players, and for everything else the file's sheet with a way to
- * download it. The zoom viewer steps through the folder like the viewer.
- */
 export function ArtifactPreview({
     artifact,
     serverId,
@@ -26,7 +20,6 @@ export function ArtifactPreview({
 }: {
     artifact: ArtifactRecord;
     serverId: string;
-    /** Reached by stepping inside the zoom viewer: open zoomed again. */
     startZoomed?: boolean;
     stepper?: ViewerStepper | null;
 }) {
@@ -44,7 +37,6 @@ export function ArtifactPreview({
     );
 }
 
-/** Only previewable media fetch a signed link up front. */
 function ArtifactMediaPreview({
     artifact,
     serverId,
@@ -124,7 +116,6 @@ function ArtifactImage({
                 onClick={() => setExpanded(true)}
                 type="button"
             >
-                {/* Sized by its own pixels (once measured), so CSS can only shrink it. */}
                 <img
                     alt={artifact.title}
                     height={artifact.image?.height}

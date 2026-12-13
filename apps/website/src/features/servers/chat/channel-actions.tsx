@@ -12,10 +12,6 @@ import { ChannelActionsMenu } from './channel-actions-menu.tsx';
 import { ChannelContextMenuItems } from './chat-context-menu-items.tsx';
 import { useChannelActions } from './use-channel-actions.tsx';
 
-/**
- * The web topbar's channel ••• menu (desktop moves these commands onto the
- * sidebar row's and the tab's context menus, so a chat tab needs no band).
- */
 export function ChannelActions({
     chat,
     chatName,

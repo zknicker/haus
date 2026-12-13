@@ -2,11 +2,6 @@ import type { GithubTriggerEventName } from '@haus/api';
 import type { TriggerSourceLines } from '../triggers/trigger-envelope.ts';
 import { count, field, type Payload, text } from './event-projection/payload.ts';
 
-// The Server-built lines a `github` fire adds to the `type=trigger` envelope
-// (specs/github-triggers.md#envelope). The `GitHub:` line carries only
-// enumerated values, repository names, and numbers; every author-written
-// field (titles, bodies, names) stays in the indented, untrusted excerpt.
-
 const summaryMaxChars = 200;
 const separator = ' · ';
 
@@ -14,16 +9,16 @@ export function githubEnvelopeLines(input: {
     deliveryGuid: string;
     event: GithubTriggerEventName;
     payload: Payload;
-}): TriggerSourceLines {
+}) {
     const action = enumerated(text(input.payload, 'action'));
     return {
         delivery: input.deliveryGuid.replace(/[^A-Za-z0-9-]/gu, '').slice(0, 64),
         eventAction: action ? `${input.event}.${action}` : input.event,
         summary: githubSummary(input.event, input.payload),
-    };
+    } satisfies TriggerSourceLines;
 }
 
-export function githubSummary(event: GithubTriggerEventName, payload: Payload): string {
+export function githubSummary(event: GithubTriggerEventName, payload: Payload) {
     const action = enumerated(text(payload, 'action'));
     const repo = repositoryName(text(field(payload, 'repository'), 'full_name'));
     const parts = [action ? `${event} ${action}` : event, ...summaryParts(event, payload, repo)];
@@ -31,57 +26,61 @@ export function githubSummary(event: GithubTriggerEventName, payload: Payload): 
     return line.length > summaryMaxChars ? `${line.slice(0, summaryMaxChars - 1)}…` : line;
 }
 
-function summaryParts(
-    event: GithubTriggerEventName,
-    payload: Payload,
-    repo: string | null
-): (string | null)[] {
+function summaryParts(event: GithubTriggerEventName, payload: Payload, repo: string | null) {
     switch (event) {
         case 'workflow_run': {
             const run = field(payload, 'workflow_run');
-            return [enumerated(text(run, 'conclusion')), numbered(repo, count(run, 'run_number'))];
+            return [
+                enumerated(text(run, 'conclusion')),
+                numbered(repo, count(run, 'run_number')),
+            ] satisfies (string | null)[];
         }
         case 'workflow_job':
         case 'check_suite': {
             const subject = field(payload, event);
-            return [enumerated(text(subject, 'conclusion')), repo];
+            return [enumerated(text(subject, 'conclusion')), repo] satisfies (string | null)[];
         }
         case 'check_run': {
             const run = field(payload, 'check_run');
-            return [enumerated(text(run, 'conclusion')), repo];
+            return [enumerated(text(run, 'conclusion')), repo] satisfies (string | null)[];
         }
         case 'deployment_status':
-            return [enumerated(text(field(payload, 'deployment_status'), 'state')), repo];
+            return [
+                enumerated(text(field(payload, 'deployment_status'), 'state')),
+                repo,
+            ] satisfies (string | null)[];
         case 'pull_request': {
             const pull = field(payload, 'pull_request');
-            return [numbered(repo, count(pull, 'number'))];
+            return [numbered(repo, count(pull, 'number'))] satisfies (string | null)[];
         }
         case 'pull_request_review':
             return [
                 enumerated(text(field(payload, 'review'), 'state')?.toLowerCase() ?? null),
                 numbered(repo, count(field(payload, 'pull_request'), 'number')),
-            ];
+            ] satisfies (string | null)[];
         case 'push':
-            return [repo];
+            return [repo] satisfies (string | null)[];
         case 'issues':
-            return [numbered(repo, count(field(payload, 'issue'), 'number'))];
+            return [numbered(repo, count(field(payload, 'issue'), 'number'))] satisfies (
+                | string
+                | null
+            )[];
         case 'release':
-            return [repo];
+            return [repo] satisfies (string | null)[];
         default:
-            return [repo];
+            return [repo] satisfies (string | null)[];
     }
 }
 
-/** GitHub's own vocabulary: lower-case words joined by underscores. */
-function enumerated(value: string | null): string | null {
+function enumerated(value: string | null) {
     return value && /^[a-z_]{1,40}$/u.test(value) ? value : null;
 }
 
-function repositoryName(value: string | null): string | null {
+function repositoryName(value: string | null) {
     return value && /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/u.test(value) ? value.slice(0, 140) : null;
 }
 
-function numbered(repo: string | null, number: number | null): string | null {
+function numbered(repo: string | null, number: number | null) {
     if (!repo) {
         return null;
     }

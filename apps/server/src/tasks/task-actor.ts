@@ -7,16 +7,11 @@ import type { HausUser } from '../users/haus-user.ts';
 
 export type { TaskActor } from '@haus/api';
 
-/**
- * The actor of a board or Task write. Every human member and every Agent of
- * the Server reads and writes every board (ADR 0051), so the only check is
- * standing on the Server: an active membership, or a non-retired Agent.
- */
 export async function requireTaskActor(
     db: Pick<HausDatabase, 'select'>,
     serverId: string,
     actor: TaskActor
-): Promise<void> {
+) {
     if (actor.kind === 'user') {
         await requireServerMembership(db, { id: actor.userId }, serverId);
         return;
@@ -39,12 +34,11 @@ export async function requireTaskActor(
     }
 }
 
-/** The signed-in person as a Task actor; a human with no Haus User is no member. */
-export function memberTaskActor(member: HausUser | null): TaskActor {
+export function memberTaskActor(member: HausUser | null) {
     if (!member) {
         throw new ServerAccessDeniedError();
     }
-    return { kind: 'user', userId: member.id };
+    return { kind: 'user', userId: member.id } satisfies TaskActor;
 }
 
 export function creatorColumns(actor: TaskActor) {
@@ -53,13 +47,12 @@ export function creatorColumns(actor: TaskActor) {
         : { createdByAgentId: actor.agentId, createdByUserId: null };
 }
 
-/** Reads a stored exactly-one-of user/agent pair; a row with neither fails the mapping. */
-export function actorFromColumns(userId: string | null, agentId: string | null): TaskActor {
+export function actorFromColumns(userId: string | null, agentId: string | null) {
     if (userId !== null) {
-        return { kind: 'user', userId };
+        return { kind: 'user', userId } satisfies TaskActor;
     }
     if (agentId !== null) {
-        return { agentId, kind: 'agent' };
+        return { agentId, kind: 'agent' } satisfies TaskActor;
     }
     throw new Error('A Task actor row names neither a person nor an Agent.');
 }

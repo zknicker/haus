@@ -18,7 +18,7 @@ export async function inventoryServerAttachments(
     root: AttachmentRoot,
     member: HausUser | null,
     serverId: string
-): Promise<AttachmentInventory> {
+) {
     const server = await requireServerMembership(db, member, serverId);
     if (server.role !== 'owner' && server.role !== 'admin') {
         throw new AttachmentInventoryDeniedError();
@@ -47,5 +47,5 @@ export async function inventoryServerAttachments(
         objectKeys: files.objectKeys,
         serverId,
         stagingKeys: files.stagingKeys,
-    };
+    } satisfies AttachmentInventory;
 }

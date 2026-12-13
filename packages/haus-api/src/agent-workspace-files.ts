@@ -1,12 +1,5 @@
 import * as z from 'zod';
 
-/**
- * Bytes rather than execution: the bounded workspace path grammar, the skill
- * and workspace file projections, and the two request frames a Server sends a
- * Computer to read or write inside one Agent's workspace. Kept apart from the
- * attachment command frames, which carry turns.
- */
-
 const idSchema = z.string().trim().min(1).max(200);
 const timestampSchema = z.iso.datetime({ offset: true });
 

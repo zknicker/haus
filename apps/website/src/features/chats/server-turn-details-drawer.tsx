@@ -60,18 +60,12 @@ function TurnDetailsDrawer({
     return (
         <Drawer.Backdrop isOpen={open} onOpenChange={onOpenChange}>
             <Drawer.Content placement="right">
-                {/* The trace prints code and diffs, so this drawer takes the
-                    wider measure named in `default-theme.css`. */}
                 <Drawer.Dialog className="drawer__dialog--turn-details">
                     <Drawer.CloseTrigger />
                     <Drawer.Header>
-                        <div className="flex items-center gap-2.5">
-                            <EntityAvatar name={agentName} size="lg" src={agentAvatarUrl} />
-                            <div className="min-w-0">
-                                <Drawer.Heading>Turn details</Drawer.Heading>
-                                <p className="text-muted truncate text-sm">{agentName}</p>
-                            </div>
-                        </div>
+                        <EntityAvatar name={agentName} size="lg" src={agentAvatarUrl} />
+                        <Drawer.Heading>Turn details</Drawer.Heading>
+                        <p>{agentName}</p>
                     </Drawer.Header>
                     <Drawer.Body>{children}</Drawer.Body>
                 </Drawer.Dialog>
@@ -80,7 +74,6 @@ function TurnDetailsDrawer({
     );
 }
 
-/** Resolves the run's durable turn, then hands it to the shared trace. */
 function ServerTurnTrace({
     access,
     agentId,

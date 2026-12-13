@@ -6,7 +6,7 @@ import {
     readActiveAgentActivity,
 } from '../src/server-agents/agent-activity-history.ts';
 import { recordComputerAgentActivity } from '../src/server-agents/agent-activity.ts';
-import { activityFrame, seedActivity, startRun } from './agent-activity-fixture.ts';
+import { activityFrame, seedActivity, startRun } from './agent-activity.fixture.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 
 let cluster: TestDatabase;

@@ -34,10 +34,7 @@ test('editing alternative groups retains every include and exclude field', () =>
     expect(githubEventSummary(groups[0]!)).toContain('exclude repositories: acme/archive-*');
 });
 
-function installation(
-    id: string,
-    status: GithubInstallation['status'] = 'active'
-): GithubInstallation {
+function installation(id: string, status: GithubInstallation['status'] = 'active') {
     return {
         accessibleRepositoryCount: 3,
         accessSyncedAt: '2026-10-11T00:00:00.000Z',
@@ -51,7 +48,7 @@ function installation(
         repositorySelection: 'all',
         status,
         updatedAt: '2026-10-11T00:00:00.000Z',
-    };
+    } satisfies GithubInstallation;
 }
 
 const now = Date.parse('2026-10-11T06:00:00.000Z');
@@ -89,7 +86,6 @@ test('an installation the Agent cannot author on is listed with what blocks it',
     expect(blocker([{ ...signedIn, grants: [{ projectId: 'cht_other' }] }])).toBe(
         'project_access_required'
     );
-    // A blocked installation is never the preselected one.
     expect(
         createGithubTriggerDraft(options([installation('ghi_a')], [{ ...signedIn, grants: [] }]))
             .installationId

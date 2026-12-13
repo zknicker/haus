@@ -9,7 +9,6 @@ import {
     formatSubagentToolCount,
     resolveSubagentStatus,
 } from './turn-trace-subagent.ts';
-import type { TurnTraceTool } from './turn-trace-tool-model.ts';
 import { TurnTracePresentation } from './turn-trace.tsx';
 
 test('a sub-agent call nests its own calls in start order under one top-level row', () => {
@@ -95,7 +94,6 @@ test('a background sub-agent still running past its run reads as started, not li
         'Started background sub-agent: Count files in apps'
     );
     assert.equal(resolveSubagentStatus(background), 'completed');
-    // One that finished within the run reads as any other.
     const folded = tool({ subagent: subagent({ backgrounded: true, status: 'completed' }) });
     assert.equal(formatSubagentLabel(folded), 'Ran sub-agent: Count files in apps');
 });
@@ -106,7 +104,6 @@ test('sub-agent meta prefers reported usage, else counts the calls seen so far',
     });
     assert.equal(formatSubagentToolCount(settled, 3), '12 tools');
     const timing = { durationMs: 41_000, isRunning: false, offsetMs: 0 };
-    // The default type is noise; a specific one says what ran.
     assert.equal(formatSubagentDetails(settled, timing), '34.2K tokens · 41s');
     const explorer = tool({
         subagent: subagent({
@@ -176,7 +173,6 @@ test('an interrupted sub-agent takes a calm stop mark; a failed one the danger m
             />
         );
 
-    // Interrupted is not failed: a calm stop mark, closed, nothing in danger.
     const interrupted = render('interrupted');
     assert.match(interrupted, /Sub-agent interrupted: Count files in apps/);
     assert.match(interrupted, /aria-expanded="false"/);
@@ -187,29 +183,27 @@ test('an interrupted sub-agent takes a calm stop mark; a failed one the danger m
     assert.match(failed, /<svg[^>]*class="size-3\.5 shrink-0 text-danger"/);
 });
 
-function toolAt(entries: ReturnType<typeof buildTurnTrace>, index: number): TurnTraceTool {
+function toolAt(entries: ReturnType<typeof buildTurnTrace>, index: number) {
     const entry = entries[index];
     assert.ok(entry?.kind === 'tool');
     return entry.tool;
 }
 
-function subagent(
-    overrides: Partial<NonNullable<AgentExecutionJournalTool['subagent']>> = {}
-): NonNullable<AgentExecutionJournalTool['subagent']> {
+function subagent(overrides: Partial<NonNullable<AgentExecutionJournalTool['subagent']>> = {}) {
     return {
         endedAt: at(9),
         label: 'Count files in apps',
         startedAt: at(1),
         status: 'completed',
         ...overrides,
-    };
+    } satisfies NonNullable<AgentExecutionJournalTool['subagent']>;
 }
 
 function at(seconds: number) {
     return new Date(Date.UTC(2026, 2, 31, 15, 0, seconds)).toISOString();
 }
 
-function tool(overrides: Partial<AgentExecutionJournalTool>): AgentExecutionJournalTool {
+function tool(overrides: Partial<AgentExecutionJournalTool>) {
     return {
         endedAt: at(2),
         startedAt: at(1),
@@ -217,9 +211,14 @@ function tool(overrides: Partial<AgentExecutionJournalTool>): AgentExecutionJour
         toolCallId: 'call-1',
         toolName: 'Bash',
         ...overrides,
-    };
+    } satisfies AgentExecutionJournalTool;
 }
 
-function journal(tools: AgentExecutionJournalTool[]): AgentExecutionJournal {
-    return { runId: 'run_1', startedAt: at(0), status: 'completed', tools };
+function journal(tools: AgentExecutionJournalTool[]) {
+    return {
+        runId: 'run_1',
+        startedAt: at(0),
+        status: 'completed',
+        tools,
+    } satisfies AgentExecutionJournal;
 }

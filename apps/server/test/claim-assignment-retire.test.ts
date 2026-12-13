@@ -6,7 +6,7 @@ import { agentInboxTable, chatMessagesTable, messageClaimsTable } from '../src/p
 import { offlineDelivery, type Seed } from './agent-inbox-harness.ts';
 import { seedTaskBoard } from './issue-delivery.fixture.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
-import { settledTurn } from './settled-turn-fixture.ts';
+import { settledTurn } from './settled-turn.fixture.ts';
 
 let cluster: TestDatabase;
 let connection: HausConnection;

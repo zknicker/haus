@@ -10,14 +10,15 @@ import {
 import { AgentCliError } from '../agent-error.ts';
 import type { ParsedArgs } from '../parse.ts';
 
-// Turns `haus trigger create --kind github` repository flags into the wire
-// config (specs/github-triggers.md#agent-cli-and-manual).
-
 /** The Server resolves `account` to an installation you can use. */
-export function readGithubTriggerConfig(args: ParsedArgs): AgentGithubTriggerConfigInput {
+export function readGithubTriggerConfig(args: ParsedArgs) {
     const events = readGithubTriggerEvents(args);
     const target = readRepositoryTarget(args);
-    return { account: target.owner, events, repositories: target.repositories };
+    return {
+        account: target.owner,
+        events,
+        repositories: target.repositories,
+    } satisfies AgentGithubTriggerConfigInput;
 }
 
 interface RepositoryTarget {
@@ -25,7 +26,7 @@ interface RepositoryTarget {
     repositories: GithubTriggerRepositories;
 }
 
-function readRepositoryTarget(args: ParsedArgs): RepositoryTarget {
+function readRepositoryTarget(args: ParsedArgs) {
     const repos = listValues(args, '--repo');
     const org = args.values['--org']?.trim();
     if (repos.length > 0 && org) {
@@ -35,7 +36,7 @@ function readRepositoryTarget(args: ParsedArgs): RepositoryTarget {
         });
     }
     if (org) {
-        return { owner: org, repositories: { scope: 'installation' } };
+        return { owner: org, repositories: { scope: 'installation' } } satisfies RepositoryTarget;
     }
     if (repos.length === 0) {
         throw new AgentCliError('INVALID_ARG', 'Provide --repo <owner/name> or --org <login>.');
@@ -54,11 +55,10 @@ function readRepositoryTarget(args: ParsedArgs): RepositoryTarget {
     return {
         owner: repos[0]?.split('/')[0] ?? '',
         repositories: { names: repos, scope: 'repositories' },
-    };
+    } satisfies RepositoryTarget;
 }
 
-/** Repeated flags, each value also split on commas. */
-function listValues(args: ParsedArgs, flag: string): string[] {
+function listValues(args: ParsedArgs, flag: string) {
     const raw = args.valueLists?.[flag] ?? (args.values[flag] ? [args.values[flag]] : []);
     return raw
         .flatMap((value) => value.split(','))

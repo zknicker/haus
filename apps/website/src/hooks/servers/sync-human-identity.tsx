@@ -3,12 +3,6 @@ import { useAppAuth } from '../../lib/app-auth.tsx';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { deviceTimezone } from '../../lib/timezones.ts';
 
-/**
- * Reports the signed-in human's profile and device timezone once per
- * session so other members see a name instead of an opaque id, and Agents can
- * schedule in the human's zone. The Server only fills blanks, so this never
- * overwrites a name or timezone the human has chosen.
- */
 export function SyncHumanIdentity({ serverId }: { serverId: string | undefined }) {
     const { session } = useAppAuth();
     const sync = hausTrpc.member.syncIdentity.useMutation();

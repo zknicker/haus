@@ -14,13 +14,12 @@ import { roomCopy } from './room-copy.ts';
 
 export const factCopy: FactCopyBook = { ...rhythmCopy, ...roomCopy, ...agentCopy };
 
-/** One door's entry: the fact's title and a stable variant of its line. */
 export function composeFactEntry<F extends AdventCountedFact>(input: {
     day: number;
     fact: F;
     seed: string;
     stat: AdventFactStat<F>;
-}): AdventEntry {
+}) {
     const copy = factCopy[input.fact] as FactCopy<F>;
     const choices = input.stat === null ? copy.empty : copy.lines(input.stat);
     return {
@@ -29,10 +28,9 @@ export function composeFactEntry<F extends AdventCountedFact>(input: {
         kind: 'fact',
         line: [...pickVariant(choices, input.seed)],
         title: copy.title,
-    };
+    } satisfies AdventEntry;
 }
 
-/** What the recap summarizes; each part is null when that door was empty. */
 export interface AdventRecapStats {
     agents: AdventFactStats['agents-at-table'] | null;
     busiestHour: AdventFactStats['busiest-hour'] | null;
@@ -44,12 +42,7 @@ export interface AdventRecapStats {
     tokens: AdventFactStats['tokens-used'] | null;
 }
 
-/**
- * The Dec 24 recap: up to eight tiles, each omitted when it has no data, and a
- * closing line naming the loudest room. A year with nothing counted still
- * shows its true zero rather than an empty tile set.
- */
-export function composeRecapEntry(stats: AdventRecapStats, seed: string): AdventEntry {
+export function composeRecapEntry(stats: AdventRecapStats, seed: string) {
     const tiles: { label: string; value: string }[] = [];
     const add = (label: string, value: string | null) => {
         if (value !== null) {
@@ -71,22 +64,22 @@ export function composeRecapEntry(stats: AdventRecapStats, seed: string): Advent
         kind: 'recap',
         stats: tiles.length > 0 ? tiles : [{ label: 'Messages', value: '0' }],
         title: 'Your year in Haus',
-    };
+    } satisfies AdventEntry;
 }
 
-function closingLines(loudest: string | null): readonly Line[] {
+function closingLines(loudest: string | null) {
     if (!loudest) {
         return [
             line('A quiet year by the fire. Same time next year?'),
             line("Quiet year, warm hearth. We'll keep your chair."),
-        ];
+        ] satisfies readonly Line[];
     }
     return [
         line('Most of it happened in ', b(loudest), '. Same time next year?'),
         line(b(loudest), ' was the heart of it. Save us a seat there next year.'),
-    ];
+    ] satisfies readonly Line[];
 }
 
-function positive(value: number): string | null {
+function positive(value: number) {
     return value > 0 ? count(value) : null;
 }

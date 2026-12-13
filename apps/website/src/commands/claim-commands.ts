@@ -1,18 +1,13 @@
 import { CheckListIcon } from '@hugeicons-pro/core-stroke-rounded';
 import type { AppCommandGroup } from './types.ts';
 
-/**
- * The one claim command that is not a destination: whether Chat states the
- * claims Agents take for themselves. It reads as what pressing it does, so the
- * palette says `Hide claims in chat` while they are showing.
- */
 export function buildClaimCommandGroup({
     setShowClaimsInChat,
     showClaimsInChat,
 }: {
     setShowClaimsInChat: (enabled: boolean) => void;
     showClaimsInChat: boolean;
-}): AppCommandGroup {
+}) {
     return {
         commands: [
             {
@@ -25,5 +20,5 @@ export function buildClaimCommandGroup({
         ],
         id: 'claims',
         title: 'Claims',
-    };
+    } satisfies AppCommandGroup;
 }

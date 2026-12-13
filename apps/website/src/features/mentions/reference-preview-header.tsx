@@ -2,13 +2,6 @@ import type * as React from 'react';
 import { cn } from '../../lib/utils.ts';
 import { type MentionAppearance, MentionAppearanceIcon } from './mention-appearance.tsx';
 
-/**
- * The identity row every hover card opens with: a small mark, the subject's
- * own title, and one muted `·` clause carrying whatever that kind knows about
- * itself — a Channel's last activity, a Skill's kind, an Agent's availability,
- * a Trigger's kind. Shared so no card drifts on type scale, mark column, or
- * the grammar of that clause; supporting content sits directly below.
- */
 export function ReferencePreviewHeader({
     children,
     mark,
@@ -36,10 +29,6 @@ export function ReferencePreviewHeader({
     );
 }
 
-/**
- * A reference's own identity mark at the inline chip's 18px scale; the
- * three-sparkle Skill glyph passes its compact 16px size.
- */
 export function ReferencePreviewMark({
     appearance,
     className,
@@ -58,10 +47,6 @@ export function ReferencePreviewMark({
     );
 }
 
-/**
- * Supporting prose below a header: one dense paragraph, muted for facts and
- * captions, foreground for the subject's own words.
- */
 export function ReferencePreviewText({
     children,
     className,

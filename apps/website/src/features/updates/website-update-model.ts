@@ -1,6 +1,6 @@
 import type { HausUpdateView } from './haus-update-model.ts';
 
-export function withWebsiteUpdate(view: HausUpdateView, available: boolean): HausUpdateView {
+export function withWebsiteUpdate(view: HausUpdateView, available: boolean) {
     if (!available) {
         return view;
     }
@@ -34,7 +34,7 @@ export function withWebsiteUpdate(view: HausUpdateView, available: boolean): Hau
             ...pending,
             phase: 'restart-required',
             primaryAction: { kind: 'restart', label: 'Restart' },
-        };
+        } satisfies HausUpdateView;
     }
     return {
         ...pending,
@@ -42,5 +42,5 @@ export function withWebsiteUpdate(view: HausUpdateView, available: boolean): Hau
         headline: 'Update available. Reload Haus.',
         detail: 'Reload to use the updated website.',
         primaryAction: { kind: 'reload', label: 'Reload' },
-    };
+    } satisfies HausUpdateView;
 }

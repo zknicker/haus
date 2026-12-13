@@ -9,19 +9,11 @@ import { AttachmentImageTile } from './attachment-image-tile.tsx';
 import { AttachmentLightbox } from './attachment-lightbox.tsx';
 import type { MessageAttachmentItem } from './attachment-view.ts';
 
-/** The library artifacts a message links to, with the scope that resolved them. */
 export interface MessageSharedArtifacts {
     scope: SharedArtifactScope;
     targets: readonly SharedArtifactLinkTarget[];
 }
 
-/**
- * Everything a message carries, below its text, as one media strip: its
- * images, then its other files, then the library artifacts it links to, each
- * group in message order. Durable and pending rows both render this, so a
- * send keeps its shape when the Server confirms it. Without `onDownload` (a
- * pending send) nothing offers to save bytes still uploading.
- */
 export function MessageAttachments({
     attachments,
     downloadDisabled = false,

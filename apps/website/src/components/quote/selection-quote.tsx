@@ -9,15 +9,10 @@ import { cn } from '../../lib/utils.ts';
 import { Icon } from '../ui/icon.tsx';
 
 export interface SelectionQuoteSource {
-    /** haus:// link inserted under the quote so the agent can open it. */
     href: string;
     label: string;
 }
 
-// The universal review gesture: select text in an inspectable surface (file
-// preview, Wiki page, diff) and quote it into the chat composer with a
-// haus:// source link. Wrap any readable surface; the affordance hides
-// when no composer is mounted.
 export function SelectionQuoteContainer({
     children,
     className,
@@ -45,9 +40,6 @@ export function SelectionQuoteContainer({
             }
             const containerRect = container.getBoundingClientRect();
 
-            // Text controls (the workspace file editor is a textarea over a
-            // highlighted pre) keep their selection on the element, not in
-            // window.getSelection(). Anchor near the pointer release.
             const active = document.activeElement;
             if (active instanceof HTMLTextAreaElement && container.contains(active)) {
                 const start = Math.min(active.selectionStart ?? 0, active.selectionEnd ?? 0);
@@ -98,8 +90,6 @@ export function SelectionQuoteContainer({
             });
         };
 
-        // Read directly: selectionchange is already coalesced by the browser,
-        // and rAF-deferred reads never run in hidden documents.
         document.addEventListener('selectionchange', readSelection);
         return () => document.removeEventListener('selectionchange', readSelection);
     }, [composerPresent]);

@@ -1,11 +1,5 @@
 import * as React from 'react';
 
-// Shared width for the artifact pane. The toolbar tab segment and the pane
-// body must track the same width live during a drag, so this is an external
-// store rather than per-component state. Deliberately session-only: how much
-// room an artifact needs is situational, so the pane starts fresh at its
-// default on every app launch. The app sidebar's width is the one that
-// persists (use-app-sidebar-width.ts) — it is a workspace-shape preference.
 const legacyStorageKey = 'haus.artifactPane.width';
 
 export const artifactPaneWidthLimits = { default: 560, max: 880, min: 420 } as const;
@@ -14,7 +8,6 @@ let paneWidth: number = artifactPaneWidthLimits.default;
 const listeners = new Set<() => void>();
 
 if (typeof window !== 'undefined') {
-    // Widths persisted before the pane became session-only.
     window.localStorage.removeItem(legacyStorageKey);
 }
 
@@ -35,7 +28,6 @@ function setWidth(next: number) {
     }
 }
 
-// Commit is just the final width of a drag — nothing outlives the session.
 function persistWidth(next: number) {
     setWidth(next);
 }

@@ -11,7 +11,7 @@
  * (`thought-action.ts`, ADR 0036). A compound command (`haus … && curl …`) is
  * real work and stays a command.
  */
-export function isHausCliCommand(input: unknown): boolean {
+export function isHausCliCommand(input: unknown) {
     const command = readShellCommand(input);
     if (!command) {
         return false;
@@ -30,7 +30,7 @@ export function isHausCliCommand(input: unknown): boolean {
 }
 
 /** A tool input's command string: `{ command }` as an object or JSON, or an argv array. */
-export function readShellCommand(input: unknown): string | null {
+export function readShellCommand(input: unknown) {
     let value = input;
     if (typeof value === 'string') {
         try {
@@ -48,7 +48,6 @@ export function readShellCommand(input: unknown): string | null {
     }
     if (Array.isArray(command) && command.every((part) => typeof part === 'string')) {
         const [shell, flags, script] = command as string[];
-        // ["bash", "-lc", "haus …"] runs the script; any other argv is the program itself.
         return command.length === 3 && isShell(shell) && flags?.includes('c')
             ? (script ?? null)
             : command.join(' ');
@@ -59,7 +58,7 @@ export function readShellCommand(input: unknown): string | null {
 const shellWrapper = /^(\S+)\s+(-[A-Za-z]+)\s+([\s\S]+)$/u;
 
 /** `/bin/zsh -lc "haus …"` → `haus …`; anything else is returned as it is. */
-export function unwrapShell(command: string): string {
+export function unwrapShell(command: string) {
     const match = shellWrapper.exec(command);
     if (!(match?.[1] && isShell(match[1]) && match[2]?.includes('c') && match[3])) {
         return command;
@@ -73,18 +72,13 @@ export function unwrapShell(command: string): string {
     return script;
 }
 
-function isShell(program: string | undefined): boolean {
+function isShell(program: string | undefined) {
     return /^(?:\S*\/)?(?:sh|bash|zsh|dash|ksh)$/u.test(program ?? '');
 }
 
 const heredocOpener = /<<-?\s*(['"]?)([A-Za-z_][\w-]*)\1\s*$/u;
 
-/**
- * The first line without its heredoc opener when the document runs to its
- * terminator and nothing follows; the script itself when there is no heredoc;
- * null when a heredoc is followed by more commands.
- */
-function stripHeredoc(script: string): string | null {
+function stripHeredoc(script: string) {
     const [first = '', ...rest] = script.split('\n');
     const opener = heredocOpener.exec(first);
     if (!opener) {
@@ -98,8 +92,7 @@ function stripHeredoc(script: string): string | null {
     return first.slice(0, opener.index);
 }
 
-/** An unquoted `;`, `&&`, `||`, `|`, background `&`, or line break chains another command. */
-function hasControlOperator(script: string): boolean {
+function hasControlOperator(script: string) {
     let quote: string | null = null;
     for (let index = 0; index < script.length; index += 1) {
         const char = script[index];
@@ -116,12 +109,11 @@ function hasControlOperator(script: string): boolean {
     return quote !== null;
 }
 
-function isControlOperator(script: string, index: number): boolean {
+function isControlOperator(script: string, index: number) {
     const char = script[index];
     if (char !== '&') {
         return char === ';' || char === '|' || char === '\n';
     }
-    // `2>&1` and `&>` are redirections, not a second command.
     const previous = script[index - 1];
     return !(previous === '>' || previous === '<' || script[index + 1] === '>');
 }

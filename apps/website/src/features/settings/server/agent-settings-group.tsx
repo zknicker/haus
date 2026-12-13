@@ -2,10 +2,6 @@ import { ItemCard, ItemCardGroup } from '@heroui-pro/react';
 import { Switch } from '@heroui/react';
 import { useServerIdleCompaction } from '../../../hooks/servers/use-server-idle-compaction.ts';
 
-/**
- * Server-wide Agent settings. Every member sees them; only an Owner flips them. The switch
- * stays blank until the setting loads, so it never shows a guessed state.
- */
 export function AgentSettingsGroup({ isOwner, serverId }: { isOwner: boolean; serverId: string }) {
     const idleCompaction = useServerIdleCompaction(serverId);
 

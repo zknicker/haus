@@ -51,11 +51,6 @@ test('a created claim names where it sits and its message id, with no thread add
     );
 });
 
-/**
- * A current Server's claim conflict, plus a field a future Server release
- * might additively send. Before the loosened `claimResultSchema`, this
- * field stranded `haus claim`'s whole response.
- */
 const claimConflictWithUnknownField = {
     blockedActions: ['implementation_execution'],
     claimedAt: '2026-11-02T20:00:00.000Z',
@@ -85,7 +80,7 @@ test('the Computer response schema tolerates an unknown field on a claim conflic
     expect(parsed.claimConflict?.currentAssignee?.name).toBe('wren');
 });
 
-function claimRow(target: string): ClaimRow {
+function claimRow(target: string) {
     return {
         assignee: null,
         message: {
@@ -108,5 +103,5 @@ function claimRow(target: string): ClaimRow {
         status: 'in_progress',
         target,
         version: 3,
-    };
+    } satisfies ClaimRow;
 }

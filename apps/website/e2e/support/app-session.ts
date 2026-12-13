@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { AppSession } from '@haus/api/app-session';
 import type { Page } from '@playwright/test';
-import { createAppSessionFixture as createServerSession } from '../../../server/test/app-session-fixture.ts';
+import { createAppSessionFixture as createServerSession } from '../../../server/test/app-session.fixture.ts';
 import { serverStateFile } from './server-state.ts';
 
 export const e2eHumanUserId = 'usr_e2e_human';
@@ -20,7 +20,7 @@ export interface AppTestFixture {
     userId: string;
 }
 
-export async function createAppTestFixture(who: E2eIdentity = 'human'): Promise<AppTestFixture> {
+export async function createAppTestFixture(who: E2eIdentity = 'human') {
     const serverState = JSON.parse(readFileSync(serverStateFile(), 'utf8')) as {
         databaseUrl: string;
     };
@@ -53,7 +53,7 @@ export async function createAppTestFixture(who: E2eIdentity = 'human'): Promise<
         email: identity.email,
         session: issued.session,
         userId: identity.userId,
-    };
+    } satisfies AppTestFixture;
 }
 
 function assertLoopbackTestDatabase(value: string) {
@@ -68,7 +68,6 @@ function assertLoopbackTestDatabase(value: string) {
     }
 }
 
-/** The test runner injects a real Server AppSession into the loopback renderer in memory. */
 export async function signInAsAppHuman(page: Page, who: E2eIdentity = 'human') {
     const fixture = await createAppTestFixture(who);
     await page.addInitScript((session: AppSession) => {

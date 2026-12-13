@@ -190,6 +190,10 @@ function addDrafts(tables: DatasetTables, threads: DatasetChat[]) {
         server_id: serverId,
         session_generation: 1,
     });
+    const nestedReply = threads[6]?.messages[1];
+    if (!nestedReply) {
+        throw new Error('Expected a nested reply for the migration fixture');
+    }
     addRows(
         tables,
         'agent_message_drafts',
@@ -198,12 +202,7 @@ function addDrafts(tables: DatasetTables, threads: DatasetChat[]) {
         draft(first, 'agt_1', '2026-03-01T10:00:00Z', null),
         draft(sibling, 'agt_1', '2026-03-01T11:00:00Z', null),
         draft(threads[5] as DatasetChat, 'agt_2', '2026-03-01T10:00:00Z', null),
-        draft(
-            threads[6] as DatasetChat,
-            'agt_3',
-            '2026-03-01T10:00:00Z',
-            (threads[6]?.messages[1] as DatasetMessage).id
-        )
+        draft(threads[6] as DatasetChat, 'agt_3', '2026-03-01T10:00:00Z', nestedReply.id)
     );
 }
 

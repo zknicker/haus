@@ -102,7 +102,7 @@ test('0124 copies boards into the key ledger and backfills Task state and Channe
         await cluster.stop();
         await rm(folder, { force: true, recursive: true });
     }
-}, 60_000);
+});
 
 async function settle(query: PromiseLike<unknown>) {
     return await query;

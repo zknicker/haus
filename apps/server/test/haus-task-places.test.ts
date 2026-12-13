@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from 'bun:test';
 import { messageNotificationReason } from '@haus/api';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { messageCreatedTopic } from '../src/realtime/topics.ts';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 import type { HausClient } from './haus-client.ts';
 import { captureTopic } from './realtime-capture.ts';
 
@@ -15,16 +15,21 @@ let originId: string;
 let first: { chatId: string; shortId: string; taskId: string };
 let second: { chatId: string; shortId: string; taskId: string };
 
-async function call(
-    path: string,
-    body: unknown
-): Promise<{ body: Record<string, any>; status: number }> {
+interface TaskPlaceReply {
+    code?: string;
+    state?: string;
+    target?: string;
+    task: { archivedAt: string | null; shortId: string };
+}
+
+async function call<Body>(path: string, body: Body) {
     const response = await fetch(new URL(path, fixture.harness.url), {
         body: JSON.stringify(body),
         headers: { authorization: `Bearer ${runner.token}`, 'content-type': 'application/json' },
         method: 'POST',
     });
-    return { body: (await response.json()) as Record<string, any>, status: response.status };
+    const reply: TaskPlaceReply = await response.json();
+    return { body: reply, status: response.status };
 }
 
 async function start(title: string) {
@@ -55,6 +60,10 @@ async function join(subject: string, email: string) {
     });
     await client.trpc.invitation.accept.mutate({ token });
     return client;
+}
+
+function getTask(client: HausClient, taskId: string) {
+    return client.trpc.task.get.query({ serverId: fixture.serverId, taskId });
 }
 
 function send(client: HausClient, chatId: string, content: string) {
@@ -92,10 +101,7 @@ describe('start', () => {
         expect(first.shortId).not.toBe(second.shortId);
         const keys = await fixture.owner.trpc.taskKey.list.query({ serverId: fixture.serverId });
         expect(keys.find((entry) => entry.key === 'SEC')?.nextNumber).toBe(1);
-        const detail = await fixture.owner.trpc.task.get.query({
-            serverId: fixture.serverId,
-            taskId: first.taskId,
-        });
+        const detail = await getTask(fixture.owner, first.taskId);
         expect(detail).toMatchObject({
             archivedAt: null,
             createdBy: { agentId: fixture.orbitAgentId, kind: 'agent' },
@@ -133,8 +139,7 @@ describe('start', () => {
 describe('followers and unread', () => {
     test('seeds the origin author, not the Captain or other Channel members', async () => {
         const followed = async (client: HausClient) =>
-            (await client.trpc.task.get.query({ serverId: fixture.serverId, taskId: first.taskId }))
-                .followed;
+            (await getTask(client, first.taskId)).followed;
         expect(await followed(fixture.owner)).toBe(true);
         expect(await followed(cal)).toBe(false);
         const agents = await fixture.harness.sql`
@@ -171,10 +176,7 @@ describe('followers and unread', () => {
         expect(adaPreviews.previews.find((row) => row.chatId === first.chatId)).toMatchObject({
             task: { archivedAt: null, projectId: fixture.channelId, shortId: first.shortId },
         });
-        const detail = await cal.trpc.task.get.query({
-            serverId: fixture.serverId,
-            taskId: first.taskId,
-        });
+        const detail = await getTask(cal, first.taskId);
         expect(detail.followed).toBe(true);
         const unfollowed = await fixture.owner.trpc.task.setFollow.mutate({
             followed: false,
@@ -219,10 +221,7 @@ describe('sidebar, archive, and reminders', () => {
                 )
             `;
         }
-        const current = await fixture.owner.trpc.task.get.query({
-            serverId: fixture.serverId,
-            taskId: second.taskId,
-        });
+        const current = await getTask(fixture.owner, second.taskId);
         await expect(
             fixture.owner.trpc.task.archive.mutate({
                 expectedVersion: current.version + 5,
@@ -230,12 +229,13 @@ describe('sidebar, archive, and reminders', () => {
                 taskId: second.taskId,
             })
         ).rejects.toThrow(/changed/u);
+        const archivingFrom = Date.now();
         const { task } = await fixture.owner.trpc.task.archive.mutate({
             expectedVersion: current.version,
             serverId: fixture.serverId,
             taskId: second.taskId,
         });
-        expect(task.archivedAt).not.toBeNull();
+        expect(Date.parse(task.archivedAt ?? '')).toBeGreaterThanOrEqual(archivingFrom);
         const statuses = await fixture.harness.sql`
             select id, status from reminders where anchor_chat_id = ${second.chatId}
         `;
@@ -246,10 +246,7 @@ describe('sidebar, archive, and reminders', () => {
 
     test('a person posting in an archived Task unarchives it; its reminders stay canceled', async () => {
         await send(fixture.owner, second.chatId, 'One more thing.');
-        const after = await fixture.owner.trpc.task.get.query({
-            serverId: fixture.serverId,
-            taskId: second.taskId,
-        });
+        const after = await getTask(fixture.owner, second.taskId);
         expect(after.archivedAt).toBeNull();
         const active = (
             await fixture.owner.trpc.task.listActive.query({ serverId: fixture.serverId })
@@ -263,12 +260,15 @@ describe('sidebar, archive, and reminders', () => {
     });
 
     test('an Agent archives by short id, and archiving again changes nothing', async () => {
+        const archivingFrom = Date.now();
         const archived = await call('/api/agent/tasks/archive', { task: second.shortId });
         expect(archived).toMatchObject({
             body: { task: { shortId: second.shortId } },
             status: 200,
         });
-        expect(archived.body.task.archivedAt).not.toBeNull();
+        expect(Date.parse(archived.body.task.archivedAt ?? '')).toBeGreaterThanOrEqual(
+            archivingFrom
+        );
     });
 });
 

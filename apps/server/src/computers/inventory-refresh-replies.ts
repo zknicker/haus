@@ -5,6 +5,13 @@ import { createOpaqueId } from '../postgres/opaque-id.ts';
 
 type Runtimes = ComputerInventory['runtimes'];
 
+export class RuntimeInventoryScanError extends Error {
+    constructor(detail: string) {
+        super('Could not scan installed runtimes on this Computer.', { cause: detail });
+        this.name = 'RuntimeInventoryScanError';
+    }
+}
+
 export class InventoryRefreshReplies {
     private readonly pending = new Map<
         string,
@@ -23,7 +30,7 @@ export class InventoryRefreshReplies {
         }
     ) {}
 
-    request(computerId: string): Promise<Runtimes> {
+    request(computerId: string) {
         const existing = this.pending.get(computerId);
         if (existing) {
             return existing.result;
@@ -64,7 +71,7 @@ export class InventoryRefreshReplies {
         return result;
     }
 
-    accept(computerId: string, reply: ComputerInventoryRefreshResult): boolean {
+    accept(computerId: string, reply: ComputerInventoryRefreshResult) {
         const pending = this.pending.get(computerId);
         if (!pending || pending.requestId !== reply.requestId) {
             return false;
@@ -73,12 +80,12 @@ export class InventoryRefreshReplies {
         this.options.runtime.runSync(
             reply.status === 'refreshed'
                 ? Deferred.succeed(pending.deferred, reply.runtimes)
-                : Deferred.fail(pending.deferred, new Error(reply.error))
+                : Deferred.fail(pending.deferred, new RuntimeInventoryScanError(reply.error))
         );
         return true;
     }
 
-    disconnect(computerId: string): void {
+    disconnect(computerId: string) {
         const pending = this.pending.get(computerId);
         if (pending) {
             this.pending.delete(computerId);

@@ -76,16 +76,16 @@ test('only an inferred cause explains itself', () => {
     );
 });
 
-function liveTrigger(): NonNullable<MessageCause['live']> {
+function liveTrigger() {
     return {
         fireCount: 12,
         instruction: 'Summarize the deploy in this DM; flag failures.',
         lastFiredAt: '2026-09-03T11:56:00.000Z',
         status: 'armed',
-    };
+    } satisfies NonNullable<MessageCause['live']>;
 }
 
-function triggerCause(): MessageCause {
+function triggerCause() {
     return {
         attribution: 'explicit',
         automationId: 'trg_deploy',
@@ -97,10 +97,10 @@ function triggerCause(): MessageCause {
         ownerAgentId: 'agt_blippy',
         summary: 'Webhook',
         title: 'Deploy finished',
-    };
+    } satisfies MessageCause;
 }
 
-function reminderCause(): MessageCause {
+function reminderCause() {
     return {
         attribution: 'explicit',
         automationId: 'rem_review',
@@ -117,13 +117,13 @@ function reminderCause(): MessageCause {
         ownerAgentId: 'agt_blippy',
         summary: 'Every Monday at 09:00',
         title: 'Weekly self-review',
-    };
+    } satisfies MessageCause;
 }
 
-function archivedTriggerCause(): MessageCause {
-    return { ...triggerCause(), live: null };
+function archivedTriggerCause() {
+    return { ...triggerCause(), live: null } satisfies MessageCause;
 }
 
-function archivedReminderCause(): MessageCause {
-    return { ...reminderCause(), live: null };
+function archivedReminderCause() {
+    return { ...reminderCause(), live: null } satisfies MessageCause;
 }

@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { McpOAuthRelay } from './oauth-relay.ts';
 
-export function registerMcpOAuthCallback(app: FastifyInstance, relay: McpOAuthRelay): void {
+export function registerMcpOAuthCallback(app: FastifyInstance, relay: McpOAuthRelay) {
     app.get('/mcp/oauth/callback', async (request, response) => {
         const query = request.query as { code?: string; state?: string; iss?: string };
         const result =

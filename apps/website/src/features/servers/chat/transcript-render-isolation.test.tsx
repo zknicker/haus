@@ -16,11 +16,6 @@ import {
 } from '../../../test-support/transcript-render-harness.tsx';
 import { ChatTranscript } from './chat-transcript.tsx';
 
-// One message anywhere on a Server used to re-render every row of every kept
-// transcript. Each test mounts two transcripts (the shown chat and a kept
-// one), applies the cache change a realtime event causes, and asserts which
-// transcript components rendered for it.
-
 installKeptChatViewTestDom();
 let restoreStubs: () => void;
 beforeAll(() => {
@@ -30,7 +25,6 @@ afterAll(() => restoreStubs());
 
 const noArtifact = () => undefined;
 
-/** What `ChatView` does with the transcript read, minus the chrome. */
 function TranscriptView({ chatId }: { chatId: string }) {
     const messages = useChatMessages(serverId, chatId);
     return (
@@ -44,7 +38,6 @@ function TranscriptView({ chatId }: { chatId: string }) {
     );
 }
 
-/** Mounts cht_a and cht_b; `hidden` renders cht_a the way a hidden kept view does. */
 async function mountTwoChats({ hidden = false }: { hidden?: boolean } = {}) {
     const harness = createTranscriptHarness();
     harness.setChats([chat('cht_a'), chat('cht_b')]);
@@ -70,7 +63,6 @@ function entityQueries(harness: { queryClient: QueryClient }, chatId: string) {
 
 test('a reaction on one message re-renders that row and nothing else', async () => {
     const harness = await mountTwoChats();
-    // Rows render their entity's prose; the list holds only ids and layout facts.
     expect(harness.container.textContent).toContain('Message 3 in cht_a');
     const reacted = message('cht_a', 3, 'agt_blippy');
     const census = await harness.change(() =>
@@ -124,8 +116,6 @@ test('a hidden kept view observes no entity and an invalidation fetches nothing'
 
 test('a new message in a full newest page renders its own row and no other row', async () => {
     const harness = await mountTwoChats();
-    // The newest page is a sliding window: the refetch drops the oldest row,
-    // so every message lands at a new index, beside a different author.
     const census = await harness.change(() => {
         harness.setMessages('cht_a', [
             ...history('cht_a', 6).slice(1),
@@ -142,7 +132,6 @@ test('a new message in a full newest page renders its own row and no other row',
 
 test('a message in another chat renders nothing in the open chat', async () => {
     const harness = await mountTwoChats();
-    // cht_b is the chat on screen; the message lands in kept cht_a.
     const census = await harness.change(() => {
         harness.setMessages('cht_a', [...history('cht_a', 6), message('cht_a', 7, 'agt_tiny')]);
     });
@@ -156,7 +145,6 @@ test('a message in another chat renders nothing in the open chat', async () => {
 
 test('a reordered chat list renders no transcript', async () => {
     const harness = await mountTwoChats();
-    // A message anywhere moves its chat to the top of the activity-ordered list.
     const census = await harness.change(() => {
         harness.setChats([
             chat('cht_b', { lastActivityAt: '2026-10-09T12:00:00.000Z', unreadCount: 1 }),
@@ -191,8 +179,6 @@ test('an Agent availability flip renders no transcript', async () => {
 
 test('a background refetch and stale mark render no transcript', async () => {
     const harness = await mountTwoChats();
-    // Realtime invalidation marks the read stale and refetches it; the
-    // transport never answers, so the read stays fetching.
     const census = await harness.change(() => {
         void harness.utils.chat.messages.invalidate({ chatId: 'cht_a', serverId });
     });
@@ -205,7 +191,6 @@ test('a background refetch and stale mark render no transcript', async () => {
 
 test('a new message in a run of sends renders its own item, not the turn’s others', async () => {
     const harness = await mountTwoChats();
-    // One person's consecutive sends share a turn.
     const sends = (count: number) =>
         Array.from({ length: count }, (_, index) => message('cht_a', index + 1));
     await harness.change(() => harness.setMessages('cht_a', sends(4)));

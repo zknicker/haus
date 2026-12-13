@@ -5,11 +5,7 @@ import {
     chatMessageQueryInput,
 } from '../servers/chat-message-entities.ts';
 
-export function findTaskPreviewOrigin(
-    queryClient: QueryClient,
-    serverId: string,
-    taskId: string
-): string | null {
+export function findTaskPreviewOrigin(queryClient: QueryClient, serverId: string, taskId: string) {
     for (const query of queryClient.getQueryCache().findAll({ queryKey: chatMessageFamilyKey })) {
         const input = chatMessageQueryInput(query);
         const entry = query.state.data as ChatMessageEntry | undefined;

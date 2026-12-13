@@ -21,10 +21,8 @@ const attachmentIdPattern = /^att_[A-Za-z0-9_-]{16}$/u;
 const stagingKeyPattern = /^upl_[A-Za-z0-9_-]{16}$/u;
 
 export interface AttachmentRoot {
-    /** Holds a Server write open so deletion cannot race its filesystem work. */
     beginServerWrite(serverId: string): () => void;
     createStagingFile(serverId: string, stagingKey: string): Promise<FileHandle>;
-    /** Quiesces Server writes, then removes selected finalized and staging bytes. */
     discardAttachments(
         serverId: string,
         readAttachments: () => Promise<Array<{ attachmentId: string; stagingKey: string | null }>>
@@ -36,7 +34,6 @@ export interface AttachmentRoot {
     openObject(serverId: string, attachmentId: string): Promise<FileHandle>;
     openStagingFile(serverId: string, stagingKey: string): Promise<FileHandle>;
     path: string;
-    /** Removes one Server's whole attachment subtree. Idempotent when absent. */
     purgeServer(serverId: string): Promise<void>;
     stagingKey(serverId: string, stagingKey: string): string;
 }
@@ -49,7 +46,7 @@ export async function openAttachmentRoot(
     rootPath: string,
     runtime: ServerRuntime,
     failureInjection?: AttachmentRootFailureInjection
-): Promise<AttachmentRoot> {
+) {
     if (!isAbsolute(rootPath)) {
         throw new Error('The attachment root must be an absolute path.');
     }

@@ -16,20 +16,9 @@ const MAX_FALLBACK_DELAY_MS = 24 * 60 * 60_000;
 
 export interface ClaudePlanUsageReadOptions extends ClaudeUsageOptions {
     dataRoot?: string;
-    /**
-     * A user-initiated refresh makes one attempt past the guarded fallback
-     * backoff. Fresh evidence still short-circuits the read, and a failed
-     * forced attempt re-arms the backoff.
-     */
     force?: boolean;
 }
 
-/**
- * The reader owns freshness and the durable fallback backoff, not retention: a
- * failed read throws so the aggregate Computer usage cache can decide whether
- * last-known numbers are still worth showing, and say why. Only a persisted
- * snapshot that is still fresh short-circuits a provider call.
- */
 export function createClaudePlanUsageReader(
     options: {
         fallbackDelayMs?: number;
@@ -47,7 +36,7 @@ export function createClaudePlanUsageReader(
     let nextRequestAt = 0;
     let pending: Promise<ClaudeUsageSnapshot> | null = null;
 
-    return async (readOptions: ClaudePlanUsageReadOptions = {}): Promise<ClaudeUsageSnapshot> => {
+    return async (readOptions: ClaudePlanUsageReadOptions = {}) => {
         const now = readOptions.now ?? new Date();
         const force = readOptions.force === true;
         const isFresh = (candidate: ClaudeUsageSnapshot) =>
@@ -123,7 +112,7 @@ export function createClaudePlanUsageReader(
 
 export const readClaudePlanUsage = createClaudePlanUsageReader();
 
-function isTransientFailure(error: unknown): boolean {
+function isTransientFailure(error: unknown) {
     return (
         error instanceof TypeError ||
         (error instanceof ClaudeUsageRequestError && (error.status === 429 || error.status >= 500))

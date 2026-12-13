@@ -104,7 +104,7 @@ function continuations(rows: TranscriptRow[]) {
     );
 }
 
-function systemMessage(id: string): TranscriptRow {
+function systemMessage(id: string) {
     const row = message(id, human);
     if (row.kind === 'message') {
         row.actor = null;
@@ -114,7 +114,7 @@ function systemMessage(id: string): TranscriptRow {
     return row;
 }
 
-function reply(id: string, author: Author, parentId: string, timestamp?: string): TranscriptRow {
+function reply(id: string, author: Author, parentId: string, timestamp?: string) {
     const row = message(id, author, timestamp);
     if (row.kind === 'message') {
         row.message.reply = {
@@ -127,13 +127,9 @@ function reply(id: string, author: Author, parentId: string, timestamp?: string)
     return row;
 }
 
-function message(
-    id: string,
-    author: Author,
-    timestamp = '2026-09-27T12:00:00.000Z'
-): TranscriptRow {
+function message(id: string, author: Author, timestamp = '2026-09-27T12:00:00.000Z') {
     const isAgent = author.kind === 'agent';
-    return {
+    const row: Extract<TranscriptRow, { kind: 'message' }> = {
         actor: author,
         connectsToNext: false,
         connectsToPrevious: false,
@@ -153,14 +149,15 @@ function message(
             timestamp,
         },
     };
+    return row;
 }
 
-function reference(id: string): ChatMessageReplyReference {
+function reference(id: string) {
     return {
         author: { kind: 'human', userId: 'user-1' },
         content: `Message ${id}`,
         createdAt: '2026-09-27T12:00:00.000Z',
         id,
         sequence: 1,
-    };
+    } satisfies ChatMessageReplyReference;
 }

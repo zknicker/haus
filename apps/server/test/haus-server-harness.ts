@@ -23,20 +23,11 @@ import { bootstrapHausDatabase } from '../src/postgres/bootstrap.ts';
 import { connectHausDatabase } from '../src/postgres/connection.ts';
 import type { PushSender } from '../src/push/push-sender.ts';
 import { parseSecretsKey, type SecretsKey } from '../src/secrets/sealed-secret.ts';
-import {
-    startMigratedDatabase,
-    startPostgresCluster,
-    type TestDatabase,
-} from './postgres-cluster.ts';
+import { startMigratedDatabase, startPostgresCluster } from './postgres-cluster.ts';
 import { reportRunnerModels, testRunnerToken } from './runner.fixture.ts';
 import { listRoutes } from './server-route-list.ts';
 import { createTestHumanAuth, type TestHumanAuth } from './test-human-auth.ts';
 
-/**
- * Boots the Haus Server against a throwaway PostgreSQL cluster and attachment root.
- * Tests speak its public tRPC surface over HTTP, and read
- * committed rows straight from PostgreSQL through `sql`.
- */
 export interface HausServerHarness {
     appOrigin: string;
     attachmentRoot: string;
@@ -50,7 +41,7 @@ export interface HausServerHarness {
 }
 
 export const harnessAppOrigin = 'https://app.haus.test';
-export const testSecretsKey = parseSecretsKey(Buffer.alloc(32, 11).toString('base64'));
+const testSecretsKey = parseSecretsKey(Buffer.alloc(32, 11).toString('base64'));
 
 export async function startHausServerHarness(
     options: {
@@ -68,19 +59,15 @@ export async function startHausServerHarness(
         connectLive?: () => WebSocket;
         computerSocketLiveness?: ComputerSocketLivenessTiming;
         invocationClock?: InvocationClock;
-        /** The Haus GitHub App, usually over a faked GitHub transport. */
         githubApp?: GithubApp | null;
         enableDevelopmentAuth?: boolean;
-        /** Fake image providers; image generation never reaches OpenAI or Gemini in tests. */
         imageGenerationAdapters?: ImageProviderAdapters;
         cloudflareAccess?: CloudflareAccessOptions;
         cloudflareOAuthMetadataFetch?: typeof fetch;
-        /** Seals model connections; defaults to `testSecretsKey`, null runs without one. */
         secretsKey?: SecretsKey | null;
-        /** Off unless a test asks, so other tests' Drive areas hold only what they wrote. */
         seedManagedSkills?: boolean;
     } = {}
-): Promise<HausServerHarness> {
+) {
     const cluster = await startHarnessDatabase(options.postgresIcuLocale);
     const attachmentRoot = await mkdtemp(join(tmpdir(), 'haus-server-attachments-'));
     const appOrigin = options.appOrigin ?? harnessAppOrigin;
@@ -123,10 +110,8 @@ export async function startHausServerHarness(
                 runnerToken,
                 secretsKey: options.secretsKey === undefined ? testSecretsKey : options.secretsKey,
                 appOrigin,
-                ...(options.cloudflareAccess ? { cloudflareAccess: options.cloudflareAccess } : {}),
-                ...(options.cloudflareOAuthMetadataFetch
-                    ? { cloudflareOAuthMetadataFetch: options.cloudflareOAuthMetadataFetch }
-                    : {}),
+                cloudflareAccess: options.cloudflareAccess,
+                cloudflareOAuthMetadataFetch: options.cloudflareOAuthMetadataFetch,
                 messageRouter: options.messageRouter,
                 avatarGenerationLogger: options.avatarGenerationLogger,
                 avatarImageProvider: options.avatarImageProvider,
@@ -143,12 +128,11 @@ export async function startHausServerHarness(
                 invocationClock: options.invocationClock,
                 githubApp: options.githubApp,
                 imageGenerationAdapters: options.imageGenerationAdapters,
-                // Tests drive GitHub delivery recovery directly, never on a timer.
                 githubRecoveryIntervalMs: null,
                 enableDevelopmentAuth: options.enableDevelopmentAuth,
             });
             registeredRoutes = listRoutes(next.app.printRoutes({ commonPrefix: false }));
-            await next.app.listen({ host: '127.0.0.1', port: 0 });
+            await next.app.listen({ host: '127.0.0.1', port: Number(harness.url.port) });
             application = next;
             const { port } = next.app.server.address() as AddressInfo;
             harness.url = new URL(`http://127.0.0.1:${port}`);
@@ -166,7 +150,7 @@ export async function startHausServerHarness(
     }
 }
 
-async function startHarnessDatabase(icuLocale: string | undefined): Promise<TestDatabase> {
+async function startHarnessDatabase(icuLocale: string | undefined) {
     if (!icuLocale) {
         return startMigratedDatabase();
     }

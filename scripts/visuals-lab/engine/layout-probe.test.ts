@@ -6,23 +6,25 @@ import {
     type ProbeRect,
 } from './layout-probe.ts';
 
-const rect = (left: number, top: number, right: number, bottom: number): ProbeRect => ({
-    bottom,
-    left,
-    right,
-    top,
-});
+const rect = (left: number, top: number, right: number, bottom: number) =>
+    ({
+        bottom,
+        left,
+        right,
+        top,
+    }) satisfies ProbeRect;
 
-const facts = (overrides: Partial<LayoutFacts> = {}): LayoutFacts => ({
-    clipCandidates: [],
-    overflowRoots: [],
-    scrollWidth: 736,
-    seriesLines: [],
-    svgTexts: [],
-    textBoxes: [],
-    viewportWidth: 736,
-    ...overrides,
-});
+const facts = (overrides: Partial<LayoutFacts> = {}) =>
+    ({
+        clipCandidates: [],
+        overflowRoots: [],
+        scrollWidth: 736,
+        seriesLines: [],
+        svgTexts: [],
+        textBoxes: [],
+        viewportWidth: 736,
+        ...overrides,
+    }) satisfies LayoutFacts;
 
 test('a clean layout has no findings', () => {
     expect(analyzeLayout(facts())).toEqual([]);
@@ -99,9 +101,7 @@ test('svg text outside its svg names each side it crosses', () => {
 
 test('labels on one baseline that run into each other overlap; grazing lines do not', () => {
     expect(meaningfulOverlap(rect(0, 0, 100, 16), rect(80, 0, 180, 16))).toBe(true);
-    // Tight line height: next line's box grazes 4px of a 16px box.
     expect(meaningfulOverlap(rect(0, 0, 300, 16), rect(0, 12, 300, 28))).toBe(false);
-    // Touching edges.
     expect(meaningfulOverlap(rect(0, 0, 100, 16), rect(101, 0, 200, 16))).toBe(false);
 });
 

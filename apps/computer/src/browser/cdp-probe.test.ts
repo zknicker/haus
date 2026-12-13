@@ -9,10 +9,10 @@ test('validates the browser target identity and follows a changed debugging port
     const server = Bun.serve({
         port: 0,
         hostname: '127.0.0.1',
-        fetch: (): Response =>
+        fetch: (_request, peer) =>
             Response.json({
                 Browser: 'Chrome/153',
-                webSocketDebuggerUrl: `ws://127.0.0.1:${server.port}/devtools/browser/current`,
+                webSocketDebuggerUrl: `ws://127.0.0.1:${peer.port}/devtools/browser/current`,
             }),
     });
     const port = server.port;

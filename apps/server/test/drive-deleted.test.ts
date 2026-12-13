@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { deleteExpiredArtifactRevisions } from '../src/artifacts/retention.ts';
-import { artifactDriveFixture } from './artifact-drive-fixture.ts';
+import { artifactDriveFixture } from './artifact-drive.fixture.ts';
 
 const { publish, state, storage } = artifactDriveFixture('drive-deleted');
 

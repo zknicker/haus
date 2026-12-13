@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, spyOn, test } from 'bun:test';
 import http2 from 'node:http2';
 import type { AddressInfo } from 'node:net';
 import net from 'node:net';
@@ -7,7 +7,7 @@ import { exportPKCS8, generateKeyPair } from 'jose';
 import { ApnsSender, type ApnsSenderOptions } from './apns-sender.ts';
 import type { PushRequest } from './push-sender.ts';
 
-const cleanups: Array<() => Promise<unknown>> = [];
+const cleanups: Array<() => Promise<void>> = [];
 
 afterEach(async () => {
     for (const cleanup of cleanups.splice(0).reverse()) {
@@ -33,17 +33,18 @@ const payload: PushNotificationPayload = {
     taskShortId: null,
 };
 
-function request(token: string): PushRequest {
-    return {
+function request(token: string) {
+    const pushRequest: PushRequest = {
         collapseId: 'msg_1',
         device: { bundleId: 'chat.haus.ios', environment: 'sandbox', token },
         payload,
     };
+    return pushRequest;
 }
 
-async function listen(server: net.Server): Promise<string> {
+async function listen(server: net.Server) {
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-    cleanups.push(() => new Promise((resolve) => server.close(resolve)));
+    cleanups.push(() => new Promise<void>((resolve) => server.close(() => resolve())));
     return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 }
 
@@ -61,7 +62,6 @@ async function sender(origin: string, options: ApnsSenderOptions = {}) {
     return created;
 }
 
-/** An APNs stand-in that answers 200, never answers `hang` tokens, and counts sessions. */
 async function apnsStandIn(answer: (token: string) => { reason?: string; status: number } | null) {
     const server = http2.createServer();
     const state = { requests: 0, sessions: 0 };
@@ -98,7 +98,6 @@ test('a timed-out request drops the session so the next push reconnects', async 
 });
 
 test('a silent connection fails in-flight pushes at the missed ping, not the request timeout', async () => {
-    // Accepts TCP and never speaks HTTP/2: the dead-session shape a NAT drop leaves.
     const sockets: net.Socket[] = [];
     const silent = net.createServer((socket) => sockets.push(socket));
     const origin = await listen(silent);
@@ -114,18 +113,13 @@ test('a silent connection fails in-flight pushes at the missed ping, not the req
     expect(outcome.kind).toBe('rejected');
     expect(outcome).not.toMatchObject({ reason: 'APNs request timed out' });
     expect(Date.now() - started).toBeLessThan(2000);
-    // close() cannot hang on a stream that was never answered.
     await apnsSender.close();
 });
 
 test('InvalidProviderToken disables sending until restart', async () => {
     const apns = await apnsStandIn(() => ({ reason: 'InvalidProviderToken', status: 403 }));
     const apnsSender = await sender(apns.origin);
-    const logged = console.error;
-    let errors = 0;
-    console.error = () => {
-        errors += 1;
-    };
+    const logged = spyOn(console, 'error');
     try {
         expect(await apnsSender.send(request('d'.repeat(64)))).toEqual({
             kind: 'rejected',
@@ -136,9 +130,13 @@ test('InvalidProviderToken disables sending until restart', async () => {
             kind: 'rejected',
             status: null,
         });
+        expect(logged.mock.calls).toStrictEqual([
+            [
+                '[haus] APNs refused the provider token (InvalidProviderToken); check HAUS_APNS_KEY_ID, HAUS_APNS_PRIVATE_KEY, and APPLE_TEAM_ID. iPhone push is disabled until restart.',
+            ],
+        ]);
     } finally {
-        console.error = logged;
+        logged.mockRestore();
     }
     expect(apns.state.requests).toBe(1);
-    expect(errors).toBe(1);
 });

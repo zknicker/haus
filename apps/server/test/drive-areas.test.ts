@@ -4,8 +4,8 @@ import { deleteManyArtifacts } from '../src/artifacts/delete-many.ts';
 import { resolveRunnerCredential } from '../src/computers/runner-credentials.ts';
 import { connectHausDatabase } from '../src/postgres/connection.ts';
 import { seedAgentStarterFiles } from '../src/starter-files/agent-files.ts';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
-import { MemoryArtifactStorage } from './artifact-drive-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
+import { MemoryArtifactStorage } from './artifact-drive.fixture.ts';
 
 const storage = new MemoryArtifactStorage();
 const fixture = agentCreationFixture(undefined, { artifactStorage: storage });

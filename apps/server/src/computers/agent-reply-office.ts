@@ -12,10 +12,8 @@ import { createOpaqueId } from '../postgres/opaque-id.ts';
 import type {
     AgentReply,
     SkillFileReply,
-    SkillFileValue,
     SkillImportReply,
     WorkspaceReply,
-    WorkspaceValue,
 } from './agent-reply-model.ts';
 
 interface AgentReplyOfficeOptions {
@@ -26,10 +24,7 @@ interface AgentReplyOfficeOptions {
 export class AgentReplyOffice {
     private readonly pending = new Map<string, AgentReply>();
     constructor(private readonly options: AgentReplyOfficeOptions) {}
-    requestSkillImport(
-        computerId: string,
-        input: { agentId: string; sourceId: string }
-    ): Promise<{ requestId: string; status: 'accepted' }> {
+    requestSkillImport(computerId: string, input: { agentId: string; sourceId: string }) {
         const reply: SkillImportReply = {
             ...input,
             computerId,
@@ -46,7 +41,7 @@ export class AgentReplyOffice {
     requestSkillFile(
         computerId: string,
         input: { agentId: string; operation: AgentSkillFileRequest['operation'] }
-    ): Promise<SkillFileValue> {
+    ) {
         const reply: SkillFileReply = {
             agentId: input.agentId,
             computerId,
@@ -67,7 +62,7 @@ export class AgentReplyOffice {
     requestWorkspace(
         computerId: string,
         input: { agentId: string; operation: AgentWorkspaceRequest['operation'] }
-    ): Promise<WorkspaceValue> {
+    ) {
         const reply: WorkspaceReply = {
             agentId: input.agentId,
             computerId,
@@ -85,7 +80,7 @@ export class AgentReplyOffice {
             () => new Error('The Computer did not answer the workspace request.')
         );
     }
-    acceptSkillImport(computerId: string, result: AgentSkillImportResult): boolean {
+    acceptSkillImport(computerId: string, result: AgentSkillImportResult) {
         const reply = this.pending.get(result.requestId);
         if (
             !this.matches(reply, 'skill-import', computerId, result.agentId) ||
@@ -101,7 +96,7 @@ export class AgentReplyOffice {
         }
         return this.reject(reply, new Error(result.error));
     }
-    acceptSkillFile(computerId: string, result: AgentSkillFileResult): boolean {
+    acceptSkillFile(computerId: string, result: AgentSkillFileResult) {
         const reply = this.pending.get(result.requestId);
         if (!this.matches(reply, 'skill-file', computerId, result.agentId)) {
             return false;
@@ -111,7 +106,7 @@ export class AgentReplyOffice {
         }
         return this.reject(reply, new Error(result.error ?? 'The Agent skill request failed.'));
     }
-    acceptWorkspace(computerId: string, result: AgentWorkspaceResult): boolean {
+    acceptWorkspace(computerId: string, result: AgentWorkspaceResult) {
         const reply = this.pending.get(result.requestId);
         if (!this.matches(reply, 'workspace', computerId, result.agentId)) {
             return false;
@@ -121,7 +116,7 @@ export class AgentReplyOffice {
         }
         return this.reject(reply, new Error(result.error ?? 'The workspace request failed.'));
     }
-    disconnect(computerId: string): void {
+    disconnect(computerId: string) {
         for (const reply of this.pending.values()) {
             if (reply.computerId !== computerId) {
                 continue;
@@ -133,7 +128,7 @@ export class AgentReplyOffice {
         reply: AgentReply,
         deferred: Deferred.Deferred<A, Error>,
         onTimeout?: () => A | Error
-    ): Promise<A> {
+    ) {
         const timeout = onTimeout
             ? Effect.sleep(this.options.timeoutMs ?? 10_000).pipe(
                   Effect.andThen(
@@ -153,7 +148,7 @@ export class AgentReplyOffice {
             )
         );
     }
-    private take(reply: AgentReply): boolean {
+    private take(reply: AgentReply) {
         if (this.pending.get(reply.requestId) === reply) {
             this.pending.delete(reply.requestId);
             return true;
@@ -174,12 +169,12 @@ export class AgentReplyOffice {
         },
         frame: AgentCommand,
         onTimeout?: () => A | Error
-    ): Promise<A> {
+    ) {
         this.pending.set(reply.requestId, reply);
         this.sendOrFail(reply, frame);
         return this.await(reply, reply.deferred, onTimeout);
     }
-    private sendOrFail(reply: AgentReply, frame: AgentCommand): void {
+    private sendOrFail(reply: AgentReply, frame: AgentCommand) {
         try {
             if (!this.options.send(reply.computerId, frame)) {
                 this.reject(reply, new Error('The selected Computer is offline.'));
@@ -188,7 +183,7 @@ export class AgentReplyOffice {
             this.reject(reply, asError(cause));
         }
     }
-    private reject(reply: AgentReply, error: Error): boolean {
+    private reject(reply: AgentReply, error: Error) {
         if (!this.take(reply)) {
             return false;
         }
@@ -209,7 +204,7 @@ export class AgentReplyOffice {
         reply: AgentReply,
         deferred: Deferred.Deferred<A, Error>,
         value: NoInfer<A>
-    ): boolean {
+    ) {
         if (!this.take(reply)) {
             return false;
         }
@@ -217,6 +212,6 @@ export class AgentReplyOffice {
         return true;
     }
 }
-function asError(cause: unknown): Error {
-    return cause instanceof Error ? cause : new Error(String(cause));
+function asError(cause: unknown) {
+    return (cause instanceof Error ? cause : new Error(String(cause))) satisfies Error;
 }

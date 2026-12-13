@@ -11,10 +11,9 @@ function main() {
         console.error(`Unknown dev stack mode "${mode}". Use "web" or "desktop".`);
         process.exit(1);
     }
+    const headless = mode === 'web' && process.argv.includes('--headless');
     const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-    // Starting vite without these artifacts caches a broken @heroui-pro/react
-    // resolution that survives a restart, so refuse the boot instead.
-    if (!hasHeroUiArtifacts(heroUiPackageRoot(repositoryRoot))) {
+    if (!headless && !hasHeroUiArtifacts(heroUiPackageRoot(repositoryRoot))) {
         console.error(
             `${HEROUI_PACKAGE_PATH} is missing its downloaded artifacts. Run \`bun run setup:worktree\` before starting the dev stack.`
         );
@@ -22,8 +21,9 @@ function main() {
     }
     const ports = resolveDevPorts({ repositoryRoot });
     const controller = new DevStackController({
-        mode,
+        mode: headless ? 'headless' : mode,
         ports,
+        watch: !process.argv.includes('--no-watch'),
         repositoryRoot,
     });
     const screen = new DevStackScreen(controller);

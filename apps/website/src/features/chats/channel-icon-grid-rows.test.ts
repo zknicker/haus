@@ -6,8 +6,8 @@ import { buildChannelIconRows, channelIconRowIndex } from './channel-icon-grid-r
 const glyph = [] as unknown as IconSvgElement;
 const groups = ['Work', 'Food'];
 
-function entry(name: string, group: string): ChannelIconEntry {
-    return { glyph, group, keywords: [], label: name, name };
+function entry(name: string, group: string) {
+    return { glyph, group, keywords: [], label: name, name } satisfies ChannelIconEntry;
 }
 
 const entries = [

@@ -38,7 +38,7 @@ type ProximityPointerEvent = Pick<MouseEvent, 'clientX' | 'clientY'>;
 export function useProximityHover<T extends HTMLElement>(
     containerRef: RefObject<T | null>,
     options: UseProximityHoverOptions = {}
-): UseProximityHoverReturn {
+) {
     const { axis = 'y' } = options;
     const itemsRef = useRef(new Map<number, HTMLElement>());
     const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -191,5 +191,5 @@ export function useProximityHover<T extends HTMLElement>(
         },
         registerItem,
         measureItems,
-    };
+    } satisfies UseProximityHoverReturn;
 }

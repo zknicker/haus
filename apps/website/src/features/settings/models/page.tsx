@@ -62,8 +62,6 @@ export function ModelsSettings({
                             </span>
                         ) : null}
                     </ItemCardGroup.Title>
-                    {/* Scoped to this section, so it rides in the section header
-                        rather than spanning the page the way a page control would. */}
                     <SearchField
                         aria-label="Search models"
                         className="settings-control--wide"
@@ -97,7 +95,6 @@ export function ModelsSettings({
     );
 }
 
-/** Blank while loading — the app shows no skeletons on synced surfaces. */
 function PendingRows({ label }: { label: string }) {
     return (
         <div aria-busy="true" className="min-h-24">

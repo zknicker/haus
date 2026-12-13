@@ -35,18 +35,17 @@ export function useChatComposerMentionRequest(
     }, [composerId, mention]);
 }
 
-export function matchChatComposerMentionRequest(
-    detail: unknown,
-    composerId: string
-): ChatComposerMentionRequest | null {
+export function matchChatComposerMentionRequest(detail: unknown, composerId: string) {
     if (!(detail && typeof detail === 'object')) {
         return null;
     }
 
     const request = detail as Partial<ChatComposerMentionRequest>;
-    return request.composerId === composerId &&
+    return (
+        request.composerId === composerId &&
         typeof request.agentId === 'string' &&
         request.agentId.length > 0
-        ? { agentId: request.agentId, composerId }
-        : null;
+            ? { agentId: request.agentId, composerId }
+            : null
+    ) satisfies ChatComposerMentionRequest | null;
 }

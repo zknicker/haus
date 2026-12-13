@@ -6,7 +6,8 @@ import {
     selectBrowserAddressSuggestions,
 } from './browser-address-suggestions.ts';
 
-const entry = (url: string, title = ''): BrowserHistoryEntry => ({ faviconUrl: null, title, url });
+const entry = (url: string, title = '') =>
+    ({ faviconUrl: null, title, url }) satisfies BrowserHistoryEntry;
 const ids = (rows: { id: string }[]) => rows.map((row) => row.id);
 
 test('untouched, the list is recent history, deduplicated, without the open page, capped at 8', () => {
@@ -43,11 +44,11 @@ test('typed text leads with Go to for addresses and Search for anything else', (
 
 test('history matches rank host prefix, then word prefix, then substring, then recency', () => {
     const history = [
-        entry('https://news.test/story', 'A story about git'), // word prefix in title, newest
-        entry('https://blog.test/legit', 'Legit tips'), // substring only
-        entry('https://www.github.com/zk', 'Zach'), // host prefix, www ignored
-        entry('https://docs.test/', 'Git handbook'), // word prefix in title, older
-        entry('https://gitlab.com/', 'GitLab'), // host prefix, older
+        entry('https://news.test/story', 'A story about git'),
+        entry('https://blog.test/legit', 'Legit tips'),
+        entry('https://www.github.com/zk', 'Zach'),
+        entry('https://docs.test/', 'Git handbook'),
+        entry('https://gitlab.com/', 'GitLab'),
         entry('https://other.test/', 'Unrelated'),
     ];
     const rows = selectBrowserAddressSuggestions({ history, pageUrl: '', query: 'git' });
@@ -75,7 +76,6 @@ test('tied rows keep recency order from keystroke to keystroke', () => {
     for (const query of ['gi', 'git', 'GIT']) {
         expect(typed(query)).toEqual(hosts.map((url) => `history:${url}`));
     }
-    // The same input always yields the same rows.
     expect(typed('git')).toEqual(typed('git'));
 });
 

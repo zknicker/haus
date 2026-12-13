@@ -19,16 +19,12 @@ import { readKind, readTriggerConfig } from './agent-trigger-config.ts';
 import { createWebhookTrigger, rotateWebhookSecret } from './agent-trigger-secret.ts';
 import { describeTrigger, problemFix } from './agent-trigger-view.ts';
 
-// Request and render logic behind `haus trigger`. Trigger mutations are
-// deliberately not idempotent (no command ledger on the Server), so no request
-// here is ever retried on its own the way a reminder command is.
-
 export interface TriggerDeps {
     client: AgentApiRequester;
     write(text: string): void;
 }
 
-export async function runTriggerCreate(args: ParsedArgs, deps: TriggerDeps): Promise<number> {
+export async function runTriggerCreate(args: ParsedArgs, deps: TriggerDeps) {
     const title = requireTitle(args);
     const messageId = args.values['--message-id']?.trim();
     if (!messageId) {
@@ -63,7 +59,7 @@ export async function runTriggerCreate(args: ParsedArgs, deps: TriggerDeps): Pro
     return 0;
 }
 
-export async function runTriggerList(_args: ParsedArgs, deps: TriggerDeps): Promise<number> {
+export async function runTriggerList(_args: ParsedArgs, deps: TriggerDeps) {
     const response = await deps.client.request(
         '/api/agent/triggers',
         agentTriggerListResponseSchema,
@@ -81,7 +77,7 @@ export async function runTriggerList(_args: ParsedArgs, deps: TriggerDeps): Prom
     return 0;
 }
 
-export async function runTriggerShow(args: ParsedArgs, deps: TriggerDeps): Promise<number> {
+export async function runTriggerShow(args: ParsedArgs, deps: TriggerDeps) {
     const id = requireTriggerId(args);
     const response = await deps.client.request(
         `/api/agent/triggers/${encodeURIComponent(id)}`,
@@ -104,7 +100,7 @@ export async function runTriggerStatus(
     args: ParsedArgs,
     deps: TriggerDeps,
     action: 'disable' | 'enable'
-): Promise<number> {
+) {
     const id = requireTriggerId(args);
     const response = await deps.client.request(
         `/api/agent/triggers/${encodeURIComponent(id)}/${action}`,
@@ -116,11 +112,11 @@ export async function runTriggerStatus(
     return 0;
 }
 
-export function runTriggerRotate(args: ParsedArgs, deps: TriggerDeps): Promise<number> {
+export function runTriggerRotate(args: ParsedArgs, deps: TriggerDeps) {
     return rotateWebhookSecret(requireTriggerId(args), args, deps);
 }
 
-export async function runTriggerDelete(args: ParsedArgs, deps: TriggerDeps): Promise<number> {
+export async function runTriggerDelete(args: ParsedArgs, deps: TriggerDeps) {
     const id = requireTriggerId(args);
     const response = await deps.client.request(
         `/api/agent/triggers/${encodeURIComponent(id)}`,
@@ -133,7 +129,7 @@ export async function runTriggerDelete(args: ParsedArgs, deps: TriggerDeps): Pro
     return 0;
 }
 
-export async function runTriggerLog(args: ParsedArgs, deps: TriggerDeps): Promise<number> {
+export async function runTriggerLog(args: ParsedArgs, deps: TriggerDeps) {
     const id = requireTriggerId(args);
     const fireId = args.values['--fire']?.trim();
     const limit = readLimit(args);
@@ -158,19 +154,18 @@ export async function runTriggerLog(args: ParsedArgs, deps: TriggerDeps): Promis
     return 0;
 }
 
-function describeFire(fire: TriggerFire): string {
+function describeFire(fire: TriggerFire) {
     const dedupe = fire.dedupeKey ? ` dedupe=${fire.dedupeKey}` : '';
     return `${formatUtcTime(fire.receivedAt)} ${fire.id} ${fire.payloadBytes}B${dedupe}`;
 }
 
-/** Metadata, a blank line, then the payload exactly as the Server stored it. */
-function renderFireDetail(fire: TriggerFireDetail): string {
+function renderFireDetail(fire: TriggerFireDetail) {
     const contentType = fire.contentType ? ` type=${fire.contentType}` : '';
     const payload = fire.payload.endsWith('\n') ? fire.payload : `${fire.payload}\n`;
     return `${describeFire(fire)}${contentType}\n\n${payload}`;
 }
 
-function requireTitle(args: ParsedArgs): string {
+function requireTitle(args: ParsedArgs) {
     const title = args.values['--title']?.trim();
     if (!title) {
         throw new AgentCliError(
@@ -188,7 +183,7 @@ function requireTitle(args: ParsedArgs): string {
     return title;
 }
 
-function readInstruction(args: ParsedArgs): string | undefined {
+function readInstruction(args: ParsedArgs) {
     const instruction = args.values['--instruction']?.trim();
     if (!instruction) {
         return undefined;
@@ -204,8 +199,7 @@ function readInstruction(args: ParsedArgs): string | undefined {
     return instruction;
 }
 
-/** `--limit` for the fire history. Absent means the Server default of 50. */
-function readLimit(args: ParsedArgs): number | undefined {
+function readLimit(args: ParsedArgs) {
     const raw = args.values['--limit']?.trim();
     if (!raw) {
         return undefined;
@@ -221,7 +215,7 @@ function readLimit(args: ParsedArgs): number | undefined {
     return limit;
 }
 
-function requireTriggerId(args: ParsedArgs): string {
+function requireTriggerId(args: ParsedArgs) {
     const id = args.values['--id']?.trim();
     if (!id) {
         throw new AgentCliError('INVALID_ARG', 'Provide --id with the trigger id.', {
@@ -231,9 +225,9 @@ function requireTriggerId(args: ParsedArgs): string {
     return id;
 }
 
-export function defaultTriggerDeps(): TriggerDeps {
+export function defaultTriggerDeps() {
     return {
         client: createAgentApiClient(),
         write: (text) => process.stdout.write(text),
-    };
+    } satisfies TriggerDeps;
 }

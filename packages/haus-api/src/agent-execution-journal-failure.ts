@@ -7,7 +7,6 @@ const toolUseErrorPattern = /^<tool_use_error>([\s\S]*)<\/tool_use_error>$/u;
 const exitCodeLinePattern = /^Exit code (-?\d+)(?:\r?\n|$)/u;
 const errorPrefixPattern = /^Error: /u;
 
-/** Codes the Computer itself writes when a tool or turn ends without a runtime error. */
 const journalCodeMessages: Readonly<Record<string, string>> = {
     failed: 'The tool did not finish because the turn failed.',
     interrupted: 'The tool was interrupted.',
@@ -20,9 +19,12 @@ const journalCodeMessages: Readonly<Record<string, string>> = {
  * failed shell call as `{ formatted_output, exit_code }`; Claude wraps errors in
  * `<tool_use_error>`. Anything unrecognized stays raw-only (undefined here).
  */
-export function executionToolFailure(error: unknown): AgentExecutionJournalFailure | undefined {
+export const executionToolFailure: (error: unknown) => AgentExecutionJournalFailure | undefined = (
+    error
+) => {
     if (typeof error === 'string') {
-        return stringFailure(error);
+        const failure: AgentExecutionJournalFailure | undefined = stringFailure(error);
+        return failure;
     }
     if (!isRecord(error)) {
         return undefined;
@@ -34,18 +36,24 @@ export function executionToolFailure(error: unknown): AgentExecutionJournalFailu
         nonEmptyText(error.stderr) ??
         nonEmptyText(error.output);
     if (text) {
-        const failure = stringFailure(text);
-        return failure ? withExitCode(failure, exitCode) : undefined;
+        const failure: AgentExecutionJournalFailure | undefined = stringFailure(text);
+        return (failure ? withExitCode(failure, exitCode) : undefined) satisfies
+            | AgentExecutionJournalFailure
+            | undefined;
     }
     if (exitCode !== undefined) {
-        return { exitCode, message: `Exited with code ${exitCode}.` };
+        return { exitCode, message: `Exited with code ${exitCode}.` } satisfies
+            | AgentExecutionJournalFailure
+            | undefined;
     }
     const code = nonEmptyText(error.code);
-    return code ? { message: journalCodeMessages[code] ?? code } : undefined;
-}
+    return (code ? { message: journalCodeMessages[code] ?? code } : undefined) satisfies
+        | AgentExecutionJournalFailure
+        | undefined;
+};
 
 /** A turn's terminal error, usually an `Error: …` line followed by a stack trace. */
-export function executionTurnFailure(error: unknown): AgentExecutionJournalFailure | undefined {
+export function executionTurnFailure(error: unknown) {
     if (typeof error !== 'string') {
         return executionToolFailure(error);
     }
@@ -53,10 +61,12 @@ export function executionTurnFailure(error: unknown): AgentExecutionJournalFailu
         .split(/\r?\n/u)
         .map((line) => line.trim())
         .find((line) => line.length > 0);
-    return firstLine ? stringFailure(firstLine) : undefined;
+    return (firstLine ? stringFailure(firstLine) : undefined) satisfies
+        | AgentExecutionJournalFailure
+        | undefined;
 }
 
-function stringFailure(raw: string): AgentExecutionJournalFailure | undefined {
+function stringFailure(raw: string) {
     let message = raw.trim();
     const parsed = parseJsonObject(message);
     if (parsed) {
@@ -70,45 +80,48 @@ function stringFailure(raw: string): AgentExecutionJournalFailure | undefined {
     }
     message = message.replace(errorPrefixPattern, '').trim();
     if (!message) {
-        return exitCode === undefined
-            ? undefined
-            : { exitCode, message: `Exited with code ${exitCode}.` };
+        return (
+            exitCode === undefined
+                ? undefined
+                : { exitCode, message: `Exited with code ${exitCode}.` }
+        ) satisfies AgentExecutionJournalFailure | undefined;
     }
     return withExitCode({ message: clip(message) }, exitCode);
 }
 
-function withExitCode(
-    failure: AgentExecutionJournalFailure,
-    exitCode: number | undefined
-): AgentExecutionJournalFailure {
-    return exitCode === undefined || failure.exitCode !== undefined
-        ? failure
-        : { ...failure, exitCode };
+function withExitCode(failure: AgentExecutionJournalFailure, exitCode: number | undefined) {
+    return (
+        exitCode === undefined || failure.exitCode !== undefined
+            ? failure
+            : { ...failure, exitCode }
+    ) satisfies AgentExecutionJournalFailure;
 }
 
-function clip(message: string): string {
+function clip(message: string) {
     return message.length > EXECUTION_JOURNAL_FAILURE_MAX_CHARS
         ? `${message.slice(0, EXECUTION_JOURNAL_FAILURE_MAX_CHARS - 1)}…`
         : message;
 }
 
-function parseJsonObject(value: string): Record<string, unknown> | undefined {
+function parseJsonObject(value: string) {
     if (!(value.startsWith('{') && value.endsWith('}'))) {
         return undefined;
     }
     try {
         const parsed: unknown = JSON.parse(value);
-        return isRecord(parsed) ? parsed : undefined;
+        return (isRecord(parsed) ? parsed : undefined) satisfies
+            | Record<string, unknown>
+            | undefined;
     } catch {
         return undefined;
     }
 }
 
-function integer(value: unknown): number | undefined {
+function integer(value: unknown) {
     return typeof value === 'number' && Number.isInteger(value) ? value : undefined;
 }
 
-function nonEmptyText(value: unknown): string | undefined {
+function nonEmptyText(value: unknown) {
     return typeof value === 'string' && value.trim().length > 0 ? value : undefined;
 }
 

@@ -6,7 +6,7 @@ import { connectHausDatabase, type HausConnection } from '../src/postgres/connec
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { agentDeliveryTable, agentInboxTable } from '../src/postgres/schema.ts';
 import type { Seed } from './agent-inbox-harness.ts';
-import { postMessage, readerRunner, seedReader } from './agent-read-fixture.ts';
+import { postMessage, readerRunner, seedReader } from './agent-read.fixture.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 
 let cluster: TestDatabase;
@@ -30,8 +30,6 @@ test('a hold serves its shown messages to the active run once and leaves the omi
     const held = await send(runner, seed.channelId, 'Status report.');
     expect(shownIds(held)).toEqual(posted.slice(2));
 
-    // The shown three left the queue for this run, so the next drain or pull
-    // cannot deliver them again; the omitted two still wait for delivery.
     const queued = await connection.db
         .select({ dedupeKey: agentInboxTable.dedupeKey })
         .from(agentInboxTable)
@@ -46,7 +44,6 @@ test('a hold serves its shown messages to the active run once and leaves the omi
 test('a hold serves its shown messages however deep the queued backlog behind them', async () => {
     const seed = await seedReader(connection.db);
     const runner = await activeRun(seed, 'run_hold_backlog');
-    // More than a thousand older rows wait in another Chat, ahead of the held ones.
     await connection.db.insert(agentInboxTable).values(
         Array.from({ length: 1001 }, (_, index) => ({
             agentId: seed.agentId,
@@ -65,7 +62,7 @@ test('a hold serves its shown messages however deep the queued backlog behind th
     expect(await servedKeys(seed, runner)).toEqual([...posted].sort());
 });
 
-async function activeRun(seed: Seed, runId: string): Promise<ResolvedRunner> {
+async function activeRun(seed: Seed, runId: string) {
     const runner = readerRunner(seed, runId);
     await connection.db.insert(agentDeliveryTable).values({
         acceptedAt: new Date(),
@@ -80,7 +77,7 @@ async function activeRun(seed: Seed, runId: string): Promise<ResolvedRunner> {
     return runner;
 }
 
-async function postUpdates(seed: Seed, count: number): Promise<string[]> {
+async function postUpdates(seed: Seed, count: number) {
     const posted: string[] = [];
     for (let index = 0; index < count; index += 1) {
         const message = await postMessage(connection.db, seed, {
@@ -93,7 +90,7 @@ async function postUpdates(seed: Seed, count: number): Promise<string[]> {
     return posted;
 }
 
-async function servedKeys(seed: Seed, runner: ResolvedRunner): Promise<string[]> {
+async function servedKeys(seed: Seed, runner: ResolvedRunner) {
     const rows = await connection.db
         .select({ dedupeKey: agentInboxTable.dedupeKey })
         .from(agentInboxTable)

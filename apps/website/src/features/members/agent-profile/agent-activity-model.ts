@@ -96,7 +96,7 @@ const activityCopy: Record<AgentActivityCategory, ActivityCopy> = {
 
 export type ActivityColor = 'accent' | 'danger' | 'success' | 'warning';
 
-export function formatAgentActivityEvent(event: AgentActivityEvent): string {
+export function formatAgentActivityEvent(event: AgentActivityEvent) {
     const copy = activityCopy[event.category][event.phase];
     if (event.category !== 'using_tool' || !event.toolRef) {
         return copy;
@@ -112,24 +112,23 @@ export function formatAgentActivityEvent(event: AgentActivityEvent): string {
     return toolCopy[event.phase];
 }
 
-export function formatAgentActivityDiagnosticInfo(events: readonly AgentActivityEvent[]): string {
+export function formatAgentActivityDiagnosticInfo(events: readonly AgentActivityEvent[]) {
     return events
         .map((event) => `${event.occurredAt} · ${formatAgentActivityEvent(event)}`)
         .join('\n');
 }
 
-export function getAgentActivityColor(phase: AgentActivityPhase): ActivityColor {
+export function getAgentActivityColor(phase: AgentActivityPhase) {
     if (phase === 'failed') {
-        return 'danger';
+        return 'danger' satisfies ActivityColor;
     }
-    // Working is the normal state, not a caution.
     if (phase === 'started') {
-        return 'accent';
+        return 'accent' satisfies ActivityColor;
     }
     if (phase === 'interrupted') {
-        return 'warning';
+        return 'warning' satisfies ActivityColor;
     }
-    return 'success';
+    return 'success' satisfies ActivityColor;
 }
 
 export function getAgentActivityPhaseLabel(phase: AgentActivityPhase) {
@@ -161,7 +160,6 @@ export type TurnJournalPresentation =
           kind: 'available';
       };
 
-/** Shown when the Server read itself failed, not when the run has no journal. */
 export const unreadableTurnJournal: TurnJournalPresentation = {
     description: 'The Server did not return detailed activity.',
     kind: 'unavailable',
@@ -171,13 +169,13 @@ export const unreadableTurnJournal: TurnJournalPresentation = {
 export function getTurnJournalPresentation(
     result: AgentExecutionJournalResult | null,
     requestedRunId: string | null
-): TurnJournalPresentation {
+) {
     if (!(requestedRunId && result) || result.runId !== requestedRunId) {
         return {
             description: 'This message has no available Server turn identity.',
             kind: 'missing',
             title: 'Turn details unavailable',
-        };
+        } satisfies TurnJournalPresentation;
     }
 
     if (result.status === 'missing') {
@@ -186,23 +184,22 @@ export function getTurnJournalPresentation(
                 'The Server has no execution record for this turn yet. Its device syncs it when online.',
             kind: 'missing',
             title: 'Turn details unavailable',
-        };
+        } satisfies TurnJournalPresentation;
     }
 
-    return { journal: result.journal, kind: 'available' };
+    return { journal: result.journal, kind: 'available' } satisfies TurnJournalPresentation;
 }
 
 export type TurnDetailAccess = 'journal' | 'summary';
 
-/** Members read the semantic summary; owners and admins may read the journal. */
-export function getTurnDetailAccess(role: string): TurnDetailAccess {
-    return role === 'member' ? 'summary' : 'journal';
+export function getTurnDetailAccess(role: string) {
+    return (role === 'member' ? 'summary' : 'journal') satisfies TurnDetailAccess;
 }
 
 export function shouldRequestExecutionJournal(input: {
     access: TurnDetailAccess;
     open: boolean;
     runId: string | null;
-}): boolean {
+}) {
     return input.open && input.access === 'journal' && input.runId !== null;
 }

@@ -30,7 +30,7 @@ export async function startHostedMcps(options: {
     storageRoot: string;
     runtime: EffectRuntime<never>;
     scope: Scope.Scope;
-}): Promise<HostedMcpAccess> {
+}) {
     const entries = new Map<string, HostedMcpEntry>();
     for (const definition of options.definitions) {
         if (!/^[a-z][a-z0-9-]*$/u.test(definition.id) || entries.has(definition.id)) {
@@ -45,7 +45,7 @@ export async function startHostedMcps(options: {
         );
         await settle(options.runtime, Deferred.await(ready));
     }
-    return {
+    const access: HostedMcpAccess = {
         health: () =>
             [...entries].map(([id, entry]) => ({
                 id,
@@ -77,6 +77,7 @@ export async function startHostedMcps(options: {
             );
         },
     };
+    return access;
 }
 
 function supervise(

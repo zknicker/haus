@@ -13,7 +13,6 @@ type RoomFact =
     | 'loudest-channel'
     | 'new-channels';
 
-/** Where the member wrote, and what they left behind. */
 export const roomCopy: FactCopyBook<RoomFact> = {
     'loudest-channel': {
         empty: [line('You kept out of the channels this year. Corner table it is.')],

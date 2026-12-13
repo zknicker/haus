@@ -6,7 +6,7 @@ import {
     tabHistoryLimit,
 } from './desktop-tabs-model.ts';
 import { mountedTabIds } from './desktop-tabs-mounted.ts';
-import { app, describeTabs, run, split, start } from './desktop-tabs-test-fixtures.ts';
+import { app, describeTabs, run, split, start } from './desktop-tabs.fixture.ts';
 
 const push = (page: string) =>
     ({ kind: 'navigate', location: app(page), mode: 'push', tabId: 't0' }) as const;

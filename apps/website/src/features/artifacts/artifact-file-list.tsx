@@ -11,12 +11,6 @@ import { useLibraryItemPress } from './library-selection.ts';
 
 export type { ArtifactRow } from './artifact-row-meta.tsx';
 
-/**
- * One file as a single-line secondary ListView row of the library's list:
- * icon, file name and its aside, then the Updated by, Modified, and Size
- * columns the list header names (each once the library is wide enough), and
- * the ⋮ menu. A row being renamed shows its name as a field.
- */
 export function ArtifactFileRow({
     onOpen,
     row,

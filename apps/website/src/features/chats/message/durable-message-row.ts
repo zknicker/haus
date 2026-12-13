@@ -2,7 +2,6 @@ import { isActivityBackedMessageRow, isStreamingPostMessageRow } from '../chat-t
 import { isLocalTimelineMessageMetadata } from '../local-timeline-message.ts';
 import type { TranscriptMessageRow } from '../transcript-contract.ts';
 
-/** Only Server-persisted, settled chat messages can anchor durable actions (reply, react). */
 export function isDurableMessageRow(row: TranscriptMessageRow) {
     return (
         row.message.id.startsWith('msg_') &&

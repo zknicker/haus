@@ -2,26 +2,14 @@ import type { HausUpdateStep, HausUpdateView } from './haus-update-model.ts';
 import { isActiveUpdateStep } from './haus-update-model.ts';
 import type { HausUpdateSequence } from './haus-update-reconciler.ts';
 
-/** How far the run is, and the steps it covers, in run order. */
 export interface HausUpdateRunProgress {
     activeStep: HausUpdateStep | null;
-    /** Cumulative fill over every step, 0–1. Each step owns an equal slice. */
     fraction: number;
-    /** 1-based place of the active step, or `null` when none is active. */
     position: number | null;
-    /** Steps the run owns; without a run, the live active steps. */
     steps: readonly HausUpdateStep[];
 }
 
-/**
- * One cumulative fill for the whole run: steps before the active one count as
- * their full slice, the active step fills its slice by `stepFraction`, and later
- * steps are empty. Without a run, the live active steps share the circle.
- */
-export function hausUpdateRunProgress(
-    view: HausUpdateView,
-    sequence: HausUpdateSequence | null
-): HausUpdateRunProgress {
+export function hausUpdateRunProgress(view: HausUpdateView, sequence: HausUpdateSequence | null) {
     if (sequence && sequence.stepIds.length > 0) {
         const steps = sequence.stepIds.flatMap((id) => {
             const step = view.steps.find((candidate) => candidate.id === id);
@@ -38,7 +26,7 @@ export function hausUpdateRunProgress(
             fraction: clamp(filled / sequence.stepIds.length),
             position: activeStep ? activeIndex + 1 : null,
             steps,
-        };
+        } satisfies HausUpdateRunProgress;
     }
     const steps = view.steps.filter(isActiveUpdateStep);
     const filled = steps.reduce((total, step) => total + stepFraction(step), 0);
@@ -47,15 +35,10 @@ export function hausUpdateRunProgress(
         fraction: steps.length > 0 ? clamp(filled / steps.length) : 0,
         position: null,
         steps,
-    };
+    } satisfies HausUpdateRunProgress;
 }
 
-/**
- * How much of its own slice the active step has filled. Phases without byte
- * progress take fixed, increasing marks so the circle never moves backward
- * between phases. A step that is failed or idle has not started this run yet.
- */
-export function stepFraction(step: HausUpdateStep): number {
+export function stepFraction(step: HausUpdateStep) {
     if (step.kind === 'desktop-app') {
         switch (step.phase) {
             case 'downloading':
@@ -90,14 +73,15 @@ export function stepFraction(step: HausUpdateStep): number {
     }
 }
 
-/** A run's displayed fill never decreases; a new run key starts over. */
 export interface HausUpdatePeak {
     key: string;
     value: number;
 }
 
-export function holdPeak(peak: HausUpdatePeak | null, key: string, value: number): HausUpdatePeak {
-    return peak?.key === key ? { key, value: Math.max(peak.value, value) } : { key, value };
+export function holdPeak(peak: HausUpdatePeak | null, key: string, value: number) {
+    return (
+        peak?.key === key ? { key, value: Math.max(peak.value, value) } : { key, value }
+    ) satisfies HausUpdatePeak;
 }
 
 function clamp(value: number) {

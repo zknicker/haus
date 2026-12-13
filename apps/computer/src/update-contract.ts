@@ -37,7 +37,7 @@ export interface SignedComputerRelease {
     signature: string;
 }
 
-export function parseSignedComputerRelease(value: unknown): SignedComputerRelease {
+export function parseSignedComputerRelease(value: unknown) {
     if (!(isRecord(value) && hasOnlyKeys(value, ['release', 'signature']))) {
         throw new Error('Production release manifest is invalid.');
     }
@@ -77,7 +77,7 @@ export function parseSignedComputerRelease(value: unknown): SignedComputerReleas
             version: release.version,
         },
         signature,
-    };
+    } satisfies SignedComputerRelease;
 }
 
 export function parseBootstrapAccepted(value: unknown) {
@@ -115,7 +115,7 @@ export function parseComputerUpdateCommand(value: unknown) {
     }
 }
 
-export function computerReleaseSigningPayload(release: SignedComputerRelease['release']): string {
+export function computerReleaseSigningPayload(release: SignedComputerRelease['release']) {
     return JSON.stringify({
         artifactUrl: release.artifactUrl,
         protocolVersion: release.protocolVersion,

@@ -32,7 +32,7 @@ test('groupAgentItems still separates thinking and work into distinct stable seg
     );
 });
 
-function thinkingItem(id: string): TranscriptItem {
+function thinkingItem(id: string) {
     return {
         kind: 'row',
         row: {
@@ -48,10 +48,10 @@ function thinkingItem(id: string): TranscriptItem {
             },
             timestamp: '2026-06-08T16:00:00.000Z',
         },
-    };
+    } satisfies TranscriptItem;
 }
 
-function toolItem(id: string): TranscriptItem {
+function toolItem(id: string) {
     return {
         kind: 'row',
         row: {
@@ -74,5 +74,5 @@ function toolItem(id: string): TranscriptItem {
                 summaryParts: ['date'],
             },
         },
-    };
+    } satisfies TranscriptItem;
 }

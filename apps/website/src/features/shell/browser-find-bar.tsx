@@ -7,11 +7,6 @@ import { useBrowserViews } from '../../hooks/browser/browser-views-context.ts';
 import type { BrowserFindResult, BrowserTab } from '../../lib/desktop-browser.ts';
 import { PageToolbarButton, pageToolbarClassName } from './page-toolbar.tsx';
 
-/**
- * Find in page (⌘F) for one browser tab. It is a row under the toolbar, not an
- * overlay: the page region shrinks by its height, so the live native page stays
- * visible instead of swapping to a snapshot (see useBrowserViewBounds).
- */
 export function BrowserFindBar({ tab }: { tab: BrowserTab }) {
     const find = useBrowserViews()?.find;
     const input = React.useRef<HTMLInputElement>(null);

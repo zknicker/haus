@@ -14,7 +14,7 @@ export async function listClaimAssignees(
     db: HausDatabase,
     member: HausUser | null,
     input: { messageId: string; serverId: string }
-): Promise<ClaimAssignee[]> {
+) {
     await requireServerMembership(db, member, input.serverId);
     const claim = await findMessageClaim(db, input.serverId, input.messageId);
     if (!claim) {
@@ -40,14 +40,13 @@ export async function listClaimAssignees(
 async function listAssignableAgents(
     db: HausDatabase,
     input: { captainAgentId: null | string; kind: string; serverId: string }
-): Promise<ClaimAssignee[]> {
+) {
     const selection = {
         agentId: agentsTable.id,
         avatarId: agentsTable.avatarId,
         displayName: agentsTable.displayName,
         handle: agentsTable.handle,
     };
-    // A retired Agent will never wake, so it must never be offered.
     const active = and(
         eq(agentsTable.serverId, input.serverId),
         isNull(agentsTable.retiredAt),
@@ -67,10 +66,13 @@ async function listAssignableAgents(
                   .where(active)
                   .orderBy(asc(agentsTable.displayName));
 
-    return rows.map((row): ClaimAssignee => ({
-        agentId: row.agentId,
-        avatarUrl: avatarUrlFor(row.avatarId),
-        displayName: row.displayName,
-        handle: row.handle,
-    }));
+    return rows.map(
+        (row) =>
+            ({
+                agentId: row.agentId,
+                avatarUrl: avatarUrlFor(row.avatarId),
+                displayName: row.displayName,
+                handle: row.handle,
+            }) satisfies ClaimAssignee
+    );
 }

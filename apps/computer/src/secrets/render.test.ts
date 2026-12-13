@@ -159,7 +159,6 @@ describe('renderSecretsSchema', () => {
     test('resolves through the 1Password SDK, never the op CLI or desktop app', () => {
         expect(schema).toContain(`# @plugin(${secretsRuntimePlugin})`);
         expect(schema).toContain('# @initOp(token=$HAUS_OP_TOKEN, allowAppAuth=false)');
-        // The plugin switches to the `op` binary only when this flag is set.
         expect(schema).not.toContain('useCliWithServiceAccount');
     });
 });

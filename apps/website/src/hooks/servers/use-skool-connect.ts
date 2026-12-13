@@ -29,7 +29,6 @@ export function useSkoolConnect(serverId: string) {
         const viewId = crypto.randomUUID();
         active.current = viewId;
         setConnecting(true);
-        // Activity hides the initiating page and cleans up its effects while login is visible.
         const unsubscribe = tabs.store.subscribe(() => {
             if (originTabId && !tabs.tab(originTabId)) {
                 active.current = null;
@@ -40,7 +39,6 @@ export function useSkoolConnect(serverId: string) {
         });
         try {
             const login = bridge.skoolLogin(viewId);
-            // Opened from the Settings page like any web link: a tab on the right.
             tabs.open(originTabId, {
                 kind: 'browser',
                 viewId,

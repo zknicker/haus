@@ -13,22 +13,12 @@ interface PendingSecretsReply {
     deferred: Deferred.Deferred<ComputerSecretsStatus, Error>;
 }
 
-/**
- * Connect and refresh may install the pinned Varlock runtime on the Computer
- * (Computer's own install gives up at 110 s), so they wait longer than a
- * disconnect, which only deletes files.
- */
 const replyTimeoutMs: Record<ComputerSecretsOperation['kind'], number> = {
     connect: 120_000,
     disconnect: 30_000,
     'refresh-items': 120_000,
 };
 
-/**
- * Correlates Computer Secrets requests with their results. A
- * `connect` operation carries a 1Password token: it lives only in this call's
- * frame and is never stored, traced, or logged here.
- */
 export class SecretsReplyOffice {
     private readonly pending = new Map<string, PendingSecretsReply>();
 
@@ -40,10 +30,7 @@ export class SecretsReplyOffice {
         }
     ) {}
 
-    request(
-        computerId: string,
-        operation: ComputerSecretsOperation
-    ): Promise<ComputerSecretsStatus> {
+    request(computerId: string, operation: ComputerSecretsOperation) {
         const requestId = createOpaqueId('req');
         const reply: PendingSecretsReply = {
             computerId,
@@ -84,7 +71,7 @@ export class SecretsReplyOffice {
         );
     }
 
-    accept(computerId: string, result: ComputerSecretsResult): boolean {
+    accept(computerId: string, result: ComputerSecretsResult) {
         const reply = this.pending.get(result.requestId);
         if (reply?.computerId !== computerId) {
             return false;
@@ -96,7 +83,7 @@ export class SecretsReplyOffice {
         return true;
     }
 
-    disconnect(computerId: string): void {
+    disconnect(computerId: string) {
         for (const [requestId, reply] of this.pending) {
             if (reply.computerId === computerId) {
                 this.settle(requestId, new Error('The selected Computer went offline.'));
@@ -104,7 +91,7 @@ export class SecretsReplyOffice {
         }
     }
 
-    private trySend(computerId: string, frame: AgentCommand): boolean {
+    private trySend(computerId: string, frame: AgentCommand) {
         try {
             return this.options.send(computerId, frame);
         } catch {
@@ -112,7 +99,7 @@ export class SecretsReplyOffice {
         }
     }
 
-    private settle(requestId: string, outcome: ComputerSecretsStatus | Error): void {
+    private settle(requestId: string, outcome: ComputerSecretsStatus | Error) {
         const reply = this.pending.get(requestId);
         if (!reply) {
             return;

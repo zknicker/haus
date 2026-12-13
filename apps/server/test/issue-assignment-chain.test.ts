@@ -12,7 +12,7 @@ import {
     type TaskBoard,
 } from './issue-delivery.fixture.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
-import { settledTurn } from './settled-turn-fixture.ts';
+import { settledTurn } from './settled-turn.fixture.ts';
 
 let cluster: TestDatabase;
 let connection: HausConnection;

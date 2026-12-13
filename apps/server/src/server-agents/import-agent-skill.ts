@@ -12,7 +12,7 @@ export async function importAgentSkill(
     connections: ComputerConnections,
     member: HausUser | null,
     input: AgentImportSkillInput
-): Promise<{ requestId: string; status: 'accepted' }> {
+) {
     const server = await requireServerMembership(db, member, input.serverId);
     if (!member || (server.role !== 'owner' && server.role !== 'admin')) {
         throw new AgentConfigDeniedError('Only a Server Owner or Admin can import an Agent skill.');

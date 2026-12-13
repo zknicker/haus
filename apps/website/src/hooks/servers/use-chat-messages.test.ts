@@ -75,15 +75,20 @@ function page(
         nextBeforeSequence = null,
         scanned,
     }: { nextAfterSequence?: number | null; nextBeforeSequence?: number | null; scanned: number }
-): TranscriptPage {
-    return { entries, nextAfterSequence, nextBeforeSequence, scannedThroughSequence: scanned };
+) {
+    return {
+        entries,
+        nextAfterSequence,
+        nextBeforeSequence,
+        scannedThroughSequence: scanned,
+    } satisfies TranscriptPage;
 }
 
 function layout(id: string, sequence: number) {
     return toChatMessageLayout(message(id, sequence));
 }
 
-function message(id: string, sequence: number, userId = 'usr_inline'): ChatMessage {
+function message(id: string, sequence: number, userId = 'usr_inline') {
     return {
         attachments: [],
         author: { kind: 'human', userId },
@@ -102,5 +107,5 @@ function message(id: string, sequence: number, userId = 'usr_inline'): ChatMessa
         serverId: 'srv_inline',
         sessionGeneration: null,
         taskLinks: [],
-    };
+    } satisfies ChatMessage;
 }

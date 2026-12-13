@@ -34,14 +34,8 @@ import {
 import { TriggerKindPicker } from './trigger-kind-picker.tsx';
 import type { TriggerMintedSecret } from './trigger-webhook-card.tsx';
 
-/** Footer actions live outside the form; they submit it by id. */
 const TRIGGER_CREATE_FORM_ID = 'trigger-create-form';
 
-/**
- * Authoring a Trigger in the order a person thinks about one: what to call it,
- * what the Agent should do, then what wakes it. A webhook hands the drawer the
- * secret that came with it; a GitHub Trigger has none.
- */
 export function TriggerCreatePanel({
     agent,
     onCancel,
@@ -56,7 +50,6 @@ export function TriggerCreatePanel({
     const create = useTriggerCreate(serverId, agent.id);
     const installations = useServerGithubInstallations(serverId);
     const projectId = agentHomeProject(useProjects(serverId).data ?? [], agent.id)?.chatId ?? null;
-    // The access cache ages out over hours; a minute's resolution is plenty.
     const now = useRelativeNow(60_000);
     const options = installations.data
         ? githubInstallationOptions(installations.data, { now, projectId })
@@ -70,7 +63,6 @@ export function TriggerCreatePanel({
 
     const titleIssue = triggerTitleIssue(draft.title);
     const instructionIssue = triggerInstructionIssue(draft.instruction);
-    // An installation that lost its sign-in or grant after it was picked stops the submit.
     const githubConfig =
         github &&
         options.some(

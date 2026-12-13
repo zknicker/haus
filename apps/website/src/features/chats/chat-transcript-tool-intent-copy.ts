@@ -129,107 +129,93 @@ export const intentCopy: Record<ToolIntentKind, ToolIntentCopy> = {
 };
 
 export function activeVerb(kind: ToolIntentKind) {
-    switch (kind) {
-        case 'automation':
-            return 'Managing';
-        case 'browser':
-            return 'Browsing';
-        case 'calendar':
-            return 'Checking';
-        case 'code':
-            return 'Running';
-        case 'code-search':
-            return 'Searching';
-        case 'command':
-            return 'Running';
-        case 'computer':
-            return 'Using';
-        case 'clarification':
-            return 'Waiting on';
-        case 'document':
-            return 'Checking';
-        case 'file-edit':
-            return 'Editing';
-        case 'file-list':
-            return 'Listing';
-        case 'file-read':
-            return 'Reading';
-        case 'home':
-            return 'Checking';
-        case 'image':
-            return 'Working with';
-        case 'memory':
-            return 'Checking';
-        case 'message':
-            return 'Sending';
-        case 'skill':
-            return 'Checking';
-        case 'task':
-            return 'Updating';
-        case 'thinking':
-            return 'Thinking about';
-        case 'tool':
-            return 'Using';
-        case 'voice':
-            return 'Generating';
-        case 'web':
-            return 'Searching';
-        case 'wiki':
-            return 'Checking';
-        case 'subagent':
-            return 'Working on';
-    }
+    return activeVerbByKind[kind];
 }
 
+const activeVerbByKind = {
+    automation: 'Managing',
+    browser: 'Browsing',
+    calendar: 'Checking',
+    code: 'Running',
+    'code-search': 'Searching',
+    command: 'Running',
+    computer: 'Using',
+    clarification: 'Waiting on',
+    document: 'Checking',
+    'file-edit': 'Editing',
+    'file-list': 'Listing',
+    'file-read': 'Reading',
+    home: 'Checking',
+    image: 'Working with',
+    memory: 'Checking',
+    message: 'Sending',
+    skill: 'Checking',
+    task: 'Updating',
+    thinking: 'Thinking about',
+    tool: 'Using',
+    voice: 'Generating',
+    web: 'Searching',
+    wiki: 'Checking',
+    subagent: 'Working on',
+} satisfies Record<ToolIntentKind, string>;
+
 export function completedVerb(kind: ToolIntentKind) {
-    switch (kind) {
-        case 'automation':
-            return 'Managed';
-        case 'browser':
-            return 'Browsed';
-        case 'calendar':
-            return 'Checked';
-        case 'code':
-            return 'Ran';
-        case 'code-search':
-            return 'Searched';
-        case 'command':
-            return 'Ran';
-        case 'computer':
-            return 'Used';
-        case 'clarification':
-            return 'Asked';
-        case 'document':
-            return 'Checked';
-        case 'file-edit':
-            return 'Edited';
-        case 'file-list':
-            return 'Listed';
-        case 'file-read':
-            return 'Read';
-        case 'home':
-            return 'Checked';
-        case 'image':
-            return 'Worked with';
-        case 'memory':
-            return 'Checked';
-        case 'message':
-            return 'Sent';
-        case 'skill':
-            return 'Checked';
-        case 'task':
-            return 'Updated';
-        case 'thinking':
-            return 'Thought about';
-        case 'tool':
-            return 'Used';
-        case 'voice':
-            return 'Generated';
-        case 'web':
-            return 'Searched';
-        case 'wiki':
-            return 'Checked';
-        case 'subagent':
-            return 'Worked on';
-    }
+    return completedVerbByKind[kind];
 }
+
+const completedVerbByKind = {
+    automation: 'Managed',
+    browser: 'Browsed',
+    calendar: 'Checked',
+    code: 'Ran',
+    'code-search': 'Searched',
+    command: 'Ran',
+    computer: 'Used',
+    clarification: 'Asked',
+    document: 'Checked',
+    'file-edit': 'Edited',
+    'file-list': 'Listed',
+    'file-read': 'Read',
+    home: 'Checked',
+    image: 'Worked with',
+    memory: 'Checked',
+    message: 'Sent',
+    skill: 'Checked',
+    task: 'Updated',
+    thinking: 'Thought about',
+    tool: 'Used',
+    voice: 'Generated',
+    web: 'Searched',
+    wiki: 'Checked',
+    subagent: 'Worked on',
+} satisfies Record<ToolIntentKind, string>;
+export function failedIntentNoun(kind: ToolIntentKind) {
+    return failedIntentNounByKind[kind];
+}
+
+const failedIntentNounByKind = {
+    automation: 'automation',
+    browser: 'browser action',
+    calendar: 'calendar check',
+    code: 'code run',
+    'code-search': 'code search',
+    command: 'command',
+    computer: 'computer action',
+    clarification: 'question',
+    document: 'document check',
+    'file-edit': 'file edit',
+    'file-list': 'file listing',
+    'file-read': 'file read',
+    home: 'Home Assistant action',
+    image: 'media action',
+    memory: 'memory check',
+    message: 'message',
+    skill: 'skill check',
+    task: 'task update',
+    thinking: 'thinking step',
+    tool: 'tool',
+    voice: 'audio generation',
+    web: 'web search',
+    wiki: 'wiki check',
+    subagent: 'agent task',
+} satisfies Record<ToolIntentKind, string>;

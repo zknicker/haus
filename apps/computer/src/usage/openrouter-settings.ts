@@ -6,7 +6,7 @@ export function openRouterManagementKeyPath(dataRoot: string) {
     return join(dataRoot, 'providers', 'openrouter-management-key');
 }
 
-export async function readOpenRouterManagementKey(dataRoot: string): Promise<string | null> {
+export async function readOpenRouterManagementKey(dataRoot: string) {
     try {
         return (await readFile(openRouterManagementKeyPath(dataRoot), 'utf8')).trim() || null;
     } catch {

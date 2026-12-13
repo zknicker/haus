@@ -31,7 +31,7 @@ const unfollowResponseSchema = z.looseObject({
     unfollowed: z.literal(true),
 });
 
-export async function runTaskUnfollow(args: ParsedArgs, deps: TaskUnfollowDeps): Promise<number> {
+export async function runTaskUnfollow(args: ParsedArgs, deps: TaskUnfollowDeps) {
     const target = formatTaskTarget(taskShortIdArgument(args.values['--target'], '--target'));
     const response = await deps.client.request(
         '/api/agent/tasks/unfollow',
@@ -51,9 +51,9 @@ export async function runTaskUnfollow(args: ParsedArgs, deps: TaskUnfollowDeps):
     return 0;
 }
 
-function defaultDeps(): TaskUnfollowDeps {
+function defaultDeps() {
     return {
         client: createAgentApiClient(),
         write: (text) => process.stdout.write(text),
-    };
+    } satisfies TaskUnfollowDeps;
 }

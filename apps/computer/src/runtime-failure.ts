@@ -15,40 +15,35 @@ export type RuntimeFailureKind =
     | 'transport'
     | 'unknown';
 
-/** The retry category plus the stable cause; both are decided here so nothing downstream reads text. */
 export interface RuntimeFailure {
     code: AgentTurnFailureCode;
     kind: RuntimeFailureKind;
 }
 
-/** Typed signals first; the text classifier is the fallback for runtimes that only report prose. */
-export function classifyRuntimeFailureCause(error: unknown): RuntimeFailure {
+export function classifyRuntimeFailureCause(error: unknown) {
     if (error instanceof AgentSessionResumeRejectedError) {
-        return { code: 'session-resume-rejected', kind: 'session-resume' };
+        return { code: 'session-resume-rejected', kind: 'session-resume' } satisfies RuntimeFailure;
     }
     if (error instanceof HarnessStartupTimeoutError) {
-        return { code: 'launch-failed', kind: 'timeout' };
+        return { code: 'launch-failed', kind: 'timeout' } satisfies RuntimeFailure;
     }
     if (error instanceof StoppedTurnTimeoutError) {
-        return { code: 'turn-stalled', kind: 'timeout' };
+        return { code: 'turn-stalled', kind: 'timeout' } satisfies RuntimeFailure;
     }
-    // A typed runtime failure names a rejected credential by category; its title may not.
     if (error instanceof RuntimeSessionFailureError && error.category === 'access') {
-        return { code: 'authentication-required', kind: 'authentication' };
+        return { code: 'authentication-required', kind: 'authentication' } satisfies RuntimeFailure;
     }
     const normalized = runtimeErrorText(error).toLowerCase();
     const failure = classifyRuntimeFailureText(normalized);
-    // A failed compaction leaves history that cannot shrink; the cause matters more than the symptom.
     if (
         compactionFailurePattern.test(normalized) &&
         (failure.code === 'provider-error' || failure.code === 'context-too-large')
     ) {
-        return { code: 'compaction-failed', kind: 'input' };
+        return { code: 'compaction-failed', kind: 'input' } satisfies RuntimeFailure;
     }
     return failure;
 }
 
-/** The failure fields a turn summary carries: kind, code, and a hash of the raw text when any. */
 export interface RuntimeFailureFields {
     failureCode: AgentTurnFailureCode;
     failureFingerprint?: string;
@@ -58,84 +53,79 @@ export interface RuntimeFailureFields {
 export function runtimeFailureFields(
     error: unknown,
     failure: RuntimeFailure = classifyRuntimeFailureCause(error)
-): RuntimeFailureFields {
+) {
     const fingerprint = failureFingerprint(runtimeErrorText(error));
     return {
         failureCode: failure.code,
         failureKind: failure.kind,
         ...(fingerprint ? { failureFingerprint: fingerprint } : {}),
-    };
+    } satisfies RuntimeFailureFields;
 }
 
-export function classifyRuntimeFailure(error: unknown): RuntimeFailureKind {
+export function classifyRuntimeFailure(error: unknown) {
     return classifyRuntimeFailureCause(error).kind;
 }
 
-/** The session's history no longer fits the model; only a session reset recovers it. */
-export function isContextWindowOverflow(error: unknown): boolean {
+export function isContextWindowOverflow(error: unknown) {
     return contextOverflowPattern.test(runtimeErrorText(error).toLowerCase());
 }
 
-export function isRetryableRuntimeFailure(kind: RuntimeFailureKind): boolean {
+export function isRetryableRuntimeFailure(kind: RuntimeFailureKind) {
     return !['authentication', 'configuration', 'input'].includes(kind);
 }
 
-/** The raw runtime text (name, message, and cause chain). It never leaves the Computer. */
-export function runtimeErrorText(error: unknown, depth = 0): string {
-    // A runtime may report an error as a plain object rather than a native Error.
+export function runtimeErrorText(error: unknown, depth = 0) {
     if (depth > 4 || !error || typeof error !== 'object') {
         return typeof error === 'string' ? error : '';
     }
     const value = error as { name?: unknown; message?: unknown; cause?: unknown };
+    const cause: string = runtimeErrorText(value.cause, depth + 1);
     return [
         typeof value.name === 'string' ? value.name : '',
         typeof value.message === 'string' ? value.message : '',
-        runtimeErrorText(value.cause, depth + 1),
+        cause,
     ].join(' ');
 }
 
 const contextOverflowPattern =
     /context window|context.?length.?exceeded|maximum context length|prompt is too long/u;
 
-// Generic "Compaction failed"/"Failed to compact"; Claude Code: "Error during compaction";
-// Codex: "Error running remote compact task". No runtime surfaces a typed compaction failure.
 const compactionFailurePattern =
     /compaction failed|failed to compact|error during compaction|compact task/u;
 
-function classifyRuntimeFailureText(normalized: string): RuntimeFailure {
+function classifyRuntimeFailureText(normalized: string) {
     if (
         /not logged in|sign.?in required|unauthorized|authentication|(?:invalid|incorrect) (?:api key|\w+ credentials)|invalid_api_key|oauth|\b401\b/u.test(
             normalized
         )
     ) {
-        return { code: 'authentication-required', kind: 'authentication' };
+        return { code: 'authentication-required', kind: 'authentication' } satisfies RuntimeFailure;
     }
     if (
         /unknown model|model .*(not found|unsupported|invalid)|unsupported model|invalid model/u.test(
             normalized
         )
     ) {
-        return { code: 'model-unavailable', kind: 'configuration' };
+        return { code: 'model-unavailable', kind: 'configuration' } satisfies RuntimeFailure;
     }
     if (
         contextOverflowPattern.test(normalized) ||
         /too many tokens|input .*too large|payload too large|\b413\b/u.test(normalized)
     ) {
-        return { code: 'context-too-large', kind: 'input' };
+        return { code: 'context-too-large', kind: 'input' } satisfies RuntimeFailure;
     }
     if (/rate.?limit|too many requests|quota|usage limit|at capacity|\b429\b/u.test(normalized)) {
-        return { code: 'rate-limited', kind: 'rate-limit' };
+        return { code: 'rate-limited', kind: 'rate-limit' } satisfies RuntimeFailure;
     }
-    // A provider request that timed out; a turn stall is reported by the executor, not as text.
     if (/timed out|timeout/u.test(normalized)) {
-        return { code: 'provider-unavailable', kind: 'timeout' };
+        return { code: 'provider-unavailable', kind: 'timeout' } satisfies RuntimeFailure;
     }
     if (
         /econn|websocket|connection (closed|failed|refused|reset)|network|fetch failed|overloaded|internal server error|bad gateway|service unavailable|\b(?:500|502|503|504|529)\b/u.test(
             normalized
         )
     ) {
-        return { code: 'provider-unavailable', kind: 'transport' };
+        return { code: 'provider-unavailable', kind: 'transport' } satisfies RuntimeFailure;
     }
-    return { code: 'provider-error', kind: 'unknown' };
+    return { code: 'provider-error', kind: 'unknown' } satisfies RuntimeFailure;
 }

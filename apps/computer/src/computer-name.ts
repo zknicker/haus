@@ -2,7 +2,6 @@ import { hostname, platform } from 'node:os';
 
 const maximumComputerNameLength = 100;
 
-/** Reads the human-facing macOS Computer Name, with hostname as the platform fallback. */
 export async function readComputerName() {
     if (platform() === 'darwin') {
         try {
@@ -19,7 +18,7 @@ export async function readComputerName() {
                 return name;
             }
         } catch {
-            // Hostname remains available when macOS has no configured Computer Name.
+            return normalizeComputerName(hostname()) ?? 'Computer';
         }
     }
 

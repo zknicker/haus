@@ -5,11 +5,12 @@ import { assignLanes, readTiming, spanTimings, type TurnTraceTiming } from './tu
 const origin = Date.parse('2026-10-06T17:44:00.000Z');
 const at = (seconds: number) => new Date(origin + seconds * 1000).toISOString();
 const clock = { now: origin + 60_000, origin };
-const span = (offsetMs: number, durationMs: number | null): TurnTraceTiming => ({
-    durationMs,
-    isRunning: false,
-    offsetMs,
-});
+const span = (offsetMs: number, durationMs: number | null) =>
+    ({
+        durationMs,
+        isRunning: false,
+        offsetMs,
+    }) satisfies TurnTraceTiming;
 
 test('timing is relative to the turn and a same-instant step has no duration', () => {
     assert.deepEqual(readTiming(at(2), at(5), false, clock), span(2000, 3000));
@@ -30,7 +31,6 @@ test('a running step measures elapsed time from the caller clock', () => {
 });
 
 test('overlapping siblings share a group and take the first free lane', () => {
-    // Three sub-agents (19s, 16s, 7s) that ran together, then a later read.
     const lanes = assignLanes([
         span(4000, 19_000),
         span(5300, 15_800),

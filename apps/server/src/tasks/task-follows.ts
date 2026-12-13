@@ -18,7 +18,7 @@ type Writer = Pick<HausDatabase, 'execute' | 'insert' | 'select'>;
 export async function followTask(
     tx: Writer,
     input: { actor: TaskActor; chatId: string; serverId: string }
-): Promise<void> {
+) {
     if (input.actor.kind === 'agent') {
         await followTaskAsAgent(tx, { ...input, agentId: input.actor.agentId });
         return;
@@ -29,7 +29,7 @@ export async function followTask(
 export async function setUserTaskFollow(
     tx: Pick<HausDatabase, 'insert'>,
     input: { chatId: string; followed: boolean; serverId: string; userId: string }
-): Promise<void> {
+) {
     await tx
         .insert(taskFollowsTable)
         .values({
@@ -58,7 +58,7 @@ export async function seedTaskFollowers(
         serverId: string;
         starter: TaskActor | null;
     }
-): Promise<void> {
+) {
     const origin = input.origin
         ? await readOrigin(tx, { ...input.origin, serverId: input.serverId })
         : null;
@@ -103,7 +103,7 @@ export async function seedTaskFollowers(
 export async function followTaskMentions(
     tx: Writer,
     input: { chatId: string; mentionedUserIds: readonly string[]; serverId: string }
-): Promise<void> {
+) {
     const [chat] = await tx
         .select({ parentChatId: chatsTable.parentChatId })
         .from(chatsTable)
@@ -127,7 +127,7 @@ export async function followTaskMentions(
 async function followTaskAsAgent(
     tx: Writer,
     input: { agentId: string; chatId: string; serverId: string }
-): Promise<void> {
+) {
     await tx
         .insert(agentTaskFollowsTable)
         .values({
@@ -178,7 +178,7 @@ async function readOrigin(
 async function canSeeChannel(
     db: Pick<HausDatabase, 'select'>,
     input: { channelId: string; serverId: string; userId: string }
-): Promise<boolean> {
+) {
     const [row] = await db
         .select({ id: chatsTable.id })
         .from(chatsTable)

@@ -40,19 +40,16 @@ export function artifactKindLabel(kind: ArtifactFileKind) {
     return kindLabels[kind];
 }
 
-/** Passive raster formats only: SVG and HTML can carry script and never render inline. */
 export function isPreviewImage(contentType: string) {
     return ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif'].includes(
         contentType
     );
 }
 
-/** Raster files show their Server-rendered thumbnail in the library, whatever their size. */
 export function hasLibraryPreview(artifact: Pick<ArtifactMetadata, 'content_type'>) {
     return isPreviewImage(artifact.content_type);
 }
 
-/** "just now", "12m ago", "3h ago" within a day; a short date after that. */
 export function artifactTimeLabel(value: string, now: number) {
     const date = new Date(value);
     if (now - date.getTime() < 24 * 60 * 60_000) {
@@ -66,7 +63,6 @@ export function artifactTimeLabel(value: string, now: number) {
     });
 }
 
-/** A full timestamp for detail rows: "Oct 9, 3:14 PM", with the year only when it is not this one. */
 export function formatArtifactDate(value: string, now = Date.now()) {
     const date = new Date(value);
     const sameYear = date.getFullYear() === new Date(now).getFullYear();

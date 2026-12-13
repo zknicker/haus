@@ -10,7 +10,7 @@ import {
     readExecutionJournalSnapshot,
     startExecutionJournalLog,
 } from './execution-journal-store.ts';
-import type { ComputerExecutionJournal, ExecutionJournalSink } from './execution-journal-types.ts';
+import type { ExecutionJournalSink } from './execution-journal-types.ts';
 import { isJournalDocument } from './execution-journal-values.ts';
 
 export type { ComputerExecutionJournal, ExecutionJournalSink } from './execution-journal-types.ts';
@@ -18,11 +18,10 @@ export type { ComputerExecutionJournal, ExecutionJournalSink } from './execution
 const journalDirectory = 'execution-journal';
 const runIdPattern = /^[A-Za-z0-9][A-Za-z0-9_-]*$/u;
 
-/** `upload` hears every durable write, starting with the log's `open` record. */
 export async function createComputerExecutionJournal(
     input: { agentRoot: string; now?: () => Date; runId: string },
     upload?: ExecutionJournalSink
-): Promise<ComputerExecutionJournal> {
+) {
     const path = executionJournalPath(input.agentRoot, input.runId);
     const now = input.now ?? (() => new Date());
     const existing = await readComputerExecutionJournal(input.agentRoot, input.runId);
@@ -49,28 +48,21 @@ export async function createComputerExecutionJournal(
     return new FileExecutionJournal(path, document, now, upload);
 }
 
-/**
- * Prefers the settled snapshot; a turn that is still running — or one a crash
- * left open — is reconstructed by replaying its append-only log.
- */
-export async function readComputerExecutionJournal(
-    agentRoot: string,
-    runId: string
-): Promise<ExecutionJournalDocument | null> {
+export async function readComputerExecutionJournal(agentRoot: string, runId: string) {
     const path = executionJournalPath(agentRoot, runId);
     const value =
         (await readExecutionJournalSnapshot(path)) ?? (await readExecutionJournalLog(path));
     return value !== null && isJournalDocument(value, runId) ? value : null;
 }
 
-export function executionJournalPath(agentRoot: string, runId: string): string {
+export function executionJournalPath(agentRoot: string, runId: string) {
     if (!isExecutionJournalRunId(runId)) {
         throw new Error('The execution journal run id is invalid.');
     }
     return join(journalDirectoryPath(agentRoot), `${runId}.json`);
 }
 
-export function isExecutionJournalRunId(runId: string): boolean {
+export function isExecutionJournalRunId(runId: string) {
     return runIdPattern.test(runId);
 }
 

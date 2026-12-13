@@ -10,12 +10,6 @@ import type { TurnTraceSubagentStep } from './turn-trace-step-types.ts';
 import { formatSubagentDetails, formatSubagentToolCount } from './turn-trace-subagent.ts';
 import { clampTraceText } from './turn-trace-values.ts';
 
-/**
- * A sub-agent is a row like any call, told apart only by its mark and its
- * sub-agent hue — never by a container. Opened, its own calls are rows one
- * depth in on the trace's columns (`children`), between its muted fact line
- * and its named report, which sit on the row's label text.
- */
 export function TraceSubagentStep({
     children,
     step,
@@ -63,10 +57,6 @@ export function TraceSubagentStep({
     );
 }
 
-/**
- * Its fact line and own calls share the group rail: it passes the fact line
- * and elbows to each call. The closing report sits past its end.
- */
 function SubagentRows({
     children,
     details,

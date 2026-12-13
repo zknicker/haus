@@ -5,7 +5,7 @@ import {
     installationPayload,
     pushPayload,
     workflowRunPayload,
-} from './github-delivery-fixtures.ts';
+} from './github-delivery.fixture.ts';
 import { createFakeGithub, type FakeGithub } from './github-fake.ts';
 import {
     type GithubTriggerWorld,
@@ -14,9 +14,6 @@ import {
     seedGithubTriggerWorld,
 } from './github-trigger-seed.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
-
-// The app webhook end to end: signature, dedupe, routing by installation and
-// repository access, matching, and the fires and wakes it commits.
 
 let github: FakeGithub;
 let harness: HausServerHarness;

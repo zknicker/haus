@@ -3,14 +3,13 @@ import type { WorkspaceFileEntry } from '@haus/api';
 import {
     buildWorkspaceTree,
     filterWorkspaceTree,
-    type WorkspaceDirectoryListings,
     type WorkspaceTreeNode,
     workspaceAncestorPaths,
     workspaceDirectoryExists,
     workspaceExpandableKeys,
 } from './chat-artifact-workspace-model.ts';
 
-function directory(path: string): WorkspaceFileEntry {
+function directory(path: string) {
     return {
         kind: 'directory',
         mediaType: null,
@@ -18,10 +17,10 @@ function directory(path: string): WorkspaceFileEntry {
         path,
         sizeBytes: null,
         updatedAt: null,
-    };
+    } satisfies WorkspaceFileEntry;
 }
 
-function file(path: string): WorkspaceFileEntry {
+function file(path: string) {
     return {
         kind: 'file',
         mediaType: 'text/markdown',
@@ -29,19 +28,17 @@ function file(path: string): WorkspaceFileEntry {
         path,
         sizeBytes: 123,
         updatedAt: '2026-06-25T00:00:00.000Z',
-    };
+    } satisfies WorkspaceFileEntry;
 }
 
-function paths(nodes: WorkspaceTreeNode[]): string[] {
+const paths: (nodes: WorkspaceTreeNode[]) => string[] = (nodes) => {
     return nodes.flatMap((node) => [
         node.kind === 'notice' ? `(${node.name})` : node.id,
         ...paths(node.kind === 'directory' ? node.children : []),
     ]);
-}
+};
 
-function ready(
-    entriesByDirectory: Record<string, WorkspaceFileEntry[]>
-): WorkspaceDirectoryListings {
+function ready(entriesByDirectory: Record<string, WorkspaceFileEntry[]>) {
     return Object.fromEntries(
         Object.entries(entriesByDirectory).map(([path, entries]) => [
             path,

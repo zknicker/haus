@@ -7,12 +7,6 @@ import { WorkspaceChangesToolStep } from './workspace-changes-tool-step.tsx';
 
 type ToolStepRenderer = (props: ToolStepRendererProps) => ReactNode;
 
-// Tool-aware inline rows, resolved by tool name: exact match first, then
-// substring match, then GenericToolStep. To customize a tool's row, add one
-// entry here; compose ToolTimelineStep + InlineToolLabel so the row inherits
-// the drawer trigger, enter animation, shimmer, and status colors. Detailed
-// execution bodies live in features/turn-trace/. See
-// docs/internals/tool-presentation.md.
 const toolStepRenderers = {
     bash: ShellToolStep,
     clarify: ClarificationToolStep,
@@ -33,7 +27,7 @@ export function ToolStep(props: ToolStepRendererProps) {
     return <Renderer {...props} />;
 }
 
-function resolveToolStepRenderer(name: string): ToolStepRenderer {
+function resolveToolStepRenderer(name: string) {
     const normalized = name.trim().toLowerCase();
 
     for (const [key, renderer] of Object.entries(toolStepRenderers)) {

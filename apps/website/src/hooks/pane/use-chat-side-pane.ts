@@ -5,7 +5,7 @@ export type ChatSidePaneKind = 'artifact' | 'files';
 const activePanes = new Map<string, ChatSidePaneKind>();
 const listeners = new Set<() => void>();
 
-export function useChatSidePane(chatId: string): ChatSidePaneKind {
+export function useChatSidePane(chatId: string) {
     return React.useSyncExternalStore(
         subscribe,
         () => getChatSidePane(chatId),
@@ -13,7 +13,7 @@ export function useChatSidePane(chatId: string): ChatSidePaneKind {
     );
 }
 
-export function getChatSidePane(chatId: string): ChatSidePaneKind {
+export function getChatSidePane(chatId: string) {
     return activePanes.get(chatId) ?? 'artifact';
 }
 

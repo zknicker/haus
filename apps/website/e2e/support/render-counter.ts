@@ -1,15 +1,5 @@
 import type { Page } from '@playwright/test';
 
-/**
- * Counts component renders in the running App without a custom build, the
- * way react-scan does: a `__REACT_DEVTOOLS_GLOBAL_HOOK__` stub installed
- * before React loads receives every committed root. For each commit it walks
- * the subtrees React re-entered and counts function, class, forwardRef, and
- * simple-memo fibers whose PerformedWork flag is set (their render ran);
- * bailed-out components are skipped. React Refresh wraps the stub in dev and
- * still forwards every commit. The unit-lane twin is
- * src/test-support/render-census.tsx.
- */
 export interface RenderTally {
     byName: Record<string, number>;
     total: number;
@@ -39,7 +29,6 @@ export async function installRenderCounter(page: Page) {
                     tally.byName.set(name, (tally.byName.get(name) ?? 0) + 1);
                     tally.total += 1;
                 }
-                // An untouched subtree still points at the children of its last render.
                 const reentered = fiber.alternate === null || fiber.child !== fiber.alternate.child;
                 if (reentered && fiber.child) {
                     stack.push(fiber.child);
@@ -89,7 +78,6 @@ export function readRenders(page: Page) {
     return page.evaluate(() => (window as unknown as TallyWindow).__hausRenderTally.read());
 }
 
-/** Waits until no component has rendered for `quietMs` of real time, then reads the tally. */
 export async function settleRenders(page: Page, quietMs = 600, timeoutMs = 15_000) {
     const deadline = Date.now() + timeoutMs;
     let last = await readRenders(page);
@@ -106,7 +94,6 @@ export async function settleRenders(page: Page, quietMs = 600, timeoutMs = 15_00
     }
 }
 
-/** The `limit` most-rendered components, as `Name ×count` lines. */
 export function topComponents(tally: RenderTally, limit = 12) {
     return Object.entries(tally.byName)
         .sort((a, b) => b[1] - a[1])

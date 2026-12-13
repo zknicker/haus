@@ -14,7 +14,6 @@ import previewPath from './seed-attachments/cove-avatar-experiment.png' with { t
 const seedNonce = 'dev-image-preview';
 const stagingKey = 'upl_devimagepreview0';
 
-/** Keeps one real hosted image in the development transcript for visual checks. */
 export async function ensureDevelopmentChatAttachment(
     db: HausDatabase,
     root: AttachmentRoot,

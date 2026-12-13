@@ -14,7 +14,7 @@ import { ISSUE_SUBCOMMANDS } from './commands/agent-issue.ts';
 import { MANUAL_EXAMPLE_FLOWS, MANUAL_SUBCOMMANDS } from './commands/agent-manual.ts';
 import { MESSAGE_SUBCOMMANDS } from './commands/agent-message.ts';
 import { PROFILE_SUBCOMMANDS } from './commands/agent-profile.ts';
-import { REMINDER_SUBCOMMANDS } from './commands/agent-reminder.ts';
+import { REMINDER_SUBCOMMANDS } from './commands/agent-reminder-subcommands.ts';
 import { REPO_SUBCOMMANDS } from './commands/agent-repo.ts';
 import { SKILL_SUBCOMMANDS } from './commands/agent-skill.ts';
 import { TASK_SUBCOMMANDS } from './commands/agent-task.ts';
@@ -51,7 +51,7 @@ export const commandGroups = {
  * ported intact; this narrow dispatcher deliberately exposes only Agent
  * commands inside a managed launch.
  */
-export async function runAgentCli(argv: string[]): Promise<number> {
+export async function runAgentCli(argv: string[]) {
     const [group, ...rest] = argv;
     if (!group || group === '--help' || group === '-h' || group === 'help') {
         printHelp();
@@ -82,7 +82,7 @@ export async function runAgentCli(argv: string[]): Promise<number> {
     }
 }
 
-function reportAgentCliFailure(error: unknown): number {
+function reportAgentCliFailure(error: unknown) {
     if (error instanceof UsageError) {
         process.stderr.write(`${errorBlock(error.message)}\n`);
         return 2;
@@ -130,21 +130,15 @@ function printGroupHelp(group: string, subcommands: SubCommand[]) {
     );
 }
 
-/** A group's bare action is listed by its flags, since it has no verb. */
-function subcommandLabel(subcommand: SubCommand): string {
+function subcommandLabel(subcommand: SubCommand) {
     return subcommand.bare ? '[flags]' : subcommand.name;
 }
 
-function bareUsage(subcommands: SubCommand[]): string[] {
+function bareUsage(subcommands: SubCommand[]) {
     const bare = subcommands.find((subcommand) => subcommand.bare);
     return bare ? [`Usage: ${bare.usage}`, ''] : [];
 }
 
-/**
- * Every family has a Manual topic named after its noun (the Manual resolves
- * `claim` to its plural id); the Manual itself starts at
- * its index.
- */
-function manualDetails(group: string): string {
+function manualDetails(group: string) {
     return `Details: haus manual get ${group === 'manual' ? 'index' : group} --intent <what you are doing> --reason <why you need it>`;
 }

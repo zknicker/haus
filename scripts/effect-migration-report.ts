@@ -35,7 +35,7 @@ const dispositionKinds = new Set<LifecycleDispositionKind>([
     'test-support',
 ]);
 
-export function countMatches(source: string, pattern: RegExp): number {
+export function countMatches(source: string, pattern: RegExp) {
     return source.match(pattern)?.length ?? 0;
 }
 
@@ -45,7 +45,7 @@ export function evaluateCeilings(
     ceilings: Record<string, number>,
     complete: boolean,
     exceptions: Record<string, string> = {}
-): string[] {
+) {
     const errors: string[] = [];
     for (const path of [...new Set([...Object.keys(actual), ...Object.keys(ceilings)])].sort()) {
         const count = actual[path] ?? 0;
@@ -68,7 +68,7 @@ export function evaluateMigrationExceptions(
     actual: Record<string, number>,
     ceilings: Record<string, number>,
     exceptions: Record<string, string>
-): string[] {
+) {
     const errors: string[] = [];
     for (const [path, reason] of Object.entries(exceptions)) {
         if (typeof reason !== 'string' || reason.trim().length < 20) {
@@ -94,7 +94,7 @@ export function evaluateMigrationExceptions(
 export function evaluateLifecycleLedger(
     reports: readonly Pick<FileReport, 'path' | 'risks' | 'score'>[],
     ledger: Record<string, LifecycleDisposition>
-): string[] {
+) {
     const candidates = new Map(
         reports.filter((report) => report.score > 0).map((report) => [report.path, report])
     );
@@ -118,7 +118,7 @@ export function evaluateLifecycleLedger(
 export function evaluateDispositionImports(
     reports: readonly Pick<FileReport, 'effect' | 'path'>[],
     ledger: Record<string, LifecycleDisposition>
-): string[] {
+) {
     return reports
         .filter((report) => ledger[report.path]?.disposition === 'effect-owned' && !report.effect)
         .map((report) => `${report.path}: effect-owned disposition has no Effect/lifecycle import`);
@@ -128,7 +128,7 @@ function evaluateLifecycleDisposition(
     path: string,
     actualRisks: Record<RiskName, number>,
     disposition: LifecycleDisposition
-): string[] {
+) {
     const errors: string[] = [];
     if (!dispositionKinds.has(disposition.disposition)) {
         errors.push(`${path}: invalid lifecycle disposition ${String(disposition.disposition)}`);
@@ -266,12 +266,12 @@ function countsByPath(
         | 'foreignFailureIdentityCatch'
         | 'unknownErrorChannel'
     >
-): Record<string, number> {
+) {
     return Object.fromEntries(
         reports.filter((report) => report[key] > 0).map((report) => [report.path, report[key]])
     );
 }
-function sumCounts(counts: Record<string, number>): number {
+function sumCounts(counts: Record<string, number>) {
     return Object.values(counts).reduce((sum, count) => sum + count, 0);
 }
 if (import.meta.main) {

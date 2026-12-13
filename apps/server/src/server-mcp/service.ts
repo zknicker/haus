@@ -1,9 +1,7 @@
 import {
     isMcpBearerTokenPreset,
-    type McpConnection,
     type McpConnectionCreate,
     type McpOAuthStart,
-    type McpOAuthStartResult,
     type McpPreset,
 } from '@haus/api';
 import { eq } from 'drizzle-orm';
@@ -33,7 +31,7 @@ export async function createMcpConnection(
     member: HausUser | null,
     input: McpConnectionCreate,
     preset: McpPreset | null = null
-): Promise<McpConnection> {
+) {
     await requireAdmin(db, member, input.serverId, 'add a connection');
     const icon = await resolveMcpConnectionIcon(resolveIcon, {
         icon: null,
@@ -94,16 +92,12 @@ export async function createMcpConnection(
     return shapeMcpConnection(row);
 }
 
-/**
- * Starts a sign-in without touching the connection: it keeps working, and its
- * Agent grants stay, until the callback swaps in the new account.
- */
 export async function startMcpOAuth(
     db: HausDatabase,
     relay: McpOAuthRelay,
     member: HausUser | null,
     input: McpOAuthStart
-): Promise<McpOAuthStartResult> {
+) {
     await requireAdmin(db, member, input.serverId, 'connect an account');
     const connection = await requireConnection(db, input);
     if (connection.auth !== 'oauth') {
@@ -121,7 +115,7 @@ export async function disconnectMcpConnection(
     runtime: McpRuntime,
     member: HausUser | null,
     input: { connectionId: string; serverId: string }
-): Promise<McpConnection> {
+) {
     const connection = await requireOperableConnection(db, member, input);
     await runtime.closeConnection(input.connectionId);
     const secret = await runtime.readSecret(input.connectionId);
@@ -129,7 +123,6 @@ export async function disconnectMcpConnection(
         isMcpBearerTokenPreset(connection.preset) || connection.preset === 'skool';
     const headerNames = clearsHeaders ? [] : connection.headerNames;
     await db.transaction(async (tx) => {
-        // Grants and `connected` gate GitHub Trigger fires, which commit behind this lock.
         await lockServerRow(tx, input.serverId);
         await tx
             .delete(projectMcpConnectionGrantsTable)
@@ -141,7 +134,6 @@ export async function disconnectMcpConnection(
                     ...emptySecret(),
                     approvedAuthorizationServerOrigins: secret.approvedAuthorizationServerOrigins,
                     configuredClientInformation: secret.configuredClientInformation,
-                    // A bearer-token preset's token is its account, so it goes too.
                     headers: clearsHeaders ? {} : secret.headers,
                     oauthScopes: secret.oauthScopes,
                 } as unknown as Record<string, unknown>,
@@ -174,7 +166,7 @@ export async function refreshMcpConnection(
     resolveIcon: McpIconResolver,
     member: HausUser | null,
     input: { connectionId: string; serverId: string }
-): Promise<McpConnection> {
+) {
     const connection = await requireOperableConnection(db, member, input);
     try {
         return shapeMcpConnection(await refreshInventory(db, runtime, resolveIcon, connection));
@@ -189,7 +181,7 @@ export async function replaceMcpHeaders(
     resolveIcon: McpIconResolver,
     member: HausUser | null,
     input: { connectionId: string; headers: Record<string, string>; serverId: string }
-): Promise<McpConnection> {
+) {
     const connection = await requireOperableConnection(db, member, input);
     if (connection.auth !== 'headers') {
         throw new McpDeniedError('This MCP connection does not use header credentials.');
@@ -203,14 +195,13 @@ export async function replaceMcpHeaders(
     return await saveMcpHeaders(db, runtime, resolveIcon, connection, input.headers);
 }
 
-/** Swaps a header connection's secret headers and rediscovers; Agent grants carry over. */
 export async function saveMcpHeaders(
     db: HausDatabase,
     runtime: McpRuntime,
     resolveIcon: McpIconResolver,
     connection: typeof mcpConnectionsTable.$inferSelect,
     headers: Record<string, string>
-): Promise<McpConnection> {
+) {
     await runtime.closeConnection(connection.id);
     const secret = await runtime.readSecret(connection.id);
     await runtime.writeSecret(connection.id, { ...secret, headers });

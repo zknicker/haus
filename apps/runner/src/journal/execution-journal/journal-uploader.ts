@@ -1,14 +1,3 @@
-/**
- * Syncs every run's execution journal to the attached Server (ADR 0048).
- *
- * A live run's records leave as the journal writes them. Each frame waits for
- * the Server's ack and is resent after a reconnect, so the on-disk journal is
- * the outbox and nothing counts as synced before the Server stored it. A run
- * still unmarked (one a crash or restart dropped, one whose queue overflowed
- * while offline, one whose final ack was lost, or one whose `open` record the
- * uploader never saw) is resent whole from disk on every connect, newest first
- * and one run at a time, so this resend pass never starves live frames.
- */
 import {
     type AgentExecutionJournalAck,
     type AgentExecutionJournalRecordsFrame,
@@ -40,16 +29,13 @@ import {
 } from './journal-upload-run.ts';
 
 const defaultMaxQueuedBytes = 16 * 1024 * 1024;
-/** Frames of a whole-run resend in flight at once, so live frames interleave. */
 const resendWindow = 2;
 const retentionMs = EXECUTION_JOURNAL_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 
 export interface ExecutionJournalUploaderOptions {
     agentsDir: string;
-    /** Secret values this Computer or runner holds; an echo of one is masked exactly. */
     knownSecrets: readonly string[];
     log?: (message: string) => void;
-    /** A live run's unacknowledged bytes past this drop, and the run resends once settled. */
     maxQueuedBytes?: number;
     now?: () => number;
     send(frame: AgentExecutionJournalRecordsFrame): boolean;
@@ -65,27 +51,20 @@ export class ExecutionJournalUploader {
 
     constructor(private readonly options: ExecutionJournalUploaderOptions) {}
 
-    /** The sink one run's journal reports its durable writes to. */
-    async journalSink(input: {
-        agentId: string;
-        agentRoot: string;
-        runId: string;
-    }): Promise<ExecutionJournalSink> {
+    async journalSink(input: { agentId: string; agentRoot: string; runId: string }) {
         const present = await this.presenter(input.agentRoot);
         return {
             written: (records, document) => {
                 try {
                     this.written(input, present, records, document);
                 } catch (error) {
-                    // Sync must never fail the local journal or the turn.
                     this.log(`journal upload of ${input.runId} failed: ${describe(error)}`);
                 }
             },
-        };
+        } satisfies ExecutionJournalSink;
     }
 
-    /** The attachment is ordinary again: resend what is pending, then backfill. */
-    connected(): void {
+    connected() {
         this.online = true;
         for (const run of this.runs.values()) {
             for (const queued of run.frames) {
@@ -96,15 +75,14 @@ export class ExecutionJournalUploader {
         this.startBackfill();
     }
 
-    disconnected(): void {
+    disconnected() {
         this.online = false;
         for (const run of this.runs.values()) {
             run.idle?.();
         }
     }
 
-    /** Consumes a Server frame when it is a journal ack. */
-    receive(frame: unknown): boolean {
+    receive(frame: unknown) {
         const ack = agentExecutionJournalAckSchema.safeParse(frame);
         if (ack.success) {
             this.acknowledge(ack.data);
@@ -112,7 +90,7 @@ export class ExecutionJournalUploader {
         return ack.success;
     }
 
-    acknowledge(ack: AgentExecutionJournalAck): void {
+    acknowledge(ack: AgentExecutionJournalAck) {
         const key = runKey(ack.agentId, ack.runId);
         const run = this.runs.get(key);
         if (!run) {
@@ -131,8 +109,7 @@ export class ExecutionJournalUploader {
         run.idle?.();
     }
 
-    /** Settles once no backfill pass is running. */
-    async drained(): Promise<void> {
+    async drained() {
         while (this.backfill) {
             await this.backfill;
         }
@@ -144,7 +121,7 @@ export class ExecutionJournalUploader {
         present: JournalRecordPresenter,
         records: readonly JournalRecord[],
         document: ExecutionJournalDocument
-    ): void {
+    ) {
         const key = runKey(input.agentId, input.runId);
         const opens = records[0]?.type === 'open';
         let run = this.runs.get(key);
@@ -174,7 +151,7 @@ export class ExecutionJournalUploader {
         records: ReturnType<JournalRecordPresenter>,
         outline: AgentExecutionJournalRecordsFrame['outline'],
         settles: boolean
-    ): void {
+    ) {
         const sequenced = records.map((record) => ({
             ...fitRecord(record),
             sequence: this.nextSequence(),
@@ -196,11 +173,11 @@ export class ExecutionJournalUploader {
         this.pump(run);
     }
 
-    private pump(run: RunUpload): void {
+    private pump(run: RunUpload) {
         this.online &&= pumpRunUpload(run, (frame) => this.options.send(frame));
     }
 
-    private startBackfill(): void {
+    private startBackfill() {
         if (!this.online) {
             return;
         }
@@ -219,7 +196,7 @@ export class ExecutionJournalUploader {
             });
     }
 
-    private async runBackfill(): Promise<void> {
+    private async runBackfill() {
         await this.ledger;
         const journals = await listUnsyncedJournals({
             agentsDir: this.options.agentsDir,
@@ -233,11 +210,8 @@ export class ExecutionJournalUploader {
         }
     }
 
-    /** Uploads one run whole from disk and waits until the Server stored it. */
-    private async resend(journal: UnsyncedJournal): Promise<void> {
+    private async resend(journal: UnsyncedJournal) {
         const key = runKey(journal.agentId, journal.runId);
-        // A live upload the Server stored after this pass listed it is settled, not lost:
-        // its mark is queued on the ledger, so wait for it rather than resend into silence.
         await this.ledger;
         if (this.runs.has(key) || (await isJournalSynced(journal.agentRoot, journal.runId))) {
             return;
@@ -260,36 +234,34 @@ export class ExecutionJournalUploader {
         await idle;
     }
 
-    private presenter(agentRoot: string): Promise<JournalRecordPresenter> {
+    private presenter(agentRoot: string) {
         return createJournalRecordPresenter({ agentRoot, knownSecrets: this.options.knownSecrets });
     }
 
-    /** Marks change in call order, so a stale mark never lands after a newer clear. */
-    private updateLedger(change: () => Promise<void>): void {
+    private updateLedger(change: () => Promise<void>) {
         this.ledger = this.ledger
             .then(change)
             .catch((error) => this.log(`journal sync mark failed: ${describe(error)}`));
     }
 
-    /** Microsecond wall time, never repeating, so a later process sequences higher. */
-    private nextSequence(): number {
+    private nextSequence() {
         this.lastSequence = Math.max(this.lastSequence + 1, this.now() * 1000);
         return this.lastSequence;
     }
 
-    private now(): number {
+    private now() {
         return (this.options.now ?? Date.now)();
     }
 
-    private log(message: string): void {
+    private log(message: string) {
         (this.options.log ?? console.error)(`[haus] ${message}`);
     }
 }
 
-function runKey(agentId: string, runId: string): string {
+function runKey(agentId: string, runId: string) {
     return `${agentId}/${runId}`;
 }
 
-function describe(error: unknown): string {
+function describe(error: unknown) {
     return error instanceof Error ? error.message : String(error);
 }

@@ -9,7 +9,6 @@ interface ManualDeps {
     write(text: string): void;
 }
 
-// Intent is the work; reason is why the Manual is needed for it right now.
 const INTENT_FLAG = {
     description: 'What you are trying to accomplish (12–500 characters)',
     name: '--intent',
@@ -73,7 +72,7 @@ export const MANUAL_SUBCOMMANDS: SubCommand[] = [
     },
 ];
 
-export async function runManualGet(args: ParsedArgs, deps: ManualDeps): Promise<number> {
+export async function runManualGet(args: ParsedArgs, deps: ManualDeps) {
     const topic = args.positionals[0]?.trim();
     if (!topic) {
         throw new AgentCliError('INVALID_ARG', '<topic> is required.');
@@ -93,7 +92,7 @@ export async function runManualGet(args: ParsedArgs, deps: ManualDeps): Promise<
     return 0;
 }
 
-export async function runManualSearch(args: ParsedArgs, deps: ManualDeps): Promise<number> {
+export async function runManualSearch(args: ParsedArgs, deps: ManualDeps) {
     const query = args.positionals.join(' ').trim();
     if (!query) {
         throw new AgentCliError('INVALID_ARG', '<keywords> is required.');
@@ -128,18 +127,17 @@ export async function runManualSearch(args: ParsedArgs, deps: ManualDeps): Promi
     return 0;
 }
 
-/** The get command for a topic, reusing this lookup's own intent and reason. */
-function manualGetCommand(topicId: string, args: ParsedArgs): string {
+function manualGetCommand(topicId: string, args: ParsedArgs) {
     const intent = shellQuote(requiredManualText(args, '--intent'));
     const reason = shellQuote(requiredManualText(args, '--reason'));
     return `haus manual get ${topicId} --intent ${intent} --reason ${reason}`;
 }
 
-function shellQuote(value: string): string {
+function shellQuote(value: string) {
     return /^[^"$`\\!]*$/u.test(value) ? `"${value}"` : `'${value.replaceAll("'", "'\\''")}'`;
 }
 
-function requiredManualText(args: ParsedArgs, flag: string): string {
+function requiredManualText(args: ParsedArgs, flag: string) {
     const value = args.values[flag]?.trim();
     if (!value) {
         throw new AgentCliError('INVALID_ARG', `${flag} is required.`);
@@ -150,9 +148,9 @@ function requiredManualText(args: ParsedArgs, flag: string): string {
     return value;
 }
 
-function defaultDeps(): ManualDeps {
+function defaultDeps() {
     return {
         client: createAgentApiClient(),
         write: (text) => process.stdout.write(text),
-    };
+    } satisfies ManualDeps;
 }

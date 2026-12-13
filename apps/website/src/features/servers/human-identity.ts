@@ -1,23 +1,13 @@
 import type { ServerMember } from '@haus/api/membership';
 
-/**
- * The one way a human is named. A member who has never opened the App has no
- * profile yet, so the id's tail stands in until their first sign-in seeds one.
- * Every surface must read names through here or they drift apart.
- */
-export function humanDisplayName(member: Pick<ServerMember, 'displayName' | 'userId'>): string {
+export function humanDisplayName(member: Pick<ServerMember, 'displayName' | 'userId'>) {
     return member.displayName ?? `Human ${member.userId.slice(-6)}`;
 }
 
-export function humanHandle(member: Pick<ServerMember, 'handle'>): null | string {
-    return member.handle ? `@${member.handle}` : null;
+export function humanHandle(member: Pick<ServerMember, 'handle'>) {
+    return (member.handle ? `@${member.handle}` : null) satisfies null | string;
 }
 
-/**
- * Names and faces for humans a surface only knows by id — transcript authors,
- * claim assignees, DM peers. Ids outside the directory still resolve, so a
- * departed member reads as a stable label rather than a blank.
- */
 export interface HumanDirectory {
     avatarUrl(userId: null | string): null | string;
     handle(userId: null | string): null | string;
@@ -26,10 +16,7 @@ export interface HumanDirectory {
     name(userId: null | string): string;
 }
 
-export function humanDirectory(
-    members: readonly ServerMember[],
-    viewerUserId?: null | string
-): HumanDirectory {
+export function humanDirectory(members: readonly ServerMember[], viewerUserId?: null | string) {
     const byId = new Map(members.map((member) => [member.userId, member]));
     const find = (userId: null | string) => (userId ? (byId.get(userId) ?? null) : null);
 
@@ -48,5 +35,5 @@ export function humanDirectory(
             }
             return userId ? `Human ${userId.slice(-6)}` : 'Human';
         },
-    };
+    } satisfies HumanDirectory;
 }

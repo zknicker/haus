@@ -10,20 +10,19 @@ const execFileAsync = promisify(execFile);
 
 const chromeExecutableRelativePath = 'Contents/MacOS/Google Chrome';
 
-// macOS supports Google Chrome Stable at fixed bundle locations.
-function chromeBundleCandidates(): string[] {
+function chromeBundleCandidates() {
     return [
         '/Applications/Google Chrome.app',
         path.join(os.homedir(), 'Applications', 'Google Chrome.app'),
     ];
 }
 
-export async function detectChromeApplications(): Promise<ChromeApplication[]> {
+export async function detectChromeApplications() {
     if (process.platform === 'linux') {
         return await detectLinuxChromeApplications();
     }
     if (process.platform !== 'darwin') {
-        return [];
+        return [] satisfies ChromeApplication[];
     }
     const applications: ChromeApplication[] = [];
     for (const bundlePath of chromeBundleCandidates()) {
@@ -40,7 +39,7 @@ export async function detectChromeApplications(): Promise<ChromeApplication[]> {
     return applications;
 }
 
-function isExecutableFile(filePath: string): boolean {
+function isExecutableFile(filePath: string) {
     try {
         fs.accessSync(filePath, fs.constants.X_OK);
         return fs.statSync(filePath).isFile();
@@ -49,7 +48,7 @@ function isExecutableFile(filePath: string): boolean {
     }
 }
 
-async function readChromeVersion(bundlePath: string): Promise<string | null> {
+async function readChromeVersion(bundlePath: string) {
     try {
         const { stdout } = await execFileAsync(
             '/usr/bin/defaults',

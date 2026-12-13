@@ -1,14 +1,3 @@
-// Init script (runs before interaction-probe.js). Defines window.__perfScenarios:
-// per-scenario region probes. Each probe returns a signature string when its
-// region is displayed, or null. interaction-probe.js records when each
-// signature first appears and every later change (pop-in order).
-//
-// Selectors come from the real DOM:
-//   sidebar rows  [data-slot=sidebar-menu-item][aria-label=<name>] (data-href = route)
-//   chat surface  [data-slot=chat-surface], composer labelled "Message <chat>"
-//   message rows  [data-slot=message-scroller-item]
-//   profile       h1, [data-slot=item-card-title|item-card-description],
-//                 item-card-group-title, [data-slot=kpi-value], [data-slot=area-chart]
 (() => {
     const MAIN = '[data-slot="app-layout-main"]';
     const main = () => document.querySelector(MAIN);
@@ -29,10 +18,6 @@
             .find((h) => text(h).startsWith(title))
             ?.closest('[data-slot="item-card-group"]');
 
-    // Kept-alive chat views (<Activity mode="hidden">) keep their header and rows in
-    // the DOM while hidden, so "fresh node" detection misses warm switches. Instead:
-    // the TARGET chat's surface is the only displayed one (checkVisibility) and has
-    // on-screen rows, and exactly one displayed header h1 exists and names the target.
     const targetSurface = (name) => {
         const surfaces = q('[data-slot="chat-surface"]').filter(shown);
         if (surfaces.length !== 1) {
@@ -42,8 +27,6 @@
             surfaces[0].querySelector('[aria-label^="Message "]')?.getAttribute('aria-label') ?? '';
         return sameChat(label.slice('Message '.length), name) ? surfaces[0] : null;
     };
-    // Rows outside the transcript's render window are empty placeholders; only
-    // rendered rows count as painted.
     const targetRows = (name) => {
         const s = targetSurface(name);
         return s
@@ -69,7 +52,6 @@
                 targetSurface(name)?.querySelectorAll('[data-slot="message-scroller-item"]')
                     .length ?? 0
             ),
-        // Syntax highlighting lands after first paint; signature = highlighted token spans.
         codeHighlight: () => {
             const blocks = q('[data-slot="code-block-code"]').filter(visible);
             const spans = blocks.reduce(

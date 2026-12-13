@@ -5,7 +5,7 @@ export type ReminderRepeat =
     | { hour: number; kind: 'daily'; minute: number; spec: string }
     | { days: number[]; hour: number; kind: 'weekly'; minute: number; spec: string };
 
-export function parseReminderRepeat(spec: string): ReminderRepeat | null {
+export function parseReminderRepeat(spec: string) {
     const every = /^every:(\d+)([mhd])$/u.exec(spec);
     if (every?.[1] && every[2]) {
         const amount = Number(every[1]);
@@ -14,13 +14,15 @@ export function parseReminderRepeat(spec: string): ReminderRepeat | null {
         }
         const unitMs = every[2] === 'm' ? 60_000 : every[2] === 'h' ? 3_600_000 : 86_400_000;
         const intervalMs = amount * unitMs;
-        return Number.isSafeInteger(intervalMs) ? { intervalMs, kind: 'every', spec } : null;
+        return (
+            Number.isSafeInteger(intervalMs) ? { intervalMs, kind: 'every', spec } : null
+        ) satisfies ReminderRepeat | null;
     }
 
     const daily = /^daily@(\d{2}):(\d{2})$/u.exec(spec);
     if (daily?.[1] && daily[2]) {
         const time = parseTime(daily[1], daily[2]);
-        return time ? { ...time, kind: 'daily', spec } : null;
+        return (time ? { ...time, kind: 'daily', spec } : null) satisfies ReminderRepeat | null;
     }
 
     const weekly = /^weekly:([a-z,]+)@(\d{2}):(\d{2})$/u.exec(spec);
@@ -42,10 +44,10 @@ export function parseReminderRepeat(spec: string): ReminderRepeat | null {
         ...time,
         kind: 'weekly',
         spec: `weekly:${daySpec}@${weekly[2]}:${weekly[3]}`,
-    };
+    } satisfies ReminderRepeat | null;
 }
 
-export function parseReminderSnooze(value: string): number | null {
+export function parseReminderSnooze(value: string) {
     const match = /^(\d+)([mhd])$/u.exec(value);
     if (!(match?.[1] && match[2])) {
         return null;
@@ -59,11 +61,7 @@ export function parseReminderSnooze(value: string): number | null {
     return Number.isSafeInteger(intervalMs) ? intervalMs : null;
 }
 
-export function nextReminderFireAt(
-    repeat: ReminderRepeat,
-    afterMs: number,
-    timezone: string
-): number {
+export function nextReminderFireAt(repeat: ReminderRepeat, afterMs: number, timezone: string) {
     if (repeat.kind === 'every') {
         const candidate = afterMs + repeat.intervalMs;
         if (!Number.isFinite(new Date(candidate).getTime())) {

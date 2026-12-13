@@ -35,7 +35,6 @@ export interface CommandContext {
     chats: Chat[];
     devMode: boolean;
     navigate: (path: string) => void;
-    /** Opens an Agent's profile: a workspace tab on desktop, the profile route on web. */
     openAgentProfile: (agentId: string) => void;
     pathname: string;
     role: 'admin' | 'member' | 'owner';
@@ -43,7 +42,7 @@ export interface CommandContext {
     setDevMode: (enabled: boolean) => void;
 }
 
-export function buildCommandGroups(context: CommandContext): AppCommandGroup[] {
+export function buildCommandGroups(context: CommandContext) {
     const currentChatId = getCurrentChatId(context.pathname, context.serverSlug);
     const currentChat = context.chats.find((candidate) => candidate.id === currentChatId) ?? null;
 
@@ -58,14 +57,14 @@ export function buildCommandGroups(context: CommandContext): AppCommandGroup[] {
     return filterCommandGroups(groups);
 }
 
-export function getCurrentChatId(pathname: string, serverSlug: string): string | null {
+export function getCurrentChatId(pathname: string, serverSlug: string) {
     const prefix = `/s/${serverSlug}/chats/`;
     return pathname.startsWith(prefix)
         ? decodeURIComponent(pathname.slice(prefix.length).split('/')[0] ?? '')
         : null;
 }
 
-function buildNavigationGroup(context: CommandContext): AppCommandGroup {
+function buildNavigationGroup(context: CommandContext) {
     const routes = [
         {
             icon: getRouteTabIcon('search'),
@@ -118,29 +117,32 @@ function buildNavigationGroup(context: CommandContext): AppCommandGroup {
     ];
 
     return {
-        commands: routes.map((item): AppCommand => ({
-            disabledReason: item.route ? null : 'No Chat is available yet.',
-            icon: item.icon,
-            id: `navigation.${item.id}`,
-            keywords: ['go', 'open', item.id, item.title],
-            opensPage: true,
-            run: () => {
-                if (item.route) {
-                    context.navigate(item.route);
-                }
-            },
-            shortcut: isRailSection(item.id)
-                ? railShortcutText(item.id, isMacPlatform())
-                : undefined,
-            title: item.title,
-        })),
+        commands: routes.map(
+            (item) =>
+                ({
+                    disabledReason: item.route ? null : 'No Chat is available yet.',
+                    icon: item.icon,
+                    id: `navigation.${item.id}`,
+                    keywords: ['go', 'open', item.id, item.title],
+                    opensPage: true,
+                    run: () => {
+                        if (item.route) {
+                            context.navigate(item.route);
+                        }
+                    },
+                    shortcut: isRailSection(item.id)
+                        ? railShortcutText(item.id, isMacPlatform())
+                        : undefined,
+                    title: item.title,
+                }) satisfies AppCommand
+        ),
         id: 'navigation',
         title: 'Navigation',
-    };
+    } satisfies AppCommandGroup;
 }
 
-function buildChatGroups(context: CommandContext): AppCommandGroup[] {
-    const toCommand = (chat: Chat): AppCommand => {
+function buildChatGroups(context: CommandContext) {
+    const toCommand = (chat: Chat) => {
         const agent = chat.peerAgentId
             ? context.agents.find((candidate) => candidate.id === chat.peerAgentId)
             : null;
@@ -163,7 +165,7 @@ function buildChatGroups(context: CommandContext): AppCommandGroup[] {
             opensPage: true,
             run: () => context.navigate(serverChatRoute(context.serverSlug, chat.id)),
             title,
-        };
+        } satisfies AppCommand;
     };
 
     return [
@@ -186,7 +188,7 @@ function buildChatGroups(context: CommandContext): AppCommandGroup[] {
             id: 'direct-messages',
             title: 'DMs',
         },
-    ];
+    ] satisfies AppCommandGroup[];
 }
 
 const chatKindKeywords: Record<Chat['kind'], string> = {
@@ -195,7 +197,7 @@ const chatKindKeywords: Record<Chat['kind'], string> = {
     dm: 'direct message dm',
 };
 
-function buildCurrentChatGroup(context: CommandContext, currentChat: Chat): AppCommandGroup {
+function buildCurrentChatGroup(context: CommandContext, currentChat: Chat) {
     const agent = currentChat.peerAgentId
         ? context.agents.find((candidate) => candidate.id === currentChat.peerAgentId)
         : null;
@@ -238,10 +240,10 @@ function buildCurrentChatGroup(context: CommandContext, currentChat: Chat): AppC
         ],
         id: 'current-chat',
         title: 'Current Chat',
-    };
+    } satisfies AppCommandGroup;
 }
 
-function buildSettingsGroup(context: CommandContext): AppCommandGroup {
+function buildSettingsGroup(context: CommandContext) {
     return {
         commands: settingsNavItems
             .filter((item) => item.access === 'everyone')
@@ -256,10 +258,10 @@ function buildSettingsGroup(context: CommandContext): AppCommandGroup {
             })),
         id: 'settings',
         title: 'Settings',
-    };
+    } satisfies AppCommandGroup;
 }
 
-function buildDeveloperGroup(context: CommandContext): AppCommandGroup {
+function buildDeveloperGroup(context: CommandContext) {
     return {
         commands: [
             {
@@ -284,7 +286,7 @@ function buildDeveloperGroup(context: CommandContext): AppCommandGroup {
         ],
         id: 'developer',
         title: 'Developer',
-    };
+    } satisfies AppCommandGroup;
 }
 
 function shortPeerLabel(chat: Chat) {

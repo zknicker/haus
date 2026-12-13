@@ -11,6 +11,8 @@ const testTimeoutMs = 30_000;
 const slowestShown = 10;
 
 const privateNetworkTestFiles = new Set([
+    'test/oauth-clients.test.ts',
+    'src/server-mcp/secure-fetch.test.ts',
     'test/haus-agent-run.test.ts',
     'test/mcp-dispatch-id.test.ts',
     'test/mcp-inventory.test.ts',

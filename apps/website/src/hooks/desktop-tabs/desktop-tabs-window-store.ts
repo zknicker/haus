@@ -7,15 +7,8 @@ import {
 } from './desktop-tabs-storage.ts';
 import { windowOfTabs } from './desktop-tabs-transfer.ts';
 
-/** This window's own tab store: survives a reload, dies with the window. Injectable for tests. */
 export type DesktopTabStore = Pick<Storage, 'getItem' | 'setItem'>;
 
-/**
- * A window's first tabs: its own (a reload); else the tabs it was torn off
- * with (`claimed`); else one tab at `seed` (the route the window opened on);
- * else one tab at `home`. Windows share no stored tabs: a new window never
- * inherits another window's.
- */
 export function readWindowTabs(input: {
     claimed?: TabBundle | null;
     home: TabLocation;
@@ -23,7 +16,7 @@ export function readWindowTabs(input: {
     seed: TabLocation | null;
     serverId: string;
     store: DesktopTabStore | null;
-}): DesktopTabsState {
+}) {
     const own = readItem(input.store, desktopTabsStorageKey(input.serverId));
     if (own) {
         return parseDesktopTabs(own, input.home, input.ids);
@@ -34,7 +27,6 @@ export function readWindowTabs(input: {
     return initialDesktopTabs(input.seed ?? input.home, input.ids);
 }
 
-/** Writes the window's own tabs. A closing window (no tab) writes nothing. */
 export function writeWindowTabs(
     store: DesktopTabStore | null,
     serverId: string,
@@ -46,12 +38,11 @@ export function writeWindowTabs(
     try {
         store.setItem(desktopTabsStorageKey(serverId), serializeDesktopTabs(state));
     } catch {
-        // Quota or blocked storage: tabs then last for this window's lifetime only.
+        return;
     }
 }
 
-/** This window's session storage, or null where storage is blocked. */
-export function browserTabStore(): DesktopTabStore | null {
+export function browserTabStore() {
     try {
         return sessionStorage;
     } catch {

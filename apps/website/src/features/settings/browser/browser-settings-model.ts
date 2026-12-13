@@ -9,7 +9,7 @@ export interface BrowserSettingsDraft {
     enabled: boolean;
 }
 
-export function createDraft(settings: AgentRuntimeBrowserSettings | null): BrowserSettingsDraft {
+export function createDraft(settings: AgentRuntimeBrowserSettings | null) {
     const available = settings?.browsers.find((browser) => browser.available);
     return {
         enabled: settings?.configured ? settings.enabled : true,
@@ -18,18 +18,15 @@ export function createDraft(settings: AgentRuntimeBrowserSettings | null): Brows
             (available
                 ? { applicationPath: available.applicationPath, userDataDir: available.userDataDir }
                 : null),
-    };
+    } satisfies BrowserSettingsDraft;
 }
 
-export function toSaveInput(
-    settings: AgentRuntimeBrowserSettings,
-    draft: BrowserSettingsDraft
-): AgentRuntimeSaveBrowserSettings {
+export function toSaveInput(settings: AgentRuntimeBrowserSettings, draft: BrowserSettingsDraft) {
     const changed = JSON.stringify(draft.connection) !== JSON.stringify(settings.connection);
     return {
         enabled: draft.enabled,
         ...(changed && draft.connection ? { connection: draft.connection } : {}),
-    };
+    } satisfies AgentRuntimeSaveBrowserSettings;
 }
 
 export function hasDraftChanges(
@@ -42,10 +39,7 @@ export function hasDraftChanges(
     );
 }
 
-export function draftError(
-    settings: AgentRuntimeBrowserSettings,
-    draft: BrowserSettingsDraft
-): string | null {
+export function draftError(settings: AgentRuntimeBrowserSettings, draft: BrowserSettingsDraft) {
     if (!draft.enabled) {
         return null;
     }

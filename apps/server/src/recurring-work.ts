@@ -26,7 +26,6 @@ interface RecurringWorkChildren<R> {
 }
 
 export interface ServerRecurringWorkOptions<R = never> {
-    /** Focused child construction seam for lifecycle tests. */
     children?: RecurringWorkChildren<R>;
     delivery: Pick<AgentDelivery, 'sweep'>;
     reminderClock: ReminderClock;
@@ -34,9 +33,7 @@ export interface ServerRecurringWorkOptions<R = never> {
     runtime: EffectRuntime<R>;
 }
 
-export async function startServerRecurringWork<R>(
-    options: ServerRecurringWorkOptions<R>
-): Promise<ServerRecurringWork> {
+export async function startServerRecurringWork<R>(options: ServerRecurringWorkOptions<R>) {
     const children = options.children ?? defaultChildren;
     const retrySweep = await children.startDeliveryRetrySweep(options.delivery, {
         runtime: options.runtime,
@@ -68,13 +65,13 @@ export async function startServerRecurringWork<R>(
             return closePromise;
         },
         reminderHealth: () => reminderScheduler.health(),
-    };
+    } satisfies ServerRecurringWork;
 }
 
 async function closeChildren(
     retrySweep: DeliveryRetrySweep,
     reminderScheduler: ReminderScheduler | null
-): Promise<void> {
+) {
     const results = await Promise.allSettled([
         retrySweep.close(),
         reminderScheduler?.close() ?? Promise.resolve(),

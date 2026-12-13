@@ -117,7 +117,13 @@ export function formatReadyBlock(snapshot, { colorize = false } = {}) {
         readyServiceLine('Server', snapshot.config.hausServerUrl, colorize),
         readyServiceLine('Computer', 'running', colorize),
         ...(runnerEnabled ? [readyServiceLine('Runner', 'running', colorize)] : []),
-        readyServiceLine('Website', snapshot.config.websiteUrl, colorize),
+        readyServiceLine(
+            'Website',
+            snapshot.processes.website.status === 'disabled'
+                ? 'disabled'
+                : snapshot.config.websiteUrl,
+            colorize
+        ),
         readyServiceLine('Files', snapshot.config.objectStorageUrl ?? 'disabled', colorize),
         readyServiceLine(
             'Desktop',

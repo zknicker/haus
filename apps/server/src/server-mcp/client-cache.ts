@@ -12,7 +12,6 @@ export type ClientFactory = (
     scope: Scope.CloseableScope
 ) => Promise<MCPClient>;
 
-/** `draining`: a session failure unlisted the entry; in-flight calls finish before it closes. */
 type ClientEntryState = 'acquiring' | 'ready' | 'draining' | 'retired';
 
 interface ClientEntry {
@@ -48,7 +47,7 @@ export class McpClientCache {
             >
         ) => Effect.Effect<A, E, never>,
         signal?: AbortSignal
-    ): Promise<A> {
+    ) {
         signal?.throwIfAborted();
         const entry = this.acquire(connectionId);
         const operationAbort = this.beginOperation(entry);
@@ -72,25 +71,25 @@ export class McpClientCache {
         }
     }
 
-    owns(connectionId: string, client: MCPClient): boolean {
+    owns(connectionId: string, client: MCPClient) {
         const entry = this.entries.get(connectionId);
         return entry !== undefined && this.isCurrentReady(entry, client);
     }
 
-    async closeConnection(connectionId: string, timeoutMs: number): Promise<void> {
+    async closeConnection(connectionId: string, timeoutMs: number) {
         const entries = [...this.entries.values(), ...this.draining].filter(
             (entry) => entry.connectionId === connectionId
         );
         await this.closeEntries(entries, timeoutMs);
     }
 
-    async closeAll(timeoutMs: number): Promise<void> {
+    async closeAll(timeoutMs: number) {
         const entries = [...this.entries.values(), ...this.draining];
         this.entries.clear();
         await this.closeEntries(entries, timeoutMs);
     }
 
-    private acquire(connectionId: string): ClientEntry {
+    private acquire(connectionId: string) {
         const existing = this.entries.get(connectionId);
         if (existing) {
             return existing;
@@ -110,9 +109,7 @@ export class McpClientCache {
         return entry;
     }
 
-    private awaitClient(
-        entry: ClientEntry
-    ): Effect.Effect<MCPClient, McpClientAcquireError | McpClientRetiredError, never> {
+    private awaitClient(entry: ClientEntry) {
         return Effect.tryPromise({
             try: () => entry.acquisition,
             catch: asClientAcquisitionError,
@@ -125,7 +122,7 @@ export class McpClientCache {
         );
     }
 
-    private beginOperation(entry: ClientEntry): AbortController {
+    private beginOperation(entry: ClientEntry) {
         const operation = new AbortController();
         if (this.isCurrentEntry(entry)) {
             entry.operations.add(operation);
@@ -135,7 +132,7 @@ export class McpClientCache {
         return operation;
     }
 
-    private finishOperation(entry: ClientEntry, operation: AbortController): boolean {
+    private finishOperation(entry: ClientEntry, operation: AbortController) {
         const usable = this.isCurrentReady(entry) || entry.state === 'draining';
         const current = usable && entry.operations.has(operation);
         entry.operations.delete(operation);
@@ -145,11 +142,7 @@ export class McpClientCache {
         return current;
     }
 
-    /**
-     * A failure while acquiring is an initialize failure: abort and discard. A session failure
-     * unlists a ready client so new calls rebuild, without aborting its in-flight calls.
-     */
-    private retireAfterFailure(entry: ClientEntry, cause: unknown): void {
+    private retireAfterFailure(entry: ClientEntry, cause: unknown) {
         if (entry.state === 'acquiring') {
             void this.discard(entry);
             return;
@@ -162,7 +155,7 @@ export class McpClientCache {
         this.draining.add(entry);
     }
 
-    private discard(entry: ClientEntry, abortOperations = true): Promise<void> {
+    private discard(entry: ClientEntry, abortOperations = true) {
         if (entry.state === 'retired') {
             return entry.closeDone ?? Promise.resolve();
         }
@@ -188,7 +181,7 @@ export class McpClientCache {
         return entry.closeDone;
     }
 
-    private startAcquisition(entry: ClientEntry): Promise<MCPClient> {
+    private startAcquisition(entry: ClientEntry) {
         entry.factorySettlement = this.startFactory(entry);
         const resource = Scope.extend(
             Effect.acquireReleaseInterruptible(
@@ -211,7 +204,7 @@ export class McpClientCache {
         );
     }
 
-    private startFactory(entry: ClientEntry): Promise<MCPClient> {
+    private startFactory(entry: ClientEntry) {
         const factoryPromise = Promise.resolve().then(() =>
             this.factory(entry.connectionId, entry.acquisitionAbort.signal, entry.scope)
         );
@@ -228,15 +221,15 @@ export class McpClientCache {
         return settlement;
     }
 
-    private isCurrentAcquiring(entry: ClientEntry): boolean {
+    private isCurrentAcquiring(entry: ClientEntry) {
         return entry.state === 'acquiring' && this.entries.get(entry.connectionId) === entry;
     }
 
-    private isCurrentEntry(entry: ClientEntry): boolean {
+    private isCurrentEntry(entry: ClientEntry) {
         return this.entries.get(entry.connectionId) === entry && entry.state !== 'retired';
     }
 
-    private isCurrentReady(entry: ClientEntry, client?: MCPClient): boolean {
+    private isCurrentReady(entry: ClientEntry, client?: MCPClient) {
         return (
             entry.state === 'ready' &&
             (client === undefined || entry.client === client) &&
@@ -244,7 +237,7 @@ export class McpClientCache {
         );
     }
 
-    private closeScope(entry: ClientEntry): Promise<void> {
+    private closeScope(entry: ClientEntry) {
         if (!entry.scopeClose) {
             entry.scopeClose = this.runEffect(
                 Scope.close(entry.scope, Exit.succeed(undefined))
@@ -253,7 +246,7 @@ export class McpClientCache {
         return entry.scopeClose;
     }
 
-    private closeConcrete(client: MCPClient): Promise<void> {
+    private closeConcrete(client: MCPClient) {
         const existing = this.concreteCloses.get(client);
         if (existing) {
             return existing;
@@ -265,8 +258,7 @@ export class McpClientCache {
         return close;
     }
 
-    private async closeEntries(entries: ClientEntry[], timeoutMs: number): Promise<void> {
-        // Bounded so a hanging upstream close never blocks disconnect or shutdown.
+    private async closeEntries(entries: ClientEntry[], timeoutMs: number) {
         let timer: ReturnType<typeof setTimeout> | undefined;
         await Promise.race([
             Promise.allSettled(entries.map((entry) => this.discard(entry))),
@@ -280,7 +272,7 @@ export class McpClientCache {
     private runEffect<A, E>(
         effect: Effect.Effect<A, E, never>,
         options?: { readonly signal?: AbortSignal }
-    ): Promise<A> {
+    ) {
         return settle(this.runtime, effect, {
             onInterrupted: () => {
                 throw new McpClientRetiredError();
@@ -290,7 +282,7 @@ export class McpClientCache {
     }
 }
 
-function asClientAcquisitionError(cause: unknown): McpClientAcquireError | McpClientRetiredError {
+function asClientAcquisitionError(cause: unknown) {
     if (cause instanceof McpClientAcquireError || cause instanceof McpClientRetiredError) {
         return cause;
     }

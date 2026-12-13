@@ -1,12 +1,8 @@
 import { signGithubPayload } from '../src/github/webhook-signature.ts';
 import { createHomedAgent, ensureCaptainsProject } from './agent-home.fixture.ts';
-import { fixtureInstallationId, fixtureRepository } from './github-delivery-fixtures.ts';
+import { fixtureInstallationId, fixtureRepository } from './github-delivery.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import type { HausServerHarness } from './haus-server-harness.ts';
-
-// One Server wired for GitHub Triggers: an Agent in #all with a message to
-// anchor on, a connected GitHub connection the Agent holds a grant on, and an
-// active installation whose access cache reaches acme/api.
 
 export interface GithubTriggerWorld {
     agentId: string;
@@ -24,10 +20,7 @@ const computerId = 'cmp_githubtriggers01';
 const credentialHash = 'b'.repeat(64);
 const codexRuntime = { id: 'codex', label: 'Codex', models: [{ id: 'gpt-5.6-sol', label: 'Sol' }] };
 
-export async function seedGithubTriggerWorld(
-    harness: HausServerHarness,
-    slug: string
-): Promise<GithubTriggerWorld> {
+export async function seedGithubTriggerWorld(harness: HausServerHarness, slug: string) {
     const subject = `user_${slug.replaceAll('-', '_')}`;
     const owner = createHausClient(harness, await harness.humans.mintSessionToken(subject));
     const server = await owner.trpc.server.create.mutate({ displayName: 'GitHub', slug });
@@ -91,17 +84,16 @@ export async function seedGithubTriggerWorld(
         projectId,
         serverId,
         userId,
-    };
+    } satisfies GithubTriggerWorld;
 }
 
 let triggerSequence = 0;
 
-/** Inserts an armed `github` Trigger directly, as authoring would store it. */
 export async function insertGithubTrigger(
     harness: HausServerHarness,
     world: GithubTriggerWorld,
     input: { events: unknown; repositoryIds?: number[]; title?: string }
-): Promise<string> {
+) {
     triggerSequence += 1;
     const triggerId = `trg_ghseed${String(triggerSequence).padStart(9, '0')}`;
     const now = new Date();
@@ -126,7 +118,6 @@ export async function insertGithubTrigger(
     return triggerId;
 }
 
-/** POSTs one delivery the way GitHub does, signed with `secret` unless overridden. */
 export async function postGithubDelivery(
     harness: HausServerHarness,
     input: {

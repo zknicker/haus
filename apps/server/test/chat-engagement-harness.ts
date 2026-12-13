@@ -5,7 +5,6 @@ import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { chatMessagesTable, chatsTable } from '../src/postgres/schema.ts';
 import { offlineDelivery, type Seed, seedAgent } from './agent-inbox-harness.ts';
 
-/** The next free sequence in a Chat, so human and Agent writes interleave in commit order. */
 async function nextSequence(db: HausDatabase, chatId: string) {
     const [head] = await db
         .select({ sequence: max(chatMessagesTable.sequence) })
@@ -14,7 +13,6 @@ async function nextSequence(db: HausDatabase, chatId: string) {
     return (head?.sequence ?? 0) + 1;
 }
 
-/** A human message in a Chat, planned into the Agent's inbox, with the Chat head advanced. */
 export async function post(
     db: HausDatabase,
     seed: Seed,
@@ -51,10 +49,6 @@ export async function post(
     return { chatId, id, sequence };
 }
 
-/**
- * A message authored by an Agent, committed after everything already in the Chat.
- * `run` makes it that run's own send; `completesReply` is its `--done`.
- */
 export async function agentPost(
     db: HausDatabase,
     seed: Seed,
@@ -79,7 +73,6 @@ export async function agentPost(
     return { chatId, id, sequence };
 }
 
-/** Wakes the Agent on a channel message and accepts the run. */
 export async function wakeOn(
     db: HausDatabase,
     content = 'Can you check the deploy?',
@@ -103,7 +96,7 @@ export async function wakeOn(
     return { delivery, runner, seed, start, wakeMessage };
 }
 
-export function settledSummary(agentId: string, runId: string): AgentTurnSummary {
+export function settledSummary(agentId: string, runId: string) {
     return {
         activity: { operations: [] },
         agentId,
@@ -119,5 +112,5 @@ export function settledSummary(agentId: string, runId: string): AgentTurnSummary
         tokenUsage: null,
         type: 'turn',
         visibleMessages: [],
-    };
+    } satisfies AgentTurnSummary;
 }

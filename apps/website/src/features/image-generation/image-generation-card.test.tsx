@@ -2,9 +2,9 @@ import { expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { classAttribute } from '../../lib/class-attribute.ts';
 import { ImageGenerationCard } from './image-generation-card.tsx';
-import { failedResult, imageGenerationFixture } from './image-generation-fixture.ts';
+import { failedResult, imageGenerationFixture } from './image-generation.fixture.ts';
 
-function render(generation = imageGenerationFixture()): string {
+function render(generation = imageGenerationFixture()) {
     return renderToStaticMarkup(
         <ImageGenerationCard generation={generation} onOpen={() => undefined} serverId="srv_1" />
     );

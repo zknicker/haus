@@ -7,7 +7,7 @@ import {
     isWorkspaceResourceTarget,
 } from '../../chats/haus-resource-link.ts';
 
-export function useChatArtifactPanel(chatId: string): ChatArtifactPanelState {
+export function useChatArtifactPanel(chatId: string) {
     const activeSidePane = useChatSidePane(chatId);
     const [visible, setVisible] = React.useState(false);
     const [pane, setPane] = React.useState<ArtifactPaneState>({
@@ -53,7 +53,7 @@ export function useChatArtifactPanel(chatId: string): ChatArtifactPanelState {
         setActiveKey,
         toggleVisible,
         visible: visible && activeSidePane === 'artifact',
-    };
+    } satisfies ChatArtifactPanelState;
 }
 
 interface ArtifactPaneState {
@@ -61,13 +61,12 @@ interface ArtifactPaneState {
     targets: HausResourceTarget[];
 }
 
-export function mergeArtifactTarget(
-    current: ArtifactPaneState,
-    target: HausResourceTarget
-): ArtifactPaneState {
+export function mergeArtifactTarget(current: ArtifactPaneState, target: HausResourceTarget) {
     const key = getArtifactPanelTargetKey(target);
     if (current.targets.some((candidate) => getArtifactPanelTargetKey(candidate) === key)) {
-        return current.activeKey === key ? current : { ...current, activeKey: key };
+        return (
+            current.activeKey === key ? current : { ...current, activeKey: key }
+        ) satisfies ArtifactPaneState;
     }
 
     if (isWorkspaceResourceTarget(target)) {
@@ -81,21 +80,21 @@ export function mergeArtifactTarget(
                 return {
                     ...current,
                     activeKey: getArtifactPanelTargetKey(workspaceTarget),
-                };
+                } satisfies ArtifactPaneState;
             }
             return {
                 activeKey: key,
                 targets: current.targets.map((candidate, index) =>
                     index === workspaceIndex ? target : candidate
                 ),
-            };
+            } satisfies ArtifactPaneState;
         }
     }
 
-    return { activeKey: key, targets: [...current.targets, target] };
+    return { activeKey: key, targets: [...current.targets, target] } satisfies ArtifactPaneState;
 }
 
-function closeArtifactTarget(current: ArtifactPaneState, key: string): ArtifactPaneState {
+function closeArtifactTarget(current: ArtifactPaneState, key: string) {
     const closingIndex = current.targets.findIndex(
         (target) => getArtifactPanelTargetKey(target) === key
     );
@@ -104,11 +103,11 @@ function closeArtifactTarget(current: ArtifactPaneState, key: string): ArtifactP
     }
     const targets = current.targets.filter((target) => getArtifactPanelTargetKey(target) !== key);
     if (current.activeKey !== key) {
-        return { ...current, targets };
+        return { ...current, targets } satisfies ArtifactPaneState;
     }
     const activeTarget = targets.at(Math.min(closingIndex, targets.length - 1));
     return {
         activeKey: activeTarget ? getArtifactPanelTargetKey(activeTarget) : null,
         targets,
-    };
+    } satisfies ArtifactPaneState;
 }

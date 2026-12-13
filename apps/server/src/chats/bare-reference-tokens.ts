@@ -1,7 +1,5 @@
-/** One bare `@handle` or `#channel` token an Agent typed in prose. */
 export interface BareReferenceToken {
     end: number;
-    /** The token without its sigil, lowercased for directory lookup. */
     key: string;
     messageShortId?: string;
     sigil: '#' | '@';
@@ -14,19 +12,7 @@ export interface ReferenceRange {
     start: number;
 }
 
-/**
- * The one rule for what counts as a bare reference in Agent-authored prose.
- *
- * A token is a sigil, then a handle-shaped run, standing on its own: it may sit
- * against any punctuation — inside parentheses, before a comma, at the end of a
- * sentence — but not against another handle character, and not inside code, a
- * fence, an existing Markdown link, or a plain URL.
- *
- * Everything that has to agree on that rule reads it here: the canonicalizer
- * that rewrites these tokens into stable links, and the Agent-creation gate that
- * requires the announcement to name the new teammate.
- */
-export function readBareReferenceTokens(content: string): BareReferenceToken[] {
+export function readBareReferenceTokens(content: string) {
     const protectedRanges = readProtectedRanges(content);
     const tokens: BareReferenceToken[] = [];
     const tokenPattern = /(?:@[A-Za-z0-9][A-Za-z0-9_-]{0,31}|#[A-Za-z0-9_-]{1,32})/gu;
@@ -73,17 +59,16 @@ export function isInsidePlainUrl(content: string, start: number) {
     return /(?:https?:\/\/|www\.)[^\s]*$/iu.test(content.slice(0, start));
 }
 
-/** Fenced blocks and inline code spans: prose that never resolves a reference. */
-export function readCodeRanges(content: string): ReferenceRange[] {
+export function readCodeRanges(content: string) {
     const fences = readFenceRanges(content);
     return mergeRanges([...fences, ...readInlineCodeRanges(content, fences)]);
 }
 
-function readProtectedRanges(content: string): ReferenceRange[] {
+function readProtectedRanges(content: string) {
     return mergeRanges([...readMarkdownLinkRanges(content), ...readCodeRanges(content)]);
 }
 
-export function readMarkdownLinkRanges(content: string): ReferenceRange[] {
+export function readMarkdownLinkRanges(content: string) {
     const ranges: ReferenceRange[] = [];
     const linkPattern = /!?\[[^\]\n]*\]\([^)\n]*\)/gu;
     for (const match of content.matchAll(linkPattern)) {
@@ -94,7 +79,7 @@ export function readMarkdownLinkRanges(content: string): ReferenceRange[] {
     return ranges;
 }
 
-function readFenceRanges(content: string): ReferenceRange[] {
+function readFenceRanges(content: string) {
     const ranges: ReferenceRange[] = [];
     let fence: { character: string; length: number; start: number } | null = null;
     let lineStart = 0;
@@ -129,7 +114,7 @@ function readFenceRanges(content: string): ReferenceRange[] {
     return ranges;
 }
 
-function readInlineCodeRanges(content: string, fences: ReferenceRange[]): ReferenceRange[] {
+function readInlineCodeRanges(content: string, fences: ReferenceRange[]) {
     const ranges: ReferenceRange[] = [];
     let index = 0;
     while (index < content.length) {

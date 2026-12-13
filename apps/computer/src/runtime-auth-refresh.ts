@@ -7,12 +7,11 @@ import { readRuntimeIssues, recordRuntimeAuthentication } from './runtime-issues
 const execFileAsync = promisify(execFile);
 const claudeAuthStatusSchema = z.object({ loggedIn: z.boolean() });
 
-/** Reconcile a historical failure with the native runtime's current login. */
 export async function refreshRuntimeAuthentication(input: {
     dataRoot: string;
     searchPath?: string;
     now?: Date;
-}): Promise<void> {
+}) {
     const checkedAt = (input.now ?? new Date()).toISOString();
     const issues = await readRuntimeIssues(input.dataRoot);
     if (!issues.some((issue) => issue.runtimeId === 'claude-code')) {
@@ -31,7 +30,6 @@ export async function refreshRuntimeAuthentication(input: {
             maxBuffer: 64 * 1024,
         }));
     } catch {
-        // A failed or unsupported check is no evidence of recovery.
         return;
     }
     let document: unknown;

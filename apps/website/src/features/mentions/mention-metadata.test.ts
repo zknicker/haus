@@ -116,7 +116,7 @@ describe('applyAgentMentionAppearance', () => {
         },
         agt_plain: { avatarUrl: null, displayName: 'Plain Agent', primaryColor: '#f97316' },
     };
-    const lookup = (agentId: string | null | undefined): AgentMentionAppearance =>
+    const lookup = (agentId: string | null | undefined) =>
         (agentId ? appearances[agentId] : undefined) ?? {
             avatarUrl: null,
             displayName: null,

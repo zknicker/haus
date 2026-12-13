@@ -7,8 +7,8 @@ import { getQueryKey } from '@trpc/react-query';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { hausTrpc, type ServerDetail } from '../../../lib/haus-server.tsx';
-import { testChat } from '../../chats/chat-fixtures.ts';
-import { testAgent } from '../../members/agent-fixtures.ts';
+import { testChat } from '../../chats/chat.fixture.ts';
+import { testAgent } from '../../members/agent.fixture.ts';
 import type { ChatInlineReplyTarget } from './chat-inline-reply.tsx';
 import { ChatTypingIndicator, ChatTypingStrip } from './chat-typing-indicator.tsx';
 import { ChatViewFooter } from './chat-view-footer.tsx';
@@ -99,8 +99,6 @@ test('an open inline reply stacks under the typing row instead of covering it', 
         parent,
         root: parent,
     });
-    // Typing and the reply bar share one bottom-anchored stack, so the bar
-    // grows beneath the typing row rather than overlaying its reserved slot.
     const stack = markup.indexOf('data-slot="chat-composer-stack"');
     const strip = markup.indexOf('data-slot="chat-typing"');
     const reply = markup.indexOf('data-inline-reply-reference=""');
@@ -110,8 +108,6 @@ test('an open inline reply stacks under the typing row instead of covering it', 
     expect(markup.indexOf('>Message</div>')).toBeGreaterThan(reply);
     expect(markup.indexOf('Juniper is typing')).toBeGreaterThan(strip);
     expect(markup.match(/absolute[^"]*bottom-full/g)).toHaveLength(1);
-    // The stack floats over the transcript without an opaque band of its own;
-    // the transcript's fade and blur soften what scrolls behind the typing row.
     expect(markup).not.toMatch(/class="[^"]*bg-background[^"]*" data-slot="chat-composer-stack"/);
 });
 
@@ -131,8 +127,13 @@ function renderFooter(inlineReply: ChatInlineReplyTarget | null) {
     );
 }
 
-function engagement(agentId: string): ChatEngagement {
-    return { agentId, chatId, runId: `run_${agentId}`, startedAt: '2026-09-23T12:00:00.000Z' };
+function engagement(agentId: string) {
+    return {
+        agentId,
+        chatId,
+        runId: `run_${agentId}`,
+        startedAt: '2026-09-23T12:00:00.000Z',
+    } satisfies ChatEngagement;
 }
 
 function seededClient(engagements: ChatEngagement[]) {

@@ -6,11 +6,7 @@ import { requireTaskActor, type TaskActor } from './task-actor.ts';
 
 type Reader = Pick<HausDatabase, 'select'>;
 
-export async function listTaskKeys(
-    db: Reader,
-    actor: TaskActor,
-    input: { serverId: string }
-): Promise<TaskKeyLedgerEntry[]> {
+export async function listTaskKeys(db: Reader, actor: TaskActor, input: { serverId: string }) {
     await requireTaskActor(db, input.serverId, actor);
     const rows = await db
         .select()
@@ -20,12 +16,12 @@ export async function listTaskKeys(
     return rows.map(toLedgerEntry);
 }
 
-function toLedgerEntry(row: typeof taskKeysTable.$inferSelect): TaskKeyLedgerEntry {
+function toLedgerEntry(row: typeof taskKeysTable.$inferSelect) {
     return {
         createdAt: row.createdAt.toISOString(),
         id: row.id,
         key: row.key,
         nextNumber: row.nextNumber,
         serverId: row.serverId,
-    };
+    } satisfies TaskKeyLedgerEntry;
 }

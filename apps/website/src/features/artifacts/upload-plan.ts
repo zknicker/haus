@@ -1,6 +1,5 @@
 import { artifactPathAncestors, artifactPathKey, parseArtifactPath } from '@haus/api';
 
-/** One picked or dropped file and where it sat inside the pick: `a.png` or `photos/a.png`. */
 export interface UploadSource<F> {
     file: F;
     relativePath: string;
@@ -16,13 +15,6 @@ export interface RejectedUpload {
     path: string;
 }
 
-/**
- * What an upload into one folder will do: files at free paths, files that
- * would replace an existing one (asked once, all together), files whose bytes
- * already are the current revision (skipped, like `haus files push`), files
- * refused before any bytes move, and how many OS noise files were dropped
- * silently.
- */
 export interface UploadPlan<F> {
     additions: PlannedUpload<F>[];
     rejected: RejectedUpload[];
@@ -31,17 +23,11 @@ export interface UploadPlan<F> {
     unchanged: PlannedUpload<F>[];
 }
 
-/**
- * Plans an upload of `sources` into `folder` against the drive paths that
- * already live under it. Paths follow the shared rules (`parseArtifactPath`)
- * and collide by key, as the Server compares them; a file can never sit
- * where a folder is, or under a file.
- */
 export function planArtifactUpload<F>(
     sources: readonly UploadSource<F>[],
     folder: string,
     existingPaths: readonly string[]
-): UploadPlan<F> {
+) {
     const existingFiles = new Set(existingPaths.map(artifactPathKey));
     const existingFolders = new Set(
         existingPaths.flatMap((path) => artifactPathAncestors(path).map(artifactPathKey))
@@ -77,7 +63,6 @@ export function planArtifactUpload<F>(
     }
 
     for (const upload of accepted) {
-        // A file in this upload cannot also be a folder another file in it lands under.
         const shadowed = artifactPathAncestors(upload.path).find((ancestor) =>
             acceptedKeys.has(artifactPathKey(ancestor))
         );
@@ -95,17 +80,11 @@ export function planArtifactUpload<F>(
     return plan;
 }
 
-/**
- * Moves replacements whose bytes match the current revision (by SHA-256) out
- * of the question: re-uploading them would only add an identical revision.
- * `digests` holds each replacement's local hash; `current` the drive's, by
- * path key.
- */
 export function skipUnchangedReplacements<F>(
     plan: UploadPlan<F>,
     digests: ReadonlyMap<string, string>,
     current: ReadonlyMap<string, string>
-): UploadPlan<F> {
+) {
     const same = (upload: PlannedUpload<F>) => {
         const digest = digests.get(upload.path);
         return digest !== undefined && digest === current.get(artifactPathKey(upload.path));
@@ -114,14 +93,13 @@ export function skipUnchangedReplacements<F>(
         ...plan,
         replacements: plan.replacements.filter((upload) => !same(upload)),
         unchanged: [...plan.unchanged, ...plan.replacements.filter(same)],
-    };
+    } satisfies UploadPlan<F>;
 }
 
 const noiseNames = new Set(['.ds_store', 'thumbs.db', 'desktop.ini', 'icon\r']);
 const noiseFolders = new Set(['__macosx', '.spotlight-v100', '.trashes', '.fseventsd']);
 
-/** Files an operating system leaves behind that nobody means to share. */
-export function isNoisePath(relativePath: string): boolean {
+export function isNoisePath(relativePath: string) {
     const segments = relativePath.split('/');
     const name = (segments.at(-1) ?? '').toLowerCase();
     return (
@@ -138,7 +116,7 @@ function conflict(
         existingFiles: ReadonlySet<string>;
         existingFolders: ReadonlySet<string>;
     }
-): string | null {
+) {
     const key = artifactPathKey(path);
     if (sets.acceptedKeys.has(key)) {
         return 'Another file in this upload has the same name.';

@@ -17,16 +17,12 @@ import { revisionConflict } from './conflict.ts';
 import { insideFolder, live, liveArtifactAtPath, placeArtifactPath } from './path.ts';
 import { ArtifactError } from './storage.ts';
 
-/**
- * Moves one file, or every file under a folder prefix, to a free destination in one
- * transaction. Only paths change: ids, revisions, object keys, and links stay put.
- */
 export async function moveArtifacts(
     db: HausDatabase,
     actor: ArtifactActor,
     origin: string,
     input: Omit<ArtifactMoveInput, 'serverId'>
-): Promise<ArtifactMoveResult> {
+) {
     const access = await artifactAccess(db, actor);
     const moved = await db.transaction(async (tx) => {
         await lockLiveServer(tx, access.serverId);
@@ -45,7 +41,7 @@ export async function moveFile(
     origin: string,
     file: typeof artifacts.$inferSelect,
     input: Omit<ArtifactMoveInput, 'serverId'>
-): Promise<ArtifactMoveResult> {
+) {
     if (input.base_revision_id && input.base_revision_id !== file.currentRevisionId) {
         throw await revisionConflict(tx, access, origin, {
             artifactId: file.id,
@@ -69,14 +65,14 @@ export async function moveFile(
             to: target.area,
         })
     );
-    return { from: file.path, kind: 'file', moved_count: 1, to };
+    return { from: file.path, kind: 'file', moved_count: 1, to } satisfies ArtifactMoveResult;
 }
 
 export async function moveFolder(
     tx: HausDatabase,
     access: ArtifactAccess,
     input: Omit<ArtifactMoveInput, 'serverId'>
-): Promise<ArtifactMoveResult> {
+) {
     const rows = await tx
         .select({ id: artifacts.id, path: artifacts.path, revisionId: artifacts.currentRevisionId })
         .from(artifacts)
@@ -115,7 +111,6 @@ export async function moveFolder(
     const to = await placeArtifactPath(tx, access.serverId, target.path, moving);
     const depth = input.from.split('/').length;
     const from = first.path.split('/').slice(0, depth).join('/');
-    // Each file keeps the segments below the moved folder; only the folder prefix changes.
     const rest = (column: typeof artifacts.path | typeof artifacts.pathKey) =>
         sql`array_to_string((string_to_array(${column}, '/'))[${sql.raw(String(depth + 1))}:], '/')`;
     const landed = await tx
@@ -140,10 +135,9 @@ export async function moveFolder(
             { from: source.area, to: target.area }
         )
     );
-    return { from, kind: 'folder', moved_count: rows.length, to };
+    return { from, kind: 'folder', moved_count: rows.length, to } satisfies ArtifactMoveResult;
 }
 
-/** Each published file leaves a delete at its old path and a put at its new one. */
 function movedChanges(
     files: readonly { from: string; id: string; revisionId: string | null; to: string }[],
     areas: { from: DriveAreaId; to: DriveAreaId }
@@ -152,23 +146,28 @@ function movedChanges(
         file.revisionId ? [{ ...file, revisionId: file.revisionId }] : []
     );
     return [
-        ...published.map((file): DriveChangeEntry => ({
-            area: areas.from,
-            artifactId: file.id,
-            change: 'delete',
-            path: file.from,
-        })),
-        ...published.map((file): DriveChangeEntry => ({
-            area: areas.to,
-            artifactId: file.id,
-            change: 'put',
-            path: file.to,
-            revisionId: file.revisionId,
-        })),
+        ...published.map(
+            (file) =>
+                ({
+                    area: areas.from,
+                    artifactId: file.id,
+                    change: 'delete',
+                    path: file.from,
+                }) satisfies DriveChangeEntry
+        ),
+        ...published.map(
+            (file) =>
+                ({
+                    area: areas.to,
+                    artifactId: file.id,
+                    change: 'put',
+                    path: file.to,
+                    revisionId: file.revisionId,
+                }) satisfies DriveChangeEntry
+        ),
     ];
 }
 
-/** The Server row lock that serializes every artifact insert, move, and delete. */
 export async function lockLiveServer(tx: HausDatabase, serverId: string) {
     const [server] = await tx
         .select({ id: serversTable.id })
@@ -180,7 +179,6 @@ export async function lockLiveServer(tx: HausDatabase, serverId: string) {
     }
 }
 
-/** The destination may hold neither another file nor a folder of files that stay behind. */
 async function requireFreeDestination(
     tx: HausDatabase,
     serverId: string,

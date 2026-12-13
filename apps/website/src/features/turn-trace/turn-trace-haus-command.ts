@@ -1,20 +1,10 @@
-/**
- * Reads a `haus` Agent CLI call as the product action it is. The command
- * names come from the CLI's own dispatcher (`packages/agent-cli/src/agent-cli.ts`);
- * targets follow its `#channel` / `dm:@peer` grammar, where a trailing
- * `:<shortId>` addresses a message thread. A display heuristic, not a shell
- * parser: anything it cannot read degrades to the generic verb.
- */
 export interface HausMessage {
-    /** The message text the Agent wrote (heredoc or here-string), or null when sent from a draft. */
     readonly body: string | null;
     readonly isReply: boolean;
     readonly isThread: boolean;
-    /** Where it went, as a person reads it: `DM` or `#general`; null without a target. */
     readonly place: string | null;
 }
 
-/** [past, present] for each Agent CLI command with a verb of its own. */
 const hausVerbs: Record<string, readonly [string, string]> = {
     'attachment upload': ['Uploaded a file', 'Uploading a file'],
     claim: ['Claimed a message', 'Claiming a message'],
@@ -41,11 +31,9 @@ const hausVerbs: Record<string, readonly [string, string]> = {
     'thread unfollow': ['Unfollowed a thread', 'Unfollowing a thread'],
 };
 
-/** Flags that take a value; every other `--flag` is a switch. */
 const valueFlags = new Set(['--attachment-id', '--cause', '--reply-to', '--target']);
 
-/** The [past, present] verb for one `haus …` command line, or null when it has none. */
-export function readHausVerb(text: string): readonly [string, string] | null {
+export function readHausVerb(text: string) {
     const words = tokenize(text);
     const group = words[1] ?? '';
     const subcommand = words[2]?.startsWith('-') ? '' : (words[2] ?? '');
@@ -55,8 +43,7 @@ export function readHausVerb(text: string): readonly [string, string] | null {
     return hausVerbs[`${group} ${subcommand}`.trim()] ?? hausVerbs[group] ?? null;
 }
 
-/** The first `haus message send` in an unwrapped shell script, with the text it sent. */
-export function readHausMessage(script: string): HausMessage | null {
+export function readHausMessage(script: string) {
     const lines = script.split('\n');
     for (const [index, line] of lines.entries()) {
         const words = tokenize(line);
@@ -77,44 +64,55 @@ export function readHausMessage(script: string): HausMessage | null {
             isReply: flags.values.has('--reply-to'),
             isThread: place?.isThread ?? false,
             place: place?.name ?? null,
-        };
+        } satisfies HausMessage | null;
     }
     return null;
 }
 
-function formatSendVerb(flags: Flags): readonly [string, string] {
+function formatSendVerb(flags: Flags) {
     const target = flags.values.get('--target');
     const place = target ? readTargetPlace(target) : null;
     if (!place) {
-        return ['Sent a message', 'Sending a message'];
+        return ['Sent a message', 'Sending a message'] satisfies readonly [string, string];
     }
     if (place.isThread) {
-        return ['Replied in thread', 'Replying in thread'];
+        return ['Replied in thread', 'Replying in thread'] satisfies readonly [string, string];
     }
     if (flags.values.has('--reply-to')) {
-        return [`Replied in ${place.name}`, `Replying in ${place.name}`];
+        return [`Replied in ${place.name}`, `Replying in ${place.name}`] satisfies readonly [
+            string,
+            string,
+        ];
     }
-    return [`Sent a message to ${place.name}`, `Sending a message to ${place.name}`];
+    return [
+        `Sent a message to ${place.name}`,
+        `Sending a message to ${place.name}`,
+    ] satisfies readonly [string, string];
 }
 
-/** A DM reads as `DM`, never the peer's name. */
-function readTargetPlace(target: string): { isThread: boolean; name: string } {
+function readTargetPlace(target: string) {
     const dm = /^dm:@[^:]+(:.+)?$/u.exec(target);
     if (dm) {
-        return { isThread: Boolean(dm[1]), name: 'DM' };
+        return { isThread: Boolean(dm[1]), name: 'DM' } satisfies {
+            isThread: boolean;
+            name: string;
+        };
     }
     const channel = /^(#[^:]+)(:.+)?$/u.exec(target);
     if (channel?.[1]) {
-        return { isThread: Boolean(channel[2]), name: channel[1] };
+        return { isThread: Boolean(channel[2]), name: channel[1] } satisfies {
+            isThread: boolean;
+            name: string;
+        };
     }
-    return { isThread: false, name: target };
+    return { isThread: false, name: target } satisfies { isThread: boolean; name: string };
 }
 
 interface Flags {
     readonly values: ReadonlyMap<string, string>;
 }
 
-function readFlags(words: readonly string[]): Flags {
+function readFlags(words: readonly string[]) {
     const values = new Map<string, string>();
     for (let index = 0; index < words.length; index += 1) {
         const word = words[index] ?? '';
@@ -134,14 +132,13 @@ function readFlags(words: readonly string[]): Flags {
             values.set(word, '');
         }
     }
-    return { values };
+    return { values } satisfies Flags;
 }
 
 const heredocOpener = /(?<!<)<<(-?)\s*(['"]?)([A-Za-z_][\w-]*)\2/u;
 const hereString = /<<<\s*('([^']*)'|"((?:\\.|[^"\\])*)"|(\S+))/u;
 
-/** The document a `<<EOF` / `<<'EOF'` / `<<-EOF` opener on this line feeds the command. */
-function readHeredocBody(line: string, rest: readonly string[]): string | null {
+function readHeredocBody(line: string, rest: readonly string[]) {
     const match = heredocOpener.exec(line);
     const delimiter = match?.[3];
     if (!delimiter) {
@@ -159,7 +156,7 @@ function readHeredocBody(line: string, rest: readonly string[]): string | null {
     return body.join('\n');
 }
 
-function readHereString(line: string): string | null {
+function readHereString(line: string) {
     const match = hereString.exec(line);
     if (!match) {
         return null;
@@ -169,19 +166,15 @@ function readHereString(line: string): string | null {
 
 const operatorChars = new Set([';', '|', '&', '<', '>']);
 
-function isOperator(word: string): boolean {
+function isOperator(word: string) {
     return word.length > 0 && operatorChars.has(word[0] ?? '');
 }
 
-function programOf(word: string): string {
+function programOf(word: string) {
     return word.split('/').at(-1) ?? word;
 }
 
-/**
- * Shell words with quotes removed. An unquoted `;`, `|`, `&`, `<`, or `>` run
- * becomes its own word, so callers can stop at the first operator.
- */
-function tokenize(line: string): string[] {
+function tokenize(line: string) {
     const words: string[] = [];
     let current = '';
     let hasWord = false;
@@ -226,8 +219,7 @@ function tokenize(line: string): string[] {
     return words;
 }
 
-/** A quoted run starting at `start`, unquoted; `"…"` honours backslash escapes. */
-function readQuotedWord(line: string, start: number): { end: number; text: string } {
+function readQuotedWord(line: string, start: number) {
     const quote = line[start];
     let text = '';
     let index = start + 1;
@@ -238,5 +230,5 @@ function readQuotedWord(line: string, start: number): { end: number; text: strin
         text += line[index];
         index += 1;
     }
-    return { end: index + 1, text };
+    return { end: index + 1, text } satisfies { end: number; text: string };
 }

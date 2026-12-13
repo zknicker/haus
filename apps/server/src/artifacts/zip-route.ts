@@ -8,13 +8,6 @@ import { planArtifactZip } from './zip-plan.ts';
 import { streamArtifactZip } from './zip-stream.ts';
 import type { ZipTickets } from './zip-tickets.ts';
 
-/**
- * `GET /artifacts/zip/:token` streams the selection a zip link names (`artifact.zip` issues
- * them) as one STORE archive. The link is the credential, like a signed storage link, but the
- * Server checks the issuing member's access and re-reads the selection when it is opened, so a
- * file deleted since is left out and lost membership refuses the download. Failures answer a
- * short plain-text page: the link opens as a browser navigation, not a fetch.
- */
 export function registerArtifactZipRoute(
     app: FastifyInstance,
     options: { db: HausDatabase; storage: ArtifactStorage | null; tickets: ZipTickets }
@@ -32,9 +25,6 @@ export function registerArtifactZipRoute(
             const storage = requireArtifactStorage(options.storage);
             const access = await artifactAccess(options.db, ticket.actor);
             const plan = await planArtifactZip(options.db, access, ticket.selection);
-            // HEAD (Fastify answers it with this handler) needs the headers, never a storage read.
-            // A cancelled download closes the response; Fastify then cancels this stream, which
-            // cancels the open storage read (haus-artifact-zip.test.ts proves it).
             const body =
                 request.method === 'HEAD'
                     ? new ReadableStream<Uint8Array>()
@@ -68,15 +58,27 @@ async function sendZipFailure(reply: FastifyReply, cause: unknown) {
         .send(failure.message);
 }
 
-function zipFailure(cause: unknown): { message: string; status: number } {
+function zipFailure(cause: unknown) {
     if (cause instanceof ArtifactError) {
-        return { message: cause.message, status: cause.status };
+        return { message: cause.message, status: cause.status } satisfies {
+            message: string;
+            status: number;
+        };
     }
     if (cause instanceof ServerAccessDeniedError) {
-        return { message: cause.message, status: 403 };
+        return { message: cause.message, status: 403 } satisfies {
+            message: string;
+            status: number;
+        };
     }
     if (cause instanceof ServerNotFoundError) {
-        return { message: cause.message, status: 404 };
+        return { message: cause.message, status: 404 } satisfies {
+            message: string;
+            status: number;
+        };
     }
-    return { message: 'The Server could not build this download.', status: 500 };
+    return { message: 'The Server could not build this download.', status: 500 } satisfies {
+        message: string;
+        status: number;
+    };
 }

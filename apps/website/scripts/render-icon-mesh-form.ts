@@ -1,17 +1,10 @@
-/**
- * The icon mesh's copy of the mark's form shading (`haus-ghost-form.tsx`):
- * the same `FormPaint` list, emitted as SVG strings so the icon and the
- * in-app mark shade the pumpkin identically.
- */
-
 import { FORM_BODY, type FormPaint } from '../src/components/haus-ghost-figure.ts';
 
-export function formDefs(form: readonly FormPaint[]): string {
+export function formDefs(form: readonly FormPaint[]) {
     return form.map(paintDefs).join('');
 }
 
-/** `body` replaces `FORM_BODY`, so a paint can trace the icon's own silhouette. */
-export function formPaints(form: readonly FormPaint[], body: string): string {
+export function formPaints(form: readonly FormPaint[], body: string) {
     return form
         .map((paint) => {
             const color =
@@ -27,7 +20,7 @@ export function formPaints(form: readonly FormPaint[], body: string): string {
         .join('');
 }
 
-function paintDefs(paint: FormPaint): string {
+function paintDefs(paint: FormPaint) {
     const gradient = typeof paint.paint === 'string' ? null : paint.paint;
     const stops = gradient?.stops
         .map(

@@ -12,14 +12,8 @@ import { searchResultLabel } from '../servers/chat/chat-search-filters.tsx';
 import { messageAuthor } from '../servers/chat/chat-search.tsx';
 import { useCommandMenu } from './command-menu-provider.tsx';
 
-/** The palette previews the strongest matches; the Search page owns the rest. */
 const previewLimit = 5;
 
-/**
- * Message matches for the command palette. This owns its own search read rather
- * than receiving rows, so typing re-renders only this group and the palette's
- * command list stays still.
- */
 export function CommandMenuMessageResults({
     onOpenResult,
     onSeeAll,
@@ -93,9 +87,6 @@ function MessageResult({
         <Command.Item
             id={`message:${result.id}`}
             {...opensPlace}
-            // Command.Dialog filters items by textValue against the typed value.
-            // These rows already matched on the server, so the query rides along
-            // to keep them past that filter.
             onAction={onOpen}
             textValue={`${query} ${author.name} ${result.content}`}
         >
@@ -111,7 +102,6 @@ function MessageResult({
     );
 }
 
-/** Let keystrokes settle before hitting the server, matching the Search page. */
 function useSettledQuery(query: string) {
     const [settled, setSettled] = useState(query.trim());
 

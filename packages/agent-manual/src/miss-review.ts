@@ -15,9 +15,7 @@ export interface ManualLookupRecord {
  * still miss: a get no id or alias resolves, or a search with no results. A
  * miss fixed by a later topic or alias drops out of the review on its own.
  */
-export function unresolvedManualLookups(
-    records: readonly ManualLookupRecord[]
-): ManualLookupRecord[] {
+export function unresolvedManualLookups(records: readonly ManualLookupRecord[]) {
     return records.filter((record) =>
         record.operation === 'get'
             ? resolveManualTopic(record.lookup) === null

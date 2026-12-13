@@ -17,7 +17,6 @@ const directions: readonly {
     { icon: ArrowDown01Icon, id: 'desc', label: 'Descending' },
 ];
 
-/** The sort choices: what files sort by, and which way, as sections of the Display menu. */
 export function ArtifactSortSections() {
     const sort = useArtifactLibrarySort();
     return (

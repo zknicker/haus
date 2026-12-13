@@ -29,7 +29,7 @@ export function browserCapabilityView({
     settings,
 }: {
     settings: AgentRuntimeBrowserSettings | null;
-}): BrowserCapabilityView {
+}) {
     if (!settings) {
         return {
             canConfigure: false,
@@ -38,7 +38,7 @@ export function browserCapabilityView({
             detail: null,
             status: 'unavailable',
             statusLabel: 'Unavailable',
-        };
+        } satisfies BrowserCapabilityView;
     }
     const selected = settings.browsers.find(
         (browser) =>
@@ -52,18 +52,30 @@ export function browserCapabilityView({
         detail: null,
     };
     if (!settings.configured) {
-        return { ...actions, status: 'not-configured', statusLabel: 'Not configured' };
+        return {
+            ...actions,
+            status: 'not-configured',
+            statusLabel: 'Not configured',
+        } satisfies BrowserCapabilityView;
     }
     if (!settings.enabled) {
-        return { ...actions, status: 'off', statusLabel: 'Disconnected' };
+        return {
+            ...actions,
+            status: 'off',
+            statusLabel: 'Disconnected',
+        } satisfies BrowserCapabilityView;
     }
     if (settings.status?.state !== 'healthy') {
-        return { ...actions, status: 'attention', statusLabel: 'Unavailable' };
+        return {
+            ...actions,
+            status: 'attention',
+            statusLabel: 'Unavailable',
+        } satisfies BrowserCapabilityView;
     }
     return {
         ...actions,
         detail: selected?.name ?? null,
         status: 'ready',
         statusLabel: 'Connected',
-    };
+    } satisfies BrowserCapabilityView;
 }

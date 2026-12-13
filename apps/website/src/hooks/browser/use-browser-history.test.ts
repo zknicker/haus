@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { installFakeDom } from '../../test-support/fake-dom.ts';
 import {
     mergeBrowserHistory,
     parseBrowserHistory,
@@ -67,18 +68,12 @@ test('removing an address forgets only that entry and persists the rest', () => 
     expect(removeFromBrowserHistory([a, b], a.url)).toEqual([b]);
     expect(removeFromBrowserHistory([a, b], 'https://missing.test/')).toEqual([a, b]);
 
-    const stored = new Map([['haus.browser.history', JSON.stringify([a, b])]]);
-    const original = globalThis.localStorage;
-    globalThis.localStorage = {
-        getItem: (key: string) => stored.get(key) ?? null,
-        setItem: (key: string, value: string) => {
-            stored.set(key, value);
-        },
-    } as unknown as Storage;
+    const restoreDom = installFakeDom();
     try {
+        localStorage.setItem('haus.browser.history', JSON.stringify([a, b]));
         removeBrowserHistoryEntry(b.url);
-        expect(JSON.parse(stored.get('haus.browser.history') ?? '')).toEqual([a]);
+        expect(JSON.parse(localStorage.getItem('haus.browser.history') ?? '')).toEqual([a]);
     } finally {
-        globalThis.localStorage = original;
+        restoreDom();
     }
 });

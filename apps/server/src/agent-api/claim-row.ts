@@ -22,7 +22,6 @@ export async function claimRow(
     return row;
 }
 
-/** Projects many claims with a fixed number of reads, whatever the row count. */
 export async function claimRows(
     db: HausDatabase,
     runner: ResolvedRunner,
@@ -41,7 +40,6 @@ export async function claimRows(
         runner.serverId,
         rows.flatMap((row) => row.claim.assigneeAgentId ?? [])
     );
-    // Sequential: `db` is often the caller's transaction connection.
     const targets = new Map<string, string>();
     const chatIds = rows.map(({ claim }) => claim.chatId);
     for (const chatId of new Set(chatIds)) {

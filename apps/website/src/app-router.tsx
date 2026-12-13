@@ -39,14 +39,12 @@ function lazyRoute<TModule extends Record<string, unknown>>(
     };
 }
 
-/** The App is a Server client; Electron supplies only native actions. */
 export function createAppRouter() {
     const desktop = isElectronDesktopApp();
     const createRouter = desktop ? createHashRouter : createBrowserRouter;
     return createRouter([
         {
             element: <AppFrame />,
-            // An address no route matches lands here instead of React Router's raw 404.
             errorElement: (
                 <React.Suspense fallback={null}>
                     <AppRouteError />

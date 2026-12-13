@@ -145,7 +145,7 @@ describe('selectMentionOptionsForQuery', () => {
     });
 });
 
-function createOption(input: { label: string }): InventoryMentionOption {
+function createOption(input: { label: string }) {
     return {
         description: 'Computer Use',
         id: `app://computer-use/${encodeURIComponent(input.label)}`,
@@ -154,5 +154,5 @@ function createOption(input: { label: string }): InventoryMentionOption {
         label: input.label,
         projection: 'capability-reference',
         sourceLabel: 'Mac app',
-    };
+    } satisfies InventoryMentionOption;
 }

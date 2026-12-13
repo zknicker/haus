@@ -45,7 +45,7 @@ export const INBOX_SUBCOMMANDS: SubCommand[] = [
     },
 ];
 
-export async function runInboxCheck(args: ParsedArgs, deps: InboxDeps): Promise<number> {
+export async function runInboxCheck(args: ParsedArgs, deps: InboxDeps) {
     const view = parseView(args.values['--view']);
     const before = parseBefore(args.values['--before']);
     const [list, pending] = await Promise.all([
@@ -69,9 +69,9 @@ export async function runInboxCheck(args: ParsedArgs, deps: InboxDeps): Promise<
     return 0;
 }
 
-function parseView(raw: string | undefined): AgentInboxView {
+function parseView(raw: string | undefined) {
     if (raw === undefined) {
-        return 'unread';
+        return 'unread' satisfies AgentInboxView;
     }
     const view = agentInboxViews.find((candidate) => candidate === raw.trim());
     if (!view) {
@@ -83,8 +83,7 @@ function parseView(raw: string | undefined): AgentInboxView {
     return view;
 }
 
-/** The key is opaque: the Server validates it; the CLI only bounds its size. */
-function parseBefore(raw: string | undefined): string | undefined {
+function parseBefore(raw: string | undefined) {
     if (raw === undefined) {
         return undefined;
     }
@@ -98,19 +97,20 @@ function parseBefore(raw: string | undefined): string | undefined {
     return value;
 }
 
-/** The list still renders without the queue snapshot; the output says what is missing. */
-async function readPendingSnapshot(
-    client: AgentApiRequester
-): Promise<{ pendingError: string } | { pendingRows: AgentInboxPendingRow[] }> {
+async function readPendingSnapshot(client: AgentApiRequester) {
     try {
         const snapshot = await client.request('/api/agent/inbox', agentInboxCheckResponseSchema);
-        return { pendingRows: snapshot.rows };
+        return { pendingRows: snapshot.rows } satisfies
+            | { pendingError: string }
+            | { pendingRows: AgentInboxPendingRow[] };
     } catch (error) {
-        return { pendingError: error instanceof Error ? error.message : String(error) };
+        return { pendingError: error instanceof Error ? error.message : String(error) } satisfies
+            | { pendingError: string }
+            | { pendingRows: AgentInboxPendingRow[] };
     }
 }
 
-function inboxListFailure(error: unknown): AgentCliError {
+function inboxListFailure(error: unknown) {
     if (error instanceof AgentCliError && error.code === 'INBOX_UNAVAILABLE') {
         return new AgentCliError(
             'INBOX_UNAVAILABLE',
@@ -127,10 +127,10 @@ function inboxListFailure(error: unknown): AgentCliError {
     );
 }
 
-function defaultDeps(): InboxDeps {
+function defaultDeps() {
     return {
         client: createAgentApiClient(),
         now: () => Date.now(),
         write: (text) => process.stdout.write(text),
-    };
+    } satisfies InboxDeps;
 }

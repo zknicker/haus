@@ -1,10 +1,5 @@
 import type { CliRenderer } from './render.ts';
 
-/**
- * The haus-computer help surface: one command registry drives the global
- * help page, per-command pages, and incomplete/unknown command recovery.
- */
-
 const commandGroups = ['Get started', 'Service', 'Repos', 'Inspect', 'Account'] as const;
 
 type CommandGroup = (typeof commandGroups)[number];
@@ -178,32 +173,35 @@ export type ComputerHelpRequest =
     | { error?: string; kind: 'global' }
     | { command: ComputerCommandHelp; error?: string; kind: 'command' };
 
-export function findComputerCommandHelp(name: string): ComputerCommandHelp | null {
+export function findComputerCommandHelp(name: string) {
     return computerCommands.find((command) => command.name === name) ?? null;
 }
 
-/** Maps explicit help invocations (bare, help, --help, -h) to a help page. */
-export function resolveComputerHelpRequest(args: string[]): ComputerHelpRequest | null {
+export function resolveComputerHelpRequest(args: string[]) {
     const [command, target] = args;
     if (command === undefined || command === 'help' || command === '--help' || command === '-h') {
         if (command === 'help' && target !== undefined) {
             const found = findComputerCommandHelp(target);
-            return found
-                ? { command: found, kind: 'command' }
-                : { error: `Unknown command "${target}".`, kind: 'global' };
+            return (
+                found
+                    ? { command: found, kind: 'command' }
+                    : { error: `Unknown command "${target}".`, kind: 'global' }
+            ) satisfies ComputerHelpRequest | null;
         }
-        return { kind: 'global' };
+        return { kind: 'global' } satisfies ComputerHelpRequest | null;
     }
     if (args.slice(1).some((argument) => argument === '--help' || argument === '-h')) {
         const found = findComputerCommandHelp(command);
-        return found
-            ? { command: found, kind: 'command' }
-            : { error: `Unknown command "${command}".`, kind: 'global' };
+        return (
+            found
+                ? { command: found, kind: 'command' }
+                : { error: `Unknown command "${command}".`, kind: 'global' }
+        ) satisfies ComputerHelpRequest | null;
     }
     return null;
 }
 
-export function renderComputerHelpPage(request: ComputerHelpRequest, render: CliRenderer): string {
+export function renderComputerHelpPage(request: ComputerHelpRequest, render: CliRenderer) {
     const body =
         request.kind === 'command'
             ? renderCommandPage(request.command, render)
@@ -214,7 +212,7 @@ export function renderComputerHelpPage(request: ComputerHelpRequest, render: Cli
     return body;
 }
 
-function renderGlobalPage(render: CliRenderer): string {
+function renderGlobalPage(render: CliRenderer) {
     const lines: string[] = [
         'Runs your Haus Agents on this machine and connects them to your Servers.',
         '',
@@ -232,7 +230,7 @@ function renderGlobalPage(render: CliRenderer): string {
     return lines.join('\n');
 }
 
-function renderCommandPage(command: ComputerCommandHelp, render: CliRenderer): string {
+function renderCommandPage(command: ComputerCommandHelp, render: CliRenderer) {
     const lines: string[] = [
         `${render.heading('haus-computer')} ${render.heading(command.usage)}`,
         '',

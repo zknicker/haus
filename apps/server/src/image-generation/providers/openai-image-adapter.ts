@@ -5,16 +5,11 @@ import {
     ImageProviderError,
     type ImageProviderFetch,
     type ImageProviderRequest,
-    type ImageProviderResult,
     type ImageProviderUsage,
     providerFailure,
     toProviderResult,
 } from './image-provider.ts';
 
-/*
- * OpenAI Images API boundary. Endpoint, field names, and the registry-id to
- * provider-model-id map live only in this file (specs/image-generation.md).
- */
 const generationsUrl = 'https://api.openai.com/v1/images/generations';
 const editsUrl = 'https://api.openai.com/v1/images/edits';
 const providerModelIds: Record<string, string> = {
@@ -45,7 +40,7 @@ export class OpenAiImageAdapter implements ImageProviderAdapter {
         this.fetcher = fetcher;
     }
 
-    async generate(request: ImageProviderRequest, apiKey: string): Promise<ImageProviderResult> {
+    async generate(request: ImageProviderRequest, apiKey: string) {
         const response = await fetchProvider(
             this.fetcher,
             request.references.length > 0 ? editsUrl : generationsUrl,
@@ -75,7 +70,7 @@ export class OpenAiImageAdapter implements ImageProviderAdapter {
     }
 }
 
-function requestBody(request: ImageProviderRequest): string | FormData {
+function requestBody(request: ImageProviderRequest) {
     const { size } = request.request;
     const fields: Record<string, string> = {
         background: request.request.background,
@@ -103,7 +98,7 @@ function requestBody(request: ImageProviderRequest): string | FormData {
     return form;
 }
 
-function toUsage(usage: z.infer<typeof responseSchema>['usage']): ImageProviderUsage | null {
+function toUsage(usage: z.infer<typeof responseSchema>['usage']) {
     if (!usage) {
         return null;
     }
@@ -113,5 +108,5 @@ function toUsage(usage: z.infer<typeof responseSchema>['usage']): ImageProviderU
         imageInputTokens,
         outputTokens: usage.output_tokens,
         textInputTokens: details?.text_tokens ?? Math.max(0, usage.input_tokens - imageInputTokens),
-    };
+    } satisfies ImageProviderUsage | null;
 }

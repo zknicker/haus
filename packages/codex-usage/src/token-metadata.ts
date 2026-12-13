@@ -16,9 +16,7 @@ const codexAccessTokenClaimsSchema = z
     })
     .passthrough();
 
-export function decodeCodexAccessTokenMetadata(
-    accessToken: string
-): CodexAccessTokenMetadata | null {
+export function decodeCodexAccessTokenMetadata(accessToken: string) {
     const payload = accessToken.split('.')[1];
     if (!payload) {
         return null;
@@ -39,7 +37,7 @@ export function decodeCodexAccessTokenMetadata(
         return {
             email,
             planType,
-        };
+        } satisfies CodexAccessTokenMetadata | null;
     } catch {
         return null;
     }

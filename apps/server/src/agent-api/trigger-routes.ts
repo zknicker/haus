@@ -35,11 +35,6 @@ const logQuerySchema = z.object({
     limit: z.coerce.number().int().min(1).max(triggerLogLimitMax).default(triggerLogLimitDefault),
 });
 
-/**
- * The Agent's own trigger surface, reached with the scoped runner credential.
- * Every route is bound to the credential's Agent and Server: an Agent can only
- * ever see and change triggers it owns.
- */
 export function registerAgentTriggerRoutes(
     app: FastifyInstance,
     db: HausDatabase,

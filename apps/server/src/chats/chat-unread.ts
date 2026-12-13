@@ -1,10 +1,10 @@
-import { type SQL, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { chatsTable } from '../postgres/schema.ts';
 import { visibleChats } from './chat-visibility.ts';
 
 export type ChatListArchive = 'active' | 'all' | 'archived';
 
-export function listedChats(userId: string, archive: ChatListArchive): SQL {
+export function listedChats(userId: string, archive: ChatListArchive) {
     return sql`(
         ${chatsTable.kind} in ('channel', 'dm', 'captain')
         and ${chatsTable.deletedAt} is null
@@ -23,21 +23,17 @@ export function listedChats(userId: string, archive: ChatListArchive): SQL {
     )`;
 }
 
-export function chatUnreadCount(userId: string): SQL<number> {
+export function chatUnreadCount(userId: string) {
     return sql<number>`(select count(*)::integer ${unreadMessages(userId)})`;
 }
 
-/**
- * A listed Chat's newest `limit` unread message ids for `userId`, newest first:
- * the messages `chatUnreadCount` counts, as the Inbox card renders them.
- */
-export function chatNewestUnreadMessageIds(userId: string, limit: number): SQL<string[]> {
+export function chatNewestUnreadMessageIds(userId: string, limit: number) {
     return sql<string[]>`array(
         select message.id ${unreadMessages(userId)} order by message.sequence desc limit ${limit}
     )`;
 }
 
-function unreadMessages(userId: string): SQL {
+function unreadMessages(userId: string) {
     return sql`
         from chat_messages message
         where message.server_id = ${chatsTable.serverId}
@@ -57,8 +53,7 @@ function unreadMessages(userId: string): SQL {
     `;
 }
 
-/** A Captain chat is unread only for its subscribed members (ADR 0062). */
-function captainChatSubscribed(userId: string): SQL {
+function captainChatSubscribed(userId: string) {
     return sql`(
         ${chatsTable.kind} <> 'captain'
         or exists (
@@ -72,7 +67,7 @@ function captainChatSubscribed(userId: string): SQL {
     )`;
 }
 
-function archiveFilter(archive: ChatListArchive): SQL {
+function archiveFilter(archive: ChatListArchive) {
     if (archive === 'active') {
         return sql`and ${chatsTable.archivedAt} is null`;
     }

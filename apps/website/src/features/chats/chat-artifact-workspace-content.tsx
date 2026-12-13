@@ -17,8 +17,6 @@ import {
 } from './chat-artifact-workspace-toolbar.tsx';
 import { useWorkspaceTreeState } from './use-workspace-tree-state.ts';
 
-// HeroUI Sidebar scopes its 240px width internally; repeat it here so the two
-// navigation columns align without sharing a surface.
 const sidebarRailWidth = 240;
 
 export function WorkspaceBrowserContent({
@@ -37,28 +35,15 @@ export function WorkspaceBrowserContent({
 }: {
     agentId: string;
     initialDirectoryPath?: string;
-    /** `sidebar` renders the rail as fixed-width page navigation with no drag
-        handle. Both variants stay flush with the content ground. */
     railVariant?: 'panel' | 'sidebar';
     sidebarStorageKey?: string;
-    /** Controlled open file — when provided, the host owns it (e.g. via the URL) so it
-        survives the tab moving to another window. Omitted callers keep local state. */
     selectedPath?: null | string;
     onSelectPath?: (path: null | string) => void;
-    /** The sidebar-rail toolbar's label while no file is open; null when the host titles the page. */
     pageTitle?: null | string;
-    /** Host-owned start of the sidebar-rail toolbar (e.g. the Agent profile breadcrumb);
-        replaces the path label so the page keeps one top bar. */
     pageToolbarLeading?: React.ReactNode;
-    /** Host sections for the sidebar-rail toolbar's one "…" menu (e.g. the Agent lifecycle verbs). */
     pageMenuSections?: React.ReactNode;
-    /** Where the sidebar-rail toolbar renders: its own row, the shell band of
-        a host page that has one (the Agent profile on the web), or over the
-        content column beside a full-height rail (that page in a desktop tab). */
     pageBarPlacement?: WorkspaceBarPlacement;
     serverId: string;
-    /** Which edge the file rail sits on. The Artifact Panel keeps it trailing,
-        beside the chat it belongs to; a page reads it as navigation and leads. */
     treeSide?: 'end' | 'start';
 }) {
     const [internalSelectedPath, setInternalSelectedPath] = React.useState<string | null>(null);
@@ -97,9 +82,6 @@ export function WorkspaceBrowserContent({
         storageKey: sidebarStorageKey,
     });
 
-    // The open file belongs to the Agent it came from; clear it only when the
-    // Agent actually changes, not on mount — a URL-driven (controlled)
-    // selection must survive the initial render.
     const setSelectedPathRef = React.useRef(setSelectedPath);
     setSelectedPathRef.current = setSelectedPath;
     const previousAgentRef = React.useRef(agentId);

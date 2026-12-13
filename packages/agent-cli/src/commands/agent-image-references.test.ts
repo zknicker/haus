@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { runImageGenerate } from '../image-generate.ts';
-import { args, harness, ready } from './agent-image-test-fixtures.ts';
+import { args, harness, ready } from './agent-image.fixture.ts';
 
 test('workspace-path references upload first; attachment ids pass through', async () => {
     const h = harness({ files: { 'refs/style.png': 3 }, polls: [ready] });

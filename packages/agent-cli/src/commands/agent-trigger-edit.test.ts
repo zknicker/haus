@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { AgentApiRequest } from '../agent-api-client.ts';
 import { runTriggerCreate } from './agent-trigger-actions.ts';
-import { args, githubTrigger, requester } from './agent-trigger-test-fixtures.ts';
+import { args, githubTrigger, requester } from './agent-trigger.fixture.ts';
 
 test('agents can create alternative groups and replace them with update', async () => {
     const { runTriggerUpdate } = await import('./agent-trigger-edit.ts');

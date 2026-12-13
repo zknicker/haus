@@ -2,11 +2,6 @@ import { computerVersion } from './build-identity.ts';
 import type { ComputerUpdateProgress } from './update-contract.ts';
 import { progress, readUpdateProgress, writeUpdateProgress } from './update.ts';
 
-/**
- * Any process that starts after an update restart settles it, so the Server sees the outcome
- * whether the resident or an attachment daemon comes up first. The running version decides:
- * the previous process's shutdown errors do not.
- */
 export async function finishRestart(root: string, runningVersion = computerVersion) {
     const current = await readUpdateProgress(root);
     if (current.phase !== 'restarting') {

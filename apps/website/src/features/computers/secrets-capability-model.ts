@@ -13,7 +13,7 @@ export function secretsCapabilityView(input: {
     canUseOnePassword: boolean;
     isOffline: boolean;
     status: ComputerSecretsStatus | null;
-}): SecretsCapabilityView {
+}) {
     const { status } = input;
     if (status?.connected) {
         const manageable = !input.isOffline;
@@ -25,12 +25,24 @@ export function secretsCapabilityView(input: {
             detail: `“${status.vault.name}” · ${items}`,
         };
         if (status.issue === 'runtime-missing') {
-            return { ...actions, status: 'needs-attention', statusLabel: 'Needs attention' };
+            return {
+                ...actions,
+                status: 'needs-attention',
+                statusLabel: 'Needs attention',
+            } satisfies SecretsCapabilityView;
         }
         if (status.issue === 'keychain-locked') {
-            return { ...actions, status: 'needs-attention', statusLabel: 'Keychain locked' };
+            return {
+                ...actions,
+                status: 'needs-attention',
+                statusLabel: 'Keychain locked',
+            } satisfies SecretsCapabilityView;
         }
-        return { ...actions, status: 'ready', statusLabel: 'Connected' };
+        return {
+            ...actions,
+            status: 'ready',
+            statusLabel: 'Connected',
+        } satisfies SecretsCapabilityView;
     }
     const none = { canConnect: false, canDisconnect: false, canRefresh: false, detail: null };
     if (input.isOffline || !status) {
@@ -38,10 +50,19 @@ export function secretsCapabilityView(input: {
             ...none,
             status: 'unavailable',
             statusLabel: input.isOffline ? 'Unavailable' : 'Update needed',
-        };
+        } satisfies SecretsCapabilityView;
     }
     if (!input.canUseOnePassword) {
-        return { ...none, status: 'not-connected', statusLabel: 'Connect in Haus for Mac' };
+        return {
+            ...none,
+            status: 'not-connected',
+            statusLabel: 'Connect in Haus for Mac',
+        } satisfies SecretsCapabilityView;
     }
-    return { ...none, canConnect: true, status: 'not-connected', statusLabel: 'Not connected' };
+    return {
+        ...none,
+        canConnect: true,
+        status: 'not-connected',
+        statusLabel: 'Not connected',
+    } satisfies SecretsCapabilityView;
 }

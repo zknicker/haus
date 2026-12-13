@@ -1,55 +1,26 @@
 import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import path from 'node:path';
 import readline from 'node:readline';
-import {
-    prepareDevObjectStorage,
-    reserveDevObjectStoragePort,
-    shouldRunDevObjectStorage,
-    stopStaleDevObjectStorage,
-    waitForDevObjectStorage,
-} from './dev-object-storage.mjs';
-import {
-    postgresLocaleEnvironment,
-    prepareDevPostgres,
-    reserveDevPostgresPort,
-    stopStaleDevPostgres,
-    waitForDevPostgres,
-} from './dev-postgres.mjs';
-import { prepareServerDatabase } from './dev-stack-database.mjs';
 import {
     shutdownTimeoutMs,
     signalChildProcessGroup,
     waitForChildShutdown,
 } from './dev-stack-processes.mjs';
 import {
-    createRunnerServerEnvironment,
-    createRunnerToken,
-} from './dev-stack-runner-environment.mjs';
-import { createRunnerSpawnOptions, resolveRunnerDataRoot } from './dev-stack-runner.mjs';
-import {
-    createDesktopDevEnvironment,
-    createDevServerEnvironment,
-    prepareHostedMcps,
-} from './dev-stack-server-environment.mjs';
-import {
-    assertDevStackPortsAvailable,
-    cleanupStaleProcesses,
     createDevStackConfig,
-    createDevStackEnvironment,
     isDesktopMode,
     isSuppressedStartupLine,
     startupEventPrefix,
     stripAnsi,
-    waitForPort,
 } from './dev-stack-shared.mjs';
 import { signalAllProcesses, stopInShutdownOrder } from './dev-stack-shutdown-order.mjs';
+import { startDevStack } from './dev-stack-start.mjs';
 import { isStartupComplete } from './dev-stack-startup.mjs';
-
 export class DevStackController extends EventEmitter {
-    constructor({ mode, ports, repositoryRoot, spawnImpl = spawn }) {
+    constructor({ mode, ports, repositoryRoot, spawnImpl = spawn, watch = true }) {
         super();
         this.mode = mode;
+        this.watch = watch;
         this.ports = ports;
         this.repositoryRoot = repositoryRoot;
         this.spawnImpl = spawnImpl;
@@ -80,7 +51,7 @@ export class DevStackController extends EventEmitter {
                 postgres: { status: 'waiting' },
                 runner: { status: 'waiting' },
                 storage: { status: 'waiting' },
-                website: { status: 'waiting' },
+                website: { status: this.mode === 'headless' ? 'disabled' : 'waiting' },
             },
             staleCleanupCount: 0,
         };
@@ -219,196 +190,8 @@ export class DevStackController extends EventEmitter {
         });
     }
 
-    cleanupStaleProcesses() {
-        const devStackEnvironment = createDevStackEnvironment({
-            ports: this.ports,
-            repositoryRoot: this.repositoryRoot,
-        });
-        this.update((snapshot) => {
-            snapshot.staleCleanupCount =
-                cleanupStaleProcesses({
-                    mode: this.mode,
-                    ports: this.ports,
-                    repositoryRoot: this.repositoryRoot,
-                }) +
-                stopStaleDevPostgres(devStackEnvironment) +
-                stopStaleDevObjectStorage(devStackEnvironment);
-        });
-    }
-
-    async start() {
-        this.cleanupStaleProcesses();
-        assertDevStackPortsAvailable({
-            mode: this.mode,
-            ports: this.ports,
-            repositoryRoot: this.repositoryRoot,
-        });
-
-        const devStackEnvironment = createDevStackEnvironment({
-            ports: this.ports,
-            repositoryRoot: this.repositoryRoot,
-        });
-        const computerDirectory = path.join(this.repositoryRoot, 'apps', 'computer');
-        const serverDirectory = path.join(this.repositoryRoot, 'apps', 'server');
-        const websiteDirectory = path.join(this.repositoryRoot, 'apps', 'website');
-        const startupUiEnv = {
-            ...devStackEnvironment,
-            HAUS_STARTUP_UI: '1',
-        };
-        const serverUrl = `http://localhost:${this.ports.hausPort}`;
-        const websiteEnv = {
-            ...startupUiEnv,
-            VITE_HAUS_APP_ORIGIN: startupUiEnv.HAUS_APP_ORIGIN,
-            VITE_HAUS_SERVER_ORIGIN: serverUrl,
-        };
-        let websiteReadyPromise = null;
-        let desktopPrebuildPromise = null;
-
-        const startWebsite = () => {
-            if (!websiteReadyPromise) {
-                this.spawnProcess(
-                    'website',
-                    'bun',
-                    ['x', 'vite', '--host', '127.0.0.1', '--port', String(this.ports.websitePort)],
-                    {
-                        cwd: websiteDirectory,
-                        env: websiteEnv,
-                    }
-                );
-                websiteReadyPromise = waitForPort(Number(this.ports.websitePort)).then(() => {
-                    this.update((snapshot) => {
-                        snapshot.processes.website.status = 'running';
-                    });
-                });
-            }
-        };
-
-        const getDesktopEnv = () =>
-            createDesktopDevEnvironment({
-                devStackEnvironment,
-                ports: this.ports,
-            });
-
-        const startDesktopPrebuild = () => {
-            if (!(isDesktopMode(this.mode) && !desktopPrebuildPromise)) {
-                return;
-            }
-
-            const desktopEnv = getDesktopEnv();
-            const prebuildCommand = 'node scripts/build-macos-app-icon.mjs';
-            desktopPrebuildPromise = this.spawnBackgroundProcess(
-                'desktop',
-                prebuildCommand,
-                desktopEnv
-            );
-        };
-
-        startDesktopPrebuild();
-        const postgres = prepareDevPostgres(devStackEnvironment, await reserveDevPostgresPort());
-        const postgresChild = this.spawnProcess('postgres', postgres.executable, postgres.args, {
-            env: { ...startupUiEnv, ...postgresLocaleEnvironment() },
-        });
-        await waitForDevPostgres(postgres, postgresChild);
-        this.update((snapshot) => {
-            snapshot.processes.postgres.status = 'running';
-        });
-
-        const runnerToken = createRunnerToken();
-        const baseServerEnv = createDevServerEnvironment(
-            startupUiEnv,
-            this.ports,
-            postgres.databaseUrl,
-            await this.startObjectStorage(devStackEnvironment, startupUiEnv)
-        );
-        const serverEnv = runnerToken
-            ? createRunnerServerEnvironment(baseServerEnv, runnerToken)
-            : baseServerEnv;
-        await prepareServerDatabase({
-            devStackEnvironment,
-            postgres,
-            serverEnvironment: serverEnv,
-            spawnBackgroundProcess: this.spawnBackgroundProcess.bind(this),
-        });
-
-        await prepareHostedMcps(this.spawnBackgroundProcess.bind(this), serverEnv);
-        this.spawnProcess('haus', 'bun', ['--watch', 'src/haus-server.ts'], {
-            cwd: serverDirectory,
-            env: serverEnv,
-        });
-        await waitForPort(Number(this.ports.hausPort));
-        this.update((snapshot) => {
-            snapshot.processes.haus.status = 'running';
-        });
-
-        this.spawnProcess('computer', 'bun', ['--watch', 'src/index.ts', 'start'], {
-            cwd: computerDirectory,
-            env: {
-                ...startupUiEnv,
-                HAUS_COMPUTER_RESIDENT: '1',
-                HAUS_COMPUTER_WATCH_ATTACHMENT_DAEMON: '1',
-                HAUS_SERVER_ORIGIN: serverUrl,
-            },
-        });
-        this.update((snapshot) => {
-            snapshot.processes.computer.status = 'running';
-        });
-
-        if (runnerToken) {
-            const runnerOptions = createRunnerSpawnOptions({
-                repositoryRoot: this.repositoryRoot,
-                runnerDataRoot: resolveRunnerDataRoot({
-                    baseEnvironment: devStackEnvironment,
-                    repositoryRoot: this.repositoryRoot,
-                }),
-                runnerToken,
-                serverUrl,
-                startupEnvironment: startupUiEnv,
-            });
-            this.spawnProcess('runner', 'bun', ['--watch', 'src/index.ts'], runnerOptions);
-            this.update((snapshot) => {
-                snapshot.processes.runner.status = 'running';
-            });
-        }
-
-        startWebsite();
-        await websiteReadyPromise;
-
-        if (isDesktopMode(this.mode)) {
-            if (desktopPrebuildPromise) {
-                await desktopPrebuildPromise;
-            }
-            this.spawnProcess('desktop', 'node', ['scripts/run-desktop-dev.mjs'], {
-                env: getDesktopEnv(),
-            });
-            this.update((snapshot) => {
-                snapshot.processes.desktop.status = 'running';
-            });
-        }
-
-        this.maybeEnterSteadyState();
-    }
-
-    /** Starts the worktree's Files gateway; returns its endpoint, or null when it is not needed. */
-    async startObjectStorage(devStackEnvironment, startupUiEnv) {
-        if (!shouldRunDevObjectStorage(devStackEnvironment)) {
-            this.update((snapshot) => {
-                snapshot.processes.storage.status = 'disabled';
-            });
-            return null;
-        }
-        const storage = prepareDevObjectStorage(
-            devStackEnvironment,
-            await reserveDevObjectStoragePort()
-        );
-        const child = this.spawnProcess('storage', storage.executable, storage.args, {
-            env: { ...startupUiEnv, ...storage.env },
-        });
-        await waitForDevObjectStorage(storage, child);
-        this.update((snapshot) => {
-            snapshot.config.objectStorageUrl = storage.endpoint;
-            snapshot.processes.storage.status = 'running';
-        });
-        return storage.endpoint;
+    start() {
+        return startDevStack(this);
     }
 
     async stop(exitCode = 0, options = {}) {

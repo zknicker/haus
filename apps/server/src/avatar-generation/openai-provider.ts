@@ -19,7 +19,7 @@ export class OpenAiAvatarImageProvider implements AvatarImageProvider {
         this.fetcher = options.fetcher ?? fetch;
     }
 
-    get available(): boolean {
+    get available() {
         return Boolean(this.options.apiKey);
     }
 
@@ -71,7 +71,7 @@ export class OpenAiAvatarImageProvider implements AvatarImageProvider {
     }
 }
 
-function readSingleBase64Image(payload: unknown): string | null {
+function readSingleBase64Image(payload: unknown) {
     if (!(payload && typeof payload === 'object' && 'data' in payload)) {
         return null;
     }

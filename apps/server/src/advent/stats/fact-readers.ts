@@ -34,18 +34,12 @@ export interface AdventStats {
     stat<F extends AdventCountedFact>(fact: F): AdventFactStat<F>;
 }
 
-/**
- * Reads exactly the requested facts. Every fact drawn from the member's
- * messages shares one query, so the readable-Chat probe runs once per
- * request; the rest are one query each. Reads stay sequential, never fanned
- * out across the pool.
- */
 export async function readAdventStats(
     db: AdventReader,
     scope: AdventScope,
     facts: readonly AdventCountedFact[],
     options: { recap: boolean }
-): Promise<AdventStats> {
+) {
     const wanted = [...new Set(facts)];
     const stats = new Map<AdventCountedFact, unknown>();
     const passFacts = wanted.filter(isMessageFact);
@@ -70,16 +64,15 @@ export async function readAdventStats(
             }
             return (stats.get(fact) ?? null) as AdventFactStat<F>;
         },
-    };
+    } satisfies AdventStats;
 }
 
-/** One query: the member's messages once, then one column per requested fact. */
 async function readMessagePass(
     db: AdventReader,
     scope: AdventScope,
     facts: readonly MessageFact[],
     recap: boolean
-): Promise<Record<string, unknown>> {
+) {
     const addressed = facts.some((fact) => fact in agentColumns);
     const columns = facts.map(
         (fact) => sql`${messageColumns[fact](scope)} as ${sql.identifier(fact)}`
@@ -101,11 +94,7 @@ async function readMessagePass(
     return row;
 }
 
-function readStandalone<F extends StandaloneFact>(
-    db: AdventReader,
-    scope: AdventScope,
-    fact: F
-): Promise<AdventFactStat<F>> {
+function readStandalone<F extends StandaloneFact>(db: AdventReader, scope: AdventScope, fact: F) {
     return standaloneReaders[fact](db, scope);
 }
 

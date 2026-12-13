@@ -1,13 +1,9 @@
 import { beforeAll, expect, test } from 'bun:test';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
+import type { JsonObject, JsonValue } from './json-value.ts';
 import { captureAllTopics, publishedSince } from './realtime-capture.ts';
-import { startTestTask } from './task-place-fixture.ts';
+import { startTestTask } from './task-place.fixture.ts';
 
-/**
- * References through the send paths: an Agent writes a task:// link, its
- * message carries `taskLinks` to the App and `task_links` to Agents, and the Task
- * hears about it so an open one refreshes Mentioned in.
- */
 const fixture = agentCreationFixture();
 let runner: { token: string };
 let allChatId: string;
@@ -30,13 +26,20 @@ function link(task: { id: string }) {
     return `[the work](task://${task.id})`;
 }
 
-async function agentCall(path: string, body?: unknown) {
+interface SendLinksReply {
+    claims?: JsonObject[];
+    message: { id: string; task_links?: JsonValue };
+    state?: string;
+}
+
+async function agentCall<Body>(path: string, body?: Body) {
     const response = await fetch(new URL(path, fixture.harness.url), {
         body: body === undefined ? undefined : JSON.stringify(body),
         headers: { authorization: `Bearer ${runner.token}`, 'content-type': 'application/json' },
         method: body === undefined ? 'GET' : 'POST',
     });
-    return (await response.json()) as Record<string, any>;
+    const reply: SendLinksReply = await response.json();
+    return reply;
 }
 
 test('an Agent send resolves a task link, projects it both ways, and updates the Task', async () => {

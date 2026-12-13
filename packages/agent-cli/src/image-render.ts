@@ -5,7 +5,7 @@ import type {
     ImageGenerationProvider,
 } from '@haus/api';
 
-export function imageNotPostedSentence(generationId: string): string {
+export function imageNotPostedSentence(generationId: string) {
     return `Nothing was posted. Include this Link line in a haus message send now; the card shows progress and updates when the image is ready. Only run haus image wait ${generationId} if your next step needs the file; you'll get an Inbox notice if the generation fails.`;
 }
 
@@ -19,7 +19,7 @@ export function renderImageGenerationCreated(input: {
     generation: ImageGeneration;
     idempotent: boolean;
     link: string;
-}): string {
+}) {
     const { generation } = input;
     const lines = [
         `${input.idempotent ? 'Image generation already requested' : 'Image generation started'} with ${generation.modelDisplayName}. Generation ID: ${generation.id}`,
@@ -33,7 +33,7 @@ export function renderImageGenerationCreated(input: {
 export function renderImageGenerationReady(input: {
     generation: ImageGeneration;
     workspacePath: string;
-}): string {
+}) {
     const { generation } = input;
     const { result } = generation;
     if (result.state !== 'ready') {
@@ -55,14 +55,14 @@ export function renderImageGenerationReady(input: {
     return `${lines.join('\n')}\n`;
 }
 
-export function formatCost(cost: { basis: 'estimate' | 'usage'; usd: number }): string {
+export function formatCost(cost: { basis: 'estimate' | 'usage'; usd: number }) {
     return `${formatUsd(cost.usd)} (${cost.basis})`;
 }
 
 /** The lines `haus message send` prints for linked generations that had already failed. */
 export function renderFailedImageGenerations(
     images: ReadonlyArray<{ id: string; modelDisplayName: string; reason: string }>
-): string[] {
+) {
     return images.map(
         (image) =>
             `Image generation ${image.id} (${image.modelDisplayName}) already failed: ${image.reason.replace(/\.$/u, '')}. Tell the person; retry with haus image generate if useful.`
@@ -70,7 +70,7 @@ export function renderFailedImageGenerations(
 }
 
 /** `haus image models`: one block per curated model. */
-export function renderImageModels(models: readonly ImageGenerationModelStatus[]): string {
+export function renderImageModels(models: readonly ImageGenerationModelStatus[]) {
     if (models.length === 0) {
         return 'No image models are configured on this Server.\n';
     }
@@ -78,7 +78,7 @@ export function renderImageModels(models: readonly ImageGenerationModelStatus[])
     return `${blocks.join('\n\n')}\n\nPrices are registry estimates. Pick a model by its id: haus image generate --model <id>.\n`;
 }
 
-function renderModel(status: ImageGenerationModelStatus): string {
+function renderModel(status: ImageGenerationModelStatus) {
     const { model } = status;
     const heading = `${model.displayName} (${model.id})${model.isDefault ? ' [default]' : ''}`;
     const availability = status.available
@@ -98,7 +98,7 @@ function renderModel(status: ImageGenerationModelStatus): string {
     return lines.join('\n');
 }
 
-function renderSizing(sizing: ImageGenerationModelStatus['model']['sizing']): string {
+function renderSizing(sizing: ImageGenerationModelStatus['model']['sizing']) {
     if (sizing.kind === 'aspect-resolution') {
         return `--aspect A:B with --resolution. Aspects: ${sizing.aspects.join(', ')}. Resolutions: ${sizing.resolutions.join(', ')}.`;
     }
@@ -108,12 +108,12 @@ function renderSizing(sizing: ImageGenerationModelStatus['model']['sizing']): st
     return `--size WxH, exact pixels. Both edges multiples of ${sizing.multipleOf}, long:short ratio at most ${sizing.maxRatio}:1, longest edge at most ${sizing.maxEdge}.${experimental}`;
 }
 
-function renderPrice(estimate: ImageGenerationPriceEstimate): string {
+function renderPrice(estimate: ImageGenerationPriceEstimate) {
     const label = [estimate.resolution, estimate.quality].filter(Boolean).join(' ');
     return `${label ? `${label} ` : ''}~${formatUsd(estimate.usd)}`;
 }
 
-function unavailableReason(status: ImageGenerationModelStatus): string {
+function unavailableReason(status: ImageGenerationModelStatus) {
     if (status.unavailableReason === 'no-key') {
         const provider = providerNames[status.model.provider];
         return `no key. The Server Owner adds ${provider === 'OpenAI' ? 'an' : 'a'} ${provider} key in Settings → Image generation.`;
@@ -121,8 +121,7 @@ function unavailableReason(status: ImageGenerationModelStatus): string {
     return 'not available on this Server.';
 }
 
-/** `$0.05`, `$0.034`, `$0.24`: at least cents, at most thousandths. */
-function formatUsd(usd: number): string {
+function formatUsd(usd: number) {
     const fixed = usd.toFixed(3);
     return `$${fixed.endsWith('0') ? fixed.slice(0, -1) : fixed}`;
 }

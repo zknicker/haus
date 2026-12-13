@@ -121,7 +121,6 @@ test('settings navigation names the page and reaches Server deletion', async ({
     await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Devices');
 });
 
-/** Usage and Archived chats are settings pages, so the rail stays while you read them. */
 test('Usage and Archived chats keep the settings rail', async ({ page }) => {
     await signInAsAppHuman(page);
     await page.goto(`/s/${slug}/settings/profile`);
@@ -180,7 +179,6 @@ test('reports current Computer models and skills in Server Settings', async ({ p
     await page.getByRole('button', { name: /Durable Testing/u }).click();
     const skill = page.getByRole('dialog', { name: /Durable Testing/u });
     await expect(skill.getByRole('heading', { name: /Durable Testing/u })).toBeVisible();
-    // Where the skill lives sits behind the dialog's collapsed Details.
     await skill.getByRole('button', { name: 'Details' }).click();
     await expect(skill.getByText('E2E fixture', { exact: true })).toBeVisible();
     await expect(skill.getByText('Settings Computer', { exact: true })).toBeVisible();

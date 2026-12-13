@@ -2,12 +2,7 @@ import type { PushRegisterDeviceInput } from '@haus/api';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { pushDevicesTable, serverMembershipsTable, serversTable } from '../postgres/schema.ts';
-import type { PushDevice } from './push-sender.ts';
 
-/**
- * Registers a device for a human. The token is the key, so registering a
- * token another human held moves it: one iPhone signs in as one human.
- */
 export async function registerPushDevice(
     db: Pick<HausDatabase, 'insert'>,
     userId: string,
@@ -28,7 +23,6 @@ export async function registerPushDevice(
         });
 }
 
-/** Signing out forgets the device, but only for the human who holds it. */
 export async function unregisterPushDevice(
     db: Pick<HausDatabase, 'delete'>,
     userId: string,
@@ -54,10 +48,7 @@ export async function recordPushDeviceError(
         .where(eq(pushDevicesTable.token, token));
 }
 
-export async function listPushDevices(
-    db: Pick<HausDatabase, 'select'>,
-    userId: string
-): Promise<PushDevice[]> {
+export async function listPushDevices(db: Pick<HausDatabase, 'select'>, userId: string) {
     return await db
         .select({
             bundleId: pushDevicesTable.bundleId,
@@ -68,15 +59,11 @@ export async function listPushDevices(
         .where(eq(pushDevicesTable.userId, userId));
 }
 
-/**
- * Of `userIds`, the humans who can be pushed about `serverId`: a current
- * member of a live Server with at least one registered device.
- */
 export async function readPushableMembers(
     db: Pick<HausDatabase, 'selectDistinct'>,
     serverId: string,
     userIds: readonly string[]
-): Promise<string[]> {
+) {
     if (userIds.length === 0) {
         return [];
     }

@@ -27,18 +27,6 @@ import type { CredentialsEditor } from './use-connection-credentials.ts';
 import { useConnectionCredentials } from './use-connection-credentials.ts';
 import type { ConnectionSignIn } from './use-connection-sign-in.ts';
 
-/**
- * One connection's settings page, read like a product page: identity, the
- * account it signs in as (and the action that finishes setup), what it adds
- * to chat, which Agents may use it, then reference
- * material — what it exposes and, for a custom connection, the facts the
- * Server keeps. Confirmations and
- * the credentials form stay dialogs over the page.
- *
- * Blank until the connection list has loaded; the route sends a removed or
- * unknown connection back to the list. Sign-in comes from the route, so one
- * that starts here can finish on another connection's page.
- */
 export function ConnectionPage({
     connectionId,
     serverId,
@@ -111,7 +99,6 @@ export function ConnectionPage({
                     pending={signIn.connecting}
                     tools={record.tools}
                 />
-                {/* A built-in's address and sign-in are Haus's to know, not the reader's. */}
                 {connection.builtIn ? null : <McpConnectionFacts connection={connection} />}
             </div>
             <ConnectionDestructiveDialog

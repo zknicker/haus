@@ -12,16 +12,6 @@ export interface MessageClaimAssigneeProfile {
     name: string;
 }
 
-/**
- * One Claim as it reads under its Message:
- * the number, a status disc, and the assignee whose work it is. Claim-chip
- * grammar — annotation scale, neutral throughout, with only the disc carrying
- * lifecycle color, the same shape the Task
- * header takes in that slot.
- *
- * The surface itself is the way into the work, so the chip is inert: it is a
- * label on a button, not a second target inside one.
- */
 export function MessageClaimChip({
     assigneeProfile,
     claim,
@@ -33,8 +23,6 @@ export function MessageClaimChip({
 
     return (
         <span
-            // Annotation scale, matching the author line — without an explicit
-            // size it inherits the message container and outgrows the body text.
             className="text-muted inline-flex max-w-full min-w-0 items-center gap-1.5 text-sm font-semibold"
             data-testid="message-claim-chip"
         >

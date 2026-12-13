@@ -86,7 +86,7 @@ test('maps a foreign spawn failure to a tagged process boundary failure', async 
     expect([...Cause.failures(exit.cause)][0]).toBeInstanceOf(ReminderScriptExecutionFailure);
 });
 
-function closedStream(value: string): ReadableStream<Uint8Array> {
+function closedStream(value: string) {
     return new ReadableStream({
         start(controller) {
             controller.enqueue(new TextEncoder().encode(value));
@@ -95,7 +95,7 @@ function closedStream(value: string): ReadableStream<Uint8Array> {
     });
 }
 
-function errorAfter(release: Promise<void>, error: Error): ReadableStream<Uint8Array> {
+function errorAfter(release: Promise<void>, error: Error) {
     return new ReadableStream({
         async start(controller) {
             await release;

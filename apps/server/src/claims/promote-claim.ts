@@ -1,9 +1,7 @@
-import type { MessageClaim } from '@haus/api';
 import { and, eq, sql } from 'drizzle-orm';
 import { requireChatWriteAccess } from '../chats/chat-access.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { chatMessagesTable, chatsTable, messageClaimsTable } from '../postgres/schema.ts';
-import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { prepareClaimEvent } from './claim-events.ts';
@@ -27,11 +25,7 @@ export async function promoteMessageClaim(
     db: HausDatabase,
     member: HausUser | null,
     input: { messageId: string; serverId: string }
-): Promise<{
-    event: PreparedRealtimeEvent | null;
-    idempotent: boolean;
-    claim: MessageClaim;
-}> {
+) {
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
         if (!member) {

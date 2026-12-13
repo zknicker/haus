@@ -102,9 +102,6 @@ function ProfileIdentity({ serverId, viewer }: { serverId: string; viewer: Serve
                     </ItemCard.Description>
                     <SettingsRowError>{avatarError ?? setAvatar.error?.message}</SettingsRowError>
                 </ItemCard.Content>
-                {/* The picker's edit badge overhangs its own box by 8px,
-                            so the slot buys that back to keep the row's trailing
-                            padding even with every other row. */}
                 <ItemCard.Action className="pe-2">
                     <AvatarPicker
                         isDisabled={setAvatar.isPending}
@@ -181,11 +178,6 @@ function ProfileIdentity({ serverId, viewer }: { serverId: string; viewer: Serve
     );
 }
 
-/**
- * Ending the session, which the product previously offered nowhere: the only
- * two sign-out calls were a broken-session recovery gate and the Computer
- * pairing screen, neither of which a signed-in reader can reach on purpose.
- */
 function AccountSection() {
     return <SignOutSection />;
 }

@@ -1,4 +1,3 @@
-import type { TaskMention, TaskReminderRef } from '@haus/api';
 import { and, desc, eq, exists, isNull, max, or } from 'drizzle-orm';
 import { readStoredAuthorIdentity } from '../chats/message-shape.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -21,16 +20,11 @@ type Reader = Pick<HausDatabase, 'select'>;
 const mentionLimit = 50;
 const excerptMaxChars = 280;
 
-/**
- * A Task's **Mentioned in**: the messages that reference it, newest first, one
- * row per message, limited to Chats the reader can read. The Task is visible
- * to every member; a DM that mentions it is not.
- */
 export async function listTaskMentions(
     db: Reader,
     reader: TaskActor,
     input: { serverId: string; taskId: string }
-): Promise<TaskMention[]> {
+) {
     const linked = db
         .select({
             messageId: taskMessageLinksTable.messageId,
@@ -97,7 +91,7 @@ export async function listTaskReminders(
     db: Reader,
     reader: TaskActor,
     input: { serverId: string; taskId: string }
-): Promise<TaskReminderRef[]> {
+) {
     const rows = await db
         .select({
             anchorChatId: remindersTable.anchorChatId,
@@ -160,7 +154,7 @@ export async function listTaskReminders(
         .orderBy(remindersTable.fireAt, remindersTable.id);
     return rows.map((row) => ({
         anchorChatId: row.anchorChatId,
-        kind: row.repeat === null ? 'once' : 'recurring',
+        kind: row.repeat === null ? ('once' as const) : ('recurring' as const),
         nextFireAt: row.status === 'scheduled' ? row.fireAt.toISOString() : null,
         reminderId: row.reminderId,
         setBy: { agentId: row.ownerAgentId, displayName: row.ownerDisplayName },
@@ -168,7 +162,7 @@ export async function listTaskReminders(
     }));
 }
 
-function excerptOf(content: string): string {
+function excerptOf(content: string) {
     const collapsed = content.replaceAll(/\s+/gu, ' ').trim();
     return collapsed.length > excerptMaxChars
         ? `${collapsed.slice(0, excerptMaxChars - 1)}…`

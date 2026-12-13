@@ -1,15 +1,6 @@
 import * as React from 'react';
 import { useDesktopPaneDivider } from './desktop-pane-drag.ts';
 
-/**
- * Sizes the band's left tab row from the panes' measured geometry so the
- * right row — and its leading hairline — starts exactly on the pane divider's
- * 1px line (HeroUI's Resizable handle paints its own box; the hit area is a
- * transparent `::before`). Writes `--desktop-pane-primary-row` on the band in
- * px: the divider's left edge minus the left row's left edge minus the row
- * gap. Re-measures whenever the band, the pane group, or either panel resizes,
- * which covers divider drags, window and sidebar resizes, and pane changes.
- */
 export function useSplitRowGeometry(band: React.RefObject<HTMLElement | null>, split: boolean) {
     const divider = useDesktopPaneDivider();
     React.useLayoutEffect(() => {

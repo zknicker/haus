@@ -13,7 +13,7 @@ export function startAttachmentHeartbeat(input: {
     onTimeout?: () => void;
     runtime: DaemonRuntime;
     socket: WebSocket;
-}): AttachmentHeartbeat {
+}) {
     const { configuration, onTimeout, runtime, socket } = input;
     let disposed = false;
     let highestAcceptedId = -1;
@@ -70,5 +70,5 @@ export function startAttachmentHeartbeat(input: {
             runtime.runFork(Queue.offer(acknowledgements, undefined));
         },
         dispose,
-    };
+    } satisfies AttachmentHeartbeat;
 }

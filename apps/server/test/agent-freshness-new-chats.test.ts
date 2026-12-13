@@ -7,7 +7,7 @@ import type { ResolvedRunner } from '../src/computers/runner-credentials.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { agentInboxTable } from '../src/postgres/schema.ts';
 import { seedAgent } from './agent-inbox-harness.ts';
-import { postMessage, readerRunner, homeAgentIn } from './agent-read-fixture.ts';
+import { postMessage, readerRunner, homeAgentIn } from './agent-read.fixture.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 
 let cluster: TestDatabase;
@@ -45,8 +45,6 @@ test('a queued greeting is not a message: it never holds or stales the greeting 
     expect(await send(runner, seed.channelId, 'Hi all, I just joined.')).toMatchObject({
         kind: 'send',
     });
-    // The freshness check's seen advance retires message rows only; the
-    // greeting stays queued for the run that carries it.
     const [greeting] = await db
         .select({ state: agentInboxTable.state })
         .from(agentInboxTable)

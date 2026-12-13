@@ -7,7 +7,7 @@ export function buildAgentMentionOption({
 }: {
     agentId: string;
     agents: MentionAgent[];
-}): MentionOption {
+}) {
     const agent = agents.find((entry) => entry.id === agentId);
     const label = agent?.name ?? agentId;
     const avatarUrl = agent?.avatarUrl ?? null;
@@ -25,7 +25,7 @@ export function buildAgentMentionOption({
                 : undefined,
         projection: 'agent-reference',
         sourceLabel: 'Captains',
-    };
+    } satisfies MentionOption;
 }
 
 export interface MentionAgent {

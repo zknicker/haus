@@ -2,7 +2,6 @@ import type { GithubTriggerProblem } from '@haus/api';
 import { enqueueInboxItem, ensureDeliveryState } from '../agent-delivery/store.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 
-/** The inbox source of a Trigger problem notice: concrete and bodiless (inbox-lanes.ts). */
 export const triggerProblemInboxSource = 'trigger_problem';
 
 const problemFix: Record<GithubTriggerProblem, { cause: string; fix: string }> = {
@@ -42,15 +41,7 @@ export interface TriggerProblemNotice {
     triggerId: string;
 }
 
-/**
- * Enqueues one problem notice to the owning Agent in the anchor Chat, inside
- * the caller's transaction. The dedupe key names the Trigger, the problem, and
- * when it began, so re-entering the same problem later notifies again.
- */
-export async function enqueueTriggerProblemNotice(
-    tx: HausDatabase,
-    notice: TriggerProblemNotice
-): Promise<void> {
+export async function enqueueTriggerProblemNotice(tx: HausDatabase, notice: TriggerProblemNotice) {
     await ensureDeliveryState(tx, { agentId: notice.ownerAgentId, serverId: notice.serverId });
     await enqueueInboxItem(tx, {
         agentId: notice.ownerAgentId,
@@ -65,7 +56,7 @@ export async function enqueueTriggerProblemNotice(
 
 export function triggerProblemNoticeText(
     notice: Pick<TriggerProblemNotice, 'problem' | 'title' | 'triggerId'>
-): string {
+) {
     const { cause, fix } = problemFix[notice.problem];
     return [
         `⚠️ Trigger paused: ${notice.title}`,

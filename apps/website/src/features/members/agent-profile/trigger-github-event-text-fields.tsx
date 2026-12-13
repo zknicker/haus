@@ -8,7 +8,7 @@ export function EventTextFields({
     onChange,
 }: {
     draft: GithubEventDraft;
-    fields: ReturnType<typeof githubEventTextFields>;
+    fields: Readonly<ReturnType<typeof githubEventTextFields>>;
     isDisabled: boolean;
     onChange: (draft: GithubEventDraft) => void;
 }) {

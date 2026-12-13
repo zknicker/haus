@@ -6,12 +6,6 @@ import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { captureTopic } from './realtime-capture.ts';
 
-/**
- * `claim.changed` names the Chat the claim's Message sits in: the App
- * invalidates that Message's entity by it, and the stream delivers only to
- * members who can open it. Inline replies to the claimed message do not move it.
- */
-
 let harness: HausServerHarness;
 let owner: HausClient;
 

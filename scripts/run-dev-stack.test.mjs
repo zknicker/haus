@@ -9,8 +9,6 @@ const source = fs.readFileSync(
     'utf8'
 );
 
-// Varlock is the only environment loader: `bun run dev` runs under `varlock run`
-// and passes its process environment straight to every child.
 test('reads no environment file of its own', () => {
     assert.doesNotMatch(source, /from 'node:fs'/u);
     assert.doesNotMatch(source, /\.env\.development/u);

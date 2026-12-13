@@ -66,7 +66,6 @@ export async function readAgentChannelInfo(
         serverId: runner.serverId,
     });
     const humans = await countChannelHumans(db, runner, channel.id);
-    // `handle` is the bare name; the CLI renders the `#`.
     return {
         description: channel.description,
         handle: channel.name,
@@ -201,7 +200,6 @@ async function listHumans(db: HausDatabase, runner: ResolvedRunner, input: Agent
                 description: row.description,
                 handle: row.handle,
                 id: row.id,
-                // A human's zone is how an Agent resolves their calendar reminders.
                 timezone: row.timezone,
             }))
         );

@@ -4,7 +4,7 @@ import { AgentDelivery } from '../src/agent-delivery/delivery.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { settleCrewTurn } from '../src/tasks/crew-finish.ts';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 import { type Crew, crewTasks } from './crew-task.fixture.ts';
 import { RecordingRunner } from './recording-runner.ts';
 

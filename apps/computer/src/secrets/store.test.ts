@@ -48,7 +48,7 @@ afterEach(async () => {
     await rm(dataRoot, { force: true, recursive: true });
 });
 
-function host(overrides: Partial<SecretsHost> = {}): SecretsHost {
+function host(overrides: Partial<SecretsHost> = {}) {
     const keychain: SecretsKeychain = {
         delete: async (account) => {
             stored.delete(account);
@@ -75,7 +75,7 @@ function host(overrides: Partial<SecretsHost> = {}): SecretsHost {
         keychain,
         serverId: 'srv_1',
         ...overrides,
-    };
+    } satisfies SecretsHost;
 }
 
 describe('Computer Secrets store', () => {

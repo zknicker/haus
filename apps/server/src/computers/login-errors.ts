@@ -22,7 +22,7 @@ export class ComputerLoginError extends Error {
     }
 }
 
-export function computerLoginError(code: ComputerLoginErrorCode): ComputerLoginError {
+export function computerLoginError(code: ComputerLoginErrorCode) {
     const messages: Record<ComputerLoginErrorCode, string> = {
         computer_login_already_approved: 'This Computer login was already approved.',
         computer_login_consumed: 'This Computer login was already completed.',

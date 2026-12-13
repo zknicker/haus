@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 
 const fixture = agentCreationFixture();
 const route = '/api/agent/claims/create';

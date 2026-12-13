@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { derivedAgentColor } from '../../agents/agent-color.ts';
-import { testAgent } from '../../members/agent-fixtures.ts';
+import { testAgent } from '../../members/agent.fixture.ts';
 import { liveAgentActorProfile, renamedAgentProfile } from './chat-actor-profiles.ts';
 
 test('live Agent profiles point transcript avatars at live availability', () => {

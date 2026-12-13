@@ -6,7 +6,6 @@ import { readAgentChannelInfo, readAgentChannelMembers } from './directory.ts';
 
 const targetSchema = z.object({ target: z.string().trim().min(1).max(200) });
 
-/** What a channel is and who belongs to it. Agents have no channel membership to change. */
 export function registerAgentChannelRoutes(app: FastifyInstance, options: { db: HausDatabase }) {
     const { db } = options;
 
@@ -37,6 +36,6 @@ export function registerAgentChannelRoutes(app: FastifyInstance, options: { db: 
     });
 }
 
-function invalidChannelRequest(reply: Parameters<typeof sendAgentApiError>[0]): unknown {
+function invalidChannelRequest(reply: Parameters<typeof sendAgentApiError>[0]) {
     return sendAgentApiError(reply, 400, 'INVALID_ARG', 'The channel request was invalid.');
 }

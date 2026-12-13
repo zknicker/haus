@@ -61,7 +61,6 @@ export async function startComputerUpdate(input: {
 }) {
     const computer = await requireComputerAdmin(input);
     requireConnectedComputer(computer, input.connections);
-    // A socket can look attached until the heartbeat timeout; verify it answers now.
     if (!(await input.connections.probe(computer.id))) {
         throw new ComputerSetupDeniedError(unreachableComputerMessage);
     }
@@ -164,7 +163,7 @@ function requireConnectedComputer(
     }
 }
 
-async function fetchProductionRelease(manifestUrl: string): Promise<SignedComputerRelease> {
+async function fetchProductionRelease(manifestUrl: string) {
     const response = await fetch(manifestUrl);
     if (!response.ok) {
         throw new Error(`Production Computer release check failed (${response.status}).`);
@@ -200,7 +199,7 @@ async function recordFailure(
         .where(eq(computersTable.id, computerId));
 }
 
-function isNewer(candidate: string, installed: string | null): boolean {
+function isNewer(candidate: string, installed: string | null) {
     if (!installed) {
         return true;
     }
@@ -214,11 +213,11 @@ function isNewer(candidate: string, installed: string | null): boolean {
     return false;
 }
 
-function currentVersionDetail(version: string): string {
+function currentVersionDetail(version: string) {
     return `Haus Computer ${version} is the latest version.`;
 }
 
-function parseVersion(version: string): number[] {
+function parseVersion(version: string) {
     const match = /^(\d+)\.(\d+)\.(\d+)/u.exec(version);
     if (!match) {
         throw new Error(`Invalid Computer release version "${version}".`);

@@ -128,7 +128,6 @@ describe('Haus rich references', () => {
                 text: '[SEC-12](task://tsk_12)',
             },
         ]);
-        // A bare key is resolved by the Server against its boards, never by this parser.
         expect(parseHausRichReferences('SEC-12 is blocked')).toEqual([]);
     });
 

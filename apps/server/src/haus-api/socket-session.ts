@@ -10,7 +10,6 @@ export interface SocketSessionTiming {
 
 export type SocketSessionRefreshResult = 'identity-mismatch' | 'refreshed' | 'unbound';
 
-/** One open App socket, bound to one canonical user and Haus session. */
 export class SocketSession {
     private bound: Pick<HausSessionIdentity, 'sessionId' | 'userId'> | null = null;
     private currentToken: string | null;
@@ -53,18 +52,18 @@ export class SocketSession {
         }
     }
 
-    refresh(token: string, identity: HausSessionIdentity): SocketSessionRefreshResult {
+    refresh(token: string, identity: HausSessionIdentity) {
         if (!this.bound) {
-            return 'unbound';
+            return 'unbound' satisfies SocketSessionRefreshResult;
         }
         if (identity.userId !== this.bound.userId || identity.sessionId !== this.bound.sessionId) {
-            return 'identity-mismatch';
+            return 'identity-mismatch' satisfies SocketSessionRefreshResult;
         }
         if (!this.isClosed) {
             this.currentToken = token;
             this.armExpiry(identity.accessTokenExpiresAt);
         }
-        return 'refreshed';
+        return 'refreshed' satisfies SocketSessionRefreshResult;
     }
 
     dispose() {

@@ -35,10 +35,10 @@ export const riskPatterns = {
     manualPromise: /\bnew Promise\b|Promise\.withResolvers/gu,
     timer: /\bset(?:Interval|Timeout)\b/gu,
 } as const;
-export function countMatches(source: string, pattern: RegExp): number {
+export function countMatches(source: string, pattern: RegExp) {
     return source.match(pattern)?.length ?? 0;
 }
-export function analyzeSource(source: string, path = 'fixture.ts'): SourceReport {
+export function analyzeSource(source: string, path = 'fixture.ts') {
     const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
     const imports = readImports(file);
     const used = new Set<string>();
@@ -103,10 +103,10 @@ export function analyzeSource(source: string, path = 'fixture.ts'): SourceReport
         score: Object.values(risks).reduce((sum, count) => sum + count, 0),
         staticRuntime,
         unknownErrorChannel,
-    };
+    } satisfies SourceReport;
 }
-function walk(file: ts.SourceFile, visit: (node: ts.Node) => void): void {
-    const visitNode = (node: ts.Node): void => {
+function walk(file: ts.SourceFile, visit: (node: ts.Node) => void) {
+    const visitNode = (node: ts.Node) => {
         if (ts.isImportDeclaration(node)) {
             return;
         }
@@ -115,7 +115,7 @@ function walk(file: ts.SourceFile, visit: (node: ts.Node) => void): void {
     };
     ts.forEachChild(file, visitNode);
 }
-function isConsoleCall(node: ts.CallExpression): boolean {
+function isConsoleCall(node: ts.CallExpression) {
     const expression = node.expression;
     return (
         ts.isPropertyAccessExpression(expression) &&
@@ -124,7 +124,7 @@ function isConsoleCall(node: ts.CallExpression): boolean {
         ['debug', 'error', 'info', 'log', 'trace', 'warn'].includes(expression.name.text)
     );
 }
-function isStaticRuntimeCall(node: ts.CallExpression, imports: Imports): boolean {
+function isStaticRuntimeCall(node: ts.CallExpression, imports: Imports) {
     const expression = node.expression;
     if (ts.isIdentifier(expression)) {
         return imports.runtimeRunLocals.has(expression.text);
@@ -141,7 +141,7 @@ function isStaticRuntimeCall(node: ts.CallExpression, imports: Imports): boolean
             imports.runtimeRunLocals.has(expression.expression.text))
     );
 }
-function isManagedRuntimeCall(node: ts.CallExpression, imports: Imports): boolean {
+function isManagedRuntimeCall(node: ts.CallExpression, imports: Imports) {
     const expression = node.expression;
     if (!ts.isPropertyAccessExpression(expression) || expression.name.text !== 'make') {
         return false;
@@ -157,7 +157,7 @@ function isManagedRuntimeCall(node: ts.CallExpression, imports: Imports): boolea
         imports.namespaceLocals.has(receiver.expression.text)
     );
 }
-function isCauseFailureOptionCall(node: ts.CallExpression, imports: Imports): boolean {
+function isCauseFailureOptionCall(node: ts.CallExpression, imports: Imports) {
     const expression = node.expression;
     return (
         ts.isPropertyAccessExpression(expression) &&
@@ -165,7 +165,7 @@ function isCauseFailureOptionCall(node: ts.CallExpression, imports: Imports): bo
         isEffectReceiver(expression.expression, imports)
     );
 }
-function isEffectReceiver(node: ts.Expression, imports: Imports): boolean {
+function isEffectReceiver(node: ts.Expression, imports: Imports) {
     if (!ts.isIdentifier(node)) {
         return (
             ts.isPropertyAccessExpression(node) &&
@@ -180,7 +180,7 @@ function isEffectReceiver(node: ts.Expression, imports: Imports): boolean {
         imports.namespaceLocals.has(node.text)
     );
 }
-function isIdentityCatch(node: ts.PropertyAssignment): boolean {
+function isIdentityCatch(node: ts.PropertyAssignment) {
     if (!ts.isIdentifier(node.name) || node.name.text !== 'catch') {
         return false;
     }
@@ -193,7 +193,7 @@ function isIdentityCatch(node: ts.PropertyAssignment): boolean {
     return ts.isIdentifier(parameter) && ts.isIdentifier(body) && parameter.text === body.text;
 }
 
-function hasUnknownErrorChannel(node: ts.TypeReferenceNode, imports: Imports): boolean {
+function hasUnknownErrorChannel(node: ts.TypeReferenceNode, imports: Imports) {
     const argumentsList = node.typeArguments;
     if (!argumentsList || argumentsList.length < 2) {
         return false;

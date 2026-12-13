@@ -16,8 +16,6 @@ export type TranscriptRenderRow =
           entry: TranscriptEntry;
           id: string;
           kind: 'entry';
-          // The new-session notice this turn opened, surfaced as a hover
-          // affordance on the turn instead of a standalone row.
           sessionNotice: SessionNoticeRow | null;
           turnStartedAt: string | null;
       });
@@ -36,14 +34,9 @@ export function buildTranscriptRenderRows(entries: TranscriptEntry[], hiddenCoun
 
     let previousDayKey: string | null = null;
     let previousRendered: TranscriptEntry | null = null;
-    // A new-session notice never renders standalone: it waits here for the
-    // turn it opened — that agent's next rendered turn — and rides along as
-    // that row's hover affordance.
     const pendingSessionNotices: SessionNoticeRow[] = [];
 
     entries.forEach((entry, index) => {
-        // A new-session notice is intercepted before any render check: it
-        // never becomes its own row, it rides along with the turn it opened.
         const sessionNoticeRow = getSessionNoticeRow(entry);
 
         if (sessionNoticeRow) {
@@ -51,9 +44,6 @@ export function buildTranscriptRenderRows(entries: TranscriptEntry[], hiddenCoun
             return;
         }
 
-        // Day dividers key off rendered rows only — a divider with nothing
-        // below it is noise, so hidden entries never open a new day (and a
-        // hidden turn never claims a pending session notice either).
         if (!shouldRenderTranscriptEntry(entry)) {
             return;
         }
@@ -89,22 +79,19 @@ export function buildTranscriptRenderRows(entries: TranscriptEntry[], hiddenCoun
     return rows;
 }
 
-function getSessionNoticeRow(entry: TranscriptEntry): SessionNoticeRow | null {
-    return entry.kind === 'system' &&
+function getSessionNoticeRow(entry: TranscriptEntry) {
+    return (
+        entry.kind === 'system' &&
         entry.item.kind === 'row' &&
         entry.item.row.kind === 'system' &&
         entry.item.row.systemKind === 'runtimeNotice' &&
         entry.item.row.runtimeNotice.kind === 'new_session'
-        ? entry.item.row
-        : null;
+            ? entry.item.row
+            : null
+    ) satisfies SessionNoticeRow | null;
 }
 
-// Prefer the notice written for this turn's agent; a notice without agent
-// identity attaches to the next agent turn in order.
-function takeSessionNoticeForEntry(
-    pending: SessionNoticeRow[],
-    entry: TranscriptEntry
-): SessionNoticeRow | null {
+function takeSessionNoticeForEntry(pending: SessionNoticeRow[], entry: TranscriptEntry) {
     if (pending.length === 0 || entry.kind !== 'turn' || entry.participant !== 'agent') {
         return null;
     }
@@ -128,7 +115,7 @@ function takeSessionNoticeForEntry(
 export function computeStableTranscriptRenderRows(
     rows: TranscriptRenderRow[],
     previous: StableTranscriptRenderRowsState
-): StableTranscriptRenderRowsState {
+) {
     const next = new Map<string, TranscriptRenderRow>();
     let anyChanged = rows.length !== previous.byId.size;
     const result = rows.map((row, index) => {
@@ -145,10 +132,11 @@ export function computeStableTranscriptRenderRows(
         return nextRow;
     });
 
-    return anyChanged ? { byId: next, result } : previous;
+    return (
+        anyChanged ? { byId: next, result } : previous
+    ) satisfies StableTranscriptRenderRowsState;
 }
 
-/** A row's height before it renders: the placeholder a windowed transcript draws in its place. */
 export function getEstimatedTranscriptRowSize(row: TranscriptRenderRow | undefined) {
     if (!row || row.kind === 'hiddenCount') {
         return 32;
@@ -184,11 +172,6 @@ export function findTranscriptRenderRowActiveReply(
     return findTranscriptEntryActiveReply(row.entry, activeReplies);
 }
 
-// Every rendered row paints at its natural size — an entry with nothing to
-// show emits no row at all, so timeline spacing stays structurally even
-// (specs/chat-timeline.md). Mirrors the pane's visibility rules: thinking
-// status renders in the status stack, and a lifecycle note with no content
-// above it is noise.
 function shouldRenderTranscriptEntry(entry: TranscriptEntry) {
     if (entry.kind !== 'turn' || entry.participant !== 'agent') {
         return true;
@@ -235,10 +218,7 @@ function getDayKey(timestamp: string | null) {
     return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 }
 
-function getAgentTurnStartedAt(
-    previousEntry: TranscriptEntry | null,
-    entry: TranscriptEntry
-): string | null {
+function getAgentTurnStartedAt(previousEntry: TranscriptEntry | null, entry: TranscriptEntry) {
     if (
         entry.kind !== 'turn' ||
         entry.participant !== 'agent' ||

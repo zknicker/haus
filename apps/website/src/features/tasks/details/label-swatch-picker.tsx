@@ -9,10 +9,6 @@ import {
     taskLabelDotClass,
 } from '../label-colors.ts';
 
-/**
- * A small popover of the nine palette swatches. The trigger shows the current
- * color; picking one closes the popover.
- */
 export function LabelSwatchPicker({
     color,
     disabled = false,

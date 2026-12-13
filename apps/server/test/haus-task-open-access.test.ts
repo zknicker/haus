@@ -1,6 +1,6 @@
 import { beforeAll, expect, test } from 'bun:test';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 
 const fixture = agentCreationFixture();
 let opsId: string;

@@ -15,7 +15,7 @@ interface StoredSession {
     refreshTokenExpiresAt: string;
     sessionId: string;
 }
-function createSession(origin: string): StoredSession {
+function createSession(origin: string) {
     return {
         accessToken: `gcl_at_${'a'.repeat(43)}`,
         accessTokenExpiresAt: new Date(Date.now() + 60_000).toISOString(),
@@ -23,7 +23,7 @@ function createSession(origin: string): StoredSession {
         refreshToken: `gcl_rt_${'b'.repeat(43)}`,
         refreshTokenExpiresAt: new Date(Date.now() + 86_400_000).toISOString(),
         sessionId: 'cls_1234567890123456',
-    };
+    } satisfies StoredSession;
 }
 
 test('attach requires an existing usable Computer login and never launches login', async () => {

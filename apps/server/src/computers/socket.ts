@@ -33,14 +33,12 @@ import {
     watchComputerSocketLiveness,
 } from './socket-liveness.ts';
 
-// The app-level heartbeat keeps Raft's cadence; transport pings detect silence sooner.
 const heartbeatConfiguration = {
     intervalMs: 30_000,
     timeoutMs: 60_000,
     type: 'heartbeat-configuration',
 } as const;
 
-/** The only Server-to-Computer transport: one authenticated outbound socket per Computer. */
 export function startComputerAttachmentSocket(
     server: Server,
     db: HausDatabase,
@@ -52,7 +50,6 @@ export function startComputerAttachmentSocket(
     liveness: ComputerSocketLivenessTiming = defaultComputerSocketLiveness
 ) {
     const thoughts = createAgentThoughts({ summarizer: thoughtSummarizer });
-    // A settled turn drops its held and waiting thoughts (ADR 0036).
     const stopThoughtsOnSettle = onAgentLifecycle((event) => {
         if (event.phase === 'settled') {
             thoughts.endRun(event.runId);
@@ -91,8 +88,6 @@ export function startComputerAttachmentSocket(
             }
             heartbeatTimeout = setTimeout(reapSilentSocket, heartbeatConfiguration.timeoutMs);
         };
-        // Marks this socket's committed handshake offline exactly once. The close
-        // can land before the handshake commits, so bootstrap calls this too.
         const markClosedOffline = () => {
             if (offlineMarked || !(closed && computerId && attachedServerId)) {
                 return;
@@ -159,7 +154,6 @@ export function startComputerAttachmentSocket(
             }
             await clearHausAgentState(db, computer.id);
             if (closed) {
-                // The close handler already marked this generation offline.
                 return;
             }
             ordinary = hello.protocolVersion === computerProtocolVersion;
@@ -198,13 +192,11 @@ export function startComputerAttachmentSocket(
                 socket.send(JSON.stringify(frame));
             }
             invocations.computerAttached(computer.id);
-            // A Computer holds every runtime setting off until an attach turns one on.
             void connections.runtimeSettings
                 .attached(computer.serverId, computer.id, () =>
                     readServerRuntimeSettingsCommand(db, computer.serverId)
                 )
                 .catch(() => undefined);
-            // Idempotent reconnect: resend unacknowledged deliveries, drain pending inboxes.
             void clearStartRejectedHolds(db, computer.id)
                 .then(() => delivery.onComputerReconnect(computer.id))
                 .catch(() => undefined);
@@ -217,7 +209,6 @@ export function startComputerAttachmentSocket(
             messageQueue = messageQueue
                 .then(async () => {
                     if (computerId && attachedServerId) {
-                        // A negotiation can arrive while its bootstrap is still queued.
                         if (handleHeartbeatFrame(rawString)) {
                             return;
                         }
@@ -255,7 +246,6 @@ export function startComputerAttachmentSocket(
                 sockets.delete(computerId);
                 connections.unregister(computerId);
             }
-            // Generation-guarded, so a newer attachment's row is never touched.
             markClosedOffline();
         });
     });

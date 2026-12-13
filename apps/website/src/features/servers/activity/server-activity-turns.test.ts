@@ -15,7 +15,6 @@ test('interleaves every Agent newest first and adds each working run', () => {
         agents: [blippy, tiny],
         current: [
             current('agt_tiny', 'run_tiny_live', '2026-10-07T14:59:00.000Z'),
-            // Settled between the two reads: the settled turn wins.
             current('agt_blippy', 'run_blippy_2', '2026-10-07T14:10:00.000Z'),
         ],
         now,
@@ -32,11 +31,14 @@ test('interleaves every Agent newest first and adds each working run', () => {
     ]);
 
     const entries = groups.flatMap(({ agent, turns }) =>
-        turns.map((turn): ActivityLogEntry => ({
-            agent,
-            row: { count: 1, latest: turn, since: turn.startedAt },
-            title: { kind: 'pending', place: null },
-        }))
+        turns.map(
+            (turn) =>
+                ({
+                    agent,
+                    row: { count: 1, latest: turn, since: turn.startedAt },
+                    title: { kind: 'pending', place: null },
+                }) satisfies ActivityLogEntry
+        )
     );
     const order = (agentIds: string[]) =>
         readLogDays(entries, { agentIds }).flatMap((day) =>
@@ -65,7 +67,7 @@ test('a working run starts at its recorded run start', () => {
     });
 });
 
-function settled(agentId: string, runId: string, startedAt: string): AgentTurn {
+function settled(agentId: string, runId: string, startedAt: string) {
     return {
         activity: { operations: [] },
         agentId,
@@ -77,11 +79,12 @@ function settled(agentId: string, runId: string, startedAt: string): AgentTurn {
         startedAt,
         status: 'completed',
         summary: null,
+        totalTokens: null,
         trigger: null,
-    };
+    } satisfies AgentTurn;
 }
 
-function current(agentId: string, runId: string, runStartedAt: string): AgentCurrentActivity {
+function current(agentId: string, runId: string, runStartedAt: string) {
     return {
         agentId,
         category: 'thinking',
@@ -95,5 +98,5 @@ function current(agentId: string, runId: string, runStartedAt: string): AgentCur
         runId,
         runStartedAt,
         serverId: 'srv_one',
-    };
+    } satisfies AgentCurrentActivity;
 }

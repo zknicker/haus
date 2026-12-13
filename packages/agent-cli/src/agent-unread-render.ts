@@ -10,7 +10,7 @@ type AgentHistoryResponse = z.infer<typeof agentHistoryResponseSchema>;
  * moves that position, so the continuation is the same command again, never a
  * seq that can go stale.
  */
-export function renderUnreadWindow(target: string, response: AgentHistoryResponse): string {
+export function renderUnreadWindow(target: string, response: AgentHistoryResponse) {
     const readThrough = response.unread_after_seq ?? response.last_read.after;
     const messages = response.messages;
     if (messages.length === 0) {
@@ -29,7 +29,7 @@ export function renderUnreadWindow(target: string, response: AgentHistoryRespons
     return `${header}\n\n${lines.join('\n')}\n\n${[movedTo, end].filter(Boolean).join('\n')}\n`;
 }
 
-function seqRange(messages: AgentCliMessage[]): string {
+function seqRange(messages: AgentCliMessage[]) {
     const first = messages[0]?.sequence;
     const last = messages.at(-1)?.sequence;
     return first === last ? String(first) : `${first}-${last}`;

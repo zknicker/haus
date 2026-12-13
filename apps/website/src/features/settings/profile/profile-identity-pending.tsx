@@ -7,7 +7,6 @@ export const photoDescription = 'Shown beside your messages.';
 export const displayNameDescription = 'How people see you in chat.';
 export const handleDescription = 'Your unique @name on this Server.';
 
-/** Reserve the identity rows without inventing an editable member. */
 export function ProfileIdentityPending({ error }: { error?: string }) {
     return (
         <>

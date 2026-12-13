@@ -154,19 +154,13 @@ export function parseHausRichReferences(content: string) {
     return references;
 }
 
-function parseRichReferenceLink({
-    rawLabel,
-    target,
-}: {
-    rawLabel: string;
-    target: string;
-}): Omit<HausRichReference, 'end' | 'id' | 'start' | 'text'> | null {
+function parseRichReferenceLink({ rawLabel, target }: { rawLabel: string; target: string }) {
     if (parseAgentReferenceTarget(target)) {
         return {
             kind: 'agent',
             label: stripReferenceLabelSigil(rawLabel),
             projection: 'agent-reference',
-        };
+        } satisfies Omit<HausRichReference, 'end' | 'id' | 'start' | 'text'> | null;
     }
 
     if (parseUserReferenceTarget(target)) {
@@ -174,7 +168,7 @@ function parseRichReferenceLink({
             kind: 'user',
             label: stripReferenceLabelSigil(rawLabel),
             projection: 'user-reference',
-        };
+        } satisfies Omit<HausRichReference, 'end' | 'id' | 'start' | 'text'> | null;
     }
 
     if (parseChatReferenceTarget(target)) {
@@ -182,7 +176,7 @@ function parseRichReferenceLink({
             kind: 'chat',
             label: stripReferenceLabelSigil(rawLabel, '#'),
             projection: 'chat-reference',
-        };
+        } satisfies Omit<HausRichReference, 'end' | 'id' | 'start' | 'text'> | null;
     }
 
     if (parseImageGenerationReferenceTarget(target)) {
@@ -190,7 +184,7 @@ function parseRichReferenceLink({
             kind: 'image-generation',
             label: rawLabel.replace(/\\([\\[])/gu, '$1'),
             projection: 'image-generation-reference',
-        };
+        } satisfies Omit<HausRichReference, 'end' | 'id' | 'start' | 'text'> | null;
     }
 
     if (parseTaskReferenceTarget(target)) {
@@ -198,7 +192,7 @@ function parseRichReferenceLink({
             kind: 'task',
             label: rawLabel,
             projection: 'task-reference',
-        };
+        } satisfies Omit<HausRichReference, 'end' | 'id' | 'start' | 'text'> | null;
     }
 
     if (target.startsWith('plugin://')) {
@@ -206,7 +200,7 @@ function parseRichReferenceLink({
             kind: 'plugin',
             label: stripReferenceLabelSigil(rawLabel),
             projection: 'capability-reference',
-        };
+        } satisfies Omit<HausRichReference, 'end' | 'id' | 'start' | 'text'> | null;
     }
 
     if (parseAppReferenceTarget(target)) {
@@ -214,7 +208,7 @@ function parseRichReferenceLink({
             kind: 'app',
             label: stripReferenceLabelSigil(rawLabel),
             projection: 'capability-reference',
-        };
+        } satisfies Omit<HausRichReference, 'end' | 'id' | 'start' | 'text'> | null;
     }
 
     if (parseSkillReferenceTarget(target)) {
@@ -222,7 +216,7 @@ function parseRichReferenceLink({
             kind: 'skill',
             label: stripReferenceLabelSigil(rawLabel),
             projection: 'skill-activation',
-        };
+        } satisfies Omit<HausRichReference, 'end' | 'id' | 'start' | 'text'> | null;
     }
 
     if (target.startsWith('/')) {
@@ -230,7 +224,7 @@ function parseRichReferenceLink({
             kind: inferPathKind(target),
             label: stripReferenceLabelSigil(rawLabel),
             projection: 'path-reference',
-        };
+        } satisfies Omit<HausRichReference, 'end' | 'id' | 'start' | 'text'> | null;
     }
 
     return null;
@@ -266,12 +260,12 @@ function stripReferenceLabelSigil(label: string, sigils = '@$') {
     return label.replace(new RegExp(`^[${sigils}]`, 'u'), '');
 }
 
-function inferPathKind(target: string): Extract<HausRichReferenceKind, 'directory' | 'file'> {
+function inferPathKind(target: string) {
     const finalSegment = target.split('/').filter(Boolean).at(-1) ?? '';
 
     if (/\.[A-Za-z0-9]+$/u.test(finalSegment)) {
-        return 'file';
+        return 'file' satisfies Extract<HausRichReferenceKind, 'directory' | 'file'>;
     }
 
-    return 'directory';
+    return 'directory' satisfies Extract<HausRichReferenceKind, 'directory' | 'file'>;
 }

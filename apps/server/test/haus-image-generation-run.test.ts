@@ -9,7 +9,7 @@ import {
     sweepPendingImageGenerations,
 } from '../src/image-generation/run-image-generation.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
-import { imageGenerationFixture } from './image-generation-fixture.ts';
+import { imageGenerationFixture } from './image-generation.fixture.ts';
 
 const fixture = imageGenerationFixture();
 let connection: HausConnection;
@@ -29,7 +29,6 @@ afterAll(async () => {
 
 test('a generation always settles, even when announcing throws or the adapter breaks', async () => {
     const throwingAnnounce = () => Promise.reject(new Error('realtime is down'));
-    // The provider fails before any attachment is written, so the root is never touched.
     const root = {} as AttachmentRoot;
     const run = (adapterError: Error) => ({
         adapters: {

@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { CLAIM_CONFLICT_ROUTING_NOTE, type ClaimConflict } from '@haus/api';
 import { formatClaimConflict } from './agent-claim-conflict.ts';
 
-function conflict(overrides: Partial<ClaimConflict> = {}): ClaimConflict {
+function conflict(overrides: Partial<ClaimConflict> = {}) {
     return {
         blockedActions: ['start_conflicting_execution'],
         claimedAt: '2026-09-08T17:04:11.000Z',
@@ -18,7 +18,7 @@ function conflict(overrides: Partial<ClaimConflict> = {}): ClaimConflict {
             'raising the routing with the people in the original Chat',
         ],
         ...overrides,
-    };
+    } satisfies ClaimConflict;
 }
 
 const unblockedLine =

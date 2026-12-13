@@ -86,7 +86,7 @@ test('logout revokes only the human session, stops the service, and preserves at
         peer.stop(true);
         await rm(dataRoot, { force: true, recursive: true });
     }
-}, 15_000);
+});
 
 test('logout still removes the local session and stops when Server revocation fails', async () => {
     const dataRoot = await mkdtemp(join(tmpdir(), 'haus-computer-logout-failure-'));
@@ -123,7 +123,7 @@ test('logout still removes the local session and stops when Server revocation fa
         peer.stop(true);
         await rm(dataRoot, { force: true, recursive: true });
     }
-}, 15_000);
+});
 
 async function writeSession(dataRoot: string, session: StoredSession) {
     await mkdir(dataRoot, { mode: 0o700, recursive: true });

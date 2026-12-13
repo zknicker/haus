@@ -18,7 +18,7 @@ export function isStartupComplete(snapshot) {
         postgresReady &&
         runnerReady &&
         storageReady &&
-        snapshot.processes.website.status === 'running' &&
+        ['running', 'disabled'].includes(snapshot.processes.website.status) &&
         desktopReady
     );
 }

@@ -6,17 +6,11 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, chatsTable, tasksTable } from '../postgres/schema.ts';
 import { AgentTargetError, resolveAgentTarget } from './resolve-target.ts';
 
-/**
- * Send-only resolver (ADR 0062): an agent reads any Captain or Task chat, but sends with
- * `message send` only into its own. A Task's own Captain reaches it with `haus task send`, and a Task
- * agent posts nowhere but its own chat.
- * A Captain posts only in its home Project, its own Captain chat, and `#all` (ADR 0067).
- */
 export async function resolveAgentSendTarget(
     db: HausDatabase,
     runner: ResolvedRunner,
     target: string
-): Promise<string> {
+) {
     const chatId = await resolveAgentTarget(db, runner, target);
     const [chat] = await db
         .select({

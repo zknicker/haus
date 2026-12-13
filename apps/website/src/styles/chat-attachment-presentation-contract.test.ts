@@ -18,7 +18,6 @@ test('every strip tile is the same fixed 4:3 box, sized by tokens, never by its 
     expect(block).not.toContain('aspect-ratio');
     expect(themeCss).toContain('--chat-media-tile-width: 11rem;');
     expect(themeCss).toContain('--chat-media-tile-height: 8.25rem;');
-    // The retired 80px square tile, natural-size image, and mosaic overflow stay retired.
     expect(themeCss).not.toContain('chat-attachment--transcript-image');
     expect(themeCss).not.toContain('chat-attachment--message-image');
     expect(themeCss).not.toContain('chat-attachment-overflow');

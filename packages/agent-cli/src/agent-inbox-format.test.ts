@@ -173,7 +173,6 @@ test('pending rows annotate listed targets and lead the first page when the list
         ].join('\n')
     );
 
-    // Pending-only rows belong to the newest page, not to older pages.
     const older = render({
         before: 'OTAw',
         list: list({ items: [dmRow], totals: { conversations: 1, mentions: 0 } }),
@@ -181,7 +180,6 @@ test('pending rows annotate listed targets and lead the first page when the list
     });
     expect(older).not.toContain('#ops');
 
-    // An older Server sends no firstSequence: the open command has no --after.
     expect(
         render({ list: list(), pendingRows: [pending({ firstSequence: undefined })] })
     ).toContain('  open: haus message read --target "#ops"\n');
@@ -211,11 +209,11 @@ test('a failed pending snapshot still lists conversations and says what is missi
     expect(output).toContain('captain:@orbit · 3 unread · latest richard 12m ago');
 });
 
-function render(input: Partial<InboxCheckInput> & Pick<InboxCheckInput, 'list'>): string {
+function render(input: Partial<InboxCheckInput> & Pick<InboxCheckInput, 'list'>) {
     return formatInboxCheck({ nowMs: NOW_MS, view: 'unread', ...input });
 }
 
-function list(overrides: Partial<AgentInboxConversations> = {}): AgentInboxConversations {
+function list(overrides: Partial<AgentInboxConversations> = {}) {
     return {
         hasMore: false,
         items: [],
@@ -223,10 +221,10 @@ function list(overrides: Partial<AgentInboxConversations> = {}): AgentInboxConve
         totals: { conversations: 0, mentions: 0 },
         view: 'unread',
         ...overrides,
-    };
+    } satisfies AgentInboxConversations;
 }
 
-function pending(overrides: Partial<AgentInboxPendingRow>): AgentInboxPendingRow {
+function pending(overrides: Partial<AgentInboxPendingRow>) {
     return {
         chatId: 'cht_ops',
         firstShortId: 'first',
@@ -237,5 +235,5 @@ function pending(overrides: Partial<AgentInboxPendingRow>): AgentInboxPendingRow
         target: '#ops',
         claimNumber: null,
         ...overrides,
-    };
+    } satisfies AgentInboxPendingRow;
 }

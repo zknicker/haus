@@ -1,4 +1,4 @@
-import { type AgentActivityEntry, agentTurnActivitySummarySchema } from '@haus/api';
+import { agentTurnActivitySummarySchema } from '@haus/api';
 import { and, desc, eq } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentTurnsTable } from '../postgres/schema.ts';
@@ -9,7 +9,7 @@ export async function listAgentActivity(
     db: HausDatabase,
     member: HausUser | null,
     input: { agentId: string; limit: number; serverId: string }
-): Promise<AgentActivityEntry[]> {
+) {
     await requireServerMembership(db, member, input.serverId);
     const rows = await db
         .select({

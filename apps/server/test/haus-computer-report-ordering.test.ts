@@ -160,25 +160,25 @@ interface StoredHausAgentState {
     id: string;
 }
 
-function currentHausAgentState(id: string): StoredHausAgentState {
+function currentHausAgentState(id: string) {
     return {
         effective_haus_agent_applied_at: new Date('2026-08-28T16:00:00.000Z'),
         effective_haus_agent_status: 'current',
         effective_haus_agent_version: '1.0.0',
         id,
-    };
+    } satisfies StoredHausAgentState;
 }
 
-function pendingHausAgentState(id: string): StoredHausAgentState {
+function pendingHausAgentState(id: string) {
     return {
         effective_haus_agent_applied_at: null,
         effective_haus_agent_status: null,
         effective_haus_agent_version: null,
         id,
-    };
+    } satisfies StoredHausAgentState;
 }
 
-async function readHausAgentStates(): Promise<StoredHausAgentState[]> {
+async function readHausAgentStates() {
     return await harness.sql<StoredHausAgentState[]>`
         select
             id,
@@ -191,7 +191,7 @@ async function readHausAgentStates(): Promise<StoredHausAgentState[]> {
     `;
 }
 
-async function waitForHausAgentStates(expected: StoredHausAgentState[]): Promise<void> {
+async function waitForHausAgentStates(expected: StoredHausAgentState[]) {
     const deadline = Date.now() + 3000;
     while (Date.now() < deadline) {
         if (Bun.deepEquals(await readHausAgentStates(), expected)) {

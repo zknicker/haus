@@ -7,17 +7,14 @@ import { artifactUpdatedTopic } from '../realtime/topics.ts';
 import { type ArtifactAccess, type ArtifactActor, artifactAccess } from './access.ts';
 import { ArtifactError } from './storage.ts';
 
-/**
- * Public links (specs/artifact-public-links.md). Any reader may create a file's link; the link's
- * creator or a human Owner/Admin may disable it. Enabling reuses a live token; disabling clears
- * it, so re-enabling always issues a new one.
- */
-export async function shareArtifact(
+type ShareArtifact = (
     db: HausDatabase,
     actor: ArtifactActor,
     origin: string,
     artifactId: string
-): Promise<ArtifactPublicLink> {
+) => Promise<ArtifactPublicLink>;
+
+export const shareArtifact: ShareArtifact = async (db, actor, origin, artifactId) => {
     const access = await artifactAccess(db, actor);
     const [created] = await db
         .update(artifacts)
@@ -33,19 +30,13 @@ export async function shareArtifact(
         artifactUpdatedTopic.announce({ artifactId, serverId: access.serverId });
         return publicLinkView(created, access, origin);
     }
-    // A live link wins; one disabled between the two statements gets a fresh token.
     return (
         (await artifactPublicLink(db, actor, origin, artifactId)) ??
         (await shareArtifact(db, actor, origin, artifactId))
     );
-}
+};
 
-/** Disables a file's public link; disabling a file without one succeeds. */
-export async function unshareArtifact(
-    db: HausDatabase,
-    actor: ArtifactActor,
-    artifactId: string
-): Promise<void> {
+export async function unshareArtifact(db: HausDatabase, actor: ArtifactActor, artifactId: string) {
     const access = await artifactAccess(db, actor);
     const row = await requireLiveArtifact(db, access, artifactId);
     if (!row.publicToken) {
@@ -73,27 +64,25 @@ export async function unshareArtifact(
     }
 }
 
-/** One readable file's public link, or null when it has none. */
 export async function artifactPublicLink(
     db: HausDatabase,
     actor: ArtifactActor,
     origin: string,
     artifactId: string
-): Promise<ArtifactPublicLink | null> {
+) {
     const access = await artifactAccess(db, actor);
     const row = await requireLiveArtifact(db, access, artifactId);
     return row.publicToken ? publicLinkView(row, access, origin) : null;
 }
 
-/** The public links among a page of files, keyed by artifact id. */
 export async function artifactPublicLinks(
     db: HausDatabase,
     actor: ArtifactActor,
     origin: string,
     artifactIds: readonly string[]
-): Promise<Record<string, ArtifactPublicLink>> {
+) {
     if (artifactIds.length === 0) {
-        return {};
+        return {} satisfies Record<string, ArtifactPublicLink>;
     }
     const access = await artifactAccess(db, actor);
     const rows = await db
@@ -158,13 +147,18 @@ function canDisable(row: ArtifactRow, access: ArtifactAccess) {
     return access.userId !== null && row.publicLinkCreatorUserId === access.userId;
 }
 
-/** `artifacts_public_link_shape` guarantees exactly one creator while a link is live. */
-function publicLinkCreator(row: ArtifactRow): ArtifactPublicLink['creator'] {
+function publicLinkCreator(row: ArtifactRow) {
     if (row.publicLinkCreatorAgentId) {
-        return { type: 'agent', agent_id: row.publicLinkCreatorAgentId };
+        return {
+            type: 'agent',
+            agent_id: row.publicLinkCreatorAgentId,
+        } satisfies ArtifactPublicLink['creator'];
     }
     if (row.publicLinkCreatorUserId) {
-        return { type: 'user', user_id: row.publicLinkCreatorUserId };
+        return {
+            type: 'user',
+            user_id: row.publicLinkCreatorUserId,
+        } satisfies ArtifactPublicLink['creator'];
     }
     throw new Error('Public link has no creator.');
 }

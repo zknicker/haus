@@ -14,7 +14,6 @@ requireSigningEnvironment();
 requireNotarizationEnvironment();
 
 process.env.HAUS_RELEASE_BASE_URL = releaseBaseUrl;
-// electron-builder reads the signing identity under its own literal name.
 process.env.CSC_NAME ??= normalizeSigningIdentity(process.env.APPLE_SIGNING_IDENTITY);
 
 runElectronBuilder(['--config', 'electron-builder.config.cjs', '--mac', '--publish', 'never']);
@@ -29,8 +28,6 @@ function requireEnv(name) {
     return value;
 }
 
-// The Developer ID certificate and its private key stay in the operator's
-// login Keychain; only the identity's name travels, and it is public.
 function requireSigningEnvironment() {
     if (process.env.CSC_NAME?.trim() || process.env.APPLE_SIGNING_IDENTITY?.trim()) {
         return;
@@ -40,8 +37,6 @@ function requireSigningEnvironment() {
     process.exit(1);
 }
 
-// One notarization path: the Apple ID and app-specific password resolve from
-// 1Password through the release switch in .env.schema.
 function requireNotarizationEnvironment() {
     if (
         process.env.APPLE_ID?.trim() &&

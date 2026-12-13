@@ -1,7 +1,4 @@
-import {
-    type ComputerInventoryRefreshResult,
-    computerInventoryRefreshRequestSchema,
-} from '@haus/api';
+import { computerInventoryRefreshRequestSchema } from '@haus/api';
 import { reportStateError } from './computer-report.ts';
 import { detectInventory } from './inventory.ts';
 
@@ -13,7 +10,7 @@ export function handleInventoryRefresh(
         refreshUsage(): Promise<void>;
         refreshReport(): Promise<void>;
     }
-): boolean {
+) {
     const request = computerInventoryRefreshRequestSchema.safeParse(frame);
     if (!request.success) {
         return false;
@@ -46,7 +43,7 @@ export function handleInventoryRefresh(
 export function refreshRuntimeInventory(
     requestId: string,
     options: Parameters<typeof detectInventory>[0] = {}
-): Promise<ComputerInventoryRefreshResult> {
+) {
     try {
         return Promise.resolve({
             requestId,

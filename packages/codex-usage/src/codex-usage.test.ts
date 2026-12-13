@@ -1,7 +1,9 @@
+import { once } from 'node:events';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer, type Server } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
     CodexUsageAuthError,
     decodeCodexAccessTokenMetadata,
@@ -11,8 +13,16 @@ import {
 } from './index.ts';
 
 const tempDirs: string[] = [];
+const peers: Server[] = [];
 
 afterEach(async () => {
+    await Promise.all(
+        peers.splice(0).map(async (peer) => {
+            const closed = once(peer, 'close');
+            peer.close();
+            await closed;
+        })
+    );
     await Promise.all(
         tempDirs.splice(0).map(async (tempDir) => rm(tempDir, { force: true, recursive: true }))
     );
@@ -88,7 +98,7 @@ describe('getCodexUsage', () => {
         );
         await writeFile(authPath, rawAuth);
 
-        const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+        const peer = await serveUsage(
             new Response(
                 JSON.stringify({
                     plan_type: 'pro',
@@ -109,7 +119,7 @@ describe('getCodexUsage', () => {
         );
 
         const usage = await getCodexUsage({
-            fetch: fetchMock,
+            usageUrl: peer.url,
             homeDir: tempDir,
             now: new Date('2026-03-14T00:00:00.000Z'),
         });
@@ -120,7 +130,7 @@ describe('getCodexUsage', () => {
         });
 
         expect(await readFile(authPath, 'utf8')).toBe(rawAuth);
-        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(peer.requests).toHaveLength(1);
     });
 
     it('treats auth failures as expired login state', async () => {
@@ -145,18 +155,37 @@ describe('getCodexUsage', () => {
             )
         );
 
-        const fetchMock = vi
-            .fn<typeof fetch>()
-            .mockResolvedValueOnce(new Response(null, { status: 401 }));
+        const peer = await serveUsage(new Response(null, { status: 401 }));
 
         await expect(
             getCodexUsage({
-                fetch: fetchMock,
+                usageUrl: peer.url,
                 homeDir: tempDir,
                 now: new Date('2026-03-14T00:00:00.000Z'),
             })
         ).rejects.toBeInstanceOf(CodexUsageAuthError);
 
-        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(peer.requests).toHaveLength(1);
     });
 });
+
+async function serveUsage(reply: Response) {
+    const body = await reply.text();
+    const requests: string[] = [];
+    const peer = createServer((request, response) => {
+        requests.push(request.url ?? '');
+        response.writeHead(reply.status, {
+            ...Object.fromEntries(reply.headers),
+            connection: 'close',
+        });
+        response.end(body);
+    });
+    peers.push(peer);
+    peer.listen(0, '127.0.0.1');
+    await once(peer, 'listening');
+    const address = peer.address();
+    if (!address || typeof address === 'string') {
+        throw new Error('Usage server did not open a loopback port.');
+    }
+    return { requests, url: `http://127.0.0.1:${address.port}/usage` };
+}

@@ -11,7 +11,7 @@ import {
     type UpdateDeleteAction,
     uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { agentsTable } from './agents.ts';
+import { agentsTable } from './agents-chats-messages.ts';
 import { bunJsonb } from './bun-jsonb.ts';
 import { issuesTable } from './issues.ts';
 import { serverMembershipsTable } from './server-memberships.ts';

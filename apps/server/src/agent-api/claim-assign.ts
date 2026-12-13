@@ -19,12 +19,6 @@ import {
 import { claimRow, stripAt } from './claim-row.ts';
 import { messageSelection } from './message-view.ts';
 
-/**
- * `haus claim assign` / `unassign`: an Agent hands a claim to any member of its
- * Chat, or to nobody. Status never moves; `claim` stays the "I'm starting"
- * verb. The shared assignment path delivers to an assigned Agent exactly as an
- * App assignment does.
- */
 export async function assignAgentClaim(
     db: HausDatabase,
     runner: ResolvedRunner,
@@ -94,16 +88,7 @@ export async function assignAgentClaim(
     };
 }
 
-/**
- * A handle names one active Agent; only Agents hold claims (ADR 0037). Missing,
- * human, and out-of-Chat handles all answer the same way, so assignment cannot
- * be used to probe who exists.
- */
-async function resolveAssigneeHandle(
-    db: HausDatabase,
-    runner: ResolvedRunner,
-    value: string
-): Promise<Exclude<ClaimAssigneeInput, null>> {
+async function resolveAssigneeHandle(db: HausDatabase, runner: ResolvedRunner, value: string) {
     const handle = stripAt(value.trim());
     const agents = await db
         .select({ id: agentsTable.id })
@@ -120,7 +105,7 @@ async function resolveAssigneeHandle(
     if (!agent || agents.length !== 1) {
         throw notAssignable(value);
     }
-    return { agentId: agent.id };
+    return { agentId: agent.id } satisfies Exclude<ClaimAssigneeInput, null>;
 }
 
 function notAssignable(value: string) {

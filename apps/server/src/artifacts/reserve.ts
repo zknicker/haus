@@ -14,7 +14,6 @@ import { type ArtifactWriteExpectation, writeTarget } from './write-target.ts';
 type Artifact = typeof artifacts.$inferSelect;
 type Revision = typeof revisions.$inferSelect;
 
-/** A request_id seen before replays its revision; a new one reserves storage for an upload. */
 export type ArtifactReservation =
     | { retry: true; artifact: Artifact; revision: Revision }
     | { retry: false; artifact: Artifact; revision: Revision; expect: ArtifactWriteExpectation };
@@ -25,7 +24,7 @@ export async function reserveArtifact(
     write: { input: ArtifactPublishInput; merges: boolean; taskId: string | null },
     budget: number,
     origin: string
-): Promise<ArtifactReservation> {
+) {
     const { input } = write;
     return await db.transaction(async (tx) => {
         await lockLiveServer(tx, access.serverId);
@@ -60,7 +59,7 @@ export async function reserveArtifact(
             taskId: write.taskId,
             title: publishTitle(input),
         });
-        return { artifact, expect, retry: false, revision };
+        return { artifact, expect, retry: false, revision } satisfies ArtifactReservation;
     });
 }
 
@@ -153,7 +152,6 @@ function publishTitle(input: ArtifactPublishInput) {
     return input.title ?? artifactPathBasename(input.path);
 }
 
-/** A retry names the same path, title, and content type; bytes are checked after reading them. */
 function verifyRetry(
     artifact: Artifact | undefined,
     revision: Revision,

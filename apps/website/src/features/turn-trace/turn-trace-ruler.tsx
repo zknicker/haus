@@ -1,12 +1,6 @@
 import { cn } from '../../lib/utils.ts';
 import { formatTraceTick, placeTick, type TraceScale } from './turn-trace-scale.ts';
 
-/**
- * A turn's ruler, in its header's track column: a hairline baseline from 0
- * to the turn's rounded scale, a short tick at each step, and tiny muted
- * labels above. The step rows below carry the ticks down as gridlines. The
- * end labels hug the lane so neither spills into a neighboring column.
- */
 export function TraceRuler({ className, scale }: { className?: string; scale: TraceScale }) {
     const last = scale.ticks.length - 1;
     return (

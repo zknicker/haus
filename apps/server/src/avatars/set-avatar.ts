@@ -1,4 +1,4 @@
-import type { AgentColor, Avatar, AvatarTarget, ClearAvatarInput, SetAvatarInput } from '@haus/api';
+import type { AgentColor, AvatarTarget, ClearAvatarInput, SetAvatarInput } from '@haus/api';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, avatarsTable, usersTable } from '../postgres/schema.ts';
@@ -12,16 +12,7 @@ import { avatarUrlFor } from './avatar-url.ts';
 
 export type AvatarWriter = Pick<HausDatabase, 'delete' | 'select' | 'update'>;
 
-/**
- * Replaces the avatar an Agent or the signed-in human wears. The previous row
- * is dropped in the same transaction, so an avatar only ever exists while
- * something points at it.
- */
-export async function setAvatar(
-    db: HausDatabase,
-    member: HausUser | null,
-    input: SetAvatarInput
-): Promise<Avatar> {
+export async function setAvatar(db: HausDatabase, member: HausUser | null, input: SetAvatarInput) {
     const { bytes, sha256 } = readAvatarBytes(input.bytesBase64, input.mediaType);
     const color = input.target.kind === 'agent' ? await avatarColorFor(bytes) : null;
 
@@ -42,12 +33,11 @@ export async function setAvatar(
     });
 }
 
-/** Drops the avatar entirely; surfaces fall back to initials. */
 export async function clearAvatar(
     db: HausDatabase,
     member: HausUser | null,
     input: ClearAvatarInput
-): Promise<Avatar> {
+) {
     return await db.transaction(async (tx) => {
         const owner = await authorizeAvatarWrite(tx, member, input.serverId, input.target);
         await assignAvatar(tx, owner, null);
@@ -67,7 +57,7 @@ async function authorizeAvatarWrite(
     member: HausUser | null,
     serverId: string,
     target: AvatarTarget
-): Promise<AvatarOwner> {
+) {
     await lockServerRow(tx, serverId);
     const server = await requireServerMembership(tx, member, serverId);
 
@@ -76,20 +66,16 @@ async function authorizeAvatarWrite(
     }
 
     if (target.kind === 'user') {
-        return { id: member.id, kind: 'user', serverId };
+        return { id: member.id, kind: 'user', serverId } satisfies AvatarOwner;
     }
 
     if (server.role !== 'owner' && server.role !== 'admin') {
         throw new AvatarDeniedError("Only a Server Owner or Admin can change an Agent's avatar.");
     }
 
-    return { id: target.agentId, kind: 'agent', serverId };
+    return { id: target.agentId, kind: 'agent', serverId } satisfies AvatarOwner;
 }
 
-/**
- * Points one identity at an avatar row and drops whatever it wore before. An Agent also keeps the
- * preset nearest its avatar's colour (`avatarColorFor`), the App's default colour for it.
- */
 export async function assignAvatar(
     tx: AvatarWriter,
     owner: AvatarOwner,

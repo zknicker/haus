@@ -7,10 +7,8 @@ import * as z from 'zod';
 export const agentInboxCheckResponseSchema = z.object({
     rows: z.array(
         z.object({
-            // An older Server omits the work facts; its rows print untagged.
             chatId: z.string().min(1),
             claimNumber: z.number().int().positive().nullable().default(null),
-            // An older Server omits it; the pending row's open command then has no --after.
             firstSequence: z.number().int().positive().nullable().optional(),
             firstShortId: z.string().min(1),
             latestSender: z.string().min(1),

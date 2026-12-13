@@ -8,8 +8,7 @@ import {
     text,
     timestamp,
 } from 'drizzle-orm/pg-core';
-import { agentsTable } from './agents.ts';
-import { chatsTable } from './chats.ts';
+import { agentsTable, chatsTable } from './agents-chats-messages.ts';
 
 export const agentTaskFollowsTable = pgTable(
     'agent_task_follows',

@@ -15,14 +15,14 @@ export class AttachmentWriteCoordinator {
 
     constructor(private readonly runtime: ServerRuntime) {}
 
-    begin(serverId: string): () => void {
+    begin(serverId: string) {
         const state = this.server(serverId);
         if (state.deleting || state.quiescing) {
             throw new Error('This Server attachment root is being deleted.');
         }
         state.active += 1;
         let released = false;
-        return () => {
+        return (() => {
             if (released) {
                 return;
             }
@@ -31,14 +31,14 @@ export class AttachmentWriteCoordinator {
             if (state.active === 0 && state.quiescence) {
                 this.runtime.runSync(Deferred.succeed(state.quiescence, undefined));
             }
-        };
+        }) satisfies () => void;
     }
 
     runExclusive<Result>(
         serverId: string,
         operation: () => Promise<Result>,
         options?: { signal?: AbortSignal }
-    ): Promise<Result> {
+    ) {
         const state = this.server(serverId);
         if (state.deleting) {
             return Promise.reject(new Error('This Server attachment root is being deleted.'));
@@ -50,7 +50,7 @@ export class AttachmentWriteCoordinator {
         serverId: string,
         operation: () => Promise<Result>,
         options?: { signal?: AbortSignal }
-    ): Promise<Result> {
+    ) {
         const state = this.server(serverId);
         state.deleting = true;
         return this.run(state, operation, options);
@@ -60,7 +60,7 @@ export class AttachmentWriteCoordinator {
         state: ServerWriteState,
         operation: () => Promise<Result>,
         options?: { signal?: AbortSignal }
-    ): Promise<Result> {
+    ) {
         const program = state.semaphore.withPermits(1)(
             Effect.acquireUseRelease(
                 Effect.sync(() => this.beginQuiescence(state)),
@@ -87,13 +87,13 @@ export class AttachmentWriteCoordinator {
         );
     }
 
-    private beginQuiescence(state: ServerWriteState): Deferred.Deferred<void> | null {
+    private beginQuiescence(state: ServerWriteState) {
         state.quiescing = true;
         state.quiescence = state.active === 0 ? null : this.runtime.runSync(Deferred.make<void>());
         return state.quiescence;
     }
 
-    private server(serverId: string): ServerWriteState {
+    private server(serverId: string) {
         const current = this.servers.get(serverId);
         if (current) {
             return current;

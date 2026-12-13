@@ -3,7 +3,6 @@ import { bulbColor, bulbSwell } from './bulbs.ts';
 
 const step = 0.05;
 
-/** Every swell a slot makes over `seconds`: when it starts and how long it lasts. */
 function swells(slot: number, seconds: number) {
     const found: { length: number; start: number }[] = [];
     let current: { length: number; start: number } | null = null;

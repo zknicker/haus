@@ -1,11 +1,5 @@
 import type { ComputerUpdateStatus } from './update-check.ts';
 
-/**
- * Dependency-free terminal styling for the haus-computer command surface.
- * Glyph prefixes (✓ ✗ ● ·) always print so piped output stays legible;
- * ANSI colors are gated on TTY plus the NO_COLOR/FORCE_COLOR conventions.
- */
-
 const tintCodes = {
     accent: '36',
     bold: '1',
@@ -29,7 +23,7 @@ export interface CliRenderer {
     warn(message: string): string;
 }
 
-export function cliColorsEnabled(env: Record<string, string | undefined>, isTTY: boolean): boolean {
+export function cliColorsEnabled(env: Record<string, string | undefined>, isTTY: boolean) {
     if (env.NO_COLOR) {
         return false;
     }
@@ -39,7 +33,7 @@ export function cliColorsEnabled(env: Record<string, string | undefined>, isTTY:
     return isTTY;
 }
 
-export function createCliRenderer(options: { colors: boolean }): CliRenderer {
+export function createCliRenderer(options: { colors: boolean }) {
     const tint = (name: CliTint, text: string) =>
         options.colors ? `\u001B[${tintCodes[name]}m${text}\u001B[0m` : text;
     return {
@@ -57,21 +51,19 @@ export function createCliRenderer(options: { colors: boolean }): CliRenderer {
         tint,
         updateStatusLine: (status) => updateStatusLine(tint, status),
         warn: (message) => `${tint('yellow', '●')} ${message}`,
-    };
+    } satisfies CliRenderer;
 }
 
-/** Renderer for the current process; colors follow stdout. */
 export const stdoutRenderer: CliRenderer = createCliRenderer({
     colors: cliColorsEnabled(process.env, process.stdout.isTTY === true),
 });
 
-/** Glyphs without ANSI codes, for callers formatting outside a known stream. */
 export const plainCliRenderer: CliRenderer = createCliRenderer({ colors: false });
 
 function updateStatusLine(
     tint: (name: CliTint, text: string) => string,
     status: ComputerUpdateStatus
-): string {
+) {
     switch (status.kind) {
         case 'development':
             return tint('dim', '· Development build — update checks are skipped');

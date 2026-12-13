@@ -8,11 +8,11 @@ import {
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Icon } from '../../components/ui/icon.tsx';
 import { AgentExecutionChips } from './agent-execution-chips.tsx';
-import { testAgent } from './agent-fixtures.ts';
 import {
     resolveAgentHoverExecution,
     resolveAgentHoverModelChange,
 } from './agent-hover-execution.ts';
+import { testAgent } from './agent.fixture.ts';
 
 test('combines runtime and model while presenting the exact reasoning scale', () => {
     const markup = renderToStaticMarkup(

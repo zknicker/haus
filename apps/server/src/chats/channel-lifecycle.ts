@@ -1,4 +1,4 @@
-import type { ChannelDeleteReceipt, ChannelLifecycleReceipt } from '@haus/api';
+import type { ChannelDeleteReceipt } from '@haus/api';
 import { and, eq, inArray, isNull, or } from 'drizzle-orm';
 import type { AgentDelivery } from '../agent-delivery/delivery.ts';
 import type { AttachmentRoot } from '../attachments/attachment-root.ts';
@@ -6,7 +6,6 @@ import { closeOpenDecisions } from '../decisions/close-open-decisions.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentInboxTable, chatsTable } from '../postgres/schema.ts';
 import { refuseProjectWithHomeAgents } from '../projects/project-homes.ts';
-import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
 import { requireServerMembership } from '../servers/server-access.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { memberTaskActor } from '../tasks/task-actor.ts';
@@ -31,16 +30,11 @@ export class ChannelLifecycleConflictError extends Error {
     }
 }
 
-interface LifecycleResult<Receipt> {
-    event: PreparedRealtimeEvent | null;
-    receipt: Receipt;
-}
-
 export async function archiveChannel(
     db: HausDatabase,
     member: HausUser | null,
     input: { chatId: string; serverId: string }
-): Promise<LifecycleResult<ChannelLifecycleReceipt> & { decisionEvents: PreparedRealtimeEvent[] }> {
+) {
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
         await requireOperator(tx, member, input.serverId);
@@ -85,7 +79,7 @@ export async function unarchiveChannel(
     db: HausDatabase,
     member: HausUser | null,
     input: { chatId: string; serverId: string }
-): Promise<LifecycleResult<ChannelLifecycleReceipt>> {
+) {
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
         await requireOperator(tx, member, input.serverId);
@@ -152,8 +146,6 @@ export async function deleteChannel(
         };
     });
 
-    // The committed tombstone is the deletion. A failed purge must not report
-    // failure for it; the boot sweep retries every tombstoned channel.
     try {
         await purgeDeletedChannel(db, attachmentRoot, input);
     } catch (error) {
@@ -222,10 +214,7 @@ async function discardQueuedChannelWork(
         );
 }
 
-async function readChannelChatIds(
-    db: HausDatabase,
-    input: { chatId: string; serverId: string }
-): Promise<string[]> {
+async function readChannelChatIds(db: HausDatabase, input: { chatId: string; serverId: string }) {
     const chats = await db
         .select({ id: chatsTable.id })
         .from(chatsTable)

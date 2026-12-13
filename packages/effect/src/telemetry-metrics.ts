@@ -19,7 +19,7 @@ export function instrumentOperation<A, E, R>(
     effect: Effect.Effect<A, E, R>,
     operation: string,
     outcomeFromResult?: (value: A) => TelemetryOutcome
-): Effect.Effect<A, E, R> {
+) {
     return Clock.currentTimeNanos.pipe(
         Effect.flatMap((startedAt) =>
             effect.pipe(
@@ -41,11 +41,7 @@ export function instrumentOperation<A, E, R>(
     );
 }
 
-export function recordOperation(
-    operation: string,
-    outcome: TelemetryOutcome,
-    durationMs: number
-): Effect.Effect<void> {
+export function recordOperation(operation: string, outcome: TelemetryOutcome, durationMs: number) {
     const taggedCount = operationCount.pipe(
         Metric.tagged('operation', operation),
         Metric.tagged('outcome', outcome)
@@ -59,20 +55,20 @@ export function recordOperation(
     );
 }
 
-function outcomeFromCause<E>(cause: Cause.Cause<E>): TelemetryOutcome {
-    return Cause.isInterruptedOnly(cause) ? 'interruption' : 'failure';
+function outcomeFromCause<E>(cause: Cause.Cause<E>) {
+    return (Cause.isInterruptedOnly(cause) ? 'interruption' : 'failure') satisfies TelemetryOutcome;
 }
 
 export function safeOutcomeFromResult<A>(
     value: A,
     outcomeFromResult?: (value: A) => TelemetryOutcome
-): TelemetryOutcome {
+) {
     if (!outcomeFromResult) {
-        return 'success';
+        return 'success' satisfies TelemetryOutcome;
     }
     try {
         return outcomeFromResult(value);
     } catch {
-        return 'success';
+        return 'success' satisfies TelemetryOutcome;
     }
 }

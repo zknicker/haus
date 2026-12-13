@@ -29,28 +29,18 @@ export type ImageProviderAdapters = Record<ImageGenerationProvider, ImageProvide
 
 export interface ImageGenerationRunDependencies {
     adapters: ImageProviderAdapters;
-    /** Publishes the generation's update events; defaults to the realtime fan-out. */
     announce?: (db: HausDatabase, row: ImageGenerationRow) => Promise<void>;
     db: HausDatabase;
     root: AttachmentRoot;
-    /** Wakes the requesting Agent after its failure notice commits; absent in tests that only settle. */
     wake?: ImageGenerationWake;
 }
 
 export type ImageGenerationWake = (wake: ImageGenerationFailureWake) => Promise<void>;
 
-/**
- * Runs one generation to a settled state: `pending → generating → ready | failed`.
- * Every state change publishes `imageGeneration.onUpdated` once per linking
- * Message. A failure is recorded, never thrown to the caller, and an update
- * that cannot be announced never keeps the generation from settling. The
- * claim is an atomic compare-and-set; if it throws, the row stays `pending`
- * and claimable, and the provider was never called.
- */
 export async function runImageGeneration(
     dependencies: ImageGenerationRunDependencies,
     generationId: string
-): Promise<void> {
+) {
     const { db } = dependencies;
     const announce = async (row: ImageGenerationRow) => {
         try {
@@ -84,7 +74,6 @@ export async function runImageGeneration(
             const failed = await settleFailed(db, row, cause, Date.now() - startedAt);
             await notifyFailure(db, failed, dependencies.wake);
         } catch (settleCause) {
-            // Boot recovery fails a row left generating.
             console.error(`Image generation ${row.id} could not be settled.`, settleCause);
         }
     } finally {
@@ -92,14 +81,7 @@ export async function runImageGeneration(
     }
 }
 
-/**
- * `pending` is the durable queue: runs every unclaimed generation. Each run
- * claims its row atomically, so overlapping sweeps and dispatches call the
- * provider at most once per generation.
- */
-export async function sweepPendingImageGenerations(
-    dependencies: ImageGenerationRunDependencies
-): Promise<void> {
+export async function sweepPendingImageGenerations(dependencies: ImageGenerationRunDependencies) {
     const rows = await dependencies.db
         .select({ id: imageGenerationsTable.id })
         .from(imageGenerationsTable)
@@ -114,15 +96,10 @@ export async function sweepPendingImageGenerations(
     }
 }
 
-/**
- * Boot recovery: a claimed generation interrupted by a restart may have reached
- * the provider and can never settle, so it fails. Unclaimed `pending` rows are
- * left for the sweep.
- */
 export async function failInterruptedImageGenerations(
     db: HausDatabase,
     wake?: ImageGenerationWake
-): Promise<void> {
+) {
     const failed = await db
         .update(imageGenerationsTable)
         .set({
@@ -142,7 +119,6 @@ export async function failInterruptedImageGenerations(
     }
 }
 
-/** One durable notice per failed generation; the wake is best-effort after the commit. */
 async function notifyFailure(
     db: HausDatabase,
     row: ImageGenerationRow,
@@ -212,11 +188,7 @@ async function settleReady(
         .where(eq(imageGenerationsTable.id, row.id));
 }
 
-async function loadReferences(
-    db: HausDatabase,
-    root: AttachmentRoot,
-    row: ImageGenerationRow
-): Promise<ImageProviderReference[]> {
+async function loadReferences(db: HausDatabase, root: AttachmentRoot, row: ImageGenerationRow) {
     const references: ImageProviderReference[] = [];
     for (const attachmentId of row.request.referenceAttachmentIds) {
         const attachment = await requireVisibleAgentAttachment(db, row, attachmentId);
@@ -235,7 +207,7 @@ async function settleFailed(
     row: ImageGenerationRow,
     cause: unknown,
     durationMs: number
-): Promise<ImageGenerationRow> {
+) {
     const providerError = cause instanceof ImageProviderError ? cause : null;
     const reason = (providerError?.message ?? 'The Server could not finish this image.').slice(
         0,

@@ -19,10 +19,6 @@ export interface PendingCounts {
 
 const targetLine = "Each message's `target` identifies the conversation where it was asked.";
 
-/**
- * A Captain hands work to crew, so its trailer says crew results come back to it; a Task, or a
- * session whose kind the runner could not read, keeps the plain completion line.
- */
 function deliveryTrailer(recipient: 'captain' | 'task' | null) {
     const respond =
         recipient === 'captain'
@@ -31,12 +27,6 @@ function deliveryTrailer(recipient: 'captain' | 'task' | null) {
     return `${respond}\n${targetLine}`;
 }
 
-/**
- * Notice-handling guidance rides the notice, as Raft's `formatInboxUpdateRuntimeInput` carries
- * it, so the standing prompt keeps only collaboration principles. The first line is Raft
- * db5e399's closing line; the second carries the specs/inbox.md §Notices guarantees Raft does
- * not state: bodies withheld, not absent; not a request; read them before you stop.
- */
 const noticeGuidance = [
     "These messages have not been read. Choose when to read them: `haus message read --target <target> --unread` reads one conversation's unread messages; `haus inbox check` lists every conversation with unread messages.",
     'Their bodies are withheld to avoid flooding you, not absent. The notice is not itself a request, so do not acknowledge it. If what you read is higher priority, pivot to it; otherwise continue your current work. Deferral needs no visible reply and the messages remain queryable; read them before you stop.',
@@ -46,7 +36,7 @@ const noticeGuidance = [
 export function composeInboxDrain(
     items: AgentInboxItem[],
     recipient: 'captain' | 'task' | null = null
-): string {
+) {
     if (items.length === 0) {
         return 'Start.';
     }
@@ -60,11 +50,7 @@ export function composeInboxDrain(
     ].join('\n');
 }
 
-/**
- * Haus-only: names the claim command for each open claim the drain carries, so claim-before-reply
- * rides the event that needs it instead of the standing prompt's general claim rule.
- */
-function openClaimLines(items: AgentInboxItem[]): string[] {
+function openClaimLines(items: AgentInboxItem[]) {
     return items.flatMap((item) =>
         item.claim?.status === 'todo'
             ? [
@@ -79,7 +65,7 @@ function openClaimLines(items: AgentInboxItem[]): string[] {
  * wording (`formatOtherUnreadChannelsSuffix`). It is
  * counts only, it advances nothing, and an empty list renders nothing at all.
  */
-export function formatUnreadElsewhere(entries: readonly UnreadElsewhere[]): string | null {
+export function formatUnreadElsewhere(entries: readonly UnreadElsewhere[]) {
     if (entries.length === 0) {
         return null;
     }
@@ -99,7 +85,7 @@ export function composeInboxNotice(
     items: AgentInboxItem[],
     totalPending = items.length,
     counts: PendingCounts = {}
-): string | null {
+) {
     const issueItems = counts.issueItems?.total ?? 0;
     const countLines = [
         ...(issueItems > 0 ? [formatIssueItemsNotice(issueItems)] : []),
@@ -148,11 +134,11 @@ export function composeInboxNotice(
     ].join('\n');
 }
 
-function plural(count: number, singular: string): string {
+function plural(count: number, singular: string) {
     return count === 1 ? singular : `${singular}s`;
 }
 
-function formatEnvelope(item: AgentInboxItem): string {
+function formatEnvelope(item: AgentInboxItem) {
     if (item.pullRequestNotice) {
         return formatPullRequestNotice(item.pullRequestNotice, item.target);
     }
@@ -172,7 +158,7 @@ function formatEnvelope(item: AgentInboxItem): string {
  * line that carries a Message's attachments prints them the same way. An
  * attachment missing its id or filename is counted rather than guessed at.
  */
-export function formatAttachmentSuffix(attachments: readonly unknown[]): string {
+export function formatAttachmentSuffix(attachments: readonly unknown[]) {
     if (attachments.length === 0) {
         return '';
     }
@@ -190,25 +176,23 @@ export function formatAttachmentSuffix(attachments: readonly unknown[]): string 
     return ` [${count} ${noun}: ${described.join(', ')} — use haus attachment view to download]`;
 }
 
-/** The drained item's cached canonical Message carries its attachments. */
-function messageAttachments(item: AgentInboxItem): readonly unknown[] {
+function messageAttachments(item: AgentInboxItem) {
     const attachments = item.message?.attachments;
-    return Array.isArray(attachments) ? attachments : [];
+    return (Array.isArray(attachments) ? attachments : []) satisfies readonly unknown[];
 }
 
-function claimAssignee(item: AgentInboxItem): string {
+function claimAssignee(item: AgentInboxItem) {
     if (!item.claim) {
         return 'unassigned';
     }
     return item.claim.assigneeAgentId ?? 'unassigned';
 }
 
-/** A bodiless typed attention: work to act on, not a message to read. */
-function isAttention(item: AgentInboxItem): boolean {
+function isAttention(item: AgentInboxItem) {
     return Boolean(item.pullRequestNotice);
 }
 
-function compareItems(left: AgentInboxItem, right: AgentInboxItem): number {
+function compareItems(left: AgentInboxItem, right: AgentInboxItem) {
     return (
         left.createdAt.localeCompare(right.createdAt) ||
         left.sequence - right.sequence ||

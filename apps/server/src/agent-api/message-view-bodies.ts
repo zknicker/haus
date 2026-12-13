@@ -7,18 +7,20 @@ import { serverMembershipsTable } from '../postgres/schema.ts';
 type AgentMessageBodies = Pick<HausAgentMessage, 'agent_created' | 'decision'>;
 type AgentMessageDecision = NonNullable<AgentMessageBodies['decision']>;
 
-/** The typed Message bodies in the Agent API's own snake_case wire shape. */
 export function agentMessageBodies(input: {
     createdAgent: CreatedAgentSummary | undefined;
     decision: AgentMessageDecision | undefined;
-}): Partial<AgentMessageBodies> {
-    return {
-        ...(input.createdAgent ? { agent_created: createdAgentBody(input.createdAgent) } : {}),
-        ...(input.decision ? { decision: input.decision } : {}),
-    };
+}) {
+    const bodies: Partial<AgentMessageBodies> = {};
+    if (input.createdAgent) {
+        bodies.agent_created = createdAgentBody(input.createdAgent);
+    }
+    if (input.decision) {
+        bodies.decision = input.decision;
+    }
+    return bodies;
 }
 
-/** Each Decision Message's `decision` field, keyed by message id, with its addressee's handle. */
 export async function readAgentMessageDecisions(
     db: Pick<HausDatabase, 'select'>,
     serverId: string,
@@ -53,7 +55,7 @@ export async function readAgentMessageDecisions(
     );
 }
 
-function decisionBody(decision: Decision, addresseeHandle: string | null): AgentMessageDecision {
+function decisionBody(decision: Decision, addresseeHandle: string | null) {
     return {
         addressee_handle: addresseeHandle,
         answer_option_index: decision.status === 'answered' ? decision.answerOptionIndex : null,
@@ -65,15 +67,15 @@ function decisionBody(decision: Decision, addresseeHandle: string | null): Agent
         question: decision.question,
         recommended_index: decision.recommendedIndex,
         status: decision.status,
-    };
+    } satisfies AgentMessageDecision;
 }
 
-function createdAgentBody(agent: CreatedAgentSummary): AgentMessageBodies['agent_created'] {
+function createdAgentBody(agent: CreatedAgentSummary) {
     return {
         agent_id: agent.agentId,
         description: agent.description,
         display_name: agent.displayName,
         handle: agent.handle,
         retired: agent.retired,
-    };
+    } satisfies AgentMessageBodies['agent_created'];
 }

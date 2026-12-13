@@ -103,14 +103,7 @@ test('plain history names the real read position only for an unanchored read', (
     );
 });
 
-async function read(
-    body: unknown,
-    values: Record<string, string>
-): Promise<{
-    error: AgentCliError | null;
-    output: string;
-    queries: Record<string, unknown>[];
-}> {
+async function read(body: unknown, values: Record<string, string>) {
     const queries: Record<string, unknown>[] = [];
     let output = '';
     const client: AgentApiRequester = {
@@ -135,16 +128,24 @@ async function read(
                 output += text;
             },
         });
-        return { error: null, output, queries };
+        return { error: null, output, queries } satisfies {
+            error: AgentCliError | null;
+            output: string;
+            queries: Record<string, unknown>[];
+        };
     } catch (error) {
         if (!(error instanceof AgentCliError)) {
             throw error;
         }
-        return { error, output, queries };
+        return { error, output, queries } satisfies {
+            error: AgentCliError | null;
+            output: string;
+            queries: Record<string, unknown>[];
+        };
     }
 }
 
-function message(id: string, sequence: number): AgentCliMessage {
+function message(id: string, sequence: number) {
     return {
         attachments: [],
         author: { id: 'usr_operator', kind: 'user', label: 'Operator', metadata: {} },
@@ -160,5 +161,5 @@ function message(id: string, sequence: number): AgentCliMessage {
         role: 'user',
         sender: { description: null, handle: 'operator', type: 'human' },
         sequence,
-    };
+    } satisfies AgentCliMessage;
 }

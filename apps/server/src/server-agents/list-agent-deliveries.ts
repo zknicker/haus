@@ -1,4 +1,4 @@
-import type { AgentDeliveriesInput, AgentDeliveryRecord } from '@haus/api';
+import type { AgentDeliveriesInput } from '@haus/api';
 import { and, desc, eq } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentInboxTable } from '../postgres/schema.ts';
@@ -6,16 +6,11 @@ import { requireServerMembership } from '../servers/server-access.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { requireAgent } from './agent-delivery-control.ts';
 
-/**
- * One Agent's delivery ledger, newest first. Rows settled as `seen` are kept
- * with the turn that consumed them, so "never delivered" and "delivered and
- * answered with silence" read differently here.
- */
 export async function listAgentDeliveries(
     db: HausDatabase,
     member: HausUser | null,
     input: AgentDeliveriesInput
-): Promise<AgentDeliveryRecord[]> {
+) {
     await requireServerMembership(db, member, input.serverId);
     await requireAgent(db, input);
 

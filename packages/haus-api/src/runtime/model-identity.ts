@@ -11,11 +11,11 @@ export const agentRuntimeModelIdentitySchema = z.object({
 
 export type AgentRuntimeModelIdentity = z.infer<typeof agentRuntimeModelIdentitySchema>;
 
-export function formatAgentRuntimeModelRef(model: AgentRuntimeModelIdentity): string {
+export function formatAgentRuntimeModelRef(model: AgentRuntimeModelIdentity) {
     return `${model.provider}/${model.modelId}`;
 }
 
-export function parseAgentRuntimeModelRef(value: string): AgentRuntimeModelIdentity {
+export function parseAgentRuntimeModelRef(value: string) {
     const trimmed = value.trim();
     const separatorIndex = trimmed.indexOf('/');
 
@@ -31,7 +31,7 @@ export function parseAgentRuntimeModelRef(value: string): AgentRuntimeModelIdent
 
 export function normalizeAgentRuntimeModelIdentity(
     value: null | AgentRuntimeModelIdentity | undefined
-): AgentRuntimeModelIdentity | null {
+) {
     if (!value) {
         return null;
     }
@@ -42,7 +42,7 @@ export function normalizeAgentRuntimeModelIdentity(
 export function sameAgentRuntimeModelIdentity(
     left: null | AgentRuntimeModelIdentity | undefined,
     right: null | AgentRuntimeModelIdentity | undefined
-): boolean {
+) {
     if (!(left && right)) {
         return left == null && right == null;
     }

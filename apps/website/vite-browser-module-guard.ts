@@ -1,6 +1,6 @@
 import type { Plugin } from 'vite';
 
-export function rejectNodeBuiltins(): Plugin {
+export function rejectNodeBuiltins() {
     return {
         enforce: 'pre',
         name: 'reject-node-builtins',
@@ -11,5 +11,5 @@ export function rejectNodeBuiltins(): Plugin {
                 );
             }
         },
-    };
+    } satisfies Plugin;
 }

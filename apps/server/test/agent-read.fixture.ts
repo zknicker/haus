@@ -1,0 +1,190 @@
+import { randomBytes } from 'node:crypto';
+import { and, eq, sql } from 'drizzle-orm';
+import { AgentDelivery } from '../src/agent-delivery/delivery.ts';
+import type { ResolvedRunner } from '../src/computers/runner-credentials.ts';
+import type { HausDatabase } from '../src/postgres/connection.ts';
+import { createOpaqueId } from '../src/postgres/opaque-id.ts';
+import {
+    agentChatReadsTable,
+    agentsTable,
+    agentTaskFollowsTable,
+    chatMessagesTable,
+    chatsTable,
+    tasksTable,
+} from '../src/postgres/schema.ts';
+import { moveAgentHome } from '../src/projects/agent-home.ts';
+import { randomShortId } from '../src/tasks/task-short-id.ts';
+import { testAgentHome, testProject } from './agent-home.ts';
+import { FakeTransport, type Seed, seedAgent } from './agent-inbox-harness.ts';
+
+export async function seedReader(db: HausDatabase) {
+    const seed = await seedAgent(db);
+    await homeAgentIn(db, {
+        agentId: seed.agentId,
+        chatId: seed.channelId,
+        serverId: seed.serverId,
+    });
+    return seed;
+}
+
+export async function homeAgentIn(
+    db: HausDatabase,
+    input: { agentId: string; chatId: string; serverId: string }
+) {
+    await testProject(db, input.serverId, input.chatId);
+    await moveAgentHome(db, {
+        agentId: input.agentId,
+        projectId: input.chatId,
+        serverId: input.serverId,
+    });
+}
+
+export async function postMessage(
+    db: HausDatabase,
+    seed: Seed,
+    input: {
+        agentId?: string;
+        chatId: string;
+        content?: string;
+        createdAt?: Date;
+        id?: string;
+        mentioned?: boolean;
+        recipient?: boolean;
+    }
+) {
+    const [chat] = await db
+        .update(chatsTable)
+        .set({
+            lastActivityAt: sql`now()`,
+            lastMessageSequence: sql`${chatsTable.lastMessageSequence} + 1`,
+        })
+        .where(and(eq(chatsTable.serverId, seed.serverId), eq(chatsTable.id, input.chatId)))
+        .returning({ sequence: chatsTable.lastMessageSequence });
+    if (!chat) {
+        throw new Error('No such Chat.');
+    }
+    const id = input.id ?? createOpaqueId('msg');
+    await db.insert(chatMessagesTable).values({
+        authorAgentId: input.agentId ?? null,
+        authorUserId: input.agentId ? null : seed.userId,
+        chatId: input.chatId,
+        content: input.content ?? 'hello',
+        ...(input.createdAt ? { createdAt: input.createdAt } : {}),
+        id,
+        nonce: createOpaqueId('nonce'),
+        replyRootMessageId: id,
+        sequence: chat.sequence,
+        serverId: seed.serverId,
+    });
+    if (input.recipient || input.mentioned) {
+        await new AgentDelivery(db, new FakeTransport()).deliver({
+            addressedReason: input.mentioned ? 'mention' : null,
+            agentId: seed.agentId,
+            chatId: input.chatId,
+            content: input.content ?? 'hello',
+            dedupeKey: id,
+            mentioned: input.mentioned ?? false,
+            sequence: chat.sequence,
+            serverId: seed.serverId,
+            source: 'human',
+        });
+    }
+    return { id, sequence: chat.sequence } satisfies { id: string; sequence: number };
+}
+
+export async function addTask(
+    db: HausDatabase,
+    seed: Seed,
+    input: { anchorId: string; followed: boolean; parentChatId: string }
+) {
+    const chatId = createOpaqueId('cht');
+    await testProject(db, seed.serverId, input.parentChatId);
+    await db.insert(chatsTable).values({
+        id: chatId,
+        kind: 'task',
+        parentChatId: input.parentChatId,
+        parentChatKind: 'channel',
+        serverId: seed.serverId,
+    });
+    const shortId = randomShortId();
+    await db.insert(tasksTable).values({
+        chatId,
+        createdByAgentId: seed.agentId,
+        id: createOpaqueId('tsk'),
+        originChatId: input.parentChatId,
+        originMessageId: input.anchorId,
+        projectId: input.parentChatId,
+        serverId: seed.serverId,
+        shortId,
+        title: 'Fixture Task',
+    });
+    if (input.followed) {
+        await db.insert(agentTaskFollowsTable).values({
+            agentId: seed.agentId,
+            serverId: seed.serverId,
+            taskChatId: chatId,
+        });
+    }
+    return { chatId, target: `task:${shortId}` } satisfies { chatId: string; target: string };
+}
+
+export async function addPeerAgent(db: HausDatabase, seed: Seed) {
+    const id = createOpaqueId('agt');
+    await db.insert(agentsTable).values({
+        computerId: seed.computerId,
+        desiredModelId: 'fake-model',
+        desiredRuntimeId: 'fake',
+        displayName: 'Peer',
+        handle: `peer-${randomBytes(4).toString('hex')}`,
+        homeTimezone: 'UTC',
+        id,
+        homeProjectId: await testAgentHome(db, seed.serverId),
+        serverId: seed.serverId,
+    });
+    return id;
+}
+
+export async function setReadPosition(
+    db: HausDatabase,
+    seed: Seed,
+    chatId: string,
+    sequence: number
+) {
+    await db
+        .insert(agentChatReadsTable)
+        .values({ agentId: seed.agentId, chatId, sequence, serverId: seed.serverId })
+        .onConflictDoUpdate({
+            set: { sequence },
+            target: [
+                agentChatReadsTable.serverId,
+                agentChatReadsTable.agentId,
+                agentChatReadsTable.chatId,
+            ],
+        });
+}
+
+export async function readPosition(db: HausDatabase, seed: Seed, chatId: string) {
+    const [row] = await db
+        .select({ sequence: agentChatReadsTable.sequence })
+        .from(agentChatReadsTable)
+        .where(
+            and(
+                eq(agentChatReadsTable.serverId, seed.serverId),
+                eq(agentChatReadsTable.agentId, seed.agentId),
+                eq(agentChatReadsTable.chatId, chatId)
+            )
+        );
+    return row?.sequence ?? null;
+}
+
+export function readerRunner(seed: Seed, runId = 'run_reader') {
+    return {
+        agentId: seed.agentId,
+        capabilities: [],
+        chatId: seed.channelId,
+        computerId: seed.computerId,
+        runId,
+        runnerId: 'rnr_reader',
+        serverId: seed.serverId,
+    } satisfies ResolvedRunner;
+}

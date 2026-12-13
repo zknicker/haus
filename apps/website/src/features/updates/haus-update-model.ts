@@ -40,7 +40,7 @@ const activeComputerPhases = new Set<HausUpdateComputerPhase>([
     'waiting-for-agents',
 ]);
 
-export function projectHausUpdate(input: HausUpdateInput): HausUpdateView {
+export function projectHausUpdate(input: HausUpdateInput) {
     const observedAt = input.observedAt ?? Date.now();
     const computerTarget = input.release.components.computer;
     const projectedComputerSteps = computerTarget
@@ -63,7 +63,7 @@ export function projectHausUpdate(input: HausUpdateInput): HausUpdateView {
         primaryAction: primaryAction(phase, steps),
         steps,
         version: input.release.version,
-    };
+    } satisfies HausUpdateView;
 }
 
 export function isCompleteUpdateStep(step: HausUpdateStep) {
@@ -80,7 +80,7 @@ function projectComputerStep(
     computer: HausUpdateComputer,
     targetVersion: string,
     observedAt: number
-): ComputerUpdateStep | null {
+) {
     const unconfirmed = unconfirmedComputerUpdate(computer, observedAt);
     if (
         computer.health === 'offline' &&
@@ -111,26 +111,20 @@ function projectComputerStep(
         phase,
         progress: computer.progress ?? null,
         targetVersion,
-    };
+    } satisfies ComputerUpdateStep | null;
 }
 
-function normalizeComputerPhase(
-    computer: HausUpdateComputer,
-    targetVersion: string
-): ComputerUpdateStep['phase'] {
+function normalizeComputerPhase(computer: HausUpdateComputer, targetVersion: string) {
     if (activeComputerPhases.has(computer.phase)) {
         return computer.phase;
     }
     if (computer.phase === 'failed' && computer.reportedTargetVersion === targetVersion) {
-        return 'failed';
+        return 'failed' satisfies ComputerUpdateStep['phase'];
     }
-    return 'available';
+    return 'available' satisfies ComputerUpdateStep['phase'];
 }
 
-function projectDesktopStep(
-    desktop: HausUpdateDesktop,
-    targetVersion: string | null
-): DesktopUpdateStep | null {
+function projectDesktopStep(desktop: HausUpdateDesktop, targetVersion: string | null) {
     if (desktop.kind === 'web') {
         return null;
     }
@@ -150,36 +144,33 @@ function projectDesktopStep(
         phase,
         progress: desktop.progress ?? null,
         targetVersion,
-    };
+    } satisfies DesktopUpdateStep | null;
 }
 
 function desktopStepPhase(
     desktop: Extract<HausUpdateDesktop, { kind: 'desktop' }>,
     targetVersion: string
-): DesktopUpdateStep['phase'] | null {
+) {
     if (isVersionCurrent(desktop.currentVersion, targetVersion)) {
-        return 'current';
+        return 'current' satisfies DesktopUpdateStep['phase'] | null;
     }
     switch (desktop.phase) {
-        // Only the native updater knows whether this App has an installable update;
-        // a newer release snapshot alone is not work Haus can act on.
         case 'idle':
         case 'current':
             return null;
         case 'error':
-            return 'failed';
+            return 'failed' satisfies DesktopUpdateStep['phase'] | null;
         case 'ready':
-            return 'restart-required';
+            return 'restart-required' satisfies DesktopUpdateStep['phase'] | null;
         default:
             return desktop.phase;
     }
 }
 
-function aggregatePhase(steps: readonly HausUpdateStep[]): HausUpdatePhase {
+function aggregatePhase(steps: readonly HausUpdateStep[]) {
     if (steps.some(isActiveUpdateStep)) {
-        return 'updating';
+        return 'updating' satisfies HausUpdatePhase;
     }
-    // A downloaded App waits for the press to finish other work; its restart comes last.
     if (
         steps.some(
             (step) =>
@@ -188,18 +179,18 @@ function aggregatePhase(steps: readonly HausUpdateStep[]): HausUpdatePhase {
                 !isCompleteUpdateStep(step)
         )
     ) {
-        return 'available';
+        return 'available' satisfies HausUpdatePhase;
     }
     if (steps.some((step) => step.phase === 'restart-required')) {
-        return 'restart-required';
+        return 'restart-required' satisfies HausUpdatePhase;
     }
     if (steps.some((step) => step.phase === 'failed' && isConnectedStep(step))) {
-        return 'failed';
+        return 'failed' satisfies HausUpdatePhase;
     }
     if (steps.some((step) => step.phase === 'failed')) {
-        return 'failed';
+        return 'failed' satisfies HausUpdatePhase;
     }
-    return 'current';
+    return 'current' satisfies HausUpdatePhase;
 }
 
 function aggregateHeadline(phase: HausUpdatePhase, version: string) {
@@ -244,20 +235,19 @@ function aggregateDetail(phase: HausUpdatePhase, steps: readonly HausUpdateStep[
     }
 }
 
-function primaryAction(
-    phase: HausUpdatePhase,
-    steps: readonly HausUpdateStep[]
-): HausUpdateView['primaryAction'] {
+function primaryAction(phase: HausUpdatePhase, steps: readonly HausUpdateStep[]) {
     if (phase === 'available') {
-        return { kind: 'start', label: 'Update' };
+        return { kind: 'start', label: 'Update' } satisfies HausUpdateView['primaryAction'];
     }
     if (phase === 'restart-required') {
-        return { kind: 'restart', label: 'Restart' };
+        return { kind: 'restart', label: 'Restart' } satisfies HausUpdateView['primaryAction'];
     }
     if (phase === 'failed') {
-        return steps.some((step) => step.phase === 'failed' && isConnectedStep(step))
-            ? { kind: 'retry', label: 'Try again' }
-            : null;
+        return (
+            steps.some((step) => step.phase === 'failed' && isConnectedStep(step))
+                ? { kind: 'retry', label: 'Try again' }
+                : null
+        ) satisfies HausUpdateView['primaryAction'];
     }
     return null;
 }

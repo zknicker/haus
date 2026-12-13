@@ -95,8 +95,6 @@ export function computerReleaseIsAlreadyPublished(production, candidate) {
     );
 }
 
-// A publish that fails after promotion (a dropped tag push, for example) must be resumable.
-// The already-promoted artifact is the candidate only when version, source, and digest all match.
 export async function recoverPublishedComputerRelease(input) {
     if (
         !publishedComputerReleaseMatchesSource(input.production, {

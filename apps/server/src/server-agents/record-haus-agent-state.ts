@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable } from '../postgres/schema.ts';
 
-export async function clearHausAgentState(db: HausDatabase, computerId: string): Promise<void> {
+export async function clearHausAgentState(db: HausDatabase, computerId: string) {
     await db
         .update(agentsTable)
         .set({
@@ -14,17 +14,11 @@ export async function clearHausAgentState(db: HausDatabase, computerId: string):
         .where(eq(agentsTable.computerId, computerId));
 }
 
-/**
- * Applies one Computer's complete Haus Agent version snapshot to its assigned
- * Agents: an Agent the snapshot omits reads pending. Only rows whose receipt
- * differs are written, and the result says whether any Agent's read changed, so
- * a snapshot re-sent after every turn wakes no App.
- */
 export async function recordHausAgentState(
     db: HausDatabase,
     computerId: string,
     states: HausAgentAppliedState[]
-): Promise<boolean> {
+) {
     const reported = new Map(states.map((state) => [state.agentId, state]));
     return await db.transaction(async (tx) => {
         const assigned = await tx

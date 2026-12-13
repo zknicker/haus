@@ -12,35 +12,16 @@ export type MessageImageSegment =
 
 const noGenerations: readonly ImageGeneration[] = [];
 
-/** The image generations a Message links, in link order: the Server's `imageGenerations` projection. */
-export function messageImageGenerations(
-    message: Pick<ChatMessage, 'imageGenerations'>
-): readonly ImageGeneration[] {
+export function messageImageGenerations(message: Pick<ChatMessage, 'imageGenerations'>) {
     return message.imageGenerations ?? noGenerations;
 }
 
-/**
- * Cuts a Message into text and image segments so each card renders where its
- * link was written, line by line:
- *
- * - A line made only of links to generations the Server recorded on this
- *   Message becomes a strip of cards in its place.
- * - Links that end a line ("Left to right: [img] [img]") leave the line's
- *   text in place and become a strip right below it.
- * - A link inside a sentence keeps its chip, and its card follows the
- *   paragraph it is in.
- *
- * Strips with only blank lines between them merge into one. Only recorded
- * links count: a link to a generation the Message does not carry stays
- * visible text, so nobody can hide prose behind made-up link syntax. A
- * recorded generation with no link in the text follows the last segment.
- */
 export function splitImageGenerationContent(
     content: string,
     generations: readonly ImageGeneration[]
-): MessageImageSegment[] {
+) {
     if (generations.length === 0) {
-        return [{ key: 'text:0', kind: 'text', text: content }];
+        return [{ key: 'text:0', kind: 'text', text: content }] satisfies MessageImageSegment[];
     }
     const byId = new Map(generations.map((generation) => [generation.id, generation]));
     const placed = new Set<string>();
@@ -56,7 +37,6 @@ export function splitImageGenerationContent(
         text.push(line);
     };
     const flushText = () => {
-        // Blank lines at a segment's edges only spaced it from a strip; the column gap does that now.
         const joined = text.join('\n').replace(/^\s*\n|\n\s*$/gu, '');
         if (joined.trim().length > 0) {
             segments.push({ key: `text:${textKey}`, kind: 'text', text: joined });
@@ -113,7 +93,9 @@ export function splitImageGenerationContent(
     flushText();
 
     addImages(generations);
-    return segments.length > 0 ? segments : [{ key: 'text:0', kind: 'text', text: content }];
+    return (
+        segments.length > 0 ? segments : [{ key: 'text:0', kind: 'text', text: content }]
+    ) satisfies MessageImageSegment[];
 }
 
 type LineImageLinks =
@@ -121,20 +103,14 @@ type LineImageLinks =
     | { generations: ImageGeneration[]; kind: 'inline' }
     | { generations: ImageGeneration[]; kind: 'trailing'; lead: string };
 
-/**
- * How a line links recorded generations: not at all, inside its sentence, or
- * as a trailing run of links with `lead` the text before it (empty, or a bare
- * list or quote marker, when the line is nothing but links).
- */
-function lineImageLinks(line: string, byId: ReadonlyMap<string, ImageGeneration>): LineImageLinks {
+function lineImageLinks(line: string, byId: ReadonlyMap<string, ImageGeneration>) {
     const backed = parseHausRichReferences(line).flatMap((reference) => {
         const generation = recordedGeneration(reference, byId);
         return generation ? [{ generation, reference }] : [];
     });
     if (backed.length === 0) {
-        return { kind: 'text' };
+        return { kind: 'text' } satisfies LineImageLinks;
     }
-    // Walk back from the line's end over backed links and the space between them.
     let runStart = line.trimEnd().length;
     let index = backed.length - 1;
     while (index >= 0) {
@@ -147,31 +123,32 @@ function lineImageLinks(line: string, byId: ReadonlyMap<string, ImageGeneration>
     }
     const trailing = backed.slice(index + 1);
     if (trailing.length === 0) {
-        return { generations: backed.map((entry) => entry.generation), kind: 'inline' };
+        return {
+            generations: backed.map((entry) => entry.generation),
+            kind: 'inline',
+        } satisfies LineImageLinks;
     }
     const lead = line.slice(0, runStart).trimEnd();
     if (index >= 0) {
-        // Links earlier in the sentence stay chips; their cards join the strip below.
         return {
             generations: backed.map((entry) => entry.generation),
             kind: 'trailing',
             lead,
-        };
+        } satisfies LineImageLinks;
     }
     return {
         generations: trailing.map((entry) => entry.generation),
         kind: 'trailing',
         lead: bareMarker.test(lead) ? '' : lead,
-    };
+    } satisfies LineImageLinks;
 }
 
-/** A line prefix that is only list or quote syntax, which means nothing once its links move out. */
 const bareMarker = /^\s*(?:[-*+>]|\d+[.)])?\s*$/u;
 
 function recordedGeneration(
     reference: HausRichReference,
     byId: ReadonlyMap<string, ImageGeneration>
-): ImageGeneration | null {
+) {
     if (reference.kind !== 'image-generation') {
         return null;
     }
@@ -180,13 +157,12 @@ function recordedGeneration(
 }
 
 interface ContentLine {
-    /** Inside a fenced code block, where links are code rather than card positions. */
     fenced: boolean;
     offset: number;
     text: string;
 }
 
-function contentLines(content: string): ContentLine[] {
+function contentLines(content: string) {
     const lines: ContentLine[] = [];
     let fence: string | null = null;
     let offset = 0;

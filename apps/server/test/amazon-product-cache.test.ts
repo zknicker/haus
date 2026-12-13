@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { readAmazonProductSummary } from '../src/amazon-products/read-products.ts';
 import { connectHausDatabase } from '../src/postgres/connection.ts';
-import { makeClient } from '../src/server-mcp/runtime-test-fixtures.ts';
+import { makeClient } from '../src/server-mcp/mcp-runtime.fixture.ts';
 import { McpRuntime } from '../src/server-mcp/runtime.ts';
 import { makeServerRuntime } from '../src/server-runtime.ts';
 import { findUserById } from '../src/users/haus-user.ts';
@@ -110,7 +110,6 @@ test('product cache shares lookups and rechecks connection state before serving 
             ...unknown.product,
             status: 'unavailable',
         });
-        // Misses are not cached.
         await readAmazonProductSummary(db.db, runtime, member, unknown);
         expect(reads).toBe(4);
         await expect(readAmazonProductSummary(db.db, runtime, null, input)).rejects.toThrow();

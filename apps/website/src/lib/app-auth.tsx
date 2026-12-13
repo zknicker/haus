@@ -92,7 +92,7 @@ export function AppAuthProvider({ children }: React.PropsWithChildren) {
             if (bridge) {
                 await Promise.resolve(bridge.authSignOut?.()).catch(() => undefined);
             } else {
-                await fetch('/auth/logout', {
+                await fetch(new URL('/auth/logout', window.location.origin), {
                     credentials: 'same-origin',
                     headers: { [sessionRequestHeader]: '1' },
                     method: 'POST',
@@ -218,7 +218,7 @@ export function AppAuthProvider({ children }: React.PropsWithChildren) {
     return <AppAuthContext value={value}>{children}</AppAuthContext>;
 }
 
-export function useAppAuth(): AppAuthValue {
+export function useAppAuth() {
     const value = React.use(AppAuthContext);
     if (!value) {
         throw new Error('useAppAuth must be used inside AppAuthProvider.');
@@ -226,11 +226,11 @@ export function useAppAuth(): AppAuthValue {
     return value;
 }
 
-export function getAppSessionAccessToken(): string | null {
+export function getAppSessionAccessToken() {
     return appAuthStore.getAccessToken();
 }
 
-export function seedDesktopAppSession(): void {
+export function seedDesktopAppSession() {
     const value = getDesktopBridge()?.authSessionPeek?.();
     const parsed = appSessionSchema.safeParse(value);
     if (parsed.success && Date.parse(parsed.data.expiresAt) > Date.now()) {

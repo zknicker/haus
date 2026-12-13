@@ -62,7 +62,6 @@ export async function readAgentProfile(db: HausDatabase, runner: ResolvedRunner,
     }
     const self = { agentId: agent.id, serverId: runner.serverId };
     const session = await readRunnerSessionPolicy(db, self);
-    // The conversation style is private: only the Agent itself reads it here.
     return {
         profile: {
             ...profile,
@@ -75,10 +74,6 @@ export async function readAgentProfile(db: HausDatabase, runner: ResolvedRunner,
     };
 }
 
-/**
- * An Agent's write of its own profile; there is no target, so it can only change itself. One
- * transaction holds the Agent row, so a refused field leaves every other field unwritten.
- */
 export async function updateAgentProfile(
     db: HausDatabase,
     runner: ResolvedRunner,

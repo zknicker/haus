@@ -16,14 +16,6 @@ import {
     imageGenerationLabel,
 } from './image-generation-presentation.ts';
 
-/**
- * One generation as one card at its link: the chat media tile box (the same
- * `--chat-media-tile-*` 4:3 box and `rounded-xl` corner as attachment tiles)
- * with a two-line footer attached as one unit. The box is the same in every
- * state and in a lone card or a strip, so nothing reflows when bytes land or
- * one render fails beside three that worked; the image crops to it and the
- * viewer shows the whole picture (specs/image-generation.md, Cards).
- */
 export function ImageGenerationCard({
     generation,
     index = 0,
@@ -31,19 +23,13 @@ export function ImageGenerationCard({
     serverId,
 }: {
     generation: ImageGeneration;
-    /** Position among the Message's cards, across strips; staggers the entrance. */
     index?: number;
-    /** Opens the viewer; only a ready card has a picture to open. */
     onOpen: () => void;
     serverId: string;
 }) {
     const { state } = generation.result;
     const live = state === 'pending' || state === 'generating';
-    // Only a card for a running job arrives with motion; history and chat
-    // switches render settled cards in place.
     const [arrivedLive] = React.useState(live);
-    // One shimmer instance spans pending, generating, and the decode after
-    // ready, so its sweep never restarts or blinks out before the image shows.
     const [revealed, setRevealed] = React.useState(false);
     const reveal = React.useCallback(() => setRevealed(true), []);
     const shimmer = live || (state === 'ready' && !revealed);
@@ -106,7 +92,6 @@ function GenerationPicture({
     }
 }
 
-/** The neutral box with a slow sweep; motion yields to reduced motion. */
 function PendingPicture({ announce }: { announce: boolean }) {
     const reduceMotion = useReducedMotion();
     return (
@@ -120,11 +105,6 @@ function PendingPicture({ announce }: { announce: boolean }) {
     );
 }
 
-/**
- * The pending tile's neutral surface with a soft danger chip and the prompt
- * as a fading muted ghost. The reason is on hover and in the accessible name;
- * the tile is not a control, so it takes no tab stop.
- */
 function FailedPicture({ prompt, reason }: { prompt: string; reason: string }) {
     return (
         <Tooltip>
@@ -147,11 +127,6 @@ function FailedPicture({ prompt, reason }: { prompt: string; reason: string }) {
     );
 }
 
-/**
- * The decoded image over the card's shimmer. Bytes that land after mount fade
- * in, then the shimmer under them goes; bytes already decoded (a revisit)
- * show at once, before the first paint.
- */
 function ReadyPicture({
     attachmentId,
     generation,
@@ -234,7 +209,6 @@ function GenerationFooter({ generation }: { generation: ImageGeneration }) {
     );
 }
 
-/** Ticks once a second while the generation runs, and only then, on the clock every card shares. */
 function LiveFooter({ generation }: { generation: ImageGeneration }) {
     const now = useSecondClock();
     return <FooterLines footer={imageGenerationFooter(generation, now)} />;

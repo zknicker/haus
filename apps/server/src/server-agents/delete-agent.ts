@@ -12,7 +12,6 @@ import {
     reminderAgentAttentionTable,
     remindersTable,
 } from '../postgres/schema.ts';
-import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
 import { requireServerMembership } from '../servers/server-access.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { archiveCrew } from '../tasks/task-bulk-archive.ts';
@@ -20,20 +19,12 @@ import { prepareTaskLinkEvents, readReminderTaskIds } from '../tasks/task-refere
 import type { HausUser } from '../users/haus-user.ts';
 import { AgentDeleteDeniedError } from './agent-config-errors.ts';
 
-/** Retires an Agent in the Server transaction; local Computer cleanup is never a prerequisite. */
 export async function deleteAgent(
     db: HausDatabase,
     member: HausUser | null,
     input: DeleteAgentInput,
     agentDelivery: AgentDelivery
-): Promise<{
-    agentId: string;
-    claimEvents: PreparedRealtimeEvent[];
-    computerId: string;
-    crew: Awaited<ReturnType<typeof archiveCrew>>;
-    decisionEvents: PreparedRealtimeEvent[];
-    taskEvents: PreparedRealtimeEvent[];
-}> {
+) {
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
         const server = await requireServerMembership(tx, member, input.serverId);

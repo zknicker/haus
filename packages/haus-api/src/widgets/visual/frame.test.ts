@@ -8,8 +8,6 @@ import {
     visualHeights,
 } from './frame.ts';
 
-// Captured from the App's builder before it moved here: every host must keep
-// building this exact document, so any byte change is a deliberate re-capture.
 test('builds the same document the App built before the move', () => {
     for (const fixture of golden) {
         expect(

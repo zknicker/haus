@@ -14,7 +14,6 @@ import type { AdventCountedFact } from './fact-stats.ts';
 import { openDoors, requireIanaTimeZone } from './season.ts';
 import { type AdventStats, readAdventStats } from './stats/fact-readers.ts';
 
-/** The doors the Dec 24 recap summarizes. */
 const recapFacts = [
     'agents-at-table',
     'busiest-hour',
@@ -27,21 +26,15 @@ const recapFacts = [
 
 export interface AdventCalendarOptions {
     now?: Date;
-    /** Skip the date gate. Only a development Server may set it. */
     preview?: boolean;
 }
 
-/**
- * "Your year in Haus": the member's open doors for one calendar year in one
- * Server. Each door is one counted fact in the innkeeper's voice; only the
- * requested doors are read.
- */
 export async function readAdventCalendar(
     db: Pick<HausDatabase, 'execute' | 'select'>,
     member: HausUser | null,
     input: AdventCalendarInput,
     options: AdventCalendarOptions = {}
-): Promise<AdventCalendar> {
+) {
     const timeZone = requireIanaTimeZone(input.timeZone);
     const days = openDoors(input, options.now ?? new Date(), {
         preview: options.preview ?? false,
@@ -67,10 +60,10 @@ export async function readAdventCalendar(
         const fact = factForDay(day);
         return composeFactEntry({ day, fact, seed, stat: stats.stat(fact) });
     });
-    return { entries, year: input.year };
+    return { entries, year: input.year } satisfies AdventCalendar;
 }
 
-function factForDay(day: number): AdventCountedFact {
+function factForDay(day: number) {
     return adventFacts[day - 1] as AdventCountedFact;
 }
 

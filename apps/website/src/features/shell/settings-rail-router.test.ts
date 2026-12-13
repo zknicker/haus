@@ -1,11 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { DesktopTabsAction } from '../../hooks/desktop-tabs/desktop-tabs-reducer.ts';
-import {
-    app,
-    describeTabs,
-    run,
-    split,
-} from '../../hooks/desktop-tabs/desktop-tabs-test-fixtures.ts';
+import { app, describeTabs, run, split } from '../../hooks/desktop-tabs/desktop-tabs.fixture.ts';
 import { settingsRailNavigate } from './settings-rail-router.tsx';
 
 test('Settings opened from a right-pane page: a rail section pushes in that tab and stays there', () => {

@@ -1,10 +1,4 @@
-/**
- * The least DOM `react-dom/client` needs to mount, update, and hide
- * (`<Activity>`) a tree under `bun test`, which has no DOM. Enough to assert
- * React identity (a component keeps its state across a re-render); it does no
- * layout, events, or selectors. Returns a restore function.
- */
-export function installFakeDom(): () => void {
+export function installFakeDom() {
     const scope = globalThis as Record<string, unknown>;
     const saved = Object.fromEntries(keys.map((key) => [key, scope[key]]));
     const document = new FakeDocument();
@@ -14,7 +8,7 @@ export function installFakeDom(): () => void {
     scope.HTMLElement = FakeElement;
     scope.HTMLIFrameElement = class {};
     scope.localStorage = memoryStorage();
-    return () => {
+    return (() => {
         for (const key of keys) {
             if (saved[key] === undefined) {
                 delete scope[key];
@@ -22,7 +16,7 @@ export function installFakeDom(): () => void {
                 scope[key] = saved[key];
             }
         }
-    };
+    }) satisfies () => void;
 }
 
 const keys = [
@@ -43,6 +37,9 @@ function memoryStorage() {
     };
 }
 
+const lastFakeNode: (nodes: readonly FakeNode[]) => FakeNode | null = (nodes) =>
+    nodes.at(-1) ?? null;
+
 class FakeNode {
     childNodes: FakeNode[] = [];
     parentNode: FakeNode | null = null;
@@ -57,20 +54,20 @@ class FakeNode {
         this.ownerDocument = ownerDocument;
     }
 
-    get firstChild(): FakeNode | null {
+    get firstChild() {
         return this.childNodes[0] ?? null;
     }
 
-    get lastChild(): FakeNode | null {
-        return this.childNodes.at(-1) ?? null;
+    get lastChild() {
+        return lastFakeNode(this.childNodes);
     }
 
-    get nextSibling(): FakeNode | null {
+    get nextSibling() {
         const siblings = this.parentNode?.childNodes ?? [];
         return siblings[siblings.indexOf(this) + 1] ?? null;
     }
 
-    get textContent(): string {
+    get textContent() {
         return this.nodeValue ?? this.childNodes.map((node) => node.textContent).join('');
     }
 
@@ -102,13 +99,9 @@ class FakeNode {
         return node;
     }
 
-    addEventListener() {
-        // No events: the tests drive React directly.
-    }
+    addEventListener() {}
 
-    removeEventListener() {
-        // No events.
-    }
+    removeEventListener() {}
 }
 
 class FakeElement extends FakeNode {
@@ -122,7 +115,6 @@ class FakeElement extends FakeNode {
         },
     };
     readonly namespaceURI = 'http://www.w3.org/1999/xhtml';
-    // Unsynced with `attributes`: components only write their own data flags here.
     readonly dataset: Record<string, string> = {};
 
     get tagName() {
@@ -133,9 +125,7 @@ class FakeElement extends FakeNode {
         return this.nodeName === 'SELECT' ? [] : undefined;
     }
 
-    focus() {
-        // No focus model: autoFocus fields mount without one.
-    }
+    focus() {}
 
     setAttribute(name: string, value: string) {
         this.attributes.set(name, String(value));
@@ -155,6 +145,7 @@ class FakeElement extends FakeNode {
 }
 
 class FakeDocument extends FakeNode {
+    readonly visibilityState = 'visible';
     readonly documentElement: FakeElement;
     readonly body: FakeElement;
 
@@ -163,6 +154,10 @@ class FakeDocument extends FakeNode {
         this.documentElement = this.createElement('html');
         this.body = this.createElement('body');
         this.appendChild(this.documentElement).appendChild(this.body);
+    }
+
+    hasFocus() {
+        return true;
     }
 
     createElement(tag: string) {

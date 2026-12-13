@@ -2,8 +2,6 @@ import { expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// An upgrade renames the patchedDependencies key, so this fails until someone re-checks the
-// patch's removal condition in docs/operations/dependency-patches.md.
 const root = join(import.meta.dir, '..');
 const patched: Record<string, string> = JSON.parse(
     readFileSync(join(root, 'package.json'), 'utf8')
@@ -33,7 +31,6 @@ test('every patchedDependencies entry points at a checked-in patch without bun t
     }
 });
 
-/** Table rows whose first cell is a backticked `name@version`. */
 function documentedPatches(markdown: string) {
     return markdown
         .split('\n')

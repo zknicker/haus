@@ -12,7 +12,7 @@ import {
     runImageGeneration,
 } from '../src/image-generation/run-image-generation.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
-import { imageGenerationFixture } from './image-generation-fixture.ts';
+import { imageGenerationFixture } from './image-generation.fixture.ts';
 
 const fixture = imageGenerationFixture();
 let connection: HausConnection;

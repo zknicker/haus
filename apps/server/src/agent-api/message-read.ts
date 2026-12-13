@@ -1,4 +1,3 @@
-import type { HausAgentMessage } from '@haus/api';
 import { and, desc, eq, gt, ilike, isNull, lt, sql } from 'drizzle-orm';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -11,11 +10,7 @@ import {
 } from './message-view.ts';
 import { AgentTargetError, resolveAgentTarget } from './resolve-target.ts';
 
-export async function resolveAgentMessage(
-    db: HausDatabase,
-    runner: ResolvedRunner,
-    id: string
-): Promise<HausAgentMessage> {
+export async function resolveAgentMessage(db: HausDatabase, runner: ResolvedRunner, id: string) {
     const rows = await db
         .select(messageSelection)
         .from(chatMessagesTable)
@@ -50,7 +45,7 @@ export async function searchAgentMessages(
         sort: 'recent' | 'relevance';
         target?: string;
     }
-): Promise<(HausAgentMessage & { target: string })[]> {
+) {
     const targetChatId = input.target
         ? await resolveAgentTarget(db, runner, input.target)
         : undefined;
@@ -106,7 +101,7 @@ export async function requireAgentChatAccess(
     db: HausDatabase,
     runner: ResolvedRunner,
     chatId: string
-): Promise<void> {
+) {
     const [chat] = await db
         .select({ kind: chatsTable.kind })
         .from(chatsTable)

@@ -1,6 +1,8 @@
+import { expect } from 'bun:test';
 import { readdir, readFile, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { Subprocess } from 'bun';
+import { untilFileEvent } from './file-events.test-support.ts';
 
 export const spawned = new Set<Subprocess>();
 export const dataRoots = new Set<string>();
@@ -21,15 +23,10 @@ export async function releaseSpawned() {
     dataRoots.clear();
 }
 
-export function firstOf(
-    reconnected: Promise<void>,
-    resident: { exited: Promise<number> },
-    deadlineMs: number
-) {
+export function firstOf(reconnected: Promise<void>, resident: { exited: Promise<number> }) {
     return Promise.race([
         reconnected.then(() => 'reconnected'),
         resident.exited.then((code) => `the resident exited ${code} before reconnecting`),
-        Bun.sleep(deadlineMs).then(() => `no reconnect within ${deadlineMs}ms`),
     ]);
 }
 
@@ -47,4 +44,22 @@ async function killAttachmentDaemon(attachmentRoot: string) {
             }
         }
     }
+}
+
+const entrypoint = new URL('./index.ts', import.meta.url).pathname;
+
+export async function runCli(environment: Record<string, string | undefined>) {
+    const child = Bun.spawn(['bun', entrypoint, 'setup', '/hq'], {
+        env: environment,
+        stderr: 'pipe',
+        stdout: 'pipe',
+    });
+    spawned.add(child);
+    const exitCode = await child.exited;
+    expect(exitCode, await new Response(child.stderr).text()).toBe(0);
+}
+
+export async function waitForFile(path: string) {
+    await untilFileEvent(dirname(path), () => Bun.file(path).exists());
+    return readFile(path, 'utf8');
 }

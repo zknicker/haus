@@ -5,33 +5,32 @@ export const iconRequestInit = { redirect: 'manual' } as const satisfies Request
 const redirectStatuses = new Set([301, 302, 303, 307, 308]);
 const maxRedirects = 3;
 
-/** Follow canonical website redirects without letting the site choose another host. */
 export async function fetchMcpIcon(
     fetchImpl: McpIconFetch,
     initialUrl: string,
     signal: AbortSignal
-): Promise<{ response: Response; url: string }> {
+) {
     const initial = new URL(initialUrl);
     let url = initial;
     for (let hops = 0; ; hops += 1) {
         const response = await fetchImpl(url.toString(), signal);
         if (!redirectStatuses.has(response.status)) {
-            return { response, url: url.toString() };
+            return { response, url: url.toString() } satisfies { response: Response; url: string };
         }
         await response.body?.cancel();
         const location = response.headers.get('location');
         if (!location || hops >= maxRedirects) {
-            return { response, url: url.toString() };
+            return { response, url: url.toString() } satisfies { response: Response; url: string };
         }
         const next = new URL(location, url);
         if (!isCanonicalIconUrl(initial, next)) {
-            return { response, url: url.toString() };
+            return { response, url: url.toString() } satisfies { response: Response; url: string };
         }
         url = next;
     }
 }
 
-function isCanonicalIconUrl(initial: URL, next: URL): boolean {
+function isCanonicalIconUrl(initial: URL, next: URL) {
     return (
         next.protocol === 'https:' &&
         next.username === '' &&

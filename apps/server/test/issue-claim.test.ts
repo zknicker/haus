@@ -6,8 +6,8 @@ import {
     agentIssueSingleResponseSchema,
 } from '@haus/api';
 import * as z from 'zod';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
-import { startTestTask } from './task-place-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
+import { startTestTask } from './task-place.fixture.ts';
 
 const fixture = agentCreationFixture();
 let orbit: { token: string };

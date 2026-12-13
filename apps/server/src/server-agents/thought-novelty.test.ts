@@ -10,7 +10,6 @@ describe('thought novelty', () => {
     test('drops a line that repeats or rewords any line the run already showed', () => {
         const shown = ['Reading the Bun release notes', 'Pulling the NYC forecast'];
         expect(repeatsShownLine('Reading the Bun release notes', shown)).toBe(true);
-        // Re-shown after other lines, as "Next, reading content with Haus CLI" was live.
         expect(repeatsShownLine('reading the bun release notes!', shown)).toBe(true);
         expect(repeatsShownLine('Scanning the Bun release notes', shown)).toBe(true);
         expect(repeatsShownLine('Pulling the 3-day NYC forecasts', shown)).toBe(true);
@@ -24,7 +23,6 @@ describe('thought novelty', () => {
         expect(repeatsShownLine('Comparing the three Bun releases', shown)).toBe(false);
         expect(repeatsShownLine('Bun 1.3 mostly fixes bundler bugs', shown)).toBe(false);
         expect(repeatsShownLine('Anything', [])).toBe(false);
-        // Sharing the request's subject is not a repeat when the line adds a result.
         expect(
             repeatsShownLine('Confirming improved Chicago weekend weather', [
                 'Retrieving the Chicago weekend weather',
@@ -46,7 +44,6 @@ describe('thought novelty', () => {
             false
         );
         expect(namesMechanism('Checking the weekend forecast', null)).toBe(false);
-        // The person's own words are fair game.
         expect(namesMechanism('Checking the jq changelog', 'Did jq 1.8 change --arg?')).toBe(false);
         expect(namesMechanism('Comparing the two API designs', 'Which API design is better?')).toBe(
             false
@@ -69,7 +66,6 @@ describe('thought novelty', () => {
             stream: 'new',
             text: 'Comparing the three Bun releases',
         });
-        // A reworded "new" line continues the shown work and says so.
         expect(judge('Scanning the Bun release notes', 'new', shown)).toEqual({
             stream: 'still',
             text: 'Still scanning the Bun release notes',
@@ -78,7 +74,6 @@ describe('thought novelty', () => {
             stream: 'still',
             text: 'Still digging through the changelog',
         });
-        // A finding from a result is new even when the model calls it continuing.
         expect(judge('Bun 1.4.2 fixes WebSocket leaks', 'still', shown, true)).toEqual({
             stream: 'new',
             text: 'Bun 1.4.2 fixes WebSocket leaks',
@@ -98,7 +93,6 @@ describe('thought novelty', () => {
                 'Still reading the Bun release notes',
             ])
         ).toBeNull();
-        // "Still" never pushes a line past the event's 80-character cap.
         const long = judge(
             'Comparing monthly free tiers and overage pricing for Vercel, Netlify, Cloudflare',
             ['Checking the pricing pages']

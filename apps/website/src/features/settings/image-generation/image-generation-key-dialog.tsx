@@ -5,10 +5,6 @@ import { providerNames } from './image-generation-settings-model.ts';
 
 const FORM_ID = 'image-generation-key-form';
 
-/**
- * One secret field for a provider's API key. The Server never returns a stored
- * key, so the field always starts empty: replacing means pasting the key again.
- */
 export function ImageGenerationKeyDialog({
     onOpenChange,
     onSave,

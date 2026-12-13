@@ -128,7 +128,7 @@ test('a failed inline send keeps the selection callback untouched for retry', as
     expect(readChatDraftState(draftKey).draft.content).toBe('Try this again');
 });
 
-function message(id: string, sequence: number): ChatMessage {
+function message(id: string, sequence: number) {
     return {
         attachments: [],
         author: { kind: 'human', userId: 'usr_inline' },
@@ -147,7 +147,7 @@ function message(id: string, sequence: number): ChatMessage {
         serverId: 'srv_inline',
         sessionGeneration: null,
         taskLinks: [],
-    };
+    } satisfies ChatMessage;
 }
 
 function reference(id: string, sequence: number, content: string) {

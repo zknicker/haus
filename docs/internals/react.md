@@ -299,8 +299,10 @@ Crew, Setup, Drive) hides until its read lands and stays hidden when empty.
   reports it as seen (read tracking counts rendered rows only), anchors to it, or restores to it,
   and it carries `overflow-anchor: none` so native scroll anchoring holds a rendered row instead.
   The window opens on the rows that fill `window.innerHeight` at the end, or around the row the
-  scroll memory will restore (`getRememberedChatScrollPosition`); after that rows join and never
-  leave: placeholders render as they come within a viewport of the visible range (one
+  scroll memory will restore (`getRememberedChatScrollPosition`). Scroll memory saves the visible
+  message within a grouped turn and repeats the restore on the transcript’s first resize, once
+  the initial row heights have settled. After the opening layout, rows join and never leave:
+  placeholders render as they come within a viewport of the visible range (one
   `IntersectionObserver` rooted at the scroller), new rows render beside rendered ones, an older
   page that reaches a rendered top renders its last viewport of rows at once so the prepend
   restore measures real heights, and a reveal (`useChatMessageNavigation`) renders the rows around

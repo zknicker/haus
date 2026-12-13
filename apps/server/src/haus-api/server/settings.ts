@@ -14,16 +14,11 @@ import {
 } from '../../servers/server-settings.ts';
 import { memberProcedure } from './procedure.ts';
 
-/** Any member reads the Server's settings. */
 export const serverSettingsProcedure = memberProcedure
     .input(serverSettingsGetInputSchema)
     .output(serverSettingsSchema)
     .query(({ ctx, input }) => readServerSettings(ctx.hausDb, ctx.member, input.serverId));
 
-/**
- * An Owner turns idle compaction on or off. Every attached Computer of the Server and the runner
- * get the new runtime settings at once; one that is offline gets them when it attaches.
- */
 export const setServerIdleCompactionProcedure = memberProcedure
     .input(serverSettingsSetIdleCompactionInputSchema)
     .output(serverSettingsSchema)

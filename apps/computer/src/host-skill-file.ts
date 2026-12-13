@@ -9,16 +9,15 @@ import {
 import { reportStateError } from './computer-report.ts';
 import { findHostSkillSource } from './host-skills.ts';
 
-export function parseHostSkillFileRequest(frame: unknown): HostSkillFileRequest | null {
+export function parseHostSkillFileRequest(frame: unknown) {
     const parsed = hostSkillFileRequestSchema.safeParse(frame);
-    return parsed.success ? parsed.data : null;
+    return (parsed.success ? parsed.data : null) satisfies HostSkillFileRequest | null;
 }
 
-/** Answers a relayed host skill read; returns false when the frame is not one. */
 export function handleHostSkillFileRequest(
     frame: unknown,
     input: { send(frame: unknown): boolean; track<T>(work: Promise<T>): Promise<T> }
-): boolean {
+) {
     const request = parseHostSkillFileRequest(frame);
     if (!request) {
         return false;
@@ -31,20 +30,12 @@ export function handleHostSkillFileRequest(
     return true;
 }
 
-/**
- * Reads one host-installed skill's `SKILL.md` for an operator preview. The
- * directory is never taken from the wire: the opaque source id is resolved
- * against a fresh scan of this Computer's own host skill roots.
- */
-export async function runHostSkillFileRequest(
-    request: HostSkillFileRequest,
-    roots?: string[]
-): Promise<HostSkillFileResult> {
+export async function runHostSkillFileRequest(request: HostSkillFileRequest, roots?: string[]) {
     const base = { requestId: request.requestId, type: 'host-skill-file-result' } as const;
     try {
         const source = await findHostSkillSource(request.sourceId, roots);
         if (!source) {
-            return { ...base, error: 'not-found', status: 'failed' };
+            return { ...base, error: 'not-found', status: 'failed' } satisfies HostSkillFileResult;
         }
         const content = await readCappedFile(join(source.directory, 'SKILL.md'));
         return content === null
@@ -52,18 +43,13 @@ export async function runHostSkillFileRequest(
             : { ...base, content, status: 'read' };
     } catch (cause) {
         if (isMissingFile(cause)) {
-            return { ...base, error: 'not-found', status: 'failed' };
+            return { ...base, error: 'not-found', status: 'failed' } satisfies HostSkillFileResult;
         }
-        return { ...base, error: 'unreadable', status: 'failed' };
+        return { ...base, error: 'unreadable', status: 'failed' } satisfies HostSkillFileResult;
     }
 }
 
-/**
- * Returns null when the file exceeds the relay cap; rechecks bytes read in case
- * it grew. A symlinked `SKILL.md` is refused, as the bundle import refuses it,
- * so the preview cannot reach a file the skill directory merely points at.
- */
-async function readCappedFile(path: string): Promise<string | null> {
+async function readCappedFile(path: string) {
     const info = await lstat(path);
     if (!info.isFile()) {
         throw new Error('SKILL.md is not a regular file.');

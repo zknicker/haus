@@ -104,13 +104,13 @@ export const manualTopics: readonly ManualTopic[] = [
     ...recipeTopics,
 ];
 
-function cliFamilyTopicList(): string {
+function cliFamilyTopicList() {
     return Object.entries(cliFamilyTopics)
         .map(([family, topicId]) => (family === topicId ? family : `${topicId} (haus ${family})`))
         .join(', ');
 }
 
-function recipeIndexBody(): string {
+function recipeIndexBody() {
     const lines = recipeTopics.map(
         (topic) => `- ${topic.id} [${topic.class}; ${topic.tier}] — ${topic.title}`
     );
@@ -123,7 +123,7 @@ ${lines.join('\n')}
 Recipe search results are bounded metadata. A result is a pointer to a later haus manual get, not a substitute for the full procedure.`;
 }
 
-function seededIndexBody(): string {
+function seededIndexBody() {
     const lines = seededRecipeTopics.map((topic) => `- ${topic.id} — ${topic.title}`);
     return `Seeded recipes are the small tier for the situations that come up most. Every Manual topic remains available on demand; seeded does not mean restricted.
 

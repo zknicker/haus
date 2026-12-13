@@ -101,7 +101,6 @@ test('a pasted file with no browser type takes the type its bytes resolve to', a
         new File(['x'], 'notes.txt', { type: 'text/plain' }),
     ]);
 
-    // The extension answers synchronously; the bytes answer a moment later.
     expect(readChatDraft(key).attachments.map((attachment) => attachment.mediaType)).toEqual([
         '',
         'text/csv',
@@ -126,7 +125,7 @@ function takeAfterWriting(key: string, content: string) {
     return takeChatDraftForSend(key);
 }
 
-function createMention(): Mention {
+function createMention() {
     return {
         end: 8,
         id: 'agent://agt_planner',
@@ -135,5 +134,5 @@ function createMention(): Mention {
         projection: 'agent-reference',
         start: 0,
         text: '@Planner',
-    };
+    } satisfies Mention;
 }

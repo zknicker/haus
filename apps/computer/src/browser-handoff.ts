@@ -25,7 +25,7 @@ export function openUrlInBrowser(
         platform?: NodeJS.Platform;
         spawn?: SpawnBrowserProcess;
     } = {}
-): void {
+) {
     const platform = options.platform ?? process.platform;
     const spawn = options.spawn ?? (nodeSpawn as SpawnBrowserProcess);
     const [command, args] = browserCommand(platform, url);
@@ -42,9 +42,9 @@ export function installEnterToOpenUrl(options: {
     input: BrowserHandoffInput;
     openUrl?: (url: string) => void;
     url: string;
-}): () => void {
+}) {
     if (!options.input.isTTY) {
-        return () => {};
+        return (() => {}) satisfies () => void;
     }
     const openUrl = options.openUrl ?? openUrlInBrowser;
     let active = true;
@@ -69,12 +69,12 @@ export function installEnterToOpenUrl(options: {
     return cleanup;
 }
 
-function browserCommand(platform: NodeJS.Platform, url: string): [string, string[]] {
+function browserCommand(platform: NodeJS.Platform, url: string) {
     if (platform === 'darwin') {
-        return ['open', [url]];
+        return ['open', [url]] satisfies [string, string[]];
     }
     if (platform === 'win32') {
-        return ['cmd', ['/c', 'start', '', url]];
+        return ['cmd', ['/c', 'start', '', url]] satisfies [string, string[]];
     }
-    return ['xdg-open', [url]];
+    return ['xdg-open', [url]] satisfies [string, string[]];
 }

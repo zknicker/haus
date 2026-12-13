@@ -22,15 +22,13 @@ export async function writeClipboardText(value: string) {
             await writeWithClipboardApi(value);
             return;
         } catch {
-            // Fall back to a direct DOM copy when async clipboard writes lose user activation.
-        }
+            document.body.append(textarea);
+            textarea.select();
 
-        document.body.append(textarea);
-        textarea.select();
-
-        const copied = document.execCommand('copy');
-        if (!copied) {
-            throw new Error('Clipboard API unavailable.');
+            const copied = document.execCommand('copy');
+            if (!copied) {
+                throw new Error('Clipboard API unavailable.');
+            }
         }
     } finally {
         textarea.remove();

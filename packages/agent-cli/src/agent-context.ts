@@ -12,7 +12,7 @@ export interface AgentContext {
 
 type AgentEnvironment = Record<string, string | undefined>;
 
-export function hasAgentIdentityEnvironment(environment: AgentEnvironment = process.env): boolean {
+export function hasAgentIdentityEnvironment(environment: AgentEnvironment = process.env) {
     return Boolean(
         environment.HAUS_AGENT_ID ||
         environment.HAUS_SERVER_URL ||
@@ -23,7 +23,7 @@ export function hasAgentIdentityEnvironment(environment: AgentEnvironment = proc
 export function resolveAgentContext(
     environment: AgentEnvironment = process.env,
     readFile: (filePath: string) => string = (filePath) => fs.readFileSync(filePath, 'utf8')
-): AgentContext {
+) {
     const agentId = environment.HAUS_AGENT_ID?.trim();
     if (!agentId) {
         throw bootstrapError(
@@ -32,8 +32,6 @@ export function resolveAgentContext(
             'Run this command from a Haus Computer Agent shell.'
         );
     }
-    // Agent ids are opaque in the public contract; require only a single
-    // path-safe token (same rule the Computer token store applies).
     if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/u.test(agentId)) {
         throw bootstrapError(
             'MISSING_AGENT_ID',
@@ -83,10 +81,10 @@ export function resolveAgentContext(
             'Start a new agent turn so the Computer can rotate the Agent token.'
         );
     }
-    return { agentId, serverUrl, token, tokenFile };
+    return { agentId, serverUrl, token, tokenFile } satisfies AgentContext;
 }
 
-function assertServerUrl(serverUrl: string): void {
+function assertServerUrl(serverUrl: string) {
     try {
         const parsed = new URL(serverUrl);
         if (!(parsed.protocol === 'http:' || parsed.protocol === 'https:')) {
@@ -101,6 +99,6 @@ function assertServerUrl(serverUrl: string): void {
     }
 }
 
-function bootstrapError(code: string, message: string, nextAction: string): AgentCliError {
+function bootstrapError(code: string, message: string, nextAction: string) {
     return new AgentCliError(code, message, { nextAction });
 }

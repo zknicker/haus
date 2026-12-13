@@ -1,6 +1,6 @@
 import { TRIGGER_HISTORY_RETENTION_DAYS } from '@haus/api';
 import { and, eq, isNotNull, lt, ne, notExists } from 'drizzle-orm';
-import { type BootSweep, type SweepTimers, startBootSweep } from '../boot-sweep.ts';
+import { type SweepTimers, startBootSweep } from '../boot-sweep.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
     agentInboxTable,
@@ -15,13 +15,7 @@ const retentionMs = TRIGGER_HISTORY_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 const dayMs = 24 * 60 * 60 * 1000;
 const githubDeliveryRetentionMs = 7 * dayMs;
 
-/**
- * Deletes expired Trigger history without deleting an Agent's unfinished work.
- * Removed Trigger rows are tombstones: the parent waits for the same window
- * after removal, while each fire expires on its own received-at clock. A
- * non-seen trigger inbox row keeps both records until the Agent settles it.
- */
-export async function deleteExpiredTriggerHistory(db: HausDatabase, now: Date): Promise<string[]> {
+export async function deleteExpiredTriggerHistory(db: HausDatabase, now: Date) {
     const expiredBefore = new Date(now.getTime() - retentionMs);
     const triggerAwake = db
         .select({ id: agentInboxTable.id })
@@ -72,11 +66,7 @@ export async function deleteExpiredTriggerHistory(db: HausDatabase, now: Date): 
     return deleted.map((row) => row.id);
 }
 
-/**
- * GitHub delivery guids dedupe redelivery and recovery. Recovery re-reads at
- * most GitHub's three-day log, so a week of guids always covers it.
- */
-export async function deleteExpiredGithubDeliveries(db: HausDatabase, now: Date): Promise<void> {
+export async function deleteExpiredGithubDeliveries(db: HausDatabase, now: Date) {
     await db
         .delete(githubWebhookDeliveriesTable)
         .where(
@@ -87,12 +77,11 @@ export async function deleteExpiredGithubDeliveries(db: HausDatabase, now: Date)
         );
 }
 
-/** Runs retention on boot and hourly after that. */
 export function startTriggerRetentionSweep(
     db: HausDatabase,
     clock: TriggerClock,
     timers?: SweepTimers
-): BootSweep {
+) {
     return startBootSweep({
         intervalMs: sweepIntervalMs,
         name: 'trigger history retention sweep',

@@ -17,35 +17,40 @@ const SESSION_CODES = new Set<string>([
     SdkErrorCode.SendFailed,
 ]);
 
-/** Request failures keep sibling calls alive; broken transports and credentials retire the client. */
-export function classifyMcpClientFailure(cause: unknown): McpClientFailureScope {
+export const classifyMcpClientFailure: (cause: unknown) => McpClientFailureScope = (cause) => {
     if (cause instanceof McpUpstreamError) {
         return classifyUpstreamFailure(cause);
     }
     if (cause instanceof McpDeniedError || cause instanceof ProtocolError) {
-        return 'operation';
+        return 'operation' satisfies McpClientFailureScope;
     }
     if (cause instanceof UnauthorizedError || cause instanceof OAuthError) {
-        return 'session';
+        return 'session' satisfies McpClientFailureScope;
     }
     if (cause instanceof SdkHttpError) {
-        return SESSION_HTTP_STATUSES.has(cause.status) ? 'session' : 'operation';
+        return (
+            SESSION_HTTP_STATUSES.has(cause.status) ? 'session' : 'operation'
+        ) satisfies McpClientFailureScope;
     }
     if (cause instanceof SdkError) {
-        return SESSION_CODES.has(cause.code) ? 'session' : 'operation';
+        return (
+            SESSION_CODES.has(cause.code) ? 'session' : 'operation'
+        ) satisfies McpClientFailureScope;
     }
     if (cause instanceof Error && (cause.name === 'AbortError' || cause.name === 'TimeoutError')) {
-        return 'operation';
+        return 'operation' satisfies McpClientFailureScope;
     }
-    return 'session';
-}
+    return 'session' satisfies McpClientFailureScope;
+};
 
-function classifyUpstreamFailure(cause: McpUpstreamError): McpClientFailureScope {
+function classifyUpstreamFailure(cause: McpUpstreamError) {
     if (cause.code === 'MCP_AUTH_REQUIRED') {
-        return 'session';
+        return 'session' satisfies McpClientFailureScope;
     }
     if (cause.cause === undefined) {
-        return cause.code === 'MCP_TIMEOUT' ? 'operation' : 'session';
+        return (
+            cause.code === 'MCP_TIMEOUT' ? 'operation' : 'session'
+        ) satisfies McpClientFailureScope;
     }
     return classifyMcpClientFailure(cause.cause);
 }

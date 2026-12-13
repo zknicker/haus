@@ -151,9 +151,7 @@ describe('decideReminderWake with --fail-after', () => {
     });
 
     test('lowering --fail-after mid-streak still wakes exactly once', () => {
-        // The streak climbed to 3 under the original threshold of 5 (never woken).
         const understate = { ...state, consecutiveFailures: 3, failAfter: 5 };
-        // --fail-after is lowered to 2, already below the current streak length.
         const lowered = { ...understate, failAfter: 2 };
         const decision = decideReminderWake(lowered, {
             exitCode: 1,
@@ -166,7 +164,6 @@ describe('decideReminderWake with --fail-after', () => {
             failureStreakWoken: true,
         });
 
-        // And it does not wake again on the very next failure.
         const again = decideReminderWake(
             { ...lowered, ...decision.nextState },
             { exitCode: 1, output: '', timedOut: false }
@@ -186,8 +183,6 @@ describe('decideReminderWake with --fail-after', () => {
             { ...woken, failAfter: null },
             { exitCode: 1, output: '', timedOut: false }
         );
-        // Disabling --fail-after reverts to today's unconditional-wake behavior,
-        // which is a deliberate, immediate opt-out, not part of "the same streak".
         expect(disabled).toMatchObject({ outcome: 'woke', wake: true });
     });
 

@@ -8,7 +8,7 @@ import {
     timestamp,
     uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { agentsTable } from './agents.ts';
+import { agentsTable } from './agents-chats-messages.ts';
 import { bunJsonb } from './bun-jsonb.ts';
 import { serversTable } from './servers.ts';
 

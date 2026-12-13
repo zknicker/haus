@@ -65,8 +65,6 @@ test('a rate-limited Claude plan read backs off instead of replaying its last sn
     });
 
     await read({ now: new Date('2026-08-14T15:00:00.000Z') });
-    // Retention belongs to the aggregate usage cache, which can say why it is
-    // showing last-known numbers. The reader only reports what it just learned.
     await expect(read({ now: new Date('2026-08-14T15:16:00.000Z') })).rejects.toThrow(
         'rate limited'
     );
@@ -118,7 +116,7 @@ test('uses managed Claude SDK evidence without calling the OAuth fallback', asyn
 test('persists fallback backoff across reader instances', async () => {
     const dataRoot = await mkdtemp(join(tmpdir(), 'haus-claude-plan-'));
     let calls = 0;
-    const load = async (): Promise<ClaudeUsageSnapshot> => {
+    const load = async () => {
         calls += 1;
         throw new ClaudeUsageRequestError('rate limited', 429, 20 * 60_000);
     };
@@ -178,7 +176,7 @@ test('refreshes expired persisted usage and serves it only while it is fresh', a
 test('a manual refresh retries Claude plan usage inside the guarded backoff', async () => {
     const dataRoot = await mkdtemp(join(tmpdir(), 'haus-claude-plan-'));
     let calls = 0;
-    const load = async (): Promise<ClaudeUsageSnapshot> => {
+    const load = async () => {
         calls += 1;
         if (calls === 1) {
             throw new ClaudeUsageRequestError('rate limited', 429, 20 * 60_000);
@@ -205,7 +203,7 @@ test('a manual refresh retries Claude plan usage inside the guarded backoff', as
 test('a failed manual refresh re-arms the Claude fallback backoff', async () => {
     const dataRoot = await mkdtemp(join(tmpdir(), 'haus-claude-plan-'));
     let calls = 0;
-    const load = async (): Promise<ClaudeUsageSnapshot> => {
+    const load = async () => {
         calls += 1;
         throw new ClaudeUsageRequestError('rate limited', 429, 20 * 60_000);
     };

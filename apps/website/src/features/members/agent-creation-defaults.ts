@@ -10,11 +10,6 @@ import type { AgentCreationSubmitValues, ReportedComputer } from './agent-creati
 
 type Computer = HausOutputs['computer']['list'][number];
 
-/**
- * The Computers a person may create an Agent on: the ones they attached, and
- * any that are Shared (ADR 0057 decision 7), each
- * offering the Server's runner models.
- */
 export function creatableComputers(
     computers: readonly Computer[],
     runnerModels: readonly ComputerRuntime[]
@@ -37,12 +32,6 @@ export function creatableComputers(
         .filter((computer) => computer.inventory.runtimes.length > 0);
 }
 
-/**
- * Where a new Agent starts: the Server's first Agent's execution configuration
- * when its Computer still reports it, and the first reported option otherwise.
- * An existing Agent's Computer, runtime, and model are a setup already known to
- * work here.
- */
 export function resolveAgentCreationDefaults(
     reported: readonly ReportedComputer[],
     agents: readonly Agent[]

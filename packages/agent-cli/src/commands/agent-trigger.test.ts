@@ -6,6 +6,7 @@ import type * as z from 'zod';
 import type { AgentApiRequest, AgentApiRequester } from '../agent-api-client.ts';
 import { AgentCliError } from '../agent-error.ts';
 import type { ParsedArgs } from '../parse.ts';
+import { triggerFire } from './agent-trigger.fixture.ts';
 import {
     runTriggerCreate,
     runTriggerDelete,
@@ -45,15 +46,6 @@ const secretResult = {
     url: trigger.url,
 };
 
-const fire = {
-    contentType: 'application/json',
-    dedupeKey: 'delivery-42',
-    id: 'fir_test',
-    payloadBytes: 17,
-    receivedAt: '2026-09-02T08:30:00.000Z',
-    triggerId: trigger.id,
-};
-
 let work: string;
 
 beforeEach(() => {
@@ -64,7 +56,6 @@ afterEach(() => {
     rmSync(work, { force: true, recursive: true });
 });
 
-// Webhook create and rotate secret handling: agent-trigger-secret.test.ts.
 describe('Agent trigger CLI', () => {
     test('sends an explicit --kind and refuses one Haus does not have', async () => {
         const calls: AgentApiRequest[] = [];
@@ -184,15 +175,15 @@ describe('Agent trigger CLI', () => {
         const client = requester((route, input) => {
             requests.push({ input, route });
             return input.query?.fire
-                ? { fire: { ...fire, payload: '{"status":"ok"}' }, kind: 'fire' }
-                : { fires: [fire], kind: 'fires' };
+                ? { fire: { ...triggerFire, payload: '{"status":"ok"}' }, kind: 'fire' }
+                : { fires: [triggerFire], kind: 'fires' };
         });
 
         await runTriggerLog(args({ '--id': trigger.id }), {
             client,
             write: (text) => listed.push(text),
         });
-        await runTriggerLog(args({ '--fire': fire.id, '--id': trigger.id }), {
+        await runTriggerLog(args({ '--fire': triggerFire.id, '--id': trigger.id }), {
             client,
             write: (text) => detailed.push(text),
         });
@@ -216,7 +207,7 @@ describe('Agent trigger CLI', () => {
         const requests: { input: AgentApiRequest; route: string }[] = [];
         const client = requester((route, input) => {
             requests.push({ input, route });
-            return { fires: [fire], kind: 'fires' };
+            return { fires: [triggerFire], kind: 'fires' };
         });
         const deps = { client, write: () => undefined };
 
@@ -287,18 +278,14 @@ describe('Agent trigger CLI', () => {
     });
 });
 
-function args(values: Record<string, string>): ParsedArgs {
-    return { flags: {}, help: false, positionals: [], values };
+function args(values: Record<string, string>) {
+    return { flags: {}, help: false, positionals: [], values } satisfies ParsedArgs;
 }
 
-function requester(respond: (route: string, input: AgentApiRequest) => unknown): AgentApiRequester {
+function requester(respond: (route: string, input: AgentApiRequest) => unknown) {
     return {
-        async request<T>(
-            route: string,
-            schema: z.ZodType<T>,
-            input: AgentApiRequest = {}
-        ): Promise<T> {
+        async request<T>(route: string, schema: z.ZodType<T>, input: AgentApiRequest = {}) {
             return schema.parse(respond(route, input));
         },
-    };
+    } satisfies AgentApiRequester;
 }

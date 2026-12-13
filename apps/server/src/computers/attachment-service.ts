@@ -127,7 +127,7 @@ async function findAttachmentByIdempotencyKey(
     db: Pick<HausDatabase, 'select'>,
     idempotencyKey: string,
     lock: boolean
-): Promise<ComputerAttachmentRecord | null> {
+) {
     const query = db
         .select({
             attachedByUserId: computersTable.attachedByUserId,

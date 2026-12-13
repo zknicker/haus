@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Plugin } from 'vite';
 
-/** The marker and renderer are emitted together, independent of release publication. */
-export function appBuildPlugin(): Plugin {
+export function appBuildPlugin() {
     const buildId = randomUUID();
     return {
         name: 'haus-app-build',
@@ -23,5 +22,5 @@ export function appBuildPlugin(): Plugin {
                 source: JSON.stringify({ buildId }),
             });
         },
-    };
+    } satisfies Plugin;
 }

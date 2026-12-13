@@ -17,17 +17,11 @@ import {
 import { requireServerMembership } from './server-access.ts';
 import { lockServerRow } from './server-lock.ts';
 
-/**
- * Seeds a human's profile from the App's suggested display name and device
- * zone. Verified email comes from Cloudflare admission and is never accepted
- * from the App. Once a human has chosen a display name or timezone, a later
- * sign-in must not overwrite it.
- */
 export async function syncHumanIdentity(
     db: HausDatabase,
     member: HausUser | null,
     input: SyncHumanIdentityInput
-): Promise<boolean> {
+) {
     if (!member) {
         throw new Error('Signing in is required to sync a human profile.');
     }
@@ -76,8 +70,6 @@ export async function syncHumanIdentity(
             .update(usersTable)
             .set({
                 displayName,
-                // Fill only a blank in this statement: a zone the human sets
-                // while this sync runs must survive it.
                 ...(input.timezone
                     ? { timezone: sql`coalesce(${usersTable.timezone}, ${input.timezone})` }
                     : {}),
@@ -97,12 +89,11 @@ export async function syncHumanIdentity(
     });
 }
 
-/** A human edits only their own profile. */
 export async function updateHumanProfile(
     db: HausDatabase,
     member: HausUser | null,
     input: UpdateHumanProfileInput
-): Promise<void> {
+) {
     if (!member) {
         throw new Error('Signing in is required to edit a human profile.');
     }
@@ -139,12 +130,11 @@ export async function updateHumanProfile(
     }
 }
 
-/** A human sets their own timezone; it applies on every Server they belong to. */
 export async function setHumanTimezone(
     db: HausDatabase,
     member: HausUser | null,
     input: SetHumanTimezoneInput
-): Promise<void> {
+) {
     if (!member) {
         throw new Error('Signing in is required to set a timezone.');
     }
@@ -158,6 +148,6 @@ export async function setHumanTimezone(
     });
 }
 
-export function humanMemberLabel(member: Pick<ServerMember, 'displayName' | 'userId'>): string {
+export function humanMemberLabel(member: Pick<ServerMember, 'displayName' | 'userId'>) {
     return member.displayName ?? `Human ${member.userId.slice(-6)}`;
 }

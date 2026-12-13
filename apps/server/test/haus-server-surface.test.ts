@@ -2,10 +2,6 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { appProtocolHeaders, appProtocolVersion } from '@haus/api';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
-/**
- * The Server exposes the Haus Server contract plus its localhost-only
- * fixed-identity dev sign-in fixture. Legacy local-owner procedures remain unreachable here.
- */
 let harness: HausServerHarness;
 
 beforeAll(async () => {

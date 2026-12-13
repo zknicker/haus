@@ -5,11 +5,6 @@ import { Fragment } from 'react';
 import { connectionChipViews } from '../../mentions/connection-chip-views.tsx';
 import { ConnectionSection } from './connection-section.tsx';
 
-/**
- * What this connection adds to chat, each chip beside a sample drawn by the
- * real chip in a static state. The sample is inert: it shows the chip and
- * earns no tab stop. Connections that add no chip render nothing.
- */
 export function ConnectionChipsSection({ preset }: { preset: McpPreset | null }) {
     const chips = presetChips(preset);
     if (chips.length === 0) {

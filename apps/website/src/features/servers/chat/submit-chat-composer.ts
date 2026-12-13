@@ -43,7 +43,6 @@ export async function submitChatComposer({
     inlineReply?: ChatInlineReplyTarget | null;
     onMaterialized?: (chatId: string) => void;
     onInlineReplySent?: (messageId: string) => void;
-    /** A non-empty send started; it is optimistic, so this does not wait for the receipt. */
     onSend?: () => void;
     pendingChatId?: string;
     send: Pick<ReturnType<typeof useChatMessageSend>, 'mutateAsync'>;
@@ -136,12 +135,12 @@ export async function submitChatComposer({
     }
 }
 
-function pendingAttachment(attachment: ComposerAttachment): PendingChatAttachment {
+function pendingAttachment(attachment: ComposerAttachment) {
     return {
         file: attachment.file,
         filename: attachment.file.name,
         id: attachment.nonce,
         mediaType: attachment.mediaType || 'application/octet-stream',
         sizeBytes: attachment.file.size,
-    };
+    } satisfies PendingChatAttachment;
 }

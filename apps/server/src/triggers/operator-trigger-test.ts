@@ -24,20 +24,13 @@ export interface TriggerTestDependencies {
     runtime: EffectRuntime<never>;
 }
 
-/**
- * Fires one trigger from the App. It rides the same path a real delivery takes
- * — the same rate limiter, the same transaction, the same envelope — so what an
- * operator sees is what an outside system would produce. It deliberately skips
- * the bearer secret: an operator who can rotate that secret can already fire the
- * trigger, so demanding it would only make them mint one first.
- */
 export async function testOperatorTrigger(
     db: HausDatabase,
     dependencies: TriggerTestDependencies,
     member: HausUser | null,
     input: OperatorTriggerInput,
     clock: TriggerClock
-): Promise<{ fireId: string }> {
+) {
     const operator = await requireTriggerOperator(db, member, input.serverId);
     const trigger = await readTrigger(db, input);
     if (trigger.status === 'disabled') {
@@ -92,14 +85,9 @@ export async function testOperatorTrigger(
                 : 'This Trigger can no longer reach its Agent or its anchored Chat, so it was disabled.'
         );
     }
-    return { fireId: outcome.fireId };
+    return { fireId: outcome.fireId } satisfies { fireId: string };
 }
 
-/**
- * A `github` test fire carries a sample projection of the Trigger's first
- * event, marked `test: true`, under the same envelope lines a real delivery
- * gets, so the Agent rehearses exactly what a real event will look like.
- */
 function githubTestFire(trigger: GithubTrigger) {
     const [entry] = trigger.github.events;
     const repository =

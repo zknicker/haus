@@ -24,7 +24,7 @@ test('the palette entry reads as what pressing it does and flips the preference'
     expect(applied).toEqual([true, false]);
 });
 
-function toggleCommand(group: { commands: readonly AppCommand[] }): AppCommand {
+function toggleCommand(group: { commands: readonly AppCommand[] }) {
     const [command, ...rest] = group.commands;
 
     if (!command || rest.length > 0) {

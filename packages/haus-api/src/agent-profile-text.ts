@@ -41,10 +41,7 @@ export const agentDescriptionUpdateInputSchema = z
     .max(AGENT_DESCRIPTION_STORED_MAX_LENGTH, agentDescriptionTooLongMessage);
 
 /** An unchanged description passes even when it predates the cap; a new one must fit it. */
-export function isAgentDescriptionWriteAllowed(
-    next: string | null,
-    stored: string | null
-): boolean {
+export function isAgentDescriptionWriteAllowed(next: string | null, stored: string | null) {
     return next === null || next.length <= AGENT_DESCRIPTION_MAX_LENGTH || next === stored;
 }
 

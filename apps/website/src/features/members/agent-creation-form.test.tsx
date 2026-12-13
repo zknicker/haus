@@ -62,7 +62,6 @@ test('a fresh form starts empty on the setup the first Agent already runs on', (
     expect(markup).toContain('placeholder="Name"');
     expect(markup).toContain('>Project</span>');
     expect(markup).toContain('Select a project');
-    // The signature emoji is optional and shows the default until one is picked.
     expect(markup).toContain('Signature emoji');
     expect(markup).toContain('👀');
 });

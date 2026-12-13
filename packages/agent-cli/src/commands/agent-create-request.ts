@@ -1,12 +1,7 @@
 import { createHash } from 'node:crypto';
-import {
-    type AgentCreateAgentInput,
-    type AgentCreateAgentReceipt,
-    agentCreateAgentReceiptSchema,
-} from '@haus/api';
+import { type AgentCreateAgentInput, agentCreateAgentReceiptSchema } from '@haus/api';
 import { type AgentApiRequester, AgentApiTransportError } from '../agent-api-client.ts';
 
-/** Avatar generation alone takes up to 75 s; a create that waits on one needs the headroom. */
 const createWithAvatarTimeoutMs = 120_000;
 const CREATE_ROUTE = '/api/agent/agents';
 
@@ -20,7 +15,7 @@ export type AgentCreateRequest = Omit<AgentCreateAgentInput, 'nonce'>;
  * field asks for a different one. The Server scopes nonces to the creating
  * Agent on its Server.
  */
-export function deriveAgentCreateNonce(callerAgentId: string, request: AgentCreateRequest): string {
+export function deriveAgentCreateNonce(callerAgentId: string, request: AgentCreateRequest) {
     const canonical = JSON.stringify([
         callerAgentId,
         request.target,
@@ -29,7 +24,6 @@ export function deriveAgentCreateNonce(callerAgentId: string, request: AgentCrea
         request.avatarConcept,
         request.brief,
         request.project,
-        // Appended only when set, so emoji-less requests keep their pre-emoji nonce.
         ...(request.signatureEmoji === null ? [] : [request.signatureEmoji]),
     ]);
     return `agent-create-${createHash('sha256').update(canonical).digest('hex')}`;
@@ -46,7 +40,7 @@ export async function requestAgentCreate(
     client: AgentApiRequester,
     callerAgentId: string,
     request: AgentCreateRequest
-): Promise<AgentCreateAgentReceipt> {
+) {
     const input = {
         body: { ...request, nonce: deriveAgentCreateNonce(callerAgentId, request) },
         method: 'POST' as const,

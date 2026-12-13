@@ -36,9 +36,7 @@ type TickSelection =
     | { readonly completion: Deferred.Deferred<void>; readonly owner: false }
     | { readonly completion: Deferred.Deferred<void>; readonly owner: true };
 
-export async function createReminderScheduler<R>(
-    options: ReminderSchedulerOptions<R>
-): Promise<ReminderScheduler> {
+export async function createReminderScheduler<R>(options: ReminderSchedulerOptions<R>) {
     const scope = await settle(options.runtime, Scope.make());
     const tickState = await settle(options.runtime, Ref.make<TickState>({ kind: 'idle' }));
     let closing = false;
@@ -177,10 +175,10 @@ export async function createReminderScheduler<R>(
             await wake();
         },
         wake,
-    };
+    } satisfies ReminderScheduler;
 }
 
-function failureKind(cause: unknown): string {
+function failureKind(cause: unknown) {
     if (cause instanceof Error) {
         return cause.name;
     }

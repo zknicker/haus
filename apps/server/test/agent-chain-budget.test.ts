@@ -19,10 +19,6 @@ import { testAgentHome } from './agent-home.ts';
 import { deliverHumanMessage } from './human-message.fixture.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 
-// The automation chain budget through real delivery: Trigger wakes spend it,
-// human work resets it, the ceiling holds until a human speaks, and a chain
-// idle for half an hour below the ceiling restarts.
-
 let cluster: TestDatabase;
 let connection: HausConnection;
 
@@ -72,8 +68,6 @@ test('Trigger drains spend the chain and hold at the ceiling until a human speak
         dedupeKey: `msg_human_${seed.serverId}`,
         serverId: seed.serverId,
     });
-    // Human intent resets the chain on arrival and releases the held fire,
-    // which leads its own run; the human row drains after it.
     expect(wire.starts).toHaveLength(2);
     await settle(delivery, seed, wire.starts[1]?.runId ?? '');
     expect((await chainOf(seed.agentId))?.agentChainTurns).toBe(1);
@@ -98,8 +92,6 @@ for (const source of ['reminder', 'claim_assignment'] as const) {
             serverId: seed.serverId,
             source,
         });
-        // The reset-capable work drains first, so the held fire never rides
-        // along to a seventeenth automation turn.
         expect(wire.starts).toHaveLength(1);
         await settle(delivery, seed, wire.starts[0]?.runId ?? '');
         expect(await chainOf(seed.agentId)).toEqual({
@@ -193,7 +185,7 @@ async function settle(delivery: AgentDelivery, seed: Seed, runId: string) {
     await delivery.onTurnSettled(seed.computerId, turnSummary(seed.agentId, runId));
 }
 
-async function seedAgent(chain: { advancedAt: Date; turns: number }): Promise<Seed> {
+async function seedAgent(chain: { advancedAt: Date; turns: number }) {
     const db = connection.db;
     const userId = createOpaqueId('usr');
     const serverId = createOpaqueId('srv');
@@ -234,10 +226,10 @@ async function seedAgent(chain: { advancedAt: Date; turns: number }): Promise<Se
         agentId,
         serverId,
     });
-    return { agentId, chatId, computerId, serverId };
+    return { agentId, chatId, computerId, serverId } satisfies Seed;
 }
 
-function turnSummary(agentId: string, runId: string): AgentTurnSummary {
+function turnSummary(agentId: string, runId: string) {
     return {
         activity: { operations: [] },
         agentId,
@@ -253,5 +245,5 @@ function turnSummary(agentId: string, runId: string): AgentTurnSummary {
         tokenUsage: null,
         type: 'turn',
         visibleMessages: [],
-    };
+    } satisfies AgentTurnSummary;
 }

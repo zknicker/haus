@@ -10,13 +10,7 @@ export interface ClaimSelection {
     selectionActive: boolean;
 }
 
-/**
- * Board multi-select over the current ordered claim ids. Toggle adds or removes a
- * single row and moves the range anchor; range extends the selection from the
- * anchor to the clicked row in board order (shift-click). Selection is pruned to
- * ids still present so filtering or refetch never leaves phantom rows selected.
- */
-export function useClaimSelection(orderedIds: string[]): ClaimSelection {
+export function useClaimSelection(orderedIds: string[]) {
     const [selectedIds, setSelectedIds] = React.useState<ReadonlySet<string>>(() => new Set());
     const anchorRef = React.useRef<string | null>(null);
     const orderedRef = React.useRef(orderedIds);
@@ -79,5 +73,5 @@ export function useClaimSelection(orderedIds: string[]): ClaimSelection {
         select,
         selectedIds,
         selectionActive: selectedIds.size > 0,
-    };
+    } satisfies ClaimSelection;
 }

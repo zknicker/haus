@@ -14,7 +14,6 @@ import { type SecretsKeychain, secretsKeychainService } from './keychain.ts';
 import { renderSecretsSchema, renderSecretsWrapper, secretBindings } from './render.ts';
 import { isSecretsRuntimeInstalled, secretsVarlockBin } from './runtime.ts';
 
-/** Everything Computer Secrets touches outside its own directory, injectable for tests. */
 export interface SecretsHost {
     dataRoot: string;
     installRuntime(root: string): Promise<void>;
@@ -38,12 +37,6 @@ const stateSchema = z
     .strict();
 type SecretsState = z.infer<typeof stateSchema>;
 
-/**
- * One attachment's Computer Secrets files. Scoped per Server so one Server's
- * Owner can never grant another Server's Agents a vault on a shared machine.
- * The root doubles as the Varlock install, so the schema finds its plugin in
- * `node_modules` one directory up.
- */
 export function secretsPaths(dataRoot: string, serverId: string) {
     const root = join(dataRoot, 'servers', serverId, 'secrets');
     return {
@@ -57,30 +50,21 @@ export function secretsPaths(dataRoot: string, serverId: string) {
 
 export async function readSecretsStatus(
     host: Pick<SecretsHost, 'dataRoot' | 'keychain' | 'serverId'>
-): Promise<ComputerSecretsStatus> {
+) {
     const paths = secretsPaths(host.dataRoot, host.serverId);
     const state = await readState(paths.state);
     if (!state) {
-        return { connected: false, provider: '1password' };
+        return { connected: false, provider: '1password' } satisfies ComputerSecretsStatus;
     }
     return {
         ...state,
         connected: true,
         issue: await readIssue(host, paths.root),
         provider: '1password',
-    };
+    } satisfies ComputerSecretsStatus;
 }
 
-/**
- * Connects one vault from the item list the desktop App sent. Installs the
- * pinned Varlock runtime first, so a Computer that cannot run it stores
- * nothing; then keeps the token in the Keychain and writes the schema, the
- * `haus-secrets` wrapper, and the state. Reconnecting replaces all of them.
- */
-export async function connectSecrets(
-    host: SecretsHost,
-    operation: ConnectOperation
-): Promise<ComputerSecretsStatus> {
+export async function connectSecrets(host: SecretsHost, operation: ConnectOperation) {
     const paths = secretsPaths(host.dataRoot, host.serverId);
     await host.installRuntime(paths.root);
     await host.keychain.write(host.serverId, operation.token);
@@ -95,7 +79,6 @@ export async function connectSecrets(
             vault: operation.vault,
         });
     } catch (error) {
-        // Without state the Computer reports "not connected", so no token may outlive it.
         await host.keychain.delete(host.serverId);
         await rm(paths.state, { force: true });
         throw error;
@@ -103,15 +86,7 @@ export async function connectSecrets(
     return readSecretsStatus(host);
 }
 
-/**
- * Replaces the item list for the connected vault (a new item was added or one
- * renamed). The token and service account stay as they are. Also reinstalls
- * the runtime when it went missing.
- */
-export async function refreshSecretItems(
-    host: SecretsHost,
-    operation: RefreshOperation
-): Promise<ComputerSecretsStatus> {
+export async function refreshSecretItems(host: SecretsHost, operation: RefreshOperation) {
     const paths = secretsPaths(host.dataRoot, host.serverId);
     const state = await readState(paths.state);
     if (!state) {
@@ -128,11 +103,7 @@ export async function refreshSecretItems(
     return readSecretsStatus(host);
 }
 
-/**
- * Forgets the token and every generated file. 1Password's CLI cannot delete a
- * service account, so the Owner revokes it on 1password.com by its name.
- */
-export async function disconnectSecrets(host: SecretsHost): Promise<ComputerSecretsStatus> {
+export async function disconnectSecrets(host: SecretsHost) {
     await host.keychain.delete(host.serverId);
     await rm(secretsPaths(host.dataRoot, host.serverId).root, { force: true, recursive: true });
     return readSecretsStatus(host);
@@ -171,17 +142,14 @@ async function writeConnection(
     await writeFile(paths.state, `${JSON.stringify(next, null, 2)}\n`, { mode: 0o600 });
 }
 
-async function readIssue(
-    host: Pick<SecretsHost, 'keychain' | 'serverId'>,
-    root: string
-): Promise<ComputerSecretsIssue | null> {
+async function readIssue(host: Pick<SecretsHost, 'keychain' | 'serverId'>, root: string) {
     if (!isSecretsRuntimeInstalled(root)) {
-        return 'runtime-missing';
+        return 'runtime-missing' satisfies ComputerSecretsIssue | null;
     }
     return (await host.keychain.probe(host.serverId)) === 'locked' ? 'keychain-locked' : null;
 }
 
-async function readState(path: string): Promise<SecretsState | null> {
+async function readState(path: string) {
     let raw: string;
     try {
         raw = await readFile(path, 'utf8');

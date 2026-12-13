@@ -4,13 +4,8 @@ import { observable } from '@trpc/server/observable';
 import * as React from 'react';
 import type { HausRouter } from '../../../../server/src/haus-api/router.ts';
 import { hausTrpc } from '../../lib/haus-server.tsx';
-import { resolveActivationFixture } from './activation-preview-fixtures.ts';
+import { resolveActivationFixture } from './activation-preview.fixture.ts';
 
-/**
- * A Haus client whose only link answers from activation fixtures. The real
- * activation components run their real hooks against it, so the preview never
- * needs a Server, a Computer, or a signed-in session.
- */
 export function ActivationPreviewServer({ children }: React.PropsWithChildren) {
     const [queryClient] = React.useState(
         () =>
@@ -59,6 +54,6 @@ const activationFixtureLink: TRPCLink<HausRouter> =
             };
         });
 
-function toError(cause: unknown): Error {
-    return cause instanceof Error ? cause : new Error(String(cause));
+function toError(cause: unknown) {
+    return (cause instanceof Error ? cause : new Error(String(cause))) satisfies Error;
 }

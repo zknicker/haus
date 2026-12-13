@@ -9,27 +9,15 @@ import { findInboxSeedContext, type InboxSeedContext } from './seed-inbox-contex
 import { appendSeedMessages, backdateSeedHistory } from './seed-inbox-messages.ts';
 import { seedStalledClaim } from './seed-inbox-records.ts';
 
-/** The oldest Message this seed writes; its nonce is the whole seed's marker. */
 const claimRequestNonce = 'dev-inbox-claim-request';
 
 const minute = 60_000;
 const hour = 60 * minute;
 
-/**
- * Gives the demo workspace the activity the human Inbox is a lens over: unread
- * conversations with a last line (Tiny's DM question among them), Blippy's
- * @mention of the owner, a claim an Agent left behind, and a week of Agent turns. Every row is shaped
- * the way the product writes it, so the page can be judged from a fresh boot
- * without hand-building data.
- *
- * One transaction, marked by the first Message's nonce: a restart re-runs this
- * and writes nothing, and a failure anywhere leaves the workspace untouched
- * rather than half-populated.
- */
 export async function seedDevelopmentInboxActivity(
     db: HausDatabase,
     input: { serverId: string; userId: string }
-): Promise<void> {
+) {
     await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
         if (await alreadySeeded(tx, input.serverId)) {
@@ -53,16 +41,7 @@ export async function seedDevelopmentInboxActivity(
     });
 }
 
-/**
- * The morning's #all: a request nobody promoted, Blippy's claim on it, and the
- * badge work it drifted into. The claim's anchor id is minted here because the
- * claim row points at it.
- */
-async function seedAllChannelActivity(
-    tx: HausDatabase,
-    context: InboxSeedContext,
-    now: Date
-): Promise<string> {
+async function seedAllChannelActivity(tx: HausDatabase, context: InboxSeedContext, now: Date) {
     await backdateSeedHistory(tx, {
         chatId: context.allChatId,
         serverId: context.serverId,
@@ -105,10 +84,6 @@ async function seedAllChannelActivity(
     return claimAnchorMessageId;
 }
 
-/**
- * Blippy asks the owner by @mention where the work lives (ADR 0037). There is no
- * question record; the reply is the answer.
- */
 async function ownerMention(tx: HausDatabase, context: InboxSeedContext) {
     const [owner] = await tx
         .select({ handle: serverMembershipsTable.handle })
@@ -123,12 +98,7 @@ async function ownerMention(tx: HausDatabase, context: InboxSeedContext) {
     return `[@${owner?.handle ?? 'owner'}](${formatUserReferenceTarget(context.userId)})`;
 }
 
-/** #product: Blippy's @mention of the owner and Tiny's rename nudge. */
-async function seedProductChannelActivity(
-    tx: HausDatabase,
-    context: InboxSeedContext,
-    now: Date
-): Promise<void> {
+async function seedProductChannelActivity(tx: HausDatabase, context: InboxSeedContext, now: Date) {
     await backdateSeedHistory(tx, {
         chatId: context.productChatId,
         serverId: context.serverId,
@@ -156,15 +126,7 @@ async function seedProductChannelActivity(
     });
 }
 
-/**
- * Blippy's DM: an Agent line the owner already answered. Tiny's DM: an
- * unanswered question.
- */
-async function seedDirectMessageActivity(
-    tx: HausDatabase,
-    context: InboxSeedContext,
-    now: Date
-): Promise<void> {
+async function seedDirectMessageActivity(tx: HausDatabase, context: InboxSeedContext, now: Date) {
     const blippyAt = before(now, 2 * hour + 30 * minute);
     const tinyAt = before(now, 45 * minute);
     await backdateSeedHistory(tx, {
@@ -218,7 +180,7 @@ async function seedDirectMessageActivity(
     });
 }
 
-async function alreadySeeded(tx: HausDatabase, serverId: string): Promise<boolean> {
+async function alreadySeeded(tx: HausDatabase, serverId: string) {
     const [marker] = await tx
         .select({ id: chatMessagesTable.id })
         .from(chatMessagesTable)
@@ -232,6 +194,6 @@ async function alreadySeeded(tx: HausDatabase, serverId: string): Promise<boolea
     return marker !== undefined;
 }
 
-function before(now: Date, milliseconds: number): Date {
+function before(now: Date, milliseconds: number) {
     return new Date(now.getTime() - milliseconds);
 }

@@ -4,10 +4,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { httpBatchLink } from '@trpc/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { hausTrpc, type ServerDetail } from '../../../lib/haus-server.tsx';
-import { testAgent } from '../agent-fixtures.ts';
+import { testAgent } from '../agent.fixture.ts';
 import { AgentActions, AgentActionsSections } from './agent-actions-menu.tsx';
 
-/** The menu's items, rendered open: the same sections every host's menu holds. */
 function renderMenu(role: ServerDetail['role'], onOpenProfile?: () => void) {
     const queryClient = new QueryClient();
     const client = hausTrpc.createClient({

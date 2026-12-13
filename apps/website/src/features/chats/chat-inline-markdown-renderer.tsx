@@ -16,7 +16,7 @@ export function renderInlineMarkdown(
         animatedRanges: readonly ChatTextAnimationRange[];
         sourceOffset: number;
     }
-): React.ReactNode[] {
+) {
     if (text.length === 0) {
         return [];
     }

@@ -43,17 +43,16 @@ export function createDevSignOutPreference(getStorage: () => DevSignOutStorage) 
                 memoryOnly = false;
             } catch {
                 memoryOnly = true;
-                // The in-memory state still protects this page when storage is unavailable.
             }
         },
     };
 }
 
-export function sessionRefreshDelay(session: AppSession, now = Date.now()): number {
+export function sessionRefreshDelay(session: AppSession, now = Date.now()) {
     return Math.max(0, Date.parse(session.expiresAt) - appSessionRefreshLeadMs - now);
 }
 
-export function isLoopbackHost(hostname: string): boolean {
+export function isLoopbackHost(hostname: string) {
     return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
 }
 
@@ -68,7 +67,7 @@ export function createAppAuthStore() {
         }
     };
 
-    const set = (next: AppAuthSnapshot, expectedGeneration?: number): boolean => {
+    const set = (next: AppAuthSnapshot, expectedGeneration?: number) => {
         if (expectedGeneration !== undefined && expectedGeneration !== generation) {
             return false;
         }

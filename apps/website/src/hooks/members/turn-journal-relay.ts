@@ -17,11 +17,6 @@ export const emptyTurnJournal: TurnJournalSnapshot = {
     refreshError: null,
 };
 
-/**
- * One scoped relay, one in-flight read, and one trailing refresh for an event
- * burst. A journal-change notice that lands while the page is hidden waits for
- * the page to show again and then reads once.
- */
 export function createTurnJournalRelay(input: {
     isVisible?: () => boolean;
     read: () => Promise<AgentExecutionJournalResult>;
@@ -69,7 +64,6 @@ export function createTurnJournalRelay(input: {
 
     return {
         refresh,
-        /** The Server stored new journal records for this run. */
         changed() {
             if (isVisible()) {
                 return refresh();
@@ -77,7 +71,6 @@ export function createTurnJournalRelay(input: {
             changedWhileHidden = true;
             return Promise.resolve();
         },
-        /** The page is visible again; read once if a change was held. */
         shown() {
             if (!changedWhileHidden) {
                 return Promise.resolve();

@@ -1,4 +1,4 @@
-import { HashMap, type Layer, Logger } from 'effect';
+import { HashMap, Logger } from 'effect';
 
 export interface LifecycleConsole {
     debug(...values: readonly unknown[]): void;
@@ -10,7 +10,7 @@ export interface LifecycleConsole {
 }
 
 /** Render Effect logs through the process console without Effect's timestamp prefix. */
-export function makeLifecycleLoggerLayer(output: LifecycleConsole = console): Layer.Layer<never> {
+export function makeLifecycleLoggerLayer(output: LifecycleConsole = console) {
     const logger = Logger.make<unknown, void>(({ annotations, logLevel, message }) => {
         const values = Array.isArray(message) ? message : [message];
         const metadata = Object.fromEntries(annotations);

@@ -17,11 +17,7 @@ interface LoginStatus {
     state: 'expired' | 'signed in' | 'signed out';
 }
 
-export async function readComputerStatus(dataRoot: string): Promise<{
-    attachments: AttachmentStatus[];
-    login: LoginStatus;
-    service: 'running' | 'stopped';
-}> {
+export async function readComputerStatus(dataRoot: string) {
     const stopped = await exists(join(dataRoot, 'stopped'));
     const attachments = await readAttachments(dataRoot);
     const login = await readComputerLoginSession(dataRoot);
@@ -57,13 +53,17 @@ export async function readComputerStatus(dataRoot: string): Promise<{
               }
             : { origin: null, state: 'signed out' as const },
         service: stopped ? 'stopped' : 'running',
+    } satisfies {
+        attachments: AttachmentStatus[];
+        login: LoginStatus;
+        service: 'running' | 'stopped';
     };
 }
 
 export async function doctorComputer(
     dataRoot: string,
     validate: (attachment: Attachment) => Promise<void>
-): Promise<{ checks: { label: string; ok: boolean }[]; healthy: boolean }> {
+) {
     const checks: { label: string; ok: boolean }[] = [];
     const root = await stat(dataRoot).catch(() => null);
     checks.push({
@@ -90,10 +90,13 @@ export async function doctorComputer(
                 .catch(() => false),
         });
     }
-    return { checks, healthy: checks.every((check) => check.ok) };
+    return { checks, healthy: checks.every((check) => check.ok) } satisfies {
+        checks: { label: string; ok: boolean }[];
+        healthy: boolean;
+    };
 }
 
-export async function readComputerLogs(dataRoot: string, lines = 200): Promise<string> {
+export async function readComputerLogs(dataRoot: string, lines = 200) {
     const content = await readFile(join(dataRoot, 'logs', 'computer.log'), 'utf8').catch(() => '');
     return content
         .trimEnd()
@@ -172,7 +175,7 @@ function attachmentLine(item: AttachmentStatus, render: CliRenderer) {
     return `${state} ${render.hint(`(${item.serverId})`)}`;
 }
 
-async function readAttachments(dataRoot: string): Promise<Attachment[]> {
+async function readAttachments(dataRoot: string) {
     const root = join(dataRoot, 'servers');
     const entries = await readdir(root).catch(() => []);
     const attachments = await Promise.all(

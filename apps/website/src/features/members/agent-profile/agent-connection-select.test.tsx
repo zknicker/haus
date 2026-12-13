@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { hausTrpc } from '../../../lib/haus-server.tsx';
 import { renderWithTrpc } from '../../../test-support/trpc-test-provider.tsx';
 import { testConnection } from '../../settings/models/connections/model-connection.fixture.ts';
-import { testAgent } from '../agent-fixtures.ts';
+import { testAgent } from '../agent.fixture.ts';
 import { AgentConnectionControl, AgentModelConnectionRow } from './agent-model-connection-row.tsx';
 
 const connections = [

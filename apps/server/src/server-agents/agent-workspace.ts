@@ -1,4 +1,3 @@
-import type { WorkspaceFileContent, WorkspaceFileList } from '@haus/api';
 import { and, eq } from 'drizzle-orm';
 import type { ComputerConnections } from '../computers/connections.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -11,7 +10,7 @@ export async function listAgentWorkspace(
     connections: ComputerConnections,
     member: HausUser | null,
     input: { agentId: string; includeHidden: boolean; path: string; serverId: string }
-): Promise<WorkspaceFileList> {
+) {
     const computerId = await requireWorkspaceAccess(db, member, input);
     const result = await connections.requestWorkspace(computerId, {
         agentId: input.agentId,
@@ -32,7 +31,7 @@ export async function readAgentWorkspaceFile(
     connections: ComputerConnections,
     member: HausUser | null,
     input: { agentId: string; includeHidden: boolean; path: string; serverId: string }
-): Promise<WorkspaceFileContent> {
+) {
     const computerId = await requireWorkspaceAccess(db, member, input);
     const result = await connections.requestWorkspace(computerId, {
         agentId: input.agentId,

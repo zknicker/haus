@@ -1,4 +1,3 @@
-import type { TriggerHistoryEntry } from '@haus/api';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
@@ -10,16 +9,11 @@ import {
 import type { HausUser } from '../users/haus-user.ts';
 import { requireTriggerOperator } from './operator-triggers.ts';
 
-/**
- * Agent-wide Trigger fire history: one row per retained fire, including fires
- * whose Trigger was removed. The answer uses the first cause-linked message,
- * matching Reminder history and keeping one table row per fire.
- */
 export async function listOperatorTriggerHistory(
     db: HausDatabase,
     member: HausUser | null,
     input: { agentId: string; limit: number; serverId: string }
-): Promise<TriggerHistoryEntry[]> {
+) {
     await requireTriggerOperator(db, member, input.serverId);
     const earliestAnswer = db
         .select({

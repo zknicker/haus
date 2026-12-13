@@ -32,7 +32,7 @@ test('a rendered entry after a hidden one still opens its day', () => {
     ]);
 });
 
-function userTurn(id: string, timestamp: string): TranscriptEntry {
+function userTurn(id: string, timestamp: string) {
     return {
         actor: { id: 'usr_demo', kind: 'profile', name: 'Demo' },
         id,
@@ -46,9 +46,7 @@ function userTurn(id: string, timestamp: string): TranscriptEntry {
     } as TranscriptEntry;
 }
 
-// An agent turn whose only item is a plain tool row renders nothing in the
-// chat pane, so it must not emit a day divider either.
-function hiddenAgentTurn(id: string, timestamp: string): TranscriptEntry {
+function hiddenAgentTurn(id: string, timestamp: string) {
     return {
         actor: { id: 'agt_demo', kind: 'profile', name: 'Otto' },
         id,
@@ -62,6 +60,6 @@ function hiddenAgentTurn(id: string, timestamp: string): TranscriptEntry {
     } as TranscriptEntry;
 }
 
-function messageItem(id: string): TranscriptItem {
+function messageItem(id: string) {
     return { kind: 'row', row: { id: `${id}-message`, kind: 'message' } } as TranscriptItem;
 }

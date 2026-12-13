@@ -7,7 +7,6 @@ import {
 } from '../../features/servers/server-routes.ts';
 import type { SettingsRouteTab } from '../../features/settings/layout/navigation.ts';
 
-/** Top-level routed destinations within one server. */
 export type AppSection =
     | 'activity'
     | 'agent'
@@ -18,11 +17,6 @@ export type AppSection =
     | 'settings'
     | 'tasks';
 
-/**
- * Only Settings replaces the sidebar. Everywhere else the chat navigation
- * stays put, so moving between destinations never costs you your place — a
- * page's own filters belong on the page, not in swapped-out navigation.
- */
 export function resolveSidebarPage(active: AppSection) {
     return active === 'settings' ? 'settings' : 'server';
 }
@@ -32,38 +26,36 @@ export function resolveChatSectionRoute(chats: Chat[], lastChatId: string | null
     return chat ? serverChatRoute(slug, chat.id) : serverRoute(slug);
 }
 
-export function resolveActiveSection(pathname: string, slug: string): AppSection {
+export function resolveActiveSection(pathname: string, slug: string) {
     const suffix = pathname.slice(serverRoute(slug).length);
     if (suffix.startsWith('/artifacts')) {
-        return 'artifacts';
+        return 'artifacts' satisfies AppSection;
     }
-    // An Agent's page is its own destination, and it keeps the chat navigation.
     if (suffix.startsWith('/agents/')) {
-        return 'agent';
+        return 'agent' satisfies AppSection;
     }
-    // The members browser is gone: a member is a record in Settings.
     if (suffix.startsWith('/members')) {
-        return 'settings';
+        return 'settings' satisfies AppSection;
     }
     if (suffix.startsWith('/computers')) {
-        return 'settings';
+        return 'settings' satisfies AppSection;
     }
     if (suffix.startsWith('/settings')) {
-        return 'settings';
+        return 'settings' satisfies AppSection;
     }
     if (suffix.startsWith('/issues')) {
-        return 'issues';
+        return 'issues' satisfies AppSection;
     }
     if (suffix.startsWith('/tasks')) {
-        return 'tasks';
+        return 'tasks' satisfies AppSection;
     }
     if (suffix.startsWith('/activity')) {
-        return 'activity';
+        return 'activity' satisfies AppSection;
     }
     if (suffix.startsWith('/search')) {
-        return 'search';
+        return 'search' satisfies AppSection;
     }
-    return 'chat';
+    return 'chat' satisfies AppSection;
 }
 
 export function resolveSelectedChatId(pathname: string, slug: string) {
@@ -80,14 +72,13 @@ export function resolveSelectedCaptainId(pathname: string, slug: string) {
         : undefined;
 }
 
-export function resolveSettingsSection(
-    pathname: string,
-    slug: string
-): SettingsRouteTab | undefined {
+export function resolveSettingsSection(pathname: string, slug: string) {
     const prefix = `${serverSettingsRoute(slug)}/`;
     if (!pathname.startsWith(prefix)) {
         return undefined;
     }
     const section = decodeURIComponent(pathname.slice(prefix.length)).split('/')[0];
-    return section ? (section as SettingsRouteTab) : undefined;
+    return (section ? (section as SettingsRouteTab) : undefined) satisfies
+        | SettingsRouteTab
+        | undefined;
 }

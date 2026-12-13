@@ -47,24 +47,37 @@ export function computerUpdateView(input: ComputerUpdateInput) {
         canUpdate: connected && (input.phase === 'available' || stalled !== null) && !busy,
         detail: unconfirmed?.detail ?? stalled?.detail ?? null,
         isUpdateActive: updateInFlight && !unconfirmed,
-        label: unconfirmed
-            ? 'Update unconfirmed'
-            : stalled
-              ? 'Update stalled'
-              : phaseLabel(input, connected || updateInFlight),
-        needsLocalRecovery:
-            input.health === 'update-required' ||
-            (input.health === 'offline' && (input.phase !== 'restarting' || !!unconfirmed)),
+        label: updateViewLabel(input, {
+            reachable: connected || updateInFlight,
+            stalled: stalled !== null,
+            unconfirmed: unconfirmed !== null,
+        }),
+        needsLocalRecovery: needsLocalRecovery(input, unconfirmed !== null),
         stalled: stalled !== null,
         unconfirmed: unconfirmed !== null,
     };
 }
 
-/**
- * The Updates card is there only while an update needs a person or is worth
- * watching: one is available, in flight, failed, stalled, unconfirmed, or the
- * device needs one to keep working. Checking lives in the page's ••• menu.
- */
+function updateViewLabel(
+    input: ComputerUpdateInput,
+    state: { reachable: boolean; stalled: boolean; unconfirmed: boolean }
+) {
+    if (state.unconfirmed) {
+        return 'Update unconfirmed';
+    }
+    if (state.stalled) {
+        return 'Update stalled';
+    }
+    return phaseLabel(input, state.reachable);
+}
+
+function needsLocalRecovery(input: ComputerUpdateInput, unconfirmed: boolean) {
+    return (
+        input.health === 'update-required' ||
+        (input.health === 'offline' && (input.phase !== 'restarting' || unconfirmed))
+    );
+}
+
 export function showsComputerUpdateCard(input: ComputerUpdateInput) {
     const view = computerUpdateView(input);
     return (
@@ -77,10 +90,6 @@ export function showsComputerUpdateCard(input: ComputerUpdateInput) {
     );
 }
 
-/**
- * The status chip beside "Software update" on the Updates card. An update in
- * flight has none: its progress bar already names the phase.
- */
 export function computerUpdateStatus(input: ComputerUpdateInput) {
     const view = computerUpdateView(input);
     if (view.isUpdateActive) {
@@ -102,16 +111,11 @@ export function computerUpdatePhaseLabel(phase: ComputerUpdatePhase) {
     return phaseLabels[phase];
 }
 
-/** A connected Computer that stopped reporting has stalled; the sidebar applies the same bound. */
 function stalledUpdate(input: ComputerUpdateInput, observedAt: number) {
     const installedTarget = !!input.targetVersion && input.installedVersion === input.targetVersion;
     return installedTarget ? null : stalledComputerUpdate(input, observedAt);
 }
 
-/**
- * Keeps recent update progress visible through an expected disconnect. An idle
- * offline Computer has no update control to show.
- */
 function phaseLabel(input: ComputerUpdateInput, visible: boolean) {
     if (!visible) {
         return 'Unavailable while offline';

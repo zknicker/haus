@@ -1,21 +1,13 @@
 import { sql } from 'drizzle-orm';
 import { check, foreignKey, index, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
-import { agentsTable } from './agents.ts';
-import { chatsTable } from './chats.ts';
+import { agentsTable, chatsTable } from './agents-chats-messages.ts';
 import { computersTable } from './computers.ts';
 import { serversTable } from './servers.ts';
 
-/**
- * Per-launch runner authority. A Computer mints one scoped credential per Agent
- * launch from its Computer credential and keeps it behind the loopback proxy;
- * the Agent process never sees it. Only the token hash is stored, and the row
- * is revoked when the launch ends so a leaked token fails closed.
- */
 export const agentRunnerCredentialsTable = pgTable(
     'agent_runner_credentials',
     {
         agentId: text('agent_id').notNull(),
-        /** The launch Chat; null for a chatless run, which has none. */
         chatId: text('chat_id'),
         capabilities: text('capabilities')
             .array()

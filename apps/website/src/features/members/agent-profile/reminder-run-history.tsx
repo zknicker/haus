@@ -16,10 +16,8 @@ import {
 
 type ReminderRun = ReminderRunLike & { firedAt: string; id: string; scheduledFor: string };
 
-/** Rows shown before "Show more" — enough to judge the pattern without opening every one. */
 const collapsedRunCount = 5;
 
-/** One run: when it fired, and — for a script reminder — its outcome, duration, and exit code. */
 function ReminderRunRow({
     hasScript,
     run,
@@ -57,15 +55,6 @@ function ReminderRunRow({
     );
 }
 
-/**
- * A recurring Reminder's retained runs, newest first — the Trigger sheet's
- * Fire history in Reminder words. Blank under its title until the Server
- * answers, because "hasn't run yet" is only true once it has.
- *
- * `hasScript` gates the wake-rule facts (outcome chip, duration, exit code,
- * and the summary line): a script-less reminder always wakes, so none of
- * that says anything its schedule doesn't already.
- */
 export function ReminderRunHistory({
     hasScript,
     reminderId,
@@ -78,7 +67,6 @@ export function ReminderRunHistory({
     const runs = useReminderRuns(serverId, reminderId, true);
     const viewerZone = useViewerTimeZone(serverId);
     const [expanded, setExpanded] = React.useState(false);
-    // The Server returns oldest first.
     const settled = runs.data ? [...runs.data].reverse() : undefined;
     const summaryLine = hasScript && settled ? formatReminderRunSummaryLine(settled) : null;
     const visible = settled && !expanded ? settled.slice(0, collapsedRunCount) : settled;

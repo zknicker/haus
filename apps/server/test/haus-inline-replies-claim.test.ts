@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from 'bun:test';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 import { createInlineReplyHelpers } from './haus-inline-replies-helpers.ts';
 import { createTestProject } from './project.fixture.ts';
 

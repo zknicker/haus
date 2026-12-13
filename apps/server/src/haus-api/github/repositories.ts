@@ -6,11 +6,6 @@ import {
 import { readGithubPickerRepositories } from '../../github/repository-access.ts';
 import { githubClock, githubProcedure, requireGithubApp } from './procedure.ts';
 
-/**
- * The repository picker: what the connection's GitHub user can access in the
- * installation. It names private repositories, so like Trigger authoring it is
- * Owner or Admin only; Agents read through their own granted route.
- */
 export const repositories = githubProcedure
     .input(githubRepositoriesInputSchema)
     .output(githubRepositoriesSchema)

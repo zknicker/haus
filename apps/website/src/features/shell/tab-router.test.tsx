@@ -33,8 +33,6 @@ function TabRoutes() {
     return useRoutes([{ path: 's/:slug/chats/:chatId', element: <TabPage /> }]);
 }
 
-// Guards the React Router internals the adapter resets: a router upgrade that
-// breaks nesting fails here, not in the desktop shell.
 test('a tab router nests inside the window data router with its own location and params', () => {
     const router = createMemoryRouter(
         [
@@ -109,7 +107,6 @@ test('a page push to its own page stays in the tab; another page is Open from th
 });
 
 test('window chrome is always Go, whatever page the focused tab it reads shows', () => {
-    // The focused right tab shows #x; a sidebar click on #x navigates the left pane to #x.
     const { calls, navigator } = recordingNavigator('shell', '/s/acme/chats/x');
     navigator.push('/s/acme/chats/x');
     navigator.push('/s/acme/chats/c2');
@@ -144,7 +141,6 @@ test('an Inbox card push that asks to stay navigates its own tab; a modified cli
 });
 
 test('a push takes the in-flight click gesture; a replace does not', () => {
-    // A chip's press handler pushes: Command- or middle-click opens it in the background.
     const page = recordingNavigator('page', '/s/acme/chats/c1', () => 'backgroundTab');
     page.navigator.push('/s/acme/inbox');
     page.navigator.replace('/s/acme/chats/c1?message=m1');

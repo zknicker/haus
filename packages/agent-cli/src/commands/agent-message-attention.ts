@@ -28,11 +28,7 @@ export const MESSAGE_ATTENTION_SUBCOMMANDS: SubCommand[] = ['follow', 'unfollow'
     usage: `haus message ${name} --target <target> --message-id <id>`,
 }));
 
-export async function runMessageAttention(
-    follow: boolean,
-    args: ParsedArgs,
-    deps: AttentionDeps
-): Promise<number> {
+export async function runMessageAttention(follow: boolean, args: ParsedArgs, deps: AttentionDeps) {
     const target = requiredValue(args, '--target');
     assertAgentTarget(target);
     const messageId = requiredValue(args, '--message-id');

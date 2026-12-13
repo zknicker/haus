@@ -3,9 +3,6 @@ import { EventEmitter } from 'node:events';
 import { WebSocket } from 'ws';
 import { defaultComputerSocketLiveness, watchComputerSocketLiveness } from './socket-liveness.ts';
 
-// The App no longer probes Computers on focus, so this routine timeout is the
-// whole offline-detection contract: a silent Computer reads offline within
-// timeoutMs + intervalMs of its last frame, and an answering one never does.
 const { intervalMs, timeoutMs } = defaultComputerSocketLiveness;
 
 beforeEach(() => {

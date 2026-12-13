@@ -22,7 +22,6 @@ const visibleEventsSchema = z.object({
         )
         .min(1)
         .max(100),
-    /** A drain the turn prompt carried: exact visibility only, rows stay offered. */
     composed: z.boolean().optional(),
 });
 
@@ -31,7 +30,6 @@ export function registerAgentInboxRoutes(
     options: { db: HausDatabase; postCommitWork: ServerPostCommitWork }
 ) {
     const { db, postCommitWork } = options;
-    // Engagement starts on these reads and ends on the lifecycle facts (ADR 0035).
     const uninstallProjector = installChatEngagementProjector(db, postCommitWork);
     const uninstallTaskActivity = installTaskActivityEvents(db, postCommitWork);
     app.addHook('onClose', async () => {

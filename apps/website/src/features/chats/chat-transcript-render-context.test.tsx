@@ -5,7 +5,7 @@ import {
     type TranscriptRenderContextValue,
 } from './chat-transcript-render-context.tsx';
 
-function message(overrides: Partial<TranscriptMessage> = {}): TranscriptMessage {
+function message(overrides: Partial<TranscriptMessage> = {}) {
     return {
         content: 'Hello world',
         id: 'message-1',
@@ -14,12 +14,10 @@ function message(overrides: Partial<TranscriptMessage> = {}): TranscriptMessage 
         sourceSessionKey: 'session-1',
         timestamp: '2026-06-17T15:00:00.000Z',
         ...overrides,
-    };
+    } satisfies TranscriptMessage;
 }
 
-function baseContext(
-    overrides: Partial<TranscriptRenderContextValue> = {}
-): TranscriptRenderContextValue {
+function baseContext(overrides: Partial<TranscriptRenderContextValue> = {}) {
     return {
         canRequestMention: false,
         conversationLayout: { showAgentIdentity: true, showHumanIdentity: true },
@@ -28,7 +26,7 @@ function baseContext(
         hiddenCount: 0,
         repliedRunIds: new Set(),
         ...overrides,
-    };
+    } satisfies TranscriptRenderContextValue;
 }
 
 test('falls back to message.content with no context', () => {

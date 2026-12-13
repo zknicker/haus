@@ -8,13 +8,7 @@ import type { TurnTraceTool, TurnTraceToolKind } from './turn-trace-tool-model.t
 export type * from './turn-trace-step-types.ts';
 export type { TurnTraceLane, TurnTraceTiming } from './turn-trace-timing.ts';
 
-/**
- * The presentation-ready trace for one turn: grouped steps on a shared time
- * axis, the turn's own failure, and its totals stated once. Pure: the caller
- * passes `now`, so a live view ticks by re-deriving with a fresh clock.
- */
 export interface TurnTraceView {
-    /** Why the turn itself failed (a harness error), separate from any call's failure. */
     readonly error: TurnTraceError | null;
     readonly status: AgentExecutionJournal['status'] | null;
     readonly steps: readonly TurnTraceStep[];
@@ -22,10 +16,8 @@ export interface TurnTraceView {
 }
 
 export interface TurnTraceTotals {
-    /** Every call, nested sub-agent calls included; sub-agent rows themselves count in `subagents`. */
     readonly calls: number;
     readonly callsByKind: Readonly<Partial<Record<TurnTraceToolKind, number>>>;
-    /** Wall time from the trace's first evidence to its last, or to `now` while running. */
     readonly durationMs: number | null;
     readonly failed: number;
     readonly images: number;
@@ -37,7 +29,7 @@ export function buildTurnTraceView(
     journal: AgentExecutionJournal | null,
     events: readonly AgentActivityEvent[] = [],
     now: number = Date.now()
-): TurnTraceView {
+) {
     const entries = buildTurnTrace(journal, events);
     const bounds = readBounds(journal, entries, now);
     const steps = buildTraceSteps(entries, { now, origin: bounds.start ?? now });
@@ -50,7 +42,7 @@ export function buildTurnTraceView(
         status: journal?.status ?? null,
         steps,
         totals: readTotals(tools, bounds),
-    };
+    } satisfies TurnTraceView;
 }
 
 interface Bounds {
@@ -59,15 +51,11 @@ interface Bounds {
     readonly start: number | null;
 }
 
-/**
- * The journal's own bounds, widened to any evidence outside them: a turn
- * redelivered mid-run can record a later start than the work it covers.
- */
 function readBounds(
     journal: AgentExecutionJournal | null,
     entries: ReturnType<typeof buildTurnTrace>,
     now: number
-): Bounds {
+) {
     const isRunning = journal?.status === 'running';
     const times: number[] = [];
     const ends: number[] = [];
@@ -92,14 +80,14 @@ function readBounds(
         }
     }
     if (times.length === 0) {
-        return { end: null, isRunning, start: null };
+        return { end: null, isRunning, start: null } satisfies Bounds;
     }
     const start = Math.min(...times);
     const end = isRunning ? now : Math.max(...ends, ...times);
-    return { end, isRunning, start };
+    return { end, isRunning, start } satisfies Bounds;
 }
 
-function readTotals(tools: readonly TurnTraceTool[], bounds: Bounds): TurnTraceTotals {
+function readTotals(tools: readonly TurnTraceTool[], bounds: Bounds) {
     const callsByKind: Partial<Record<TurnTraceToolKind, number>> = {};
     let calls = 0;
     for (const tool of tools) {
@@ -116,9 +104,9 @@ function readTotals(tools: readonly TurnTraceTool[], bounds: Bounds): TurnTraceT
         images: tools.filter((tool) => tool.image?.media === 'image').length,
         isRunning: bounds.isRunning,
         subagents: callsByKind.subagent ?? 0,
-    };
+    } satisfies TurnTraceTotals;
 }
 
-function flatten(tool: TurnTraceTool): TurnTraceTool[] {
-    return [tool, ...tool.children.flatMap(flatten)];
-}
+const flatten: (tool: TurnTraceTool) => TurnTraceTool[] = (tool) => {
+    return [tool, ...tool.children.flatMap(flatten)] satisfies TurnTraceTool[];
+};

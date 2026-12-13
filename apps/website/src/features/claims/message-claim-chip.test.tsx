@@ -13,9 +13,7 @@ test('the chip leads with the number and names the assignee', () => {
 
     expect(html).toContain('Claim #7');
     expect(html).toContain('Blippy');
-    // The status is a disc, so the word itself has to reach a screen reader.
     expect(html).toContain('In progress');
-    // The assignee is the only part that gives way when the row runs out of room.
     expect(html).toContain('truncate');
 });
 
@@ -32,7 +30,7 @@ test('an assignee with no resolved profile falls back to their handle', () => {
     expect(html).toContain('@ada');
 });
 
-function claim(overrides: Partial<MessageClaim>): MessageClaim {
+function claim(overrides: Partial<MessageClaim>) {
     return {
         assignee: { handle: 'ada', id: 'agt_ada', kind: 'agent' },
         live: false,
@@ -40,5 +38,5 @@ function claim(overrides: Partial<MessageClaim>): MessageClaim {
         status: 'todo',
         tier: 'tracked',
         ...overrides,
-    };
+    } satisfies MessageClaim;
 }

@@ -8,7 +8,6 @@ import { DmContextMenuItems } from './chat-context-menu-items.tsx';
 import { ChatSurfaceItems } from './chat-surface-items.tsx';
 import { useDmActions } from './use-dm-actions.ts';
 
-/** The web topbar's DM ••• menu (desktop moves it onto the sidebar row and the tab). */
 export function DmActions({
     content,
     chatName,

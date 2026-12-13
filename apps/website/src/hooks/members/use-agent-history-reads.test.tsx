@@ -57,7 +57,6 @@ async function mount() {
                 return () => clearTimeout(timer);
             });
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    // A cache another surface just filled: fresh under the synced-snapshot policy.
     queryClient.setQueryData(
         getQueryKey(
             hausTrpc.agent.activityHistory,

@@ -27,7 +27,6 @@ export const nativeAppSessionRequestSchema = z
     })
     .strict();
 
-// Resuming this session also requires fresh Cloudflare admission for its owner.
 export const nativeAppSessionSchema = z
     .object({
         session: appSessionSchema,

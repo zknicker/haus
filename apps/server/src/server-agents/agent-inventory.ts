@@ -13,15 +13,10 @@ interface AssignedComputer {
     inventory: ComputerInventory | null;
 }
 
-/**
- * Resolves the Agent's own Computer within its own Server. A Computer id that
- * belongs to another Server — or to no attached Computer — fails closed, so
- * configuration can never reference another Server's compute.
- */
 export async function resolveAssignedComputer(
     db: Pick<HausDatabase, 'select'>,
     input: { computerId: string; serverId: string }
-): Promise<AssignedComputer> {
+) {
     const [computer] = await db
         .select({
             health: computersTable.health,
@@ -40,20 +35,18 @@ export async function resolveAssignedComputer(
         throw new AgentConfigDeniedError('That Computer is not attached to this Server.');
     }
 
-    return { health: computer.health, inventory: computer.inventory ?? null };
+    return {
+        health: computer.health,
+        inventory: computer.inventory ?? null,
+    } satisfies AssignedComputer;
 }
 
-/**
- * Validates a desired runtime/model pair against exactly one Computer's
- * last-reported inventory. A missing inventory, an unreported runtime, or an
- * unreported model is rejected; the Server never substitutes another resource.
- */
 export function assertRuntimeModelReported(
     inventory: ComputerInventory | null,
     runtimeId: string,
     modelId: string,
     reasoningEffort?: AgentReasoningEffort
-): void {
+) {
     if (!inventory) {
         throw new AgentConfigDeniedError(
             'This Computer has not reported its runtimes yet. Wait for it to connect.'

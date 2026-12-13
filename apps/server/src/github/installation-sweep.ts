@@ -1,5 +1,5 @@
 import { and, eq, ne } from 'drizzle-orm';
-import { type BootSweep, type SweepTimers, startBootSweep } from '../boot-sweep.ts';
+import { type SweepTimers, startBootSweep } from '../boot-sweep.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { githubInstallationsTable } from '../postgres/schema.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
@@ -15,19 +15,10 @@ export interface GithubInstallationSweepDependencies {
     app: GithubApp;
     clock: { now(): Date };
     db: HausDatabase;
-    /** Wakes owners whose Triggers entered a problem, after each commit. */
     wake?(wakes: { agentId: string; serverId: string }[]): void;
 }
 
-/**
- * The hourly lifecycle sweep: reconciles every live installation against
- * GitHub and refreshes its repository access. When GitHub cannot answer, the
- * stored state still re-derives Trigger problems, so an access cache that
- * aged past 24 hours becomes `sign_in_required` even while GitHub is down.
- */
-export async function sweepGithubInstallations(
-    dependencies: GithubInstallationSweepDependencies
-): Promise<GithubTriggerProblemEntered[]> {
+export async function sweepGithubInstallations(dependencies: GithubInstallationSweepDependencies) {
     const { app, db } = dependencies;
     const live = await db
         .select({
@@ -57,11 +48,10 @@ export async function sweepGithubInstallations(
     return entered;
 }
 
-/** Runs the sweep at boot and hourly after that. */
 export function startGithubInstallationSweep(
     dependencies: GithubInstallationSweepDependencies,
     timers?: SweepTimers
-): BootSweep {
+) {
     return startBootSweep({
         intervalMs: sweepIntervalMs,
         name: 'GitHub installation sweep',
@@ -70,21 +60,16 @@ export function startGithubInstallationSweep(
     });
 }
 
-/**
- * After the GitHub connection signs in, refresh repository access for its
- * installations so Triggers waiting on `sign_in_required` resume at once.
- * Null without a configured App.
- */
 export function githubSignedInHook(
     app: GithubApp | null,
     db: HausDatabase,
     wake?: GithubInstallationSweepDependencies['wake']
-): ((connection: { id: string; preset: string | null; serverId: string }) => Promise<void>) | null {
+) {
     if (!app) {
         return null;
     }
     const dependencies = { app, clock: { now: () => new Date() }, db };
-    return async (connection) => {
+    return (async (connection) => {
         if (connection.preset !== 'github') {
             return;
         }
@@ -114,7 +99,9 @@ export function githubSignedInHook(
                 wake?.(problemWakes(installation.serverId, access.entered));
             }
         }
-    };
+    }) satisfies
+        | ((connection: { id: string; preset: string | null; serverId: string }) => Promise<void>)
+        | null;
 }
 
 async function resyncFromStoredState(

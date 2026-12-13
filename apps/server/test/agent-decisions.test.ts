@@ -2,7 +2,7 @@ import { beforeAll, expect, test } from 'bun:test';
 import { messageNotificationReason } from '@haus/api';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { decisionChangedTopic, messageCreatedTopic } from '../src/realtime/topics.ts';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 import { openCaptainChat } from './captain-chat.fixture.ts';
 import { createTestProject } from './project.fixture.ts';
 import { captureTopic } from './realtime-capture.ts';

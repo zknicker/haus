@@ -1,6 +1,6 @@
-import { type SQL, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 
-export function taskTargetOfChatSql(chat: string): SQL {
+export function taskTargetOfChatSql(chat: string) {
     const alias = sql.raw(chat);
     return sql`(
         select 'task:' || task.short_id

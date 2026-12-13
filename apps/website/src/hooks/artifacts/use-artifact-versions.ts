@@ -6,7 +6,6 @@ import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
 import { nextArtifactOffset } from './artifact-pages.ts';
 
-/** One artifact's revisions, newest first, a page at a time (`artifact.versions`). */
 export function useArtifactVersions(serverId: string, artifactId: string) {
     const utils = hausTrpc.useUtils();
     const input = { artifact_id: artifactId, serverId };

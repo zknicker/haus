@@ -21,10 +21,6 @@ import { AgentCliError, renderAgentCliError } from '../agent-error.ts';
 import type { ParsedArgs } from '../parse.ts';
 import { runTriggerCreate, runTriggerRotate } from './agent-trigger.ts';
 
-// Raft's rotate-secret contract (v1.21.23 app.test.ts, adapted): --output is
-// required, the file is created before the Server is contacted, and the secret
-// reaches only that file.
-
 const secret = 'grtt_must_never_reach_output';
 const trigger = {
     anchorChatId: 'cht_test',
@@ -253,24 +249,20 @@ describe('webhook trigger secrets', () => {
     });
 });
 
-function args(values: Record<string, string>): ParsedArgs {
-    return { flags: {}, help: false, positionals: [], values };
+function args(values: Record<string, string>) {
+    return { flags: {}, help: false, positionals: [], values } satisfies ParsedArgs;
 }
 
-function unreachable(): AgentApiRequester {
+function unreachable() {
     return requester(() => {
         throw new Error('the CLI must not contact the Server');
     });
 }
 
-function requester(respond: (route: string, input: AgentApiRequest) => unknown): AgentApiRequester {
+function requester(respond: (route: string, input: AgentApiRequest) => unknown) {
     return {
-        async request<T>(
-            route: string,
-            schema: z.ZodType<T>,
-            input: AgentApiRequest = {}
-        ): Promise<T> {
+        async request<T>(route: string, schema: z.ZodType<T>, input: AgentApiRequest = {}) {
             return schema.parse(respond(route, input));
         },
-    };
+    } satisfies AgentApiRequester;
 }

@@ -14,7 +14,6 @@ export interface SeededAvatar {
     id: string;
 }
 
-/** The demo workspace ships with real faces, so nothing renders as initials. */
 export interface SeededAvatars {
     blippy: SeededAvatar;
     owner: SeededAvatar;
@@ -33,12 +32,7 @@ const seedAvatarFiles = [
     path: string;
 }[];
 
-/**
- * Writes the demo avatar images and hands back their ids. The bytes are read
- * from the files beside this module rather than inlined, so replacing a demo
- * face is a matter of dropping in a new image.
- */
-export async function insertSeedAvatars(tx: AvatarWriter): Promise<SeededAvatars> {
+export async function insertSeedAvatars(tx: AvatarWriter) {
     const rows = await Promise.all(
         seedAvatarFiles.map(async (file) => {
             const bytes = new Uint8Array(await Bun.file(file.path).arrayBuffer());

@@ -59,8 +59,6 @@ test("the claimant's own inline reply leaves it in the background lens", async (
     expect(listed.claims).toEqual([]);
 });
 
-// the claimant's own bookkeeping, so only the claimant working there moves it
-// onto a person's lens.
 test('somebody else replying inline leaves the claim in the background lens', async () => {
     const server = await createServer('lens-chatter');
     const claimed = await sendMessage(server, 'Trace the reconnect timeout');
@@ -120,11 +118,7 @@ async function createServer(slug: string) {
     };
 }
 
-/** An Agent in the Server's first Channel, with a runner authority to act as. */
-async function seedAgentRunner(
-    server: { chatId: string; id: string },
-    handle: string
-): Promise<ResolvedRunner> {
+async function seedAgentRunner(server: { chatId: string; id: string }, handle: string) {
     const agentId = `agt_${handle}${server.id.slice(4, 12)}`;
     await harness.sql`
         insert into agents (id, server_id, handle, display_name, home_timezone, home_project_id)
@@ -138,12 +132,10 @@ async function seedAgentRunner(
         runId: `run_${handle}`,
         runnerId: `rnr_${handle}`,
         serverId: server.id,
-    };
+    } satisfies ResolvedRunner;
 }
 
 test('the loser of a claim race learns who holds the lock, not to refresh', async () => {
-    // Both Agents read the claim before either wrote it. The loser's row must
-    // carry the structured conflict, never a stale-version refresh notice.
     const server = await createServer('lens-race');
     const anchor = await sendMessage(server, 'Cut the release branch');
     await owner.trpc.claim.promote.mutate({ messageId: anchor, serverId: server.id });
@@ -179,11 +171,7 @@ async function sendMessage(server: { chatId: string; id: string }, content: stri
     return sent.message.id;
 }
 
-/** The exact row `haus claim <messageId>` writes, without a Computer. */
-async function seedAgentClaim(
-    server: { chatId: string; id: string },
-    messageId: string
-): Promise<string> {
+async function seedAgentClaim(server: { chatId: string; id: string }, messageId: string) {
     const [agent] = (await harness.sql`
         insert into agents (id, server_id, handle, display_name, home_timezone, home_project_id)
         values (

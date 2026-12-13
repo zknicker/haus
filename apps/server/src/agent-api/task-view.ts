@@ -1,17 +1,12 @@
-import type { HausApiSchema, Task, TaskActor, TaskDetail } from '@haus/api';
+import type { Task, TaskActor, TaskDetail } from '@haus/api';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, remindersTable, serverMembershipsTable } from '../postgres/schema.ts';
 import { targetForChat } from './message-view.ts';
 
-type AgentTaskRow = HausApiSchema<'AgentTaskRow'>;
 type Reader = Pick<HausDatabase, 'select'>;
 
-export async function toAgentTaskRows(
-    db: Reader,
-    serverId: string,
-    tasks: readonly Task[]
-): Promise<AgentTaskRow[]> {
+export async function toAgentTaskRows(db: Reader, serverId: string, tasks: readonly Task[]) {
     const handles = await readActorHandles(
         db,
         serverId,
@@ -28,7 +23,6 @@ export async function toAgentTaskRows(
     }));
 }
 
-/** `haus task show`'s body beside the row: where each mention and Reminder lives, as targets. */
 export async function toAgentTaskRefs(db: HausDatabase, detail: TaskDetail) {
     const { serverId } = detail;
     const chatIds = new Set([

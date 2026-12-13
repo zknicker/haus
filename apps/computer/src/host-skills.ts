@@ -22,7 +22,7 @@ export interface HostSkillSource extends ImportableSkill {
     directory: string;
 }
 
-export function parseAgentSkillImportCommand(frame: unknown): AgentSkillImportCommand | null {
+export function parseAgentSkillImportCommand(frame: unknown) {
     if (
         !isRecord(frame) ||
         frame.type !== 'agent-skill-import' ||
@@ -33,9 +33,7 @@ export function parseAgentSkillImportCommand(frame: unknown): AgentSkillImportCo
     return frame as unknown as AgentSkillImportCommand;
 }
 
-export async function listImportableSkills(
-    roots = defaultImportRoots()
-): Promise<ImportableSkill[]> {
+export async function listImportableSkills(roots = defaultImportRoots()) {
     return (await scanHostSkills(roots)).map(({ directory: _, ...metadata }) => metadata);
 }
 
@@ -59,7 +57,7 @@ export async function importHostSkill(input: {
     roots?: string[];
     serverId: string;
     sourceId: string;
-}): Promise<AgentSkillMetadata> {
+}) {
     const source = await findHostSkillSource(input.sourceId, input.roots);
     if (!source) {
         throw new Error('That host skill is no longer available.');
@@ -97,15 +95,11 @@ async function agentSkillMetadata(agentRoot: string) {
     return drive ? await listSkillMetadata(drive.skills) : [];
 }
 
-/** Resolves an opaque reported source id against a fresh scan of the host roots. */
-export async function findHostSkillSource(
-    sourceId: string,
-    roots = defaultImportRoots()
-): Promise<HostSkillSource | null> {
+export async function findHostSkillSource(sourceId: string, roots = defaultImportRoots()) {
     return (await scanHostSkills(roots)).find((candidate) => candidate.id === sourceId) ?? null;
 }
 
-async function scanHostSkills(roots: string[]): Promise<HostSkillSource[]> {
+async function scanHostSkills(roots: string[]) {
     const seenDirectories = new Set<string>();
     const seenNames = new Set<string>();
     const found: HostSkillSource[] = [];
@@ -148,10 +142,7 @@ async function scanHostSkills(roots: string[]): Promise<HostSkillSource[]> {
     );
 }
 
-async function listSkillMetadata(
-    skillsDir: string,
-    onlyName?: string
-): Promise<AgentSkillMetadata[]> {
+async function listSkillMetadata(skillsDir: string, onlyName?: string) {
     const entries = await readdir(skillsDir, { withFileTypes: true }).catch(() => []);
     const metadata = await Promise.all(
         entries

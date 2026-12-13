@@ -2,16 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/**
- * Guarded contract for the transcript's progressive edge blur, top and bottom.
- *
- * The bands sit over live transcript rows, so the ways they can go wrong are
- * all silent: taking the pointer swallows clicks and text selection on the
- * edge rows, painting a fixed colour shows a seam on a shell card, and losing
- * the `data-scrollable` gate draws the blur over the first or last message at
- * rest.
- */
-
 const stylesDir = import.meta.dir;
 const themeCss = readFileSync(join(stylesDir, 'default-theme.css'), 'utf8');
 const chatCss = readFileSync(join(stylesDir, '../features/chats/chat.css'), 'utf8');
@@ -26,7 +16,6 @@ const footerSurfaceTsx = readFileSync(
 );
 
 function ruleBody(css: string, selector: string) {
-    // Whitespace-normalised, so a selector list wrapped across lines still matches.
     const flat = css.replace(/\s+/gu, ' ');
     const start = flat.indexOf(`${selector} {`);
     expect(start).toBeGreaterThan(-1);
@@ -47,8 +36,6 @@ describe('transcript edge blur contract', () => {
             expect(rule).not.toContain('transition');
             expect(rule).not.toContain('animation');
         }
-        // Top: only while scrolled past the start. Bottom: always, since at rest
-        // it covers only the empty footer clearance.
         expect(themeCss.replace(/\s+/gu, ' ')).toContain(
             '[data-slot="message-scroller"][data-scrollable~="start"] > .transcript-edge-blur[data-side="top"], .transcript-edge-blur[data-side="bottom"] { visibility: visible; }'
         );
@@ -65,9 +52,6 @@ describe('transcript edge blur contract', () => {
     });
 
     test('each element carries its blur, fade mask, and wash together', () => {
-        // A masked backdrop-filter on an element that paints nothing itself was
-        // drawn unmasked by Electron's compositor: every band that is blurred
-        // also paints its wash and masks itself, on the same element.
         const band = base();
         expect(band).toContain('background-color: var(--color-background);');
         expect(band).toContain('mask-image: var(--edge-fade);');
@@ -77,7 +61,6 @@ describe('transcript edge blur contract', () => {
     });
 
     test('the bottom band covers the floating composer and stays under its dock', () => {
-        // Solid from the bottom into the prompt input: no row may show beneath it.
         expect(side('bottom')).toContain(
             '--edge-solid: max(0px, calc(var(--chat-footer-height, 0px) - 3rem));'
         );
@@ -109,9 +92,6 @@ describe('transcript edge blur contract', () => {
     });
 
     test('the desktop window shell never rounds its clip', () => {
-        // A rounded clip (border-radius or clip-path) on an ancestor made Chromium
-        // drop the blur's mask in the desktop app: full-strength blur, hard cutoff.
-        // macOS already clips the titled window to its own corner.
         const body = ruleBody(shellCss, 'html.macos-electron .app-window-shell');
         expect(body).not.toContain('border-radius');
         expect(body).not.toContain('clip-path');

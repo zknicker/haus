@@ -10,8 +10,7 @@ import {
     timestamp,
     unique,
 } from 'drizzle-orm/pg-core';
-import { agentsTable } from './agents.ts';
-import { chatMessagesTable } from './chat-messages.ts';
+import { agentsTable, chatMessagesTable } from './agents-chats-messages.ts';
 import { serverMembershipsTable } from './server-memberships.ts';
 
 export const decisionsTable = pgTable(

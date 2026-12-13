@@ -3,19 +3,19 @@ import type { AgentApiRequest, AgentApiRequester } from '../agent-api-client.ts'
 import type { ParsedArgs } from '../parse.ts';
 import { readProfileUpdate, runProfileShow, runProfileUpdate } from './agent-profile.ts';
 
-function args(values: Record<string, string>, flags: Record<string, boolean> = {}): ParsedArgs {
-    return { flags, help: false, positionals: [], valueLists: {}, values };
+function args(values: Record<string, string>, flags: Record<string, boolean> = {}) {
+    return { flags, help: false, positionals: [], valueLists: {}, values } satisfies ParsedArgs;
 }
 
 const noStdin = { readStdin: () => Promise.reject(new Error('stdin was not requested')) };
 
-function requester(seen: AgentApiRequest[], response: unknown): AgentApiRequester {
+function requester(seen: AgentApiRequest[], response: unknown) {
     return {
         request(_path, schema, input) {
             seen.push(input ?? {});
             return Promise.resolve(schema.parse(response));
         },
-    };
+    } satisfies AgentApiRequester;
 }
 
 test('profile update sends a conversation style and a normalized emoji', async () => {

@@ -5,7 +5,7 @@ import { rebindPushCitations } from '../src/drive/citations.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { artifactRevisionsTable, artifactsTable } from '../src/postgres/schema.ts';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 import { createTestProject } from './project.fixture.ts';
 
 const fixture = agentCreationFixture();

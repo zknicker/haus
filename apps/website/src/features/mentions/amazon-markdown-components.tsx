@@ -2,9 +2,7 @@ import type { Markdown } from '@heroui-pro/react/markdown';
 import type * as React from 'react';
 import { renderAmazonText } from './amazon-reference.tsx';
 
-export function amazonMarkdownComponents(
-    serverId?: string
-): React.ComponentProps<typeof Markdown>['components'] {
+export function amazonMarkdownComponents(serverId?: string) {
     return {
         p: ({ children }) => <p>{renderAmazonText(children, serverId)}</p>,
         li: ({ children }) => <li>{renderAmazonText(children, serverId)}</li>,
@@ -27,5 +25,5 @@ export function amazonMarkdownComponents(
         h4: ({ children }) => <h4>{renderAmazonText(children, serverId)}</h4>,
         h5: ({ children }) => <h5>{renderAmazonText(children, serverId)}</h5>,
         h6: ({ children }) => <h6>{renderAmazonText(children, serverId)}</h6>,
-    };
+    } satisfies React.ComponentProps<typeof Markdown>['components'];
 }

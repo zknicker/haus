@@ -62,7 +62,7 @@ export const idFlag = {
     valueName: '<id>',
 };
 
-function unsupportedTimezone(): AgentCliError {
+function unsupportedTimezone() {
     return new AgentCliError(
         'INVALID_ARG',
         'This Server cannot confirm explicit reminder timezone support.',

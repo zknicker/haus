@@ -15,7 +15,7 @@ import {
     timestamp,
     uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { agentsTable } from './agents.ts';
+import { agentsTable } from './agents-chats-messages.ts';
 import { attachmentsTable } from './attachments.ts';
 import { serversTable } from './servers.ts';
 

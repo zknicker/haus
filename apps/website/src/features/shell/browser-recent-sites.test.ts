@@ -2,11 +2,12 @@ import { expect, test } from 'bun:test';
 import type { BrowserHistoryEntry } from '../../hooks/browser/use-browser-history.ts';
 import { selectRecentSites } from './browser-recent-sites.ts';
 
-const entry = (url: string, title = '', faviconUrl: string | null = null): BrowserHistoryEntry => ({
-    faviconUrl,
-    title,
-    url,
-});
+const entry = (url: string, title = '', faviconUrl: string | null = null) =>
+    ({
+        faviconUrl,
+        title,
+        url,
+    }) satisfies BrowserHistoryEntry;
 
 test('recent sites keep one tile per origin, reopening its most recent page', () => {
     const sites = selectRecentSites([

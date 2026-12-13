@@ -6,13 +6,6 @@ import { createHomedAgent } from './agent-home.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
-/**
- * A Reminder's title is a short label and its description is the instruction
- * (specs/reminders.md): the Agent API refuses a sentence title with the format
- * to use instead, the fire hands the description back to the Agent, and the
- * answer's cause carries both.
- */
-
 let agentId: string;
 let anchorMessageId: string;
 let channelId: string;
@@ -28,11 +21,11 @@ const codexRuntime = { id: 'codex', label: 'Codex', models: [{ id: 'gpt-5.6-sol'
 const description = 'Check advertising and flag campaigns that need bid adjustments';
 
 class OfflineTransport implements DeliveryTransport {
-    isOnline(): boolean {
+    isOnline() {
         return false;
     }
 
-    send(): boolean {
+    send() {
         return false;
     }
 }
@@ -199,8 +192,6 @@ async function beginRun(runId: string) {
     if (!response.ok) {
         throw new Error(`mint failed: ${response.status}`);
     }
-    // The Computer is offline in this harness, so the run the pull needs is
-    // accepted here the way `beginActiveRun` plus an ack would accept it.
     await harness.sql`
         insert into agent_delivery (
             agent_id, server_id, active_run_id, active_run_chat_id, active_run_computer_id,

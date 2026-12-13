@@ -9,18 +9,10 @@ interface CacheEntry {
 const freshForMs = 5 * 60_000;
 const maxEntries = 128;
 
-/**
- * Share anonymous branding between Recommended, creation, and the startup repair.
- * Only a URL's first lookup waits on the network: once it settles, an expired
- * entry keeps answering while one background lookup replaces it.
- */
-export function cacheAnonymousMcpIcons(
-    resolveIcon: McpIconResolver,
-    now: () => number = Date.now
-): McpIconResolver {
+export function cacheAnonymousMcpIcons(resolveIcon: McpIconResolver, now: () => number = Date.now) {
     const entries = new Map<string, CacheEntry>();
 
-    const lookUp = (input: McpIconResolverInput): CacheEntry => {
+    const lookUp = (input: McpIconResolverInput) => {
         const entry = {
             expiresAt: Number.POSITIVE_INFINITY,
             refreshing: false,
@@ -44,14 +36,13 @@ export function cacheAnonymousMcpIcons(
                     entries.set(key, next);
                 }
             },
-            // A failed refresh keeps the last answer and retries on a later read.
             () => {
                 stale.refreshing = false;
             }
         );
     };
 
-    return (input) => {
+    return ((input) => {
         if (
             input.fetchImpl ||
             !Array.isArray(input.serverInfoIcons) ||
@@ -75,12 +66,11 @@ export function cacheAnonymousMcpIcons(
         }
         const entry = lookUp(input);
         entries.set(key, entry);
-        // A rejected first lookup has no answer to keep, so the next read retries.
         entry.result.catch(() => {
             if (entries.get(key) === entry) {
                 entries.delete(key);
             }
         });
         return entry.result;
-    };
+    }) satisfies McpIconResolver;
 }

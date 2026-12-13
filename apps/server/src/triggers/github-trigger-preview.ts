@@ -6,7 +6,6 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { githubInstallationsTable, githubTriggerConfigsTable } from '../postgres/schema.ts';
 import { requireGithubTrigger } from './github-trigger-writes.ts';
 
-/** Selection preview only: never records a delivery, spends budget, or wakes an Agent. */
 export async function previewGithubTrigger(
     db: HausDatabase,
     serverId: string,

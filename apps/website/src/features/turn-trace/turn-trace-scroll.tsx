@@ -2,7 +2,6 @@ import * as React from 'react';
 
 type ScrollSnapshot = { anchor: HTMLElement; offset: number; scroller: HTMLElement } | null;
 
-/** Keep the inspected row at its offset through React commits and animated growth. */
 // oxlint-disable-next-line react/prefer-function-component -- React has no function-hook equivalent of getSnapshotBeforeUpdate.
 export class TurnTraceScroll extends React.Component<{ children: React.ReactNode }> {
     private readonly root = React.createRef<HTMLDivElement>();
@@ -22,7 +21,7 @@ export class TurnTraceScroll extends React.Component<{ children: React.ReactNode
         this.watchScroller(null);
     }
 
-    getSnapshotBeforeUpdate(): ScrollSnapshot {
+    getSnapshotBeforeUpdate() {
         const root = this.root.current;
         if (!root) {
             return null;
@@ -49,7 +48,7 @@ export class TurnTraceScroll extends React.Component<{ children: React.ReactNode
         for (const anchor of candidates) {
             const rect = anchor.getBoundingClientRect();
             if (rect.bottom > top && rect.top < bottom) {
-                return { anchor, offset: rect.top - top, scroller };
+                return { anchor, offset: rect.top - top, scroller } satisfies ScrollSnapshot;
             }
         }
         return null;
@@ -100,11 +99,13 @@ export class TurnTraceScroll extends React.Component<{ children: React.ReactNode
     }
 }
 
-function findScroller(root: HTMLElement): HTMLElement | null {
+function findScroller(root: HTMLElement) {
     for (let element = root.parentElement; element; element = element.parentElement) {
         if (/(auto|scroll)/u.test(getComputedStyle(element).overflowY)) {
             return element;
         }
     }
-    return document.scrollingElement instanceof HTMLElement ? document.scrollingElement : null;
+    return (
+        document.scrollingElement instanceof HTMLElement ? document.scrollingElement : null
+    ) satisfies HTMLElement | null;
 }

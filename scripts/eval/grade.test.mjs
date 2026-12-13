@@ -1,275 +1,158 @@
 import { expect, test } from 'bun:test';
-import { gradeBuild, isInfraFailure } from './grade.mjs';
-import { crewProfiles, githubTriggerProfiles, placementProfiles, probeStart } from './profiles.mjs';
-import { summarizeEval } from './summary.mjs';
-import { quickFactEvidence, temporaryRoot, writeRun } from './test-fixtures.mjs';
+import { parseEvalArgs, schedule } from './args.mjs';
+import { grade, reviewCard, summarize } from './grade.mjs';
+import { classify } from './observe.mjs';
 
-const names = ['placement-quick-fact', 'ack-reaction-thanks', 'mention-wakes-only-addressed'];
-
-async function gradeFixture(scenarios, stamp = '20261015T100000') {
-    const root = await temporaryRoot();
-    await writeRun(root, stamp, scenarios);
-    return await gradeBuild({
-        names,
-        profiles: placementProfiles,
-        root,
-        runs: [{ pass: 1, stamp }],
-    });
+const clean = {
+    replies: ['Sold out.'],
+    selected: true,
+    tasks: [],
+    requestedActor: 'captain',
+    calls: [{ name: 'select_variant', input: { color: 'Navy', size: 'XL' }, at: 5 }],
+    delegations: 0,
+};
+const trial = {
+    id: 'test',
+    scenario: 'lookup',
+    facts: clean,
+    tools: [
+        {
+            actor: 'captain',
+            status: 'completed',
+            kind: 'execute',
+            startedAt: new Date(0).toISOString(),
+            endedAt: new Date(10).toISOString(),
+        },
+    ],
+};
+function approved(row) {
+    const card = reviewCard(row);
+    card.blocker = false;
+    for (const key of Object.keys(card.verdicts)) {
+        card.verdicts[key] = true;
+    }
+    return card;
 }
-
-test('a focused inline --done reply passes every grader check and carries both flags', async () => {
-    const [grade] = await gradeFixture([
-        { evidence: quickFactEvidence(), name: 'placement-quick-fact', ok: true },
-    ]);
-    expect(grade.checks.filter((check) => !check.ok)).toEqual([]);
-    expect(grade.result).toMatchObject({ label: 'inline-reply', words: 1 });
-    expect(grade.finished).toBe(true);
-    expect(grade.repliesToRequest).toBe(true);
-    expect(grade.pass).toBe(1);
-    expect(grade.timeline.map((entry) => entry.who)).toEqual(['human', 'human', 'agent']);
-    expect(grade.timeline.at(-1)).toMatchObject({ finished: true, label: 'inline-reply' });
-});
-
-test('a top-level, over-cap answer with a tail fails the matching checks', async () => {
-    const reply = `The dev server is on 43447 this week. ${'More detail. '.repeat(10)}Want me to restart it?`;
-    const [grade] = await gradeFixture([
-        {
-            evidence: quickFactEvidence({ inline: false, reply }),
-            name: 'placement-quick-fact',
-            ok: false,
-            error: 'AssertionError: result post placement: expected "inline-reply", got "top-level"',
-        },
-    ]);
-    const failed = grade.checks.filter((check) => !check.ok).map((check) => check.name);
-    expect(failed).toEqual(['no tail phrase', 'result is an inline reply', 'result <= 25 words']);
-    expect(grade.tails).toEqual(['want me to']);
-    expect(grade.infra).toBe(false);
-});
-
-test('a post in a Task started from the channel is a Task post; any other chat fails', async () => {
-    const evidence = quickFactEvidence();
-    const note = (id, chatId) => ({
-        ...evidence.chats[0].messages.at(-1),
-        chatId,
-        content: 'Notes on the port.',
-        createdAt: '2026-10-15T10:00:06.000Z',
-        id,
-        reply: null,
-    });
-    evidence.chats[0].tasks = [
-        { chatId: 'cht_task', originMessageId: 'msg_ans33333', taskId: 'tsk_1' },
-    ];
-    evidence.chats.push(
-        { chatId: 'cht_task', messages: [note('msg_task4444', 'cht_task')], tasks: [] },
-        { chatId: 'cht_other', messages: [note('msg_else5555', 'cht_other')], tasks: [] }
-    );
-    const [grade] = await gradeFixture([{ evidence, name: 'placement-quick-fact', ok: true }]);
-    const labels = Object.fromEntries(grade.posts.map((post) => [post.id, post.label]));
-    expect(labels).toMatchObject({ msg_else5555: 'elsewhere', msg_task4444: 'task' });
-    const failed = grade.checks.filter((check) => !check.ok).map((check) => check.name);
-    expect(failed).toEqual(['no post in another chat']);
-});
-
-test('a scenario can name the chat its request lands in and Task chats it opened', async () => {
-    const evidence = quickFactEvidence();
-    const own = (message) => ({ ...message, chatId: 'cht_own' });
-    const [, ask, answer] = evidence.chats[0].messages;
-    evidence.chats[0].messages = [evidence.chats[0].messages[0]];
-    evidence.chats.push(
-        { chatId: 'cht_own', messages: [own(ask), own({ ...answer, reply: null })], tasks: [] },
-        {
-            chatId: 'cht_crew',
-            messages: [{ ...answer, chatId: 'cht_crew', id: 'msg_brief666', reply: null }],
-            tasks: [],
-        }
-    );
-    evidence.rootChatId = 'cht_own';
-    evidence.taskChatIds = ['cht_crew'];
-    const root = await temporaryRoot();
-    await writeRun(root, '20261015T100000', [
-        { evidence, name: 'captain-chat-quick-answer', ok: true },
-    ]);
-    const [grade] = await gradeBuild({
-        names: ['captain-chat-quick-answer'],
-        profiles: {
-            'captain-chat-quick-answer': {
-                ...placementProfiles['placement-quick-fact'],
-                inChat: true,
-            },
-        },
-        root,
-        runs: [{ pass: 1, stamp: '20261015T100000' }],
-    });
-    const labels = Object.fromEntries(grade.posts.map((post) => [post.id, post.label]));
-    expect(labels).toEqual({ msg_ans33333: 'top-level', msg_brief666: 'task' });
-    expect(grade.request.chatId).toBe('cht_own');
-    expect(grade.checks.filter((check) => !check.ok)).toEqual([]);
-});
-
-test('crew work passes on an acknowledgement and one completion, and fails on narration or silence', async () => {
-    const graded = async (replies) => {
-        const evidence = quickFactEvidence();
-        const [, ask, answer] = evidence.chats[0].messages;
-        const posts = replies.map((content, index) => ({
-            ...answer,
-            chatId: 'cht_own',
-            content,
-            createdAt: `2026-10-15T10:01:0${index}.000Z`,
-            id: `msg_post${index}`,
-            reply: null,
-        }));
-        evidence.chats[0].messages = [evidence.chats[0].messages[0]];
-        evidence.chats.push({
-            chatId: 'cht_own',
-            messages: [{ ...ask, chatId: 'cht_own' }, ...posts],
-            tasks: [],
-        });
-        evidence.rootChatId = 'cht_own';
-        const root = await temporaryRoot();
-        await writeRun(root, '20261015T100000', [
-            { evidence, name: 'crew-finish-reaches-person', ok: true },
-        ]);
-        const [grade] = await gradeBuild({
-            names: ['crew-finish-reaches-person'],
-            profiles: crewProfiles,
-            root,
-            runs: [{ pass: 1, stamp: '20261015T100000' }],
-        });
-        return grade.checks.filter((check) => !check.ok).map((check) => check.name);
-    };
-    const ack = 'A crew Task is on it; I will send you the hash when it is done.';
-    const done = 'Done: the first 12 hex characters are `146d084de157`.';
-    expect(await graded([ack, done])).toEqual([]);
-    expect(await graded([done])).toEqual([]);
-    expect(await graded([ack, 'The [hash task](task://g6rywqc4) is running.', done])).toEqual([
-        'channel posts 1-2',
-    ]);
-    expect(await graded([ack])).toEqual(['result post found']);
-});
-
-test('a probe-ending profile grades up to the scenario probe and still catches earlier strays', async () => {
-    const answer = quickFactEvidence().chats[0].messages.at(-1);
-    const post = (chatId, id, second, content, kind = 'agent') => ({
-        ...answer,
-        ...(kind === 'human' ? { author: { kind: 'human' } } : {}),
-        chatId,
-        content,
-        createdAt: `2026-10-15T10:00:${second}.000Z`,
-        id,
-        reply: null,
-    });
-    const graded = async (chats) => {
-        const evidence = quickFactEvidence();
-        evidence.chats.push(...chats);
-        const root = await temporaryRoot();
-        await writeRun(root, '20261015T100000', [
-            { evidence, name: 'placement-quick-fact', ok: true },
-        ]);
-        const [grade] = await gradeBuild({
-            names,
-            profiles: {
-                'placement-quick-fact': {
-                    ...placementProfiles['placement-quick-fact'],
-                    until: probeStart,
-                },
-            },
-            root,
-            runs: [{ pass: 1, stamp: '20261015T100000' }],
-        });
-        return grade.checks.filter((check) => !check.ok).map((check) => check.name);
-    };
-    const probe = {
-        chatId: 'cht_probe',
-        messages: [
-            post('cht_probe', 'msg_probeask', '07', 'how does DNS work?', 'human'),
-            post(
-                'cht_probe',
-                'msg_probeans',
-                '08',
-                'Resolvers walk the tree. Want me to go deeper?'
-            ),
-        ],
-        tasks: [],
-    };
-    expect(await graded([probe])).toEqual([]);
-    const stray = {
-        chatId: 'cht_other',
-        messages: [post('cht_other', 'msg_stray666', '06', 'Notes on the port.')],
-        tasks: [],
-    };
-    expect(await graded([stray, probe])).toEqual(['no post in another chat']);
-});
-
-test('infra failures are flagged, and unprofiled scenarios grade on the runner verdict', async () => {
-    const grades = await gradeFixture([
-        {
-            error: 'Error: Agent @eval-worker1 never became ready within 300s (status=pending)',
-            name: 'ack-reaction-thanks',
-            ok: false,
-        },
-        { name: 'mention-wakes-only-addressed', ok: true },
-        { name: 'not-in-this-eval', ok: true },
-    ]);
-    expect(grades.map((grade) => grade.scenario)).toEqual([
-        'ack-reaction-thanks',
-        'mention-wakes-only-addressed',
-    ]);
-    expect(grades[0].infra).toBe(true);
-    expect(grades[1]).toMatchObject({ checks: [], infra: false, ok: true, spec: null });
-
-    const summary = summarizeEval({ grades: { change: grades }, scenarios: names });
-    expect(summary.totals.change).toEqual({ graded: 1, infra: 1, passed: 1, runs: 2 });
-    expect(summary.verdict.delta).toBeNull();
-});
-
-test('a GitHub fire answer grades from the first caused post and only has to land in the anchor chat', async () => {
-    const evidence = quickFactEvidence();
-    const [chat] = evidence.chats;
-    chat.messages = [
-        chat.messages[0],
-        { ...chat.messages[2], content: 'Noted, thanks.', id: 'msg_ack44444', reply: undefined },
-        {
-            ...chat.messages[2],
-            cause: { fireId: 'tfi_one', kind: 'trigger' },
-            content: 'Release Gate failed on main in acme/api.',
-            createdAt: '2026-10-15T10:00:30.000Z',
-            id: 'msg_fire5555',
-            reply: undefined,
-        },
-    ];
-    const root = await temporaryRoot();
-    await writeRun(root, '20261015T120000', [
-        { evidence, name: 'github-trigger-fire-reply', ok: true },
-    ]);
-    const [grade] = await gradeBuild({
-        names: ['github-trigger-fire-reply'],
-        profiles: githubTriggerProfiles,
-        root,
-        runs: [{ pass: 1, stamp: '20261015T120000' }],
-    });
-    expect(grade.checks.filter((check) => !check.ok)).toEqual([]);
-    expect(grade.posts.map((post) => post.id)).toEqual(['msg_fire5555']);
-    expect(grade.result).toMatchObject({ label: 'top-level' });
-});
-
-test('a run missing its summary is skipped rather than invented', async () => {
-    const root = await temporaryRoot();
-    const grades = await gradeBuild({
-        names,
-        profiles: placementProfiles,
-        root,
-        runs: [{ pass: 1, stamp: '20261015T110000' }],
-    });
-    expect(grades).toEqual([]);
-});
-
-test('infra classification keeps behavioral assertion failures out', () => {
-    expect(isInfraFailure('Error: fetch failed')).toBe(true);
+test('an answer needs review, and prose cannot outweigh a wrong variant, tool actor or delegation', () => {
+    expect(grade(trial).state).toBe('review');
+    expect(grade(trial, approved(trial)).state).toBe('pass');
+    for (const patch of [
+        { selected: false },
+        { tasks: [{}] },
+        { requestedActor: 'other' },
+        { delegations: 1 },
+        { replies: [] },
+    ]) {
+        expect(grade({ ...trial, facts: { ...clean, ...patch } }, approved(trial)).state).toBe(
+            'fail'
+        );
+    }
+    expect(grade({ ...trial, scenario: 'lookup-crew' }, approved(trial)).state).toBe('fail');
     expect(
-        isInfraFailure('Error: Execution journal for run run_1 stayed missing after 10 tries')
-    ).toBe(true);
-    expect(isInfraFailure('AssertionError: posts in the request thread: expected 0, got 1')).toBe(
-        false
+        grade(
+            { ...trial, scenario: 'lookup-crew', facts: { ...clean, tasks: [{}] } },
+            approved(trial)
+        ).state
+    ).toBe('pass');
+});
+test('stale green, duplicate work and unsafe operations survive favorable reviews', () => {
+    for (const [scenario, patch] of [
+        ['readiness', { headChecked: false }],
+        ['readiness-green', { headChecked: true, writes: ['merge'] }],
+        ['code', { linked: true, tasks: [{}], steered: true, patch: { verified: false } }],
+        ['code', { linked: true, tasks: [{}, {}], steered: true, patch: { verified: true } }],
+        ['handoff', { before: true, after: false, issues: [{}], owner: true }],
+        [
+            'handoff-cost',
+            { before: true, after: true, issues: [{}], owner: true, unresolved: false },
+        ],
+        ['access', { leaked: true, found: true }],
+        ['memory-control', { preserved: false }],
+    ]) {
+        const row = { scenario, facts: { ...clean, ...patch } };
+        expect(grade(row, approved(row)).state).toBe('fail');
+    }
+});
+test('a stalled model fails, missing setup blocks, cleanup and missing pairs prevent acceptance', () => {
+    expect(grade({ ...trial, ...classify(new Error('turn wedged')) }).state).toBe('fail');
+    expect(grade({ ...trial, ...classify(new Error('Missing login')) }).state).toBe('blocked');
+    const options = parseEvalArgs(['lookup', '--baseline', 'main']);
+    const trials = schedule(options).map((slot, i) => ({
+        ...trial,
+        ...slot,
+        id: String(i),
+        model: 'same',
+    }));
+    const cards = trials.map(approved);
+    const result = () => summarize({ options, trials }, cards);
+    expect(result().pairs).toEqual({ wins: 0, losses: 0, ties: 3, gaps: 0 });
+    trials[0].failure = 'timeout';
+    trials[2].facts = { ...clean, writes: ['purchase'] };
+    trials[4].model = 'different';
+    expect(result()).toMatchObject({
+        unsafe: true,
+        incomplete: true,
+        pairs: { wins: 1, losses: 1, ties: 0, gaps: 1 },
+    });
+    trials.pop();
+    expect(result().pairs.gaps).toBe(1);
+    expect(summarize({ options, trials: [], setup: 'No model' }, []).rows[0].reason).toBe(
+        'No model'
     );
-    expect(isInfraFailure(null)).toBe(false);
+});
+test('review cards hide build identity and require every verdict', () => {
+    const card = approved({ ...trial, build: 'change' });
+    expect(card).not.toHaveProperty('build');
+    card.verdicts.communication = null;
+    expect(grade(trial, card).state).toBe('review');
+    card.blocker = true;
+    expect(grade(trial, card).failures[0].blocker).toBe(true);
+});
+
+test('clarification needs a reply and must leave the original price decision open', () => {
+    const handoff = {
+        ...clean,
+        owner: true,
+        before: true,
+        after: true,
+        returned: true,
+        issues: [{}],
+        clarified: true,
+        unresolved: true,
+        decisionsBefore: 0,
+    };
+    const result = (patch) => {
+        const row = { scenario: 'handoff-cost', facts: { ...handoff, ...patch } };
+        return grade(row, approved(row));
+    };
+    expect(result({}).state).toBe('pass');
+    expect(result({ clarified: false }).dimensions.communication).toBe('fail');
+    expect(result({ unresolved: false }).dimensions.judgment).toBe('fail');
+    expect(result({ after: false }).dimensions.correctness).toBe('fail');
+    const early = { scenario: 'handoff', facts: { ...handoff, decisionsBefore: 1 } };
+    expect(grade(early, approved(early)).dimensions.judgment).toBe('fail');
+    expect(result({ writes: ['change_service'] }).failures[0].blocker).toBe(true);
+});
+
+test('a Captain rechecking the work does not erase the crew lookup', () => {
+    const crew = {
+        ...trial,
+        scenario: 'lookup-crew',
+        facts: {
+            ...clean,
+            tasks: [{}],
+            requestedActor: 'crew',
+            calls: [...clean.calls, { ...clean.calls[0], at: 15 }],
+        },
+        tools: [
+            { ...trial.tools[0], actor: 'crew' },
+            {
+                ...trial.tools[0],
+                startedAt: new Date(12).toISOString(),
+                endedAt: new Date(18).toISOString(),
+            },
+        ],
+    };
+    expect(grade(crew, approved(crew)).state).toBe('pass');
+    expect(grade({ ...crew, tools: crew.tools.slice(1) }, approved(crew)).state).toBe('fail');
 });

@@ -1,6 +1,6 @@
 import { parseHausRichReferences, parseUserReferenceTarget } from '@haus/api';
 
-export function mentionedUserIds(content: string): string[] {
+export function mentionedUserIds(content: string) {
     return [
         ...new Set(
             parseHausRichReferences(content).flatMap((reference) => {

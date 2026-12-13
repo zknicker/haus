@@ -10,8 +10,8 @@ import { connectHausDatabase, type HausConnection } from '../src/postgres/connec
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { recordRunTrigger } from '../src/server-agents/record-agent-turn.ts';
 import { randomShortId } from '../src/tasks/task-short-id.ts';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
-import { MemoryArtifactStorage } from './artifact-drive-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
+import { MemoryArtifactStorage } from './artifact-drive.fixture.ts';
 
 type Body = string | Uint8Array;
 

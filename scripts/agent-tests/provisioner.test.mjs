@@ -5,9 +5,6 @@ const terraComputer = { health: 'healthy', id: 'cmp_1' };
 
 const runnerModels = [{ id: 'codex', models: [{ id: 'gpt-6.1-terra', label: 'Terra' }] }];
 
-// A full run once lost six scenarios to 300s readiness timeouts: the Computer
-// had no disk left to reserve their workspaces, and a reset never re-applies
-// a workspace, so only a replacement Agent can get one.
 test('replaces an Agent the Computer had no workspace capacity for', async () => {
     const calls = [];
     const harness = {
@@ -55,7 +52,6 @@ test('replaces an Agent the Computer had no workspace capacity for', async () =>
     expect(paths).not.toContain('agent.reset');
 });
 
-// ADR 0062 replaced Owner DMs with one Captain chat per Captain, read off the Agent row.
 test("uses the Agent's Captain chat when its row carries one", async () => {
     const calls = [];
     const harness = {

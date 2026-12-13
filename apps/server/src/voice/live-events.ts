@@ -21,7 +21,6 @@ export const liveEventSchema = z.discriminatedUnion('type', [
     }),
 ]);
 
-/** Delegation can precede transcription; retain it until caller text settles. */
 export class VoiceDelegations {
     private text = '';
     private readonly pending = new Set<string>();

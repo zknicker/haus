@@ -9,15 +9,10 @@ import {
 import { agentProjectId } from '../server-mcp/project-grants.ts';
 import { TriggerRequestRefusedError } from './trigger-model.ts';
 
-// An Agent names the GitHub account it watches; the Server picks the
-// installation (specs/github-triggers.md#agent-cli-and-manual). Grant,
-// suspension, and sign-in refusals stay with authoring, behind the Server lock.
-
-/** Swaps the Agent's `account` login for the Server's live installation on it. */
 export async function resolveAgentGithubConfig(
     db: HausDatabase,
     input: { agentId: string; config: AgentGithubTriggerConfigInput; serverId: string }
-): Promise<GithubTriggerConfigInput> {
+) {
     const { account, ...config } = input.config;
     const installations = await liveInstallations(db, input);
     const installation = installations.find(
@@ -32,10 +27,9 @@ export async function resolveAgentGithubConfig(
             `No Haus GitHub installation covers ${account}. ${usable.length > 0 ? `You can use: ${usable.join(', ')}. ` : ''}A GitHub owner of ${account} must install the Haus GitHub App, then a Haus Owner or Admin adds it to the GitHub connection and adds GitHub to your Project's connections.`
         );
     }
-    return { ...config, installationId: installation.id };
+    return { ...config, installationId: installation.id } satisfies GithubTriggerConfigInput;
 }
 
-/** The Server's bound installations, marked usable when the Agent's grant reaches them. */
 async function liveInstallations(db: HausDatabase, input: { agentId: string; serverId: string }) {
     const rows = await db
         .select({

@@ -1,8 +1,3 @@
-/**
- * How a public link serves a stored content type (specs/artifact-public-links.md). The stored
- * type is whatever the publisher declared, so it is mapped onto a short allowlist and never
- * served as HTML: markup becomes plain text, and anything unknown downloads.
- */
 export interface PublicContent {
     contentType: string;
     disposition: 'inline' | 'attachment';
@@ -33,24 +28,24 @@ const textTypes = new Set([
     'application/x-ndjson',
 ]);
 
-export function publicContent(storedType: string): PublicContent {
+export function publicContent(storedType: string) {
     const mime = storedType.split(';')[0]?.trim().toLowerCase() ?? '';
     if (inlineMedia.has(mime)) {
-        return { contentType: mime, disposition: 'inline' };
+        return { contentType: mime, disposition: 'inline' } satisfies PublicContent;
     }
     if (mime.startsWith('text/') || textTypes.has(mime) || mime.endsWith('+json')) {
-        return { contentType: 'text/plain; charset=utf-8', disposition: 'inline' };
+        return {
+            contentType: 'text/plain; charset=utf-8',
+            disposition: 'inline',
+        } satisfies PublicContent;
     }
-    return { contentType: 'application/octet-stream', disposition: 'attachment' };
+    return {
+        contentType: 'application/octet-stream',
+        disposition: 'attachment',
+    } satisfies PublicContent;
 }
 
-/**
- * Headers every public response carries. The sandbox CSP stops script in a top-level SVG or
- * anything else rendered on the App origin. Browser PDF viewers refuse to render under a
- * restrictive or sandboxing CSP, and their own script runs isolated from the page, so PDFs go
- * without one.
- */
-export function publicResponseHeaders(contentType: string): Record<string, string> {
+export function publicResponseHeaders(contentType: string) {
     return {
         'cache-control': 'public, max-age=60',
         ...(contentType === 'application/pdf'
@@ -62,5 +57,5 @@ export function publicResponseHeaders(contentType: string): Record<string, strin
         'cross-origin-resource-policy': 'cross-origin',
         'referrer-policy': 'no-referrer',
         'x-content-type-options': 'nosniff',
-    };
+    } satisfies Record<string, string>;
 }

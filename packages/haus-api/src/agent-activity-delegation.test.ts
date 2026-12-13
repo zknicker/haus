@@ -26,7 +26,7 @@ function event(
     category: AgentActivityEvent['category'],
     phase: AgentActivityEvent['phase'],
     extra: Partial<AgentActivityEvent> = {}
-): AgentActivityEvent {
+) {
     position += 1;
     return {
         ...base,
@@ -36,7 +36,7 @@ function event(
         position,
         producerSequence: position,
         ...extra,
-    };
+    } satisfies AgentActivityEvent;
 }
 
 test('a delegating frame carries an opaque hex operation id and counts as a sub-agent', () => {
@@ -89,7 +89,6 @@ test('current activity tracks running sub-agents until each settles', () => {
         'delegating',
         'delegating',
         'reading_files',
-        // A settled step falls back to the sub-agents still running.
         'delegating',
         'delegating',
         'working',

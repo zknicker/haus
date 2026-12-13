@@ -2,10 +2,6 @@ import { appendFile, mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import type { AvatarImageProvider, AvatarProviderRequest } from './types.ts';
 
-/**
- * A local-only provider for the opt-in Agent E2E recipe scenario. It returns
- * stable PNG bytes and records request boundaries without recording concepts.
- */
 export class DeterministicAvatarImageProvider implements AvatarImageProvider {
     readonly available = true;
     private requestCount = 0;

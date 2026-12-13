@@ -4,11 +4,7 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { messageClaimsTable } from '../postgres/schema.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import type { HausUser } from '../users/haus-user.ts';
-import {
-    ClaimConflictError,
-    type ClaimMutationResult,
-    ClaimNotFoundError,
-} from './claim-errors.ts';
+import { ClaimConflictError, ClaimNotFoundError } from './claim-errors.ts';
 import { lockClaimPlacement, prepareClaimEvent } from './claim-events.ts';
 import { findMessageClaim } from './claim-shape.ts';
 import { type ClaimStatus, claimStatusColumns } from './claim-status-transitions.ts';
@@ -22,7 +18,7 @@ export async function updateClaim(
         patch: { status?: ClaimStatus };
         serverId: string;
     }
-): Promise<ClaimMutationResult> {
+) {
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
         if (!member) {
@@ -78,11 +74,6 @@ export async function updateClaim(
     });
 }
 
-/**
- * People in the App set status freely (member-level, no transition table);
- * the shared columns keep the claim stamp and tracked tier consistent with the
- * Agent path. An unchanged status is not a status change.
- */
 function claimPatchColumns(
     current: Parameters<typeof claimStatusColumns>[0],
     patch: { status?: ClaimStatus }

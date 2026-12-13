@@ -11,13 +11,6 @@ import {
 
 const seedNonce = 'dev-artifact-tabs';
 
-/**
- * Keeps one Blippy message in #product that shares real workspace files, so
- * page cards, `haus://workspace` links, and desktop workspace tabs have
- * something to open. Idempotent, and it runs for existing dev workspaces too.
- * The files go straight into Blippy's workspace on the dev Computer's data
- * root, the same dev-only shortcut the Computer attachment seed takes.
- */
 export async function ensureDevelopmentArtifactMessage(
     db: HausDatabase,
     input: { computerDataRoot?: string; serverId: string }
@@ -64,7 +57,6 @@ export async function ensureDevelopmentArtifactMessage(
         }
 
         const messageId = createOpaqueId('msg');
-        // The next real send takes `lastMessageSequence + 1`, so advance it with the row.
         const sequence = chat.lastMessageSequence + 1;
         await tx.insert(chatMessagesTable).values({
             authorAgentId: agent.id,
@@ -90,7 +82,6 @@ export async function ensureDevelopmentArtifactMessage(
     }
 }
 
-/** Writes each seeded file only when absent, so an Agent's own edits survive reseeding. */
 async function ensureWorkspaceFiles(workspace: string) {
     for (const file of Object.values(developmentArtifactFiles)) {
         const target = join(workspace, file.path);

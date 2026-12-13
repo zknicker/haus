@@ -94,12 +94,14 @@ const mentionIconMap = {
     website: Globe02Icon,
 } satisfies Record<MentionIconKey, IconSvgElement>;
 
-export function getMentionAppearance(input: MentionAppearanceInput): MentionAppearance {
+export const getMentionAppearance: (input: MentionAppearanceInput) => MentionAppearance = (
+    input
+) => {
     return {
         ...defaultMentionAppearance[input.kind],
         ...getMentionAppearanceOverride(input),
-    };
-}
+    } satisfies MentionAppearance;
+};
 
 export function MentionAppearanceIcon({
     agentAvatar,
@@ -205,7 +207,6 @@ function getUserAvatarOverride(input: MentionAppearanceInput) {
     } satisfies MentionAppearanceOverride;
 }
 
-// Composer chips capture appearance at pick time; transcript chips resolve the live record.
 function getAgentAvatarOverride(input: MentionAppearanceInput) {
     const color = readString(input.metadata?.agentColor);
     const liveDisplayName = readString(input.metadata?.agentDisplayName);

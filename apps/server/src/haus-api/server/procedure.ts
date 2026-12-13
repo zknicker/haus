@@ -6,10 +6,6 @@ import { ServerAccessDeniedError, ServerNotFoundError } from '../../servers/serv
 import { findUserById } from '../../users/haus-user.ts';
 import { humanProcedure } from '../trpc.ts';
 
-/**
- * Server work for one authenticated Haus user, with Server domain refusals
- * reported as the tRPC codes the App reacts to.
- */
 export const serverProcedure = humanProcedure.use(async ({ next }) => {
     const result = await next();
 
@@ -17,8 +13,6 @@ export const serverProcedure = humanProcedure.use(async ({ next }) => {
         return result;
     }
 
-    // A coded realtime refusal is already final; remapping by its cause would
-    // drop the `hausRefusal` the App keys on.
     if (result.error instanceof RealtimeRefusalError) {
         throw result.error;
     }
@@ -44,11 +38,6 @@ export const serverProcedure = humanProcedure.use(async ({ next }) => {
     throw result.error;
 });
 
-/**
- * Reads and Server-scoped mutations resolve the existing Haus User. A human
- * who has never created or joined a Server has none yet, and asking never
- * mints one.
- */
 export const memberProcedure = serverProcedure.use(async ({ ctx, next }) => {
     const member = await findUserById(ctx.hausDb, ctx.userId!);
 

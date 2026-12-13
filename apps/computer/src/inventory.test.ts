@@ -101,7 +101,6 @@ test('discovers a runtime from the Computer search path and verifies the executa
 
         const inventory = detectInventory({ searchPath: root });
 
-        // Claude fails its probe, and an installed Pi CLI is no longer a Haus runtime.
         expect(inventory.runtimes.map((runtime) => runtime.id)).toEqual(['codex', 'grok-build']);
         expect(resolveRuntimeExecutable('broken', { searchPath: root })).toBeNull();
         const codexModels = inventory.runtimes.find((runtime) => runtime.id === 'codex')?.models;

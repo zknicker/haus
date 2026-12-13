@@ -88,7 +88,7 @@ export function makeProcessTelemetryLayer(
     options: Omit<TelemetryLayerOptions, 'spanProcessor'> & {
         readonly environment?: ProcessTelemetryEnvironment;
     }
-): Layer.Layer<never> {
+) {
     const environment = options.environment ?? readProcessTelemetryEnvironment();
     if (telemetryDisabled(environment) || !telemetryEnabled(environment)) {
         return Layer.empty;
@@ -116,7 +116,7 @@ export function makeProcessTelemetryLayer(
     });
 }
 
-export function makeTelemetryLayer(options: TelemetryLayerOptions): Layer.Layer<never> {
+export function makeTelemetryLayer(options: TelemetryLayerOptions) {
     if (!(options.spanProcessor || options.metricReader)) {
         return Layer.empty;
     }
@@ -157,7 +157,7 @@ export async function tracePromise<A, R>(
     parent?: TraceCarrier,
     attributesFromResult?: (value: A) => TelemetryAttributes,
     outcomeFromResult?: (value: A) => TelemetryOutcome
-): Promise<A> {
+) {
     const program = Effect.gen(function* () {
         const carrier = yield* currentTraceCarrier;
         const value = yield* Effect.tryPromise({
@@ -182,10 +182,13 @@ export function withTelemetrySpan<A>(
     return <E, R>(effect: Effect.Effect<A, E, R>) => {
         const operation = String(attributes['haus.operation'] ?? name);
         const observed = effect.pipe(
-            Effect.map((value): ObservedTelemetryResult<A> => [
-                value,
-                safeOutcomeFromResult(value, outcomeFromResult),
-            ]),
+            Effect.map(
+                (value) =>
+                    [
+                        value,
+                        safeOutcomeFromResult(value, outcomeFromResult),
+                    ] satisfies ObservedTelemetryResult<A>
+            ),
             (operationEffect) =>
                 instrumentOperation(operationEffect, operation, (result) => result[1])
         );
@@ -218,7 +221,7 @@ export function withTraceCarrier(parent?: TraceCarrier) {
     };
 }
 
-export function parseTraceCarrier(carrier: TraceCarrier): SpanContext | null {
+export function parseTraceCarrier(carrier: TraceCarrier) {
     const match = traceparentPattern.exec(carrier.traceparent);
     if (!match) {
         return null;
@@ -229,7 +232,7 @@ export function parseTraceCarrier(carrier: TraceCarrier): SpanContext | null {
         traceFlags: Number.parseInt(match[3], 16) & TraceFlags.SAMPLED,
         traceId: match[1],
     } satisfies SpanContext;
-    return isSpanContextValid(context) ? context : null;
+    return (isSpanContextValid(context) ? context : null) satisfies SpanContext | null;
 }
 
 const currentTraceCarrier = OtelTracer.currentOtelSpan.pipe(
@@ -237,20 +240,20 @@ const currentTraceCarrier = OtelTracer.currentOtelSpan.pipe(
     Effect.catchAll((cause) => Effect.fail(new TelemetryOperationError({ cause })))
 );
 
-function carrierFromSpanContext(context: SpanContext): TraceCarrier {
+function carrierFromSpanContext(context: SpanContext) {
     return {
         traceparent: `00-${context.traceId}-${context.spanId}-${context.traceFlags.toString(16).padStart(2, '0')}`,
-    };
+    } satisfies TraceCarrier;
 }
 
 function safeResultAttributes<A>(
     value: A,
     attributesFromResult: (value: A) => TelemetryAttributes
-): Record<string, TelemetryAttributeValue> {
+) {
     try {
         return sanitizeTelemetryAttributes(attributesFromResult(value));
     } catch {
-        return {};
+        return {} satisfies Record<string, TelemetryAttributeValue>;
     }
 }
 
@@ -258,7 +261,7 @@ function makeTracingLayer(
     resource: Layer.Layer<OtelResource.Resource>,
     spanProcessor: SpanProcessor,
     shutdownTimeout?: DurationInput
-): Layer.Layer<never> {
+) {
     const provider = OtelNodeSdk.layerTracerProvider(spanProcessor, {
         shutdownTimeout: shutdownTimeout ?? 3000,
     }).pipe(Layer.provide(resource));

@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { randomBytes } from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import type { AgentMessageRecipientPlan } from '../src/agent-delivery/message-recipients.ts';
 import { applyMessageRouting } from '../src/message-routing/apply-message-routing.ts';
 import { readRoutingAgents } from '../src/message-routing/context.ts';
 import type { PreparedMessageRouting } from '../src/message-routing/route-human-message.ts';
@@ -42,7 +41,7 @@ interface Channel {
     userId: string;
 }
 
-async function seedChannel(agentNames = ['Ada', 'Bo']): Promise<Channel> {
+async function seedChannel(agentNames = ['Ada', 'Bo']) {
     const db = connection.db;
     const serverId = createOpaqueId('srv');
     const userId = createOpaqueId('usr');
@@ -94,10 +93,17 @@ async function seedChannel(agentNames = ['Ada', 'Bo']): Promise<Channel> {
         sequence: 1,
         serverId,
     });
-    return { agentIds: agentIds.sort(), chatId, messageId, sequence: 1, serverId, userId };
+    return {
+        agentIds: agentIds.sort(),
+        chatId,
+        messageId,
+        sequence: 1,
+        serverId,
+        userId,
+    } satisfies Channel;
 }
 
-function ambientRecipients(agentIds: string[]): AgentMessageRecipientPlan[] {
+function ambientRecipients(agentIds: string[]) {
     return agentIds.map((agentId) => ({
         addressedReason: null,
         agentId,
@@ -205,7 +211,6 @@ test('the sole Agent of a one-human channel is addressed without a judgment', as
         recipientAgentIds: [agentId],
     });
 
-    // A second human joining before the commit makes it ordinary channel traffic.
     await addHuman(channel);
     expect((await commit(channel, sole)).map((row) => row.addressedReason)).toEqual([null]);
     expect(await auditOf(channel)).toMatchObject({ bypassReason: null, outcome: 'stale' });

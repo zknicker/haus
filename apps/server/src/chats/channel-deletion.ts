@@ -89,7 +89,6 @@ export async function purgeDeletedChannel(
         }
 
         const anchored = remindersAnchoredIn(tx, { chatIds, serverId: input.serverId });
-        // The links cascade with the Reminders, so read them first.
         const reminders = await tx
             .select({ id: remindersTable.id })
             .from(remindersTable)
@@ -102,8 +101,6 @@ export async function purgeDeletedChannel(
             }),
         });
         await tx.delete(remindersTable).where(anchored);
-        // Triggers anchored in the aggregate, tombstones included, go with it;
-        // their fires cascade and message causes keep their own snapshots.
         await tx
             .delete(triggersTable)
             .where(
@@ -131,7 +128,6 @@ export async function purgeDeletedChannel(
     publishRealtime(purged.events);
 }
 
-/** Deletion refuses a Project with home Agents; a retired Agent homed here keeps no home. */
 async function rehomeRetiredAgents(tx: HausDatabase, input: DeletedChannelTarget) {
     const homedHere = and(
         eq(agentsTable.serverId, input.serverId),

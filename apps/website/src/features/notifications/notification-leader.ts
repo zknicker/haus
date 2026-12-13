@@ -1,4 +1,3 @@
-/** The slice of the Web Locks API leadership needs. */
 export interface LockManagerApi {
     request(
         name: string,
@@ -12,20 +11,9 @@ export interface NotificationLeadership {
     release(): void;
 }
 
-/**
- * Elects one tab of this browser profile to raise message notifications for
- * one Server, so several open tabs do not each notify for the same message.
- * The leader holds a Web Lock until it releases or closes; the next waiting tab
- * then takes over from the next message. The lock is per profile,
- * so the Electron app and a browser each keep their own leader. Without Web
- * Locks every tab leads, as before.
- */
-export function claimNotificationLeadership(
-    name: string,
-    locks: LockManagerApi | undefined
-): NotificationLeadership {
+export function claimNotificationLeadership(name: string, locks: LockManagerApi | undefined) {
     if (!locks) {
-        return { isLeader: () => true, release: () => undefined };
+        return { isLeader: () => true, release: () => undefined } satisfies NotificationLeadership;
     }
     let leader = false;
     let releaseHeld: (() => void) | undefined;
@@ -38,7 +26,6 @@ export function claimNotificationLeadership(
             });
         })
         .catch((error: unknown) => {
-            // Releasing before the lock was granted aborts the queued request.
             if (!(error instanceof DOMException && error.name === 'AbortError')) {
                 throw error;
             }
@@ -50,10 +37,11 @@ export function claimNotificationLeadership(
             controller.abort();
             releaseHeld?.();
         },
-    };
+    } satisfies NotificationLeadership;
 }
 
-/** The browser's Web Locks, when this runtime has them. */
-export function platformLocks(): LockManagerApi | undefined {
-    return typeof navigator === 'undefined' ? undefined : navigator.locks;
+export function platformLocks() {
+    return (typeof navigator === 'undefined' ? undefined : navigator.locks) satisfies
+        | LockManagerApi
+        | undefined;
 }

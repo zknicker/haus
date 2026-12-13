@@ -9,16 +9,6 @@ import {
     type HausResourceTarget,
 } from './haus-resource-link.ts';
 
-/*
- * Editor-style Workspace pane tabs, owned by chat.
- *
- * Stock HeroUI Tabs cannot express these: its list is a React Aria
- * collection that only accepts Tab children, so a per-tab close control
- * would have to nest a second button inside role="tab" and claw back room
- * for it by overriding the tab's own padding. Here the tab and its close
- * control are siblings, and the pane renders content itself rather than
- * through Tabs.Panel.
- */
 export function ArtifactTabStrip({
     activeKey,
     onCloseTarget,

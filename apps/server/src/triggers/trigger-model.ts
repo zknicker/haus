@@ -4,7 +4,6 @@ import type {
     TriggerFireErrorCode,
     TriggerRequestRefusal,
     TriggerStatus,
-    WebhookTrigger,
 } from '@haus/api';
 import { triggerSecretPrefix } from '@haus/api';
 import { hashComputerSecret } from '../computers/service.ts';
@@ -16,7 +15,6 @@ export interface TriggerClock {
     now(): Date;
 }
 
-/** The trigger does not exist, or does not belong to the calling Agent. */
 export class TriggerNotFoundError extends Error {
     constructor(message = 'That trigger is not owned by this Agent.') {
         super(message);
@@ -24,11 +22,6 @@ export class TriggerNotFoundError extends Error {
     }
 }
 
-/**
- * The trigger exists but cannot take this request right now: it is disabled,
- * its owner or anchor is gone, or it is over its rate limit. The code is the
- * same vocabulary the public route answers with.
- */
 export class TriggerRefusedError extends Error {
     constructor(
         readonly code: TriggerFireErrorCode,
@@ -39,7 +32,6 @@ export class TriggerRefusedError extends Error {
     }
 }
 
-/** The caller may not operate triggers in this Server. */
 export class TriggerAccessDeniedError extends Error {
     constructor() {
         super('A Server Owner or Admin is required to operate triggers.');
@@ -47,19 +39,15 @@ export class TriggerAccessDeniedError extends Error {
     }
 }
 
-/**
- * Mints one bearer secret. The plaintext is returned to the creating Agent
- * exactly once; only the hash is ever stored.
- */
-export function mintTriggerSecret(): string {
+export function mintTriggerSecret() {
     return `${triggerSecretPrefix}${randomBytes(32).toString('base64url')}`;
 }
 
-export function hashTriggerSecret(secret: string): string {
+export function hashTriggerSecret(secret: string) {
     return hashComputerSecret(secret);
 }
 
-export function readBearerSecret(header: string | string[] | undefined): string | null {
+export function readBearerSecret(header: string | string[] | undefined) {
     const value = Array.isArray(header) ? header[0] : header;
     if (typeof value !== 'string' || !value.startsWith('Bearer ')) {
         return null;
@@ -70,10 +58,6 @@ export function readBearerSecret(header: string | string[] | undefined): string 
         : null;
 }
 
-/**
- * A well-formed Trigger request the Server will not do, such as rotating a
- * Trigger that has no secret. The message leads with the stable code.
- */
 export class TriggerRequestRefusedError extends Error {
     constructor(
         readonly code: TriggerRequestRefusal,
@@ -86,20 +70,12 @@ export class TriggerRequestRefusedError extends Error {
 
 export interface TriggerViewContext {
     createdByHandle: string | null;
-    /** The `github` configuration; required exactly when the Trigger is `github`. */
     github: GithubTriggerRow | null;
     origin: string;
     ownerHandle: string;
 }
 
-/**
- * The wire view of one stored trigger. A webhook's `url` is derived per request
- * rather than stored, so every reader passes the origin the caller reached.
- */
-export function toTrigger(
-    trigger: typeof triggersTable.$inferSelect,
-    context: TriggerViewContext
-): Trigger {
+export function toTrigger(trigger: typeof triggersTable.$inferSelect, context: TriggerViewContext) {
     const base = {
         anchorChatId: trigger.anchorChatId,
         anchorMessageId: trigger.anchorMessageId,
@@ -119,16 +95,23 @@ export function toTrigger(
         version: trigger.version,
     };
     if (trigger.kind === 'webhook') {
-        return { ...base, kind: 'webhook', url: triggerUrl(context.origin, trigger.id) };
+        return {
+            ...base,
+            kind: 'webhook',
+            url: triggerUrl(context.origin, trigger.id),
+        } satisfies Trigger;
     }
     if (!context.github) {
         throw new Error(`GitHub Trigger ${trigger.id} has no stored configuration.`);
     }
-    return { ...base, github: toGithubTriggerView(context.github), kind: 'github' };
+    return {
+        ...base,
+        github: toGithubTriggerView(context.github),
+        kind: 'github',
+    } satisfies Trigger;
 }
 
-/** Narrows to a webhook, the only kind with a URL and a secret. */
-export function requireWebhookTrigger(trigger: Trigger): WebhookTrigger {
+export function requireWebhookTrigger(trigger: Trigger) {
     if (trigger.kind !== 'webhook') {
         throw new TriggerRequestRefusedError(
             'trigger_has_no_secret',

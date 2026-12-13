@@ -19,7 +19,7 @@ export function projectComponentFacts(
     input: HausUpdateInput,
     computers: readonly ComputerUpdateStep[],
     desktop: DesktopUpdateStep | null
-): HausComponentFact[] {
+) {
     const desktopTarget = input.release.components.desktopApp;
     const facts: HausComponentFact[] = [];
     if (input.desktop.kind === 'desktop') {
@@ -41,7 +41,7 @@ export function projectComponentFacts(
     return facts;
 }
 
-function computerFact(step: ComputerUpdateStep): HausComponentFact {
+function computerFact(step: ComputerUpdateStep) {
     return {
         currentVersion: step.currentVersion,
         detail: step.phase === 'failed' ? step.detail : null,
@@ -51,19 +51,19 @@ function computerFact(step: ComputerUpdateStep): HausComponentFact {
         remedy: step.phase === 'failed' ? computerFailureRemedy(step.failedPhase) : null,
         status: statusForStep(step),
         targetVersion: step.targetVersion,
-    };
+    } satisfies HausComponentFact;
 }
 
-function statusForStep(step: ComputerUpdateStep | DesktopUpdateStep): HausComponentFact['status'] {
+function statusForStep(step: ComputerUpdateStep | DesktopUpdateStep) {
     if (step.phase === 'current') {
-        return 'current';
+        return 'current' satisfies HausComponentFact['status'];
     }
     if (step.phase === 'failed') {
-        return 'failed';
+        return 'failed' satisfies HausComponentFact['status'];
     }
-    return activePhases.has(step.phase) || step.phase === 'restart-required'
-        ? 'updating'
-        : 'pending';
+    return (
+        activePhases.has(step.phase) || step.phase === 'restart-required' ? 'updating' : 'pending'
+    ) satisfies HausComponentFact['status'];
 }
 
 function computerFailureRemedy(failedPhase: string | null) {

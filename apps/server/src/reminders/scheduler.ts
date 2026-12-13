@@ -13,17 +13,10 @@ import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
 import { publishRealtime } from '../realtime/topic.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { nextReminderFireAt, parseReminderRepeat } from './cadence.ts';
+import { cancelIfUnauthorized } from './cancel-unauthorized-reminder.ts';
 import { reminderEnvelope } from './reminder-envelope.ts';
 import { prepareReminderEvents } from './reminder-events.ts';
-import {
-    ReminderAgentInactiveError,
-    ReminderAnchorAccessError,
-    type ReminderClock,
-    ReminderFireError,
-    requireActiveAgent,
-    requireAgentAnchor,
-} from './reminder-model.ts';
-import { retireQueuedReminderFires } from './retire-fires.ts';
+import { type ReminderClock, ReminderFireError } from './reminder-model.ts';
 
 export async function tickReminders(
     db: HausDatabase,
@@ -70,7 +63,7 @@ async function fireNextDueReminder(
     now: Date,
     excludedReminderIds: string[],
     delivery?: AgentDelivery
-): Promise<ReminderFireAttempt | null> {
+) {
     let selectedReminderId: string | null = null;
     try {
         return await db.transaction(async (tx) => {
@@ -115,8 +108,6 @@ async function fireNextDueReminder(
             if (canceled) {
                 return { dispatch: null, events: canceled, fired: true };
             }
-            // A fire posts no message, so the Chat sequence never moves. The
-            // locked read still pins the anchor for the rest of the commit.
             const [chat] = await tx
                 .select({
                     parentChatId: chatsTable.parentChatId,
@@ -148,12 +139,8 @@ async function fireNextDueReminder(
             const attentionId = createOpaqueId('rma');
             await tx.insert(reminderFiresTable).values({
                 firedAt: now,
-                // The fire records whether this wake ran a script. Editing the
-                // reminder later changes the next wake, never this one.
                 hasScript: reminder.script !== null,
                 id: fireId,
-                // A plain reminder always wakes its Agent; a script fire's
-                // outcome is unknown until the Computer reports its result.
                 outcome: reminder.script === null ? 'woke' : null,
                 reminderId: reminder.id,
                 scheduledFor: reminder.fireAt,
@@ -175,8 +162,6 @@ async function fireNextDueReminder(
             const nextFireAt = repeat
                 ? new Date(nextReminderFireAt(repeat, now.getTime(), reminder.timezone))
                 : null;
-            // A script reminder wakes its Agent only once the script settles, so
-            // its envelope can carry the run's outcome.
             if (delivery && reminder.script === null) {
                 await delivery.enqueue(tx, {
                     agentId: reminder.ownerAgentId,
@@ -242,31 +227,6 @@ async function fireNextDueReminder(
     }
 }
 
-async function cancelIfUnauthorized(
-    db: HausDatabase,
-    reminder: typeof remindersTable.$inferSelect,
-    now: Date
-): Promise<PreparedRealtimeEvent[] | null> {
-    try {
-        await requireActiveAgent(db, reminder.serverId, reminder.ownerAgentId);
-        await requireAgentAnchor(db, {
-            agentId: reminder.ownerAgentId,
-            anchorChatId: reminder.anchorChatId,
-            anchorMessageId: reminder.anchorMessageId,
-            serverId: reminder.serverId,
-        });
-        return null;
-    } catch (cause) {
-        if (
-            cause instanceof ReminderAgentInactiveError ||
-            cause instanceof ReminderAnchorAccessError
-        ) {
-            return await cancelUnauthorizedReminder(db, reminder, now);
-        }
-        throw cause;
-    }
-}
-
 function writableReminderAnchor() {
     return sql`exists (
         select 1 from chats anchor
@@ -305,36 +265,4 @@ interface ReminderFireAttempt {
         | null;
     events: PreparedRealtimeEvent[];
     fired: boolean;
-}
-
-async function cancelUnauthorizedReminder(
-    db: HausDatabase,
-    reminder: typeof remindersTable.$inferSelect,
-    now: Date
-) {
-    await db
-        .update(remindersTable)
-        .set({
-            status: 'canceled',
-            updatedAt: now,
-            version: reminder.version + 1,
-        })
-        .where(
-            and(eq(remindersTable.serverId, reminder.serverId), eq(remindersTable.id, reminder.id))
-        );
-    await db
-        .delete(reminderAgentAttentionTable)
-        .where(
-            and(
-                eq(reminderAgentAttentionTable.serverId, reminder.serverId),
-                eq(reminderAgentAttentionTable.reminderId, reminder.id)
-            )
-        );
-    await retireQueuedReminderFires(db, reminder.serverId, reminder.id);
-    return await prepareReminderEvents(db, {
-        action: 'canceled',
-        ownerAgentId: reminder.ownerAgentId,
-        reminderId: reminder.id,
-        serverId: reminder.serverId,
-    });
 }

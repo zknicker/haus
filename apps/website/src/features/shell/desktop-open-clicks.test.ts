@@ -29,7 +29,6 @@ function click(init: Partial<MouseEvent>, target: unknown) {
     } as unknown as MouseEvent;
 }
 
-/** A fake element: `attributes` answer `closest` selectors that mention them. */
 function element(attributes: Record<string, string>, onClick: () => void = () => undefined) {
     const self = {
         click: onClick,
@@ -53,7 +52,6 @@ test('Command- and middle-click on an in-Server link name a background tab; Shif
     expect(
         newTabLink(click({ button: 1, type: 'auxclick' }, anchor('/s/acme/inbox')), '/s/acme')
     ).toEqual({ background: true, location: inbox });
-    // Middle-click on a sidebar row (a `data-href` item) opens a tab; its left clicks are React Aria's.
     const row = element({ 'data-href': '/s/acme/inbox' });
     expect(newTabLink(click({ button: 1, type: 'auxclick' }, row), '/s/acme')).toEqual({
         background: true,
@@ -91,7 +89,6 @@ test('middle-click on a plain onClick button that opens a page (an Inbox row) op
         openTab: (...args: unknown[]) => calls.push(['openTab', ...args]),
     };
     const chat = { kind: 'app', path: '/s/acme/chats/c1' } as const;
-    // The row's own handler: no event threading, it reads the in-flight gesture.
     const row = element({ [opensPlaceAttribute]: '', 'data-desktop-tab-id': 't0' }, () =>
         openWithGesture(tabs, 't0', chat, currentOpenGesture())
     );
@@ -99,7 +96,6 @@ test('middle-click on a plain onClick button that opens a page (an Inbox row) op
     listeners.get('auxclick')?.(auxclick);
     expect(preventsMiddlePress(auxclick)).toBe(true);
     expect(relayPlaceClick(auxclick)).toBe(true);
-    // A row without the attribute (a Delete button) is never clicked by a middle click.
     expect(relayPlaceClick(click({ button: 1, type: 'auxclick' }, element({})))).toBe(false);
     uninstall();
     expect(calls).toEqual([['openTab', 't0', chat, { background: true }]]);

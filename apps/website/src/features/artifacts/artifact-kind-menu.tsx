@@ -14,7 +14,6 @@ interface KindFilterProps {
     onKindChange: (kind: ArtifactKindFilter) => void;
 }
 
-/** The file-type choices, the Filter menu's File type submenu. */
 export function ArtifactKindOptions({ kind, onKindChange }: KindFilterProps) {
     return (
         <Dropdown.Menu

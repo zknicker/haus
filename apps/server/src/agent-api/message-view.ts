@@ -1,4 +1,4 @@
-import type { HausAgentMessage, MessageBodyKind } from '@haus/api';
+import type { HausAgentMessage, MessageBodyKind, MessageClaim } from '@haus/api';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { readMessageAttachments } from '../attachments/message-attachments.ts';
 import { readInlineReplyContexts } from '../chats/reply-context.ts';
@@ -47,15 +47,9 @@ export const messageSelection = {
     sequence: chatMessagesTable.sequence,
 };
 
-export async function toAgentMessages(
-    db: HausDatabase,
-    serverId: string,
-    rows: MessageRow[]
-): Promise<HausAgentMessage[]> {
+export async function toAgentMessages(db: HausDatabase, serverId: string, rows: MessageRow[]) {
     const messageIds = rows.map(({ id }) => id);
-    // Sequential, not Promise.all: `db` is often the caller's transaction, and
-    // overlapping reads on that one connection deadlocked Agent delivery
-    // against the Server row lock its own transaction already held.
+    // WARNING: Keep these reads sequential; overlapping reads on a transaction connection deadlock against its own Server row lock.
     const claimsByMessage = await listMessageClaimMap(db, serverId, messageIds);
     const createdAgentByMessage = await readCreatedAgentsForMessages(db, serverId, messageIds);
     const decisionByMessage = await readAgentMessageDecisions(db, serverId, messageIds);
@@ -111,14 +105,10 @@ export async function toAgentMessages(
     return rows.map((row) => {
         const agent = row.authorAgentId ? agentById.get(row.authorAgentId) : undefined;
         const human = row.authorUserId ? humanById.get(row.authorUserId) : undefined;
-        const handle = agent?.handle ?? human?.handle ?? null;
         const label = agent?.displayName ?? human?.displayName ?? 'Human';
         const claim = claimsByMessage.get(row.id);
         const createdAgent = createdAgentByMessage.get(row.id);
-        const claimAssigneeAgent = claim?.assigneeAgentId
-            ? agentById.get(claim.assigneeAgentId)
-            : undefined;
-        return {
+        const message: HausAgentMessage = {
             attachments: attachmentsByMessage.get(row.id) ?? [],
             author: {
                 id: row.authorAgentId ?? row.authorUserId ?? '',
@@ -138,13 +128,7 @@ export async function toAgentMessages(
             role: agent ? 'assistant' : 'user',
             reactions: reactionsByMessage.get(row.id) ?? [],
             reply: repliesByMessage.get(row.id) ?? null,
-            sender: {
-                description: agent?.description ?? human?.description ?? null,
-                handle,
-                type: agent ? 'agent' : 'human',
-                // Validated on write; a human without a saved zone carries none.
-                ...(!agent && human?.timezone ? { timezone: human.timezone } : {}),
-            },
+            sender: agentMessageSender(agent, human),
             sequence: row.sequence,
             task_links: (taskLinksByMessage.get(row.id) ?? []).map((link) => ({
                 short_id: link.shortId,
@@ -152,33 +136,52 @@ export async function toAgentMessages(
                 text: link.text,
             })),
             ...agentMessageBodies({ createdAgent, decision: decisionByMessage.get(row.id) }),
-            ...(claim
-                ? {
-                      claim: {
-                          assignee: claim.assigneeAgentId
-                              ? {
-                                    handle: claimAssigneeAgent?.handle ?? null,
-                                    id: claim.assigneeAgentId,
-                                }
-                              : null,
-                          claimed_at: claim.claimedAt,
-                          created_at: claim.createdAt,
-                          number: claim.number,
-                          origin: claim.origin,
-                          status: claim.status,
-                          updated_at: claim.updatedAt,
-                      },
-                  }
-                : {}),
         };
+        if (claim) {
+            message.claim = agentMessageClaim(claim, agentById);
+        }
+        return message;
     });
 }
 
-export async function targetForChat(
-    db: HausDatabase,
-    serverId: string,
-    chatId: string
-): Promise<string> {
+function agentMessageSender(
+    agent: { description: string | null; handle: string | null } | undefined,
+    human:
+        | { description: string | null; handle: string | null; timezone: string | null }
+        | undefined
+) {
+    const sender: HausAgentMessage['sender'] = {
+        description: agent?.description ?? human?.description ?? null,
+        handle: agent?.handle ?? human?.handle ?? null,
+        type: agent ? 'agent' : 'human',
+    };
+    if (!agent && human?.timezone) {
+        sender.timezone = human.timezone;
+    }
+    return sender;
+}
+
+function agentMessageClaim(
+    claim: MessageClaim,
+    agentById: ReadonlyMap<string, { handle: string | null }>
+) {
+    return {
+        assignee: claim.assigneeAgentId
+            ? {
+                  handle: agentById.get(claim.assigneeAgentId)?.handle ?? null,
+                  id: claim.assigneeAgentId,
+              }
+            : null,
+        claimed_at: claim.claimedAt,
+        created_at: claim.createdAt,
+        number: claim.number,
+        origin: claim.origin,
+        status: claim.status,
+        updated_at: claim.updatedAt,
+    } satisfies HausAgentMessage['claim'];
+}
+
+export async function targetForChat(db: HausDatabase, serverId: string, chatId: string) {
     const [chat] = await db
         .select({
             kind: chatsTable.kind,
@@ -219,8 +222,4 @@ export function visibleChatSql(runner: Pick<ResolvedRunner, 'agentId' | 'serverI
         and ${chatsTable.deletedAt} is null
         and ${chatsTable.kind} <> 'dm'
     )`;
-}
-
-export function shortMessageId(id: string) {
-    return id.startsWith('msg_') ? id.slice(4, 12) : id;
 }

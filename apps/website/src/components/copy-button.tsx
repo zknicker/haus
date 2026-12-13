@@ -16,11 +16,6 @@ interface CopyButtonProps {
     value: string;
 }
 
-/**
- * Icon-only copy affordance. `className` lands on the button element itself so
- * call sites keep driving placement and their `group-hover` reveal from their
- * own hover unit.
- */
 export function CopyButton({
     className,
     copiedLabel = 'Copied',

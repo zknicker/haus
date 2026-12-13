@@ -5,16 +5,8 @@ import { hausTrpc } from '../../lib/haus-server.tsx';
 import { hasCachedChatReads, preloadChatReads } from './use-preload-chat.ts';
 
 const recentChatCount = 8;
-// The dev Server's connection pool wedges under App fan-out, so warming trickles.
 const warmConcurrency = 2;
 
-/**
- * Once the shell is idle, warm the first paint of the Chats a person is likely
- * to open next — every unread Chat, then the most recently active ones — so
- * keyboard, command menu, and notification opens land warm like a hovered row.
- * Each Chat warms at most once per Server visit and only when nothing is cached;
- * after that, events and the mounted reads own its freshness.
- */
 export function useIdleChatWarming(
     serverId: string | undefined,
     chats: readonly Chat[] | undefined
@@ -42,7 +34,6 @@ export function useIdleChatWarming(
         };
     }, [queryClient, serverId, utils]);
 
-    // Declared after the warmer's effect, so a Server switch enqueues into the new one.
     React.useEffect(() => {
         if (chats) {
             warmer.current?.enqueue(chatsToWarm(chats, recentChatCount));
@@ -50,8 +41,7 @@ export function useIdleChatWarming(
     }, [chats]);
 }
 
-/** Unread Chats first, then the most recently active, without repeats. */
-export function chatsToWarm(chats: readonly Chat[], recentCount: number): string[] {
+export function chatsToWarm(chats: readonly Chat[], recentCount: number) {
     const byActivity = chats
         .filter((chat) => chat.kind === 'channel' || chat.kind === 'dm' || chat.kind === 'captain')
         .sort((left, right) => activityTime(right) - activityTime(left));
@@ -64,7 +54,6 @@ export interface ChatWarmer {
     enqueue: (chatIds: readonly string[]) => void;
 }
 
-/** A bounded idle queue: each Chat is attempted once, at most `concurrency` at a time. */
 export function createChatWarmer({
     concurrency,
     schedule,
@@ -73,7 +62,7 @@ export function createChatWarmer({
     concurrency: number;
     schedule: (run: () => void) => () => void;
     warm: (chatId: string) => Promise<unknown>;
-}): ChatWarmer {
+}) {
     const attempted = new Set<string>();
     const queue: string[] = [];
     const cancels = new Set<() => void>();
@@ -89,7 +78,6 @@ export function createChatWarmer({
                 if (disposed) {
                     return;
                 }
-                // Preloads never reject (React Query's prefetch settles quietly).
                 void warm(chatId).finally(() => {
                     active -= 1;
                     pump();
@@ -117,18 +105,18 @@ export function createChatWarmer({
             }
             pump();
         },
-    };
+    } satisfies ChatWarmer;
 }
 
-function scheduleIdle(run: () => void): () => void {
+function scheduleIdle(run: () => void) {
     if (typeof window.requestIdleCallback === 'function') {
         const id = window.requestIdleCallback(run, { timeout: 3000 });
-        return () => window.cancelIdleCallback(id);
+        return (() => window.cancelIdleCallback(id)) satisfies () => void;
     }
     const id = window.setTimeout(run, 250);
-    return () => window.clearTimeout(id);
+    return (() => window.clearTimeout(id)) satisfies () => void;
 }
 
-function activityTime(chat: Chat): number {
+function activityTime(chat: Chat) {
     return chat.lastActivityAt ? Date.parse(chat.lastActivityAt) : 0;
 }

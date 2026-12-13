@@ -1,4 +1,4 @@
-import type { ComputerSecretsOperation, ComputerSecretsStatus } from '@haus/api';
+import type { ComputerSecretsOperation } from '@haus/api';
 import { and, eq } from 'drizzle-orm';
 import type { ComputerConnections } from '../computers/connections.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -13,18 +13,12 @@ export class ComputerSecretsDeniedError extends Error {
     }
 }
 
-/**
- * Relays one Computer Secrets operation to its Computer. Only the
- * Server Owner may manage a Computer's vault: it grants every Agent on that
- * Computer read access to the vault. A `connect` token passes through this
- * call in memory only; nothing here persists or logs the operation.
- */
 export async function requestComputerSecrets(
     db: HausDatabase,
     connections: ComputerConnections,
     member: HausUser | null,
     input: { computerId: string; operation: ComputerSecretsOperation; serverId: string }
-): Promise<ComputerSecretsStatus> {
+) {
     const server = await requireServerMembership(db, member, input.serverId);
     if (!member || server.role !== 'owner') {
         throw new ComputerSecretsDeniedError('Only the Server Owner can manage Computer secrets.');

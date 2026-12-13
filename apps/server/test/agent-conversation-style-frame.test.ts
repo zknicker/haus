@@ -36,11 +36,11 @@ class FakeTransport implements DeliveryTransport {
     readonly online = new Set<string>();
     readonly sent: AgentCommand[] = [];
 
-    isOnline(computerId: string): boolean {
+    isOnline(computerId: string) {
         return this.online.has(computerId);
     }
 
-    send(computerId: string, frame: AgentCommand): boolean {
+    send(computerId: string, frame: AgentCommand) {
         if (!this.online.has(computerId)) {
             return false;
         }

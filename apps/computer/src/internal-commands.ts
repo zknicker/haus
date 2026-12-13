@@ -4,7 +4,7 @@ import { validateMcpExecutor } from './mcp-executor-release.ts';
 import { runGitCredentialHelper } from './repos/git-credential-helper.ts';
 import { validateComputerRuntimeAssets } from './runtime/runtime-assets.ts';
 
-export async function runInternalCommand(args: string[]): Promise<boolean> {
+export async function runInternalCommand(args: string[]) {
     switch (args[0]) {
         case '__mcp-executor':
             await (await import('@haus/mcp-executor/worker')).runMcpExecutorWorker();

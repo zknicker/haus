@@ -3,7 +3,6 @@ import {
     isMcpKeylessPreset,
     type McpBearerTokenPreset,
     type McpBearerTokenUpdate,
-    type McpConnection,
     type McpKeylessPreset,
     type McpOAuthPreset,
     type McpPresetAccountCreate,
@@ -19,11 +18,6 @@ import type { McpIconResolver } from './icons.ts';
 import type { McpRuntime } from './runtime.ts';
 import { createMcpConnection, saveMcpHeaders } from './service.ts';
 
-/**
- * How a preset authenticates. OAuth presets sign in through MCP OAuth
- * discovery; a bearer-token preset sends the Server Owner's own static token,
- * stored Server-side as an `Authorization` header secret.
- */
 type PresetAuth =
     | { kind: 'bearer-token' }
     | { kind: 'none' }
@@ -44,8 +38,6 @@ const oauthPresets: Record<
         name: 'Cloudflare',
         url: 'https://mcp.cloudflare.com/mcp',
     },
-    // Signs in through the Haus GitHub App's client (oauth-clients.ts); a GitHub
-    // App has permissions, not scopes. Installations are github/ state.
     github: {
         auth: { kind: 'oauth', scopes: [] },
         name: 'GitHub',
@@ -93,10 +85,6 @@ const oauthPresets: Record<
     },
 };
 
-/**
- * X's hosted MCP takes no OAuth discovery; an app-only Bearer token reads public posts.
- * Factory authenticates its named agents with their own scoped credentials.
- */
 const bearerTokenPresets: Record<
     McpBearerTokenPreset,
     PresetDefinition<Extract<PresetAuth, { kind: 'bearer-token' }>>
@@ -117,7 +105,6 @@ const keylessPresets: Record<McpKeylessPreset, PresetDefinition<{ kind: 'none' }
     },
 };
 
-/** Recommended rows resolve service-owned favicons before OAuth sign-in. */
 export async function resolveMcpPresetIcons(resolveIcon: McpIconResolver) {
     const presets = {
         ...oauthPresets,
@@ -145,7 +132,7 @@ export async function createMcpPresetAccount(
     resolveIcon: McpIconResolver,
     member: HausUser | null,
     input: McpPresetAccountCreate
-): Promise<McpConnection> {
+) {
     const base = { name: input.name, serverId: input.serverId };
     if (isMcpKeylessPreset(input.preset)) {
         const preset = keylessPresets[input.preset];
@@ -192,14 +179,13 @@ export async function createMcpPresetAccount(
     );
 }
 
-/** Replaces a bearer-token preset's token; the header shape stays Server-owned. */
 export async function replaceMcpPresetToken(
     db: HausDatabase,
     runtime: McpRuntime,
     resolveIcon: McpIconResolver,
     member: HausUser | null,
     input: McpBearerTokenUpdate
-): Promise<McpConnection> {
+) {
     const connection = await requireOperableConnection(db, member, input);
     if (!isMcpBearerTokenPreset(connection.preset)) {
         throw new McpDeniedError('This MCP connection does not use a bearer token.');
@@ -213,6 +199,6 @@ export async function replaceMcpPresetToken(
     );
 }
 
-function bearerTokenHeaders(token: string): Record<string, string> {
-    return { Authorization: `Bearer ${token}` };
+function bearerTokenHeaders(token: string) {
+    return { Authorization: `Bearer ${token}` } satisfies Record<string, string>;
 }

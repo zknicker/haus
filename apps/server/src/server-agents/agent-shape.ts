@@ -54,19 +54,13 @@ export interface ConfiguredAgentRow extends Pick<
     stopped: boolean;
 }
 
-/**
- * Desired state is pending until a run dispatches on it, which records the
- * run's configuration as effective. A snapshot with missing resources is
- * degraded, and Haus never substitutes a different execution configuration to
- * hide the gap.
- */
-export function deriveAgentStatus(row: ConfiguredAgentRow): AgentStatus {
+export function deriveAgentStatus(row: ConfiguredAgentRow) {
     if (!row.effectiveReportedAt) {
-        return 'pending';
+        return 'pending' satisfies AgentStatus;
     }
 
     if ((row.effectiveMissing ?? []).length > 0) {
-        return 'degraded';
+        return 'degraded' satisfies AgentStatus;
     }
 
     const matches =
@@ -74,24 +68,23 @@ export function deriveAgentStatus(row: ConfiguredAgentRow): AgentStatus {
         row.effectiveModelId === row.desiredModelId &&
         row.effectiveReasoningEffort === row.desiredReasoningEffort;
 
-    return matches ? 'applied' : 'pending';
+    return (matches ? 'applied' : 'pending') satisfies AgentStatus;
 }
 
-export function deriveAgentAvailability(row: ConfiguredAgentRow): AgentAvailability {
+export function deriveAgentAvailability(row: ConfiguredAgentRow) {
     if (row.stopped) {
-        return 'stopped';
+        return 'stopped' satisfies AgentAvailability;
     }
     if (row.activeRunId) {
-        return 'working';
+        return 'working' satisfies AgentAvailability;
     }
     if (row.consecutiveFailures > 0) {
-        return 'error';
+        return 'error' satisfies AgentAvailability;
     }
-    return 'idle';
+    return 'idle' satisfies AgentAvailability;
 }
 
-/** Projects a configured Agent row into its public contract for one viewer. */
-export function toAgent(row: ConfiguredAgentRow): Agent {
+export function toAgent(row: ConfiguredAgentRow) {
     if (!(row.computerId && row.desiredRuntimeId && row.desiredModelId)) {
         throw new Error('Only a fully configured Agent can be projected to the contract.');
     }
@@ -100,7 +93,6 @@ export function toAgent(row: ConfiguredAgentRow): Agent {
         availability: deriveAgentAvailability(row),
         avatarColor: row.avatarColor,
         avatarUrl: avatarUrlFor(row.avatarId),
-        // An offline Computer's last count is stale: its sub-agents may already be gone.
         backgroundSubagents:
             row.computerHealth === 'healthy' ? row.effectiveBackgroundSubagents : 0,
         color: row.color,
@@ -140,5 +132,5 @@ export function toAgent(row: ConfiguredAgentRow): Agent {
         serverId: row.serverId,
         status: deriveAgentStatus(row),
         wakePause: toWakePause(row),
-    };
+    } satisfies Agent;
 }

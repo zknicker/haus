@@ -1,5 +1,10 @@
 import type { ActivityItem } from './chat-transcript-activity-utils.ts';
-import { activeVerb, completedVerb, intentCopy } from './chat-transcript-tool-intent-copy.ts';
+import {
+    activeVerb,
+    completedVerb,
+    failedIntentNoun,
+    intentCopy,
+} from './chat-transcript-tool-intent-copy.ts';
 import { getToolIntent } from './chat-transcript-tool-intent-resolver.ts';
 import type { ToolIntent, ToolIntentKind } from './chat-transcript-tool-intent-types.ts';
 
@@ -155,59 +160,6 @@ function formatFailedToolIntent(item: ActivityItem) {
     const noun = intent ? failedIntentNoun(intent.kind) : 'tool';
 
     return `failed ${noun}${target}`;
-}
-
-function failedIntentNoun(kind: ToolIntentKind) {
-    switch (kind) {
-        case 'automation':
-            return 'automation';
-        case 'browser':
-            return 'browser action';
-        case 'calendar':
-            return 'calendar check';
-        case 'code':
-            return 'code run';
-        case 'code-search':
-            return 'code search';
-        case 'command':
-            return 'command';
-        case 'computer':
-            return 'computer action';
-        case 'clarification':
-            return 'question';
-        case 'document':
-            return 'document check';
-        case 'file-edit':
-            return 'file edit';
-        case 'file-list':
-            return 'file listing';
-        case 'file-read':
-            return 'file read';
-        case 'home':
-            return 'Home Assistant action';
-        case 'image':
-            return 'media action';
-        case 'memory':
-            return 'memory check';
-        case 'message':
-            return 'message';
-        case 'skill':
-            return 'skill check';
-        case 'task':
-            return 'task update';
-        case 'thinking':
-            return 'thinking step';
-        case 'tool':
-            return 'tool';
-        case 'voice':
-            return 'audio generation';
-        case 'web':
-            return 'web search';
-        case 'wiki':
-            return 'wiki check';
-        case 'subagent':
-            return 'agent task';
-    }
 }
 
 function getToolIntents(items: ActivityItem[]) {

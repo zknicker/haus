@@ -13,7 +13,7 @@ export interface Imports {
 }
 
 // oxlint-disable-next-line complexity -- import aliases require explicit conservative cases
-export function readImports(file: ts.SourceFile): Imports {
+export function readImports(file: ts.SourceFile) {
     const imports: Imports = {
         effect: false,
         effectTypeLocals: new Set(),

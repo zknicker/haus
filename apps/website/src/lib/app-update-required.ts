@@ -1,31 +1,20 @@
 import { getDesktopBridge, isElectronDesktopApp } from './desktop-bridge.ts';
 
-/**
- * The Server admits only a client that declares the exact
- * `appProtocolVersion`. When it does not, every Server procedure and each
- * subscription start fails closed with this one tRPC code before any product
- * data is served. It is Haus App's single typed "update required" signal.
- */
 const updateRequiredTrpcCode = 'PRECONDITION_FAILED';
 
-/** How Haus App resolves an update-required signal for the current shell. */
 export type UpdateRequiredMode = 'desktop-update' | 'reload';
 
-/**
- * A browser or current thin desktop shell reloads to fetch the current
- * Haus App. Older releases still carrying a bundled renderer must install an
- * App update instead.
- */
-export function updateRequiredMode(): UpdateRequiredMode {
-    return isElectronDesktopApp() && !getDesktopBridge()?.loadsApp ? 'desktop-update' : 'reload';
+export function updateRequiredMode() {
+    return (
+        isElectronDesktopApp() && !getDesktopBridge()?.loadsApp ? 'desktop-update' : 'reload'
+    ) satisfies UpdateRequiredMode;
 }
 
-/** True when a tRPC error is the Server's protocol-mismatch rejection. */
-export function isUpdateRequiredError(error: unknown): boolean {
+export function isUpdateRequiredError(error: unknown) {
     return readTrpcCode(error) === updateRequiredTrpcCode;
 }
 
-function readTrpcCode(error: unknown): string | null {
+function readTrpcCode(error: unknown) {
     const record = asRecord(error);
 
     return (
@@ -35,16 +24,15 @@ function readTrpcCode(error: unknown): string | null {
     );
 }
 
-function asRecord(value: unknown): Record<string, unknown> | null {
-    return value && typeof value === 'object' && !Array.isArray(value)
-        ? (value as Record<string, unknown>)
-        : null;
+function asRecord(value: unknown) {
+    return (
+        value && typeof value === 'object' && !Array.isArray(value)
+            ? (value as Record<string, unknown>)
+            : null
+    ) satisfies Record<string, unknown> | null;
 }
 
-function readNestedString(
-    source: Record<string, unknown> | null,
-    path: readonly string[]
-): string | null {
+function readNestedString(source: Record<string, unknown> | null, path: readonly string[]) {
     let current: unknown = source;
 
     for (const key of path) {

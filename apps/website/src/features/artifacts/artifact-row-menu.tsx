@@ -7,7 +7,6 @@ import { useArtifactActionsContext } from './artifact-actions-context.ts';
 import type { FileActionId } from './artifact-actions.ts';
 import type { ActionFile } from './use-artifact-actions.tsx';
 
-/** A library file's actions behind its ⋮ button: the same list its right-click menu shows. */
 export function ArtifactRowMenu({
     artifact,
     publicLink,

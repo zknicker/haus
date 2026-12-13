@@ -25,7 +25,6 @@ export interface RoutingState {
         text: string;
         secondsBeforeCurrent: number;
         explicitAgentIds: string[];
-        /** Set on an inline reply: the message it answers, which may be older than the window. */
         replyTo?: { messageId: string; authorId: string };
     }[];
 }
@@ -38,20 +37,13 @@ export type RoutingDecision =
           probability?: number;
           choice?: string;
       };
-/**
- * Why a judgment kept ordinary delivery. `kept` is a confident answer that does
- * not narrow (the channel, a human, unclear, or other Agents too); `uncertain`
- * is any answer below the confidence threshold.
- */
 export type RoutingKeepReason = 'kept' | 'uncertain' | 'failure' | 'timeout' | 'invalid';
 export interface MessageRouter {
     judge(state: RoutingState): Promise<RoutingDecision>;
-    /** Whether a message that @mentions Agents is for those Agents alone. */
     judgeMentionScope(state: RoutingState): Promise<MentionScopeDecision>;
 }
 export const routingModel = 'jev-1.13.0';
 export const routingPromptVersion = 'v4';
-/** Minimum Choice confidence to act on a judgment. The selected option's probability is recorded, not gated. */
 export const routingThreshold = 0.8;
 const probability = z.number().finite().min(0).max(1);
 const answerSchema = z.object({
@@ -66,10 +58,10 @@ const answerSchema = z.object({
     }),
 });
 
-export function decodeRoutingDecision(value: unknown, ids: string[]): RoutingDecision {
+export function decodeRoutingDecision(value: unknown, ids: string[]) {
     const parsed = answerSchema.safeParse(value);
     if (!parsed.success) {
-        return { kind: 'broadcast', reason: 'invalid' };
+        return { kind: 'broadcast', reason: 'invalid' } satisfies RoutingDecision;
     }
     const answer = parsed.data.answers.audience;
     const options = [...ids, 'multiple', 'human', 'unclear'];
@@ -83,7 +75,7 @@ export function decodeRoutingDecision(value: unknown, ids: string[]): RoutingDec
         Math.abs(entries.reduce((sum, [, value]) => sum + value, 0) - 1) > 0.01 ||
         entries.some(([, value]) => value > selected)
     ) {
-        return { kind: 'broadcast', reason: 'invalid' };
+        return { kind: 'broadcast', reason: 'invalid' } satisfies RoutingDecision;
     }
     if (answer.confidence < routingThreshold || !ids.includes(answer.choice)) {
         return {
@@ -92,14 +84,14 @@ export function decodeRoutingDecision(value: unknown, ids: string[]): RoutingDec
             confidence: answer.confidence,
             probability: selected,
             choice: answer.choice,
-        };
+        } satisfies RoutingDecision;
     }
     return {
         kind: 'narrow',
         agentId: answer.choice,
         confidence: answer.confidence,
         probability: selected,
-    };
+    } satisfies RoutingDecision;
 }
 
 export function routingQuestions(state: RoutingState) {

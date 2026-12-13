@@ -10,7 +10,7 @@ import type { AgentExecutionJournal } from './agent-execution-journal.ts';
  * raw error, and each sub-agent's failed-call count. Paths and secrets were
  * already presented on the Computer before the records left it.
  */
-export function presentExecutionJournal(document: ExecutionJournalDocument): AgentExecutionJournal {
+export function presentExecutionJournal(document: ExecutionJournalDocument) {
     const failedChildren = countFailedChildren(document.tools);
     const failure = document.status === 'failed' ? executionTurnFailure(document.error) : undefined;
     return {
@@ -19,19 +19,16 @@ export function presentExecutionJournal(document: ExecutionJournalDocument): Age
         tools: document.tools.map((tool) =>
             presentTool(tool, failedChildren.get(tool.toolCallId) ?? 0)
         ),
-    };
+    } satisfies AgentExecutionJournal;
 }
 
-function presentTool(
-    tool: ExecutionJournalTool,
-    failedToolCount: number
-): AgentExecutionJournal['tools'][number] {
+function presentTool(tool: ExecutionJournalTool, failedToolCount: number) {
     const failure = tool.status === 'failed' ? executionToolFailure(tool.error) : undefined;
     return {
         ...tool,
         ...(failure ? { failure } : {}),
         ...(tool.subagent ? { subagent: { ...tool.subagent, failedToolCount } } : {}),
-    };
+    } satisfies AgentExecutionJournal['tools'][number];
 }
 
 function countFailedChildren(tools: readonly ExecutionJournalTool[]) {

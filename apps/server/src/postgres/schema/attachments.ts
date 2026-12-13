@@ -9,9 +9,7 @@ import {
     timestamp,
     uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { agentsTable } from './agents.ts';
-import { chatMessagesTable } from './chat-messages.ts';
-import { chatsTable } from './chats.ts';
+import { agentsTable, chatMessagesTable, chatsTable } from './agents-chats-messages.ts';
 import { serverMembershipsTable } from './server-memberships.ts';
 
 export type AttachmentState = 'failed' | 'finalizing' | 'pending' | 'ready' | 'uploading';

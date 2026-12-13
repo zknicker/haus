@@ -106,7 +106,6 @@ test('the Captain hears crew turns end, reads their chats, and messages a Task w
     expect(crew).toContain('Archiving a Task hands its open Issues back to you.');
 });
 
-// Capy prompt v2 item 5: a crew Task's "done" is its account; the work shows readiness.
 test('a crew Task saying done is its own account, and the work itself shows readiness', () => {
     expect(crew).toContain(
         'A Task saying it is done is its own account: the work itself, such as a pull request and its checks at the head, shows whether it is ready.'

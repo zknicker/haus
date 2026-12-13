@@ -49,7 +49,7 @@ const claudeSnapshot = {
     windows: [],
 } satisfies Extract<UsageOverview['claude'], { status: 'ok' }>['snapshot'];
 
-function storedUsage(overrides: Partial<UsageOverview> = {}): UsageOverview {
+function storedUsage(overrides: Partial<UsageOverview> = {}) {
     return {
         capturedAt: '2026-09-08T15:00:00.000Z',
         claude: { provider: 'claude', snapshot: claudeSnapshot, status: 'ok' },
@@ -80,7 +80,7 @@ function storedUsage(overrides: Partial<UsageOverview> = {}): UsageOverview {
             status: 'ok',
         },
         ...overrides,
-    };
+    } satisfies UsageOverview;
 }
 
 function overviewOf(usage: UsageOverview | null) {

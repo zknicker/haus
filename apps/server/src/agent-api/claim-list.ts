@@ -16,7 +16,6 @@ export const CLAIM_LIST_STATUSES = [
 ] as const;
 export type ClaimListStatus = (typeof CLAIM_LIST_STATUSES)[number];
 
-/** Unfinished work is what an Agent lists to decide what to pick up next. */
 const unfinishedStatuses = ['todo', 'in_progress', 'in_review'] as const;
 export const CLAIM_LIST_LIMIT = 50;
 

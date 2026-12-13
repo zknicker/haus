@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { artifactDriveFixture } from './artifact-drive-fixture.ts';
+import { artifactDriveFixture } from './artifact-drive.fixture.ts';
 
 const { publish, state } = artifactDriveFixture('artifact-move');
 
@@ -62,7 +62,6 @@ test('moves refuse taken destinations, self-nesting, and file-folder clashes', a
     await expectMove('haus/a/one.md', 'haus/loose.md/one.md', 'PATH_CONFLICT');
     await expectMove('haus/missing', 'haus/elsewhere', 'NOT_FOUND');
     await expectMove('haus/a', 'elsewhere', 'INVALID_PATH');
-    // A folder move may not stretch a file's path past the 1,024-character limit.
     await publish({ path: `haus/deep/${'d'.repeat(250)}/${'f'.repeat(250)}.md` });
     const longFolder = `haus/${Array.from({ length: 4 }, () => 'x'.repeat(200)).join('/')}`;
     await expectMove('haus/deep', longFolder, 'INVALID_PATH');

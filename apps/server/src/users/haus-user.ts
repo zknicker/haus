@@ -8,8 +8,7 @@ export interface HausUser {
 
 type UserReader = Pick<HausDatabase, 'select'>;
 
-/** Finds the canonical Haus User already bound to an authenticated session. */
-export async function findUserById(db: UserReader, userId: string): Promise<HausUser | null> {
+export async function findUserById(db: UserReader, userId: string) {
     const [user] = await db
         .select({ id: usersTable.id })
         .from(usersTable)

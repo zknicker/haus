@@ -1,7 +1,6 @@
 import type { ComputerInventory, ImportableSkill } from '@haus/api';
 import { formatSkillName } from './skill-name-format.ts';
 
-/** One skill installed on a Computer, with the Agents whose library carries it. */
 export interface HostSkill {
     agentIds: string[];
     computer: { health: string; id: string; name: string };
@@ -21,14 +20,7 @@ interface ReportingComputer {
     reportedInventory: Pick<ComputerInventory, 'agentSkills' | 'importableSkills'> | null;
 }
 
-/**
- * Settings → Skills reads the Computers' reported inventories. One Computer is
- * one "Installed" section; several are one section per Computer, which is
- * also how two same-named skills tell themselves apart.
- */
-export function buildHostSkillSections(
-    computers: readonly ReportingComputer[]
-): HostSkillSection[] {
+export function buildHostSkillSections(computers: readonly ReportingComputer[]) {
     const sections = computers
         .map((computer) => ({
             id: computer.id,
@@ -42,13 +34,10 @@ export function buildHostSkillSections(
     return sections;
 }
 
-export function filterHostSkillSections(
-    sections: readonly HostSkillSection[],
-    query: string
-): HostSkillSection[] {
+export function filterHostSkillSections(sections: readonly HostSkillSection[], query: string) {
     const needle = query.trim().toLowerCase();
     if (!needle) {
-        return [...sections];
+        return [...sections] satisfies HostSkillSection[];
     }
     return sections
         .map((section) => ({
@@ -62,9 +51,8 @@ export function filterHostSkillSections(
         .filter((section) => section.skills.length > 0);
 }
 
-function hostSkillsOf(computer: ReportingComputer): HostSkill[] {
+function hostSkillsOf(computer: ReportingComputer) {
     const inventory = computer.reportedInventory;
-    // Agent libraries copy a skill under its own name, so the name is the join.
     const agentIdsBySkillName = new Map<string, string[]>();
     for (const library of inventory?.agentSkills ?? []) {
         for (const skill of library.skills) {

@@ -3,9 +3,6 @@ import type { HugeiconsIconProps } from '@hugeicons/react';
 import type { ReactNode } from 'react';
 import { Icon } from '../../../components/ui/icon.tsx';
 
-// Shell for Browser connection settings.
-
-// Footer submit buttons live outside the form; associate them via form={BROWSER_DIALOG_FORM_ID}.
 export const BROWSER_DIALOG_FORM_ID = 'browser-dialog-form';
 
 export function BrowserDialog({
@@ -32,9 +29,6 @@ export function BrowserDialog({
             <Modal.Container scroll="inside" size="lg">
                 <Modal.Dialog>
                     <Modal.CloseTrigger />
-                    {/* Modal.Header stacks Icon over Heading over one muted
-                        line. A control laid out beside the heading replaces
-                        that layout; controls belong in the body. */}
                     <Modal.Header>
                         <Modal.Icon className="modal__icon--neutral">
                             <Icon className="size-5" icon={icon} />

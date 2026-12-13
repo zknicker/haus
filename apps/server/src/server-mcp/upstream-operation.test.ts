@@ -4,7 +4,7 @@ import { InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-tr
 import { ManagedRuntime } from 'effect';
 import { McpClientCache } from './client-cache.ts';
 import { McpUpstreamError } from './errors.ts';
-import { makeClient } from './runtime-test-fixtures.ts';
+import { makeClient } from './mcp-runtime.fixture.ts';
 import { runMcpUpstream } from './upstream-operation.ts';
 
 for (const telemetry of [false, true]) {

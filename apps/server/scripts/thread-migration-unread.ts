@@ -29,7 +29,7 @@ interface ChatRef {
     serverId: string;
 }
 
-export async function readUnreadBefore(database: SQL): Promise<UnreadSnapshot> {
+export async function readUnreadBefore(database: SQL) {
     const chats = (await database`
         SELECT server_id AS "serverId", id AS "chatId"
         FROM chats WHERE kind <> 'thread' ORDER BY 1, 2`) as ChatRef[];
@@ -51,10 +51,10 @@ export async function readUnreadBefore(database: SQL): Promise<UnreadSnapshot> {
         chats,
         movedMessageIds: moved.map((row) => row.id),
         unread: await readChatUnread(database, chats),
-    };
+    } satisfies UnreadSnapshot;
 }
 
-export async function readUnreadAfter(database: SQL, before: UnreadSnapshot): Promise<UnreadAfter> {
+export async function readUnreadAfter(database: SQL, before: UnreadSnapshot) {
     const [pending] = (await database.unsafe(
         `SELECT count(*)::integer AS count
         FROM agent_inbox item
@@ -72,10 +72,10 @@ export async function readUnreadAfter(database: SQL, before: UnreadSnapshot): Pr
     return {
         pendingInboxItems: pending?.count ?? 0,
         unread: await readChatUnread(database, before.chats),
-    };
+    } satisfies UnreadAfter;
 }
 
-export function compareUnread(before: UnreadSnapshot, after: UnreadAfter): UnreadComparison {
+export function compareUnread(before: UnreadSnapshot, after: UnreadAfter) {
     const affected = new Set(before.affected.map((chat) => `${chat.serverId}|${chat.chatId}`));
     const keys = new Set([...Object.keys(before.unread), ...Object.keys(after.unread)]);
     const comparison: UnreadComparison = {
@@ -107,7 +107,7 @@ export function compareUnread(before: UnreadSnapshot, after: UnreadAfter): Unrea
     return comparison;
 }
 
-export function unreadHolds(comparison: UnreadComparison): boolean {
+export function unreadHolds(comparison: UnreadComparison) {
     return (
         comparison.affectedUnreadAfter === 0 &&
         comparison.unaffectedChanged === 0 &&

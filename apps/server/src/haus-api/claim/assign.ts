@@ -11,8 +11,6 @@ export const assignClaimProcedure = claimProcedure
         const result = await assignClaim(ctx.hausDb, actor, ctx.agentDelivery, input);
 
         publishRealtime(result.events);
-        // Waking the assignee is what turns a reservation into work: the Agent
-        // comes up, takes the claim, and starts.
         await ctx.postCommitWork.wakeAgents(
             ctx.agentDelivery,
             result.wakes.map((agentId) => ({ agentId, serverId: input.serverId }))

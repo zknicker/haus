@@ -2,7 +2,6 @@ import { artifactRecordResultSchema, artifactRestoreInputSchema } from '@haus/ap
 import { restoreArtifactRevision } from '../../artifacts/restore.ts';
 import { artifactProcedure } from './procedure.ts';
 
-/** Publishes an older revision's bytes as the file's new current revision. */
 export const restoreArtifactProcedure = artifactProcedure
     .input(artifactRestoreInputSchema)
     .output(artifactRecordResultSchema)

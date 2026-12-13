@@ -154,7 +154,6 @@ export function registerAgentArtifactRoutes(
                                 prefix: parsedQuery.prefix,
                                 query: parsedQuery.query,
                                 recursive: parsedQuery.recursive === 'true',
-                                // `mine` is the calling Agent's own creations; other creators stay unexposed.
                                 creator:
                                     parsedQuery.mine === 'true' && runner
                                         ? { type: 'agent', agent_id: runner.agentId }

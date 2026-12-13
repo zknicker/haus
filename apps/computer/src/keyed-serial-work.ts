@@ -10,7 +10,6 @@ interface KeyedSemaphore {
     users: number;
 }
 
-/** Runtime-owned mutual exclusion for independent keyed foreign operations. */
 export class KeyedSerialWork<R> {
     private closePromise: Promise<void> | null = null;
     private readonly entries = new Map<string, KeyedSemaphore>();
@@ -20,7 +19,7 @@ export class KeyedSerialWork<R> {
         this.scope = runtime.runSync(Scope.make());
     }
 
-    close(): Promise<void> {
+    close() {
         this.closePromise ??= settle(
             this.runtime,
             Scope.close(this.scope, Exit.succeed(undefined))
@@ -28,7 +27,7 @@ export class KeyedSerialWork<R> {
         return this.closePromise;
     }
 
-    run<Value>(key: string, operation: (signal: AbortSignal) => Promise<Value>): Promise<Value> {
+    run<Value>(key: string, operation: (signal: AbortSignal) => Promise<Value>) {
         const entry = this.acquire(key);
         const effect = entry.semaphore
             .withPermits(1)(
@@ -41,7 +40,7 @@ export class KeyedSerialWork<R> {
         return this.runScoped(effect);
     }
 
-    wait(key: string): Promise<void> {
+    wait(key: string) {
         const entry = this.acquire(key);
         return this.runScoped(
             entry.semaphore
@@ -50,7 +49,7 @@ export class KeyedSerialWork<R> {
         );
     }
 
-    private acquire(key: string): KeyedSemaphore {
+    private acquire(key: string) {
         const current = this.entries.get(key);
         if (current) {
             current.users += 1;
@@ -64,7 +63,7 @@ export class KeyedSerialWork<R> {
         return created;
     }
 
-    private release(key: string, entry: KeyedSemaphore): Effect.Effect<void> {
+    private release(key: string, entry: KeyedSemaphore) {
         return Effect.sync(() => {
             entry.users -= 1;
             if (entry.users === 0 && this.entries.get(key) === entry) {
@@ -73,7 +72,7 @@ export class KeyedSerialWork<R> {
         });
     }
 
-    private runScoped<Value, Failure>(effect: Effect.Effect<Value, Failure, R>): Promise<Value> {
+    private runScoped<Value, Failure>(effect: Effect.Effect<Value, Failure, R>) {
         const fiber = this.runtime.runSync(Effect.forkIn(effect, this.scope));
         const result = settle(this.runtime, Fiber.join(fiber)).catch((cause) => {
             if (cause instanceof KeyedSerialOperationError) {
@@ -86,6 +85,6 @@ export class KeyedSerialWork<R> {
     }
 }
 
-function originalKeyedSerialFailure(error: KeyedSerialOperationError): unknown {
+function originalKeyedSerialFailure(error: KeyedSerialOperationError) {
     return error.cause;
 }

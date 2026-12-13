@@ -4,9 +4,6 @@ import { HausServerProvider, hausTrpc } from '../../lib/haus-server.tsx';
 import { SignInGate } from '../auth/sign-in-gate.tsx';
 import { ServerEventListeners } from './server-event-listeners.tsx';
 
-/**
- * Haus server routes talk straight to the Server.
- */
 export function HausServerRoutes() {
     return (
         <SignInGate>
@@ -22,7 +19,7 @@ export function HausServerRoutes() {
 function DevelopmentBootstrap() {
     const utils = hausTrpc.useUtils();
     const started = React.useRef(false);
-    const bootstrap = hausTrpc.server.developmentBootstrap.useMutation({
+    const { mutate: bootstrap } = hausTrpc.server.developmentBootstrap.useMutation({
         onSuccess: () => {
             void utils.server.invalidate();
         },
@@ -31,9 +28,9 @@ function DevelopmentBootstrap() {
     React.useEffect(() => {
         if (import.meta.env.DEV && !started.current) {
             started.current = true;
-            bootstrap.mutate();
+            bootstrap();
         }
-    }, [bootstrap.mutate]);
+    }, [bootstrap]);
 
     return null;
 }

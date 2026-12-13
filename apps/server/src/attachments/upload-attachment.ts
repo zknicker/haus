@@ -23,7 +23,7 @@ export async function uploadAttachment(
     root: AttachmentRoot,
     runtime: ServerRuntime,
     input: AttachmentUploadInput
-): Promise<AttachmentUploadResult> {
+) {
     return await settle(
         runtime,
         Effect.acquireUseRelease(
@@ -43,7 +43,7 @@ async function uploadAttachmentOperation(
     root: AttachmentRoot,
     runtime: ServerRuntime,
     input: AttachmentUploadInput
-): Promise<AttachmentUploadResult> {
+) {
     const attachment = await findAttachment(db, input.serverId, input.attachmentId);
     if (!attachment) {
         throw new AttachmentUploadError('No attachment was found in that Server.', 'not_found');
@@ -80,7 +80,10 @@ async function uploadAttachmentOperation(
             'conflict'
         );
     }
-    return { attachment: toAttachmentUploadMetadata(attachment), idempotent: true };
+    return {
+        attachment: toAttachmentUploadMetadata(attachment),
+        idempotent: true,
+    } satisfies AttachmentUploadResult;
 }
 
 async function findAttachment(db: HausDatabase, serverId: string, attachmentId: string) {

@@ -6,7 +6,7 @@ import {
     run,
     split,
     start,
-} from '../../hooks/desktop-tabs/desktop-tabs-test-fixtures.ts';
+} from '../../hooks/desktop-tabs/desktop-tabs.fixture.ts';
 import { tabPaneMove } from './workspace-tab-move.ts';
 
 describe('the tab menu pane move', () => {
@@ -91,7 +91,6 @@ describe('the tab menu pane move', () => {
             secondary: 'a* b',
         });
         expect(moved.secondary?.selection?.tabIds).toEqual(ids);
-        // Every tab of a one-pane window has nowhere to go.
         expect(tabPaneMove(state, state.primary?.tabIds ?? [])).toBeNull();
     });
 });

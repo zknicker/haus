@@ -16,7 +16,7 @@ const activePhases = new Set<ComputerUpdatePhase>([
     'restarting',
 ]);
 
-export function offlineComputerUpdateExpiry(computer: ComputerUpdateConnection): number | null {
+export function offlineComputerUpdateExpiry(computer: ComputerUpdateConnection) {
     if (computer.health !== 'offline' || !activePhases.has(computer.phase)) {
         return null;
     }
@@ -25,10 +25,7 @@ export function offlineComputerUpdateExpiry(computer: ComputerUpdateConnection):
         : 0;
 }
 
-export function unconfirmedComputerUpdate(
-    computer: ComputerUpdateConnection,
-    observedAt: number
-): { detail: string; failedPhase: ComputerUpdatePhase } | null {
+export function unconfirmedComputerUpdate(computer: ComputerUpdateConnection, observedAt: number) {
     const expiry = offlineComputerUpdateExpiry(computer);
     if (expiry === null || observedAt < expiry) {
         return null;
@@ -39,5 +36,5 @@ export function unconfirmedComputerUpdate(
                 ? 'This device did not reconnect after installation. Reconnect it to confirm the installed version.'
                 : 'This device disconnected during the update. Reconnect it to confirm whether the update finished.',
         failedPhase: computer.phase,
-    };
+    } satisfies { detail: string; failedPhase: ComputerUpdatePhase } | null;
 }

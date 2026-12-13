@@ -7,18 +7,7 @@ import type { TranscriptMessageRow } from './transcript-contract.ts';
 
 type SkeletonRow = TranscriptMessageRow & { entity: NonNullable<TranscriptMessageRow['entity']> };
 
-/**
- * Renders a transcript entry's skeleton rows from their `chat.message`
- * entities (specs/realtime-events.md, "Normalized transcript cache"). Each
- * entry observes only its own messages, so a reaction, claim, or Task
- * preview change re-renders exactly the entry it belongs to.
- * A message whose entity is not loaded yet, or no longer resolves, renders
- * nothing; an entry with nothing left renders nothing. Rows without an entity
- * (pending sends, session history) pass through unchanged.
- */
-export function useEntityTranscriptEntry<Entry extends TranscriptEntry>(
-    entry: Entry | null
-): Entry | null {
+export function useEntityTranscriptEntry<Entry extends TranscriptEntry>(entry: Entry | null) {
     const { projectMessageEntity } = useTranscriptRenderContext();
     const skeletons = React.useMemo(() => entrySkeletons(entry), [entry]);
     const targets = React.useMemo(
@@ -42,30 +31,32 @@ function hydrate<Entry extends TranscriptEntry>(
     entry: Entry,
     entities: readonly (ChatMessageEntry | undefined)[],
     project: (entity: NonNullable<ChatMessageEntry>) => TranscriptMessageRow
-): Entry | null {
+) {
     if (entities.length === 0) {
         return entry;
     }
     let index = 0;
-    const hydrateItem = (item: TranscriptItem): TranscriptItem | null => {
+    const hydrateItem = (item: TranscriptItem) => {
         if (!isSkeletonItem(item)) {
             return item;
         }
         const entity = entities[index];
         index += 1;
-        return entity ? { kind: 'row', row: project(entity) } : null;
+        return (
+            entity ? { kind: 'row', row: project(entity) } : null
+        ) satisfies TranscriptItem | null;
     };
     if (entry.kind === 'system') {
         const item = hydrateItem(entry.item);
-        return item ? { ...entry, item } : null;
+        return (item ? { ...entry, item } : null) satisfies Entry | null;
     }
     const items = entry.items.flatMap((item) => hydrateItem(item) ?? []);
-    return items.length > 0 ? { ...entry, items } : null;
+    return (items.length > 0 ? { ...entry, items } : null) satisfies Entry | null;
 }
 
-function entrySkeletons(entry: TranscriptEntry | null): SkeletonRow[] {
+function entrySkeletons(entry: TranscriptEntry | null) {
     if (!entry) {
-        return [];
+        return [] satisfies SkeletonRow[];
     }
     const items = entry.kind === 'system' ? [entry.item] : entry.items;
     return items.flatMap((item) => (isSkeletonItem(item) ? [item.row] : []));

@@ -11,12 +11,6 @@ import { type ChatTypingFace, chatTypingSentFace } from './chat-typing-launch.ts
 
 const noMessages: readonly ChatMessageLayout[] = [];
 
-/**
- * Presents each ended engagement: its face, and for a `--done` reply, the
- * Agent's dots held until the reply is in this Chat's transcript cache (or
- * the hold times out), with 😊 launched as it lands. Reacts to the cache and
- * the end event only; the one timer is the hold's deadline.
- */
 export function useChatTypingEnds(
     serverId: string,
     chatId: string | undefined,
@@ -46,7 +40,6 @@ export function useChatTypingEnds(
         [chatId, holds]
     );
 
-    // Runs after the render that still shows the held dots, so 😊 rises from them.
     React.useEffect(() => {
         if (holds.length === 0) {
             return;

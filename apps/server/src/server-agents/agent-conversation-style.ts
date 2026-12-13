@@ -16,42 +16,36 @@ interface AgentRef {
     serverId: string;
 }
 
-/**
- * The Agent's private conversation style and signature emoji, for the humans who may change
- * them. Both stay off the member-wide Agent record, so they have their own Owner/Admin read.
- */
 export async function readAgentConversationStyle(
     db: HausDatabase,
     member: HausUser | null,
     input: AgentRef
-): Promise<AgentConversationStyle> {
+) {
     await requireOwnerOrAdmin(db, member, input.serverId, 'read');
     const agent = await selectConversationStyle(db, input);
     if (!agent) {
         throw new AgentConfigDeniedError('No configured Agent exists with that id.');
     }
-    return { conversationStyle: agent.conversationStyle, signatureEmoji: agent.signatureEmoji };
+    return {
+        conversationStyle: agent.conversationStyle,
+        signatureEmoji: agent.signatureEmoji,
+    } satisfies AgentConversationStyle;
 }
 
-/** Owner/Admin write of any Agent's conversation style and signature emoji. */
 export async function updateAgentConversationStyle(
     db: HausDatabase,
     member: HausUser | null,
     input: AgentRef & ConversationStyleChange
-): Promise<AgentConversationStyle> {
+) {
     await requireOwnerOrAdmin(db, member, input.serverId, 'edit');
     return await writeAgentConversationStyle(db, input, input);
 }
 
-/**
- * Applies a conversation style change to one Agent. Absent fields stay; null or a blank style
- * clears.
- */
 export async function writeAgentConversationStyle(
     db: HausDatabase,
     agent: AgentRef,
     change: ConversationStyleChange
-): Promise<AgentConversationStyle> {
+) {
     const current = await selectConversationStyle(db, agent);
     if (!current) {
         throw new AgentConfigDeniedError('No configured Agent exists with that id.');
@@ -66,7 +60,7 @@ export async function writeAgentConversationStyle(
         return {
             conversationStyle: current.conversationStyle,
             signatureEmoji: current.signatureEmoji,
-        };
+        } satisfies AgentConversationStyle;
     }
     const [updated] = await db
         .update(agentsTable)

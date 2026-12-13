@@ -50,7 +50,7 @@ export async function seedServerDemoTasks(
         serverId: string;
         userId: string;
     }
-): Promise<void> {
+) {
     const { agents, channels, messages } = input;
     const blippy = { agentId: agents.blippyId, kind: 'agent' } as const;
     const tiny = { agentId: agents.tinyId, kind: 'agent' } as const;
@@ -117,7 +117,7 @@ export async function seedServerDemoTasks(
 export async function seedDemoTasks(
     tx: Tx,
     input: { computerId: string; projectId: string; serverId: string; tasks: readonly DemoTask[] }
-): Promise<SeededDemoTask[]> {
+) {
     const { computerId, projectId, serverId } = input;
     const now = new Date();
     const rows = await Promise.all(
@@ -240,8 +240,8 @@ async function seedFollows(
     }
 }
 
-function unique<T>(rows: T[], key: (row: T) => string): T[] {
-    return [...new Map(rows.map((row) => [key(row), row])).values()];
+function unique<T>(rows: T[], key: (row: T) => string) {
+    return [...new Map(rows.map((row) => [key(row), row])).values()] satisfies T[];
 }
 
 function agentIdOf(actor: TaskActor) {

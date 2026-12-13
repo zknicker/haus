@@ -10,11 +10,7 @@ import {
 
 const now = Date.parse('2026-10-31T12:00:00.000Z');
 
-function session(
-    userId: string,
-    token: string,
-    expiresAt = new Date(now + 60_000).toISOString()
-): AppSession {
+function session(userId: string, token: string, expiresAt = new Date(now + 60_000).toISOString()) {
     return {
         accessToken: token,
         expiresAt,
@@ -26,7 +22,7 @@ function session(
             email: `${userId}@haus.test`,
             id: userId,
         },
-    };
+    } satisfies AppSession;
 }
 
 describe('App auth session timing', () => {

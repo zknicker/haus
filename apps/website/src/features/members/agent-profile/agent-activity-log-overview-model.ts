@@ -1,11 +1,3 @@
-/**
- * One day of work on a single time axis. Busy
- * stretches keep real time; idle longer than `breakMs` folds to a fixed-width
- * break, so a quiet afternoon never pushes the work into slivers. Every turn
- * keeps a minimum width so it stays a visible, pointable block, and a turn
- * that would overlap its neighbour slides just past it. Today's axis ends at
- * now.
- */
 export type TimelineStatus = 'completed' | 'failed' | 'interrupted' | 'working';
 
 export interface TimelineTurnInput {
@@ -23,18 +15,12 @@ export interface TimelineBlock {
 }
 
 export interface TimelineBreak {
-    /** Where the break's glyph sits on the axis. */
     readonly at: number;
     readonly label: string;
 }
 
 export interface TimelineTick {
     readonly at: number;
-    /**
-     * `start` ticks name a busy stretch's first turn and anchor their label at
-     * that block's left edge; `minor` ticks are round times inside a stretch,
-     * centered; `now` closes today's axis.
-     */
     readonly rank: 'minor' | 'now' | 'start';
     readonly time: number;
 }
@@ -52,19 +38,13 @@ export interface DayTimeline {
     readonly ticks: readonly TimelineTick[];
 }
 
-/** The strip's measures in percent of its width, derived from pixels by the caller. */
 export interface TimelineMeasure {
-    /** Clear space between neighbouring blocks. */
     readonly blockGap: number;
-    /** Room one clock label needs. */
     readonly labelGap: number;
-    /** The least width a turn's block keeps. */
     readonly minBlock: number;
 }
 
-/** Idle longer than this folds into a break. */
 const breakMs = 12 * 60_000;
-/** Shares of the axis: a break's width, and the least a busy stretch keeps. */
 const breakShare = 0.04;
 const minWindowShare = 0.06;
 const tickSteps = [1, 2, 5, 10, 15, 30, 60, 120].map((minutes) => minutes * 60_000);
@@ -72,7 +52,6 @@ const tickSteps = [1, 2, 5, 10, 15, 30, 60, 120].map((minutes) => minutes * 60_0
 interface Window {
     end: number;
     first: number;
-    /** When the stretch's last turn ended: round ticks stop here. */
     last: number;
     start: number;
     turns: number;
@@ -80,19 +59,15 @@ interface Window {
 
 type Placed = Window & TimelineSpan;
 
-/**
- * A stretch's width splits evenly between the time it spans and the turns in
- * it, so five quick turns are never a sliver beside one long one.
- */
 export function buildDayTimeline(
     turns: readonly TimelineTurnInput[],
     now: number,
     isToday: boolean,
     measure: TimelineMeasure
-): DayTimeline {
+) {
     const ordered = [...turns].sort((left, right) => left.startMs - right.startMs);
     if (ordered.length === 0) {
-        return { blocks: [], breaks: [], isToday, spans: [], ticks: [] };
+        return { blocks: [], breaks: [], isToday, spans: [], ticks: [] } satisfies DayTimeline;
     }
     const windows = readWindows(ordered, isToday ? now : null);
     const busy = windows.reduce((sum, window) => sum + (window.end - window.start), 0) || 1;
@@ -136,13 +111,9 @@ export function buildDayTimeline(
             .filter((entry) => entry.width > 0)
             .map(({ left, width }) => ({ left, width })),
         ticks: readTicks(placed, at, isToday ? now : null, measure.labelGap),
-    };
+    } satisfies DayTimeline;
 }
 
-/**
- * Each break's share after its stretch. The break before today's empty Now
- * stretch is wide enough that its mark clears the right-aligned Now label.
- */
 function readGapShares(windows: readonly Window[], labelGap: number) {
     const endsAtNow = windows.at(-1)?.turns === 0;
     const nowShare = Math.max(breakShare, (2 * labelGap) / 100);
@@ -154,12 +125,11 @@ function readGapShares(windows: readonly Window[], labelGap: number) {
     });
 }
 
-/** Real positions, then a floor width and a slide past any neighbour they would cover. */
 function placeBlocks(
     turns: readonly TimelineTurnInput[],
     at: (time: number) => number,
     { blockGap, minBlock }: TimelineMeasure
-): TimelineBlock[] {
+) {
     let edge = Number.NEGATIVE_INFINITY;
     return turns.map((turn) => {
         const start = at(turn.startMs);
@@ -170,8 +140,7 @@ function placeBlocks(
     });
 }
 
-/** Busy stretches: turns closer than `breakMs` share one, padded so edges breathe. */
-function readWindows(turns: readonly TimelineTurnInput[], now: number | null): Window[] {
+function readWindows(turns: readonly TimelineTurnInput[], now: number | null) {
     const windows: Window[] = [];
     for (const turn of turns) {
         const last = windows.at(-1);
@@ -197,9 +166,6 @@ function readWindows(turns: readonly TimelineTurnInput[], now: number | null): W
     }
     const last = windows.at(-1) as Window;
     if (now !== null) {
-        // Today's axis ends exactly at now: close enough joins the last
-        // stretch, further off becomes one more break and a zero-width
-        // stretch at now.
         if (now - lastEnd <= breakMs) {
             last.end = now;
         } else {
@@ -209,18 +175,12 @@ function readWindows(turns: readonly TimelineTurnInput[], now: number | null): W
     return windows;
 }
 
-/**
- * Each stretch's first turn is named under its block; round times fill in
- * where they fit. Labels never overlap: each claims its own extent (a start
- * label reads rightward from its tick, a minor one is centered, Now ends at
- * the edge) and lower ranks give way.
- */
 function readTicks(
     windows: readonly Placed[],
     at: (time: number) => number,
     now: number | null,
     labelGap: number
-): TimelineTick[] {
+) {
     const candidates: TimelineTick[] = [];
     if (now !== null) {
         candidates.push({ at: 100, rank: 'now', time: now });
@@ -240,12 +200,12 @@ function readTicks(
     }
     const order = { minor: 2, now: 0, start: 1 } as const;
     const kept: TimelineTick[] = [];
-    const extent = (tick: TimelineTick): [number, number] =>
-        tick.rank === 'start'
+    const extent = (tick: TimelineTick) =>
+        (tick.rank === 'start'
             ? [tick.at, tick.at + labelGap]
             : tick.rank === 'now'
               ? [tick.at - labelGap * 0.6, tick.at]
-              : [tick.at - labelGap / 2, tick.at + labelGap / 2];
+              : [tick.at - labelGap / 2, tick.at + labelGap / 2]) satisfies [number, number];
     for (const tick of [...candidates].sort((a, b) => order[a.rank] - order[b.rank])) {
         const [from, to] = extent(tick);
         const clear = kept.every((other) => {
@@ -259,8 +219,7 @@ function readTicks(
     return kept.sort((a, b) => a.at - b.at);
 }
 
-/** One unit, rounded: `14m`, `2h`, `3d`. */
-function formatIdle(ms: number): string {
+function formatIdle(ms: number) {
     const minutes = Math.round(ms / 60_000);
     if (minutes < 60) {
         return `${minutes}m`;

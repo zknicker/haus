@@ -2,10 +2,6 @@ import * as z from 'zod';
 import { artifactListResultSchema } from './artifact-drive.ts';
 import { artifactCreatorSchema, artifactRecordSchema } from './artifacts.ts';
 
-/**
- * Public links (specs/artifact-public-links.md): an opt-in, unguessable `/f/<token>` URL that
- * serves a file's current revision to anyone, outside Server membership.
- */
 const id = z.string().trim().min(1).max(128);
 
 /** 24 random bytes in base64url: 192 bits, unrelated to any id. */

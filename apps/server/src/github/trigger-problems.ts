@@ -7,12 +7,10 @@ import { enqueueTriggerProblemNotice } from './problem-notice.ts';
 export interface GithubTriggerProblemMark {
     now: Date;
     problem: GithubTriggerProblem;
-    /** Every armed, undeleted `github` Trigger on an installation, or the named Triggers. */
     scope: { installationRowId: string } | { triggerIds: readonly string[] };
     serverId: string;
 }
 
-/** One Trigger that entered the problem, for the caller's after-commit notice dispatch. */
 export interface GithubTriggerProblemEntered {
     ownerAgentId: string;
     problem: GithubTriggerProblem;
@@ -20,19 +18,9 @@ export interface GithubTriggerProblemEntered {
     triggerId: string;
 }
 
-/**
- * Puts Triggers into `problem` inside the caller's transaction: sets
- * `problem` and `problem_since`, bumps `version`, and enqueues one
- * `trigger_problem` notice per Trigger that newly entered it
- * (specs/github-triggers.md#failure-modes). A Trigger already in that problem
- * is left alone. Notices dispatch after the caller commits.
- */
-export async function markGithubTriggersProblem(
-    tx: HausDatabase,
-    mark: GithubTriggerProblemMark
-): Promise<{ entered: GithubTriggerProblemEntered[] }> {
+export async function markGithubTriggersProblem(tx: HausDatabase, mark: GithubTriggerProblemMark) {
     if ('triggerIds' in mark.scope && mark.scope.triggerIds.length === 0) {
-        return { entered: [] };
+        return { entered: [] } satisfies { entered: GithubTriggerProblemEntered[] };
     }
     const candidates = await tx
         .select({
@@ -64,7 +52,7 @@ export async function markGithubTriggersProblem(
         .for('update');
     const entering = candidates.filter((candidate) => candidate.problem !== mark.problem);
     if (entering.length === 0) {
-        return { entered: [] };
+        return { entered: [] } satisfies { entered: GithubTriggerProblemEntered[] };
     }
     const ids = entering.map((candidate) => candidate.id);
     await tx
@@ -95,14 +83,13 @@ export async function markGithubTriggersProblem(
             problemSince: mark.now,
             triggerId: candidate.id,
         })),
-    };
+    } satisfies { entered: GithubTriggerProblemEntered[] };
 }
 
-/** Clears the named Triggers' problems once the cause is gone. Clearing notifies nobody. */
 export async function clearGithubTriggersProblem(
     tx: HausDatabase,
     input: { now: Date; serverId: string; triggerIds: readonly string[] }
-): Promise<string[]> {
+) {
     if (input.triggerIds.length === 0) {
         return [];
     }
@@ -122,11 +109,7 @@ export async function clearGithubTriggersProblem(
     return ids;
 }
 
-/** One agent wake per owner with new notices, for `postCommitWork.wakeAgents`. */
-export function problemWakes(
-    serverId: string,
-    entered: readonly GithubTriggerProblemEntered[]
-): { agentId: string; serverId: string }[] {
+export function problemWakes(serverId: string, entered: readonly GithubTriggerProblemEntered[]) {
     return [...new Set(entered.map((entry) => entry.ownerAgentId))].map((agentId) => ({
         agentId,
         serverId,

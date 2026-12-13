@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
-import { readCreationGuidance } from './agent-creation-guidance-fixture.ts';
+import { readCreationGuidance } from './agent-creation-guidance.fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 
 const fixture = agentCreationFixture();
 
@@ -93,7 +93,6 @@ test('legacy missing-brief nonce receipts replay but fresh old-client requests r
     const created = await fixture.postCreate(runner, input);
     expect(created.status).toBe(200);
     const legacy = { ...input, brief: null };
-    // Golden d031 request encoding, independently of the current hashing function.
     const hash = createHash('sha256')
         .update(JSON.stringify(['#product', 'Scout', 'Watches the delivery lane.', null, null, []]))
         .digest('hex');

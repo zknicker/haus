@@ -4,7 +4,7 @@ import {
     type HausUpdateSequence,
     runHausUpdateSequence,
 } from './haus-update-reconciler.ts';
-import { computer, desktop, operations, replaceStep, view } from './reconciler-test-fixtures.ts';
+import { computer, desktop, operations, replaceStep, view } from './reconciler.fixture.ts';
 
 describe('Haus update reconciler', () => {
     test('downloads the App, then updates each Computer, and never restarts the App', async () => {

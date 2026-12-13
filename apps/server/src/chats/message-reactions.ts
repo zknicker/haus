@@ -14,7 +14,7 @@ export async function readChatMessageReactions(
     db: MessageReactionReader,
     serverId: string,
     messageIds: string[]
-): Promise<Map<string, ChatMessageReaction[]>> {
+) {
     const byMessage = new Map<string, ChatMessageReaction[]>();
     if (messageIds.length === 0) {
         return byMessage;
@@ -50,7 +50,6 @@ export async function readChatMessageReactions(
                 inArray(messageReactionsTable.messageId, messageIds)
             )
         )
-        // First reaction first: clients stack reactions in the order they arrived.
         .orderBy(asc(messageReactionsTable.createdAt), asc(messageReactionsTable.emoji));
 
     for (const row of rows) {
@@ -84,7 +83,7 @@ export async function writeMessageReaction(
         remove: boolean;
         serverId: string;
     }
-): Promise<boolean> {
+) {
     const actor =
         input.actorAgentId !== undefined
             ? eq(messageReactionsTable.actorAgentId, input.actorAgentId)

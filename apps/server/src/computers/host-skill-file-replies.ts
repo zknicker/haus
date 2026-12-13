@@ -3,10 +3,6 @@ import { type EffectRuntime, settle } from '@haus/effect';
 import { Deferred, Effect } from 'effect';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 
-/**
- * Live relay for operator reads of a host-installed skill's `SKILL.md`. Content
- * exists only in flight between the Computer and the caller; nothing is stored.
- */
 export class HostSkillFileReplies {
     private readonly pending = new Map<
         string,
@@ -21,7 +17,7 @@ export class HostSkillFileReplies {
         }
     ) {}
 
-    request(computerId: string, sourceId: string): Promise<string> {
+    request(computerId: string, sourceId: string) {
         const requestId = createOpaqueId('req');
         const deferred = this.options.runtime.runSync(Deferred.make<string, Error>());
         const result = settle(
@@ -60,7 +56,7 @@ export class HostSkillFileReplies {
         return result;
     }
 
-    accept(computerId: string, reply: HostSkillFileResult): boolean {
+    accept(computerId: string, reply: HostSkillFileResult) {
         const pending = this.pending.get(reply.requestId);
         if (pending?.computerId !== computerId) {
             return false;
@@ -74,7 +70,7 @@ export class HostSkillFileReplies {
         return true;
     }
 
-    disconnect(computerId: string): void {
+    disconnect(computerId: string) {
         for (const [requestId, pending] of this.pending) {
             if (pending.computerId === computerId) {
                 this.fail(
@@ -85,7 +81,7 @@ export class HostSkillFileReplies {
         }
     }
 
-    private fail(requestId: string, error: Error): void {
+    private fail(requestId: string, error: Error) {
         const pending = this.pending.get(requestId);
         if (pending) {
             this.pending.delete(requestId);
@@ -94,10 +90,8 @@ export class HostSkillFileReplies {
     }
 }
 
-/** The Computer could not be reached or did not answer in time. */
 export class HostSkillFileUnavailableError extends Error {}
 
-/** The Computer answered with a typed failure for the requested source. */
 export class HostSkillFileFailedError extends Error {
     constructor(readonly reason: HostSkillFileError) {
         super(hostSkillFileErrorMessages[reason]);

@@ -41,7 +41,7 @@ export const amazonProductResultSchema = z.discriminatedUnion('status', [
 ]);
 export type AmazonProductResult = z.infer<typeof amazonProductResultSchema>;
 
-export function parseAmazonProduct(value: string): AmazonProductIdentity | null {
+export function parseAmazonProduct(value: string) {
     let asin = value;
     if (!/^B[A-Z0-9]{9}$/u.test(value)) {
         try {
@@ -68,9 +68,9 @@ export function parseAmazonProduct(value: string): AmazonProductIdentity | null 
         }
     }
     const parsed = amazonProductIdentitySchema.safeParse({ asin, marketplaceId: 'ATVPDKIKX0DER' });
-    return parsed.success ? parsed.data : null;
+    return (parsed.success ? parsed.data : null) satisfies AmazonProductIdentity | null;
 }
 
-export function amazonProductUrl(product: AmazonProductIdentity): string {
+export function amazonProductUrl(product: AmazonProductIdentity) {
     return `https://www.amazon.com/dp/${product.asin}`;
 }

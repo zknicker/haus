@@ -8,7 +8,6 @@ import {
 } from '@haus/api';
 import { z } from 'zod';
 
-/** Why desktop main could not talk to 1Password; `message` is ready to show. */
 const unavailableSchema = z.object({
     message: z.string(),
     reason: z.string(),
@@ -54,17 +53,17 @@ const malformed = {
     status: 'unavailable',
 } as const;
 
-export function parseOnePasswordVaultsReply(value: unknown): OnePasswordVaultsReply {
+export function parseOnePasswordVaultsReply(value: unknown) {
     const parsed = vaultsReplySchema.safeParse(value);
-    return parsed.success ? parsed.data : malformed;
+    return (parsed.success ? parsed.data : malformed) satisfies OnePasswordVaultsReply;
 }
 
-export function parseOnePasswordItemsReply(value: unknown): OnePasswordItemsReply {
+export function parseOnePasswordItemsReply(value: unknown) {
     const parsed = itemsReplySchema.safeParse(value);
-    return parsed.success ? parsed.data : malformed;
+    return (parsed.success ? parsed.data : malformed) satisfies OnePasswordItemsReply;
 }
 
-export function parseOnePasswordConnectReply(value: unknown): OnePasswordConnectReply {
+export function parseOnePasswordConnectReply(value: unknown) {
     const parsed = connectReplySchema.safeParse(value);
-    return parsed.success ? parsed.data : malformed;
+    return (parsed.success ? parsed.data : malformed) satisfies OnePasswordConnectReply;
 }

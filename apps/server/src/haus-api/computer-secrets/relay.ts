@@ -1,4 +1,4 @@
-import type { ComputerSecretsOperation, ComputerSecretsStatus } from '@haus/api';
+import type { ComputerSecretsOperation } from '@haus/api';
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 import {
@@ -14,12 +14,11 @@ export const computerSecretsTargetSchema = z
     .object({ computerId: computerIdSchema, serverId: serverIdSchema })
     .strict();
 
-/** Relays one operation to its Computer and maps failures to tRPC errors without echoing input. */
 export async function relayComputerSecrets(
     ctx: HausContext & { member: HausUser | null },
     input: z.infer<typeof computerSecretsTargetSchema>,
     operation: ComputerSecretsOperation
-): Promise<ComputerSecretsStatus> {
+) {
     try {
         return await requestComputerSecrets(ctx.hausDb, ctx.computerConnections, ctx.member, {
             computerId: input.computerId,

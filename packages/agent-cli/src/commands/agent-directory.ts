@@ -64,7 +64,7 @@ export const CHANNEL_SUBCOMMANDS: SubCommand[] = [
     },
 ];
 
-export async function runServerInfo(args: ParsedArgs, deps: DirectoryDeps): Promise<number> {
+export async function runServerInfo(args: ParsedArgs, deps: DirectoryDeps) {
     const response = await deps.client.request('/api/agent/server', agentServerInfoSchema, {
         query: {
             agents: flagOrUndefined(args, '--agents'),
@@ -85,7 +85,7 @@ export async function runServerInfo(args: ParsedArgs, deps: DirectoryDeps): Prom
     return 0;
 }
 
-export async function runChannelInfo(args: ParsedArgs, deps: DirectoryDeps): Promise<number> {
+export async function runChannelInfo(args: ParsedArgs, deps: DirectoryDeps) {
     const target = channelTarget(args);
     const response = await deps.client.request('/api/agent/channels/info', agentChannelSchema, {
         query: { target },
@@ -94,7 +94,7 @@ export async function runChannelInfo(args: ParsedArgs, deps: DirectoryDeps): Pro
     return 0;
 }
 
-export async function runChannelMembers(args: ParsedArgs, deps: DirectoryDeps): Promise<number> {
+export async function runChannelMembers(args: ParsedArgs, deps: DirectoryDeps) {
     const target = channelTarget(args);
     const response = await deps.client.request(
         '/api/agent/channels/members',
@@ -105,7 +105,7 @@ export async function runChannelMembers(args: ParsedArgs, deps: DirectoryDeps): 
     return 0;
 }
 
-function channelTarget(args: ParsedArgs): string {
+function channelTarget(args: ParsedArgs) {
     const target = args.positionals[0];
     if (!(target && /^#[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/u.test(target))) {
         throw new AgentCliError('INVALID_TARGET', 'A #channel target is required.');
@@ -113,13 +113,13 @@ function channelTarget(args: ParsedArgs): string {
     return target;
 }
 
-function flagOrUndefined(args: ParsedArgs, flag: string): true | undefined {
-    return args.flags[flag] ? true : undefined;
+function flagOrUndefined(args: ParsedArgs, flag: string) {
+    return (args.flags[flag] ? true : undefined) satisfies true | undefined;
 }
 
-function defaultDeps(): DirectoryDeps {
+function defaultDeps() {
     return {
         client: createAgentApiClient(),
         write: (text) => process.stdout.write(text),
-    };
+    } satisfies DirectoryDeps;
 }

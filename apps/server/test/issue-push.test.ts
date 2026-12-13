@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { pushIssuePayloadSchema } from '@haus/api';
-import { type NotificationFixture, startNotificationFixture } from './notification-fixture.ts';
+import { type NotificationFixture, startNotificationFixture } from './notification.fixture.ts';
 import { createTestProject } from './project.fixture.ts';
 import { deviceToken, FakePushSender } from './push-fake-sender.ts';
 

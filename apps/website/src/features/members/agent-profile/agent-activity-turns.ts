@@ -1,7 +1,6 @@
 import type {
     AgentActivityCategory,
     AgentActivityEvent,
-    AgentActivityPhase,
     AgentTurn,
     AgentTurnOperationCategory,
     AgentTurnOperationCount,
@@ -27,7 +26,6 @@ interface ActivityTurnBase {
     readonly operations: readonly AgentTurnOperationCount[];
     readonly runId: string;
     readonly startedAt: string;
-    /** What woke the turn; known once the Server settles it. */
     readonly trigger: AgentTurnTrigger | null;
 }
 
@@ -47,7 +45,7 @@ export function groupAgentActivityTurns(
     events: readonly AgentActivityEvent[],
     settledTurns: readonly AgentTurn[],
     now = Date.now()
-): AgentActivityTurn[] {
+) {
     const eventGroups = new Map<string, AgentActivityEvent[]>();
     for (const event of events) {
         const group = eventGroups.get(event.runId) ?? [];
@@ -58,88 +56,92 @@ export function groupAgentActivityTurns(
     const runIds = new Set([...eventGroups.keys(), ...settledByRunId.keys()]);
 
     return [...runIds]
-        .map<AgentActivityTurn>((runId) => {
-            const groupedEvents = eventGroups.get(runId) ?? [];
-            const orderedEvents = [...groupedEvents].sort(
-                (left, right) => left.position - right.position
-            );
-            const settled = settledByRunId.get(runId);
-            const terminal = findTerminalWorkingEvent(orderedEvents);
-            const startedAt =
-                settled?.startedAt ?? orderedEvents[0]?.occurredAt ?? new Date(now).toISOString();
-            const messageCount =
-                settled?.messageCount ??
-                orderedEvents.filter(
-                    (event) => event.category === 'sending_message' && event.phase === 'completed'
-                ).length;
-            const operations =
-                settled?.activity.operations ?? aggregateEventOperations(orderedEvents);
-            const base: ActivityTurnBase = {
-                durationMs: durationBetween(
-                    startedAt,
-                    settled?.endedAt ?? terminal?.occurredAt,
-                    now
-                ),
-                events: orderedEvents,
-                messageCount,
-                operationCount: operations.reduce(
-                    (total, operation) =>
-                        total + operation.completed + operation.failed + operation.interrupted,
-                    0
-                ),
-                operations,
+        .map((runId) =>
+            activityTurn({
+                events: eventGroups.get(runId) ?? [],
+                now,
                 runId,
-                startedAt,
-                trigger: settled?.trigger ?? null,
-            };
-
-            if (!(settled || terminal)) {
-                return { ...base, kind: 'active' };
-            }
-
-            return {
-                ...base,
-                endedAt: settled?.endedAt ?? terminal?.occurredAt ?? startedAt,
-                failureKind: settled?.failureKind ?? null,
-                kind: 'settled',
-                outputProduced: settled?.outputProduced ?? messageCount > 0,
-                status:
-                    settled?.status ??
-                    (terminal?.phase === 'failed'
-                        ? 'failed'
-                        : terminal?.phase === 'interrupted'
-                          ? 'interrupted'
-                          : 'completed'),
-            };
-        })
+                settled: settledByRunId.get(runId),
+            })
+        )
         .sort((left, right) => Date.parse(right.startedAt) - Date.parse(left.startedAt));
 }
 
-/**
- * Names each turn the settled read has not titled yet from the triggers its
- * Activity History pages carry, so a run still working is titled in that read.
- */
+interface ActivityTurnSource {
+    readonly events: readonly AgentActivityEvent[];
+    readonly now: number;
+    readonly runId: string;
+    readonly settled: AgentTurn | undefined;
+}
+
+function activityTurn(source: ActivityTurnSource) {
+    const orderedEvents = [...source.events].sort((left, right) => left.position - right.position);
+    const { settled } = source;
+    const terminal = findTerminalWorkingEvent(orderedEvents);
+    const base = activityTurnBase(source, orderedEvents, terminal);
+    if (!(settled || terminal)) {
+        const active: AgentActivityTurn = { ...base, kind: 'active' };
+        return active;
+    }
+    const settledTurn: AgentActivityTurn = {
+        ...base,
+        endedAt: settled?.endedAt ?? terminal?.occurredAt ?? base.startedAt,
+        failureKind: settled?.failureKind ?? null,
+        kind: 'settled',
+        outputProduced: settled?.outputProduced ?? base.messageCount > 0,
+        status: settled?.status ?? terminalStatus(terminal),
+    };
+    return settledTurn;
+}
+
+function activityTurnBase(
+    { now, runId, settled }: ActivityTurnSource,
+    orderedEvents: readonly AgentActivityEvent[],
+    terminal: AgentActivityEvent | undefined
+) {
+    const startedAt =
+        settled?.startedAt ?? orderedEvents[0]?.occurredAt ?? new Date(now).toISOString();
+    const messageCount =
+        settled?.messageCount ??
+        orderedEvents.filter(
+            (event) => event.category === 'sending_message' && event.phase === 'completed'
+        ).length;
+    const operations = settled?.activity.operations ?? aggregateEventOperations(orderedEvents);
+    const base: ActivityTurnBase = {
+        durationMs: durationBetween(startedAt, settled?.endedAt ?? terminal?.occurredAt, now),
+        events: orderedEvents,
+        messageCount,
+        operationCount: operations.reduce(
+            (total, operation) =>
+                total + operation.completed + operation.failed + operation.interrupted,
+            0
+        ),
+        operations,
+        runId,
+        startedAt,
+        trigger: settled?.trigger ?? null,
+    };
+    return base;
+}
+
+function terminalStatus(terminal: AgentActivityEvent | undefined) {
+    if (terminal?.phase === 'failed') {
+        return 'failed';
+    }
+    return terminal?.phase === 'interrupted' ? 'interrupted' : 'completed';
+}
+
 export function withRunTriggers(
     turns: readonly AgentActivityTurn[],
     runTriggers: ReadonlyMap<string, AgentTurnTrigger | null>
-): AgentActivityTurn[] {
+) {
     return turns.map((turn) => {
         const trigger = turn.trigger ?? runTriggers.get(turn.runId) ?? null;
         return trigger === turn.trigger ? turn : { ...turn, trigger };
     });
 }
 
-/** One turn's start, at the density both the journal and its summary rows use. */
-export function formatActivityTurnTime(value: string): string {
-    return new Date(value).toLocaleString([], {
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        month: 'short',
-    });
-}
-
-export function formatActivityTurnDuration(durationMs: number): string {
+function formatActivityTurnDuration(durationMs: number) {
     const seconds = Math.max(0, Math.round(durationMs / 1000));
     if (seconds < 60) {
         return `${seconds}s`;
@@ -149,7 +151,7 @@ export function formatActivityTurnDuration(durationMs: number): string {
     return remainder === 0 ? `${minutes}m` : `${minutes}m ${remainder}s`;
 }
 
-export function formatActivityTurnHeadline(turn: AgentActivityTurn): string {
+export function formatActivityTurnHeadline(turn: AgentActivityTurn) {
     const duration = formatActivityTurnDuration(turn.durationMs);
     if (turn.kind === 'active') {
         return `Working for ${duration}`;
@@ -166,7 +168,7 @@ export function formatActivityTurnHeadline(turn: AgentActivityTurn): string {
     return `Completed in ${duration}`;
 }
 
-export function formatActivityTurnCounts(turn: AgentActivityTurn): string {
+export function formatActivityTurnCounts(turn: AgentActivityTurn) {
     const operations = turn.operations.map(formatOperationCount);
     return [
         ...(operations.length > 0 ? operations : ['No recorded operations']),
@@ -174,20 +176,18 @@ export function formatActivityTurnCounts(turn: AgentActivityTurn): string {
     ].join(' · ');
 }
 
-export function getActivityTurnPhase(turn: AgentActivityTurn): AgentActivityPhase {
+export function getActivityTurnPhase(turn: AgentActivityTurn) {
     if (turn.kind === 'active') {
         return 'started';
     }
     return turn.status;
 }
 
-function durationBetween(startedAt: string, endedAt: string | undefined, now: number): number {
+function durationBetween(startedAt: string, endedAt: string | undefined, now: number) {
     return Math.max(0, (endedAt ? Date.parse(endedAt) : now) - Date.parse(startedAt));
 }
 
-function aggregateEventOperations(
-    events: readonly AgentActivityEvent[]
-): AgentTurnOperationCount[] {
+function aggregateEventOperations(events: readonly AgentActivityEvent[]) {
     const counts = new Map<AgentTurnOperationCategory, AgentTurnOperationCount>();
     for (const event of events) {
         if (!(operationCategories.has(event.category) && event.phase !== 'started')) {
@@ -206,13 +206,11 @@ function aggregateEventOperations(
     return [...counts.values()];
 }
 
-function isTerminalWorkingEvent(event: AgentActivityEvent): boolean {
+function isTerminalWorkingEvent(event: AgentActivityEvent) {
     return event.category === 'working' && event.phase !== 'started';
 }
 
-function findTerminalWorkingEvent(
-    events: readonly AgentActivityEvent[]
-): AgentActivityEvent | undefined {
+function findTerminalWorkingEvent(events: readonly AgentActivityEvent[]) {
     for (let index = events.length - 1; index >= 0; index -= 1) {
         const event = events[index];
         if (event && isTerminalWorkingEvent(event)) {
@@ -222,7 +220,7 @@ function findTerminalWorkingEvent(
     return undefined;
 }
 
-function pluralize(count: number, singular: string): string {
+function pluralize(count: number, singular: string) {
     return count === 1 ? singular : `${singular}s`;
 }
 
@@ -240,7 +238,7 @@ const operationLabels: Record<AgentTurnOperationCategory, [string, string]> = {
     using_tool: ['tool call', 'tool calls'],
 };
 
-function formatOperationCount(operation: AgentTurnOperationCount): string {
+function formatOperationCount(operation: AgentTurnOperationCount) {
     const total = operation.completed + operation.failed + operation.interrupted;
     const label = operationLabels[operation.category][total === 1 ? 0 : 1];
     const exceptions = [

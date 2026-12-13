@@ -13,12 +13,6 @@ import { wakePauseBannerDescription } from './agent-wake-pause-model.ts';
 
 type Computer = HausOutputs['computer']['list'][number];
 
-/**
- * What the hover card warns about: a banner for a wake pause and one line for
- * the concrete fix. A runtime sign-in issue takes both, matching the profile;
- * a refused or missing model connection, which only an Agent on the runner
- * has, sits under the wake pause banner instead of hiding it.
- */
 export type AgentHoverAttentionLine =
     | { kind: 'runtime-issue'; computer: Computer; runtimeId: string }
     | { kind: 'connection-issue'; issue: AgentConnectionIssue }
@@ -91,7 +85,6 @@ export function AgentRuntimeIssueLine({
     );
 }
 
-/** The edge-to-edge banner for an Agent whose automatic wakes are paused. */
 export function AgentWakePauseBanner({ wakePause }: { wakePause: AgentWakePause }) {
     return (
         <Alert className="haus-hover-card__banner" status="danger">

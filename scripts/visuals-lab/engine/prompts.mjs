@@ -1,7 +1,3 @@
-// The visuals eval battery: real operator asks over one fixed MerchBase sales
-// payload. Unlike the design battery these prompts carry their own data, so
-// the run needs no Haus server and no MCP — the model's only job is to read
-// the numbers and render them.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -57,7 +53,6 @@ const asks = {
         'chart my cumulative revenue this month against the even pace I need to hit the $30K goal',
 };
 
-/** `ask` is the human line alone; `prompt` is that line plus the data block. */
 export const visualsBattery = Object.entries(asks).map(([slug, ask]) => ({
     ask,
     kind: 'visual',

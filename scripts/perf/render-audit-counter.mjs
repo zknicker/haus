@@ -1,12 +1,3 @@
-// In-page half of render-audit.mjs, installed with addInitScript before the app
-// loads. Serialized on its own, so it may reference nothing outside itself.
-//
-// Counts every function-component render the instrumented bundle reports
-// (render-audit.vite.config.mjs). `roots` counts updates whose props object did
-// not change: the component's own state or a context it reads started that
-// render, so it heads a cascade. `--source Name` explains each root render of
-// one component: the contexts whose value changed, hooks with queued updates,
-// and external stores (React Query observers) with a new snapshot.
 export function installRenderCounter() {
     const state = { byName: new Map(), on: false, roots: new Map(), sources: new Map(), total: 0 };
     globalThis.__hausRenders = state;
@@ -80,7 +71,6 @@ export function installRenderCounter() {
         return `${shape} changed:${changed.slice(0, 6).join(',')}`;
     }
 
-    // Prod dials the website origin; point it at the Server port (render-audit.mjs header).
     const NativeWebSocket = globalThis.WebSocket;
     const serverPort = globalThis.__hausAuditServerPort;
     globalThis.WebSocket = class extends NativeWebSocket {

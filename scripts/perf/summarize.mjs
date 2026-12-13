@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-// Markdown summary of one or more interaction-harness result files: per kind
-// (channel/DM switch, Agent profile open), one column per target × cpu × pass,
-// median / p90 ms from pointerdown. "paint" = the rAF after the region first matched.
-// Also lists the slowest tRPC batches and JS chunks requested after pointerdown.
-//
-// Usage: node scripts/perf/summarize.mjs .perf/results-*.json > .perf/summary.md
-//   --json <file>  also write the computed stats as JSON.
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { lastChange, maxOf, stats } from './stats.mjs';

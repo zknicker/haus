@@ -22,10 +22,7 @@ export class BrowserReplyOffice {
 
     constructor(private readonly options: BrowserReplyOfficeOptions) {}
 
-    request(
-        computerId: string,
-        operation: BrowserRequest['operation']
-    ): Promise<BrowserReplyValue> {
+    request(computerId: string, operation: BrowserRequest['operation']) {
         const reply: PendingBrowserReply = {
             computerId,
             deferred: this.options.runtime.runSync(Deferred.make()),
@@ -47,7 +44,7 @@ export class BrowserReplyOffice {
         reply: PendingBrowserReply,
         operation: BrowserRequest['operation'],
         traceContext: TraceCarrier
-    ): Promise<BrowserReplyValue> {
+    ) {
         this.sendOrFail(reply, {
             operation,
             requestId: reply.requestId,
@@ -67,7 +64,7 @@ export class BrowserReplyOffice {
         );
     }
 
-    accept(computerId: string, result: BrowserResult): boolean {
+    accept(computerId: string, result: BrowserResult) {
         const reply = this.pending.get(result.requestId);
         if (!reply || reply.computerId !== computerId || !this.take(reply)) {
             return false;
@@ -80,7 +77,7 @@ export class BrowserReplyOffice {
         return true;
     }
 
-    disconnect(computerId: string): void {
+    disconnect(computerId: string) {
         for (const reply of this.pending.values()) {
             if (reply.computerId === computerId) {
                 this.reject(reply, new Error('The selected Computer went offline.'));
@@ -88,7 +85,7 @@ export class BrowserReplyOffice {
         }
     }
 
-    private sendOrFail(reply: PendingBrowserReply, frame: AgentCommand): void {
+    private sendOrFail(reply: PendingBrowserReply, frame: AgentCommand) {
         try {
             if (!this.options.send(reply.computerId, frame)) {
                 this.reject(reply, new Error('The selected Computer is offline.'));
@@ -98,13 +95,13 @@ export class BrowserReplyOffice {
         }
     }
 
-    private reject(reply: PendingBrowserReply, error: Error): void {
+    private reject(reply: PendingBrowserReply, error: Error) {
         if (this.take(reply)) {
             this.fail(reply.deferred, error);
         }
     }
 
-    private take(reply: PendingBrowserReply): boolean {
+    private take(reply: PendingBrowserReply) {
         if (this.pending.get(reply.requestId) !== reply) {
             return false;
         }
@@ -112,24 +109,24 @@ export class BrowserReplyOffice {
         return true;
     }
 
-    private remove(reply: PendingBrowserReply): void {
+    private remove(reply: PendingBrowserReply) {
         if (this.pending.get(reply.requestId) === reply) {
             this.pending.delete(reply.requestId);
         }
     }
 
-    private fail(deferred: Deferred.Deferred<BrowserReplyValue, Error>, error: Error): void {
+    private fail(deferred: Deferred.Deferred<BrowserReplyValue, Error>, error: Error) {
         this.options.runtime.runSync(Deferred.fail(deferred, error));
     }
 
     private succeed(
         deferred: Deferred.Deferred<BrowserReplyValue, Error>,
         value: BrowserReplyValue
-    ): void {
+    ) {
         this.options.runtime.runSync(Deferred.succeed(deferred, value));
     }
 }
 
-function asError(cause: unknown): Error {
-    return cause instanceof Error ? cause : new Error(String(cause));
+function asError(cause: unknown) {
+    return (cause instanceof Error ? cause : new Error(String(cause))) satisfies Error;
 }

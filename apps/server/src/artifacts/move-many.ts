@@ -16,18 +16,12 @@ import { ArtifactError } from './storage.ts';
 
 type MoveItem = ArtifactMoveManyInput['items'][number];
 
-/**
- * Moves a selection into one folder in a single transaction, keeping each item's name: every
- * item moves or none does, under the same rules as `artifact.move` for each. Items already in
- * the folder stay put, and an item inside another selected folder travels with that folder.
- * Announces one Files update for the whole batch.
- */
 export async function moveManyArtifacts(
     db: HausDatabase,
     actor: ArtifactActor,
     origin: string,
     input: Omit<ArtifactMoveManyInput, 'serverId'>
-): Promise<ArtifactMoveManyResult> {
+) {
     const access = await artifactAccess(db, actor);
     const items = outermostItems(input.items);
     requireDistinctNames(items, input.to_folder);
@@ -58,8 +52,7 @@ export async function moveManyArtifacts(
     return result;
 }
 
-/** Drops items that sit inside another selected folder: moving the folder carries them. */
-function outermostItems(items: readonly MoveItem[]): MoveItem[] {
+function outermostItems(items: readonly MoveItem[]) {
     return items.filter(
         (item, index) =>
             !items.some(
@@ -72,7 +65,6 @@ function outermostItems(items: readonly MoveItem[]): MoveItem[] {
     );
 }
 
-/** Two items with one name cannot land in one folder. */
 function requireDistinctNames(items: readonly MoveItem[], folder: string) {
     const seen = new Set<string>();
     for (const item of items) {
@@ -88,7 +80,7 @@ function requireDistinctNames(items: readonly MoveItem[], folder: string) {
     }
 }
 
-function destination(path: string, folder: string): string {
+function destination(path: string, folder: string) {
     const name = artifactPathBasename(path);
     const parsed = parseArtifactPath(folder ? `${folder}/${name}` : name);
     if (!parsed.ok) {

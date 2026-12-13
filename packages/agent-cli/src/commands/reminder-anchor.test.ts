@@ -104,18 +104,14 @@ test("the Server's TASK_RECURRING_REMINDER refusal gains the same next step", as
     });
 });
 
-function args(values: Record<string, string>): ParsedArgs {
-    return { flags: {}, help: false, positionals: [], values };
+function args(values: Record<string, string>) {
+    return { flags: {}, help: false, positionals: [], values } satisfies ParsedArgs;
 }
 
-function requester(respond: (route: string, input: AgentApiRequest) => unknown): AgentApiRequester {
+function requester(respond: (route: string, input: AgentApiRequest) => unknown) {
     return {
-        async request<T>(
-            route: string,
-            schema: z.ZodType<T>,
-            input: AgentApiRequest = {}
-        ): Promise<T> {
+        async request<T>(route: string, schema: z.ZodType<T>, input: AgentApiRequest = {}) {
             return schema.parse(respond(route, input));
         },
-    };
+    } satisfies AgentApiRequester;
 }

@@ -4,7 +4,7 @@ import { ActivationShell } from '../../components/activation/activation-shell.ts
 import { SignInGateFrame, SignInSessionRecovery } from '../auth/sign-in-gate.tsx';
 import { ComputerLoginApproval } from '../computers/computer-login-view.tsx';
 import { ServerChoiceFlow } from '../servers/server-choice-flow.tsx';
-import { previewServerSummaries } from './activation-preview-fixtures.ts';
+import { previewServerSummaries } from './activation-preview.fixture.ts';
 
 export const activationPreviewBasePath = '/prototype/activation';
 
@@ -12,9 +12,7 @@ export interface ActivationPreviewScene {
     description: string;
     group: 'Sign in' | 'Servers' | 'Invitation' | 'Device login';
     id: string;
-    /** Path under the preview base; defaults to the scene id. */
     path?: string;
-    /** Scenes without a render mount a real routed page at `path`. */
     render?: () => React.ReactNode;
 }
 
@@ -151,14 +149,11 @@ function SignedInComputerLogin() {
     );
 }
 
-export function activationScenePath(scene: ActivationPreviewScene): string {
+export function activationScenePath(scene: ActivationPreviewScene) {
     return `${activationPreviewBasePath}/${scene.path ?? scene.id}`;
 }
 
-export function findActivationScene(
-    pathname: string,
-    search: string
-): ActivationPreviewScene | null {
+export function findActivationScene(pathname: string, search: string) {
     const exact = activationPreviewScenes.find(
         (scene) => activationScenePath(scene) === `${pathname}${search}`
     );
@@ -172,6 +167,6 @@ export function findActivationScene(
     );
 }
 
-export function findActivationSceneById(sceneId: string): ActivationPreviewScene | null {
+export function findActivationSceneById(sceneId: string) {
     return activationPreviewScenes.find((scene) => scene.id === sceneId) ?? null;
 }

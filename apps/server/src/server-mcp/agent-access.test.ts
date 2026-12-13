@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { authorizeToolConnection, decideToolAccess, toolNotOffered } from './agent-access.ts';
 import { McpDeniedError } from './errors.ts';
-import { fakeQuery } from './runtime-test-fixtures.ts';
+import { fakeQuery } from './mcp-runtime.fixture.ts';
 
 const github = {
     connected: true,
@@ -129,6 +129,6 @@ test('authorizeToolConnection names who can grant access and ignores a stored to
     ).resolves.toEqual({ id: 'mcp_GitHubConnectn01', name: 'GitHub' });
 });
 
-function accessDb(rows: unknown[]): HausDatabase {
+function accessDb(rows: unknown[]) {
     return { select: () => fakeQuery(rows) } as unknown as HausDatabase;
 }

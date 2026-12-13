@@ -1,9 +1,5 @@
 import { getDesktopBridge } from './desktop-bridge.ts';
 
-/**
- * Open HTTP(S) links in the desktop workspace when supported. Web clients
- * and older installed shells retain their external-browser behavior.
- */
 export async function openExternalLink(url: string) {
     const bridge = getDesktopBridge();
 
@@ -14,7 +10,6 @@ export async function openExternalLink(url: string) {
     await openSystemBrowserLink(url);
 }
 
-/** Authentication flows use the human's existing system-browser session. */
 export async function openSystemBrowserLink(url: string) {
     const bridge = getDesktopBridge();
     if (bridge) {

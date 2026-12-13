@@ -6,12 +6,6 @@ import { agentsTable, type messageClaimsTable } from '../postgres/schema.ts';
 type ClaimConflictReader = Pick<HausDatabase, 'select'>;
 type ClaimRow = typeof messageClaimsTable.$inferSelect;
 
-/**
- * The claim lock covers conflicting execution and nothing else, so the blocked
- * set is closed and the unblocked list is illustrative. Everything a reader
- * needs to act correctly on a lost claim rides this object; the Agent CLI
- * renders it, so the Server never composes the prose.
- */
 const blockedActions = ['start_conflicting_execution'];
 
 const unblockedActionExamples = [
@@ -26,7 +20,7 @@ export async function buildClaimConflict(
     serverId: string,
     claim: ClaimRow,
     observedAt: Date
-): Promise<ClaimConflict> {
+) {
     return {
         blockedActions,
         claimedAt: claim.claimedAt?.toISOString() ?? null,
@@ -36,14 +30,10 @@ export async function buildClaimConflict(
         observedAt: observedAt.toISOString(),
         status: claim.status,
         unblockedActionExamples,
-    };
+    } satisfies ClaimConflict;
 }
 
-async function resolveHolder(
-    db: ClaimConflictReader,
-    serverId: string,
-    claim: ClaimRow
-): Promise<ClaimConflict['currentAssignee']> {
+async function resolveHolder(db: ClaimConflictReader, serverId: string, claim: ClaimRow) {
     if (claim.assigneeAgentId) {
         const [agent] = await db
             .select({ handle: agentsTable.handle })
@@ -52,7 +42,10 @@ async function resolveHolder(
                 and(eq(agentsTable.serverId, serverId), eq(agentsTable.id, claim.assigneeAgentId))
             )
             .limit(1);
-        return { name: agent?.handle ?? null, type: 'agent' };
+        return {
+            name: agent?.handle ?? null,
+            type: 'agent',
+        } satisfies ClaimConflict['currentAssignee'];
     }
     return null;
 }

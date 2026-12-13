@@ -21,7 +21,6 @@ describe('app route tab', () => {
         expect(getRouteTab('/activity')).toBe('activity');
         expect(getRouteTab('/inbox')).toBeNull();
         expect(getRouteTab('/tasks')).toBe('tasks');
-        // Members lives under Settings now, so it is no longer a top-level tab.
         expect(getRouteTab('/settings/members')).toBeNull();
     });
 

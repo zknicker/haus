@@ -3,42 +3,40 @@ import { githubTriggerEventNameSchema } from '@haus/api';
 import { field, labelNames, type Payload, text } from './event-projection/payload.ts';
 import { matchesSelection } from './trigger-pattern.ts';
 
-// Which `github` Triggers a delivery wakes (specs/github-triggers.md#events).
-// Entries are OR'd; within one entry every present filter must pass, and a
-// filter passes when any of its values matches. Absent filters match anything.
-
 const collaboratorAssociations = new Set(['COLLABORATOR', 'MEMBER', 'OWNER']);
 
-// `push`, `release`, and `deployment_status` get no `authors` gate: GitHub's
-// own access control already gates who can cause those events to exist (a
-// fork can't push to the base repo, publish its release, or deploy it).
-// Narrow further with `actors`/`actorsIgnore`, already on every event.
+type CiResultEntry = Extract<
+    GithubTriggerEvent,
+    { event: 'check_run' | 'check_suite' | 'workflow_job' | 'workflow_run' }
+>;
 
-/** A delivery's event when it is one a `github` Trigger may listen to. */
-export function triggerEventName(event: string): GithubTriggerEventName | null {
+type CollaborationEntry = Exclude<GithubTriggerEvent, CiResultEntry>;
+
+interface DeliveryContext {
+    action: string | null;
+    defaultBranch: string | null;
+    payload: Payload;
+    repository: Payload;
+}
+
+export function triggerEventName(event: string) {
     const parsed = githubTriggerEventNameSchema.safeParse(event);
     return parsed.success ? parsed.data : null;
 }
 
-/** True when any of the Trigger's event entries matches this delivery. */
 export function matchesGithubEvents(
     events: GithubTriggerEvents,
     event: GithubTriggerEventName,
     payload: Payload
-): boolean {
+) {
     return events.some((entry) => entry.event === event && matchesEntry(entry, payload));
 }
 
-/**
- * A delivery's repository is visible to a Trigger only inside the
- * connection user's access cache and, for a repository-scoped Trigger, among
- * its selected repositories.
- */
 export function repositoryInScope(input: {
     accessibleRepositoryIds: readonly number[];
     repositoryId: number;
     scope: { repositoryIds: readonly number[]; repositoryScope: 'installation' | 'repositories' };
-}): boolean {
+}) {
     if (!input.accessibleRepositoryIds.includes(input.repositoryId)) {
         return false;
     }
@@ -52,35 +50,50 @@ export function matchesGithubGroup(
     entry: GithubTriggerEvent,
     event: GithubTriggerEventName,
     payload: Payload
-): boolean {
+) {
     return entry.event === event && matchesEntry(entry, payload);
 }
 
-function matchesEntry(entry: GithubTriggerEvent, payload: Payload): boolean {
-    const action = text(payload, 'action');
+function matchesEntry(entry: GithubTriggerEvent, payload: Payload) {
     const repository = field(payload, 'repository');
-    if (
-        !(
-            matchesSelection(
-                entry.repositories,
-                entry.repositoriesIgnore,
-                text(repository, 'full_name')
-            ) &&
-            matchesSelection(
-                entry.actors,
-                entry.actorsIgnore,
-                text(field(payload, 'sender'), 'login')
-            )
-        )
-    ) {
+    if (!matchesOrigin(entry, payload, repository)) {
         return false;
     }
-    const defaultBranch = text(repository, 'default_branch');
+    const context: DeliveryContext = {
+        action: text(payload, 'action'),
+        defaultBranch: text(repository, 'default_branch'),
+        payload,
+        repository,
+    };
+    switch (entry.event) {
+        case 'workflow_run':
+        case 'workflow_job':
+        case 'check_suite':
+        case 'check_run':
+            return matchesCiEntry(entry, context);
+        default:
+            return matchesCollaborationEntry(entry, context);
+    }
+}
+
+function matchesOrigin(entry: GithubTriggerEvent, payload: Payload, repository: Payload) {
+    return (
+        matchesSelection(
+            entry.repositories,
+            entry.repositoriesIgnore,
+            text(repository, 'full_name')
+        ) &&
+        matchesSelection(entry.actors, entry.actorsIgnore, text(field(payload, 'sender'), 'login'))
+    );
+}
+
+function matchesCiEntry(entry: CiResultEntry, context: DeliveryContext) {
+    const { payload, repository } = context;
     switch (entry.event) {
         case 'workflow_run': {
             const run = field(payload, 'workflow_run');
             return (
-                matchesCiResult(entry, action, run, text(run, 'head_branch'), defaultBranch, {
+                matchesCiResult(entry, context, run, text(run, 'head_branch'), {
                     trusted: sameRepository(
                         text(field(run, 'head_repository'), 'full_name'),
                         text(repository, 'full_name')
@@ -92,14 +105,14 @@ function matchesEntry(entry: GithubTriggerEvent, payload: Payload): boolean {
         }
         case 'workflow_job': {
             const job = field(payload, 'workflow_job');
-            return matchesCiResult(entry, action, job, text(job, 'head_branch'), defaultBranch, {
+            return matchesCiResult(entry, context, job, text(job, 'head_branch'), {
                 trusted: workflowJobTrusted,
             });
         }
         case 'check_suite': {
             const suite = field(payload, 'check_suite');
             const headBranch = text(suite, 'head_branch');
-            return matchesCiResult(entry, action, suite, headBranch, defaultBranch, {
+            return matchesCiResult(entry, context, suite, headBranch, {
                 trusted: checkTrusted(headBranch),
             });
         }
@@ -107,11 +120,17 @@ function matchesEntry(entry: GithubTriggerEvent, payload: Payload): boolean {
             const run = field(payload, 'check_run');
             const headBranch = text(field(run, 'check_suite'), 'head_branch');
             return (
-                matchesCiResult(entry, action, run, headBranch, defaultBranch, {
+                matchesCiResult(entry, context, run, headBranch, {
                     trusted: checkTrusted(headBranch),
                 }) && matchesSelection(entry.checkNames, entry.checkNamesIgnore, text(run, 'name'))
             );
         }
+    }
+}
+
+function matchesCollaborationEntry(entry: CollaborationEntry, context: DeliveryContext) {
+    const { action, defaultBranch, payload } = context;
+    switch (entry.event) {
         case 'deployment_status': {
             const status = field(payload, 'deployment_status');
             return (
@@ -157,18 +176,15 @@ function matchesEntry(entry: GithubTriggerEvent, payload: Payload): boolean {
         }
         case 'release':
             return oneOf(entry.actions, action);
-        default:
-            return false;
     }
 }
 
-/** A branch deletion never matches; a branch filter matches only `refs/heads/<branch>`. */
 function matchesPush(
     branches: readonly string[] | undefined,
     ignored: readonly string[] | undefined,
     payload: Payload,
     defaultBranch: string | null
-): boolean {
+) {
     if (field(payload, 'deleted') === true) {
         return false;
     }
@@ -182,12 +198,11 @@ function matchesPush(
     );
 }
 
-function oneOf(values: readonly string[] | undefined, value: string | null): boolean {
+function oneOf(values: readonly string[] | undefined, value: string | null) {
     return values === undefined || (value !== null && values.includes(value));
 }
 
-/** Labels compare without case: GitHub treats `Bug` and `bug` as the same label. */
-function anyLabel(filter: readonly string[] | undefined, labels: readonly string[]): boolean {
+function anyLabel(filter: readonly string[] | undefined, labels: readonly string[]) {
     if (!filter) {
         return true;
     }
@@ -195,65 +210,36 @@ function anyLabel(filter: readonly string[] | undefined, labels: readonly string
     return labels.some((label) => wanted.has(label.toLowerCase()));
 }
 
-type CiResultEntry = Extract<
-    GithubTriggerEvent,
-    { event: 'check_run' | 'check_suite' | 'workflow_job' | 'workflow_run' }
->;
-
 function matchesCiResult(
     entry: CiResultEntry,
-    action: string | null,
-    result: unknown,
+    context: DeliveryContext,
+    result: Payload,
     headBranch: string | null,
-    defaultBranch: string | null,
     origin: { trusted: boolean }
 ) {
     return (
-        oneOf(entry.actions, action) &&
+        oneOf(entry.actions, context.action) &&
         oneOf(entry.conclusions, text(result, 'conclusion')) &&
-        matchesSelection(entry.branches, entry.branchesIgnore, headBranch, defaultBranch) &&
+        matchesSelection(entry.branches, entry.branchesIgnore, headBranch, context.defaultBranch) &&
         authorAllowed(entry.authors, origin.trusted)
     );
 }
 
-function authorAllowed(authors: 'anyone' | 'collaborators', trusted: boolean): boolean {
+function authorAllowed(authors: 'anyone' | 'collaborators', trusted: boolean) {
     return authors === 'anyone' || trusted;
 }
 
-function associationTrusted(association: string | null): boolean {
+function associationTrusted(association: string | null) {
     return association !== null && collaboratorAssociations.has(association);
 }
 
-/**
- * `workflow_run` is the only CI event that reports a head repository; it is
- * trusted when that matches the base repository the workflow ran in.
- */
-function sameRepository(headFullName: string | null, baseFullName: string | null): boolean {
+function sameRepository(headFullName: string | null, baseFullName: string | null) {
     return headFullName !== null && baseFullName !== null && headFullName === baseFullName;
 }
 
-/**
- * `workflow_job` reports no `head_repository`, and GitHub's own documented
- * null-on-fork `head_branch` behavior covers only `check_suite`/`check_run`
- * (confirmed against GitHub's Checks API docs) — a fork PR's `workflow_job`
- * carries the fork's real branch name, non-null, so treating a non-null
- * `head_branch` as trusted would do nothing. With no reliable signal in the
- * payload, `workflow_job` is untrusted under the default gate; `authors:
- * anyone` is the only way to receive it.
- */
+// WARNING: A fork PR's `workflow_job` carries a real non-null `head_branch`, so nothing in its payload can mark it trusted.
 const workflowJobTrusted = false;
 
-/**
- * `check_suite`/`check_run` report a null `head_branch` when their commit
- * lives only in a fork (GitHub's own documented behavior), but the same null
- * also shows up for a tag push and a detached-commit check — GitHub has no
- * per-event field that tells these apart. So a default-gated `check_suite` or
- * `check_run` Trigger also misses tag- and detached-commit-triggered checks,
- * not only fork ones; `authors: anyone` or a matching `actors` entry gets
- * them back. Documented in specs/github-triggers.md#events and the website's
- * Authors hint rather than solved here, since nothing in the payload
- * distinguishes the two.
- */
-function checkTrusted(headBranch: string | null): boolean {
+function checkTrusted(headBranch: string | null) {
     return headBranch !== null;
 }

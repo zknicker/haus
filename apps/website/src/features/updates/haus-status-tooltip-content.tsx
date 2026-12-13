@@ -20,7 +20,6 @@ export function UpdateTooltipContent({
     const visibleFacts = view.componentFacts
         .map((fact) => {
             const status = runStatus.get(fact.id);
-            // A finished step keeps its failure; anything else it reached is done.
             return status && fact.status !== 'failed' ? { ...fact, status } : fact;
         })
         .filter(
@@ -72,7 +71,6 @@ export function OfflineComputersTooltipContent({
     );
 }
 
-/** Run steps before the active one are done; steps after it are waiting. */
 function runStepStatuses(sequence: HausUpdateSequence | null) {
     const statuses = new Map<string, 'done' | 'waiting'>();
     if (!sequence) {

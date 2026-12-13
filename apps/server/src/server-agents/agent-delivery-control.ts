@@ -8,16 +8,11 @@ import { requireServerMembership } from '../servers/server-access.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { AgentConfigDeniedError } from './agent-config-errors.ts';
 
-/**
- * Authorizes a human Stop/Start of an Agent. Delivery control is an Owner or
- * Admin capability, mirroring Agent configuration. A Task's own agent is also
- * controlled by anyone who may send to that active Task.
- */
 export async function assertAgentDeliveryAccess(
     db: HausDatabase,
     member: HausUser | null,
     input: AgentDeliveryControlInput
-): Promise<void> {
+) {
     const server = await requireServerMembership(db, member, input.serverId);
     if (!member) {
         throw new AgentConfigDeniedError('Sign in to control an Agent.');
@@ -34,30 +29,27 @@ export async function assertAgentDeliveryAccess(
     await requireAgent(db, input);
 }
 
-/** Authorizes a human restart of an Agent's session: Owner or Admin only. */
 export function assertAgentRestartAccess(
     db: HausDatabase,
     member: HausUser | null,
     input: AgentDeliveryControlInput
-): Promise<void> {
+) {
     return assertAgentAdminAccess(db, member, input, 'restart');
 }
 
-/** Authorizes a human session or full reset of an active Agent: Owner or Admin only. */
 export function assertAgentResetAccess(
     db: HausDatabase,
     member: HausUser | null,
     input: AgentDeliveryControlInput
-): Promise<void> {
+) {
     return assertAgentAdminAccess(db, member, input, 'reset');
 }
 
-/** Reads one Agent's Server-owned delivery state for any Server member. */
 export async function readAgentDeliveryState(
     db: HausDatabase,
     member: HausUser | null,
     input: AgentDeliveryControlInput
-): Promise<AgentDeliveryState> {
+) {
     await requireServerMembership(db, member, input.serverId);
     await requireAgent(db, input);
     const [state, pending] = await Promise.all([
@@ -69,18 +61,14 @@ export async function readAgentDeliveryState(
         pending,
         running: Boolean(state?.activeRunId),
         stopped: Boolean(state?.stopped),
-    };
+    } satisfies AgentDeliveryState;
 }
 
-/**
- * Server membership and the Agent's existence, read at once. A membership
- * failure always wins, so a non-member never learns whether the Agent exists.
- */
 export async function requireMemberAgent(
     db: HausDatabase,
     member: HausUser | null,
     input: { agentId: string; serverId: string }
-): Promise<void> {
+) {
     const checks = await Promise.allSettled([
         requireServerMembership(db, member, input.serverId),
         requireAgent(db, input),
@@ -134,11 +122,7 @@ async function canWriteAgentTask(
     return Boolean(chat && !chat.archivedAt && !chat.parentArchivedAt);
 }
 
-/** Refuses any read or control targeting an id that is not a live Agent here. */
-export async function requireAgent(
-    db: HausDatabase,
-    input: { agentId: string; serverId: string }
-): Promise<void> {
+export async function requireAgent(db: HausDatabase, input: { agentId: string; serverId: string }) {
     const [agent] = await db
         .select({ id: agentsTable.id })
         .from(agentsTable)

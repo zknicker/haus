@@ -7,7 +7,6 @@ import { resolveClaimTier } from './claim-tier.ts';
 
 export type MessageClaimRow = typeof messageClaimsTable.$inferSelect;
 
-/** What a claim row cannot answer alone: its lens and whether a run holds it. */
 export interface ClaimDerivation {
     live: boolean;
     tier: MessageClaim['tier'];
@@ -17,7 +16,7 @@ export async function findMessageClaim(
     db: Pick<HausDatabase, 'select'>,
     serverId: string,
     messageId: string
-): Promise<MessageClaim | null> {
+) {
     const [row] = await db
         .select()
         .from(messageClaimsTable)
@@ -36,7 +35,7 @@ export async function listMessageClaimMap(
     db: Pick<HausDatabase, 'select'>,
     serverId: string,
     messageIds: string[]
-): Promise<Map<string, MessageClaim>> {
+) {
     if (messageIds.length === 0) {
         return new Map();
     }
@@ -54,30 +53,18 @@ export async function listMessageClaimMap(
     return new Map(claims.map((claim) => [claim.messageId, claim]));
 }
 
-export async function toMessageClaim(
-    db: Pick<HausDatabase, 'select'>,
-    row: MessageClaimRow
-): Promise<MessageClaim> {
+export async function toMessageClaim(db: Pick<HausDatabase, 'select'>, row: MessageClaimRow) {
     const [claim] = await projectMessageClaims(db, row.serverId, [row]);
     return claim;
 }
 
-/**
- * Reads tier evidence and liveness once for a whole batch of rows.
- *
- * Sequential, never `Promise.all`: every claim write projects its result before
- * committing, so `db` is usually the caller's transaction, and overlapping
- * reads on that one reserved connection wedge it — the transaction goes idle
- * still holding the Server row lock it took first, and every later durable
- * write queues behind it forever.
- */
 export async function projectMessageClaims(
     db: Pick<HausDatabase, 'select'>,
     serverId: string,
     rows: MessageClaimRow[]
-): Promise<MessageClaim[]> {
+) {
     if (rows.length === 0) {
-        return [];
+        return [] satisfies MessageClaim[];
     }
     const live = await loadLiveClaimMessageIds(db, serverId, rows);
     return rows.map((row) =>
@@ -88,10 +75,7 @@ export async function projectMessageClaims(
     );
 }
 
-export function toMessageClaimWithDerivation(
-    row: MessageClaimRow,
-    derivation: ClaimDerivation
-): MessageClaim {
+export function toMessageClaimWithDerivation(row: MessageClaimRow, derivation: ClaimDerivation) {
     return {
         assigneeAgentId: row.assigneeAgentId,
         chatId: row.chatId,
@@ -107,5 +91,5 @@ export function toMessageClaimWithDerivation(
         tier: derivation.tier,
         updatedAt: row.updatedAt.toISOString(),
         version: row.version,
-    };
+    } satisfies MessageClaim;
 }

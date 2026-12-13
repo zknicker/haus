@@ -5,7 +5,7 @@ import { ManagedRuntime } from 'effect';
 import Fastify from 'fastify';
 import { registerAgentMcpRoutes } from '../src/agent-api/mcp-routes.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
-import { makeClient } from '../src/server-mcp/runtime-test-fixtures.ts';
+import { makeClient } from '../src/server-mcp/mcp-runtime.fixture.ts';
 import { McpRuntime } from '../src/server-mcp/runtime.ts';
 import { modelToolName } from '../src/server-mcp/tool-catalog.ts';
 import { createHomedAgent } from './agent-home.fixture.ts';

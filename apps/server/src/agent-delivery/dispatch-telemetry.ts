@@ -9,7 +9,7 @@ export async function traceAgentDispatch<Plan extends TraceableDispatchPlan>(
     runtime: EffectRuntime<never> | undefined,
     input: { agentId: string; serverId: string },
     plan: () => Promise<Plan | null>
-): Promise<Plan | null> {
+) {
     if (!runtime) {
         return await plan();
     }
@@ -28,15 +28,15 @@ export async function traceAgentDispatch<Plan extends TraceableDispatchPlan>(
 function attachTraceCarrier<Plan extends TraceableDispatchPlan>(
     plan: Plan | null,
     traceContext: TraceCarrier
-): Plan | null {
+) {
     if (plan?.frame.type === 'start') {
-        return { ...plan, frame: { ...plan.frame, traceContext } };
+        return { ...plan, frame: { ...plan.frame, traceContext } } satisfies Plan | null;
     }
     if (plan?.frame.type === 'runner-start') {
         return {
             ...plan,
             frame: { ...plan.frame, start: { ...plan.frame.start, traceContext } },
-        };
+        } satisfies Plan | null;
     }
     return plan;
 }

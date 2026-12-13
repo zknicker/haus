@@ -48,7 +48,6 @@ test('quick answers need no reaction, and longer work gets the signature emoji o
     expect(prompt).toContain(
         'For work that will take time, react with your signature emoji (👀) on pickup, and add a one-line note without a plan for multi-step work.'
     );
-    // Capy prompt v2 item 6: a quiet wake is described, not ruled.
     expect(prompt).toContain(
         '- Most wakes change nothing a person needs to know: a Task pushed, checks are still running, an Issue moved as planned.'
     );
@@ -63,9 +62,6 @@ test('quick answers need no reaction, and longer work gets the signature emoji o
 });
 
 test('the rendered prompt carries no em dash outside the real envelope header examples', () => {
-    // Models mirror the prompt's own punctuation, so the prompt is written without em dashes. The
-    // header examples keep them because they reproduce the actual `sender — <description>:` wire
-    // format an Agent receives.
     const prompt = render({
         conversationStyle: 'Warm.',
         initialRole: 'Keeps release notes current.',

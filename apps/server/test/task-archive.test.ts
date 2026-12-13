@@ -4,7 +4,7 @@ import { AgentDelivery } from '../src/agent-delivery/delivery.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { archiveTask, unarchiveTask } from '../src/tasks/task-archive.ts';
 import { announceTaskSessions } from '../src/tasks/task-session.ts';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 
 const fixture = agentCreationFixture();
 let connection: HausConnection;

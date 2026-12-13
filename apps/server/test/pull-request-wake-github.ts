@@ -3,11 +3,7 @@ export interface PullRequestWakeReading {
     draft: boolean;
 }
 
-export function respondAsGithub(
-    path: string,
-    pull: PullRequestWakeReading,
-    headSha: string
-): Response {
+export function respondAsGithub(path: string, pull: PullRequestWakeReading, headSha: string) {
     if (path.endsWith('/access_tokens')) {
         return Response.json({
             expires_at: new Date(Date.now() + 3_600_000).toISOString(),

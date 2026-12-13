@@ -7,35 +7,31 @@ import {
     siteFaviconUrl,
     summarizeInstructions,
 } from './icon-test-resolver.ts';
+type ServerInfoIcons = Parameters<typeof resolveMcpIcon>[0]['serverInfoIcons'];
 
 const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01]);
 const pngDataUrl = `data:image/png;base64,${Buffer.from(pngBytes).toString('base64')}`;
 const icoBytes = new Uint8Array([0x00, 0x00, 0x01, 0x00, 0x01, 0x00]);
 const connectionUrl = 'https://mcp.example.com/mcp';
-function respondWith(bytes: Uint8Array, mediaType: string): Response {
-    return new Response(bytes as unknown as BodyInit, {
+function respondWith(bytes: Uint8Array<ArrayBuffer>, mediaType: string) {
+    return new Response(bytes, {
         headers: { 'content-type': mediaType },
         status: 200,
     });
 }
 
-function recordingFetch(handler: (url: string) => Response): {
-    fetchImpl: McpIconFetch;
-    urls: string[];
-} {
+function recordingFetch(handler: (url: string) => Response) {
     const urls: string[] = [];
-    return {
-        fetchImpl: (url) => {
-            urls.push(url);
-            return Promise.resolve(handler(url));
-        },
-        urls,
+    const fetchImpl: McpIconFetch = (url) => {
+        urls.push(url);
+        return Promise.resolve(handler(url));
     };
+    return { fetchImpl, urls };
 }
 
 const rejectAll: McpIconFetch = () => Promise.reject(new Error('no network'));
 
-async function resolve(serverInfoIcons: unknown, fetchImpl: McpIconFetch = rejectAll) {
+async function resolve(serverInfoIcons: ServerInfoIcons, fetchImpl: McpIconFetch = rejectAll) {
     return await resolveMcpIcon({ connectionUrl, fetchImpl, serverInfoIcons, timeoutMs: 50 });
 }
 
@@ -43,7 +39,6 @@ describe('advertised icons', () => {
     test('inlines a data URI whose bytes match the declared type', async () => {
         const icon = await resolve([{ mimeType: 'image/png', src: pngDataUrl }]);
 
-        // Untagged icons serve both themes, stored once.
         expect(icon).toEqual({ dark: null, light: pngDataUrl });
     });
 
@@ -91,7 +86,6 @@ describe('advertised icons', () => {
 });
 
 describe('SVG', () => {
-    // Refused by media type, so none of these depend on screening the markup.
     const markups: [string, string][] = [
         ['a plain icon', '<svg viewBox="0 0 1 1"/>'],
         ['a script', '<svg><script>alert(1)</script></svg>'],
@@ -119,7 +113,6 @@ describe('SVG', () => {
             timeoutMs: 50,
         });
 
-        // Dropped while ranking, so it costs no request at all.
         expect(urls).toEqual(['https://example.com/favicon.ico']);
     });
 });
@@ -147,8 +140,6 @@ describe('fetch policy', () => {
             timeoutMs: 50,
         });
 
-        // The tracker is never requested, so it learns nothing; resolution
-        // falls through to the favicon on the connection's own site.
         expect(urls).toEqual(['https://example.com/favicon.ico']);
         expect(icon).toEqual({ dark: null, light: pngDataUrl });
     });
@@ -179,8 +170,6 @@ describe('fetch policy', () => {
     });
 
     test('stops reading a body that exceeds the cap', async () => {
-        // Streamed in chunks with no content-length, so only the running total
-        // can catch it — this is the unbounded-memory case.
         let delivered = 0;
         const chunk = new Uint8Array(16 * 1024);
         chunk.set(pngBytes, 0);
@@ -208,16 +197,13 @@ describe('fetch policy', () => {
         });
 
         expect(icon).toBeNull();
-        // Aborted rather than drained. The slack over the cap is the stream's
-        // own read-ahead queue; what matters is that the producer never got to
-        // deliver the whole oversized body.
         expect(delivered).toBeLessThan(mcpIconMaxBytes * 2);
     });
 
     test('refuses a body whose declared length exceeds the cap', async () => {
         const { fetchImpl } = recordingFetch(
             () =>
-                new Response(pngBytes as unknown as BodyInit, {
+                new Response(pngBytes, {
                     headers: {
                         'content-length': String(mcpIconMaxBytes + 1),
                         'content-type': 'image/png',
@@ -270,7 +256,6 @@ describe('siteFaviconUrl', () => {
         ['https://mcp.notion.com/mcp', 'https://notion.com/favicon.ico'],
         ['https://api.githubcopilot.com/mcp/', 'https://githubcopilot.com/favicon.ico'],
         ['https://example.com/mcp', 'https://example.com/favicon.ico'],
-        // A public suffix must never be treated as the site.
         ['https://example.co.uk/mcp', 'https://example.co.uk/favicon.ico'],
         ['https://mcp.example.co.uk/mcp', 'https://example.co.uk/favicon.ico'],
     ])('%s -> %s', (url, expected) => {
@@ -284,7 +269,6 @@ describe('siteFaviconUrl', () => {
 
 describe('summarizeInstructions', () => {
     test('keeps the opening line and drops the tool catalog under it', () => {
-        // Shape taken from DeepWiki's real initialize response.
         const instructions = [
             'DeepWiki MCP provides AI-powered documentation for GitHub repositories.',
             '',
@@ -309,7 +293,7 @@ describe('summarizeInstructions', () => {
         expect(summary?.endsWith('…')).toBe(true);
     });
 
-    test.each([undefined, null, '', '   \n  ', 42])('returns null for %p', (value) => {
+    test.each([undefined, null, '', '   \n  '])('returns null for %p', (value) => {
         expect(summarizeInstructions(value)).toBeNull();
     });
 });

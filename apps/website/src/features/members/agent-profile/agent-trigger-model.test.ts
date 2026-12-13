@@ -120,7 +120,6 @@ test('an over-long name or instruction states its bound and blocks Create', () =
     expect(triggerTitleIssue('ok')).toBeNull();
     expect(triggerTitleIssue('a'.repeat(201))).toBe('Keep the name under 200 characters.');
     expect(triggerInstructionIssue('ok')).toBeNull();
-    // Multi-byte characters count as bytes, which is the Server's own bound.
     expect(triggerInstructionIssue('é'.repeat(2049))).toBe(
         'Keep the instruction under 4096 bytes.'
     );
@@ -179,7 +178,6 @@ test('a refusal reads without its leading code', () => {
 
 const row: Trigger = {
     anchorChatId: 'chat_1',
-    // A human-created Trigger anchors on its DM chat and has no asking message.
     anchorMessageId: null,
     createdAt: '2026-09-01T12:00:00.000Z',
     createdByHandle: 'zach',

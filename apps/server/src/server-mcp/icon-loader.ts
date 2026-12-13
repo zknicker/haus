@@ -6,10 +6,6 @@ import { fetchMcpIcon } from './icon-fetch.ts';
 
 export type McpIconFetch = (url: string, signal: AbortSignal) => Promise<Response>;
 
-/**
- * How much of a body to read. An icon past the cap is discarded whole; a page
- * keeps its leading bytes, because the `<head>` it is read for comes first.
- */
 export interface McpBodyLimit {
     maxBytes: number;
     overflow: 'discard' | 'truncate';
@@ -17,10 +13,6 @@ export interface McpBodyLimit {
 
 const iconBodyLimit: McpBodyLimit = { maxBytes: mcpIconMaxBytes, overflow: 'discard' };
 
-/**
- * Fetches one URL and hands its capped body to `encode`. Used for icon bytes
- * and, with a truncating limit, for the site page whose `<link>` tags name one.
- */
 export async function loadRemoteIcon<Result>(
     runtime: EffectRuntime<never>,
     input: {
@@ -30,7 +22,7 @@ export async function loadRemoteIcon<Result>(
         timeoutMs: number;
         url: null | string;
     }
-): Promise<Result | null> {
+) {
     if (!input.url) {
         return null;
     }
@@ -80,7 +72,7 @@ function loadResponse<Result>(
     );
 }
 
-function inspectResponse(response: Response): Effect.Effect<IconResponse, McpIconIoError> {
+function inspectResponse(response: Response) {
     return Effect.try({
         catch: (cause) => new McpIconIoError({ cause, operation: 'mcp.icon.response.inspect' }),
         try: () => ({
@@ -96,7 +88,7 @@ function readCappedBody(
     { body, contentLength }: IconResponse,
     limit: McpBodyLimit,
     controller: AbortController
-): Effect.Effect<Uint8Array | null, McpIconIoError> {
+) {
     const declared = Number(contentLength);
     if (limit.overflow === 'discard' && Number.isFinite(declared) && declared > limit.maxBytes) {
         controller.abort();
@@ -156,7 +148,7 @@ function readChunks(
     reader: ReadableStreamDefaultReader<Uint8Array>,
     limit: McpBodyLimit,
     controller: AbortController
-): Effect.Effect<Uint8Array | null, McpIconIoError> {
+) {
     const chunks: Uint8Array[] = [];
     let total = 0;
     return Effect.gen(function* () {
@@ -194,7 +186,7 @@ function logIconIoFailure(message: string, error: McpIconIoError) {
     );
 }
 
-function concatenateBytes(chunks: Uint8Array[], total: number): Uint8Array {
+function concatenateBytes(chunks: Uint8Array[], total: number) {
     const bytes = new Uint8Array(total);
     let offset = 0;
     for (const chunk of chunks) {

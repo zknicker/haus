@@ -2,30 +2,18 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/**
- * Guarded contract for workspace tab sizing.
- *
- * A browser tab is a size container so it can drop its title below 72px. Size
- * containment zeroes the tab's intrinsic width, and the tab list sizes to its
- * tabs' intrinsic widths, so a container tab without an explicit intrinsic
- * width collapsed every tab to favicon-only even with most of the strip free.
- * jsdom cannot lay this out, so this pins the rule that restores the width.
- */
-
 const themeCss = readFileSync(join(import.meta.dir, 'default-theme.css'), 'utf8').replace(
     /\s+/gu,
     ' '
 );
 
-/** The rule whose selector list is exactly `selector`. */
-function ruleBody(selector: string): string {
+function ruleBody(selector: string) {
     const start = themeCss.indexOf(`${selector} {`);
     expect(start).toBeGreaterThan(-1);
     return themeCss.slice(start, themeCss.indexOf('}', start));
 }
 
-/** The selector list and body of the rule whose selector list starts with `prefix`. */
-function ruleStartingWith(prefix: string): string {
+function ruleStartingWith(prefix: string) {
     const start = themeCss.indexOf(prefix);
     expect(start).toBeGreaterThan(-1);
     return themeCss.slice(start, themeCss.indexOf('}', start));
@@ -43,7 +31,6 @@ describe('workspace tab sizing contract', () => {
     });
 
     test('every tab kind restates its basis as its intrinsic width and shrinks from it', () => {
-        // The sizing rule, not the base `.workspace-tab` anatomy rule above it.
         const tab = ruleStartingWith('.workspace-tab { container-type: inline-size;');
         expect(tab).toContain('flex: 0 1 var(--workspace-tab-width);');
         expect(tab).toContain('contain-intrinsic-inline-size: var(--workspace-tab-width);');

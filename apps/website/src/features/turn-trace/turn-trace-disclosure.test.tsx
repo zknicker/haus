@@ -72,13 +72,11 @@ test('a thought is one closed row like any step, its first line as detail', () =
             ],
         })
     );
-    // No fold, no fade, no Show more: each thought with prose is a closed disclosure.
     assert.doesNotMatch(markup, /Show more|scroll-fade-b/);
     const triggers = markup.match(/<button[^>]*aria-expanded="false"[^>]*>/g) ?? [];
     assert.equal(triggers.length, 2);
     assert.match(markup, />Weighing tools<\/span><span[^>]*>Du or find\.</);
     assert.match(markup, />Thought<\/span><span[^>]*>A considered sentence/);
-    // A title with no prose has nothing to open.
     assert.match(markup, />Only a title</);
     assert.doesNotMatch(markup, /chat-markdown/);
 });
@@ -108,7 +106,7 @@ function at(seconds: number) {
     return new Date(Date.UTC(2026, 2, 31, 15, 0, seconds)).toISOString();
 }
 
-function tool(overrides: Partial<AgentExecutionJournalTool>): AgentExecutionJournalTool {
+function tool(overrides: Partial<AgentExecutionJournalTool>) {
     return {
         endedAt: at(4),
         startedAt: at(3),
@@ -116,9 +114,15 @@ function tool(overrides: Partial<AgentExecutionJournalTool>): AgentExecutionJour
         toolCallId: 'call-1',
         toolName: 'bash',
         ...overrides,
-    };
+    } satisfies AgentExecutionJournalTool;
 }
 
-function journal(overrides: Partial<AgentExecutionJournal>): AgentExecutionJournal {
-    return { runId: 'run_1', startedAt: at(0), status: 'completed', tools: [], ...overrides };
+function journal(overrides: Partial<AgentExecutionJournal>) {
+    return {
+        runId: 'run_1',
+        startedAt: at(0),
+        status: 'completed',
+        tools: [],
+        ...overrides,
+    } satisfies AgentExecutionJournal;
 }

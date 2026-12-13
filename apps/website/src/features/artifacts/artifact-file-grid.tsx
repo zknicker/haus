@@ -9,11 +9,6 @@ import { type ArtifactRow, ArtifactRowMeta } from './artifact-row-meta.tsx';
 import { ArtifactCover } from './artifact-thumbnail.tsx';
 import { useLibraryItemPress } from './library-selection.ts';
 
-/**
- * One file as a stock Card tile of the library's grid: a preview well that
- * fits the whole file (a portrait print shows head to toe), then file name,
- * meta, and the ⋮ menu.
- */
 export function ArtifactFileTile({
     onOpen,
     row,

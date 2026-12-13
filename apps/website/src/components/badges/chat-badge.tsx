@@ -6,7 +6,6 @@ import {
     UserMultiple02Icon,
 } from '@hugeicons-pro/core-stroke-rounded';
 import type { IconSvgElement } from '@hugeicons/react';
-import type * as React from 'react';
 import { cn } from '../../lib/utils.ts';
 import { Icon } from '../ui/icon.tsx';
 
@@ -25,7 +24,7 @@ const KIND_ICON: Record<ChatBadgeKind, IconSvgElement> = {
     topic: MessageMultiple02Icon,
 };
 
-export function ChatBadge({ className, kind, title }: ChatBadgeProps): React.ReactElement {
+export function ChatBadge({ className, kind, title }: ChatBadgeProps) {
     return (
         <Chip
             className={cn('min-w-0', className)}

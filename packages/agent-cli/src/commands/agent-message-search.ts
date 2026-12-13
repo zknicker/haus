@@ -37,7 +37,7 @@ export const messageSearchSubcommand: SubCommand = {
     usage: 'haus message search --query <text> [--target <t>] [--sender <handle>] [--sort relevance|recent] [--before <time>] [--after <time>] [--limit <n>] [--offset <n>]',
 };
 
-export async function runSearch(args: ParsedArgs, deps: SearchDeps): Promise<number> {
+export async function runSearch(args: ParsedArgs, deps: SearchDeps) {
     const query = requiredValue(args, '--query');
     const target = args.values['--target']?.trim();
     if (target) {
@@ -67,16 +67,16 @@ export async function runSearch(args: ParsedArgs, deps: SearchDeps): Promise<num
     return 0;
 }
 
-function searchSort(value: string | undefined): 'recent' | 'relevance' | undefined {
+function searchSort(value: string | undefined) {
     if (value === undefined || value === 'recent' || value === 'relevance') {
         return value;
     }
     throw new AgentCliError('INVALID_ARG', '--sort must be relevance or recent.');
 }
 
-function defaultDeps(): SearchDeps {
+function defaultDeps() {
     return {
         client: createAgentApiClient(),
         write: (text) => process.stdout.write(text),
-    };
+    } satisfies SearchDeps;
 }

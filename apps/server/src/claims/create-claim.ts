@@ -43,7 +43,7 @@ export async function createClaim(
         serverId: string;
     },
     agentDelivery: AgentDelivery
-): Promise<CreateClaimResult> {
+) {
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
         if (!member) {

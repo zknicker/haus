@@ -11,7 +11,7 @@ function sentResponse() {
     } as unknown as Parameters<typeof renderSentReceipt>[1];
 }
 
-function sent(reply: AgentCliMessage['reply'] = null): AgentCliMessage {
+function sent(reply: AgentCliMessage['reply'] = null) {
     return {
         attachments: [],
         author: { id: 'agt_orbit', kind: 'agent', label: 'Orbit', metadata: {} },
@@ -28,7 +28,7 @@ function sent(reply: AgentCliMessage['reply'] = null): AgentCliMessage {
         role: 'assistant',
         sender: { description: null, handle: 'orbit', type: 'agent' },
         sequence: 7,
-    };
+    } satisfies AgentCliMessage;
 }
 
 const replyReference = {

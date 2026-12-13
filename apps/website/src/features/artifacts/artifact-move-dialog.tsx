@@ -15,16 +15,8 @@ import {
 } from './drive-places.ts';
 import { bulkMovePaths } from './library-bulk.ts';
 
-/** What Move to… moves: one item or a selection, each file guarded by its head revision. */
 export type ArtifactMoveTarget = readonly ArtifactRenameTarget[];
 
-/**
- * Move to…: a folder picker that starts in the first item's folder. Pressing
- * a folder walks into it, the trail walks back out, and Move here moves every
- * item in one request, keeping their names. A selected folder never lists
- * itself, so nothing can move into itself. The Drive root and its shelves
- * list their areas to walk into but are never a destination.
- */
 export function ArtifactMoveDialog({
     onClose,
     serverId,
@@ -91,7 +83,7 @@ function MoveForm({
             );
             onClose();
         } catch {
-            // The message renders in the body.
+            return;
         }
     }
 

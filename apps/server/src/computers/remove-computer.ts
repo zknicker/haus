@@ -12,10 +12,6 @@ import { archiveMachineTasks } from '../tasks/task-bulk-archive.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { ComputerSetupDeniedError } from './service.ts';
 
-/**
- * Deletes a Computer credential, first changing the Machine of every live Agent on it to the
- * Computer `machineMoves` names (ADR 0057 decision 7).
- */
 export async function removeServerComputer(
     db: HausDatabase,
     agentDelivery: AgentDelivery,

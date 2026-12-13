@@ -10,7 +10,7 @@ export function resolveAgentHoverModelChange(
         | 'effectiveRuntimeId'
         | 'status'
     >
-): string | null {
+) {
     if (
         !(agent.effectiveModelId && agent.effectiveRuntimeId) ||
         (agent.desiredModelId === agent.effectiveModelId &&
@@ -38,18 +38,18 @@ export function resolveAgentHoverExecution(
         Agent,
         'effectiveModelId' | 'effectiveReasoningEffort' | 'effectiveRuntimeId' | 'status'
     >
-): AgentHoverExecution {
+) {
     if (agent.effectiveModelId && agent.effectiveReasoningEffort && agent.effectiveRuntimeId) {
         return {
             kind: 'effective',
             modelId: agent.effectiveModelId,
             reasoningEffort: agent.effectiveReasoningEffort,
             runtimeId: agent.effectiveRuntimeId,
-        };
+        } satisfies AgentHoverExecution;
     }
 
     return {
         kind: 'unavailable',
         label: agent.status === 'degraded' ? 'Configuration unavailable' : 'Configuration pending',
-    };
+    } satisfies AgentHoverExecution;
 }

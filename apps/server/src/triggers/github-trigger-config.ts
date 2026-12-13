@@ -20,12 +20,8 @@ import {
 import { agentHasConnection } from '../server-mcp/project-grants.ts';
 import { TriggerRequestRefusedError } from './trigger-model.ts';
 
-// Authoring checks for a `github` Trigger (specs/github-triggers.md#authoring).
-// Each refusal is a BAD_REQUEST whose message names the fix.
-
 type Installation = typeof githubInstallationsTable.$inferSelect;
 
-/** The stored half of a validated `github` configuration. */
 export type GithubTriggerConfigRow = Omit<
     typeof githubTriggerConfigsTable.$inferInsert,
     'serverId' | 'triggerId'
@@ -33,20 +29,13 @@ export type GithubTriggerConfigRow = Omit<
 
 export interface GithubAuthoringDependencies {
     db: HausDatabase;
-    /** GitHub's REST transport; tests point it at a fake. */
     transport: GithubApiTransport;
 }
 
-/**
- * Lists what the connection's GitHub user can reach in the installation, so
- * selected repository names resolve to GitHub's stable ids. Runs before the
- * authoring transaction: no GitHub call ever holds the Server lock. Scope
- * `installation` needs no lookup.
- */
 export async function lookupGithubRepositories(
     dependencies: GithubAuthoringDependencies,
     input: { config: GithubTriggerConfigInput; serverId: string }
-): Promise<GithubRepository[] | null> {
+) {
     if (input.config.repositories.scope === 'installation') {
         return null;
     }
@@ -83,24 +72,17 @@ export async function lookupGithubRepositories(
     }
 }
 
-/**
- * Validates a configuration inside the authoring transaction, behind the
- * Server lock: an active installation, the owner's grant on its connection, a
- * fresh access cache, every permission its events need, room under the cap,
- * and every selected repository inside the access cache.
- */
 export async function validateGithubTriggerConfig(
     tx: HausDatabase,
     input: {
         config: GithubTriggerConfigInput;
-        /** Excluded from the cap count when an existing Trigger is edited. */
         editingTriggerId: string | null;
         now: Date;
         ownerAgentId: string;
         repositories: GithubRepository[] | null;
         serverId: string;
     }
-): Promise<GithubTriggerConfigRow> {
+) {
     const installation = await requireActiveInstallation(tx, {
         installationRowId: input.config.installationId,
         serverId: input.serverId,
@@ -115,7 +97,12 @@ export async function validateGithubTriggerConfig(
         problemSince: null,
     };
     if (input.config.repositories.scope === 'installation') {
-        return { ...base, repositoryIds: [], repositoryNames: [], repositoryScope: 'installation' };
+        return {
+            ...base,
+            repositoryIds: [],
+            repositoryNames: [],
+            repositoryScope: 'installation',
+        } satisfies GithubTriggerConfigRow;
     }
     const byName = new Map(
         (input.repositories ?? []).map((repository) => [
@@ -143,13 +130,13 @@ export async function validateGithubTriggerConfig(
         repositoryIds: repositories.map((repository) => repository.id),
         repositoryNames: repositories.map((repository) => repository.fullName),
         repositoryScope: 'repositories',
-    };
+    } satisfies GithubTriggerConfigRow;
 }
 
 async function requireActiveInstallation(
     db: Pick<HausDatabase, 'select'>,
     input: { installationRowId: string; serverId: string }
-): Promise<Installation> {
+) {
     const [installation] = await db
         .select()
         .from(githubInstallationsTable)
@@ -175,7 +162,7 @@ async function requireActiveInstallation(
     return installation;
 }
 
-function requireConnectionId(installation: Installation): string {
+function requireConnectionId(installation: Installation) {
     if (!installation.connectionId) {
         throw signInRequired();
     }
@@ -186,7 +173,7 @@ async function requireAccess(
     tx: HausDatabase,
     installation: Installation,
     input: { now: Date; ownerAgentId: string; serverId: string }
-): Promise<void> {
+) {
     const connectionId = requireConnectionId(installation);
     const [connection] = await tx
         .select({ connected: mcpConnectionsTable.connected })
@@ -234,7 +221,7 @@ async function requireCapacity(
     tx: HausDatabase,
     installation: Installation,
     editingTriggerId: string | null
-): Promise<void> {
+) {
     const [row] = await tx
         .select({ total: count() })
         .from(githubTriggerConfigsTable)
@@ -263,11 +250,7 @@ async function requireCapacity(
 
 const reachableListLimit = 10;
 
-/** "Reachable: a, b, and 3 more. " from repositories already fetched, or nothing. */
-function describeReachable(
-    installation: Installation,
-    repositories: GithubRepository[] | null
-): string {
+function describeReachable(installation: Installation, repositories: GithubRepository[] | null) {
     const names = (repositories ?? [])
         .filter((repository) => installation.accessibleRepositoryIds.includes(repository.id))
         .map((repository) => repository.fullName);

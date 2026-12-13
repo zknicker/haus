@@ -1,5 +1,5 @@
 import { canManageServerInvitations, type ServerInvitation } from '@haus/api';
-import { type SQL, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { serverInvitationsTable } from '../postgres/schema.ts';
 import type { HausUser } from '../users/haus-user.ts';
@@ -26,10 +26,6 @@ export class InvitationNotFoundError extends Error {
     }
 }
 
-/**
- * One answer for unknown, revoked, consumed, and lapsed tokens, so holding a
- * token never reveals whether it once existed.
- */
 export class InvitationNotAcceptableError extends Error {
     constructor() {
         super('That invitation is no longer available.');
@@ -51,11 +47,6 @@ export class AlreadyServerMemberError extends Error {
     }
 }
 
-/**
- * Every invitation surface resolves current Server membership first, then the
- * Owner/Admin rule. A human outside the Server is refused as a non-member so a
- * token or invitation id never confirms that another Server exists.
- */
 export async function requireInvitationAuthority(
     db: Pick<HausDatabase, 'select'>,
     member: HausUser | null,
@@ -70,8 +61,7 @@ export async function requireInvitationAuthority(
     return server;
 }
 
-/** Live invitations are `pending`; every other state is terminal. */
-export function invitationStatus(): SQL<ServerInvitation['status']> {
+export function invitationStatus() {
     return sql<ServerInvitation['status']>`
         case
             when ${serverInvitationsTable.acceptedAt} is not null then 'accepted'
@@ -100,7 +90,7 @@ export interface InvitationRow {
     status: ServerInvitation['status'];
 }
 
-export function toServerInvitation(row: InvitationRow): ServerInvitation {
+export function toServerInvitation(row: InvitationRow) {
     return {
         createdAt: row.createdAt.toISOString(),
         email: row.email,
@@ -108,5 +98,5 @@ export function toServerInvitation(row: InvitationRow): ServerInvitation {
         id: row.id,
         invitedByUserId: row.invitedByUserId,
         status: row.status,
-    };
+    } satisfies ServerInvitation;
 }

@@ -108,7 +108,6 @@ test('updating sets, preserves, and clears channel appearance', async () => {
     });
     expect(painted.chat).toMatchObject({ color: 'amber', icon: 'BugIcon' });
 
-    // Omitted appearance fields leave the stored values alone.
     const renamed = await owner.trpc.project.update.mutate({
         chatId: channel.id,
         name: 'appearance-renamed',

@@ -70,7 +70,6 @@ test('a consumed notice ack logs one line with what it marked', async () => {
                 runId,
                 workItems: 1,
             },
-            // An ack for a run that is no longer accepted marks nothing.
             {
                 agentId: seed.agentId,
                 event: 'inbox-notice-acked',
@@ -106,7 +105,6 @@ test('a consumed notice ack records one received_message activity for the run', 
     })().catch(() => undefined);
 
     await delivery.onNoticeAck({ agentId: seed.agentId, runId, workIds: [busyMessage] });
-    // A repeated ack names work this run already noticed, and a stale run marks nothing.
     await delivery.onNoticeAck({ agentId: seed.agentId, runId, workIds: [busyMessage] });
     await delivery.onNoticeAck({
         agentId: seed.agentId,

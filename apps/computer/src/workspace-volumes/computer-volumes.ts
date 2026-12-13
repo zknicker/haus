@@ -20,17 +20,9 @@ export interface StaleWorkspaceReclaim {
     released: string[];
 }
 
-/**
- * Detaches every mounted workspace in one Server partition. Shutdown uses `fail` so a
- * busy volume stays mounted and reopens next start; Server deletion uses `force`, which
- * also detaches any mount left under the partition, manifest or not, so its removal never
- * recurses into a volume. Runs without the storage lock: the holder waits and retries
- * can take seconds, and the caller's sessions are already stopped. Returns the agent
- * roots or mountpoints still mounted, after logging each failure.
- */
 export async function detachServerWorkspaces(
     input: VolumeHost & { onBusy: BusyVolumePolicy; serverId: string }
-): Promise<string[]> {
+) {
     const disk = input.disk === undefined ? hostWorkspaceDisk : input.disk;
     if (!disk) {
         return [];
@@ -54,17 +46,12 @@ export async function detachServerWorkspaces(
             );
         }
     }
-    // Under force the mount sweep is authoritative: it retries any volume above.
     return input.onBusy === 'force'
         ? await detachMountsUnder({ ...input, disk, root: partitionRoot })
         : stuck;
 }
 
-/**
- * Force-detaches every mount at or below `root`, deepest first, before a caller removes
- * that tree. Returns the mountpoints that stayed mounted, after logging each failure.
- */
-export async function detachMountsUnder(input: VolumeHost & { root: string }): Promise<string[]> {
+export async function detachMountsUnder(input: VolumeHost & { root: string }) {
     const disk = input.disk === undefined ? hostWorkspaceDisk : input.disk;
     if (!disk) {
         return [];
@@ -88,12 +75,7 @@ export async function detachMountsUnder(input: VolumeHost & { root: string }): P
     return stuck;
 }
 
-/**
- * Computer start: a mounted workspace whose Agent partition has no volume manifest
- * belongs to an Agent or Server that no longer exists here, so detach it, then drop
- * reservations whose partition holds no volume. Live volumes always keep a manifest.
- */
-export async function reclaimStaleWorkspaces(input: VolumeHost): Promise<StaleWorkspaceReclaim> {
+export async function reclaimStaleWorkspaces(input: VolumeHost) {
     const disk = input.disk === undefined ? hostWorkspaceDisk : input.disk;
     const result: StaleWorkspaceReclaim = { detached: [], failed: [], released: [] };
     if (!disk) {
@@ -129,12 +111,11 @@ export async function reclaimStaleWorkspaces(input: VolumeHost): Promise<StaleWo
     });
 }
 
-/** Drops reservations of partitions that no longer hold a volume, such as a purged Server. */
-export function releaseVacantReservations(dataRoot: string): Promise<string[]> {
+export function releaseVacantReservations(dataRoot: string) {
     return withStorageLock(dataRoot, () => releaseVacantLocked(dataRoot));
 }
 
-async function releaseVacantLocked(dataRoot: string): Promise<string[]> {
+async function releaseVacantLocked(dataRoot: string) {
     const released = await releaseOrphanedWorkspaces(dataRoot, holdsVolume);
     if (released.length > 0) {
         console.warn(`Released workspace reservations with no volume: ${released.join(', ')}`);
@@ -142,8 +123,7 @@ async function releaseVacantLocked(dataRoot: string): Promise<string[]> {
     return released;
 }
 
-/** Partitions keep a reservation while any volume artifact or migration receipt exists. */
-async function holdsVolume(agentRoot: string): Promise<boolean> {
+async function holdsVolume(agentRoot: string) {
     const { image, manifest } = workspaceVolumePaths(agentRoot);
     for (const path of [manifest, image, join(agentRoot, 'workspace-migration.json')]) {
         if (await exists(path)) {
@@ -153,7 +133,7 @@ async function holdsVolume(agentRoot: string): Promise<boolean> {
     return false;
 }
 
-function workspaceOwner(serversRoot: string, mountpoint: string): string | null {
+function workspaceOwner(serversRoot: string, mountpoint: string) {
     if (!mountpoint.startsWith(`${serversRoot}${sep}`)) {
         return null;
     }
@@ -165,7 +145,7 @@ function workspaceOwner(serversRoot: string, mountpoint: string): string | null 
     return serverId && agentId ? join(serversRoot, serverId, 'agents', agentId) : null;
 }
 
-async function mountsUnder(disk: WorkspaceDisk, root: string): Promise<string[]> {
+async function mountsUnder(disk: WorkspaceDisk, root: string) {
     let canonical: string;
     try {
         canonical = await realpath(root);
@@ -184,7 +164,7 @@ function errorMessage(error: unknown) {
     return error instanceof Error ? error.message : String(error);
 }
 
-export async function listDirectories(root: string): Promise<string[]> {
+export async function listDirectories(root: string) {
     try {
         const entries = await readdir(root, { withFileTypes: true });
         return entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);

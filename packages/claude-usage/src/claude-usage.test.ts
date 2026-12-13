@@ -1,7 +1,9 @@
+import { once } from 'node:events';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer, type Server } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
     ClaudeUsageAuthError,
     getClaudeUsage,
@@ -10,8 +12,16 @@ import {
 } from './index.ts';
 
 const tempDirs: string[] = [];
+const peers: Server[] = [];
 
 afterEach(async () => {
+    await Promise.all(
+        peers.splice(0).map(async (peer) => {
+            const closed = once(peer, 'close');
+            peer.close();
+            await closed;
+        })
+    );
     await Promise.all(
         tempDirs.splice(0).map(async (tempDir) => rm(tempDir, { force: true, recursive: true }))
     );
@@ -102,7 +112,7 @@ describe('getClaudeUsage', () => {
         );
         await writeFile(credentialsPath, rawCredentials);
 
-        const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+        const peer = await serveUsage(
             new Response(
                 JSON.stringify({
                     five_hour: {
@@ -115,7 +125,7 @@ describe('getClaudeUsage', () => {
         );
 
         const usage = await getClaudeUsage({
-            fetch: fetchMock,
+            usageUrl: peer.url,
             homeDir: tempDir,
             now: new Date('2026-03-14T12:00:00.000Z'),
             useKeychain: false,
@@ -127,7 +137,7 @@ describe('getClaudeUsage', () => {
         });
 
         expect(await readFile(credentialsPath, 'utf8')).toBe(rawCredentials);
-        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(peer.requests).toHaveLength(1);
     });
 
     it('treats auth failures as expired login state', async () => {
@@ -152,30 +162,28 @@ describe('getClaudeUsage', () => {
             )
         );
 
-        const fetchMock = vi
-            .fn<typeof fetch>()
-            .mockResolvedValueOnce(new Response(null, { status: 401 }));
+        const peer = await serveUsage(new Response(null, { status: 401 }));
 
         await expect(
             getClaudeUsage({
-                fetch: fetchMock,
+                usageUrl: peer.url,
                 homeDir: tempDir,
                 now: new Date('2026-03-14T12:00:00.000Z'),
                 useKeychain: false,
             })
         ).rejects.toBeInstanceOf(ClaudeUsageAuthError);
 
-        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(peer.requests).toHaveLength(1);
     });
 
     it('names the refresh as the remedy for an expired session instead of calling the API', async () => {
         const tempDir = await mkdtemp(path.join(os.tmpdir(), 'claude-usage-'));
         tempDirs.push(tempDir);
-        const fetchMock = vi.fn<typeof fetch>();
+        const peer = await serveUsage(new Response(null, { status: 500 }));
 
         await expect(
             getClaudeUsage({
-                fetch: fetchMock,
+                usageUrl: peer.url,
                 homeDir: tempDir,
                 now: new Date('2026-08-14T00:00:00.000Z'),
                 platform: 'darwin',
@@ -190,11 +198,11 @@ describe('getClaudeUsage', () => {
             })
         ).rejects.toThrow('Run `claude` once to refresh it.');
 
-        expect(fetchMock).not.toHaveBeenCalled();
+        expect(peer.requests).toEqual([]);
     });
 
     it('preserves provider retry timing on rate limits', async () => {
-        const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+        const peer = await serveUsage(
             new Response(null, {
                 headers: { 'retry-after': '679' },
                 status: 429,
@@ -209,7 +217,7 @@ describe('getClaudeUsage', () => {
                     refreshToken: null,
                     subscriptionType: 'claude_max',
                 },
-                fetch: fetchMock,
+                usageUrl: peer.url,
                 now: new Date('2026-03-14T12:00:00.000Z'),
             })
         ).rejects.toMatchObject({
@@ -222,7 +230,7 @@ describe('getClaudeUsage', () => {
         const tempDir = await mkdtemp(path.join(os.tmpdir(), 'claude-usage-'));
         tempDirs.push(tempDir);
 
-        const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+        const peer = await serveUsage(
             new Response(
                 JSON.stringify({
                     five_hour: {
@@ -235,7 +243,7 @@ describe('getClaudeUsage', () => {
         );
 
         const usage = await getClaudeUsage({
-            fetch: fetchMock,
+            usageUrl: peer.url,
             homeDir: tempDir,
             readKeychain: async () =>
                 JSON.stringify({
@@ -248,6 +256,27 @@ describe('getClaudeUsage', () => {
         });
 
         expect(usage.subscriptionType).toBe('claude_max');
-        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(peer.requests).toHaveLength(1);
     });
 });
+
+async function serveUsage(reply: Response) {
+    const body = await reply.text();
+    const requests: string[] = [];
+    const peer = createServer((request, response) => {
+        requests.push(request.url ?? '');
+        response.writeHead(reply.status, {
+            ...Object.fromEntries(reply.headers),
+            connection: 'close',
+        });
+        response.end(body);
+    });
+    peers.push(peer);
+    peer.listen(0, '127.0.0.1');
+    await once(peer, 'listening');
+    const address = peer.address();
+    if (!address || typeof address === 'string') {
+        throw new Error('Usage server did not open a loopback port.');
+    }
+    return { requests, url: `http://127.0.0.1:${address.port}/usage` };
+}

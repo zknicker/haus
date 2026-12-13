@@ -2,8 +2,8 @@ import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test';
 import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fakeHdiutil, holderListing } from './disk-fixtures.ts';
 import { parseMountpoints } from './disk-image.ts';
+import { fakeHdiutil, holderListing } from './disk.fixture.ts';
 import { detachWorkspaceVolume, WorkspaceDetachError } from './volume-detach.ts';
 
 let root: string;
@@ -41,7 +41,7 @@ test('waits for the stopped session tree to exit, then retries a busy detach', a
 });
 
 test('forces a volume that stays busy after every retry and names its holders', async () => {
-    const warn = spyOn(console, 'warn').mockImplementation(() => undefined);
+    const warn = spyOn(console, 'warn');
     const host = fakeHdiutil({
         detach: (_attempt, force) => (force ? 'ok' : 'busy'),
         holders: () => codexTree,

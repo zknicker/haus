@@ -61,23 +61,23 @@ test('an answered refusal is never retried', async () => {
     expect(requests).toHaveLength(1);
 });
 
-function requester(answer: (input: AgentApiRequest) => unknown): AgentApiRequester {
+function requester(answer: (input: AgentApiRequest) => unknown) {
     return {
         request: async <T>(route: string, schema: z.ZodType<T>, input: AgentApiRequest = {}) => {
             expect(route).toBe('/api/agent/claims/create');
             return schema.parse(answer(input)) as T;
         },
-    };
+    } satisfies AgentApiRequester;
 }
 
-function createArgs(): ParsedArgs {
+function createArgs() {
     return {
         flags: {},
         help: false,
         positionals: [],
         valueLists: { '--title': ['Ship it'] },
         values: { '--target': '#general' },
-    };
+    } satisfies ParsedArgs;
 }
 
 function claimDeps(client: AgentApiRequester, mintNonce: () => string) {

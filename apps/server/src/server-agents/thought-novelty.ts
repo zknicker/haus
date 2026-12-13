@@ -1,42 +1,23 @@
-/**
- * The deterministic checks on a phrased thought before it shows (ADR 0036): a
- * line that names the machinery instead of the work is dropped, and a line
- * that rewords one the run already showed continues that work rather than
- * starting a new one. The summarizer is asked for both; these catch what it
- * lets through.
- */
-
 import { agentThoughtTextMaxLength } from '@haus/api';
 import type { ThoughtStream } from './agent-thought-summarizer.ts';
 
-/** Lines whose content words overlap at least this much (Jaccard) say the same thing. */
 export const thoughtRepeatOverlap = 0.6;
 
-/** A phrased line and its workstream: `new` work or a finding, or `still` the shown work. */
 export interface PhrasedThought {
     stream: ThoughtStream;
     text: string;
 }
 
-/**
- * The line to pace, or null when it names the machinery or only repeats what
- * already showed. A request's first line is new. A finding (a line from an
- * action's result that states something rather than an -ing step) is new
- * even when the model calls it continuing. A "new" line that rewords a shown
- * one continues that work instead. A continuing line reads "Still …" when it
- * opens with an -ing verb, and is dropped when it matches any shown line or
- * rewords an earlier "Still" line, so a long stretch never loops.
- */
 export function judgeThoughtLine(
     line: PhrasedThought,
     context: { finding: boolean; previous: readonly string[]; request?: string | null }
-): PhrasedThought | null {
+) {
     const { previous } = context;
     if (namesMechanism(line.text, context.request)) {
         return null;
     }
     if (previous.length === 0) {
-        return { stream: 'new', text: line.text };
+        return { stream: 'new', text: line.text } satisfies PhrasedThought | null;
     }
     const finding = context.finding && !opensWithIng(line.text);
     let stream: ThoughtStream = finding ? 'new' : line.stream;
@@ -44,21 +25,22 @@ export function judgeThoughtLine(
         stream = 'still';
     }
     if (stream === 'new') {
-        return { stream, text: line.text };
+        return { stream, text: line.text } satisfies PhrasedThought | null;
     }
     const text = opensWithIng(line.text)
         ? withinLength(`Still ${line.text.charAt(0).toLowerCase()}${line.text.slice(1)}`)
         : line.text;
     const normalized = normalizeThoughtLine(text);
     const earlierStill = previous.filter((earlier) => /^still\b/iu.test(earlier));
-    return previous.some((earlier) => normalizeThoughtLine(earlier) === normalized) ||
+    return (
+        previous.some((earlier) => normalizeThoughtLine(earlier) === normalized) ||
         repeatsShownLine(text, earlierStill)
-        ? null
-        : { stream, text };
+            ? null
+            : { stream, text }
+    ) satisfies PhrasedThought | null;
 }
 
-/** "Still" costs a word: drop whole words from the end until the line fits the event's cap. */
-function withinLength(text: string): string {
+function withinLength(text: string) {
     const words = text.split(' ');
     while (words.join(' ').length > agentThoughtTextMaxLength && words.length > 2) {
         words.pop();
@@ -66,13 +48,11 @@ function withinLength(text: string): string {
     return words.join(' ').replace(/[\s,;:–—-]+$/u, '');
 }
 
-/** "Digging through the changelog", not "Saturday looks wet". */
-function opensWithIng(text: string): boolean {
+function opensWithIng(text: string) {
     return /^[A-Za-z]+ing\b/u.test(text.trim());
 }
 
-/** True when `line` matches or rewords any line the run already showed. */
-export function repeatsShownLine(line: string, shown: readonly string[]): boolean {
+export function repeatsShownLine(line: string, shown: readonly string[]) {
     const normalized = normalizeThoughtLine(line);
     return shown.some(
         (earlier) =>
@@ -81,12 +61,7 @@ export function repeatsShownLine(line: string, shown: readonly string[]): boolea
     );
 }
 
-/**
- * True when the line names a tool, format, or plumbing word ("Filtering the tags
- * with jq", "Requesting the API data") that the request itself does not use, so
- * a person asking about jq still sees "Checking the jq changelog".
- */
-export function namesMechanism(line: string, request?: string | null): boolean {
+export function namesMechanism(line: string, request?: string | null) {
     const allowed = new Set(
         (request?.toLowerCase().match(mechanismPattern) ?? []).map((word) => word.trim())
     );
@@ -95,8 +70,7 @@ export function namesMechanism(line: string, request?: string | null): boolean {
     );
 }
 
-/** Jaccard overlap of two lines' content words, 0 to 1. */
-export function thoughtWordOverlap(first: string, second: string): number {
+export function thoughtWordOverlap(first: string, second: string) {
     const a = contentWords(first);
     const b = contentWords(second);
     const shared = [...a].filter((word) => b.has(word)).length;
@@ -104,8 +78,7 @@ export function thoughtWordOverlap(first: string, second: string): number {
     return union === 0 ? 0 : shared / union;
 }
 
-/** Case, punctuation, and spacing ignored. */
-export function normalizeThoughtLine(line: string): string {
+export function normalizeThoughtLine(line: string) {
     return line
         .toLowerCase()
         .replace(/[^\p{L}\p{N}\s]/gu, '')
@@ -113,23 +86,19 @@ export function normalizeThoughtLine(line: string): string {
         .trim();
 }
 
-function contentWords(line: string): Set<string> {
+function contentWords(line: string) {
     return new Set(
         normalizeThoughtLine(line)
             .split(' ')
             .filter((word) => word && !glueWords.has(word))
-            // "forecasts" and "forecast" are one word here.
             .map((word) => (word.length > 3 ? word.replace(/s$/u, '') : word))
-            // "Reading the notes" and "Reviewing the notes" name the same step.
             .map((word) => verbClasses.get(word) ?? word)
     );
 }
 
-// Tools, formats, and plumbing a person waiting on an answer does not need to hear.
 const mechanismPattern =
     /\b(?:cli|jq|curl|wget|grep|ripgrep|sed|awk|json|yaml|xml|html|markdown|stdout|stderr|endpoints?|apis?|http|urls?|regex|tags?|pars(?:e|es|ing|er)|scrap(?:e|es|ing|er)|command line|terminal|shell)\b/gu;
 
-// Verbs that name the same kind of step, folded to one word for overlap.
 const verbClasses = new Map(
     Object.entries({
         check: [
@@ -161,7 +130,6 @@ const verbClasses = new Map(
     }).flatMap(([verb, words]) => words.map((word) => [word, verb] as const))
 );
 
-// Openers and glue words that say nothing about the work.
 const glueWords = new Set([
     'a',
     'again',

@@ -13,7 +13,7 @@ export interface ManualRecipeSource {
     triggers: string[];
 }
 
-export function createManualRecipe(source: ManualRecipeSource): ManualRecipeTopic {
+export function createManualRecipe(source: ManualRecipeSource) {
     return {
         body: source.body.trim(),
         class: source.class,
@@ -27,5 +27,5 @@ export function createManualRecipe(source: ManualRecipeSource): ManualRecipeTopi
         tier: source.tier,
         title: source.title,
         triggers: source.triggers,
-    };
+    } satisfies ManualRecipeTopic;
 }

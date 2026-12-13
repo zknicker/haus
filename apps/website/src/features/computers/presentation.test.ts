@@ -116,9 +116,6 @@ test('marks a Computer with its platform logo, and unknown platforms with a mach
     expect(computerPlatformIcon({ operatingSystem: 'darwin' })).toBe(AppleIcon);
     expect(computerPlatformIcon({ operatingSystem: 'win32' })).toBe(WindowsNewIcon);
     expect(computerPlatformIcon({ operatingSystem: 'Windows' })).toBe(WindowsNewIcon);
-    // No penguin exists in the icon set, so Linux shares the generic machine
-    // glyph with platforms we have never seen and with a Computer that has not
-    // reported yet — rather than borrowing another vendor's mark.
     expect(computerPlatformIcon({ operatingSystem: 'linux' })).toBe(ComputerIcon);
     expect(computerPlatformIcon({ operatingSystem: 'plan9' })).toBe(ComputerIcon);
     expect(computerPlatformIcon({ operatingSystem: null })).toBe(ComputerIcon);

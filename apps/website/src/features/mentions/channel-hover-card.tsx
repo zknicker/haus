@@ -148,7 +148,7 @@ function resolveChannelParticipants({
     agents: readonly Agent[];
     members: readonly ServerMember[];
     userIds: readonly string[];
-}): ChannelParticipantPreview[] {
+}) {
     const agentsById = new Map(agents.map((agent) => [agent.id, agent]));
     const membersById = new Map(members.map((member) => [member.userId, member]));
     const humanPreviews = userIds.map((userId) => {
@@ -168,5 +168,5 @@ function resolveChannelParticipants({
         };
     });
 
-    return [...humanPreviews, ...agentPreviews];
+    return [...humanPreviews, ...agentPreviews] satisfies ChannelParticipantPreview[];
 }

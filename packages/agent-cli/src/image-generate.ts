@@ -36,7 +36,7 @@ export interface ImageGenerateDeps {
     writeFile(filePath: string, data: Buffer): Promise<void>;
 }
 
-export async function runImageGenerate(args: ParsedArgs, deps: ImageGenerateDeps): Promise<number> {
+export async function runImageGenerate(args: ParsedArgs, deps: ImageGenerateDeps) {
     const request = readGenerateFlags(args);
     const prompt = deps.stdinIsTty ? '' : await deps.readStdin();
     if (!prompt.trim()) {
@@ -62,15 +62,53 @@ export async function runImageGenerate(args: ParsedArgs, deps: ImageGenerateDeps
 }
 
 /** Shape-only validation; the Server owns what each model can render. */
-export function readGenerateFlags(args: ParsedArgs): {
-    input: Omit<AgentImageGenerationCreateInput, 'nonce' | 'prompt' | 'referenceAttachmentIds'>;
-} {
+export function readGenerateFlags(args: ParsedArgs) {
     const model = args.values['--model']?.trim();
     if (!model) {
         throw new AgentCliError('INVALID_ARG', '--model is required.', {
             nextAction: 'Pick a real model id from haus image models.',
         });
     }
+    const { aspect, size } = readFraming(args);
+    const background = readBackground(args);
+    const resolution = readResolution(args);
+    const input: GenerateFlagsInput = { model };
+    if (aspect) {
+        input.aspect = aspect;
+    }
+    if (background) {
+        input.background = background;
+    }
+    const quality = args.values['--quality']?.trim();
+    if (quality) {
+        input.quality = quality;
+    }
+    if (resolution) {
+        input.resolution = resolution;
+    }
+    if (size) {
+        input.size = parseSize(size);
+    }
+    return { input };
+}
+
+type GenerateFlagsInput = Omit<
+    AgentImageGenerationCreateInput,
+    'nonce' | 'prompt' | 'referenceAttachmentIds'
+>;
+
+const backgrounds = ['opaque', 'transparent'] as const;
+const resolutions = ['1K', '2K', '4K'] as const;
+
+function isBackground(value: string): value is (typeof backgrounds)[number] {
+    return backgrounds.some((background) => background === value);
+}
+
+function isResolution(value: string): value is (typeof resolutions)[number] {
+    return resolutions.some((resolution) => resolution === value);
+}
+
+function readFraming(args: ParsedArgs) {
     const size = args.values['--size']?.trim();
     const aspect = args.values['--aspect']?.trim();
     const resolution = args.values['--resolution']?.trim();
@@ -81,46 +119,49 @@ export function readGenerateFlags(args: ParsedArgs): {
             { nextAction: 'Give either --size WxH, or --aspect A:B with --resolution 1K|2K|4K.' }
         );
     }
+    return { aspect, size };
+}
+
+function readBackground(args: ParsedArgs) {
     const background = args.values['--background']?.trim();
-    if (background && background !== 'opaque' && background !== 'transparent') {
+    if (!background) {
+        return undefined;
+    }
+    if (!isBackground(background)) {
         throw new AgentCliError('INVALID_ARG', `Invalid --background "${background}".`, {
             nextAction: 'Use --background opaque or --background transparent.',
         });
     }
-    if (resolution && !['1K', '2K', '4K'].includes(resolution)) {
+    return background;
+}
+
+function readResolution(args: ParsedArgs) {
+    const resolution = args.values['--resolution']?.trim();
+    if (!resolution) {
+        return undefined;
+    }
+    if (!isResolution(resolution)) {
         throw new AgentCliError('INVALID_ARG', `Invalid --resolution "${resolution}".`, {
             nextAction: 'Use --resolution 1K, 2K, or 4K.',
         });
     }
-    return {
-        input: {
-            ...(aspect ? { aspect } : {}),
-            ...(background ? { background: background as 'opaque' | 'transparent' } : {}),
-            model,
-            ...(args.values['--quality']?.trim()
-                ? { quality: args.values['--quality'].trim() }
-                : {}),
-            ...(resolution ? { resolution: resolution as '1K' | '2K' | '4K' } : {}),
-            ...(size ? { size: parseSize(size) } : {}),
-        },
-    };
+    return resolution;
 }
 
-function parseSize(raw: string): { height: number; width: number } {
+function parseSize(raw: string) {
     const match = /^(\d{1,5})x(\d{1,5})$/iu.exec(raw);
     if (!match) {
         throw new AgentCliError('INVALID_ARG', `Invalid --size "${raw}".`, {
             nextAction: 'Write the size as WIDTHxHEIGHT in pixels, for example --size 1536x1024.',
         });
     }
-    return { height: Number(match[2]), width: Number(match[1]) };
+    return { height: Number(match[2]), width: Number(match[1]) } satisfies {
+        height: number;
+        width: number;
+    };
 }
 
-/** An existing file is uploaded as an attachment; anything else must already be an attachment id. */
-async function resolveReferences(
-    references: readonly string[],
-    deps: ImageGenerateDeps
-): Promise<string[]> {
+async function resolveReferences(references: readonly string[], deps: ImageGenerateDeps) {
     if (references.length > imageGenerationMaxReferences) {
         throw new AgentCliError(
             'INVALID_ARG',
@@ -148,11 +189,7 @@ async function resolveReferences(
     return ids;
 }
 
-async function uploadReference(
-    filePath: string,
-    size: number,
-    deps: ImageGenerateDeps
-): Promise<string> {
+async function uploadReference(filePath: string, size: number, deps: ImageGenerateDeps) {
     if (size > MAX_REFERENCE_BYTES) {
         throw new AgentCliError('INVALID_ARG', `Reference ${filePath} exceeds the 50MB limit.`);
     }
@@ -174,7 +211,6 @@ async function uploadReference(
     return response.attachment.id;
 }
 
-/** One transport retry is safe: the nonce is stable, so the Server returns the same record. */
 async function createGeneration(body: AgentImageGenerationCreateInput, deps: ImageGenerateDeps) {
     const send = () =>
         deps.client.request(

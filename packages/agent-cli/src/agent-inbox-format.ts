@@ -31,13 +31,11 @@ interface RenderedRow {
     next: string;
 }
 
-export function formatInboxCheck(input: InboxCheckInput): string {
+export function formatInboxCheck(input: InboxCheckInput) {
     const { list, view } = input;
     const pendingRows = input.pendingRows ?? [];
     const pendingByChat = new Map(pendingRows.map((row) => [row.chatId, row]));
     const listed = new Set(list.items.map((item) => item.chatId));
-    // Pending targets the durable list does not show yet lead the first page:
-    // they are the newest activity there is.
     const extraPending =
         input.before === undefined
             ? pendingRows.filter(
@@ -71,7 +69,7 @@ export function formatInboxCheck(input: InboxCheckInput): string {
     return sections.join('\n\n');
 }
 
-function formatHeader(input: InboxCheckInput, extraPending: number): string {
+function formatHeader(input: InboxCheckInput, extraPending: number) {
     const { totals } = input.list;
     if (input.view === 'mentions') {
         if (totals.mentions === 0 && extraPending === 0) {
@@ -87,7 +85,7 @@ function formatHeader(input: InboxCheckInput, extraPending: number): string {
     return `Inbox: ${plural(totals.conversations, 'unread conversation')} (${totals.mentions} with mentions).`;
 }
 
-function formatTrailer(input: InboxCheckInput, first: RenderedRow | undefined): string {
+function formatTrailer(input: InboxCheckInput, first: RenderedRow | undefined) {
     const { list, view } = input;
     const viewFlag = view === 'mentions' ? ' --view mentions' : '';
     const trailer: string[] = [];
@@ -112,7 +110,7 @@ function renderConversation(
     item: Conversation,
     pending: AgentInboxPendingRow | undefined,
     nowMs: number
-): RenderedRow {
+) {
     const parts = [item.target, `${item.unread} unread`];
     if (item.mentions > 0) {
         parts.push(item.mentions === 1 ? 'mentions you' : `mentions you ${item.mentions}x`);
@@ -129,8 +127,7 @@ function renderConversation(
     return openableRow(parts, openCommand(item.target, item.lastReadSequence));
 }
 
-/** Pending-only rows, in queue order. */
-function renderPendingOnly(rows: readonly AgentInboxPendingRow[]): RenderedRow[] {
+function renderPendingOnly(rows: readonly AgentInboxPendingRow[]) {
     return rows.map((row) => {
         const parts = [row.target, `${row.pendingCount} new, not yet delivered`];
         if (row.mentioned) {
@@ -142,19 +139,19 @@ function renderPendingOnly(rows: readonly AgentInboxPendingRow[]): RenderedRow[]
     });
 }
 
-function openableRow(parts: string[], open: string): RenderedRow {
+function openableRow(parts: string[], open: string) {
     return {
         lines: [parts.join(' · '), `  open: ${open}`],
         next: `open the first conversation above: ${open}`,
-    };
+    } satisfies RenderedRow;
 }
 
-function openCommand(target: string, afterSeq?: number): string {
+function openCommand(target: string, afterSeq?: number) {
     const after = afterSeq !== undefined && afterSeq > 0 ? ` --after ${afterSeq}` : '';
     return `haus message read --target "${target}"${after}`;
 }
 
-function formatAgo(iso: string | null, nowMs: number): string | null {
+function formatAgo(iso: string | null, nowMs: number) {
     if (!iso) {
         return null;
     }
@@ -177,6 +174,6 @@ function formatAgo(iso: string | null, nowMs: number): string | null {
     return `${Math.floor(hours / 24)}d ago`;
 }
 
-function plural(count: number, one: string): string {
+function plural(count: number, one: string) {
     return `${count} ${count === 1 ? one : `${one}s`}`;
 }

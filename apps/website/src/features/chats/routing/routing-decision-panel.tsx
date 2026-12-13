@@ -117,7 +117,6 @@ function routingStatus(audit: MessageRoutingAudit) {
         return 'Narrowed';
     }
     if (audit.outcome === 'narrow') {
-        // With one candidate nothing was narrowed; Jev only confirmed the addressee.
         return audit.candidateAgentIds.length === 1 ? 'Addressed' : 'Narrowed';
     }
     if (audit.outcome === 'bypass') {

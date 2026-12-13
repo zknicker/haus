@@ -1,5 +1,4 @@
-/** Wildcards: * stays in a path segment, ** crosses /, ? matches one character. */
-export function matchesPattern(pattern: string, value: string): boolean {
+export function matchesPattern(pattern: string, value: string) {
     if (value.length > 1024) {
         return false;
     }
@@ -28,7 +27,7 @@ export function matchesSelection(
     excluded: readonly string[] | undefined,
     value: string | null,
     defaultBranch?: string | null
-): boolean {
+) {
     const matches = (pattern: string) => {
         if (value === null) {
             return false;

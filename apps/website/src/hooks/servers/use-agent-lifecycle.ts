@@ -9,7 +9,7 @@ export type AgentLifecycles = ReadonlyMap<string, AgentLifecycleEvent>;
 
 const emptyLifecycles: AgentLifecycles = new Map();
 
-export function useAgentLifecycleEvents(serverId: string | undefined): AgentLifecycles {
+export function useAgentLifecycleEvents(serverId: string | undefined) {
     const queryClient = useQueryClient();
     const utils = hausTrpc.useUtils();
     const [state, setState] = React.useState<{
@@ -64,8 +64,6 @@ export function useAgentLifecycleEvents(serverId: string | undefined): AgentLife
                     ]);
                 }
             },
-            // Every start, a restart after an error included, recovers from the
-            // durable Agent reads: lifecycle events never replay.
             onStarted: () => {
                 restart.started();
                 if (serverId) {
@@ -78,13 +76,10 @@ export function useAgentLifecycleEvents(serverId: string | undefined): AgentLife
         }
     );
 
-    return state.serverId === serverId ? state.events : emptyLifecycles;
+    return (state.serverId === serverId ? state.events : emptyLifecycles) satisfies AgentLifecycles;
 }
 
-export function projectAgentAvailability(
-    agents: readonly Agent[],
-    event: AgentLifecycleEvent
-): Agent[] {
+export function projectAgentAvailability(agents: readonly Agent[], event: AgentLifecycleEvent) {
     return agents.map((agent) => {
         if (agent.id !== event.agentId) {
             return agent;

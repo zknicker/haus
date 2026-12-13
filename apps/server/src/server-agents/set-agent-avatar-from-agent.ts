@@ -1,4 +1,3 @@
-import type { AgentSetAgentAvatarReceipt } from '@haus/api';
 import type { NormalizedAvatarImage } from '../avatar-generation/normalization.ts';
 import { createAvatarId, hashAvatarBytes } from '../avatars/avatar-bytes.ts';
 import { avatarColorFor } from '../avatars/avatar-color.ts';
@@ -11,16 +10,11 @@ import { readCreatedAgent } from './agent-created-shape.ts';
 import { AgentTargetNotFoundError } from './errors.ts';
 import { resolveEditableAgent } from './update-agent-description.ts';
 
-/**
- * Points another Agent at a freshly generated avatar. Generation happens before
- * this call — it is a long provider round trip and must not hold the Server row
- * lock — so this is only the write.
- */
 export async function setAgentAvatarFromAgent(
     db: HausDatabase,
     runner: ResolvedRunner,
     input: { agent: string; avatar: NormalizedAvatarImage }
-): Promise<AgentSetAgentAvatarReceipt> {
+) {
     const color = await avatarColorFor(input.avatar.bytes);
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, runner.serverId);

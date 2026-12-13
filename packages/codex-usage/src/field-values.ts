@@ -1,4 +1,4 @@
-export function headerNumber(headers: Headers | undefined, key: string): number | null {
+export function headerNumber(headers: Headers | undefined, key: string) {
     if (!headers) {
         return null;
     }
@@ -12,10 +12,7 @@ export function headerNumber(headers: Headers | undefined, key: string): number 
     return Number.isFinite(parsed) ? parsed : null;
 }
 
-export function numberField(
-    value: Record<string, unknown> | undefined,
-    key: string
-): number | null {
+export function numberField(value: Record<string, unknown> | undefined, key: string) {
     if (!value) {
         return null;
     }
@@ -23,7 +20,7 @@ export function numberField(
     return coerceNumber(value[key]);
 }
 
-export function coerceNumber(value: unknown): number | null {
+export function coerceNumber(value: unknown) {
     if (typeof value === 'number') {
         return Number.isFinite(value) ? value : null;
     }

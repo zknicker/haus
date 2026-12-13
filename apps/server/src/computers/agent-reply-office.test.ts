@@ -115,18 +115,15 @@ test('disconnect and send failures clean up only the affected Computer', async (
     ).rejects.toThrow('socket closed');
 });
 
-function createOffice(
-    send: (computerId: string, frame: unknown) => boolean,
-    timeoutMs?: number
-): AgentReplyOffice {
+function createOffice(send: (computerId: string, frame: unknown) => boolean, timeoutMs?: number) {
     return new AgentReplyOffice({ runtime, send, timeoutMs });
 }
 
-function requestId(frames: Record<string, unknown>[]): string {
+function requestId(frames: Record<string, unknown>[]) {
     return String(frames.at(-1)?.requestId);
 }
 
-async function isPending(promise: Promise<unknown>): Promise<boolean> {
+async function isPending(promise: Promise<unknown>) {
     return await Promise.race([
         promise.then(
             () => false,
@@ -136,7 +133,7 @@ async function isPending(promise: Promise<unknown>): Promise<boolean> {
     ]);
 }
 
-function skillImportResult(requestId: string): AgentSkillImportResult {
+function skillImportResult(requestId: string) {
     return {
         agentId,
         requestId,
@@ -144,10 +141,10 @@ function skillImportResult(requestId: string): AgentSkillImportResult {
         status: 'accepted',
         type: 'agent-skill-import-result',
         updatedAt: '2026-07-27T00:00:00.000Z',
-    };
+    } satisfies AgentSkillImportResult;
 }
 
-function skillFileResult(requestId: string, resultAgentId = agentId): AgentSkillFileResult {
+function skillFileResult(requestId: string, resultAgentId = agentId) {
     return {
         agentId: resultAgentId,
         requestId,
@@ -161,10 +158,10 @@ function skillFileResult(requestId: string, resultAgentId = agentId): AgentSkill
             },
         },
         type: 'agent-skill-file-result',
-    };
+    } satisfies AgentSkillFileResult;
 }
 
-function workspaceResult(requestId: string): AgentWorkspaceResult {
+function workspaceResult(requestId: string) {
     return {
         agentId,
         requestId,
@@ -173,5 +170,5 @@ function workspaceResult(requestId: string): AgentWorkspaceResult {
             value: { entries: [], path: '', workspaceRoot: '/computer/agent/workspace' },
         },
         type: 'agent-workspace-result',
-    };
+    } satisfies AgentWorkspaceResult;
 }

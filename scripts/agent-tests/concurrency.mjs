@@ -1,4 +1,3 @@
-/** A counting semaphore: a released slot is handed straight to the next waiter. */
 export function createSemaphore(limit) {
     const waiting = [];
     let active = 0;

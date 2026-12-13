@@ -55,6 +55,7 @@ test('an absent trigger is explicit null on the turn record', () => {
         startedAt: '2026-10-06T17:40:26.000Z',
         status: 'completed',
         summary: null,
+        totalTokens: null,
     };
     expect(agentTurnSchema.safeParse(turn).success).toBe(false);
     expect(agentTurnSchema.parse({ ...turn, trigger: null }).trigger).toBeNull();

@@ -3,11 +3,6 @@ import { computerRuntimeCatalog } from '@haus/api';
 
 type FailureKind = AgentWakePause['lastFailure']['kind'];
 
-/**
- * Plain-language copy for an Agent the Server paused after repeated failed
- * turns. Raw error text never reaches the App, so the last error is named
- * from its stable code, falling back to the failure kind.
- */
 export function agentWakePauseCopy(
     agent: Pick<Agent, 'desiredRuntimeId' | 'displayName' | 'effectiveRuntimeId'> & {
         wakePause: AgentWakePause;
@@ -19,7 +14,6 @@ export function agentWakePauseCopy(
     return {
         description: [
             `${agent.displayName} failed ${failureCountPhrase(wakePause.failureCount)} in a row: ${lowerFirst(lastError)}`,
-            // While the automatic retry runs, offering to retry would race it.
             wakePause.nextProbeAt === null
                 ? null
                 : `${canRestart ? 'Send a message or restart' : 'Send a message'} to try again now.`,
@@ -32,11 +26,10 @@ export function agentWakePauseCopy(
     };
 }
 
-/** The last failure as one plain sentence, naming the Agent's runtime where it matters. */
 export function wakePauseLastError(
     agent: Pick<Agent, 'desiredRuntimeId' | 'effectiveRuntimeId'>,
     wakePause: AgentWakePause
-): string {
+) {
     return wakePauseFailureSentence(
         wakePause.lastFailure,
         runtimeLabel(agent.effectiveRuntimeId ?? agent.desiredRuntimeId)
@@ -46,30 +39,27 @@ export function wakePauseLastError(
 export function wakePauseFailureSentence(
     failure: { code: AgentTurnFailureCode | null; kind: FailureKind },
     runtime = 'the runtime'
-): string {
+) {
     return failure.code
         ? codeSentences[failure.code](runtime)
         : kindSentences[failure.kind](runtime);
 }
 
-/** When the Server will retry on its own; a null time means the retry is running. */
-export function wakePauseRetryPhrase(nextProbeAt: string | null, now = Date.now()): string {
+export function wakePauseRetryPhrase(nextProbeAt: string | null, now = Date.now()) {
     if (nextProbeAt === null) {
         return 'Haus is trying again now…';
     }
     return `Haus will try once more automatically ${relativeFuture(nextProbeAt, now) ?? 'any moment now'}.`;
 }
 
-/** The hover banner's short line; the profile carries the full explanation. */
-export function wakePauseBannerDescription(nextProbeAt: string | null, now = Date.now()): string {
-    // While the automatic retry runs, offering to retry would race it.
+export function wakePauseBannerDescription(nextProbeAt: string | null, now = Date.now()) {
     if (nextProbeAt === null) {
         return 'Retrying now…';
     }
     return `Retrying ${relativeFuture(nextProbeAt, now) ?? 'soon'}. Send a message to retry now.`;
 }
 
-export function failureCountPhrase(count: number): string {
+export function failureCountPhrase(count: number) {
     if (count === 1) {
         return 'once';
     }
@@ -105,12 +95,11 @@ const kindSentences: Record<FailureKind, (runtime: string) => string> = {
     unknown: () => 'Something went wrong running the Captain.',
 };
 
-function runtimeLabel(runtimeId: string): string {
+function runtimeLabel(runtimeId: string) {
     return computerRuntimeCatalog.find(({ id }) => id === runtimeId)?.label ?? 'the runtime';
 }
 
-/** A future time as "in N units"; null once it is due or unparseable. */
-function relativeFuture(value: string, now: number): string | null {
+function relativeFuture(value: string, now: number) {
     const minutes = Math.round((new Date(value).getTime() - now) / 60_000);
     if (Number.isNaN(minutes) || minutes < 1) {
         return null;
@@ -126,6 +115,6 @@ function relativeFuture(value: string, now: number): string | null {
     return days === 1 ? 'in a day' : `in ${days} days`;
 }
 
-function lowerFirst(sentence: string): string {
+function lowerFirst(sentence: string) {
     return sentence.charAt(0).toLowerCase() + sentence.slice(1);
 }

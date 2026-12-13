@@ -16,35 +16,33 @@ export function CreateAgentDialog({
     open,
     serverId,
 }: CreateAgentDialogProps) {
-    const create = useAgentCreate(serverId);
+    const { createAgent, error, isPending, reset } = useAgentCreate(serverId);
 
     const submit = React.useCallback(
         async (values: AgentCreationSubmitValues) => {
-            const result = await create.createAgent({
+            const result = await createAgent({
                 ...values,
                 serverId,
             });
             return { agentId: result.agent.id };
         },
-        [create.createAgent, serverId]
+        [createAgent, serverId]
     );
 
-    // The dialog stays mounted across opens, so a failed submit's error would
-    // otherwise survive close and reappear stale the next time it opens.
     const handleOpenChange = React.useCallback(
         (next: boolean) => {
             if (!next) {
-                create.reset();
+                reset();
             }
             onOpenChange(next);
         },
-        [create.reset, onOpenChange]
+        [reset, onOpenChange]
     );
 
     return (
         <AgentCreationDialog
-            error={create.error}
-            isPending={create.isPending}
+            error={error}
+            isPending={isPending}
             onCreated={onCreated}
             onOpenChange={handleOpenChange}
             onSubmit={submit}

@@ -18,13 +18,6 @@ export interface GithubReconcileDependencies {
     transport?: GithubApiTransport;
 }
 
-/**
- * What reconciling one installation found. `unbound` means no live Haus row
- * holds that GitHub installation; `retry` means GitHub could not answer (429,
- * 5xx, rate-limited 403, network) and nothing changed. `entered` lists the
- * Triggers that newly entered a problem; their notices are already queued and
- * the caller may wake the owners after this returns.
- */
 export type GithubReconcileOutcome =
     | {
           entered: GithubTriggerProblemEntered[];
@@ -36,20 +29,13 @@ export type GithubReconcileOutcome =
     | { kind: 'retry' }
     | { kind: 'unbound' };
 
-/**
- * Fetches `GET /app/installations/{id}` with the App JWT and derives the
- * installation's state from the answer, committing every status change with
- * its Trigger problems in one transaction
- * (specs/github-app-connection.md#lifecycle-reconciliation). Lifecycle
- * deliveries and the hourly sweep call this; neither is trusted on its own.
- */
 export async function reconcileGithubInstallation(
     dependencies: GithubReconcileDependencies,
     input: { githubInstallationId: number }
-): Promise<GithubReconcileOutcome> {
+) {
     const live = await readLiveRow(dependencies.db, input.githubInstallationId);
     if (!live) {
-        return { kind: 'unbound' };
+        return { kind: 'unbound' } satisfies GithubReconcileOutcome;
     }
     let facts: GithubInstallationFacts | null;
     try {
@@ -62,8 +48,7 @@ export async function reconcileGithubInstallation(
             throw cause;
         }
         if (cause.failure !== 'not_found') {
-            // Retryable, or a refusal (a bad JWT) that says nothing about the installation.
-            return { kind: 'retry' };
+            return { kind: 'retry' } satisfies GithubReconcileOutcome;
         }
         facts = null;
     }
@@ -75,7 +60,6 @@ export async function reconcileGithubInstallation(
     if (status !== 'active') {
         return applied;
     }
-    // A refused sign-in also enters problems, so its notices ride the outcome too.
     const access = await refreshGithubRepositoryAccess(dependencies, live);
     return access.kind === 'retry'
         ? applied
@@ -84,10 +68,7 @@ export async function reconcileGithubInstallation(
 
 type InstallationRow = typeof githubInstallationsTable.$inferSelect;
 
-async function markRemoved(
-    dependencies: GithubReconcileDependencies,
-    live: InstallationRow
-): Promise<GithubReconcileOutcome> {
+async function markRemoved(dependencies: GithubReconcileDependencies, live: InstallationRow) {
     const entered = await dependencies.db.transaction(async (tx) => {
         await lockServerRow(tx, live.serverId);
         return await tombstoneGithubInstallations(tx, {
@@ -102,7 +83,7 @@ async function markRemoved(
         kind: 'reconciled',
         serverId: live.serverId,
         status: 'removed',
-    };
+    } satisfies GithubReconcileOutcome;
 }
 
 async function applyFacts(
@@ -110,7 +91,7 @@ async function applyFacts(
     live: InstallationRow,
     facts: GithubInstallationFacts,
     status: GithubInstallationStatus
-): Promise<Extract<GithubReconcileOutcome, { kind: 'reconciled' }>> {
+) {
     const now = dependencies.clock.now();
     const entered = await dependencies.db.transaction(async (tx) => {
         await lockServerRow(tx, live.serverId);
@@ -141,7 +122,7 @@ async function applyFacts(
         kind: 'reconciled',
         serverId: live.serverId,
         status,
-    };
+    } satisfies Extract<GithubReconcileOutcome, { kind: 'reconciled' }>;
 }
 
 async function readLiveRow(db: HausDatabase, githubInstallationId: number) {

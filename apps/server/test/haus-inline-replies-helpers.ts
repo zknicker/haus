@@ -1,4 +1,4 @@
-import type { agentCreationFixture } from './agent-creation-fixture.ts';
+import type { agentCreationFixture } from './agent-creation.fixture.ts';
 
 type InlineReplyFixture = ReturnType<typeof agentCreationFixture>;
 

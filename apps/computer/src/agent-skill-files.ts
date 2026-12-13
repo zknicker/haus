@@ -7,12 +7,11 @@ import { reportStateError } from './computer-report.ts';
 import { readAgentDrive } from './drive/agent-drive.ts';
 import { readSkillBundle, skillNamePattern } from './host-skill-bundle.ts';
 
-export function parseAgentSkillFileRequest(frame: unknown): AgentSkillFileRequest | null {
+export function parseAgentSkillFileRequest(frame: unknown) {
     const parsed = agentSkillFileRequestSchema.safeParse(frame);
-    return parsed.success ? parsed.data : null;
+    return (parsed.success ? parsed.data : null) satisfies AgentSkillFileRequest | null;
 }
 
-/** Answers a relayed Agent skill file request; returns false when the frame is not one. */
 export function handleAgentSkillFileRequest(
     frame: unknown,
     input: {
@@ -22,7 +21,7 @@ export function handleAgentSkillFileRequest(
         serverId: string;
         track<T>(work: Promise<T>): Promise<T>;
     }
-): boolean {
+) {
     const request = parseAgentSkillFileRequest(frame);
     if (!request) {
         return false;
@@ -36,7 +35,7 @@ export function handleAgentSkillFileRequest(
         })
             .then(async (result) => {
                 input.send(result);
-                if (mutates && result.result) {
+                if (mutates && 'result' in result) {
                     await input.refreshReport();
                 }
             })
@@ -49,7 +48,7 @@ export async function runAgentSkillFileRequest(input: {
     dataRoot: string;
     request: AgentSkillFileRequest;
     serverId: string;
-}): Promise<AgentSkillFileResult> {
+}) {
     try {
         const skillRoot = await resolveSkillRoot(input);
         const current = await readAgentSkillFile(skillRoot, input.request.operation.name);
@@ -81,7 +80,7 @@ export async function runAgentSkillFileRequest(input: {
             error: safeSkillFileError(cause),
             requestId: input.request.requestId,
             type: 'agent-skill-file-result',
-        };
+        } satisfies AgentSkillFileResult;
     }
 }
 
@@ -109,7 +108,7 @@ async function resolveSkillRoot(input: {
     return root;
 }
 
-async function readAgentSkillFile(skillRoot: string, name: string): Promise<AgentSkillFile> {
+async function readAgentSkillFile(skillRoot: string, name: string) {
     const files = await readSkillBundle(skillRoot);
     const skill = files.find((file) => file.path === 'SKILL.md');
     if (!skill) {
@@ -120,7 +119,7 @@ async function readAgentSkillFile(skillRoot: string, name: string): Promise<Agen
         hash: hashSkillBundle(files),
         name,
         updatedAt: new Date(Math.max(...files.map((file) => file.modifiedAt))).toISOString(),
-    };
+    } satisfies AgentSkillFile;
 }
 
 function hashSkillBundle(files: Awaited<ReturnType<typeof readSkillBundle>>) {
@@ -135,13 +134,13 @@ function hashSkillBundle(files: Awaited<ReturnType<typeof readSkillBundle>>) {
 function success(
     request: AgentSkillFileRequest,
     result: NonNullable<AgentSkillFileResult['result']>
-): AgentSkillFileResult {
+) {
     return {
         agentId: request.agentId,
         requestId: request.requestId,
         result,
         type: 'agent-skill-file-result',
-    };
+    } satisfies AgentSkillFileResult;
 }
 
 function safeSkillFileError(cause: unknown) {

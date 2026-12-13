@@ -15,7 +15,7 @@ const {
     webContents,
 } = require('electron');
 const path = require('node:path');
-const electronUpdater = require('electron-updater');
+const { createDesktopUpdater } = require('./desktop-updater.cjs');
 const { registerNativeAuth } = require('./native-auth.cjs');
 const { registerEditContextMenuHandlers } = require('./edit-context-menu.cjs');
 const { registerExternalLinkHandlers } = require('./external-link-handlers.cjs');
@@ -33,8 +33,6 @@ const { hideLastWindowOnClose, markQuitting, showWindow } = require('./window-li
 const { forwardWindowSignals } = require('./window-signals.cjs');
 const { cleanupDevPorts } = require('./dev-ports.cjs');
 
-// A broken stdout/stderr pipe (e.g. the dev launcher's reader went away, or a logging
-// library writes after the pipe closed) must never crash the app with an uncaught EPIPE.
 for (const stream of [process.stdout, process.stderr]) {
     stream.on('error', (error) => {
         if (error.code !== 'EPIPE') {
@@ -43,21 +41,14 @@ for (const stream of [process.stdout, process.stderr]) {
     });
 }
 
-const updateCheckIntervalMs = 10 * 60 * 1000;
 const productionAppUrl = 'https://haus.chat';
-// Centered exactly on the 36px window band (--app-shell-top-band-height in
-// src/styles/default-theme.css), the midline the tabs and band actions share.
 const macosTrafficLightPosition = { x: 16, y: 12 };
-const { autoUpdater } = electronUpdater;
 const useMockUpdater = !app.isPackaged && process.env.HAUS_ELECTRON_UPDATER_MOCK === '1';
 const appUrl = (app.isPackaged ? null : process.env.HAUS_ELECTRON_DEV_URL) ?? productionAppUrl;
 const dockAppIcon = require('./dock-app-icon.cjs').createDockAppIcon({ app });
 
 const windows = new Set();
 let mainWindow = null;
-let updateCheckInterval = null;
-let availableDesktopUpdateVersion = null;
-let currentDesktopUpdateStatus = null;
 let browserWorkspaces = null;
 let appMenu = null;
 let queryCacheHandoff = null;
@@ -83,24 +74,8 @@ const nativeAuth = registerNativeAuth({
     webContents,
 });
 
-autoUpdater.autoDownload = false;
-autoUpdater.autoInstallOnAppQuit = false;
+const desktopUpdater = createDesktopUpdater({ app, useMockUpdater, windows });
 
-if (process.env.HAUS_ELECTRON_UPDATE_FEED_URL) {
-    autoUpdater.setFeedURL({
-        provider: 'generic',
-        url: process.env.HAUS_ELECTRON_UPDATE_FEED_URL,
-    });
-}
-
-if (useMockUpdater) {
-    autoUpdater.forceDevUpdateConfig = true;
-}
-
-/**
- * `opener` offsets the new window and hands it a copy of its query cache; `bounds` places a
- * torn-off tab's window exactly; `deferShow` leaves showing it to the caller.
- */
 function createWindow({ route, opener, bounds: placed, deferShow = false } = {}) {
     const bounds = placed ?? initialWindowBounds(opener?.getBounds());
     const window = new BrowserWindow({
@@ -118,11 +93,8 @@ function createWindow({ route, opener, bounds: placed, deferShow = false } = {})
         titleBarStyle: process.platform === 'darwin' ? 'hidden' : 'default',
         trafficLightPosition: process.platform === 'darwin' ? macosTrafficLightPosition : undefined,
         vibrancy: process.platform === 'darwin' ? 'menu' : undefined,
-        // followWindow lets macOS dim the vibrancy material when the window
-        // loses focus, matching native windows.
         visualEffectState: process.platform === 'darwin' ? 'followWindow' : undefined,
         webPreferences: {
-            // Opened windows skip the launch ghost (ActivationFrame).
             additionalArguments: openerArguments({ opener }),
             contextIsolation: true,
             nodeIntegration: false,
@@ -141,13 +113,12 @@ function createWindow({ route, opener, bounds: placed, deferShow = false } = {})
     forwardWindowSignals(window);
 
     window.webContents.on('did-finish-load', () => {
-        if (currentDesktopUpdateStatus) {
-            window.webContents.send('desktop:update:status', currentDesktopUpdateStatus);
+        const updateStatus = desktopUpdater.currentStatus();
+        if (updateStatus) {
+            window.webContents.send('desktop:update:status', updateStatus);
         }
     });
 
-    // Last interaction wins, so the app reopens where the user left it. The
-    // end-of-operation events also cover force-quit, which skips 'close'.
     const persistBounds = () => {
         writeWindowState(windowStatePath(), window.getNormalBounds());
     };
@@ -174,7 +145,7 @@ function createWindow({ route, opener, bounds: placed, deferShow = false } = {})
     if (opener) {
         queryCacheHandoff.request(opener, window);
     }
-    void loadWindow(window, route);
+    void window.loadURL(buildWindowUrl(appUrl, route));
 
     return window;
 }
@@ -183,7 +154,6 @@ function windowStatePath() {
     return path.join(app.getPath('userData'), 'window-state.json');
 }
 
-/** New windows offset from their opener; the first window restores saved bounds. */
 function initialWindowBounds(openerBounds) {
     const defaults = nextWindowBounds(openerBounds, { offset: newWindowOffsetPx });
     if (openerBounds) {
@@ -195,10 +165,6 @@ function initialWindowBounds(openerBounds) {
         screen.getAllDisplays().map((display) => display.workArea),
         { minWidth: minWindowWidth, minHeight: minWindowHeight, defaults }
     );
-}
-
-async function loadWindow(window, route) {
-    await window.loadURL(buildWindowUrl(appUrl, route));
 }
 
 function installMenu() {
@@ -214,7 +180,6 @@ function installMenu() {
             openWebsite: () => shell.openExternal(productionAppUrl),
             run: runFocusedWindowAction,
             toggleDevMode: () => {
-                // Broadcast to every window and content view so all surfaces flip together.
                 for (const contents of webContents.getAllWebContents()) {
                     contents.send('desktop:dev-mode:toggle');
                 }
@@ -227,7 +192,6 @@ function installMenu() {
     });
 }
 
-/** Reveals the frontmost window (even one hidden by closing it) or a fresh one on Settings for ⌘,. */
 function openSettingsWindow() {
     const window = BrowserWindow.getFocusedWindow() ?? mainWindow;
     if (!window) {
@@ -238,7 +202,6 @@ function openSettingsWindow() {
     window.webContents.send('desktop:settings:open');
 }
 
-/** Menu accelerators and page-focused keys share one action path per window. */
 function runFocusedWindowAction(action) {
     const window = BrowserWindow.getFocusedWindow();
     if (window) {
@@ -294,137 +257,7 @@ function registerIpcHandlers() {
         }
     });
 
-    ipcMain.handle('desktop:update:check', async (event) => {
-        assertTrustedRenderer(event, appUrl);
-        await checkForUpdates();
-    });
-
-    ipcMain.handle('desktop:update:download', async (event) => {
-        assertTrustedRenderer(event, appUrl);
-        if (useMockUpdater) {
-            await runMockUpdateDownload();
-            return;
-        }
-
-        await autoUpdater.downloadUpdate();
-    });
-
-    ipcMain.handle('desktop:update:restart', (event) => {
-        assertTrustedRenderer(event, appUrl);
-        if (useMockUpdater) {
-            sendUpdateStatus({ phase: 'restarting', version: '999.0.0' });
-            return;
-        }
-
-        markQuitting();
-        autoUpdater.quitAndInstall(false, true);
-    });
-}
-
-function startUpdateMonitor() {
-    if (useMockUpdater) {
-        sendUpdateStatus({ phase: 'available', version: '999.0.0' });
-        return;
-    }
-
-    if (!app.isPackaged) {
-        sendUpdateStatus({ phase: 'unsupported' });
-        return;
-    }
-
-    void checkForUpdates();
-    updateCheckInterval = setInterval(() => {
-        void checkForUpdates();
-    }, updateCheckIntervalMs);
-}
-
-async function checkForUpdates() {
-    // An active download or restart is canonical in the main process. Checks
-    // must never regress it, while an available release remains re-checkable so
-    // the interval can discover a superseding release.
-    if (isDesktopUpdateInFlight(currentDesktopUpdateStatus)) {
-        sendUpdateStatus(currentDesktopUpdateStatus);
-        return;
-    }
-
-    if (useMockUpdater) {
-        sendUpdateStatus({ phase: 'available', version: '999.0.0' });
-        return;
-    }
-
-    sendUpdateStatus({ phase: 'checking' });
-
-    try {
-        const result = await autoUpdater.checkForUpdates();
-        if (!result?.updateInfo) {
-            sendUpdateStatus({ phase: 'current' });
-        }
-    } catch (error) {
-        sendUpdateStatus({ message: getErrorMessage(error), phase: 'error' });
-    }
-}
-
-async function runMockUpdateDownload() {
-    for (const progress of [0.2, 0.55, 0.85, 1]) {
-        sendUpdateStatus({ phase: 'downloading', progress, version: '999.0.0' });
-        await new Promise((resolve) => setTimeout(resolve, 120));
-    }
-
-    sendUpdateStatus({ phase: 'ready', version: '999.0.0' });
-}
-
-autoUpdater.on('update-available', (updateInfo) => {
-    availableDesktopUpdateVersion = updateInfo.version;
-    sendUpdateStatus({ phase: 'available', version: updateInfo.version });
-});
-
-autoUpdater.on('update-not-available', () => {
-    availableDesktopUpdateVersion = null;
-    sendUpdateStatus({ phase: 'current' });
-});
-
-autoUpdater.on('download-progress', (progress) => {
-    sendUpdateStatus({
-        phase: 'downloading',
-        progress: Math.max(0, Math.min(progress.percent / 100, 1)),
-        version: availableDesktopUpdateVersion ?? app.getVersion(),
-    });
-});
-
-autoUpdater.on('update-downloaded', (updateInfo) => {
-    availableDesktopUpdateVersion = updateInfo.version;
-    sendUpdateStatus({ phase: 'ready', version: updateInfo.version });
-});
-
-autoUpdater.on('error', (error) => {
-    sendUpdateStatus({ message: getErrorMessage(error), phase: 'error' });
-});
-
-function sendUpdateStatus(status) {
-    currentDesktopUpdateStatus = status;
-    for (const window of windows) {
-        window.webContents.send('desktop:update:status', status);
-    }
-}
-
-function isDesktopUpdateInFlight(status) {
-    return (
-        status?.phase === 'downloading' ||
-        status?.phase === 'ready' ||
-        status?.phase === 'restarting'
-    );
-}
-
-function getErrorMessage(error) {
-    if (error instanceof Error && error.message) {
-        return error.message;
-    }
-
-    if (typeof error === 'string' && error) {
-        return error;
-    }
-
-    return 'Haus could not check for updates.';
+    desktopUpdater.registerIpc(ipcMain, appUrl);
 }
 
 app.whenReady().then(() => {
@@ -432,12 +265,10 @@ app.whenReady().then(() => {
     registerIpcHandlers();
     installMenu();
     createWindow();
-    startUpdateMonitor();
+    desktopUpdater.start();
 });
 
 app.on('window-all-closed', () => {
-    // macOS apps keep running with no windows; the Dock icon reopens one.
-    // Dev-port cleanup then waits for real quit (before-quit covers it).
     if (process.platform === 'darwin') {
         return;
     }
@@ -456,11 +287,7 @@ app.on('activate', () => {
 
 app.on('before-quit', () => {
     markQuitting();
-    if (updateCheckInterval) {
-        clearInterval(updateCheckInterval);
-    }
-
-    // Quit can skip per-window close events, so capture geometry here too.
+    desktopUpdater.stop();
     const window = BrowserWindow.getFocusedWindow() ?? mainWindow;
     if (window && !window.isDestroyed()) {
         writeWindowState(windowStatePath(), window.getNormalBounds());

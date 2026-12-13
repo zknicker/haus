@@ -1,10 +1,5 @@
 import * as React from 'react';
 
-// Shared width for the app sidebar. The drag rail lives inside the Sidebar
-// while the width token must be set above HeroUI's offcanvas wrapper (which
-// declares its own `--sidebar-width`), so this is an external store both the
-// rail and the AppLayout host read live during a drag; commits persist to
-// localStorage.
 const storageKey = 'haus.appSidebar.width';
 
 export const appSidebarWidthLimits = { default: 240, max: 360, min: 208 } as const;

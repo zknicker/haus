@@ -29,17 +29,14 @@ const claudeCredentialsDocumentSchema = z
     })
     .passthrough();
 
-export function resolveClaudeCredentialsPath(options: ClaudeCredentialsLoadOptions = {}): string {
+export function resolveClaudeCredentialsPath(options: ClaudeCredentialsLoadOptions = {}) {
     return (
         options.credentialsPath ??
         path.join(options.homeDir ?? os.homedir(), '.claude', '.credentials.json')
     );
 }
 
-export function parseClaudeCredentialsDocument(input: unknown): {
-    credentials: ClaudeCredentials;
-    document: Record<string, unknown>;
-} {
+export function parseClaudeCredentialsDocument(input: unknown) {
     const document = claudeCredentialsDocumentSchema.parse(input);
 
     return {
@@ -50,6 +47,9 @@ export function parseClaudeCredentialsDocument(input: unknown): {
             subscriptionType: document.claudeAiOauth.subscriptionType ?? null,
         },
         document,
+    } satisfies {
+        credentials: ClaudeCredentials;
+        document: Record<string, unknown>;
     };
 }
 
@@ -63,11 +63,8 @@ export function parseClaudeCredentialsDocument(input: unknown): {
  * nothing can revive — no credential at all, or an expired one without a
  * refresh token — is null.
  */
-export async function loadClaudeCredentials(
-    options: ClaudeCredentialsLoadOptions = {}
-): Promise<ClaudeLoadedCredentials | null> {
+export async function loadClaudeCredentials(options: ClaudeCredentialsLoadOptions = {}) {
     const now = options.now ?? new Date();
-    // Match the execution adapter's file-first discovery, including on macOS.
     const readSources = [loadFileCredentials, loadKeychainCredentials, loadEnvironmentCredentials];
 
     let refreshable: ClaudeLoadedCredentials | null = null;
@@ -87,10 +84,7 @@ export async function loadClaudeCredentials(
     return refreshable;
 }
 
-async function loadKeychainCredentials(
-    options: ClaudeCredentialsLoadOptions,
-    now: Date
-): Promise<ClaudeLoadedCredentials | null> {
+async function loadKeychainCredentials(options: ClaudeCredentialsLoadOptions, now: Date) {
     if (options.useKeychain === false) {
         return null;
     }
@@ -108,7 +102,7 @@ async function loadKeychainCredentials(
             expired: credentialsExpired(parsed.credentials, now),
             path: null,
             source: 'keychain',
-        };
+        } satisfies ClaudeLoadedCredentials | null;
     } catch (error) {
         if (error instanceof SyntaxError || error instanceof z.ZodError) {
             throw new ClaudeUsageAuthError(
@@ -119,10 +113,7 @@ async function loadKeychainCredentials(
     }
 }
 
-async function loadFileCredentials(
-    options: ClaudeCredentialsLoadOptions,
-    now: Date
-): Promise<ClaudeLoadedCredentials | null> {
+async function loadFileCredentials(options: ClaudeCredentialsLoadOptions, now: Date) {
     const credentialsPath = resolveClaudeCredentialsPath(options);
     let raw: string;
     try {
@@ -142,7 +133,7 @@ async function loadFileCredentials(
             expired: credentialsExpired(parsed.credentials, now),
             path: credentialsPath,
             source: 'file',
-        };
+        } satisfies ClaudeLoadedCredentials | null;
     } catch (error) {
         if (error instanceof SyntaxError || error instanceof z.ZodError) {
             throw new ClaudeUsageAuthError(
@@ -153,9 +144,7 @@ async function loadFileCredentials(
     }
 }
 
-function loadEnvironmentCredentials(
-    options: ClaudeCredentialsLoadOptions
-): Promise<ClaudeLoadedCredentials | null> {
+function loadEnvironmentCredentials(options: ClaudeCredentialsLoadOptions) {
     const token = options.environment?.CLAUDE_CODE_OAUTH_TOKEN?.trim();
     if (!token) {
         return Promise.resolve(null);
@@ -172,17 +161,14 @@ function loadEnvironmentCredentials(
         expired: false,
         path: null,
         source: 'environment',
-    });
+    } satisfies ClaudeLoadedCredentials);
 }
 
-function credentialsExpired(credentials: ClaudeCredentials, now: Date): boolean {
+function credentialsExpired(credentials: ClaudeCredentials, now: Date) {
     return credentials.expiresAt !== null && credentials.expiresAt <= now.getTime();
 }
 
-async function readClaudeKeychain(service: string): Promise<string | null> {
-    // The Keychain is a macOS store. Everywhere else the honest answer is "no
-    // credential here" — spawning /usr/bin/security would just fail with
-    // ENOENT and take the file-credential fallback down with it.
+async function readClaudeKeychain(service: string) {
     if (process.platform !== 'darwin') {
         return null;
     }
@@ -199,7 +185,6 @@ async function readClaudeKeychain(service: string): Promise<string | null> {
         return value.length > 0 ? value : null;
     } catch (error) {
         const exitCode = (error as { code?: number | string }).code;
-        // 44 is "item not found"; ENOENT is a machine without the binary.
         if (exitCode === 44 || exitCode === '44' || exitCode === 'ENOENT') {
             return null;
         }

@@ -16,20 +16,12 @@ export interface MarkChatReadResult {
     receipt: ChatReadReceipt;
 }
 
-/**
- * Moves the member's read marker in a Chat forward to `sequence` (clamped to
- * its newest message).
- */
 export async function markChatRead(
     db: HausDatabase,
     member: HausUser | null,
     input: { chatId: string; sequence: number; serverId: string }
-): Promise<MarkChatReadResult> {
+) {
     return await db.transaction(async (tx) => {
-        // Server row first, then authorize. Removal takes the Server row and
-        // then deletes read markers; without this order a read marker would hold
-        // its own row while waiting for the Server row, and the two would
-        // deadlock.
         await lockServerRow(tx, input.serverId);
         await requireChatAccess(tx, member, input);
 
@@ -70,11 +62,6 @@ export async function markChatRead(
     });
 }
 
-/**
- * Writes one marker forward-only and prepares its reader-only `chat.read` event. A marker
- * already at or past `sequence`, including one a concurrent read moved, is
- * left alone and emits nothing.
- */
 async function advanceReadMarker(
     tx: ReadTransaction,
     input: {
@@ -84,7 +71,7 @@ async function advanceReadMarker(
         sequence: number;
         serverId: string;
     }
-): Promise<{ event: PreparedRealtimeEvent | null; sequence: number }> {
+) {
     const marker = and(
         eq(chatReadsTable.serverId, input.serverId),
         eq(chatReadsTable.chatId, input.chatId),
@@ -97,7 +84,10 @@ async function advanceReadMarker(
         .limit(1);
 
     if (existing && existing.sequence >= input.sequence) {
-        return { event: null, sequence: existing.sequence };
+        return { event: null, sequence: existing.sequence } satisfies {
+            event: PreparedRealtimeEvent | null;
+            sequence: number;
+        };
     }
 
     const [written] = await tx
@@ -126,7 +116,10 @@ async function advanceReadMarker(
             throw new Error('Failed to resolve the concurrent Chat read state.');
         }
 
-        return { event: null, sequence: current.sequence };
+        return { event: null, sequence: current.sequence } satisfies {
+            event: PreparedRealtimeEvent | null;
+            sequence: number;
+        };
     }
 
     const task = input.parentChatId
@@ -143,5 +136,5 @@ async function advanceReadMarker(
             { audienceUserId: input.readerUserId }
         ),
         sequence: input.sequence,
-    };
+    } satisfies { event: PreparedRealtimeEvent | null; sequence: number };
 }

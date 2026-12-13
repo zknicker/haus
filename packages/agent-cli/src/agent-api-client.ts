@@ -38,7 +38,7 @@ export class AgentApiClient implements AgentApiRequester {
         private readonly fetcher: typeof fetch = fetch
     ) {}
 
-    async request<T>(route: string, schema: z.ZodType<T>, input: AgentApiRequest = {}): Promise<T> {
+    async request<T>(route: string, schema: z.ZodType<T>, input: AgentApiRequest = {}) {
         const url = new URL(route, this.context.serverUrl);
         for (const [name, value] of Object.entries(input.query ?? {})) {
             if (value !== undefined) {
@@ -91,11 +91,11 @@ export class AgentApiClient implements AgentApiRequester {
     }
 }
 
-export function createAgentApiClient(): AgentApiClient {
+export function createAgentApiClient() {
     return new AgentApiClient(resolveAgentContext());
 }
 
-async function readJson(response: Response): Promise<unknown> {
+async function readJson(response: Response) {
     try {
         return await response.json();
     } catch {
@@ -103,18 +103,13 @@ async function readJson(response: Response): Promise<unknown> {
     }
 }
 
-function invalidJson(): AgentCliError {
+function invalidJson() {
     return new AgentCliError('INVALID_JSON_RESPONSE', 'The server returned invalid JSON.', {
         nextAction: 'Retry the command. If it fails again, check the Haus Computer logs.',
     });
 }
 
-/**
- * The response parsed as JSON but did not match the schema this command
- * expects. This is a different failure than `invalidJson`: the body was
- * well-formed, just not the shape the Computer's current version reads.
- */
-function unexpectedResponseShape(error: z.ZodError): AgentCliError {
+function unexpectedResponseShape(error: z.ZodError) {
     const issue = error.issues[0];
     const where = issue?.path.length ? ` at "${issue.path.join('.')}"` : '';
     return new AgentCliError(
@@ -127,13 +122,13 @@ function unexpectedResponseShape(error: z.ZodError): AgentCliError {
     );
 }
 
-function serverFailure(): AgentCliError {
+function serverFailure() {
     return new AgentCliError('SERVER_5XX', 'The Haus server is unavailable.', {
         nextAction: 'Retry after the Haus Server is reachable.',
     });
 }
 
-function transportFailure(): AgentApiTransportError {
+function transportFailure() {
     return new AgentApiTransportError('SERVER_5XX', 'The Haus server is unavailable.', {
         nextAction: 'Retry after the Haus Server is reachable.',
     });

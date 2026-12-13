@@ -40,7 +40,7 @@ export type ClaudePlanUsageState = z.infer<typeof stateSchema>;
 
 const updates = new Map<string, Promise<void>>();
 
-export async function readClaudePlanUsageState(dataRoot: string): Promise<ClaudePlanUsageState> {
+export async function readClaudePlanUsageState(dataRoot: string) {
     try {
         const parsed = stateSchema.safeParse(
             JSON.parse(await readFile(claudePlanUsageStatePath(dataRoot), 'utf8'))
@@ -55,7 +55,7 @@ export async function claimClaudeSdkUsageRefresh(
     dataRoot: string,
     now = new Date(),
     refreshIntervalMs = DEFAULT_SDK_REFRESH_INTERVAL_MS
-): Promise<boolean> {
+) {
     let claimed = false;
     await updateState(dataRoot, (state) => {
         if (now.getTime() < state.nextSdkRefreshAt) {
@@ -71,7 +71,7 @@ export async function saveClaudePlanUsageSnapshot(
     dataRoot: string,
     snapshot: ClaudeUsageSnapshot,
     refreshIntervalMs = DEFAULT_SDK_REFRESH_INTERVAL_MS
-): Promise<void> {
+) {
     await updateState(dataRoot, (state) => ({
         ...state,
         fallbackFailures: 0,
@@ -85,7 +85,7 @@ export async function scheduleClaudeUsageFallback(
     dataRoot: string,
     nextFallbackAt: number,
     failed: boolean
-): Promise<void> {
+) {
     await updateState(dataRoot, (state) => ({
         ...state,
         fallbackFailures: failed ? state.fallbackFailures + 1 : state.fallbackFailures,
@@ -93,14 +93,14 @@ export async function scheduleClaudeUsageFallback(
     }));
 }
 
-export function claudePlanUsageStatePath(dataRoot: string): string {
+export function claudePlanUsageStatePath(dataRoot: string) {
     return join(dataRoot, 'providers', 'claude-plan-usage.json');
 }
 
 async function updateState(
     dataRoot: string,
     update: (state: ClaudePlanUsageState) => ClaudePlanUsageState
-): Promise<void> {
+) {
     const path = claudePlanUsageStatePath(dataRoot);
     const previous = updates.get(path) ?? Promise.resolve();
     const current = previous
@@ -122,11 +122,11 @@ async function updateState(
     }
 }
 
-function emptyState(): ClaudePlanUsageState {
+function emptyState() {
     return {
         fallbackFailures: 0,
         nextFallbackAt: 0,
         nextSdkRefreshAt: 0,
         snapshot: null,
-    };
+    } satisfies ClaudePlanUsageState;
 }

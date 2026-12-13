@@ -8,16 +8,13 @@ type Writer = Pick<HausDatabase, 'select' | 'update'>;
 export async function insertTaskKeyEntry(
     tx: Pick<HausDatabase, 'insert'>,
     input: { key: string; serverId: string }
-): Promise<string> {
+) {
     const id = createOpaqueId('tky');
     await tx.insert(taskKeysTable).values({ id, key: input.key, serverId: input.serverId });
     return id;
 }
 
-export async function allocateIssueNumber(
-    tx: Writer,
-    input: { keyId: string; serverId: string }
-): Promise<number> {
+export async function allocateIssueNumber(tx: Writer, input: { keyId: string; serverId: string }) {
     const [ledger] = await tx
         .select({ next: taskKeysTable.nextNumber })
         .from(taskKeysTable)

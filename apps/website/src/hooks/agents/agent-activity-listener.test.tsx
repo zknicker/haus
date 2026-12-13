@@ -19,9 +19,6 @@ beforeAll(() => {
 });
 afterAll(() => restoreStubs());
 
-// Every kept chat view's typing row listens for activity events. The
-// listener subscription must not ride the activity snapshot, which changes
-// with every live event and every Agent availability flip.
 function ActivityListener() {
     useAgentActivityListener(() => undefined);
     return null;

@@ -12,7 +12,7 @@ const dayNames: Record<string, string> = {
 const unitNames: Record<string, string> = { d: 'day', h: 'hour', m: 'minute' };
 
 /** Whether a repeat is a wall-clock agreement that needs a named zone. */
-export function isCalendarRepeat(repeat: string | null | undefined): boolean {
+export function isCalendarRepeat(repeat: string | null | undefined) {
     return /^(daily@|weekly:)/u.test(repeat ?? '');
 }
 
@@ -20,7 +20,7 @@ export function isCalendarRepeat(repeat: string | null | undefined): boolean {
  * A cadence as the Agent restates it to a human, with the zone it recurs in:
  * "Every Monday at 15:57 America/New_York". Unknown grammar prints verbatim.
  */
-export function describeCadence(repeat: string, timezone: string | undefined): string {
+export function describeCadence(repeat: string, timezone: string | undefined) {
     const zone = timezone ? ` ${timezone}` : '';
     const daily = /^daily@(\d{2}:\d{2})$/u.exec(repeat);
     if (daily) {
@@ -40,7 +40,7 @@ export function describeCadence(repeat: string, timezone: string | undefined): s
 }
 
 /** An instant as wall clock in a zone, with the UTC instant for exactness. */
-export function formatZonedFire(timestamp: string, timezone: string): string {
+export function formatZonedFire(timestamp: string, timezone: string) {
     const date = new Date(timestamp);
     if (Number.isNaN(date.getTime())) {
         throw new AgentCliError('INVALID_JSON_RESPONSE', `Invalid reminder time: ${timestamp}`);
@@ -64,7 +64,7 @@ export function formatZonedFire(timestamp: string, timezone: string): string {
     return `${parts.get('weekday')} ${wallClock} ${parts.get('timeZoneName')} (${date.toISOString()})`;
 }
 
-function joinDays(days: string[]): string {
+function joinDays(days: string[]) {
     if (days.length <= 2) {
         return days.join(' and ');
     }

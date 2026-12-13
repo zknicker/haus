@@ -26,7 +26,7 @@ const savedStartFlags = [
 
 const maxAttachedDriveFiles = 5;
 
-export async function runTaskStart(args: ParsedArgs, deps: TaskDeps): Promise<number> {
+export async function runTaskStart(args: ParsedArgs, deps: TaskDeps) {
     if (args.flags['--send-draft']) {
         return await runTaskStartDraft(args, deps);
     }
@@ -151,7 +151,7 @@ function renderHeldStart(target: string, held: Extract<TaskStartResponse, { stat
 
 type TaskStartResponse = z.infer<typeof taskStartSchema>;
 
-export async function runTaskAttachPullRequest(args: ParsedArgs, deps: TaskDeps): Promise<number> {
+export async function runTaskAttachPullRequest(args: ParsedArgs, deps: TaskDeps) {
     const url = args.positionals[1]?.trim();
     if (!url) {
         throw new AgentCliError('INVALID_ARG', 'Give the pull request URL after the Task id.', {

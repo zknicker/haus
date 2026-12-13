@@ -3,13 +3,11 @@ import { readString } from './turn-trace-values.ts';
 
 export type TurnTraceToolKind = ExecutionToolKind;
 
-/** Typed fields parsed out of one journal tool's runtime-shaped input. */
 export interface TurnTraceToolFields {
     readonly changeEvent: string | null;
     readonly command: string | null;
     readonly connection: string | null;
     readonly content: string | null;
-    /** A generic call's argument names, for a label that says more than "Used x". */
     readonly inputKeys: readonly string[];
     readonly kind: TurnTraceToolKind;
     readonly newText: string | null;
@@ -38,7 +36,7 @@ export const blankToolFields = {
     url: null,
 } as const;
 
-export function readToolFields(name: string, input: Record<string, unknown>): TurnTraceToolFields {
+export function readToolFields(name: string, input: Record<string, unknown>) {
     const kind = readExecutionToolKind(name);
 
     switch (kind) {
@@ -48,7 +46,7 @@ export function readToolFields(name: string, input: Record<string, unknown>): Tu
                 changeEvent: readString(input.event),
                 kind,
                 path: readFilePath(input),
-            };
+            } satisfies TurnTraceToolFields;
         case 'file-edit':
             return {
                 ...blankToolFields,
@@ -57,59 +55,65 @@ export function readToolFields(name: string, input: Record<string, unknown>): Tu
                 oldText: readString(input.old_string),
                 path: readFilePath(input),
                 replaceAll: input.replace_all === true,
-            };
+            } satisfies TurnTraceToolFields;
         case 'file-read':
-            return { ...blankToolFields, kind, path: readFilePath(input) };
+            return {
+                ...blankToolFields,
+                kind,
+                path: readFilePath(input),
+            } satisfies TurnTraceToolFields;
         case 'file-write':
             return {
                 ...blankToolFields,
                 content: readString(input.content),
                 kind,
                 path: readFilePath(input),
-            };
+            } satisfies TurnTraceToolFields;
         case 'mcp':
-            return { ...blankToolFields, kind, ...readMcpName(name) };
+            return { ...blankToolFields, kind, ...readMcpName(name) } satisfies TurnTraceToolFields;
         case 'search':
             return {
                 ...blankToolFields,
                 kind,
                 path: readFilePath(input),
                 pattern: readString(input.pattern) ?? readString(input.glob),
-            };
+            } satisfies TurnTraceToolFields;
         case 'shell':
             return {
                 ...blankToolFields,
                 command: readString(input.command) ?? readString(input.cmd),
                 kind,
-            };
+            } satisfies TurnTraceToolFields;
         case 'web':
             return {
                 ...blankToolFields,
                 kind,
                 query: readString(input.query),
                 url: readString(input.url) ?? readArgsUrl(input.args),
-            };
+            } satisfies TurnTraceToolFields;
         default:
-            return { ...blankToolFields, inputKeys: Object.keys(input).slice(0, 3), kind };
+            return {
+                ...blankToolFields,
+                inputKeys: Object.keys(input).slice(0, 3),
+                kind,
+            } satisfies TurnTraceToolFields;
     }
 }
 
-/** `mcp__<connection>__<tool>_<hash>` — the trailing hex hash is noise here. */
-function readMcpName(name: string): { connection: string | null; remoteTool: string | null } {
+function readMcpName(name: string) {
     const [connection, ...rest] = name.slice('mcp__'.length).split('__');
     const remoteTool = rest.join('__').replace(/_[0-9a-f]{6,}$/i, '');
     return {
         connection: connection && connection.length > 0 ? connection : null,
         remoteTool: remoteTool.length > 0 ? remoteTool : null,
-    };
+    } satisfies { connection: string | null; remoteTool: string | null };
 }
 
-function readFilePath(input: Record<string, unknown>): string | null {
+function readFilePath(input: Record<string, unknown>) {
     return readString(input.file_path) ?? readString(input.path) ?? readString(input.filePath);
 }
 
-/** Codex's `browser` tool takes an argv (`["tab", "new", "https://…"]`). */
-function readArgsUrl(args: unknown): string | null {
+function readArgsUrl(args: unknown) {
     if (!Array.isArray(args)) {
         return null;
     }

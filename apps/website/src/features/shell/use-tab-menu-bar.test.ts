@@ -1,11 +1,5 @@
 import { expect, test } from 'bun:test';
-import {
-    app,
-    run,
-    split,
-    start,
-    web,
-} from '../../hooks/desktop-tabs/desktop-tabs-test-fixtures.ts';
+import { app, run, split, start, web } from '../../hooks/desktop-tabs/desktop-tabs.fixture.ts';
 import { runMenuCommand, tabMenuState } from './use-tab-menu-bar.ts';
 
 test('a one-tab window can only duplicate', () => {

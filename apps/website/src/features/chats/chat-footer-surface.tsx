@@ -2,20 +2,8 @@ import * as React from 'react';
 import { cn } from '../../lib/utils.ts';
 import { chatFooterClearance } from './chat-footer-clearance.ts';
 
-/**
- * Bottom padding for a transcript viewport inside a `ChatFooterSurface`: the
- * measured footer plus room for a two-line thought bubble, so the last message
- * rests clear of the composer and the bubble when scrolled to the end.
- */
 export const chatFooterClearanceClassName = 'pb-[calc(var(--chat-footer-height,0px)+4rem)]';
 
-/**
- * A transcript region whose footer (the composer, or what replaces it) floats
- * over its bottom edge, so the conversation scrolls behind the composer and
- * blurs out under it. The footer's measured height is published as
- * `--chat-footer-height` for the viewport padding, the transcript's bottom
- * edge blur (`MessageScroller`), and the jump-to-latest button.
- */
 export function ChatFooterSurface({
     children,
     className,
@@ -57,9 +45,6 @@ function useChatFooterHeight(
 
         let stack: Element | null = null;
         const publish = () => {
-            // The composer stack rises out of the footer's box, so it is
-            // observed on its own; it mounts and unmounts with the composer,
-            // which always resizes the footer too.
             const nextStack = footer.querySelector('[data-slot="chat-composer-stack"]');
             if (nextStack !== stack) {
                 if (stack) {

@@ -5,8 +5,6 @@ import { testSqlAgentHome } from './agent-home.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
-// Agents run on UTC home time; a calendar reminder recurs in the zone of the
-// human it is for (ADR 0040).
 const agentId = 'agt_calendar_author';
 let anchorMessageId: string;
 let chatId: string;
@@ -44,8 +42,6 @@ afterAll(async () => {
     await harness.close();
 });
 
-// Production regression: a weekly 3:57 PM Eastern review fired right once,
-// then snapped to 15:57 UTC because fireAt and the cadence were independent.
 test('derives a calendar first fire in the requester zone and keeps every fire on it', async () => {
     const input = {
         anchorChatId: chatId,
@@ -63,8 +59,6 @@ test('derives a calendar first fire in the requester zone and keeps every fire o
         fireAt: '2026-10-12T19:57:00.000Z',
         timezone: 'America/New_York',
     });
-    // The derived first fire is not part of the request, so a replay after
-    // that slot passed still matches the command.
     const replayed = await scheduleReminder(connection.db, agentId, input, {
         now: () => new Date('2026-10-20T12:00:00.000Z'),
     });

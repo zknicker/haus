@@ -4,7 +4,7 @@ import { connectHausDatabase, type HausConnection } from '../src/postgres/connec
 import { deliverHuman, offlineDelivery, type Seed, seedAgent } from './agent-inbox-harness.ts';
 import { conflictOf, driveConflictFixture } from './drive-conflict.fixture.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
-import { settledTurn } from './settled-turn-fixture.ts';
+import { settledTurn } from './settled-turn.fixture.ts';
 
 let cluster: TestDatabase;
 let connection: HausConnection;

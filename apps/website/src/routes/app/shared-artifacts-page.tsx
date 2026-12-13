@@ -13,14 +13,6 @@ const WorkspaceArtifact = lazy(async () => ({
     default: (await import('./artifact-page-route.tsx')).ArtifactPageRoute,
 }));
 
-/**
- * `artifacts` is Drive, the shared library; `artifacts/<id>` one shared file.
- * The root, every folder, and every file render in one `DriveWorkspace`, so
- * moving between them only changes its contents: the page header and the
- * file list stay mounted, and the area tree stays mounted between a folder
- * and its files. A workspace target key (`workspaceFile:<agent>:<path>`) is a
- * desktop artifact page from an Agent's workspace instead.
- */
 export function SharedArtifactsPage() {
     const { server } = useServerContext();
     const { artifactKey } = useParams();

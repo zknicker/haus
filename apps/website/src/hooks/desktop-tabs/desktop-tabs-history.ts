@@ -6,27 +6,25 @@ import {
     tabHistoryLimit,
 } from './desktop-tabs-model.ts';
 
-/** A one-entry tab at `location`. */
-export function newTab(tabId: string, location: TabLocation, entryKey: string): DesktopTab {
+export function newTab(tabId: string, location: TabLocation, entryKey: string) {
     return {
         history: { entries: [{ key: entryKey, location, pageState: {} }], index: 0 },
         id: tabId,
-    };
+    } satisfies DesktopTab;
 }
 
-/** Push drops forward entries, like a browser; replace swaps the current entry. */
 export function navigateHistory(
     history: TabHistory,
     location: TabLocation,
     mode: 'push' | 'replace',
     entryKey: string
-): TabHistory {
+) {
     const entry = { key: entryKey, location, pageState: {} };
     if (mode === 'replace') {
         return {
             entries: history.entries.map((item, index) => (index === history.index ? entry : item)),
             index: history.index,
-        };
+        } satisfies TabHistory;
     }
     return boundHistory({
         entries: [...history.entries.slice(0, history.index + 1), entry],
@@ -34,23 +32,15 @@ export function navigateHistory(
     });
 }
 
-/** Back/forward; null when `delta` leaves the history. */
-export function goHistory(history: TabHistory, delta: number): TabHistory | null {
+export function goHistory(history: TabHistory, delta: number) {
     const index = history.index + delta;
     if (delta === 0 || !Number.isInteger(index) || index < 0 || index >= history.entries.length) {
         return null;
     }
-    return { entries: history.entries, index };
+    return { entries: history.entries, index } satisfies TabHistory | null;
 }
 
-/**
- * The delta back to the entry before the run of `inRun` entries that ends at the current one;
- * null when the current entry is outside the run or the run starts the history.
- */
-export function deltaBeforeRun(
-    history: TabHistory,
-    inRun: (location: TabLocation) => boolean
-): number | null {
+export function deltaBeforeRun(history: TabHistory, inRun: (location: TabLocation) => boolean) {
     for (let index = history.index; index >= 0; index -= 1) {
         const entry = history.entries[index];
         if (!(entry && inRun(entry.location))) {
@@ -60,7 +50,7 @@ export function deltaBeforeRun(
     return null;
 }
 
-export function savePageStateInHistory(history: TabHistory, pageState: TabPageState): TabHistory {
+export function savePageStateInHistory(history: TabHistory, pageState: TabPageState) {
     return {
         entries: history.entries.map((item, index) =>
             index === history.index
@@ -68,11 +58,10 @@ export function savePageStateInHistory(history: TabHistory, pageState: TabPageSt
                 : item
         ),
         index: history.index,
-    };
+    } satisfies TabHistory;
 }
 
-/** Keeps at most `tabHistoryLimit` entries, dropping the oldest but never the current one. */
-export function boundHistory(history: TabHistory): TabHistory {
+export function boundHistory(history: TabHistory) {
     const overflow = history.entries.length - tabHistoryLimit;
     if (overflow <= 0) {
         return history;
@@ -81,10 +70,9 @@ export function boundHistory(history: TabHistory): TabHistory {
     return {
         entries: history.entries.slice(start, start + tabHistoryLimit),
         index: history.index - start,
-    };
+    } satisfies TabHistory;
 }
 
-/** Same page and same address: navigating there again would only add a duplicate entry. */
 export function sameLocation(a: TabLocation, b: TabLocation) {
     if (a.kind === 'app' && b.kind === 'app') {
         return a.path === b.path;

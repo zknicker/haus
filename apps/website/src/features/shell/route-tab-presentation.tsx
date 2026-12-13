@@ -9,7 +9,6 @@ import {
     UserCircleIcon,
     UserMultiple02Icon,
 } from '@hugeicons-pro/core-stroke-rounded';
-import type { IconSvgElement } from '@hugeicons/react';
 import { Icon } from '../../components/ui/icon.tsx';
 import type { RouteTab } from '../../hooks/shell/use-route-tab.ts';
 import { cn } from '../../lib/utils.ts';
@@ -30,15 +29,12 @@ export function RouteTabIcon({
             className={cn('shrink-0', className)}
             icon={getRouteTabIcon(tab)}
             size={size}
-            // Inline, so the sidebar's `size-4` rule — which scales with the
-            // panel's spacing token — cannot shrink the glyph along with the
-            // whitespace. Density should move padding, not iconography.
             style={{ height: size, width: size }}
         />
     );
 }
 
-export function getRouteTabIcon(tab: RouteTab): IconSvgElement {
+export function getRouteTabIcon(tab: RouteTab) {
     switch (tab) {
         case 'issues':
             return TaskDone01Icon;
@@ -57,8 +53,7 @@ export function getRouteTabIcon(tab: RouteTab): IconSvgElement {
     }
 }
 
-/** The glyph a routed section wears as the primary workspace tab's mark. */
-export function getSectionTabIcon(section: AppSection): IconSvgElement {
+export function getSectionTabIcon(section: AppSection) {
     switch (section) {
         case 'agent':
             return UserCircleIcon;

@@ -9,11 +9,6 @@ type ThumbnailArtifact = Pick<
     'artifact_id' | 'content_type' | 'filename' | 'revision_id'
 >;
 
-/**
- * A file at a fixed size: a rounded photo for raster images once its thumbnail
- * decodes, else (and until then) its kind's sheet. The photo's corner
- * follows its box (`identityMarkRadius`).
- */
 export function ArtifactThumbnail({
     artifact,
     serverId,
@@ -37,11 +32,6 @@ export function ArtifactThumbnail({
     );
 }
 
-/**
- * A file filling a grid tile's well: the thumbnail cropped to the well for
- * raster images once it decodes, else (and until then) its kind's sheet
- * centered at `iconSize`.
- */
 export function ArtifactCover({
     artifact,
     iconSize = 56,

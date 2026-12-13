@@ -10,7 +10,6 @@ export interface ConnectionRef {
     readonly name: string;
 }
 
-/** A granted connection plus the service labels its tools are searchable by. */
 export interface GrantedConnection extends ConnectionRef {
     readonly preset: string | null;
     readonly url: string;
@@ -29,10 +28,7 @@ export interface ConnectionAccessRow {
     readonly name: string;
 }
 
-export async function readGrantedConnections(
-    db: HausDatabase,
-    scope: AgentScope
-): Promise<GrantedConnection[]> {
+export async function readGrantedConnections(db: HausDatabase, scope: AgentScope) {
     return await db
         .select({
             id: mcpConnectionsTable.id,
@@ -61,7 +57,7 @@ export async function authorizeToolConnection(
     db: HausDatabase,
     scope: AgentScope,
     visibleName: string
-): Promise<ConnectionRef> {
+) {
     const rows = await db
         .select({
             connected: mcpConnectionsTable.connected,
@@ -94,30 +90,27 @@ export async function authorizeToolConnection(
     throw new McpDeniedError(deniedAccessMessage(access, visibleName));
 }
 
-export function decideToolAccess(
-    rows: readonly ConnectionAccessRow[],
-    visibleName: string
-): ToolAccess {
+export function decideToolAccess(rows: readonly ConnectionAccessRow[], visibleName: string) {
     const matches = rows.filter((row) => isModelToolNameOf(visibleName, row.id));
     const row = matches.find((match) => match.granted && match.connected) ?? matches[0];
     if (!row) {
-        return { kind: 'unknown' };
+        return { kind: 'unknown' } satisfies ToolAccess;
     }
     const connection = { id: row.id, name: row.name };
     if (!row.connected) {
-        return { connection, kind: 'disconnected' };
+        return { connection, kind: 'disconnected' } satisfies ToolAccess;
     }
     if (!row.granted) {
-        return { connection, kind: 'ungranted' };
+        return { connection, kind: 'ungranted' } satisfies ToolAccess;
     }
-    return { connection, kind: 'granted' };
+    return { connection, kind: 'granted' } satisfies ToolAccess;
 }
 
-export function missingGrantMessage(connectionName: string): string {
+export function missingGrantMessage(connectionName: string) {
     return `This Project has no access to the ${connectionName} connection. Ask a Server Owner or Admin to add ${connectionName} to this Project's connections.`;
 }
 
-export function toolNotOffered(connection: ConnectionRef, visibleName: string): McpDeniedError {
+export function toolNotOffered(connection: ConnectionRef, visibleName: string) {
     return new McpDeniedError(
         `The ${connection.name} connection does not offer ${visibleName}. Run tools.search to find its current tools.`
     );
@@ -126,7 +119,7 @@ export function toolNotOffered(connection: ConnectionRef, visibleName: string): 
 function deniedAccessMessage(
     access: Exclude<ToolAccess, { kind: 'granted' }>,
     visibleName: string
-): string {
+) {
     switch (access.kind) {
         case 'ungranted':
             return missingGrantMessage(access.connection.name);

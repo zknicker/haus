@@ -22,11 +22,6 @@ const rectSchema = z.object({
 });
 export type ProbeRect = z.output<typeof rectSchema>;
 
-/**
- * Raw geometry the in-frame collector returns. The frame runs agent script,
- * so this is validated like any other untrusted input; the judgment calls
- * (thresholds, pairing) stay out here where they are pure and tested.
- */
 export const layoutFactsSchema = z.object({
     clipCandidates: z.array(
         z.object({
@@ -46,17 +41,14 @@ export const layoutFactsSchema = z.object({
 });
 export type LayoutFacts = z.output<typeof layoutFactsSchema>;
 
-/** Evaluated in the frame's main world; returns `LayoutFacts` as JSON. */
 export const layoutFactsExpression = `JSON.stringify((${layoutFactsSource})())`;
 
-// Conservative on purpose: a finding people learn to ignore is worse than a
-// miss. Sub-2px slop is antialiasing and rounding, not a layout bug.
 const slopPx = 2;
 const minOverlapSidePx = 3;
 const minVerticalShare = 0.5;
 const maxPerKind = 4;
 
-export function analyzeLayout(facts: LayoutFacts): LayoutFinding[] {
+export function analyzeLayout(facts: LayoutFacts) {
     return [
         ...horizontalOverflow(facts),
         ...clippedText(facts),
@@ -68,13 +60,13 @@ export function analyzeLayout(facts: LayoutFacts): LayoutFinding[] {
                 message: describeCoincidence(pair),
             }))
         ),
-    ];
+    ] satisfies LayoutFinding[];
 }
 
-function horizontalOverflow(facts: LayoutFacts): LayoutFinding[] {
+function horizontalOverflow(facts: LayoutFacts) {
     const excess = facts.scrollWidth - facts.viewportWidth;
     if (excess <= slopPx) {
-        return [];
+        return [] satisfies LayoutFinding[];
     }
     const culprits = facts.overflowRoots
         .filter((root) => root.right - facts.viewportWidth > slopPx)
@@ -85,10 +77,10 @@ function horizontalOverflow(facts: LayoutFacts): LayoutFinding[] {
             kind: 'horizontal-overflow',
             message: `content is ${Math.round(excess)}px wider than the ${facts.viewportWidth}px frame and gets cut off${suffix}`,
         },
-    ];
+    ] satisfies LayoutFinding[];
 }
 
-function clippedText(facts: LayoutFacts): LayoutFinding[] {
+function clippedText(facts: LayoutFacts) {
     const clipped = facts.clipCandidates.filter(
         (candidate) =>
             candidate.scrollWidth - candidate.clientWidth > slopPx ||
@@ -112,7 +104,7 @@ function clippedText(facts: LayoutFacts): LayoutFinding[] {
     );
 }
 
-function svgTextOutside(facts: LayoutFacts): LayoutFinding[] {
+function svgTextOutside(facts: LayoutFacts) {
     const outside = facts.svgTexts.flatMap(({ label, rect, svg }) => {
         const sides = [
             svg.left - rect.left > slopPx ? `left by ${Math.round(svg.left - rect.left)}px` : null,
@@ -136,7 +128,7 @@ function svgTextOutside(facts: LayoutFacts): LayoutFinding[] {
     return capFindings(outside);
 }
 
-function textOverlaps(facts: LayoutFacts): LayoutFinding[] {
+function textOverlaps(facts: LayoutFacts) {
     const overlaps: LayoutFinding[] = [];
     const boxes = facts.textBoxes;
     for (let i = 0; i < boxes.length; i += 1) {
@@ -154,12 +146,7 @@ function textOverlaps(facts: LayoutFacts): LayoutFinding[] {
     return capFindings(overlaps);
 }
 
-/**
- * Two text boxes collide when they share most of the shorter one's height and
- * a few real pixels of width: labels on one baseline running into each other.
- * Boxes that merely graze vertically (tight line height) do not count.
- */
-export function meaningfulOverlap(a: ProbeRect, b: ProbeRect): boolean {
+export function meaningfulOverlap(a: ProbeRect, b: ProbeRect) {
     const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
     const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
     if (width < minOverlapSidePx || height < minOverlapSidePx) {
@@ -169,7 +156,7 @@ export function meaningfulOverlap(a: ProbeRect, b: ProbeRect): boolean {
     return shorter > 0 && height / shorter >= minVerticalShare;
 }
 
-function capFindings(findings: LayoutFinding[]): LayoutFinding[] {
+function capFindings(findings: LayoutFinding[]) {
     if (findings.length <= maxPerKind) {
         return findings;
     }
@@ -181,10 +168,10 @@ function capFindings(findings: LayoutFinding[]): LayoutFinding[] {
             kind: first?.kind ?? 'text-overlap',
             message: `…and ${rest} more like this`,
         },
-    ];
+    ] satisfies LayoutFinding[];
 }
 
-function capList(items: string[]): string {
+function capList(items: string[]) {
     const shown = items.slice(0, 3).join(', ');
     return items.length > 3 ? `${shown}, and ${items.length - 3} more` : shown;
 }

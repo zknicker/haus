@@ -1,12 +1,6 @@
-// `run.json`: the machine-readable index of one eval run.
-//
-// It is rewritten after every state change rather than once at the end, so a
-// watcher tailing the run directory sees each prompt flip from pending to
-// running to its outcome while the run is still going.
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-/** Creates `<outDir>/run.json`, already flushed with every prompt pending. */
 export const createRunManifest = async ({ items, meta, outDir }) => {
     const manifest = {
         ...meta,
@@ -47,7 +41,6 @@ export const createRunManifest = async ({ items, meta, outDir }) => {
     };
 };
 
-/** Flattens the harness usage snapshot into the manifest's token shape. */
 export const manifestTokens = (usage) =>
     usage
         ? {

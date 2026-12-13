@@ -4,11 +4,6 @@ import { formatUtcTime } from '../agent-format.ts';
 import type { ParsedArgs } from '../parse.ts';
 import { clip, type ReminderDeps, reminderLogSchema } from './agent-reminder-view.ts';
 
-// Two opt-in wake rules cut noise from a script reminder's own ticks:
-// `--wake-on-change` skips a wake whose output repeats the last one that woke
-// you, and `--fail-after <n>` holds a failing script quiet until its Nth
-// consecutive failure, then wakes once more on recovery. Neither changes
-// behavior unless set (specs/reminders.md).
 export const wakeOnChangeFlag = {
     description: "Wake only when the script's output differs from the output that last woke you",
     name: '--wake-on-change',
@@ -26,7 +21,7 @@ export const failAfterFlag = {
 };
 
 /** Both wake-rule flags presuppose a script to judge, so neither means anything without one. */
-export function requireScriptForWakeRules(args: ParsedArgs): void {
+export function requireScriptForWakeRules(args: ParsedArgs) {
     const hasWakeRule =
         args.flags['--wake-on-change'] === true || args.values['--fail-after'] !== undefined;
     if (hasWakeRule && !args.values['--script']) {
@@ -39,7 +34,7 @@ export function requireScriptForWakeRules(args: ParsedArgs): void {
 }
 
 /** `update`'s `--wake-on-change`/`--no-wake-on-change`, as one value for the single-field-changed check. */
-export function resolveWakeOnChangeUpdate(args: ParsedArgs): boolean | undefined {
+export function resolveWakeOnChangeUpdate(args: ParsedArgs) {
     const enable = args.flags['--wake-on-change'] === true;
     const disable = args.flags['--no-wake-on-change'] === true;
     if (enable && disable) {
@@ -57,7 +52,7 @@ export function resolveWakeOnChangeUpdate(args: ParsedArgs): boolean | undefined
     return undefined;
 }
 
-export function parseFailAfter(raw: string | undefined): number | undefined {
+export function parseFailAfter(raw: string | undefined) {
     if (raw === undefined) {
         return undefined;
     }
@@ -68,15 +63,15 @@ export function parseFailAfter(raw: string | undefined): number | undefined {
     return value;
 }
 
-export function normalizeFailAfter(raw: string | undefined): number | null | undefined {
+export function normalizeFailAfter(raw: string | undefined) {
     if (raw === undefined) {
         return undefined;
     }
-    return raw === 'none' ? null : parseFailAfter(raw);
+    return (raw === 'none' ? null : parseFailAfter(raw)) satisfies number | null | undefined;
 }
 
 /** `haus reminder log`: per-run rows, including quiet script ticks, plus the Server's summary. */
-export async function runReminderLog(args: ParsedArgs, deps: ReminderDeps): Promise<number> {
+export async function runReminderLog(args: ParsedArgs, deps: ReminderDeps) {
     const params = new URLSearchParams();
     const id = args.values['--id'];
     const limit = args.values['--limit'];
@@ -112,12 +107,7 @@ export async function runReminderLog(args: ParsedArgs, deps: ReminderDeps): Prom
     return 0;
 }
 
-/**
- * A plain `woke` reads as a success; a failure that only woke because it hit
- * `--fail-after` says so, matching the website's `reminderOutcomeBadge`. A
- * never-settled fire prints its enum value with its underscore as a space.
- */
-function reminderRunOutcomeLabel(outcome: string, scriptExitCode: number | null): string {
+function reminderRunOutcomeLabel(outcome: string, scriptExitCode: number | null) {
     if (outcome === 'not_reported') {
         return 'not reported';
     }
@@ -127,19 +117,17 @@ function reminderRunOutcomeLabel(outcome: string, scriptExitCode: number | null)
     return outcome;
 }
 
-/** A whole number of tokens, the way a person would say it: "65,697". */
-function formatReminderTokenCount(value: number): string {
+function formatReminderTokenCount(value: number) {
     return new Intl.NumberFormat().format(value);
 }
 
-/** A run's duration in tenths of a second: "1.0s", "30.1s". */
-function formatReminderRunDuration(durationMs: number): string {
+function formatReminderRunDuration(durationMs: number) {
     return `${(durationMs / 1000).toFixed(1)}s`;
 }
 
 function formatReminderLogSummary(
     summary: NonNullable<z.infer<typeof reminderLogSchema>['summary']>
-): string {
+) {
     const windows: [string, keyof typeof summary][] = [
         ['24h', '24h'],
         ['7d', '7d'],

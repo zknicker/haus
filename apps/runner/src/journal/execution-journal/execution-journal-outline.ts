@@ -18,32 +18,28 @@ import {
     computerSyntheticHarnessToolFixtures,
     isMcpName,
     knownToolCategory,
-} from '../../activity/activity-tool-fixtures.ts';
+} from '../../activity/tool-activity.ts';
 import { scrubCommandLine, scrubPhrase } from '../../thoughts/thought-action-scrub.ts';
 import { describeToolAction } from '../../thoughts/thought-action.ts';
 
 const maxDepth = 16;
 
-/**
- * The compact skeleton of one stored journal: each tool call and reasoning
- * block as a kind (a tool call also as the trace's call kind), a scrubbed
- * label, its place in the sub-agent tree, and its timing. Labels come from the same scrubbing that action thoughts use (ADR
- * 0036), so no tool input, output, report, or reasoning text leaves here.
- * Top-level steps are kept first when a run has more than the cap.
- */
-export function outlineExecutionJournal(document: ExecutionJournalDocument): AgentExecutionOutline {
+export function outlineExecutionJournal(document: ExecutionJournalDocument) {
     const tree = readTree(document.tools);
     const drafts = [
         ...document.tools.map((tool) => draftTool(tool, tree)),
-        ...(document.reasoning ?? []).map((block): Draft => ({
-            depth: 0,
-            endMs: readTime(block.endedAt),
-            id: block.id,
-            kind: 'reasoning',
-            label: 'Reasoning',
-            startMs: readTime(block.startedAt) ?? Number.NaN,
-            status: block.endedAt ? 'completed' : document.status,
-        })),
+        ...(document.reasoning ?? []).map(
+            (block) =>
+                ({
+                    depth: 0,
+                    endMs: readTime(block.endedAt),
+                    id: block.id,
+                    kind: 'reasoning',
+                    label: 'Reasoning',
+                    startMs: readTime(block.startedAt) ?? Number.NaN,
+                    status: block.endedAt ? 'completed' : document.status,
+                }) satisfies Draft
+        ),
     ].filter((draft) => Number.isFinite(draft.startMs));
     const origin = Math.min(readTime(document.startedAt) ?? Number.NaN, ...drafts.map(startOf));
     const runStart = Number.isFinite(origin) ? origin : Date.parse(document.startedAt);
@@ -62,7 +58,7 @@ export function outlineExecutionJournal(document: ExecutionJournalDocument): Age
         startedAt: new Date(runStart).toISOString(),
         status: document.status,
         steps: kept.map((draft) => toStep(draft, runStart)),
-    };
+    } satisfies AgentExecutionOutline;
 }
 
 interface Draft {
@@ -84,7 +80,7 @@ interface Tree {
     readonly parents: ReadonlyMap<string, string>;
 }
 
-function draftTool(tool: ExecutionJournalTool, tree: Tree): Draft {
+function draftTool(tool: ExecutionJournalTool, tree: Tree) {
     const startMs = readTime(tool.startedAt) ?? Number.NaN;
     const endMs =
         readTime(tool.endedAt) ??
@@ -111,10 +107,10 @@ function draftTool(tool: ExecutionJournalTool, tree: Tree): Draft {
                   subagentLabel: clip(scrubPhrase(tool.subagent.label)),
               }
             : {}),
-    };
+    } satisfies Draft;
 }
 
-function toStep(draft: Draft, origin: number): AgentExecutionOutlineStep {
+function toStep(draft: Draft, origin: number) {
     return {
         depth: draft.depth,
         ...(draft.endMs === null
@@ -135,18 +131,10 @@ function toStep(draft: Draft, origin: number): AgentExecutionOutlineStep {
                   },
               }),
         ...(draft.toolKind === undefined ? {} : { toolKind: draft.toolKind }),
-    };
+    } satisfies AgentExecutionOutlineStep;
 }
 
-/**
- * Harness upkeep such as compaction, or a settled or running call the shared
- * classifier calls Haus bookkeeping, the same verdict the App's turn trace
- * mutes. A failed or interrupted bookkeeping call stays a tool, as in the trace.
- */
-function isBookkeeping(
-    tool: ExecutionJournalTool,
-    classification: ComputerToolClassification
-): boolean {
+function isBookkeeping(tool: ExecutionJournalTool, classification: ComputerToolClassification) {
     if (classification.outcome === 'skip' && isSyntheticTool(tool.toolName)) {
         return true;
     }
@@ -156,29 +144,27 @@ function isBookkeeping(
     );
 }
 
-function isSyntheticTool(toolName: string): boolean {
+function isSyntheticTool(toolName: string) {
     return Object.hasOwn(computerSyntheticHarnessToolFixtures, toolName);
 }
 
-/**
- * The journal records no runtime id, so a builtin's category comes from the
- * first runtime that names it; the runtimes agree on every shared name.
- */
-function classifyJournalTool(tool: ExecutionJournalTool): ComputerToolClassification {
+function classifyJournalTool(tool: ExecutionJournalTool) {
     const synthetic =
         computerSyntheticHarnessToolFixtures[
             tool.toolName as keyof typeof computerSyntheticHarnessToolFixtures
         ];
     if (synthetic) {
-        return synthetic === 'skip'
-            ? { outcome: 'skip' }
-            : { category: synthetic, outcome: 'activity' };
+        return (
+            synthetic === 'skip'
+                ? { outcome: 'skip' }
+                : { category: synthetic, outcome: 'activity' }
+        ) satisfies ComputerToolClassification;
     }
     if (tool.subagent) {
-        return { category: 'delegating', outcome: 'activity' };
+        return { category: 'delegating', outcome: 'activity' } satisfies ComputerToolClassification;
     }
     if (isMcpName(tool.toolName) || isMcpName(tool.nativeName)) {
-        return { category: 'using_tool', outcome: 'activity' };
+        return { category: 'using_tool', outcome: 'activity' } satisfies ComputerToolClassification;
     }
     const known = Object.keys(computerNativeToolActivityFixtures)
         .map((runtimeId) => knownToolCategory(runtimeId, tool.toolName, tool.nativeName))
@@ -186,15 +172,10 @@ function classifyJournalTool(tool: ExecutionJournalTool): ComputerToolClassifica
     return classifyShellCall(known ?? 'using_tool', tool.input);
 }
 
-/**
- * A shell call reads as its first command line, cut before any heredoc so a
- * message body or file content never rides the label; any other call reads as
- * its scrubbed action description, or its bare tool name.
- */
 function describeJournalTool(
     tool: ExecutionJournalTool,
     classification: ComputerToolClassification
-): string {
+) {
     const command = readShellCommand(tool.input);
     if (command !== null) {
         const line = unwrapShell(command.trim()).split(/\r?\n|<</u)[0] ?? '';
@@ -216,7 +197,7 @@ function describeJournalTool(
     return clip(described ?? scrubPhrase(name));
 }
 
-function readTree(tools: readonly ExecutionJournalTool[]): Tree {
+function readTree(tools: readonly ExecutionJournalTool[]) {
     const failedChildren = new Map<string, number>();
     const parents = new Map<string, string>();
     for (const tool of tools) {
@@ -230,11 +211,10 @@ function readTree(tools: readonly ExecutionJournalTool[]): Tree {
             }
         }
     }
-    return { failedChildren, parents };
+    return { failedChildren, parents } satisfies Tree;
 }
 
-/** Bounded, so a malformed parent cycle cannot spin. */
-function readDepth(toolCallId: string, tree: Tree): number {
+function readDepth(toolCallId: string, tree: Tree) {
     let depth = 0;
     let parentId = tree.parents.get(toolCallId);
     while (parentId && depth < maxDepth) {
@@ -244,17 +224,17 @@ function readDepth(toolCallId: string, tree: Tree): number {
     return depth;
 }
 
-function clip(text: string): string {
+function clip(text: string) {
     return text.length <= EXECUTION_OUTLINE_LABEL_MAX_CHARS
         ? text
         : `${text.slice(0, EXECUTION_OUTLINE_LABEL_MAX_CHARS - 1)}…`;
 }
 
-function readTime(value: string | undefined): number | null {
+function readTime(value: string | undefined) {
     const time = value ? Date.parse(value) : Number.NaN;
     return Number.isNaN(time) ? null : time;
 }
 
-function startOf(draft: Draft): number {
+function startOf(draft: Draft) {
     return draft.startMs;
 }

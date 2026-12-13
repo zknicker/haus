@@ -1,8 +1,5 @@
 import { structuredPatch } from 'diff';
 
-// Shared diff model for every Haus diff surface (changed-files drawer, Wiki
-// page history). Renders through DiffView so all diffs read the same.
-
 export interface DiffLine {
     kind: 'add' | 'context' | 'del';
     newLine: null | number;
@@ -20,11 +17,7 @@ export interface DiffStats {
     deletions: number;
 }
 
-export function buildDiffHunks(
-    beforeText: string,
-    afterText: string,
-    contextLines = 3
-): DiffHunk[] {
+export function buildDiffHunks(beforeText: string, afterText: string, contextLines = 3) {
     const patch = structuredPatch('before', 'after', beforeText, afterText, undefined, undefined, {
         context: contextLines,
     });
@@ -56,7 +49,7 @@ export function buildDiffHunks(
     });
 }
 
-export function countDiffStats(hunks: DiffHunk[]): DiffStats {
+export function countDiffStats(hunks: DiffHunk[]) {
     let additions = 0;
     let deletions = 0;
     for (const hunk of hunks) {
@@ -68,5 +61,5 @@ export function countDiffStats(hunks: DiffHunk[]): DiffStats {
             }
         }
     }
-    return { additions, deletions };
+    return { additions, deletions } satisfies DiffStats;
 }

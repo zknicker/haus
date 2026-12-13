@@ -17,20 +17,20 @@ export function isStandaloneComputer(buildFlag: string | undefined, moduleUrl: s
     return buildFlag === '1' || moduleUrl.includes('/$bunfs/');
 }
 
-export function computerEntrypoint(): { args: string[]; executable: string } {
+export function computerEntrypoint() {
     if (computerStandalone) {
-        return { args: [], executable: process.execPath };
+        return { args: [], executable: process.execPath } satisfies {
+            args: string[];
+            executable: string;
+        };
     }
     return {
         args: [new URL('index.ts', import.meta.url).pathname],
         executable: process.execPath,
-    };
+    } satisfies { args: string[]; executable: string };
 }
 
-export function computerAttachmentDaemonEntrypoint(
-    serverId: string,
-    options: { watch: boolean }
-): { args: string[]; executable: string } {
+export function computerAttachmentDaemonEntrypoint(serverId: string, options: { watch: boolean }) {
     const entrypoint = computerEntrypoint();
     return {
         args: [
@@ -40,5 +40,5 @@ export function computerAttachmentDaemonEntrypoint(
             serverId,
         ],
         executable: entrypoint.executable,
-    };
+    } satisfies { args: string[]; executable: string };
 }

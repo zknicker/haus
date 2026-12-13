@@ -1,4 +1,5 @@
 import type { Locator } from '@playwright/test';
+import { openFocusTab } from '../support/page-focus.ts';
 import { createHomedAgent } from '../support/project.ts';
 import {
     assertOpaqueId,
@@ -13,36 +14,6 @@ test('human sends jump to latest; agent messages preserve following across backg
     page,
 }) => {
     test.setTimeout(120_000);
-    await page.addInitScript(() => {
-        const NativeResizeObserver = window.ResizeObserver;
-        const pending = new Map<ResizeObserver, () => void>();
-        // Hidden Chromium windows can defer resize delivery while JS timers still run.
-        window.ResizeObserver = class extends NativeResizeObserver {
-            constructor(callback: ResizeObserverCallback) {
-                super((entries, observer) => {
-                    if (document.visibilityState === 'hidden') {
-                        pending.set(observer, () => callback(entries, observer));
-                    } else {
-                        callback(entries, observer);
-                    }
-                });
-            }
-            disconnect() {
-                pending.delete(this);
-                super.disconnect();
-            }
-        };
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') {
-                requestAnimationFrame(() => {
-                    for (const callback of pending.values()) {
-                        callback();
-                    }
-                    pending.clear();
-                });
-            }
-        });
-    });
     const { client, server, session } = await createTestServer(page, {
         displayName: 'Chat scrolling',
         slug: 'chat-scrolling',
@@ -59,7 +30,6 @@ test('human sends jump to latest; agent messages preserve following across backg
     }
     const sendAgent = await agentSender();
     await openChannel(page, 'all');
-    // Recently opened Chats stay mounted hidden; target the one on screen.
     const viewport = page
         .locator('[data-slot="message-scroller-viewport"]')
         .filter({ visible: true });
@@ -79,25 +49,13 @@ test('human sends jump to latest; agent messages preserve following across backg
     await expect(page.getByText('Agent while following', { exact: true })).toBeInViewport();
     await atBottom(viewport);
 
-    // Exercise the lifecycle events explicitly: headless Chromium keeps tabs visible.
-    await page.evaluate(() => {
-        Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
-        document.dispatchEvent(new Event('visibilitychange'));
-        window.dispatchEvent(new Event('blur'));
-    });
+    const focusTab = await openFocusTab(page);
+    await focusTab.blur();
     await sendAgent('Agent while backgrounded');
     await expect(page.getByText('Agent while backgrounded', { exact: true })).toBeAttached();
-    // The viewport can change while hidden, before its queued resize callback runs.
     await page.setViewportSize({ width: 1280, height: 480 });
     await expect(viewport).not.toHaveAttribute('data-autoscrolling');
-    await page.evaluate(() => {
-        Object.defineProperty(document, 'visibilityState', {
-            configurable: true,
-            value: 'visible',
-        });
-        document.dispatchEvent(new Event('visibilitychange'));
-        window.dispatchEvent(new Event('focus'));
-    });
+    await focusTab.focus();
     await atBottom(viewport);
 
     await openSettings(page);
@@ -114,15 +72,20 @@ test('human sends jump to latest; agent messages preserve following across backg
     await expect
         .poll(() => viewport.evaluate((element) => element.scrollTop))
         .toBeCloseTo(readingTop, 0);
-    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await focusTab.blur();
     await sendAgent('Agent while backgrounded and reading history');
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(
+        page.getByText('Agent while backgrounded and reading history', { exact: true })
+    ).toBeAttached();
+    await focusTab.focus();
     await expect
         .poll(() => viewport.evaluate((element) => element.scrollTop))
         .toBeCloseTo(readingTop, 0);
     await openSettings(page);
+    await expect(viewport).toHaveCount(0);
     await page.getByRole('row', { name: 'Back to chat', exact: true }).click();
     await expect.poll(() => distanceFromEnd(viewport)).toBeGreaterThan(300);
+    await focusTab.close();
 
     async function agentSender() {
         const userId = runPsql(
@@ -173,7 +136,6 @@ test('human sends jump to latest; agent messages preserve following across backg
             throw new Error('Missing scroll test runner token');
         }
         return async (content: string) => {
-            // The deterministic runner has consumed history before composing its reply.
             runPsql(
                 session.databaseUrl,
                 `insert into agent_inbox_cursors
@@ -207,7 +169,6 @@ test('a Message link holds the oldest loaded message while the older page it rea
     });
     const chatId = server.channels.find((channel) => channel.name === 'all')?.id;
     assertOpaqueId(chatId);
-    // Ten minutes apart, so each message is its own transcript row.
     runPsql(
         session.databaseUrl,
         `insert into chat_messages (id, server_id, chat_id, author_user_id, content, created_at, nonce, sequence, body_kind)
@@ -220,7 +181,6 @@ test('a Message link holds the oldest loaded message while the older page it rea
         where chat.id = '${chatId}';
         update chats set last_message_sequence = last_message_sequence + 120 where id = '${chatId}'`
     );
-    // The newest page holds 71–120, so 71 is the oldest loaded message.
     await page.goto(`/s/chat-jumps/chats/${chatId}?message=msg_jump_071`);
     const transcript = page.getByLabel('Messages', { exact: true });
     const rows = transcript.locator('[data-slot="message-scroller-item"]');
@@ -228,7 +188,6 @@ test('a Message link holds the oldest loaded message while the older page it rea
     await expect(target).toBeInViewport();
     const landedTop = () => target.evaluate((element) => element.getBoundingClientRect().top);
     const top = await landedTop();
-    // Landing at the top loads the next older page; the message stays put.
     await expect.poll(() => rows.count()).toBeGreaterThan(60);
     await page.waitForTimeout(500);
     await expect(target).toBeInViewport();

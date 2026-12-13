@@ -2,13 +2,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { AgentCliError } from './agent-error.ts';
 
-// A newly created mode-0600 file that receives a secret the Server mints once,
-// so the secret never reaches stdout, stderr, or a transcript. Adapted from Raft
-// v1.21.23 packages/cli/src/commands/integration/privateSecretSink.ts: the file
-// is created exclusively before the Server is contacted (an existing path, a
-// symlink included, is refused, so a bad path costs nothing), and no failure
-// ever unlinks by pathname, because the path may no longer name our file.
-
 export interface PrivateSecretSink {
     dev: bigint;
     fd: number;
@@ -19,7 +12,7 @@ export interface PrivateSecretSink {
 export function preparePrivateSecretSink(
     output: string | undefined,
     platform: NodeJS.Platform = process.platform
-): PrivateSecretSink {
+) {
     if (!output?.trim()) {
         throw new AgentCliError(
             'INVALID_ARG',
@@ -39,7 +32,6 @@ export function preparePrivateSecretSink(
     const filePath = path.resolve(output);
     let fd: number | undefined;
     try {
-        // `wx` is O_CREAT | O_EXCL: it refuses any existing path and never follows a symlink.
         fd = fs.openSync(filePath, 'wx', 0o600);
         const opened = fs.fstatSync(fd, { bigint: true });
         const sink = { dev: opened.dev, fd, filePath, ino: opened.ino };
@@ -64,12 +56,12 @@ export function preparePrivateSecretSink(
 }
 
 /** Releases the descriptor after a failed request. Never unlinks: the path may name another file by now. */
-export function closePrivateSecretSink(sink: PrivateSecretSink): void {
+export function closePrivateSecretSink(sink: PrivateSecretSink) {
     closeIgnoringErrors(sink.fd);
 }
 
 /** Commits the secret. A failure never echoes the secret, only the path. */
-export function writePrivateSecretSink(sink: PrivateSecretSink, secret: string): void {
+export function writePrivateSecretSink(sink: PrivateSecretSink, secret: string) {
     try {
         fs.writeFileSync(sink.fd, secret, { encoding: 'utf8' });
         fs.fsyncSync(sink.fd);
@@ -92,7 +84,7 @@ export function writePrivateSecretSink(sink: PrivateSecretSink, secret: string):
 
 class SinkPathChangedError extends Error {}
 
-function enforcePrivateMode(fd: number, filePath: string): void {
+function enforcePrivateMode(fd: number, filePath: string) {
     fs.fchmodSync(fd, 0o600);
     const mode = fs.fstatSync(fd).mode & 0o777;
     if (mode !== 0o600) {
@@ -100,7 +92,7 @@ function enforcePrivateMode(fd: number, filePath: string): void {
     }
 }
 
-function assertSinkPathIdentity(sink: PrivateSecretSink): void {
+function assertSinkPathIdentity(sink: PrivateSecretSink) {
     let current: fs.BigIntStats;
     try {
         current = fs.lstatSync(sink.filePath, { bigint: true });
@@ -112,15 +104,15 @@ function assertSinkPathIdentity(sink: PrivateSecretSink): void {
     }
 }
 
-function closeIgnoringErrors(fd: number): void {
+function closeIgnoringErrors(fd: number) {
     try {
         fs.closeSync(fd);
     } catch {
-        // Already closed, or the descriptor is gone; the caller reports what remains.
+        return;
     }
 }
 
-function errorMessage(cause: unknown): string {
+function errorMessage(cause: unknown) {
     if (cause instanceof Error && 'code' in cause && typeof cause.code === 'string') {
         if (cause.code === 'EEXIST') {
             return 'the path already exists';

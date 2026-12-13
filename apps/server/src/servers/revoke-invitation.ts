@@ -1,4 +1,3 @@
-import type { ServerInvitation } from '@haus/api';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { serverInvitationsTable } from '../postgres/schema.ts';
@@ -11,16 +10,11 @@ import {
 } from './invitation-access.ts';
 import { lockServerRow } from './server-lock.ts';
 
-/**
- * Revocation is immediate and only applies to a live invitation. An already
- * accepted or revoked invitation is not found, so revoking never rewrites a
- * consumed one.
- */
 export async function revokeServerInvitation(
     db: HausDatabase,
     member: HausUser | null,
     input: { invitationId: string; serverId: string }
-): Promise<ServerInvitation> {
+) {
     const revoked = await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
         const server = await requireInvitationAuthority(tx, member, input.serverId);

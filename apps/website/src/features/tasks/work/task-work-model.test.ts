@@ -12,18 +12,15 @@ const reading = (url: string) =>
         url,
     }) as PullRequestReading;
 
-const reminder = (
-    id: string,
-    kind: TaskReminderRef['kind'],
-    nextFireAt: null | string
-): TaskReminderRef => ({
-    anchorChatId: 'cht_task',
-    kind,
-    nextFireAt,
-    reminderId: id,
-    setBy: { agentId: 'agt_forge', displayName: 'Forge' },
-    title: 'Check the deploy',
-});
+const reminder = (id: string, kind: TaskReminderRef['kind'], nextFireAt: null | string) =>
+    ({
+        anchorChatId: 'cht_task',
+        kind,
+        nextFireAt,
+        reminderId: id,
+        setBy: { agentId: 'agt_forge', displayName: 'Forge' },
+        title: 'Check the deploy',
+    }) satisfies TaskReminderRef;
 
 test('a pull request reads its checks, review, and size on one line', () => {
     expect(pullRequestFacts(reading('https://x.test/1'))).toBe(

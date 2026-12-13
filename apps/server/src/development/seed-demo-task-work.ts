@@ -18,7 +18,7 @@ const title = 'Avatar upload: crop, resize, and save';
 export async function seedDemoTaskWork(
     tx: Tx,
     input: { agentId: string; serverId: string; task: SeededDemoTask }
-): Promise<void> {
+) {
     const { serverId, task } = input;
     const now = new Date();
     const messageId = createOpaqueId('msg');

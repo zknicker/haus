@@ -28,10 +28,6 @@ test('a claim parked outside its own lifecycle is tracked', () => {
     expect(resolveClaimTier({ ...claimed, status: 'closed' })).toBe('tracked');
 });
 
-// A claim reopened to `todo` used to read tracked only while it sat there:
-// moving it back to `in_progress` made it background again and it vanished
-// from the Board. Every status outside the claim's own lifecycle persists the
-// stamp, so the tier is one-way.
 test('leaving the claim lifecycle is persisted, so the tier cannot flap back', () => {
     expect(stampsClaimTracked('todo')).toBe(true);
     expect(stampsClaimTracked('in_review')).toBe(true);

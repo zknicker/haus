@@ -34,7 +34,7 @@ export const updateTimingFlags = [
     },
 ];
 
-export function absoluteReminderFireAt(value: string): string {
+export function absoluteReminderFireAt(value: string) {
     const zoned = value.trim().replace(/([+-]\d{2})(\d{2})$/u, '$1:$2');
     if (!z.iso.datetime({ offset: true }).safeParse(zoned).success) {
         throw new AgentCliError('INVALID_ARG', 'Use --fire-at with a zoned ISO timestamp.', {
@@ -49,7 +49,7 @@ export function absoluteReminderFireAt(value: string): string {
  * starts it at the cadence's next slot in its zone, and refuses a --fire-at
  * that is not on one.
  */
-export function reminderScheduleTime(args: ParsedArgs): string | undefined {
+export function reminderScheduleTime(args: ParsedArgs) {
     const raw = args.values['--delay-seconds'];
     const delay = raw === undefined ? undefined : Number(raw);
     if (delay !== undefined && (!Number.isInteger(delay) || delay < 1)) {

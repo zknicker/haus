@@ -20,11 +20,11 @@ export class FakeTransport implements DeliveryTransport {
     readonly online = new Set<string>();
     readonly sent: AgentCommand[] = [];
 
-    isOnline(computerId: string): boolean {
+    isOnline(computerId: string) {
         return this.online.has(computerId);
     }
 
-    send(computerId: string, frame: AgentCommand): boolean {
+    send(computerId: string, frame: AgentCommand) {
         if (!this.online.has(computerId)) {
             return false;
         }
@@ -50,7 +50,7 @@ export interface Seed {
     userId: string;
 }
 
-export async function seedAgent(db: HausDatabase): Promise<Seed> {
+export async function seedAgent(db: HausDatabase) {
     const seed: Seed = {
         agentHandle: `ada-${randomBytes(4).toString('hex')}`,
         agentId: createOpaqueId('agt'),
@@ -103,7 +103,7 @@ export async function seedAgent(db: HausDatabase): Promise<Seed> {
     return seed;
 }
 
-export async function addChannel(db: HausDatabase, seed: Seed, name: string): Promise<string> {
+export async function addChannel(db: HausDatabase, seed: Seed, name: string) {
     const chatId = createOpaqueId('cht');
     await db
         .insert(chatsTable)
@@ -113,7 +113,6 @@ export async function addChannel(db: HausDatabase, seed: Seed, name: string): Pr
 
 let messageSequence = 0;
 
-/** One durable human message plus its inbox row, as delivery planning writes them. */
 export async function deliverHuman(
     db: HausDatabase,
     delivery: AgentDelivery,
@@ -124,7 +123,7 @@ export async function deliverHuman(
         content?: string;
         mentioned?: boolean;
     }
-): Promise<string> {
+) {
     const messageId = createOpaqueId('msg');
     messageSequence += 1;
     await db.insert(chatMessagesTable).values({
@@ -150,11 +149,6 @@ export async function deliverHuman(
     return messageId;
 }
 
-/**
- * A runner that is attached only once the queue is loaded. Every enqueue
- * while it is offline plans nothing, so one wake sees the whole pending set
- * instead of racing a run per message.
- */
 export function offlineDelivery(db: HausDatabase, seed: Seed) {
     const transport = new FakeTransport();
     const runner = new RecordingRunner();

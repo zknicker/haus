@@ -40,11 +40,10 @@ interface InlineReplyMessageRow {
     serverId: string;
 }
 
-/** Resolve one full or short Message id as an inline parent in an exact Chat. */
 export async function resolveInlineReplyParent(
     db: Pick<HausDatabase, 'select'>,
     input: { chatId: string; replyToMessageId: string; serverId: string }
-): Promise<InlineReplyParent> {
+) {
     const [chat] = await db
         .select({ kind: chatsTable.kind })
         .from(chatsTable)
@@ -111,13 +110,9 @@ export async function resolveInlineReplyParent(
     if (!root) {
         throw new InvalidInlineReplyError('That inline reply root no longer exists.');
     }
-    return { parent, root };
+    return { parent, root } satisfies InlineReplyParent;
 }
 
-/**
- * Project ancestry for a set of stored Messages. The query is deliberately
- * one level deep: reply refs never contain another reply ref or a full body.
- */
 export async function readInlineReplyContexts(
     db: Pick<HausDatabase, 'select'>,
     serverId: string,
@@ -126,7 +121,7 @@ export async function readInlineReplyContexts(
         replyRootMessageId: string | null;
         replyToMessageId: string | null;
     }>
-): Promise<Map<string, ChatMessageReply>> {
+) {
     const replyMessages = messages.filter((message) => message.replyToMessageId !== null);
     if (replyMessages.length === 0) {
         return new Map();
@@ -217,9 +212,7 @@ async function readReplyReferenceRows(
     return rows;
 }
 
-function toReplyReference(
-    row: Awaited<ReturnType<typeof readReplyReferenceRows>>[number]
-): ChatMessageReplyReference {
+function toReplyReference(row: Awaited<ReturnType<typeof readReplyReferenceRows>>[number]) {
     const author = row.authorAgentId
         ? {
               agentId: row.authorAgentId,
@@ -238,7 +231,7 @@ function toReplyReference(
         ...(row.decisionQuestion ? { decision: { question: row.decisionQuestion } } : {}),
         id: row.id,
         sequence: row.sequence,
-    };
+    } satisfies ChatMessageReplyReference;
 }
 
 function boundReplyExcerpt(content: string) {

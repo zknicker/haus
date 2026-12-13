@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
 import { cn } from '../../lib/utils.ts';
 
-/** `pending` pulses the placeholder while the product lookup is in flight. */
 export function ProductReferenceThumbnail({
     pending = false,
     src,

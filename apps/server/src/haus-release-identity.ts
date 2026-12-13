@@ -8,7 +8,7 @@ export interface HausReleaseIdentity {
     sourceRevision: string;
 }
 
-export function readHausReleaseIdentity(path: string): HausReleaseIdentity {
+export function readHausReleaseIdentity(path: string) {
     const stored = JSON.parse(readFileSync(path, 'utf8')) as HausReleaseIdentity & {
         serverVersion?: string;
     };

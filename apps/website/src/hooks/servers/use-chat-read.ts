@@ -18,7 +18,7 @@ export interface ChatReadAttemptTracker {
     succeed: (target: ChatReadAttemptTarget, sequence: number) => void;
 }
 
-export function createChatReadAttemptTracker(): ChatReadAttemptTracker {
+export function createChatReadAttemptTracker() {
     const attempted = new Set<string>();
     const markedByChat = new Map<string, number>();
 
@@ -45,7 +45,7 @@ export function createChatReadAttemptTracker(): ChatReadAttemptTracker {
                 markedByChat.set(target.chatKey, sequence);
             }
         },
-    };
+    } satisfies ChatReadAttemptTracker;
 }
 
 export function canMarkChatRead(input: {
@@ -81,15 +81,11 @@ export function useChatRead(input: {
     serverId: string | undefined;
 }) {
     const foregrounded = useAppForegrounded();
-    // Viewing in focus (ADR 0038 read with ADR 0039): a desktop tab counts only
-    // while shown, in either pane; the web is always shown.
     const shown = useTabPresence().shown;
     const attemptTrackerRef = React.useRef(createChatReadAttemptTracker());
     const attemptTracker = attemptTrackerRef.current;
     const utils = hausTrpc.useUtils();
     const queryClient = useQueryClient();
-    // The sidebar chip clears at once; the durable `chat.read` event then owns
-    // reconciling the count (`chat-read-cache.ts`, `useChatReadEvents`).
     const mutation = hausTrpc.chat.markRead.useMutation({
         onError: (_error, variables) => {
             attemptTracker.fail(chatReadTarget(variables));

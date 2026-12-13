@@ -35,9 +35,7 @@ export interface CloudflareAccessOptions {
 const jwksFetchTimeoutMs = 5000;
 const defaultResolveDeadlineMs = 7000;
 
-export function createCloudflareAdmissions(
-    options: CloudflareAccessOptions = {}
-): CloudflareAdmissions {
+export function createCloudflareAdmissions(options: CloudflareAccessOptions = {}) {
     const issuer = new URL(options.issuer ?? cloudflareAccessIssuer);
     const expectedIssuer = issuer.origin;
     const audience = options.audience ?? cloudflareAccessAudience;
@@ -81,9 +79,6 @@ export function createCloudflareAdmissions(
                 throw new Error('Cloudflare Access assertion is not a live human identity.');
             }
 
-            // Access's signed `email` claim is supplied by the identity provider
-            // as a verified address. `identity_nonce` is deliberately not used
-            // as a Haus session id or account key.
             return {
                 email: payload.email.trim().toLowerCase(),
                 expiresAt: payload.exp * 1000,
@@ -91,7 +86,7 @@ export function createCloudflareAdmissions(
                 issuedAt: payload.iat * 1000,
             };
         },
-    };
+    } satisfies CloudflareAdmissions;
 }
 
 async function withDeadline<T>(work: Promise<T>, deadline: number, onMissed: () => void) {

@@ -1,32 +1,26 @@
-import { Drawer } from '@heroui/react';
 import {
     BrainIcon,
     Cancel01Icon,
-    CompassIcon,
-    DatabaseSyncIcon,
-    InformationCircleIcon,
     Message01Icon,
     PackageIcon,
     ToolsIcon,
 } from '@hugeicons-pro/core-stroke-rounded';
 import type { HugeiconsIconProps } from '@hugeicons/react';
 import * as React from 'react';
-import { Icon } from '../../components/ui/icon.tsx';
-import { formatTimestamp } from '../../lib/format.ts';
 import { AccessEventLogEntry } from '../sessions/log/event-entry/access-entry.tsx';
 import { ArtifactLogEntry } from '../sessions/log/event-entry/artifact-entry.tsx';
 import { DeliveryLogEntry } from '../sessions/log/event-entry/delivery-entry.tsx';
 import type { TranscriptRow } from './chat-transcript-model.ts';
+import {
+    getRuntimeNoticeSummary,
+    RuntimeNoticeLabel,
+    type RuntimeNoticeRow,
+} from './runtime-notice-drawer.tsx';
 import { ThinkingStep, ThinkingStepDetails } from './thinking-steps.tsx';
 
-type StepIcon = HugeiconsIconProps['icon'];
+export { SessionNoticeDrawer } from './runtime-notice-drawer.tsx';
 
-type RuntimeNoticeRow = Extract<TranscriptRow, { kind: 'system'; systemKind: 'runtimeNotice' }>;
-interface RuntimeNoticeSummary {
-    description?: string;
-    icon: StepIcon;
-    label: string;
-}
+type StepIcon = HugeiconsIconProps['icon'];
 
 export function RuntimeNoticeEntry({ row }: { row: RuntimeNoticeRow }) {
     const [isOpen, setIsOpen] = React.useState(false);
@@ -85,8 +79,6 @@ export function SystemStep({
     );
 }
 
-// Exported for the turn drawer, which renders system rows as ChainOfThought
-// steps but reuses the same summaries and evidence bodies.
 export function getSystemBody({
     currentSessionKey,
     row,
@@ -115,25 +107,45 @@ export function getSystemBody({
     }
 }
 
-export function getSystemSummary(row: Extract<TranscriptRow, { kind: 'system' }>): {
+export const getSystemSummary: (row: Extract<TranscriptRow, { kind: 'system' }>) => {
     description?: string;
     icon: StepIcon;
     label: string;
     showIcon?: boolean;
-} {
+} = (row) => {
     switch (row.systemKind) {
         case 'accessEvent':
-            return { icon: ToolsIcon, label: 'Checked access' };
+            return { icon: ToolsIcon, label: 'Checked access' } satisfies {
+                description?: string;
+                icon: StepIcon;
+                label: string;
+                showIcon?: boolean;
+            };
         case 'artifact':
-            return { icon: PackageIcon, label: 'Captured output' };
+            return { icon: PackageIcon, label: 'Captured output' } satisfies {
+                description?: string;
+                icon: StepIcon;
+                label: string;
+                showIcon?: boolean;
+            };
         case 'delivery':
-            return { icon: Message01Icon, label: 'Delivered update' };
+            return { icon: Message01Icon, label: 'Delivered update' } satisfies {
+                description?: string;
+                icon: StepIcon;
+                label: string;
+                showIcon?: boolean;
+            };
         case 'runtimeNotice': {
             const summary = getRuntimeNoticeSummary(row);
             return {
                 description: summary.description,
                 icon: summary.icon,
                 label: summary.label,
+            } satisfies {
+                description?: string;
+                icon: StepIcon;
+                label: string;
+                showIcon?: boolean;
             };
         }
         case 'thinking':
@@ -141,19 +153,26 @@ export function getSystemSummary(row: Extract<TranscriptRow, { kind: 'system' }>
                 ...parseThinkingSummary(row.thinking.text),
                 icon: BrainIcon,
                 showIcon: false,
+            } satisfies {
+                description?: string;
+                icon: StepIcon;
+                label: string;
+                showIcon?: boolean;
             };
         case 'turnStatus':
             return {
                 icon: Cancel01Icon,
                 label: row.turnStatus.text,
+            } satisfies {
+                description?: string;
+                icon: StepIcon;
+                label: string;
+                showIcon?: boolean;
             };
     }
-}
+};
 
-export function parseThinkingSummary(text: string): {
-    description?: string;
-    label: string;
-} {
+export function parseThinkingSummary(text: string) {
     const trimmed = text.trim();
     const titleMatch = /^\*\*([^*\n][^*\n]*?)\*\*\s*([\s\S]*)$/u.exec(trimmed);
 
@@ -161,6 +180,9 @@ export function parseThinkingSummary(text: string): {
         return {
             description: trimmed || undefined,
             label: 'Thinking',
+        } satisfies {
+            description?: string;
+            label: string;
         };
     }
 
@@ -170,195 +192,8 @@ export function parseThinkingSummary(text: string): {
     return {
         description: description || undefined,
         label: label || 'Thinking',
+    } satisfies {
+        description?: string;
+        label: string;
     };
-}
-
-function getRuntimeNoticeSummary(row: RuntimeNoticeRow): RuntimeNoticeSummary {
-    switch (row.runtimeNotice.kind) {
-        case 'auto_compaction':
-            return {
-                description: formatCompactionDescription(row.runtimeNotice.compactionCount),
-                icon: DatabaseSyncIcon,
-                label: row.runtimeNotice.title,
-            };
-        case 'new_session':
-            return {
-                description: row.runtimeNotice.sessionId ?? row.runtimeNotice.detail ?? undefined,
-                icon: CompassIcon,
-                label: row.runtimeNotice.title,
-            };
-        case 'status':
-            return {
-                description:
-                    row.runtimeNotice.text === row.runtimeNotice.title
-                        ? undefined
-                        : row.runtimeNotice.text,
-                icon: InformationCircleIcon,
-                label: row.runtimeNotice.title,
-            };
-    }
-}
-
-function formatCompactionDescription(count: number | null | undefined) {
-    return typeof count === 'number' ? `count ${count}` : undefined;
-}
-
-/**
- * The notice drawer for a turn that opened a fresh session, reached from the
- * message's right-click menu ("Session details").
- */
-export function SessionNoticeDrawer({
-    isOpen,
-    onOpenChange,
-    row,
-}: {
-    isOpen: boolean;
-    onOpenChange: (open: boolean) => void;
-    row: RuntimeNoticeRow;
-}) {
-    return (
-        <RuntimeNoticeDrawer
-            isOpen={isOpen}
-            onOpenChange={onOpenChange}
-            row={row}
-            summary={getRuntimeNoticeSummary(row)}
-        />
-    );
-}
-
-function RuntimeNoticeLabel({
-    isOpen,
-    onOpenChange,
-    row,
-    summary,
-}: {
-    isOpen: boolean;
-    onOpenChange: (open: boolean) => void;
-    row: RuntimeNoticeRow;
-    summary: RuntimeNoticeSummary;
-}) {
-    return (
-        <>
-            <button
-                className="hover:text-foreground inline-flex max-w-full min-w-0 items-baseline gap-1.5 text-left"
-                data-testid="runtime-notice-trigger"
-                onClick={() => onOpenChange(true)}
-                type="button"
-            >
-                <span className="text-muted truncate font-medium">{summary.label}</span>
-            </button>
-            <RuntimeNoticeDrawer
-                isOpen={isOpen}
-                onOpenChange={onOpenChange}
-                row={row}
-                summary={summary}
-            />
-        </>
-    );
-}
-
-function RuntimeNoticeDrawer({
-    isOpen,
-    onOpenChange,
-    row,
-    summary,
-}: {
-    isOpen: boolean;
-    onOpenChange: (isOpen: boolean) => void;
-    row: RuntimeNoticeRow;
-    summary: RuntimeNoticeSummary;
-}) {
-    const details = runtimeNoticeDetails(row);
-
-    return (
-        <Drawer.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
-            <Drawer.Content placement="right">
-                <Drawer.Dialog>
-                    <Drawer.CloseTrigger />
-                    <Drawer.Header>
-                        <div className="flex items-center gap-3">
-                            <div className="card-shell border-separator bg-surface-secondary flex size-9 shrink-0 items-center justify-center border">
-                                <Icon
-                                    className="text-muted size-[18px]"
-                                    icon={summary.icon}
-                                    strokeWidth={1.6}
-                                />
-                            </div>
-                            <div className="flex min-w-0 flex-1 flex-col gap-1">
-                                <Drawer.Heading>{summary.label}</Drawer.Heading>
-                                <p className="text-muted text-sm">Notice</p>
-                            </div>
-                        </div>
-                    </Drawer.Header>
-                    <Drawer.Body>
-                        <div className="flex min-w-0 flex-col gap-5">
-                            <div className="card-shell border-separator bg-surface-secondary flex flex-col gap-1 border px-3 py-2.5">
-                                {details.map((detail) => (
-                                    <RuntimeNoticeMetaRow
-                                        key={detail.label}
-                                        label={detail.label}
-                                        value={detail.value}
-                                    />
-                                ))}
-                            </div>
-                            {row.runtimeNotice.text ? (
-                                <div className="flex flex-col gap-3">
-                                    <div className="flex flex-col gap-1">
-                                        <h3 className="text-foreground text-sm font-medium">
-                                            Raw engine notice
-                                        </h3>
-                                        <p className="text-muted max-w-[58ch] text-sm text-pretty">
-                                            Original engine text captured before Haus rendered it as
-                                            a runtime notice.
-                                        </p>
-                                    </div>
-                                    <div className="card-shell border-separator bg-surface-secondary border px-3 py-2">
-                                        <code className="text-foreground font-mono text-sm leading-relaxed break-all">
-                                            {row.runtimeNotice.text}
-                                        </code>
-                                    </div>
-                                </div>
-                            ) : null}
-                        </div>
-                    </Drawer.Body>
-                </Drawer.Dialog>
-            </Drawer.Content>
-        </Drawer.Backdrop>
-    );
-}
-
-function RuntimeNoticeMetaRow({ label, value }: { label: string; value: string }) {
-    return (
-        <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3 text-sm">
-            <span className="text-muted">{label}</span>
-            <span className="text-foreground min-w-0 break-all">{value}</span>
-        </div>
-    );
-}
-
-function runtimeNoticeDetails(row: RuntimeNoticeRow) {
-    const details = [
-        { label: 'Notice type', value: formatNoticeKind(row.runtimeNotice.kind) },
-        { label: 'Timestamp', value: formatTimestamp(row.timestamp) },
-    ];
-
-    if (typeof row.runtimeNotice.compactionCount === 'number') {
-        details.push({
-            label: 'Count',
-            value: String(row.runtimeNotice.compactionCount),
-        });
-    }
-
-    return details;
-}
-
-function formatNoticeKind(kind: RuntimeNoticeRow['runtimeNotice']['kind']) {
-    switch (kind) {
-        case 'auto_compaction':
-            return 'Auto-compaction';
-        case 'new_session':
-            return 'New session';
-        case 'status':
-            return 'Status';
-    }
 }

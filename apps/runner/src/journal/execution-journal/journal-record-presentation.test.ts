@@ -26,10 +26,9 @@ async function agentRoot() {
     return agent;
 }
 
-/** Shaped after a real Claude Code turn: three sub-agents, failed Glob/Grep children. */
-function claudeDelegationJournal(agent: string): ExecutionJournalDocument {
+function claudeDelegationJournal(agent: string) {
     const workspace = join(agent, 'workspace');
-    return {
+    const document: ExecutionJournalDocument = {
         endedAt: '2026-10-06T17:41:50.838Z',
         runId: 'run_present',
         startedAt: '2026-10-06T17:40:26.192Z',
@@ -75,6 +74,7 @@ function claudeDelegationJournal(agent: string): ExecutionJournalDocument {
             },
         ],
     };
+    return document;
 }
 
 async function upload(agent: string, document: ExecutionJournalDocument, secrets: string[] = []) {
@@ -103,7 +103,6 @@ test('uploads workspace-relative paths the Server serves with child failures and
         message:
             'No such tool available: Glob. Glob is not available in this session — find files with `find` via the Bash tool instead.',
     });
-    // The raw runtime error stays beside the normalized one.
     expect(glob?.error).toStartWith('<tool_use_error>');
     expect(read?.input).toEqual({ file_path: 'projects/tinylink/src/shorten.ts' });
     expect(read?.output).toBe('1\texport function shorten() {}\n(see <workspace>)');

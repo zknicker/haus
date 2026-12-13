@@ -80,12 +80,11 @@ const mediaTypeByExtension: Record<string, string> = {
     '.xml': 'application/xml',
 };
 
-export function parseAgentWorkspaceRequest(frame: unknown): AgentWorkspaceRequest | null {
+export function parseAgentWorkspaceRequest(frame: unknown) {
     const parsed = agentWorkspaceRequestSchema.safeParse(frame);
-    return parsed.success ? parsed.data : null;
+    return (parsed.success ? parsed.data : null) satisfies AgentWorkspaceRequest | null;
 }
 
-/** Answers an Agent workspace request frame; returns false for any other frame. */
 export function handleAgentWorkspaceRequest(
     frame: unknown,
     input: {
@@ -94,7 +93,7 @@ export function handleAgentWorkspaceRequest(
         serverId: string;
         track<T>(work: Promise<T>): Promise<T>;
     }
-): boolean {
+) {
     const request = parseAgentWorkspaceRequest(frame);
     if (!request) {
         return false;
@@ -113,7 +112,7 @@ export async function runAgentWorkspaceRequest(input: {
     dataRoot: string;
     request: AgentWorkspaceRequest;
     serverId: string;
-}): Promise<AgentWorkspaceResult> {
+}) {
     try {
         const agentRoot = path.join(
             input.dataRoot,
@@ -150,14 +149,14 @@ export async function runAgentWorkspaceRequest(input: {
             requestId: input.request.requestId,
             result,
             type: 'agent-workspace-result',
-        };
+        } satisfies AgentWorkspaceResult;
     } catch (cause) {
         return {
             agentId: input.request.agentId,
             error: safeWorkspaceError(cause),
             requestId: input.request.requestId,
             type: 'agent-workspace-result',
-        };
+        } satisfies AgentWorkspaceResult;
     }
 }
 
@@ -165,7 +164,7 @@ export async function listWorkspaceFiles(
     workspaceRoot: string,
     requestedPath: string,
     includeHidden = false
-): Promise<WorkspaceFileList> {
+) {
     const relativePath = normalizeWorkspacePath(requestedPath, true);
     rejectUnbrowseableWorkspacePath(relativePath, { includeHidden });
     const directory = await resolveWorkspaceChild(workspaceRoot, relativePath);
@@ -189,14 +188,14 @@ export async function listWorkspaceFiles(
         entries: files.sort(compareWorkspaceEntries),
         path: relativePath,
         workspaceRoot,
-    };
+    } satisfies WorkspaceFileList;
 }
 
 export async function readWorkspaceFile(
     workspaceRoot: string,
     requestedPath: string,
     includeHidden = false
-): Promise<WorkspaceFileContent> {
+) {
     const relativePath = normalizeWorkspacePath(requestedPath, false);
     rejectSensitiveWorkspacePath(relativePath);
     rejectUnbrowseableWorkspacePath(relativePath, { includeHidden });
@@ -222,7 +221,7 @@ export async function readWorkspaceFile(
             truncated: false,
             updatedAt: stat.mtime.toISOString(),
             workspaceRoot,
-        };
+        } satisfies WorkspaceFileContent;
     }
     if (stat.size > textSourceMaxBytes) {
         throw new Error('Workspace file is too large to preview.');
@@ -245,7 +244,7 @@ export async function readWorkspaceFile(
             truncated: stat.size > previewMaxBytes,
             updatedAt: stat.mtime.toISOString(),
             workspaceRoot,
-        };
+        } satisfies WorkspaceFileContent;
     } finally {
         await handle.close();
     }

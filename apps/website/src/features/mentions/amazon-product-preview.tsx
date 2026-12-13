@@ -23,13 +23,13 @@ export function AmazonProductPreview({ lookup }: { lookup: AmazonProductLookup }
     );
 }
 
-export function productImage(product: AmazonProductSummary): string | undefined {
+export function productImage(product: AmazonProductSummary) {
     if (product.cutoutThumbnail?.status === 'available') {
         return product.cutoutThumbnail.url;
     }
     return product.imageUrl ?? undefined;
 }
 
-export function lookupInProgress(lookup: AmazonProductLookup): boolean {
+export function lookupInProgress(lookup: AmazonProductLookup) {
     return lookup.status === 'loading' || lookup.status === 'retrying';
 }

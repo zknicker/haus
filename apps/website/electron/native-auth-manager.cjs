@@ -28,7 +28,6 @@ function createNativeAuthManager({
     let expiryTimer = null;
     const devFixture = isDevelopmentLoopback(appUrl, isPackaged);
     const client = createNativeAuthClient({ appUrl, fetchImpl, now });
-    let flow;
     const loopback = createNativeLoopbackCallback((url) => void flow?.acceptCallback(url));
 
     const publish = (next) => {
@@ -73,7 +72,7 @@ function createNativeAuthManager({
     };
     const isCurrent = (value) => value === generation;
 
-    flow = createNativeAuthFlow({
+    const flow = createNativeAuthFlow({
         client,
         devFixture,
         invalidate,

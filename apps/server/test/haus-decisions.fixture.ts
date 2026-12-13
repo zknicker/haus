@@ -3,7 +3,7 @@ import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { testSqlAgentHome } from './agent-home.ts';
 import type { HausClient } from './haus-client.ts';
 import type { HausServerHarness } from './haus-server-harness.ts';
-import { startTestTask } from './task-place-fixture.ts';
+import { startTestTask } from './task-place.fixture.ts';
 
 export const decisionOptions = ['Roll back the price', 'Hold for a week', 'Ask Tiny'];
 

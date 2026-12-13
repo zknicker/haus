@@ -5,7 +5,6 @@ import { requireServerMembership } from '../servers/server-access.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { McpDeniedError } from './errors.ts';
 
-/** Connection reads and writes are Server Owner or Admin work. */
 export async function requireOperableConnection(
     db: HausDatabase,
     member: HausUser | null,

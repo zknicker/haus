@@ -14,11 +14,6 @@ import type { ArtifactThumbnails } from './thumbnails.ts';
 
 type TokenRequest = FastifyRequest<{ Params: { token: string } }>;
 
-/**
- * Public links (specs/artifact-public-links.md): `GET /f/<token>` streams a shared file's current
- * revision and `GET /f/<token>/thumbnail` its WebP thumbnail, to anyone. Every miss is the same
- * bare 404, so a response never reveals whether some other file exists.
- */
 export function registerArtifactPublicRoutes(
     app: FastifyInstance,
     options: {
@@ -59,7 +54,6 @@ export function registerArtifactPublicRoutes(
     });
 }
 
-/** The current ready revision behind a live token, or null for every kind of miss. */
 async function publicRevision(db: HausDatabase, token: string) {
     if (!artifactPublicTokenPattern.test(token)) {
         return null;
@@ -119,8 +113,6 @@ async function sendObject(
     if (object.size !== null) {
         reply.header('content-length', object.size);
     }
-    // HEAD (Fastify answers it with this handler) needs the headers, not a storage read. An empty
-    // stream, not `undefined`: Fastify's HEAD hook rewrites an undefined body to content-length 0.
     return await reply.send(request.method === 'HEAD' ? new ReadableStream() : object.body());
 }
 

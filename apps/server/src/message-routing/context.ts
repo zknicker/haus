@@ -7,11 +7,6 @@ import {
     serverMembershipsTable,
 } from '../postgres/schema.ts';
 
-/**
- * The Agents Jev sees in a channel: its hearers, the only ones a
- * judgment may narrow (ADR 0030), plus any Agent the message @mentions, who
- * receives it whatever Jev decides.
- */
 export async function readRoutingAgents(
     db: HausDatabase,
     serverId: string,
@@ -43,10 +38,6 @@ export async function readRoutingAgents(
         .limit(33);
 }
 
-/**
- * The channel's human members: participant rows whose Server membership is not
- * revoked. Channel visibility and write access come from these same rows.
- */
 export async function readChannelHumanIds(db: HausDatabase, serverId: string, chatId: string) {
     const rows = await db
         .select({ userId: channelParticipantsTable.userId })

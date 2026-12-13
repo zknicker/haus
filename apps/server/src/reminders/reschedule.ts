@@ -14,7 +14,6 @@ import {
 } from './mutations.ts';
 import { prepareReminderEvents } from './reminder-events.ts';
 import {
-    type Reminder,
     type ReminderClock,
     requireActiveAgent,
     requireAgentAnchor,
@@ -54,7 +53,7 @@ export async function updateReminder(
     agentId: string,
     input: UpdateReminderInput,
     clock: ReminderClock
-): Promise<{ idempotent: boolean; reminder: Reminder }> {
+) {
     const now = clock.now();
     const values = validatedUpdate(input);
     return applyReschedule(db, agentId, input, {
@@ -82,7 +81,7 @@ export async function snoozeReminder(
     agentId: string,
     input: SnoozeReminderInput,
     clock: ReminderClock
-): Promise<{ idempotent: boolean; reminder: Reminder }> {
+) {
     const delay = parseReminderSnooze(input.duration);
     if (delay === null) {
         throw new Error('Reminder snooze does not use the supported grammar.');

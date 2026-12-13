@@ -1,5 +1,3 @@
-/** Number, time and date wording for the innkeeper's lines. English, en-US digits. */
-
 const monthNames = [
     'January',
     'February',
@@ -15,16 +13,15 @@ const monthNames = [
     'December',
 ] as const;
 
-export function count(value: number): string {
+export function count(value: number) {
     return value.toLocaleString('en-US');
 }
 
-export function plural(value: number, one: string, many = `${one}s`): string {
+export function plural(value: number, one: string, many = `${one}s`) {
     return value === 1 ? one : many;
 }
 
-/** `1.2 million`, `48.3 thousand`, or the plain count under a thousand. */
-export function tokens(value: number): string {
+export function tokens(value: number) {
     if (value >= 1_000_000_000) {
         return `${trimmed(value / 1_000_000_000)} billion`;
     }
@@ -37,16 +34,14 @@ export function tokens(value: number): string {
     return count(value);
 }
 
-/** `1.2B`, `48K`, for the recap's compact tiles. */
-export function compactTokens(value: number): string {
+export function compactTokens(value: number) {
     return new Intl.NumberFormat('en-US', {
         maximumFractionDigits: 1,
         notation: 'compact',
     }).format(value);
 }
 
-/** `midnight`, `9am`, `noon`, `4pm`. */
-export function hour(value: number): string {
+export function hour(value: number) {
     if (value === 0) {
         return 'midnight';
     }
@@ -56,8 +51,7 @@ export function hour(value: number): string {
     return value < 12 ? `${value}am` : `${value - 12}pm`;
 }
 
-/** Minutes after midnight as `7:05am`. */
-export function clock(minuteOfDay: number): string {
+export function clock(minuteOfDay: number) {
     const hours = Math.floor(minuteOfDay / 60);
     const minutes = String(minuteOfDay % 60).padStart(2, '0');
     const suffix = hours < 12 ? 'am' : 'pm';
@@ -65,13 +59,12 @@ export function clock(minuteOfDay: number): string {
     return `${displayHour}:${minutes}${suffix}`;
 }
 
-/** `YYYY-MM-DD` as `March 14`. */
-export function monthDay(date: string): string {
+export function monthDay(date: string) {
     const [, month, day] = date.split('-').map(Number);
     return `${monthName(month ?? 0)} ${day}`;
 }
 
-export function monthName(month: number): string {
+export function monthName(month: number) {
     const name = monthNames[month - 1];
     if (!name) {
         throw new Error(`No month ${month}.`);
@@ -79,8 +72,7 @@ export function monthName(month: number): string {
     return name;
 }
 
-/** `4 seconds`, `2 minutes`, `3 hours`. */
-export function duration(seconds: number): string {
+export function duration(seconds: number) {
     if (seconds < 60) {
         return `${seconds} ${plural(seconds, 'second')}`;
     }
@@ -92,6 +84,6 @@ export function duration(seconds: number): string {
     return `${hours} ${plural(hours, 'hour')}`;
 }
 
-function trimmed(value: number): string {
+function trimmed(value: number) {
     return value.toFixed(1).replace(/\.0$/, '');
 }

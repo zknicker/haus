@@ -9,13 +9,6 @@ import { useViewShown, useViewShownChange } from '../../../hooks/desktop-tabs/vi
 import { buildAgentMentionOption } from '../../mentions/mention-options.ts';
 import type { MentionOption } from '../../mentions/mention-types.ts';
 
-/**
- * The App-wide commands a chat composer answers (focus, quote insert, Agent
- * mention). A chat view kept mounted while hidden (`KeptChatViews`) keeps its
- * composer alive, so only the shown one answers, and a reveal focuses it as a
- * freshly mounted editor's autofocus would — so a composer that does not
- * autofocus is not refocused by a reveal either.
- */
 export function useChatComposerCommands({
     agents,
     chatId,
@@ -26,7 +19,6 @@ export function useChatComposerCommands({
 }: {
     agents: readonly Agent[];
     chatId: string | undefined;
-    /** The composer's own `autoFocus`: whether showing its kept view focuses it. */
     focusOnReveal: boolean;
     focusTextEditor: () => void;
     insertMention: (option: MentionOption) => void;

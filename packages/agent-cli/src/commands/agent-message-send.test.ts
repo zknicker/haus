@@ -6,7 +6,7 @@ import { AgentCliError } from '../agent-error.ts';
 import type { ParsedArgs } from '../parse.ts';
 import { runSend } from './agent-message-send.ts';
 
-function message(id: string, sequence: number): AgentCliMessage {
+function message(id: string, sequence: number) {
     return {
         attachments: [],
         author: { id: 'usr_operator', kind: 'user', label: 'Operator', metadata: {} },
@@ -22,7 +22,7 @@ function message(id: string, sequence: number): AgentCliMessage {
         role: 'user',
         sender: { description: null, handle: 'operator', type: 'human' },
         sequence,
-    };
+    } satisfies AgentCliMessage;
 }
 
 function depsFor(client: AgentApiRequester, outputs: string[]) {
@@ -39,15 +39,15 @@ function sendArgs(
     values: Record<string, string>,
     flags: Record<string, boolean> = {},
     valueLists: Record<string, string[]> = {}
-): ParsedArgs {
-    return { flags, help: false, positionals: [], valueLists, values };
+) {
+    return { flags, help: false, positionals: [], valueLists, values } satisfies ParsedArgs;
 }
 
 interface CapturedSend {
     body?: Record<string, unknown>;
 }
 
-function capturingSendClient(captured: CapturedSend): AgentApiRequester {
+function capturingSendClient(captured: CapturedSend) {
     return {
         request: async <T>(_route: string, schema: z.ZodType<T>, input?: { body?: unknown }) => {
             captured.body = input?.body as Record<string, unknown>;
@@ -57,7 +57,7 @@ function capturingSendClient(captured: CapturedSend): AgentApiRequester {
                 state: 'sent',
             }) as T;
         },
-    };
+    } satisfies AgentApiRequester;
 }
 
 test('send passes --cause through as the request body cause for a stdin send', async () => {

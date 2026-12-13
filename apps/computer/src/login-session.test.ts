@@ -49,7 +49,7 @@ test('login reuses a usable access token without opening device authorization', 
         peer.stop(true);
         await rm(dataRoot, { force: true, recursive: true });
     }
-}, 15_000);
+});
 
 test('login rotates an expired access token through the saved refresh session', async () => {
     const dataRoot = await mkdtemp(join(tmpdir(), 'haus-computer-login-refresh-'));
@@ -108,7 +108,7 @@ test('login rotates an expired access token through the saved refresh session', 
         peer.stop(true);
         await rm(dataRoot, { force: true, recursive: true });
     }
-}, 15_000);
+});
 
 test('login does not forward an origin-bound refresh token through redirects', async () => {
     const dataRoot = await mkdtemp(join(tmpdir(), 'haus-computer-login-redirect-'));
@@ -157,7 +157,7 @@ test('login does not forward an origin-bound refresh token through redirects', a
         sink.stop(true);
         await rm(dataRoot, { force: true, recursive: true });
     }
-}, 15_000);
+});
 
 test('login requires explicit replacement before changing the saved origin', async () => {
     const dataRoot = await mkdtemp(join(tmpdir(), 'haus-computer-login-replace-'));
@@ -232,7 +232,7 @@ test('login requires explicit replacement before changing the saved origin', asy
         peer.stop(true);
         await rm(dataRoot, { force: true, recursive: true });
     }
-}, 15_000);
+});
 
 test('status reports the login origin and attached Servers without secrets', async () => {
     const dataRoot = await mkdtemp(join(tmpdir(), 'haus-computer-status-'));
@@ -274,7 +274,7 @@ test('status reports the login origin and attached Servers without secrets', asy
     } finally {
         await rm(dataRoot, { force: true, recursive: true });
     }
-}, 15_000);
+});
 
 async function writeSession(dataRoot: string, session: StoredSession) {
     await mkdir(dataRoot, { mode: 0o700, recursive: true });

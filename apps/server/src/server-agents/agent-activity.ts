@@ -1,4 +1,4 @@
-import type { AgentActivityEvent, AgentActivityFrame } from '@haus/api';
+import type { AgentActivityFrame } from '@haus/api';
 import { and, eq, sql } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
@@ -22,14 +22,7 @@ interface AppendActivityInput {
     toolRef?: string;
 }
 
-/**
- * Appends one row while the caller owns the Server lock. The active-run guard
- * makes stale Computer frames and post-settlement retries no-ops.
- */
-export async function appendAgentActivity(
-    tx: HausDatabase,
-    input: AppendActivityInput
-): Promise<AgentActivityEvent | null> {
+export async function appendAgentActivity(tx: HausDatabase, input: AppendActivityInput) {
     const [active] = await tx
         .select({ activeRunId: agentDeliveryTable.activeRunId })
         .from(agentDeliveryTable)
@@ -135,7 +128,7 @@ export async function recordComputerAgentActivity(
         frame: AgentActivityFrame;
         serverId: string;
     }
-): Promise<AgentActivityEvent | null> {
+) {
     const result = await recordComputerAgentActivityWithStatus(db, input);
     return result?.event ?? null;
 }
@@ -147,7 +140,7 @@ export async function recordComputerAgentActivityWithStatus(
         frame: AgentActivityFrame;
         serverId: string;
     }
-): Promise<{ event: AgentActivityEvent; inserted: boolean } | null> {
+) {
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
         const [agent] = await tx

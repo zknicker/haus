@@ -8,7 +8,6 @@ interface CodeSnippetProps extends Omit<React.ComponentProps<'div'>, 'children'>
     wrap?: boolean;
 }
 
-/** Inline copyable command row (install commands, tokens). */
 export function CodeSnippet({ className, copyValue, lines, wrap, ...props }: CodeSnippetProps) {
     const normalizedLines = Array.isArray(lines) ? lines : [lines];
     const isMultiLine = normalizedLines.length > 1 || Boolean(wrap);

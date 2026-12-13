@@ -5,7 +5,7 @@ import { pullRequestReadingsTable, taskPullRequestsTable } from '../postgres/sch
 import { GithubApiError } from './github-api.ts';
 import type { GithubApp } from './github-app.ts';
 import { createInstallationTokens } from './installation-tokens.ts';
-import { type GithubPullRequestFacts, readGithubPullRequest } from './pull-request-read.ts';
+import { readGithubPullRequest } from './pull-request-read.ts';
 import { toPullRequestReading } from './pull-request-readings.ts';
 import { findPullRequestInstallation } from './pull-request-refresh.ts';
 
@@ -26,7 +26,7 @@ export interface AttachedTaskPullRequest {
 export async function attachPullRequestToTask(
     dependencies: { app: GithubApp | null; db: HausDatabase },
     input: { serverId: string; taskId: string; url: string }
-): Promise<AttachedTaskPullRequest> {
+) {
     const key = parseGithubPullRequestUrl(input.url);
     if (!key) {
         throw new PullRequestUrlError();
@@ -48,7 +48,11 @@ export async function attachPullRequestToTask(
         }
         return await readStoredReading(tx, pull);
     });
-    return { ...key, reading: reading ? toPullRequestReading(reading) : null, url };
+    return {
+        ...key,
+        reading: reading ? toPullRequestReading(reading) : null,
+        url,
+    } satisfies AttachedTaskPullRequest;
 }
 
 async function readStoredReading(
@@ -72,7 +76,7 @@ async function readStoredReading(
 async function readOnce(
     dependencies: { app: GithubApp | null; db: HausDatabase },
     pull: { number: number; repository: string; serverId: string }
-): Promise<GithubPullRequestFacts | null> {
+) {
     const { app } = dependencies;
     const installationId = app ? await findPullRequestInstallation(dependencies.db, pull) : null;
     if (!(app && installationId !== null)) {

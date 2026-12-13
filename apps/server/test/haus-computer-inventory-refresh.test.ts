@@ -137,11 +137,14 @@ test('refresh persists discovered models for every reader and preserves other in
         JSON.stringify({
             requestId: retry.requestId,
             status: 'failed',
-            error: 'Could not scan installed runtimes on this Computer.',
+            error: 'Permission denied for /Users/local/.private/runtime-settings',
             type: 'inventory-refresh-result',
         })
     );
-    await expect(failedRefresh).rejects.toThrow('Could not scan');
+    await expect(failedRefresh).rejects.toMatchObject({
+        data: { code: 'BAD_GATEWAY' },
+        message: 'Could not scan installed runtimes on this Computer.',
+    });
     const retained = await owner.trpc.computer.list.query({ serverId });
     expect(retained.find((computer) => computer.id === computerId)?.reportedInventory).toEqual(
         computers.find((computer) => computer.id === computerId)?.reportedInventory

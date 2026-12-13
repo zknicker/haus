@@ -8,13 +8,14 @@ import {
     sortLibraryFolders,
 } from './library-sort.ts';
 
-const folder = (name: string, bytes: number, minute: number): ArtifactFolderEntry => ({
-    file_count: 1,
-    name,
-    path: `designs/${name}`,
-    size_bytes: bytes,
-    updated_at: new Date(Date.UTC(2026, 9, 1, 0, minute)).toISOString(),
-});
+const folder = (name: string, bytes: number, minute: number) =>
+    ({
+        file_count: 1,
+        name,
+        path: `designs/${name}`,
+        size_bytes: bytes,
+        updated_at: new Date(Date.UTC(2026, 9, 1, 0, minute)).toISOString(),
+    }) satisfies ArtifactFolderEntry;
 
 const folders = [folder('KEY-010', 1, 3), folder('KEY-002', 5, 1), folder('key-001', 3, 2)];
 const names = (sorted: readonly ArtifactFolderEntry[]) => sorted.map((entry) => entry.name);

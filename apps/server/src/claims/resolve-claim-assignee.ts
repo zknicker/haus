@@ -12,15 +12,9 @@ export class InvalidClaimAssigneeError extends Error {
 
 export interface ResolvedClaimAssignee {
     agentId: null | string;
-    /** The assignee's handle, for the assignment receipt. */
     handle: null | string;
 }
 
-/**
- * Validates who a claim may be handed to. Only an Agent holds a claim (ADR
- * 0037), and it must be active and able to take part in the parent Chat: a home
- * Captain in a Project's channel or Task (ADR 0067), only its own Captain in a Captain chat.
- */
 export async function resolveClaimAssignee(
     db: HausDatabase,
     input: {
@@ -28,9 +22,9 @@ export async function resolveClaimAssignee(
         chatId: string;
         serverId: string;
     }
-): Promise<ResolvedClaimAssignee> {
+) {
     if (!input.assignee) {
-        return { agentId: null, handle: null };
+        return { agentId: null, handle: null } satisfies ResolvedClaimAssignee;
     }
 
     const agentId = input.assignee.agentId;
@@ -58,13 +52,13 @@ export async function resolveClaimAssignee(
     if (!participates) {
         throw new InvalidClaimAssigneeError('The assigned Agent must belong to the parent Chat.');
     }
-    return { agentId, handle: agent.handle };
+    return { agentId, handle: agent.handle } satisfies ResolvedClaimAssignee;
 }
 
 async function agentTakesPartInChat(
     db: HausDatabase,
     input: { agentId: string; chatId: string; serverId: string }
-): Promise<boolean> {
+) {
     const [chat] = await db
         .select({ captainAgentId: chatsTable.captainAgentId, kind: chatsTable.kind })
         .from(chatsTable)

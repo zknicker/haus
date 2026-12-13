@@ -1,16 +1,11 @@
 import type { ActiveMentionQuery, Mention, MentionOption } from './mention-types.ts';
 
-export function getActiveMentionQuery(
-    content: string,
-    caretIndex: number | null
-): ActiveMentionQuery | null {
+export function getActiveMentionQuery(content: string, caretIndex: number | null) {
     if (caretIndex === null || caretIndex < 1 || caretIndex > content.length) {
         return null;
     }
 
     const beforeCaret = content.slice(0, caretIndex);
-    // `@` addresses agents; `$` references skills; `#` references channels.
-    // All three trigger at start-of-input or after whitespace.
     const mentionMatch = /(?:^|\s)([@$#])([^\s@$#]*)$/u.exec(beforeCaret);
 
     if (mentionMatch?.index !== undefined) {
@@ -20,7 +15,7 @@ export function getActiveMentionQuery(
             query: mentionMatch[2] ?? '',
             start: mentionMatch.index + (/^[@$#]/u.test(mentionMatch[0]) ? 0 : 1),
             trigger,
-        };
+        } satisfies ActiveMentionQuery | null;
     }
 
     return null;

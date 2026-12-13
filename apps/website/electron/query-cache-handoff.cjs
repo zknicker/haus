@@ -2,27 +2,14 @@
 
 const { appWindowOf } = require('./trusted-renderer.cjs');
 
-// A new window boots in well under this; an unclaimed copy is dropped after it.
 const handoffTtlMs = 10_000;
 
-/**
- * A new App window starts with a copy of its opener's query cache
- * (docs/internals/app.md, "Window cache handoff"). When main opens a window
- * from another one, it asks the opener for its cache
- * (`desktop:query-cache:request` with a token), holds the offer in memory for
- * that one new window, and hands it over once when the window boots
- * (`desktop:query-cache:claim`, synchronous). Memory only: never written to
- * disk. Unclaimed copies drop after `handoffTtlMs`, when the new window goes
- * away, and on sign-out or identity change (`clear`). The renderer still checks
- * the copy's user before using it.
- */
 function registerQueryCacheHandoff({
     appUrl,
     BrowserWindow,
     ipcMain,
     timers = { clearTimeout, setTimeout },
 }) {
-    // Keyed by the new window's webContents id.
     const pending = new Map();
     let nextToken = 0;
 
@@ -64,13 +51,11 @@ function registerQueryCacheHandoff({
     });
 
     return {
-        /** Drops every unclaimed copy: the signed-in identity changed or cleared. */
         clear: () => {
             for (const id of [...pending.keys()]) {
                 drop(id);
             }
         },
-        /** Asks `opener` for its cache on behalf of the just-created `window`. */
         request: (opener, window) => {
             if (opener.isDestroyed() || opener.webContents.isDestroyed()) {
                 return;

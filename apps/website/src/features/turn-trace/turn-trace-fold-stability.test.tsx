@@ -3,13 +3,12 @@ import * as React from 'react';
 import type { Root } from 'react-dom/client';
 import { installFakeDom } from '../../test-support/fake-dom.ts';
 import { TurnTraceSteps } from './turn-trace-steps-view.tsx';
-import { call, journal } from './turn-trace-test-fixtures.ts';
 import { buildTurnTraceView } from './turn-trace-view.ts';
+import { call, journal } from './turn-trace.fixture.ts';
 
 let restoreDom: () => void;
 beforeAll(() => {
     restoreDom = installFakeDom();
-    // React Aria's press cleanup checks `instanceof SVGElement`; the fake DOM has none.
     (globalThis as Record<string, unknown>).SVGElement = class {};
 });
 afterAll(() => {
@@ -22,9 +21,6 @@ const reads = [
     call('read-2', 'read', ['00:01.300', '00:01.500'], { path: 'b.ts' }),
 ];
 
-// A live turn re-derives its steps on every append. A call that joins an open
-// fold row, even one the Agent captioned with a thought, must not remount the
-// row: a remount forgets that someone opened it.
 test('a call appended to a fold keeps the fold row, and its open state, mounted', async () => {
     const { act } = React;
     const { createRoot } = await import('react-dom/client');
@@ -59,7 +55,6 @@ test('a call appended to a fold keeps the fold row, and its open state, mounted'
     const anchor = find(container, (node) => readAttribute(node, 'data-trace-anchor') !== null);
     expect(anchor).not.toBeNull();
 
-    // The lone call becomes a fold in place: the row does not leave and re-enter.
     await act(() => render(reads));
     expect(find(container, (node) => readAttribute(node, 'data-trace-anchor') !== null)).toBe(
         anchor
@@ -80,12 +75,11 @@ test('a call appended to a fold keeps the fold row, and its open state, mounted'
     await act(() => root?.unmount());
 });
 
-function readAttribute(node: Node, name: string): string | null {
+function readAttribute(node: Node, name: string) {
     return 'getAttribute' in node ? (node as Element).getAttribute(name) : null;
 }
 
-/** The first node under `node` that `match` accepts (the fake DOM has no `querySelector`). */
-function find(node: Node, match: (node: Node) => boolean): Node | null {
+const find: (node: Node, match: (node: Node) => boolean) => Node | null = (node, match) => {
     if (match(node)) {
         return node;
     }
@@ -96,4 +90,4 @@ function find(node: Node, match: (node: Node) => boolean): Node | null {
         }
     }
     return null;
-}
+};

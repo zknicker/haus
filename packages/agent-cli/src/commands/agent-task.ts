@@ -175,11 +175,11 @@ export const TASK_SUBCOMMANDS: SubCommand[] = [
     TASK_UNFOLLOW_SUBCOMMAND,
 ];
 
-function defaultDeps(): TaskDeps {
+function defaultDeps() {
     return {
         client: createAgentApiClient(),
         readStdin: readAgentStdin,
         stdinIsTty: Boolean(process.stdin.isTTY),
         write: (text) => process.stdout.write(text),
-    };
+    } satisfies TaskDeps;
 }

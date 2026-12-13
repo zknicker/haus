@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import type { DesktopTab, TabBundle } from './desktop-tabs-model.ts';
 import { parseTabBundle } from './desktop-tabs-storage.ts';
-import { app, describeTabs, run, split, start, web } from './desktop-tabs-test-fixtures.ts';
 import { bundleOf, windowOfTabs } from './desktop-tabs-transfer.ts';
+import { app, describeTabs, run, split, start, web } from './desktop-tabs.fixture.ts';
 
 const arriving: DesktopTab = {
     history: {
@@ -29,7 +29,6 @@ test('a tab from another window lands at its slot with its history, selected and
         secondary: 'web:v1* tasks',
     });
     expect(state.tabs.moved?.history).toEqual(arriving.history);
-    // An id already here is never clobbered.
     expect(run(state, { bundle: one, kind: 'adopt', to: { index: 0, pane: 'primary' } })).toBe(
         state
     );
@@ -83,7 +82,7 @@ test('a drag bundles its tabs in row order, showing the row shown tab', () => {
 });
 
 test('a bundle from another window parses only whole and consistent', () => {
-    expect(parseTabBundle(JSON.parse(JSON.stringify(pair)))).toEqual(pair);
+    expect<TabBundle | null>(parseTabBundle(JSON.parse(JSON.stringify(pair)))).toEqual(pair);
     expect(parseTabBundle({ ...pair, activeTabId: 'nope' })).toBeNull();
     expect(parseTabBundle({ activeTabId: 'moved', tabs: [arriving, arriving] })).toBeNull();
     expect(parseTabBundle({ activeTabId: 'moved', tabs: [arriving, { id: 'x' }] })).toBeNull();

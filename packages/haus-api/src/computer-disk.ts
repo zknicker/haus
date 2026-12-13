@@ -20,9 +20,7 @@ export const computerDiskReportSchema = z
 /** Actual host pressure, independent of workspace count or potential future writes. */
 export type ComputerDiskSeverity = 'under10' | 'under5' | 'under2' | 'under1';
 
-export function computerDiskSeverity(
-    disk: ComputerDiskStatus | null | undefined
-): ComputerDiskSeverity | null {
+export function computerDiskSeverity(disk: ComputerDiskStatus | null | undefined) {
     if (!disk || disk.availableBytes >= 20 * 1024 ** 3) {
         return null;
     }
@@ -31,13 +29,13 @@ export function computerDiskSeverity(
         return null;
     }
     if (percent < 1) {
-        return 'under1';
+        return 'under1' satisfies ComputerDiskSeverity | null;
     }
     if (percent < 2) {
-        return 'under2';
+        return 'under2' satisfies ComputerDiskSeverity | null;
     }
     if (percent < 5) {
-        return 'under5';
+        return 'under5' satisfies ComputerDiskSeverity | null;
     }
-    return 'under10';
+    return 'under10' satisfies ComputerDiskSeverity | null;
 }

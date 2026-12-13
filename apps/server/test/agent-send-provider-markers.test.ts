@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 
 const fixture = agentCreationFixture();
 const cite = [0xe2_00, 'cite', 0xe2_02, 'turn751610search4', 0xe2_01]

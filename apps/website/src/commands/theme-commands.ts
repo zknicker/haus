@@ -14,12 +14,6 @@ import type { CustomTheme } from '../lib/custom-themes.ts';
 import { type RooflineSnow, rooflineSnows } from '../lib/roofline-snow.ts';
 import type { AppCommandGroup } from './types.ts';
 
-/**
- * Mode (Light/Dark/System), color theme, and snow commands, matching Settings > Preferences >
- * Appearance. While the color theme pins the mode (`modeLocked`), the mode commands are hidden, as
- * Settings disables its Mode row; the snow commands show only while the theme's `scene` is the
- * snowy roofline, as Settings shows its Snow row.
- */
 export function buildThemeCommandGroup({
     customThemes = [],
     modeLocked,
@@ -34,7 +28,7 @@ export function buildThemeCommandGroup({
     setColorTheme?: (theme: ColorTheme) => void;
     setRooflineSnow?: (snow: RooflineSnow) => void;
     setTheme: (theme: ThemePreference) => void;
-}): AppCommandGroup {
+}) {
     const modeCommands = modeLocked ? [] : buildModeCommands(setTheme);
     const themeChoices = [
         ...colorThemes.map(({ id, label }) => ({ id, label })),
@@ -52,7 +46,7 @@ export function buildThemeCommandGroup({
         id: 'appearance',
         title: 'Appearance',
         commands: [...modeCommands, ...colorThemeCommands, ...snowCommands],
-    };
+    } satisfies AppCommandGroup;
 }
 
 function buildModeCommands(setTheme: (theme: ThemePreference) => void) {

@@ -19,7 +19,7 @@ export async function reserveAttachment(
     db: HausDatabase,
     member: HausUser | null,
     input: AttachmentReserveInput
-): Promise<AttachmentReservation> {
+) {
     await requireChatWriteAccess(db, member, input);
 
     if (!member) {
@@ -47,7 +47,7 @@ export async function reserveAttachment(
             idempotent: false,
             maxSizeBytes: attachmentMaxSizeBytes,
             state: created.state,
-        };
+        } satisfies AttachmentReservation;
     }
 
     const [existing] = await db
@@ -66,8 +66,6 @@ export async function reserveAttachment(
         !existing ||
         existing.chatId !== input.chatId ||
         existing.filename !== input.filename ||
-        // Finalize stores the type the bytes resolve to, so a ready row may no
-        // longer carry the declared type the retried reservation repeats.
         (existing.mediaType !== input.mediaType && !isFinalizedState(existing.state))
     ) {
         throw new AttachmentNonceConflictError();
@@ -78,7 +76,7 @@ export async function reserveAttachment(
         idempotent: true,
         maxSizeBytes: attachmentMaxSizeBytes,
         state: existing.state,
-    };
+    } satisfies AttachmentReservation;
 }
 
 function isFinalizedState(state: AttachmentReservation['state']) {

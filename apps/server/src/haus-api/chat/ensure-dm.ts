@@ -8,8 +8,6 @@ export const ensureDmProcedure = chatProcedure
     .output(chatSchema)
     .mutation(async ({ ctx, input }) => {
         const result = await ensureDm(ctx.hausDb, ctx.member, input);
-        // `chat.onLifecycle` rechecks Chat access per delivery, which narrows a DM's
-        // lifecycle event to its two members and reaches the peer too.
         if (result.event) {
             publishRealtime(result.event);
         }

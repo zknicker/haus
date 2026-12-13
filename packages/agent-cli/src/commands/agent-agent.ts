@@ -14,7 +14,6 @@ import type { SubCommand } from '../subcommand.ts';
 import { assertAgentTarget, requiredValue } from './agent-command-utils.ts';
 import { requestAgentCreate } from './agent-create-request.ts';
 
-/** Avatar generation alone takes up to 75 s; an avatar call has to outwait it. */
 const avatarTimeoutMs = 75_000;
 const maxNameLength = 80;
 const maxConceptLength = 280;
@@ -123,7 +122,7 @@ const AVATAR_COMMAND: SubCommand = {
 
 export const AGENT_SUBCOMMANDS: SubCommand[] = [CREATE_COMMAND, UPDATE_COMMAND, AVATAR_COMMAND];
 
-export async function runAgentCreate(args: ParsedArgs, deps: AgentAgentDeps): Promise<number> {
+export async function runAgentCreate(args: ParsedArgs, deps: AgentAgentDeps) {
     const target = requiredValue(args, '--target');
     assertAgentTarget(target);
     const displayName = bounded(requiredValue(args, '--name'), '--name', maxNameLength);
@@ -164,7 +163,7 @@ export async function runAgentCreate(args: ParsedArgs, deps: AgentAgentDeps): Pr
     return 0;
 }
 
-export async function runAgentUpdate(args: ParsedArgs, deps: AgentAgentDeps): Promise<number> {
+export async function runAgentUpdate(args: ParsedArgs, deps: AgentAgentDeps) {
     const agent = readAgentHandle(args);
     const description = boundedDescription(requiredValue(args, '--description'));
     const receipt = await deps.client.request(
@@ -178,7 +177,7 @@ export async function runAgentUpdate(args: ParsedArgs, deps: AgentAgentDeps): Pr
     return 0;
 }
 
-export async function runAgentAvatar(args: ParsedArgs, deps: AgentAgentDeps): Promise<number> {
+export async function runAgentAvatar(args: ParsedArgs, deps: AgentAgentDeps) {
     const agent = readAgentHandle(args);
     const concept = bounded(requiredValue(args, '--concept'), '--concept', maxConceptLength);
     const receipt = await deps.client.request(
@@ -193,7 +192,6 @@ export async function runAgentAvatar(args: ParsedArgs, deps: AgentAgentDeps): Pr
     return 0;
 }
 
-/** Uppercased here so `prd` and `PRD` derive the same nonce. */
 function readProject(args: ParsedArgs) {
     const raw = args.values['--project'];
     if (raw === undefined) {
@@ -209,8 +207,7 @@ function readProject(args: ParsedArgs) {
     return project;
 }
 
-/** Normalized here so the derived nonce matches what the Server stores. */
-function readSignatureEmoji(args: ParsedArgs): string | null {
+function readSignatureEmoji(args: ParsedArgs) {
     const raw = args.values['--emoji'];
     if (raw === undefined) {
         return null;
@@ -224,7 +221,7 @@ function readSignatureEmoji(args: ParsedArgs): string | null {
     return parsed.data;
 }
 
-function readAgentHandle(args: ParsedArgs): string {
+function readAgentHandle(args: ParsedArgs) {
     const raw = requiredValue(args, '--agent');
     if (!handlePattern.test(raw)) {
         throw new AgentCliError('INVALID_ARG', `Invalid Agent handle "${raw}".`, {
@@ -234,8 +231,7 @@ function readAgentHandle(args: ParsedArgs): string {
     return raw;
 }
 
-/** A description rides every message the Agent sends, so the refusal names where detail goes. */
-function boundedDescription(value: string): string {
+function boundedDescription(value: string) {
     if (value.length > AGENT_DESCRIPTION_MAX_LENGTH) {
         throw new AgentCliError(
             'INVALID_ARG',
@@ -249,7 +245,7 @@ function boundedDescription(value: string): string {
     return value;
 }
 
-function bounded(value: string, flag: string, maximum: number): string {
+function bounded(value: string, flag: string, maximum: number) {
     if (value.length > maximum) {
         throw new AgentCliError('INVALID_ARG', `${flag} must be ${maximum} characters or fewer.`, {
             nextAction: `Shorten ${flag} and run the command again.`,
@@ -258,11 +254,11 @@ function bounded(value: string, flag: string, maximum: number): string {
     return value;
 }
 
-function defaultDeps(): AgentAgentDeps {
+function defaultDeps() {
     const context = resolveAgentContext();
     return {
         callerAgentId: context.agentId,
         client: new AgentApiClient(context),
         write: (text) => process.stdout.write(text),
-    };
+    } satisfies AgentAgentDeps;
 }

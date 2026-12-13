@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { type ComputerInventory, computerRuntimeCatalog } from '@haus/api';
+import { computerRuntimeCatalog } from '@haus/api';
 import { Effect } from 'effect';
 import * as z from 'zod';
 import type { DaemonRuntime } from './daemon-runtime.ts';
@@ -12,7 +12,6 @@ const observationSchema = z.object({
 });
 const writes = new Map<string, Promise<void>>();
 
-/** Shared host credentials make authentication an issue of this Computer's runtime. */
 export async function recordRuntimeOutcome(input: {
     dataRoot: string;
     runtimeId: string;
@@ -78,9 +77,7 @@ export async function recordRuntimeAuthentication(input: {
     }
 }
 
-export async function readRuntimeIssues(
-    dataRoot: string
-): Promise<NonNullable<ComputerInventory['runtimeIssues']>> {
+export async function readRuntimeIssues(dataRoot: string) {
     const observations = await Promise.all(
         computerRuntimeCatalog.map(async ({ id }) => {
             const value = await readObservation(join(dataRoot, 'runtime-health', `${id}.json`));

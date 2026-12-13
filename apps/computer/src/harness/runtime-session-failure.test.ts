@@ -18,7 +18,6 @@ test('transient retries and informational notices never end the turn', () => {
         { category: 'connection', severity: 'warning', title: 'Reconnecting... 1/5' },
         { category: 'limit', severity: 'warning', title: 'Reconnecting... 2/5' },
         { category: 'service', severity: 'warning', title: 'Reconnecting... 3/5' },
-        // An MCP or transport notice may quote a 401 without the model credential failing.
         {
             category: 'unknown',
             severity: 'warning',

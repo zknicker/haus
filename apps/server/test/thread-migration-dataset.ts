@@ -59,7 +59,7 @@ export async function seedThreadMigrationDataset(database: SQL) {
     return dataset;
 }
 
-export function buildThreadMigrationDataset(): ThreadMigrationDataset {
+export function buildThreadMigrationDataset() {
     const random = seededRandom(52_014);
     const tables: DatasetTables = new Map();
     addIdentities(tables);
@@ -95,7 +95,7 @@ export function buildThreadMigrationDataset(): ThreadMigrationDataset {
         addRows(tables, 'chat_messages', ...chat.messages.map(messageRow));
     }
     addDatasetLinks(tables, { parents, tasks, threads }, random);
-    return { parents, tables, tasks, threads };
+    return { parents, tables, tasks, threads } satisfies ThreadMigrationDataset;
 }
 
 function addIdentities(tables: DatasetTables) {
@@ -125,14 +125,14 @@ function addIdentities(tables: DatasetTables) {
     });
 }
 
-function parentChat(index: number): DatasetChat {
+function parentChat(index: number) {
     return {
         anchor: null,
         id: index < dmStart ? `cht_channel_${index}` : `cht_dm_${index}`,
         kind: index < dmStart ? 'channel' : 'dm',
         messages: [],
         parent: null,
-    };
+    } satisfies DatasetChat;
 }
 
 function threadChat(
@@ -140,7 +140,7 @@ function threadChat(
     anchor: DatasetMessage,
     parents: DatasetChat[],
     random: () => number
-): DatasetChat {
+) {
     const parent = parents.find((chat) => chat.id === anchor.chatId) as DatasetChat;
     const chat: DatasetChat = {
         anchor,
@@ -206,7 +206,7 @@ function newMessage(
     createdAt: Date,
     previous: DatasetMessage | null,
     inline: boolean
-): DatasetMessage {
+) {
     const sequence = chat.messages.length + 1;
     const id = `msg_${chat.id.slice(4)}_${sequence}`;
     const byAgent = seed % 3 === 0;
@@ -231,7 +231,7 @@ function newMessage(
     return message;
 }
 
-function chatRow(chat: DatasetChat): DatasetRow {
+function chatRow(chat: DatasetChat) {
     const index = Number(chat.id.split('_').at(-1));
     const first = chat.messages[0] as DatasetMessage;
     const last = chat.messages.at(-1) as DatasetMessage;
@@ -258,10 +258,10 @@ function chatRow(chat: DatasetChat): DatasetRow {
         parent_chat_id: chat.parent?.id ?? null,
         parent_chat_kind: chat.parent?.kind ?? null,
         server_id: datasetServerId,
-    };
+    } satisfies DatasetRow;
 }
 
-function messageRow(message: DatasetMessage): DatasetRow {
+function messageRow(message: DatasetMessage) {
     return {
         author_agent_id: message.authorAgentId,
         author_user_id: message.authorUserId,
@@ -275,5 +275,5 @@ function messageRow(message: DatasetMessage): DatasetRow {
         reply_to_message_id: message.replyToMessageId,
         sequence: message.sequence,
         server_id: datasetServerId,
-    };
+    } satisfies DatasetRow;
 }

@@ -8,11 +8,7 @@ const ledgerSchema = z.object({
     allocations: z.record(z.string(), z.number().int().positive()),
 });
 
-/** Serializes workspace conversion and legacy-ledger cleanup across attachment daemons. */
-export async function withStorageLock<T>(
-    dataRoot: string,
-    operation: () => Promise<T>
-): Promise<T> {
+export async function withStorageLock<T>(dataRoot: string, operation: () => Promise<T>) {
     await mkdir(dataRoot, { recursive: true, mode: 0o700 });
     return withPidLock(
         join(dataRoot, 'workspace-storage.lock'),
@@ -35,11 +31,10 @@ export async function releaseWorkspace(dataRoot: string, agentRoot: string) {
     await writeJson(file, ledger);
 }
 
-/** Drops reservations whose Agent partition no longer holds a volume; returns their roots. */
 export async function releaseOrphanedWorkspaces(
     dataRoot: string,
     holdsVolume: (agentRoot: string) => Promise<boolean>
-): Promise<string[]> {
+) {
     const file = join(dataRoot, 'workspace-storage.json');
     const ledger = await readJson(file, ledgerSchema);
     if (!ledger) {
@@ -66,7 +61,7 @@ export async function writeJson(file: string, value: unknown) {
     await rename(temporary, file);
 }
 
-export async function readJson<T>(file: string, schema: z.ZodType<T>): Promise<T | null> {
+export async function readJson<T>(file: string, schema: z.ZodType<T>) {
     try {
         return schema.parse(JSON.parse(await readFile(file, 'utf8')));
     } catch (error) {

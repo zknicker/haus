@@ -11,7 +11,7 @@ import {
     runIssueUpdate,
 } from './agent-issue-actions.ts';
 import type { IssueDeps } from './agent-issue-view.ts';
-import { args, harness } from './agent-task-test-fixtures.ts';
+import { args, harness } from './agent-task.fixture.ts';
 
 const issue: AgentIssueRow = {
     assignee: { handle: 'orbit', kind: 'captain' },

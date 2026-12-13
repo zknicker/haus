@@ -1,5 +1,5 @@
 import { foreignKey, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
-import { agentsTable } from './agents.ts';
+import { agentsTable } from './agents-chats-messages.ts';
 
 export const agentManagedSkillsTable = pgTable(
     'agent_managed_skills',

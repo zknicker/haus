@@ -6,6 +6,6 @@ const mentionChipColorByKind: Partial<Record<ReferenceKind, MentionChipColor>> =
     agent: 'accent',
 };
 
-export function getMentionChipColor(kind: ReferenceKind): MentionChipColor {
+export function getMentionChipColor(kind: ReferenceKind) {
     return mentionChipColorByKind[kind] ?? 'default';
 }

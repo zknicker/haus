@@ -71,10 +71,8 @@ export type McpIconMediaType = (typeof mcpIconMediaTypes)[number];
 /** Per-variant ceiling. Icons render at ~32px; this is generous for that. */
 export const mcpIconMaxBytes = 64 * 1024;
 
-/** Base64 inflates the byte ceiling by 4/3; the slack covers padding. */
 const iconBase64MaxLength = Math.ceil((mcpIconMaxBytes * 4) / 3) + 64;
 
-/** Built from the media types above so the two cannot drift apart. */
 const iconDataUrlPattern = new RegExp(
     `^data:(${mcpIconMediaTypes.map((type) => type.replaceAll(/[+/]/gu, String.raw`\$&`)).join('|')});base64,[A-Za-z0-9+/]+={0,2}$`,
     'u'

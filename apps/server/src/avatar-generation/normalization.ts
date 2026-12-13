@@ -24,7 +24,7 @@ export interface DecodedPng {
     width: number;
 }
 
-export function normalizeGeneratedAvatar(input: ProviderAvatarImage): NormalizedAvatarImage {
+export function normalizeGeneratedAvatar(input: ProviderAvatarImage) {
     if (input.mediaType !== 'image/png') {
         throw new AvatarImageOutputError();
     }
@@ -47,59 +47,24 @@ export function normalizeGeneratedAvatar(input: ProviderAvatarImage): Normalized
         throw new AvatarImageOutputError();
     }
 
-    return {
+    const normalized: NormalizedAvatarImage = {
         byteSize: bytes.byteLength,
         bytes,
         height: avatarPixelSize,
         mediaType: 'image/png',
         width: avatarPixelSize,
     };
+    return normalized;
 }
 
-export function decodePng(bytes: Uint8Array): DecodedPng {
+export function decodePng(bytes: Uint8Array) {
     const input = Buffer.from(bytes);
     if (!startsWith(input, pngSignature)) {
         throw new Error('not png');
     }
 
-    let width = 0;
-    let height = 0;
-    let bitDepth = 0;
-    let colorType = 0;
-    let interlace = 0;
-    const imageData: Buffer[] = [];
-    let offset = pngSignature.byteLength;
-
-    while (offset < input.byteLength) {
-        if (offset + 12 > input.byteLength) {
-            throw new Error('truncated chunk');
-        }
-        const length = input.readUInt32BE(offset);
-        const type = input.toString('ascii', offset + 4, offset + 8);
-        const dataStart = offset + 8;
-        const dataEnd = dataStart + length;
-        const chunkEnd = dataEnd + 4;
-        if (chunkEnd > input.byteLength) {
-            throw new Error('truncated chunk data');
-        }
-        const data = input.subarray(dataStart, dataEnd);
-        if (type === 'IHDR') {
-            if (length !== 13) {
-                throw new Error('invalid header');
-            }
-            width = data.readUInt32BE(0);
-            height = data.readUInt32BE(4);
-            bitDepth = data[8] ?? 0;
-            colorType = data[9] ?? 0;
-            interlace = data[12] ?? 0;
-        } else if (type === 'IDAT') {
-            imageData.push(data);
-        } else if (type === 'IEND') {
-            break;
-        }
-        offset = chunkEnd;
-    }
-
+    const { header, imageData } = readPngChunks(input);
+    const { bitDepth, colorType, height, interlace, width } = header;
     const channels = channelsForColorType(colorType);
     if (!(width > 0 && height > 0) || width * height > 16_000_000) {
         throw new Error('invalid dimensions');
@@ -117,7 +82,6 @@ export function decodePng(bytes: Uint8Array): DecodedPng {
 
     const rgba = Buffer.alloc(width * height * 4);
     let rawOffset = 0;
-    let outputOffset = 0;
     let previous: Uint8Array = new Uint8Array(rowBytes);
     for (let row = 0; row < height; row += 1) {
         const filter = raw[rawOffset++];
@@ -125,18 +89,7 @@ export function decodePng(bytes: Uint8Array): DecodedPng {
         rawOffset += rowBytes;
         const decoded = unfilter(encoded, previous, filter, channels);
         for (let column = 0; column < width; column += 1) {
-            const source = column * channels;
-            rgba[outputOffset++] = decoded[source] ?? 0;
-            rgba[outputOffset++] =
-                channels === 1 || channels === 2
-                    ? (decoded[source] ?? 0)
-                    : (decoded[source + 1] ?? 0);
-            rgba[outputOffset++] =
-                channels === 1 || channels === 2
-                    ? (decoded[source] ?? 0)
-                    : (decoded[source + 2] ?? 0);
-            rgba[outputOffset++] =
-                channels === 2 || channels === 4 ? (decoded[source + channels - 1] ?? 0) : 255;
+            writeRgbaPixel(rgba, (row * width + column) * 4, decoded, column * channels, channels);
         }
         previous = decoded;
     }
@@ -144,7 +97,70 @@ export function decodePng(bytes: Uint8Array): DecodedPng {
     return { height, pixels: rgba, width };
 }
 
-function channelsForColorType(colorType: number): number {
+interface PngHeader {
+    bitDepth: number;
+    colorType: number;
+    height: number;
+    interlace: number;
+    width: number;
+}
+
+function readPngChunks(input: Buffer) {
+    const header: PngHeader = { bitDepth: 0, colorType: 0, height: 0, interlace: 0, width: 0 };
+    const imageData: Buffer[] = [];
+    let offset = pngSignature.byteLength;
+    while (offset < input.byteLength) {
+        if (offset + 12 > input.byteLength) {
+            throw new Error('truncated chunk');
+        }
+        const length = input.readUInt32BE(offset);
+        const type = input.toString('ascii', offset + 4, offset + 8);
+        const dataEnd = offset + 8 + length;
+        const chunkEnd = dataEnd + 4;
+        if (chunkEnd > input.byteLength) {
+            throw new Error('truncated chunk data');
+        }
+        const data = input.subarray(offset + 8, dataEnd);
+        if (type === 'IEND') {
+            break;
+        }
+        if (type === 'IHDR') {
+            readPngHeader(data, header);
+        } else if (type === 'IDAT') {
+            imageData.push(data);
+        }
+        offset = chunkEnd;
+    }
+    return { header, imageData };
+}
+
+function readPngHeader(data: Buffer, header: PngHeader) {
+    if (data.byteLength !== 13) {
+        throw new Error('invalid header');
+    }
+    header.width = data.readUInt32BE(0);
+    header.height = data.readUInt32BE(4);
+    header.bitDepth = data[8] ?? 0;
+    header.colorType = data[9] ?? 0;
+    header.interlace = data[12] ?? 0;
+}
+
+function writeRgbaPixel(
+    rgba: Buffer,
+    target: number,
+    decoded: Buffer,
+    source: number,
+    channels: number
+) {
+    const gray = channels === 1 || channels === 2;
+    rgba[target] = decoded[source] ?? 0;
+    rgba[target + 1] = gray ? (decoded[source] ?? 0) : (decoded[source + 1] ?? 0);
+    rgba[target + 2] = gray ? (decoded[source] ?? 0) : (decoded[source + 2] ?? 0);
+    rgba[target + 3] =
+        channels === 2 || channels === 4 ? (decoded[source + channels - 1] ?? 0) : 255;
+}
+
+function channelsForColorType(colorType: number) {
     if (colorType === 0) {
         return 1;
     }
@@ -160,7 +176,7 @@ function channelsForColorType(colorType: number): number {
     throw new Error('unsupported color type');
 }
 
-function unfilter(encoded: Buffer, previous: Uint8Array, filter: number, channels: number): Buffer {
+function unfilter(encoded: Buffer, previous: Uint8Array, filter: number, channels: number) {
     if (filter > 4) {
         throw new Error('unsupported filter');
     }
@@ -185,7 +201,7 @@ function unfilter(encoded: Buffer, previous: Uint8Array, filter: number, channel
     return decoded;
 }
 
-function paeth(left: number, up: number, upperLeft: number): number {
+function paeth(left: number, up: number, upperLeft: number) {
     const estimate = left + up - upperLeft;
     const leftDistance = Math.abs(estimate - left);
     const upDistance = Math.abs(estimate - up);
@@ -199,7 +215,7 @@ function paeth(left: number, up: number, upperLeft: number): number {
     return upperLeft;
 }
 
-function resizeCenterCrop(source: DecodedPng): DecodedPng {
+function resizeCenterCrop(source: DecodedPng) {
     const cropSize = Math.min(source.width, source.height);
     const cropX = Math.floor((source.width - cropSize) / 2);
     const cropY = Math.floor((source.height - cropSize) / 2);
@@ -221,7 +237,7 @@ function resizeCenterCrop(source: DecodedPng): DecodedPng {
     return { height: avatarPixelSize, pixels, width: avatarPixelSize };
 }
 
-export function encodePng(image: DecodedPng): Uint8Array {
+export function encodePng(image: DecodedPng) {
     const rowBytes = image.width * 4;
     const scanlines = Buffer.alloc((rowBytes + 1) * image.height);
     let sourceOffset = 0;
@@ -251,7 +267,7 @@ export function encodePng(image: DecodedPng): Uint8Array {
     return Buffer.concat([Buffer.from(pngSignature), ...chunks]);
 }
 
-function pngChunk(type: string, data: Buffer): Buffer {
+function pngChunk(type: string, data: Buffer) {
     const typeBytes = Buffer.from(type, 'ascii');
     const body = Buffer.concat([typeBytes, data]);
     const chunk = Buffer.alloc(12 + data.byteLength);
@@ -261,7 +277,7 @@ function pngChunk(type: string, data: Buffer): Buffer {
     return chunk;
 }
 
-function crc32(bytes: Uint8Array): number {
+function crc32(bytes: Uint8Array) {
     let crc = 0xff_ff_ff_ff;
     for (const byte of bytes) {
         crc ^= byte;
@@ -272,6 +288,6 @@ function crc32(bytes: Uint8Array): number {
     return (crc ^ 0xff_ff_ff_ff) >>> 0;
 }
 
-function startsWith(bytes: Uint8Array, prefix: Uint8Array): boolean {
+function startsWith(bytes: Uint8Array, prefix: Uint8Array) {
     return prefix.every((byte, index) => bytes[index] === byte);
 }

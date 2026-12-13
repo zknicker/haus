@@ -1,19 +1,13 @@
-/**
- * Parse the colour syntaxes the app's stylesheets actually use into sRGB.
- * Anything that is not a single colour value — a shadow list, a duration, a
- * font stack — returns `null` and is shipped as its own literal text.
- */
-
 import { hexToRgba, type MixSpace, mix, oklabToRgba, type Rgba } from './color.ts';
 import { functionArguments, splitTop } from './css-syntax.ts';
 
 const TRAILING_PERCENT = /\s(\d*\.?\d+)%$/;
 
-export function parseColor(value: string): Rgba | null {
+export const parseColor: (value: string) => Rgba | null = (value) => {
     const trimmed = value.trim();
 
     if (trimmed === 'transparent') {
-        return { r: 0, g: 0, b: 0, a: 0 };
+        return { r: 0, g: 0, b: 0, a: 0 } satisfies Rgba | null;
     }
 
     if (/^#[0-9a-f]{3,8}$/i.test(trimmed)) {
@@ -23,9 +17,9 @@ export function parseColor(value: string): Rgba | null {
     return (
         parseRgb(trimmed) ?? parseOklch(trimmed) ?? parseColorMix(trimmed) ?? parseAlpha(trimmed)
     );
-}
+};
 
-function parseRgb(value: string): Rgba | null {
+function parseRgb(value: string) {
     const args = functionArguments(value, 'rgba') ?? functionArguments(value, 'rgb');
 
     if (args === null) {
@@ -39,10 +33,10 @@ function parseRgb(value: string): Rgba | null {
         g: Number.parseFloat(parts[1]) / 255,
         b: Number.parseFloat(parts[2]) / 255,
         a: parts[3] === undefined ? 1 : ratio(parts[3]),
-    };
+    } satisfies Rgba | null;
 }
 
-function parseOklch(value: string): Rgba | null {
+function parseOklch(value: string) {
     const args = functionArguments(value, 'oklch');
 
     if (args === null) {
@@ -58,7 +52,7 @@ function parseOklch(value: string): Rgba | null {
     return oklabToRgba(l, c * Math.cos(h), c * Math.sin(h), alpha ? ratio(alpha) : 1);
 }
 
-function parseColorMix(value: string): Rgba | null {
+function parseColorMix(value: string) {
     const args = functionArguments(value, 'color-mix');
 
     if (args === null) {
@@ -77,8 +71,7 @@ function parseColorMix(value: string): Rgba | null {
     return mix(space, first, firstShare(firstArg, secondArg), second);
 }
 
-/** HeroUI's `--alpha(<color> / <percent>)` helper. */
-function parseAlpha(value: string): Rgba | null {
+function parseAlpha(value: string) {
     const args = functionArguments(value, '--alpha');
 
     if (args === null) {
@@ -88,14 +81,10 @@ function parseAlpha(value: string): Rgba | null {
     const [base, percent] = args.split('/').map((part) => part.trim());
     const color = parseColor(base);
 
-    return color ? { ...color, a: ratio(percent) } : null;
+    return (color ? { ...color, a: ratio(percent) } : null) satisfies Rgba | null;
 }
 
-/**
- * CSS normalizes `color-mix()` percentages when both are given and they do not
- * sum to 100% — HeroUI's soft-foreground mixes rely on exactly that.
- */
-function firstShare(firstArg: string, secondArg: string): number {
+function firstShare(firstArg: string, secondArg: string) {
     const first = TRAILING_PERCENT.exec(firstArg);
     const second = TRAILING_PERCENT.exec(secondArg);
     const a = first ? Number.parseFloat(first[1]) / 100 : null;
@@ -112,6 +101,6 @@ function firstShare(firstArg: string, secondArg: string): number {
     return b === null ? 0.5 : 1 - b;
 }
 
-function ratio(token: string): number {
+function ratio(token: string) {
     return token.endsWith('%') ? Number.parseFloat(token) / 100 : Number.parseFloat(token);
 }

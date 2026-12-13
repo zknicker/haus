@@ -98,6 +98,12 @@ stack inside the Electron desktop shell. Install the PostgreSQL 16 and versitygw
 brew install postgresql@16 versitygw
 ```
 
+Concurrent development stacks in one checkout share a verified Skool package in
+`.context/hosted-mcp`. Preparation runs once per set of Python sources, packaging
+inputs and verification scripts. Release builds always package from source.
+On a fresh Server, bootstrap publishes the Computer attachment after seeding the
+demo workspace so the Computer can connect without competing with seed writes.
+
 Files bytes go to a per-worktree [versitygw](https://github.com/versity/versitygw) S3 gateway
 instead of R2, so uploads, thumbnails, and Agent `drive/` folders work in every worktree with no cloud
 credential. The stack starts it on a private loopback port over

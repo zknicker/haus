@@ -14,13 +14,6 @@ import { tabPaneMove } from './workspace-tab-move.ts';
 
 type MenuCommand = 'duplicate-tab' | 'move-tab-to-new-window' | 'move-tab-to-other-pane' | 'reload';
 
-/**
- * The App menu bar's Tab menu and View > Reload Page for this window (ADR
- * 0039). Reports which Tab items apply to the focused pane's tabs, so Electron
- * enables them, and runs the commands it forwards on them. Select Next and
- * Previous Tab ride the tab shortcuts; a web page's reload never reaches here
- * (Electron reloads the focused web page itself).
- */
 export function useTabMenuBar(tabs: DesktopTabsApi) {
     const queryClient = useQueryClient();
     const latest = React.useRef(tabs);
@@ -45,23 +38,16 @@ export function useTabMenuBar(tabs: DesktopTabsApi) {
     );
 }
 
-/** Which Tab menu items apply to the focused pane's current tab or selection. */
-export function tabMenuState(state: DesktopTabsState): NonNullable<DesktopMenuState['tabs']> {
+export function tabMenuState(state: DesktopTabsState) {
     const targets = focusedSelection(state);
     return {
         duplicate: targets.length > 0,
         moveToNewWindow: canMoveToNewWindow(state, targets),
         moveToOtherPane: targets.length > 0 && tabPaneMove(state, targets) !== null,
         selectOther: (state[state.focusedPane]?.tabIds.length ?? 0) > 1,
-    };
+    } satisfies NonNullable<DesktopMenuState['tabs']>;
 }
 
-/**
- * Runs a forwarded menu command on the focused pane's tabs. Reload Page on an
- * App page refetches the window's live queries (`refetch`): the page's data
- * reloads in place, keeping its scroll, draft, and history; the App window
- * itself never reloads.
- */
 export function runMenuCommand(
     command: MenuCommand,
     tabs: Pick<DesktopTabsApi, 'duplicate' | 'move' | 'moveToNewWindow' | 'state'>,

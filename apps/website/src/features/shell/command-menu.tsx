@@ -18,7 +18,6 @@ export function CommandMenuShell({
     commandGroups,
     lookupAgentAvatarUrl,
 }: {
-    /** Result groups rendered above the commands, e.g. message matches. */
     children?: ReactNode;
     commandGroups: AppCommandGroup[];
     lookupAgentAvatarUrl: AgentAvatarLookup;

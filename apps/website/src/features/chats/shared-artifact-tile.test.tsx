@@ -69,7 +69,6 @@ test('a read artifact is a strip tile with its title and "Kind · creator"', () 
     expect(markup).toContain('Image · Blippy');
     expect(markup).toContain('aria-label="Open Concept render, Image"');
     expect(markup).toContain('href="/s/acme/artifacts/art_b"');
-    // Until a small raster's photo decodes (its signed URL is still loading here) it shows its kind icon.
     expect(markup).toContain('--artifact-kind-image');
 });
 
@@ -131,13 +130,7 @@ function seeded(artifacts: ArtifactMetadata[]) {
     return queryClient;
 }
 
-function artifact(
-    id: string,
-    title: string,
-    filename: string,
-    contentType: string,
-    size = 1024
-): ArtifactMetadata {
+function artifact(id: string, title: string, filename: string, contentType: string, size = 1024) {
     return {
         artifact_id: id,
         content_type: contentType,

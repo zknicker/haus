@@ -1,31 +1,21 @@
-import { expect, test } from 'bun:test';
+import { beforeAll, expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { resolveReleaseSnapshot } from '../../../scripts/release/release-snapshot.mjs';
+import product from '../../../packages/haus-api/haus-product.json' with { type: 'json' };
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
+const sourceRevision = '0123456789abcdef0123456789abcdef01234567';
+const serverVersion = '7.3.1';
+const releaseId = `${serverVersion}+git.${sourceRevision.slice(0, 12)}`;
+const artifact = join(
+    repoRoot,
+    'apps/server/release',
+    `haus-server-${releaseId}-aarch64-apple-darwin.tar.gz`
+);
 
-test('builds one versioned Apple Silicon Server artifact with App and operations assets', async () => {
-    const sourceRevision = '0123456789abcdef0123456789abcdef01234567';
-    const product = JSON.parse(
-        readFileSync(join(repoRoot, 'packages/haus-api/haus-product.json'), 'utf8')
-    ) as { version: string };
-    const ledger = JSON.parse(readFileSync(join(repoRoot, 'releases.json'), 'utf8'));
-    const serverVersion = resolveReleaseSnapshot(ledger, {
-        sourceRevision,
-        unshippedIOSVersions: [],
-    }).components.server;
-    if (!serverVersion) {
-        throw new Error('release ledger must contain a Server version');
-    }
-    const releaseId = `${serverVersion}+git.${sourceRevision.slice(0, 12)}`;
-    const artifact = join(
-        repoRoot,
-        'apps/server/release',
-        `haus-server-${releaseId}-aarch64-apple-darwin.tar.gz`
-    );
+beforeAll(async () => {
     const build = Bun.spawn([Bun.which('bun') ?? 'bun', 'scripts/build-haus-server-artifact.mjs'], {
         cwd: repoRoot,
         env: {
@@ -40,7 +30,9 @@ test('builds one versioned Apple Silicon Server artifact with App and operations
     if (exitCode !== 0) {
         throw new Error(`Artifact build failed: ${stderr}`);
     }
+}, 120_000);
 
+test('builds one versioned Apple Silicon Server artifact with App and operations assets', () => {
     const archive = Bun.spawnSync(['/usr/bin/tar', '-tzf', artifact], {
         stderr: 'pipe',
         stdout: 'pipe',
@@ -131,4 +123,4 @@ test('builds one versioned Apple Silicon Server artifact with App and operations
     } finally {
         rmSync(unpacked, { force: true, recursive: true });
     }
-}, 120_000);
+});

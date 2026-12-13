@@ -1,7 +1,6 @@
 import { REMINDER_HISTORY_RETENTION_DAYS } from '@haus/api';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import type { AuthorReminder } from '../reminders/reminders.ts';
 import { listReminderFires, listReminders } from '../reminders/reminders.ts';
 
 const reminderLogWindows = [
@@ -23,7 +22,6 @@ export async function readAgentReminderLog(
               serverId: runner.serverId,
           });
     const now = Date.now();
-    // Matches the longest summary window and what retention sweep keeps anyway.
     const since = new Date(now - REMINDER_HISTORY_RETENTION_DAYS * 24 * 60 * 60 * 1000);
     const fires = (
         await Promise.all(
@@ -44,8 +42,6 @@ export async function readAgentReminderLog(
             durationMs: fire.durationMs ?? null,
             firedAt: fire.firedAt,
             id: fire.id,
-            // Null means the Computer has not settled this script fire yet,
-            // not that it already woke the Agent: never guess `woke` for it.
             outcome: fire.outcome ?? 'not_reported',
             output: fire.scriptOutput ?? null,
             reminderId: fire.reminderId,
@@ -78,16 +74,11 @@ function summarizeReminderLogWindow(
     return { ...counts, runs: fires.length, tokens };
 }
 
-/** Never folded into `woke`: the Computer hasn't settled this fire yet. */
-function reminderLogSummaryKey(outcome: string | null | undefined): string {
+function reminderLogSummaryKey(outcome: string | null | undefined) {
     return outcome == null || outcome === 'not_reported' ? 'notReported' : outcome;
 }
 
-async function visibleOwnedReminder(
-    db: HausDatabase,
-    runner: ResolvedRunner,
-    id: string
-): Promise<AuthorReminder> {
+async function visibleOwnedReminder(db: HausDatabase, runner: ResolvedRunner, id: string) {
     const reminders = await listReminders(db, {
         actor: { agentId: runner.agentId, kind: 'agent' },
         serverId: runner.serverId,

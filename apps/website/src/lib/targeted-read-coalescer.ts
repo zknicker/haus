@@ -15,49 +15,16 @@ export interface MessageTarget extends ChatScope {
     messageId: string;
 }
 
-/**
- * The App's transcript cache operations (specs/realtime-events.md,
- * "Concurrency"). Realtime hooks answer every event through these; nothing
- * else patches transcript lists or `chat.message` entities. Every
- * invalidation uses `refetchType: 'active'` and is coalesced per key within
- * one animation frame across all callers.
- */
 export interface TargetedReadCoalescer {
-    /** Applies every invalidation queued for the next frame or a start's settle window now. */
     flushInvalidations(): void;
-    /**
-     * A coalesced `refetchType: 'active'` invalidation of one key (exact) or a
-     * key prefix. Inside `reconcileStart` it refreshes only reads fetched
-     * before that start.
-     */
     invalidate(filters: { exact?: boolean; queryKey: QueryKey }): void;
-    /** The list-read owner `chatMessagesQueryOptions` reads pages through. */
     readonly lists: TranscriptListReads;
-    /**
-     * A reaction, Task preview, or claim
-     * changed one message: mark it dirty, cancel its in-flight fetch,
-     * then invalidate its entity.
-     */
     noteMessageAnnotated(target: MessageTarget): void;
-    /**
-     * `chat.onMessageCreated`: tail-read every cached list of the Chat.
-     * Invalidating `chat.list` and `chat.search` stays with the caller.
-     */
     noteMessageCreated(event: Pick<MessageCreatedEvent, 'chatId' | 'sequence' | 'serverId'>): void;
-    /** Runs `listener(scope)` after each Chat purge (kept views and pending rows drop theirs). */
     onChatPurged(listener: (scope: ChatScope) => void): () => void;
-    /** `chat.onLifecycle` `deleted`: abort tails, cancel and remove the Chat's lists and entities. */
     purgeChat(scope: ChatScope): Promise<void>;
-    /** Membership loss: abort tails, cancel and remove the Server's lists and entities. */
     purgeServer(scope: { serverId: string }): Promise<void>;
-    /**
-     * A focused subscription started (first start, resubscribe after a socket
-     * reconnect, or restart after a failure): run `recover`, the stream's
-     * owned-read recovery, refreshing only reads that began before this start
-     * (`start-reconciliation.ts`).
-     */
     reconcileStart(recover: () => void): void;
-    /** Stream start: refetch the loaded pages of the Server's (or these Chats') lists. */
     recoverTranscriptLists(scope: { chatIds?: readonly string[]; serverId: string }): void;
     requestTail(scope: ChatScope & { sequence: number }): void;
 }
@@ -65,7 +32,6 @@ export interface TargetedReadCoalescer {
 export interface TargetedReadCoalescerOptions {
     client: HausClient;
     queryClient: QueryClient;
-    /** Defaults to the next animation frame (a microtask outside a browser). */
     scheduleFrame?: (flush: () => void) => void;
 }
 
@@ -73,7 +39,6 @@ const coalescers = new WeakMap<QueryClient, TargetedReadCoalescer>();
 const clients = new WeakMap<QueryClient, HausClient>();
 const purgeListeners = new WeakMap<QueryClient, Set<(scope: ChatScope) => void>>();
 
-/** The one coalescer for this QueryClient; `client` is the tRPC client its reads use. */
 export function targetedReadCoalescer(queryClient: QueryClient, client: HausClient) {
     clients.set(queryClient, client);
     let coalescer = coalescers.get(queryClient);
@@ -84,7 +49,6 @@ export function targetedReadCoalescer(queryClient: QueryClient, client: HausClie
     return coalescer;
 }
 
-/** The mounted App's coalescer. */
 export function useTargetedReadCoalescer() {
     const queryClient = useQueryClient();
     const { client } = hausTrpc.useUtils();
@@ -95,7 +59,7 @@ export function createTargetedReadCoalescer({
     client,
     queryClient,
     scheduleFrame = scheduleNextFrame,
-}: TargetedReadCoalescerOptions): TargetedReadCoalescer {
+}: TargetedReadCoalescerOptions) {
     const lists = new TranscriptListReads(queryClient, () => clients.get(queryClient) ?? client);
     const starts = createStartReconciliation(queryClient);
     const queued = new Map<string, { exact: boolean; queryKey: QueryKey }>();
@@ -128,7 +92,6 @@ export function createTargetedReadCoalescer({
     const noteMessageAnnotated = (target: MessageTarget) => {
         lists.noteDirty(target, target.messageId);
         const queryKey = chatMessageQueryKey(target.serverId, target.chatId, target.messageId);
-        // Cancel first: a plain invalidation would reuse an older in-flight fetch.
         void queryClient
             .cancelQueries({ exact: true, queryKey })
             .then(() => invalidate({ exact: true, queryKey }));
@@ -171,29 +134,24 @@ export function createTargetedReadCoalescer({
             );
         },
         requestTail: ({ sequence, ...scope }) => lists.requestTail(scope, sequence),
-    };
+    } satisfies TargetedReadCoalescer;
 }
 
-/**
- * Runs `listener` after each Chat purge on this client, whether or not its
- * coalescer exists yet: retained views subscribe without a tRPC client.
- */
 export function subscribeChatPurges(
     queryClient: QueryClient,
     listener: (scope: ChatScope) => void
-): () => void {
+) {
     let listeners = purgeListeners.get(queryClient);
     if (!listeners) {
         listeners = new Set();
         purgeListeners.set(queryClient, listeners);
     }
     listeners.add(listener);
-    return () => {
+    return (() => {
         listeners.delete(listener);
-    };
+    }) satisfies () => void;
 }
 
-/** One flush per frame; outside a browser (tests, workers), after the current task. */
 function scheduleNextFrame(flush: () => void) {
     if (typeof requestAnimationFrame === 'function') {
         requestAnimationFrame(() => flush());

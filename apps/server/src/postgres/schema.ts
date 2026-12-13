@@ -1,5 +1,3 @@
-// Typed query surface and source of truth for Server PostgreSQL migrations.
-
 export * from './schema/agent-activity.ts';
 export * from './schema/agent-attention.ts';
 export * from './schema/agent-chat-reads.ts';
@@ -19,12 +17,11 @@ export * from './schema/agent-runner-credentials.ts';
 export * from './schema/agent-session-rotations.ts';
 export * from './schema/agent-token-usage-daily.ts';
 export * from './schema/agent-turns.ts';
-export * from './schema/agents.ts';
+export * from './schema/agents-chats-messages.ts';
 export * from './schema/artifacts.ts';
 export * from './schema/attachments.ts';
 export * from './schema/avatars.ts';
 export * from './schema/boot-steps.ts';
-export * from './schema/chat-messages.ts';
 export * from './schema/chat-reads.ts';
 export * from './schema/chats.ts';
 export * from './schema/pull-request-readings.ts';

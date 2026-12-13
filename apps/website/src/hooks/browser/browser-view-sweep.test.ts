@@ -10,10 +10,8 @@ test('a view no tab names closes only after it stays unnamed for the grace perio
 
 test('a view that arrives before the tab naming it survives once the tab lands', () => {
     const sweeper = createViewSweeper(500);
-    // Tab drag: the page shows up here a moment before its tab is adopted.
     expect(sweeper.sweep(['v1'], new Set(), 0)).toEqual([]);
     expect(sweeper.sweep(['v1'], new Set(['v1']), 10)).toEqual([]);
-    // Named again resets the clock: a later unnaming waits a full grace period.
     expect(sweeper.sweep(['v1'], new Set(), 600)).toEqual([]);
     expect(sweeper.sweep(['v1'], new Set(), 1099)).toEqual([]);
     expect(sweeper.sweep(['v1'], new Set(), 1100)).toEqual(['v1']);

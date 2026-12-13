@@ -1,12 +1,12 @@
 import * as React from 'react';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 
-/** Runs the Server-owned transient preview operation for one editable Agent. */
 export function useAgentAvatarGeneration(serverId: string, agentId: string) {
     const mutation = hausTrpc.avatar.generate.useMutation();
+    const { mutateAsync } = mutation;
     const generate = React.useCallback(
-        (concept: string) => mutation.mutateAsync({ agentId, concept, serverId }),
-        [agentId, mutation.mutateAsync, serverId]
+        (concept: string) => mutateAsync({ agentId, concept, serverId }),
+        [agentId, mutateAsync, serverId]
     );
 
     return { ...mutation, generate };

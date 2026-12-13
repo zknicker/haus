@@ -1,16 +1,8 @@
-/**
- * Attachment media types, resolved the same way by the App composer, the Server, and the Agent
- * CLI. Content wins over the name, because a generated or pasted file's extension is often wrong
- * or missing; the extension covers formats with no signature. Apps render a mislabeled image as a
- * file card, so resolving well here is what makes an image show inline.
- */
-
 /** Enough leading bytes for every signature below, including SVG's text prologue. */
 export const attachmentMediaTypeSniffBytes = 1024;
 
 const fallbackMediaType = 'application/octet-stream';
 const genericMediaTypes = new Set(['', 'application/octet-stream', 'binary/octet-stream']);
-// A ZIP signature says "container", not what is inside: a .docx or .xlsx is a ZIP too.
 const containerMediaTypes = new Set(['application/zip']);
 
 /**
@@ -27,7 +19,7 @@ export function resolveAttachmentMediaType({
     declared: string | null | undefined;
     filename: string;
     head: Uint8Array;
-}): string {
+}) {
     const declaredType = normalizeMediaType(declared);
     const sniffed = sniffMediaType(head);
     const byName = extensionMediaType(filename);
@@ -50,7 +42,7 @@ export function resolveAttachmentMediaType({
 }
 
 /** The type of a file whose sender declared none: content, then extension, then octet-stream. */
-export function inferAttachmentMediaType(filename: string, head: Uint8Array): string {
+export function inferAttachmentMediaType(filename: string, head: Uint8Array) {
     return resolveAttachmentMediaType({ declared: null, filename, head });
 }
 
@@ -58,7 +50,7 @@ export function isGenericMediaType(mediaType: string | null | undefined) {
     return genericMediaTypes.has(normalizeMediaType(mediaType));
 }
 
-export function sniffMediaType(data: Uint8Array): string | null {
+export function sniffMediaType(data: Uint8Array) {
     for (const signature of signatures) {
         if (matches(data, signature.offset, signature.bytes)) {
             return signature.mediaType;
@@ -67,7 +59,7 @@ export function sniffMediaType(data: Uint8Array): string | null {
     return sniffContainer(data) ?? (looksLikeSvg(data) ? 'image/svg+xml' : null);
 }
 
-export function extensionMediaType(filename: string): string | null {
+export function extensionMediaType(filename: string) {
     const name = filename.slice(
         Math.max(filename.lastIndexOf('/'), filename.lastIndexOf('\\')) + 1
     );
@@ -110,8 +102,7 @@ const signatures: readonly Signature[] = [
     sig(ascii('fLaC'), 'audio/flac'),
 ];
 
-/** ISO media brands (`ftyp` at offset 4) and RIFF/EBML forms, which need more than a prefix. */
-function sniffContainer(data: Uint8Array): string | null {
+function sniffContainer(data: Uint8Array) {
     if (matches(data, 4, ascii('ftyp'))) {
         return ftypBrands[String.fromCharCode(...data.subarray(8, 12))] ?? null;
     }
@@ -122,7 +113,6 @@ function sniffContainer(data: Uint8Array): string | null {
         const header = String.fromCharCode(...data.subarray(0, 64));
         return header.includes('webm') ? 'video/webm' : 'video/x-matroska';
     }
-    // BMP and ICO open with two or four common bytes, so their reserved fields must agree too.
     if (matches(data, 0, ascii('BM')) && data.length >= 14 && matches(data, 6, [0, 0, 0, 0])) {
         return 'image/bmp';
     }
@@ -225,10 +215,9 @@ const extensionMediaTypes: Readonly<Record<string, string>> = {
     avi: 'video/x-msvideo',
 };
 
-// SVG is text; TextDecoder drops a BOM. Skip a declaration, comments, doctype, then expect <svg.
 const svgPrefix = /^\s*(?:<\?xml[^>]*\?>\s*)?(?:<!--[\s\S]*?-->\s*|<!DOCTYPE[^>]*>\s*)*<svg[\s>]/iu;
 
-function looksLikeSvg(data: Uint8Array): boolean {
+function looksLikeSvg(data: Uint8Array) {
     const head = new TextDecoder('utf-8', { fatal: false }).decode(
         data.subarray(0, attachmentMediaTypeSniffBytes)
     );
@@ -241,10 +230,10 @@ function matches(data: Uint8Array, offset: number, bytes: readonly number[]) {
     );
 }
 
-function sig(bytes: readonly number[], mediaType: string, offset = 0): Signature {
-    return { bytes, mediaType, offset };
+function sig(bytes: readonly number[], mediaType: string, offset = 0) {
+    return { bytes, mediaType, offset } satisfies Signature;
 }
 
-function ascii(text: string): number[] {
+function ascii(text: string) {
     return Array.from(text, (char) => char.charCodeAt(0));
 }

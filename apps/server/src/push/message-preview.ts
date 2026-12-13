@@ -1,11 +1,6 @@
 import { parseHausRichReferences } from '@haus/api';
 
-/**
- * A pushed message's plain-text excerpt: rich references read as their
- * sigiled label (`@Ada`, `#product`), whitespace collapses to single spaces,
- * and the result is cut to `maxLength` with an ellipsis.
- */
-export function messagePreview(content: string, maxLength: number): string {
+export function messagePreview(content: string, maxLength: number) {
     let plain = '';
     let cursor = 0;
     for (const reference of parseHausRichReferences(content)) {

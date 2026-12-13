@@ -20,7 +20,7 @@ export async function listMentionOptions(
     input:
         | { agentId: string; agentIds: string[]; serverId: string; targetKind: 'captain' }
         | { agentIds: string[]; chatId: string; serverId: string }
-): Promise<{ options: MentionOption[] }> {
+) {
     const { participantAgentIds, skillAgentIds: defaultSkillAgentIds } =
         'agentId' in input
             ? await listCaptainAgentIds(db, member, input)
@@ -58,15 +58,18 @@ export async function listMentionOptions(
                   )
                   .orderBy(agentsTable.createdAt);
 
-    const agentOptions = rows.map((agent): MentionOption => ({
-        description: 'Agent',
-        id: formatAgentReferenceTarget(agent.id),
-        insertText: `@${agent.displayName}`,
-        kind: 'agent',
-        label: agent.displayName,
-        projection: 'agent-reference',
-        sourceLabel: 'Agents',
-    }));
+    const agentOptions = rows.map(
+        (agent) =>
+            ({
+                description: 'Agent',
+                id: formatAgentReferenceTarget(agent.id),
+                insertText: `@${agent.displayName}`,
+                kind: 'agent',
+                label: agent.displayName,
+                projection: 'agent-reference',
+                sourceLabel: 'Agents',
+            }) satisfies MentionOption
+    );
     const skillScope = new Set(skillAgentIds);
     const skillOptions = new Map<string, MentionOption>();
 
@@ -95,7 +98,7 @@ export async function listMentionOptions(
     }
 
     const directory = await listServerMembers(db, member, input.serverId);
-    const humanOptions = directory.members.map((human): MentionOption => {
+    const humanOptions = directory.members.map((human) => {
         const label = human.displayName ?? human.handle ?? 'Member';
         return {
             description: human.handle ? `Human · @${human.handle}` : 'Human in this Server',
@@ -109,14 +112,14 @@ export async function listMentionOptions(
             },
             projection: 'user-reference',
             sourceLabel: 'Humans',
-        };
+        } satisfies MentionOption;
     });
 
     const channelOptions = await listChannelMentionOptions(db, member, input.serverId);
 
     return {
         options: [...agentOptions, ...humanOptions, ...channelOptions, ...skillOptions.values()],
-    };
+    } satisfies { options: MentionOption[] };
 }
 
 async function listCaptainAgentIds(

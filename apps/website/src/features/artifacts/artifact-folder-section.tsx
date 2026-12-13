@@ -11,15 +11,6 @@ import type { ArtifactLibraryLayout } from './library-layout.ts';
 import { useLibraryItemPress } from './library-selection.ts';
 import { folderCountLabel, useFolderPeeks } from './use-folder-peeks.ts';
 
-/**
- * The open folder's child folders (or a search's matching folders) as the
- * first section of the library's collection: Finder's icon view in the grid,
- * where each tile peeks a few of its newest files and counts what is inside
- * under the current filters, and rows under the file columns in the list.
- * Folders select, open, and take dropped items like every other item; the one
- * under a drag of library items lights up (`dropTarget`), and one being
- * renamed shows its name as a field.
- */
 export function ArtifactFolderSection({
     dropTarget,
     folder,
@@ -29,9 +20,7 @@ export function ArtifactFolderSection({
     previews,
     serverId,
 }: {
-    /** The folder tile a drag of library items is over, if any. */
     dropTarget: string | null;
-    /** The open folder, so a search hit deeper down names where it sits. */
     folder: string;
     folders: readonly DriveFolder[];
     layout: ArtifactLibraryLayout;
@@ -89,7 +78,6 @@ function ArtifactFolderTile({
     folder: DriveFolder;
     previews: readonly ArtifactMetadata[];
     serverId: string;
-    /** Where a search hit sits relative to the open folder; `''` when directly in it. */
     within: string;
 }) {
     const actions = useArtifactActionsContext();
@@ -112,8 +100,6 @@ function ArtifactFolderTile({
                     target={actions.renaming}
                 />
             ) : (
-                // Long print names share a prefix: two lines, a middle cut that keeps the tail, and
-                // the full path on hover tell them apart.
                 <Tooltip closeDelay={0} delay={600}>
                     <Tooltip.Trigger role="presentation" tabIndex={-1}>
                         <span className="artifact-tile__title artifact-tile__title--wrap">

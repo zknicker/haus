@@ -26,20 +26,18 @@ export const executionToolKindSchema = z.enum([
 export type ExecutionToolKind = z.infer<typeof executionToolKindSchema>;
 
 /** A journal tool's kind from its wire name (`toolName`), case- and padding-insensitive. */
-export function readExecutionToolKind(toolName: string): ExecutionToolKind {
+export function readExecutionToolKind(toolName: string) {
     const normalized = toolName.trim().toLowerCase();
     if (normalized.startsWith('mcp__')) {
-        return 'mcp';
+        return 'mcp' satisfies ExecutionToolKind;
     }
-    return Object.hasOwn(toolKindsByName, normalized)
-        ? (toolKindsByName[normalized] as ExecutionToolKind)
-        : 'generic';
+    return (
+        Object.hasOwn(toolKindsByName, normalized)
+            ? (toolKindsByName[normalized] as ExecutionToolKind)
+            : 'generic'
+    ) satisfies ExecutionToolKind;
 }
 
-/**
- * Wire names, lowercased. `compaction` and `filechange` are the reserved names
- * runtime drivers report their own runtime events under.
- */
 const toolKindsByName: Readonly<Record<string, ExecutionToolKind>> = {
     bash: 'shell',
     browser: 'web',
@@ -50,7 +48,6 @@ const toolKindsByName: Readonly<Record<string, ExecutionToolKind>> = {
     exec: 'shell',
     glob: 'search',
     grep: 'search',
-    // Codex and Grok Build native media tools (runner `generated-images.ts`).
     image_edit: 'image',
     image_gen: 'image',
     image_to_video: 'image',

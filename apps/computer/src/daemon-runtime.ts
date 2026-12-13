@@ -11,7 +11,7 @@ export type DaemonRuntime = EffectRuntime<never>;
 
 const serialWorkByRuntime = new WeakMap<DaemonRuntime, KeyedSerialWork<never>>();
 
-export function daemonSerialWork(runtime: DaemonRuntime): KeyedSerialWork<never> {
+export function daemonSerialWork(runtime: DaemonRuntime) {
     const current = serialWorkByRuntime.get(runtime);
     if (current) {
         return current;
@@ -21,14 +21,13 @@ export function daemonSerialWork(runtime: DaemonRuntime): KeyedSerialWork<never>
     return created;
 }
 
-export async function closeDaemonCoordination(runtime: DaemonRuntime): Promise<void> {
+export async function closeDaemonCoordination(runtime: DaemonRuntime) {
     const serialWork = serialWorkByRuntime.get(runtime);
     serialWorkByRuntime.delete(runtime);
     await serialWork?.close();
 }
 
-/** Create the one Effect runtime owned by a Computer attachment daemon. */
-export function makeDaemonRuntime(): DaemonRuntime {
+export function makeDaemonRuntime() {
     return ManagedRuntime.make(
         Layer.merge(
             makeLifecycleLoggerLayer(),
@@ -41,9 +40,7 @@ export function makeDaemonRuntime(): DaemonRuntime {
     );
 }
 
-export async function withDaemonRuntime<Value>(
-    run: (runtime: DaemonRuntime) => Promise<Value>
-): Promise<Value> {
+export async function withDaemonRuntime<Value>(run: (runtime: DaemonRuntime) => Promise<Value>) {
     const runtime = makeDaemonRuntime();
     try {
         return await run(runtime);
@@ -58,7 +55,7 @@ export async function withDaemonRuntime<Value>(
 export async function closeDaemonRuntimeResources(
     closeCoordination: () => Promise<void>,
     disposeRuntime: () => Promise<void>
-): Promise<void> {
+) {
     const failures: unknown[] = [];
     try {
         await closeCoordination();

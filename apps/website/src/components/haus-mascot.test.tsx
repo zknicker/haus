@@ -25,7 +25,6 @@ describe('Haus mascot', () => {
 
         expect(markup).toContain('haus-ghost--pumpkin');
         expect(markup).toContain('haus-ghost__tint');
-        // The call site's props reach the costume untouched.
         expect(markup).toContain('haus-ghost--animated');
         expect(markup).toContain('height:22px');
         expect(markup).not.toContain('<title>');

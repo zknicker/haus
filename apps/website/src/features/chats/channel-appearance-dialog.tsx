@@ -7,7 +7,6 @@ import { SettingsRowError } from '../settings/layout/settings-text.tsx';
 import { type ChannelAppearance, ChannelAppearanceFields } from './channel-appearance-fields.tsx';
 import { channelNoun } from './channel-noun.ts';
 
-/** A channel's icon and color, with the catalog open in the dialog itself. */
 export function ChannelAppearanceDialog({ chat, onClose }: { chat: Chat; onClose: () => void }) {
     const updateChannel = useChannelUpdate(chat);
     const [appearance, setAppearance] = React.useState<ChannelAppearance>({
@@ -17,7 +16,7 @@ export function ChannelAppearanceDialog({ chat, onClose }: { chat: Chat; onClose
     const isUnchanged = appearance.color === chat.color && appearance.icon === chat.icon;
     const canSubmit = !(isUnchanged || updateChannel.isPending);
 
-    const handleSubmit = React.useEffectEvent(async (event: React.FormEvent<HTMLFormElement>) => {
+    async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
         if (!canSubmit) {
@@ -34,9 +33,9 @@ export function ChannelAppearanceDialog({ chat, onClose }: { chat: Chat; onClose
             toast.success(`${channelNoun(chat).label} appearance updated`);
             onClose();
         } catch {
-            // The dialog stays open and shows the failure inline.
+            return;
         }
-    });
+    }
 
     return (
         <Modal.Backdrop isDismissable isOpen onOpenChange={(open) => !open && onClose()}>

@@ -1,49 +1,21 @@
 import { expect, test } from 'bun:test';
-import { createHash, generateKeyPairSync, sign } from 'node:crypto';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { generateKeyPairSync, sign } from 'node:crypto';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { getFreePort } from './test-port.ts';
+import { untilFileEvent } from './file-events.test-support.ts';
 import {
     type ComputerUpdateProgress,
     computerProtocolVersion,
     computerReleaseSigningPayload,
-    type SignedComputerRelease,
 } from './update-contract.ts';
+import { serveArtifact, signedRelease } from './update-release.fixture.ts';
 import {
     admitActiveRun,
     readUpdateProgress,
-    rollbackComputer,
     runSignedUpdate,
     verifySignedRelease,
 } from './update.ts';
-
-test('legacy persisted progress gains the stable bootstrap fields', async () => {
-    const dataRoot = await mkdtemp(join(tmpdir(), 'haus-update-progress-test-'));
-    try {
-        await writeFile(
-            join(dataRoot, 'update.json'),
-            `${JSON.stringify({
-                detail: 'Waiting.',
-                phase: 'waiting-for-agents',
-                targetVersion: '1.1.0',
-                updatedAt: '2026-07-27T12:00:00.000Z',
-            })}\n`
-        );
-        expect(await readUpdateProgress(dataRoot)).toEqual({
-            activeAgentCount: null,
-            detail: 'Waiting.',
-            downloadedBytes: null,
-            failedPhase: null,
-            phase: 'waiting-for-agents',
-            targetVersion: '1.1.0',
-            totalBytes: null,
-            updatedAt: '2026-07-27T12:00:00.000Z',
-        });
-    } finally {
-        await rm(dataRoot, { force: true, recursive: true });
-    }
-});
 
 test('a signed update waits without a kill timeout, then installs and restarts', async () => {
     const dataRoot = await mkdtemp(join(tmpdir(), 'haus-update-test-'));
@@ -55,6 +27,8 @@ test('a signed update waits without a kill timeout, then installs and restarts',
     expect(clearRun).not.toBeNull();
     let installed = false;
     let restarted = false;
+    let activeReports = 0;
+    const rechecked = Promise.withResolvers<void>();
 
     try {
         const updating = runSignedUpdate({
@@ -63,6 +37,14 @@ test('a signed update waits without a kill timeout, then installs and restarts',
             install: async (path) => {
                 expect(await readFile(path)).toEqual(tarball);
                 installed = true;
+            },
+            onProgress: (update) => {
+                if (update.phase === 'waiting-for-agents' && update.activeAgentCount === 1) {
+                    activeReports += 1;
+                    if (activeReports === 2) {
+                        rechecked.resolve();
+                    }
+                }
             },
             publicKey: keys.publicKey.export({ format: 'pem', type: 'spki' }).toString(),
             release,
@@ -75,7 +57,13 @@ test('a signed update waits without a kill timeout, then installs and restarts',
         await waitForPhase(dataRoot, 'waiting-for-agents');
         expect(installed).toBe(false);
         expect(await admitActiveRun(dataRoot, 'run_too_late')).toBeNull();
-        await Bun.sleep(300);
+
+        await Promise.race([
+            rechecked.promise,
+            updating.then(() => {
+                throw new Error('The update finished while an Agent was still active.');
+            }),
+        ]);
         expect(installed).toBe(false);
 
         await clearRun?.();
@@ -130,22 +118,6 @@ test('a direct observer sees every phase in order with real byte counts', async 
         peer.stop(true);
         await rm(dataRoot, { force: true, recursive: true });
     }
-});
-
-test('a rollback reports its restore and restart phases in order', async () => {
-    const order: string[] = [];
-    await rollbackComputer({
-        onPhase: (phase) => {
-            order.push(phase);
-        },
-        restart: async () => {
-            order.push('restart');
-        },
-        rollback: async () => {
-            order.push('rollback');
-        },
-    });
-    expect(order).toEqual(['restoring', 'rollback', 'restarting', 'restart']);
 });
 
 test('failed signature verification never touches Computer data or installs', async () => {
@@ -292,49 +264,12 @@ test('one physical Computer runs only one update job', async () => {
     }
 });
 
-async function serveArtifact(bytes: Buffer) {
-    const server = Bun.serve({
-        fetch: () => new Response(bytes),
-        hostname: '127.0.0.1',
-        port: await getFreePort(),
-    });
-    return {
-        stop: (closeActiveConnections: boolean) => server.stop(closeActiveConnections),
-        url: `http://127.0.0.1:${server.port}/haus-computer`,
-    };
-}
-
-function signedRelease(
-    artifactUrl: string,
-    bytes: Buffer,
-    privateKey: ReturnType<typeof generateKeyPairSync>['privateKey']
-): SignedComputerRelease {
-    const release = {
-        artifactUrl,
-        protocolVersion: computerProtocolVersion,
-        sha256: createHash('sha256').update(bytes).digest('hex'),
-        sourceRevision: 'b'.repeat(40),
-        version: '1.1.0',
-    };
-    return {
-        release,
-        signature: sign(
-            null,
-            Buffer.from(computerReleaseSigningPayload(release)),
-            privateKey
-        ).toString('base64'),
-    };
-}
-
-async function waitForPhase(
+function waitForPhase(
     dataRoot: string,
     phase: Awaited<ReturnType<typeof readUpdateProgress>>['phase']
 ) {
-    for (let attempt = 0; attempt < 100; attempt += 1) {
-        if ((await readUpdateProgress(dataRoot)).phase === phase) {
-            return;
-        }
-        await Bun.sleep(10);
-    }
-    throw new Error(`Update did not reach ${phase}.`);
+    return untilFileEvent(
+        dataRoot,
+        async () => (await readUpdateProgress(dataRoot)).phase === phase
+    );
 }

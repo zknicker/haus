@@ -45,9 +45,8 @@ export async function dispatchSubcommand(
     groupName: string,
     subs: SubCommand[],
     raw: string[],
-    /** Closing help line shared by the group, e.g. its Manual pointer. */
     helpFooter?: string
-): Promise<number> {
+) {
     const bareSub = raw[0]?.startsWith('-') ? subs.find((entry) => entry.bare) : undefined;
     const [name, ...named] = raw;
     const sub = bareSub ?? subs.find((entry) => !entry.bare && entry.name === name);
@@ -86,8 +85,7 @@ export function parseSubcommandArgs(groupName: string, sub: SubCommand, raw: rea
     return parsed;
 }
 
-/** Exact-arity check for declared positionals; UsageError carries the spec. */
-function validateArity(spec: CliCommand, sub: SubCommand, parsed: ParsedArgs): void {
+function validateArity(spec: CliCommand, sub: SubCommand, parsed: ParsedArgs) {
     if (sub.allowExtraPositionals) {
         return;
     }
@@ -103,8 +101,7 @@ function validateArity(spec: CliCommand, sub: SubCommand, parsed: ParsedArgs): v
     );
 }
 
-/** Adapt a SubCommand to the CliCommand shape `parseArgs` validates against. */
-function toCliCommand(groupName: string, sub: SubCommand): CliCommand {
+function toCliCommand(groupName: string, sub: SubCommand) {
     return {
         name: commandName(groupName, sub),
         section: groupName === 'engine' ? 'Engine' : 'Status',
@@ -113,17 +110,17 @@ function toCliCommand(groupName: string, sub: SubCommand): CliCommand {
         flags: sub.flags,
         examples: sub.examples,
         run: () => Promise.resolve(0),
-    };
+    } satisfies CliCommand;
 }
 
-function commandName(groupName: string, sub: SubCommand): string {
+function commandName(groupName: string, sub: SubCommand) {
     if (sub.bare && groupName) {
         return groupName;
     }
     return groupName ? `${groupName} ${sub.name}` : sub.name;
 }
 
-function reportUnknownSub(groupName: string, name: string | undefined, subs: SubCommand[]): number {
+function reportUnknownSub(groupName: string, name: string | undefined, subs: SubCommand[]) {
     const names = subs.filter((entry) => !entry.bare).map((entry) => entry.name);
     const hint = name ? suggest(name, names) : null;
     const moved = movedTaskVerbHint(groupName, name);
@@ -140,7 +137,7 @@ function reportUnknownSub(groupName: string, name: string | undefined, subs: Sub
 }
 
 /** Per-subcommand help: summary, usage, flags, examples. */
-export function printSubHelp(sub: SubCommand, stream: NodeJS.WriteStream, footer?: string): void {
+export function printSubHelp(sub: SubCommand, stream: NodeJS.WriteStream, footer?: string) {
     const blocks: string[] = [sub.summary, `${heading('Usage', stream)}\n  ${sub.usage}`];
     const flags = sub.flags.filter((flag) => !flag.removed);
     if (flags.length > 0) {

@@ -135,7 +135,7 @@ function attentionColor(row: HomeCaptainRow) {
 function homeCaptainRow(
     agent: Agent,
     inventory: HausOutputs['computer']['list'][number]['reportedInventory']
-): HomeCaptainRow {
+) {
     return {
         availability: agent.availability,
         avatarUrl: agent.avatarUrl,
@@ -143,5 +143,5 @@ function homeCaptainRow(
         id: agent.id,
         model: agentExecutionLabels(agent, inventory).model,
         wakePause: agent.wakePause,
-    };
+    } satisfies HomeCaptainRow;
 }

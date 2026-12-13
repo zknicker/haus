@@ -32,7 +32,7 @@ const upstreamError = (code: string, retryable: boolean, retryAfterSeconds = 2) 
     ],
 });
 
-const warn = spyOn(console, 'warn').mockImplementation(() => undefined);
+const warn = spyOn(console, 'warn');
 afterEach(() => warn.mockClear());
 
 async function lookup(response: unknown) {

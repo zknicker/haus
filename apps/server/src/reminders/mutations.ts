@@ -28,7 +28,7 @@ export async function cancelReminder(
     agentId: string,
     input: ReminderCommandInput,
     clock: ReminderClock
-): Promise<{ idempotent: boolean; reminder: Reminder }> {
+) {
     const fingerprint = JSON.stringify({
         action: 'cancel',
         expectedVersion: input.expectedVersion,
@@ -40,8 +40,6 @@ export async function cancelReminder(
         await lockReminderCommand(tx, input.serverId, 'agent', agentId, input.commandId);
         const existing = await readExistingCommand(tx, input, agentId, fingerprint);
         if (existing) {
-            // Cancel is allowed after the author leaves the anchor Chat so the
-            // reminder can be cleaned up; do not re-check anchor access on replay.
             return { event: null, idempotent: true, reminder: existing };
         }
         const [reminder] = await tx
@@ -112,7 +110,10 @@ export async function cancelReminder(
     if (result.event) {
         publishRealtime(result.event);
     }
-    return { idempotent: result.idempotent, reminder: result.reminder };
+    return { idempotent: result.idempotent, reminder: result.reminder } satisfies {
+        idempotent: boolean;
+        reminder: Reminder;
+    };
 }
 
 export async function lockReminderCommand(
@@ -163,7 +164,6 @@ export async function readExistingCommand(
     if (command.fingerprint !== fingerprint) {
         throw new ReminderCommandConflictError();
     }
-    // The snapshot proves what was applied; the receipt must describe what exists now.
     return await readReminder(
         db,
         input.serverId,
@@ -171,6 +171,6 @@ export async function readExistingCommand(
     );
 }
 
-export function parseReminderCommandResult(snapshot: unknown): Reminder {
+export function parseReminderCommandResult(snapshot: unknown) {
     return reminderSchema.parse(snapshot);
 }

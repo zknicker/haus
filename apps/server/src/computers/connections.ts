@@ -24,28 +24,18 @@ import { SecretsReplyOffice } from './secrets-reply-office.ts';
 interface AttachedComputer {
     disconnect?(reason: string): void;
     diskStatus?: ComputerDiskStatus | null;
-    /** Whether the transport can still carry a frame; absent means always (in-process transports). */
     isOpen?(): boolean;
     ordinary: boolean;
-    /** Confirms the transport answers now; absent means always (in-process transports). */
     probe?(): Promise<boolean>;
     send(frame: unknown): void;
     serverId: string;
     updatePhase: ComputerUpdatePhase;
 }
 
-/**
- * The live registry of Computer attachment sockets — the Server→Computer side of
- * the typed protocol. It is pure transport: durable run, stop, and pending state
- * live in PostgreSQL and are owned by {@link AgentDelivery}. The socket layer
- * registers each accepted attachment; delivery resolves the target Computer and
- * hands a typed frame here to send.
- */
 export class ComputerConnections implements DeliveryTransport {
     readonly hostSkillFiles: HostSkillFileReplies;
     readonly inventoryRefresh: InventoryRefreshReplies;
     readonly repoFolders: RepoFolderReplies;
-    /** Every `server-runtime-settings` send, ordered per Server. */
     readonly runtimeSettings = new RuntimeSettingsSends(this);
     readonly secrets: SecretsReplyOffice;
     private readonly attached = new Map<string, AttachedComputer>();
@@ -62,11 +52,11 @@ export class ComputerConnections implements DeliveryTransport {
         this.secrets = new SecretsReplyOffice({ runtime, send });
     }
 
-    register(computerId: string, computer: AttachedComputer): void {
+    register(computerId: string, computer: AttachedComputer) {
         this.attached.set(computerId, computer);
     }
 
-    unregister(computerId: string): void {
+    unregister(computerId: string) {
         this.hostSkillFiles.disconnect(computerId);
         this.inventoryRefresh.disconnect(computerId);
         this.repoFolders.disconnect(computerId);
@@ -76,22 +66,17 @@ export class ComputerConnections implements DeliveryTransport {
         this.secrets.disconnect(computerId);
     }
 
-    /** Drops one revoked Computer attachment without disturbing the Server's other Computers. */
-    disconnectComputer(computerId: string): boolean {
+    disconnectComputer(computerId: string) {
         const computer = this.attached.get(computerId);
         if (!computer) {
             return false;
         }
         this.unregister(computerId);
-        try {
-            computer.disconnect?.('Computer removed');
-        } catch {
-            // The credential is already revoked; disconnect is best-effort.
-        }
+        closeAttachment(computer, 'Computer removed');
         return true;
     }
 
-    reportDisk(computerId: string, disk: ComputerDiskStatus | null): boolean {
+    reportDisk(computerId: string, disk: ComputerDiskStatus | null) {
         const computer = this.live(computerId);
         if (
             !computer ||
@@ -104,11 +89,11 @@ export class ComputerConnections implements DeliveryTransport {
         return true;
     }
 
-    diskStatus(computerId: string): ComputerDiskStatus | null {
+    diskStatus(computerId: string) {
         return this.live(computerId)?.diskStatus ?? null;
     }
 
-    isOnline(computerId: string): boolean {
+    isOnline(computerId: string) {
         const computer = this.live(computerId);
         return Boolean(
             computer?.ordinary &&
@@ -116,16 +101,11 @@ export class ComputerConnections implements DeliveryTransport {
         );
     }
 
-    /** A registered attachment whose socket can no longer send is not attached. */
-    hasAttachment(computerId: string): boolean {
+    hasAttachment(computerId: string) {
         return this.live(computerId) !== null;
     }
 
-    /**
-     * Verifies the attachment answers right now. An unanswered probe reaps the
-     * socket, so presence afterwards reads offline.
-     */
-    async probe(computerId: string): Promise<boolean> {
+    async probe(computerId: string) {
         const computer = this.live(computerId);
         if (!computer) {
             return false;
@@ -133,31 +113,22 @@ export class ComputerConnections implements DeliveryTransport {
         return (await computer.probe?.()) ?? true;
     }
 
-    /** Sends cleanup to every online Computer for a Server, then disconnects it without waiting. */
-    cleanupServer(serverId: string): number {
+    cleanupServer(serverId: string) {
         let sent = 0;
         for (const [computerId, computer] of this.attached) {
             if (computer.serverId !== serverId) {
                 continue;
             }
             this.unregister(computerId);
-            try {
-                computer.send({ type: 'server-delete' });
+            if (sendServerDeletion(computer)) {
                 sent += 1;
-            } catch {
-                // Closing sockets and offline Computers never delay Server deletion.
             }
-            try {
-                computer.disconnect?.('Server deleted');
-            } catch {
-                // The credential is already revoked; disconnect is best-effort.
-            }
+            closeAttachment(computer, 'Server deleted');
         }
         return sent;
     }
 
-    /** Sends a typed frame to every online Computer of the Server; returns how many took it. */
-    sendToServer(serverId: string, frame: AgentCommand): number {
+    sendToServer(serverId: string, frame: AgentCommand) {
         let sent = 0;
         for (const [computerId, computer] of this.attached) {
             if (computer.serverId === serverId && this.send(computerId, frame)) {
@@ -167,8 +138,7 @@ export class ComputerConnections implements DeliveryTransport {
         return sent;
     }
 
-    /** Sends a typed frame to the Computer, reporting whether it was online. */
-    send(computerId: string, frame: AgentCommand): boolean {
+    send(computerId: string, frame: AgentCommand) {
         const computer = this.live(computerId);
         if (!(computer?.ordinary && (frame.type === 'stop' || this.isOnline(computerId)))) {
             return false;
@@ -177,14 +147,11 @@ export class ComputerConnections implements DeliveryTransport {
         return true;
     }
 
-    requestSkillImport(
-        computerId: string,
-        input: { agentId: string; sourceId: string }
-    ): Promise<{ requestId: string; status: 'accepted' }> {
+    requestSkillImport(computerId: string, input: { agentId: string; sourceId: string }) {
         return this.agentReplies.requestSkillImport(computerId, input);
     }
 
-    acceptSkillImport(computerId: string, result: AgentSkillImportResult): boolean {
+    acceptSkillImport(computerId: string, result: AgentSkillImportResult) {
         return this.agentReplies.acceptSkillImport(computerId, result);
     }
 
@@ -194,11 +161,11 @@ export class ComputerConnections implements DeliveryTransport {
             agentId: string;
             operation: AgentSkillFileRequest['operation'];
         }
-    ): Promise<NonNullable<AgentSkillFileResult['result']>> {
+    ) {
         return this.agentReplies.requestSkillFile(computerId, input);
     }
 
-    acceptSkillFileResult(computerId: string, result: AgentSkillFileResult): boolean {
+    acceptSkillFileResult(computerId: string, result: AgentSkillFileResult) {
         return this.agentReplies.acceptSkillFile(computerId, result);
     }
 
@@ -208,33 +175,30 @@ export class ComputerConnections implements DeliveryTransport {
             agentId: string;
             operation: AgentWorkspaceRequest['operation'];
         }
-    ): Promise<NonNullable<AgentWorkspaceResult['result']>> {
+    ) {
         return this.agentReplies.requestWorkspace(computerId, input);
     }
 
-    acceptWorkspaceResult(computerId: string, result: AgentWorkspaceResult): boolean {
+    acceptWorkspaceResult(computerId: string, result: AgentWorkspaceResult) {
         return this.agentReplies.acceptWorkspace(computerId, result);
     }
 
-    requestBrowser(
-        computerId: string,
-        operation: BrowserRequest['operation']
-    ): Promise<NonNullable<BrowserResult['result']>> {
+    requestBrowser(computerId: string, operation: BrowserRequest['operation']) {
         return this.browserReplies.request(computerId, operation);
     }
 
-    acceptBrowserResult(computerId: string, result: BrowserResult): boolean {
+    acceptBrowserResult(computerId: string, result: BrowserResult) {
         return this.browserReplies.accept(computerId, result);
     }
 
-    setUpdatePhase(computerId: string, updatePhase: ComputerUpdatePhase): void {
+    setUpdatePhase(computerId: string, updatePhase: ComputerUpdatePhase) {
         const computer = this.attached.get(computerId);
         if (computer) {
             computer.updatePhase = updatePhase;
         }
     }
 
-    sendUpdate(computerId: string, release: SignedComputerRelease): boolean {
+    sendUpdate(computerId: string, release: SignedComputerRelease) {
         const computer = this.live(computerId);
         if (!computer) {
             return false;
@@ -243,11 +207,28 @@ export class ComputerConnections implements DeliveryTransport {
         return true;
     }
 
-    private live(computerId: string): AttachedComputer | null {
+    private live(computerId: string) {
         const computer = this.attached.get(computerId);
         if (!computer || computer.isOpen?.() === false) {
             return null;
         }
         return computer;
+    }
+}
+
+function sendServerDeletion(computer: AttachedComputer) {
+    try {
+        computer.send({ type: 'server-delete' });
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+function closeAttachment(computer: AttachedComputer, reason: string) {
+    try {
+        computer.disconnect?.(reason);
+    } catch {
+        return;
     }
 }

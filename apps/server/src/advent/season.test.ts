@@ -10,7 +10,6 @@ import {
 describe('latestOpenDay', () => {
     test('no doors before Dec 1 reaches UTC+14', () => {
         expect(latestOpenDay(2026, new Date('2026-11-02T12:00:00Z'))).toBe(0);
-        // 09:59Z on Nov 30 is still Nov 30 at UTC+14.
         expect(latestOpenDay(2026, new Date('2026-11-30T09:59:59Z'))).toBe(0);
     });
 
@@ -30,7 +29,6 @@ describe('latestOpenDay', () => {
 
     test('a past year is all doors; a future year is none', () => {
         expect(latestOpenDay(2025, new Date('2026-03-01T00:00:00Z'))).toBe(25);
-        // New Year's Eve at UTC+14 already counts as next year's past.
         expect(latestOpenDay(2026, new Date('2026-12-31T10:00:00Z'))).toBe(25);
         expect(latestOpenDay(2027, new Date('2026-12-31T09:00:00Z'))).toBe(0);
     });

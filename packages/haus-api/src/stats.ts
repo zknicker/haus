@@ -9,13 +9,6 @@ const usageErrorSchema = z
         name: z.string(),
     })
     .strict();
-/**
- * Why a reported `status: 'ok'` carries last-known numbers instead of current
- * ones. The Computer stamps it when it retains a provider's previous snapshot
- * past a failed read, so an expired login stays legible as a login problem
- * rather than as generic staleness. Absent means the snapshot is as fresh as
- * its `capturedAt` claims.
- */
 const usageStaleSchema = z.object({ at: timestampSchema, code: usageErrorCodeSchema }).strict();
 const codexUsageWindowSchema = z
     .object({

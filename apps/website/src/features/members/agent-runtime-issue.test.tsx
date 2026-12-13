@@ -6,8 +6,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { renderWithTrpc } from '../../test-support/trpc-test-provider.tsx';
 import { testConnection } from '../settings/models/connections/model-connection.fixture.ts';
-import { testAgent } from './agent-fixtures.ts';
 import { AgentRuntimeIssue } from './agent-runtime-issue.tsx';
+import { testAgent } from './agent.fixture.ts';
 
 const serverId = 'srv_1';
 const grokAgent = testAgent({ desiredModelId: 'grok-4', serverId });

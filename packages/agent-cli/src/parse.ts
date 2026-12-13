@@ -41,7 +41,7 @@ export interface ParsedArgs {
     values: Record<string, string>;
 }
 
-function flagTakesValue(flag: CliFlag): boolean {
+function flagTakesValue(flag: CliFlag) {
     return Boolean(flag.valueName);
 }
 
@@ -50,7 +50,7 @@ function flagTakesValue(flag: CliFlag): boolean {
  * missing flag values raise UsageError (the caller prints that command's help to
  * stderr and exits 2). `--help`/`-h` short-circuit validation.
  */
-export function parseArgs(command: CliCommand, args: string[]): ParsedArgs {
+export function parseArgs(command: CliCommand, args: string[]) {
     const parsed: ParsedArgs = {
         flags: {},
         values: {},
@@ -99,7 +99,7 @@ export function parseArgs(command: CliCommand, args: string[]): ParsedArgs {
 }
 
 /** Levenshtein distance, capped use for did-you-mean (≤ 2). */
-export function levenshtein(a: string, b: string): number {
+export function levenshtein(a: string, b: string) {
     const rows = a.length + 1;
     const cols = b.length + 1;
     const dist: number[][] = Array.from({ length: rows }, () => new Array<number>(cols).fill(0));
@@ -123,7 +123,7 @@ export function levenshtein(a: string, b: string): number {
 }
 
 /** Nearest candidate within Levenshtein distance 2, or null. */
-export function suggest(input: string, candidates: string[]): string | null {
+export function suggest(input: string, candidates: string[]) {
     let best: string | null = null;
     let bestDist = 3;
     for (const candidate of candidates) {

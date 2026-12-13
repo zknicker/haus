@@ -22,7 +22,6 @@ export interface AvatarGenerationDialogProps {
     session: AvatarGenerationSession;
 }
 
-/** Presentational generation flow: one paged stage, prompt bar, explicit save. */
 export function AvatarGenerationDialog({
     currentAvatarUrl,
     name,
@@ -35,8 +34,6 @@ export function AvatarGenerationDialog({
     session,
 }: AvatarGenerationDialogProps) {
     return (
-        // Only a save in flight holds the dialog open; a run in flight keeps
-        // going with the dialog closed and lands as a new page.
         <Modal.Backdrop
             isDismissable={!session.saving}
             isKeyboardDismissDisabled={session.saving}
@@ -53,9 +50,6 @@ export function AvatarGenerationDialog({
                             changes until you use one.
                         </p>
                     </Modal.Header>
-                    {/* Every region below has a fixed box, so no state — first
-                        variant, a run, an error, a pending save — resizes the
-                        dialog. Errors render inside their own reserved slots. */}
                     <Modal.Body className="grid gap-4">
                         <AvatarGenerationStage
                             currentAvatarUrl={currentAvatarUrl}
@@ -86,9 +80,6 @@ export function AvatarGenerationDialog({
                             onPress={onSave}
                         >
                             {({ isPending }) => (
-                                // The label keeps its box while the spinner
-                                // sits over it, so a pending save never
-                                // resizes the button.
                                 <span className="grid place-items-center">
                                     <span
                                         className={`col-start-1 row-start-1 ${isPending ? 'invisible' : ''}`}
@@ -110,11 +101,6 @@ export function AvatarGenerationDialog({
     );
 }
 
-/**
- * The concept is a prompt bar: Enter or the sparkle submits, and once a
- * variant exists the same control draws another. A blank concept leaves the
- * submit disabled, which also blocks Enter's implicit submission.
- */
 export function AvatarConceptBar({
     onConceptChange,
     onGenerate,

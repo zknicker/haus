@@ -1,19 +1,9 @@
 import * as React from 'react';
 
-/**
- * Marks an element whose whole area attaches dropped files to the composer
- * inside it. Surfaces may nest, so a drop belongs
- * to the nearest marked ancestor of its target and nothing else.
- */
 export const composerDropSurfaceProps = { 'data-composer-drop-surface': '' } as const;
 
 const dropSurfaceSelector = '[data-composer-drop-surface]';
 
-/**
- * Attaches files dropped anywhere on the composer's own drop surface. The
- * surface is found from the composer's DOM position, never by a document
- * query, so split panes each keep their drops.
- */
 export function useComposerFileDrop({
     disabled,
     onFiles,
@@ -32,9 +22,6 @@ export function useComposerFileDrop({
         if (disabled || !surface) {
             return;
         }
-        // Enter/leave pairs balance as the pointer crosses child elements
-        // (the next enter fires before the previous leave), so the count only
-        // reaches zero when the drag really leaves the surface or is cancelled.
         let depth = 0;
         const reset = () => {
             depth = 0;
@@ -78,8 +65,6 @@ export function useComposerFileDrop({
                 attachFiles(files);
             }
         };
-        // A drag over anything outside the surface (another pane, the
-        // sidebar) clears it even if an unmounted child skipped its leave.
         const handleWindowDragOver = (event: DragEvent) => {
             if (!(event.target instanceof Node && surface.contains(event.target))) {
                 reset();
@@ -108,10 +93,6 @@ export function useComposerFileDrop({
     return { anchorRef, isFileDropActive, surface };
 }
 
-/**
- * Keeps a file drop that misses every drop surface from navigating the
- * window to the file. Surface handlers run first and claim their drops.
- */
 export function installStrayFileDropGuard(target: Pick<Window, 'addEventListener'>) {
     const guard = (event: DragEvent) => {
         if (event.defaultPrevented || !hasFileTransfer(event.dataTransfer)) {

@@ -3,11 +3,6 @@ import { and, desc, eq, lt } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentSessionRotationsTable, agentsTable } from '../postgres/schema.ts';
 
-/**
- * Records one session rotation. A reset is a fact about the Agent, not a Chat
- * message: every Agent message carries the generation that wrote it, and this
- * row records when and why that generation began.
- */
 export async function recordSessionRotation(
     db: HausDatabase,
     input: {
@@ -16,7 +11,7 @@ export async function recordSessionRotation(
         reason: AgentSessionRotationReason;
         serverId: string;
     }
-): Promise<void> {
+) {
     const rotatedAt = new Date();
     await db
         .insert(agentSessionRotationsTable)
@@ -31,11 +26,10 @@ export async function recordSessionRotation(
         .onConflictDoNothing();
 }
 
-/** The rotation that began one generation. */
 export async function readSessionRotation(
     db: HausDatabase,
     input: { agentId: string; generation: number; serverId: string }
-): Promise<AgentSessionRotation | null> {
+) {
     const [row] = await db
         .select({
             generation: agentSessionRotationsTable.generation,
@@ -62,17 +56,13 @@ export async function readSessionRotation(
             : null,
         reason: row.reason,
         rotatedAt: row.rotatedAt.toISOString(),
-    };
+    } satisfies AgentSessionRotation | null;
 }
 
-/**
- * When the generation being retired began: the rotation that started it, or the
- * Agent's own creation for the first generation.
- */
 async function readGenerationStart(
     db: HausDatabase,
     input: { agentId: string; generation: number; serverId: string }
-): Promise<Date | null> {
+) {
     const [previous] = await db
         .select({ rotatedAt: agentSessionRotationsTable.rotatedAt })
         .from(agentSessionRotationsTable)

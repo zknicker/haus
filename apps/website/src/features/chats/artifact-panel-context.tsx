@@ -4,17 +4,10 @@ import { useDesktopPageOpeners } from '../../hooks/desktop-tabs/use-desktop-page
 import type { ArtifactPageTarget } from '../../routes/app/desktop-page-paths.ts';
 import { bindWorkspaceTargetToAgent, type HausResourceTarget } from './haus-resource-link.ts';
 
-/** Opens a linked artifact; `title` is the artifact's authored title when the opener has one. */
 type ArtifactOpen = (target: HausResourceTarget, title?: string) => void;
 
 const ArtifactPanelContext = React.createContext<ArtifactOpen | null>(null);
 
-/**
- * Routes artifact opens from message content. Desktop opens the artifact as
- * its own page (ADR 0039); desktop has no chat Artifact Panel, so a target no
- * Agent workspace holds says it is unavailable there. The website opens it in
- * the chat's Artifact Panel.
- */
 export function ArtifactPanelOpenProvider({
     agentId,
     children,
@@ -39,7 +32,6 @@ export function useArtifactPanelOpen() {
     return React.useContext(ArtifactPanelContext);
 }
 
-/** Desktop (an `openArtifactTab`): a tab, or an unavailable notice. Website: the chat's Artifact Panel. */
 export function routeArtifactOpen(
     target: HausResourceTarget,
     title: string | undefined,
@@ -60,7 +52,6 @@ export function routeArtifactOpen(
     }
 }
 
-/** Desktop has no chat Artifact Panel: an artifact no Agent workspace holds cannot open. */
 export function openDesktopArtifact(
     target: HausResourceTarget,
     title: string | undefined,

@@ -1,21 +1,18 @@
 import type { AdventLineRun } from '@haus/api';
 
-/** A strong run: the numbers and names the App sets in bold. */
 export interface StrongPart {
     strong: string;
 }
 
 export type LinePart = string | StrongPart;
 
-/** One innkeeper line: hand-written text around counted values. */
 export type Line = readonly AdventLineRun[];
 
-export function b(value: string | number): StrongPart {
-    return { strong: String(value) };
+export function b(value: string | number) {
+    return { strong: String(value) } satisfies StrongPart;
 }
 
-/** Joins parts into runs, merging neighbours of the same weight and dropping empty text. */
-export function line(...parts: LinePart[]): Line {
+export function line(...parts: LinePart[]) {
     const runs: AdventLineRun[] = [];
     for (const part of parts) {
         const run =
@@ -35,11 +32,7 @@ export function line(...parts: LinePart[]): Line {
     return runs;
 }
 
-/**
- * A stable choice among hand-written variants for one member, year and door,
- * so a reload never rewrites a door the member already opened.
- */
-export function pickVariant<T>(variants: readonly T[], seed: string): T {
+export function pickVariant<T>(variants: readonly T[], seed: string) {
     const variant = variants[fnv1a(seed) % variants.length];
     if (variant === undefined) {
         throw new Error('An advent fact needs at least one line.');
@@ -47,12 +40,11 @@ export function pickVariant<T>(variants: readonly T[], seed: string): T {
     return variant;
 }
 
-export function variantSeed(userId: string, year: number, day: number): string {
+export function variantSeed(userId: string, year: number, day: number) {
     return `${userId}:${year}:${day}`;
 }
 
-/** 32-bit FNV-1a: tiny, stable across runtimes, and well spread for short keys. */
-function fnv1a(text: string): number {
+function fnv1a(text: string) {
     let hash = 0x81_1c_9d_c5;
     for (let index = 0; index < text.length; index++) {
         hash ^= text.charCodeAt(index);

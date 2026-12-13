@@ -4,10 +4,7 @@ import { chatsTable, serverMembershipsTable, serversTable } from '../postgres/sc
 import { unreadTasks } from '../tasks/task-unread.ts';
 import { chatUnreadCount, listedChats } from './chat-unread.ts';
 
-export async function countUnreadInboxRows(
-    db: Pick<HausDatabase, 'select'>,
-    userId: string
-): Promise<number> {
+export async function countUnreadInboxRows(db: Pick<HausDatabase, 'select'>, userId: string) {
     const chats = await countMemberChats(
         db,
         userId,
@@ -21,7 +18,7 @@ async function countMemberChats(
     db: Pick<HausDatabase, 'select'>,
     userId: string,
     where: SQL | undefined
-): Promise<number> {
+) {
     const [row] = await db
         .select({ count: count() })
         .from(chatsTable)

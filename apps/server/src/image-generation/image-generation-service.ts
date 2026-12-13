@@ -3,7 +3,6 @@ import {
     type AgentImageGenerationModelsReceipt,
     type agentImageGenerationCreateInputSchema,
     formatImageGenerationLink,
-    type ImageGeneration,
 } from '@haus/api';
 import { and, eq } from 'drizzle-orm';
 import type * as z from 'zod';
@@ -31,14 +30,12 @@ import {
 
 type CreateInput = z.output<typeof agentImageGenerationCreateInputSchema>;
 
-/** Server image generation behind the Agent API: models, create, and poll. */
 export class ImageGenerationService {
     private readonly adapters: ImageProviderAdapters;
 
     constructor(
         private readonly options: {
             adapters?: ImageProviderAdapters;
-            /** Wakes an Agent after its generation failure notice commits. */
             agentDelivery?: Pick<AgentDelivery, 'dispatchAgent'>;
             db: HausDatabase;
             fetcher?: ImageProviderFetch;
@@ -52,16 +49,14 @@ export class ImageGenerationService {
         };
     }
 
-    /** The registry with availability for the Agent's Server. */
-    async models(runner: ResolvedRunner): Promise<AgentImageGenerationModelsReceipt> {
+    async models(runner: ResolvedRunner) {
         const connected = await readConnectedImageProviders(this.options.db, runner.serverId);
-        return { models: imageGenerationModelStatuses(new Set(connected.keys())) };
+        return {
+            models: imageGenerationModelStatuses(new Set(connected.keys())),
+        } satisfies AgentImageGenerationModelsReceipt;
     }
 
-    async create(
-        runner: ResolvedRunner,
-        input: CreateInput
-    ): Promise<AgentImageGenerationCreateReceipt> {
+    async create(runner: ResolvedRunner, input: CreateInput) {
         const { generation, idempotent } = await createImageGeneration(
             this.options.db,
             runner,
@@ -72,21 +67,22 @@ export class ImageGenerationService {
                 try {
                     await runImageGeneration(this.runDependencies(), generation.id);
                 } catch (cause) {
-                    // The row is still pending; the sweep claims it.
                     console.error(`Image generation ${generation.id} dispatch failed.`, cause);
                     await this.sweepPending();
                 }
             });
         }
-        return { generation, idempotent, link: formatImageGenerationLink(generation.id) };
+        return {
+            generation,
+            idempotent,
+            link: formatImageGenerationLink(generation.id),
+        } satisfies AgentImageGenerationCreateReceipt;
     }
 
-    /** Runs every unclaimed pending generation; the durable queue drain. */
-    sweepPending(): Promise<void> {
+    sweepPending() {
         return sweepPendingImageGenerations(this.runDependencies());
     }
 
-    /** The wake for a failure notice; `failInterruptedImageGenerations` takes it at boot. */
     readonly wake: ImageGenerationWake = async ({ agentId, serverId }) => {
         await this.options.agentDelivery?.dispatchAgent(agentId, serverId);
     };
@@ -100,8 +96,7 @@ export class ImageGenerationService {
         };
     }
 
-    /** One generation the Agent may see: its own, or one a Message it can read links. */
-    async get(runner: ResolvedRunner, generationId: string): Promise<ImageGeneration> {
+    async get(runner: ResolvedRunner, generationId: string) {
         const [row] = await this.options.db
             .select()
             .from(imageGenerationsTable)

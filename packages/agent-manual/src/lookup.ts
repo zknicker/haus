@@ -17,7 +17,6 @@ export interface ManualLookup {
     resolve(input: string): ManualTopic | null;
 }
 
-/** Per-term weight of the strongest field a term hits. */
 const FIELD_WEIGHTS = {
     alias: 7,
     body: 1,
@@ -35,14 +34,12 @@ const PHRASE_BONUS = 10;
 
 interface IndexedTopic {
     fields: Record<Field, ReadonlySet<string>>;
-    /** Normalized keys a `get` or an exact search resolves to this topic. */
     keys: readonly string[];
-    /** Normalized aliases, titles, and triggers that may contain the whole query. */
     phrases: readonly string[];
     topic: ManualTopic;
 }
 
-export function createManualLookup(topics: readonly ManualTopic[]): ManualLookup {
+export function createManualLookup(topics: readonly ManualTopic[]) {
     const indexed = topics.map(indexTopic);
     const byId = new Map(topics.map((topic) => [topic.id, topic]));
     const byKey = new Map(indexed.flatMap((entry) => entry.keys.map((key) => [key, entry.topic])));
@@ -66,13 +63,13 @@ export function createManualLookup(topics: readonly ManualTopic[]): ManualLookup
         resolve(input) {
             return byId.get(input) ?? byKey.get(lookupKey(input)) ?? null;
         },
-    };
+    } satisfies ManualLookup;
 }
 
 function scoreTopic(
     entry: IndexedTopic,
     query: { key: string; terms: readonly string[]; vocabulary: ReadonlySet<string> }
-): ManualMatch {
+) {
     let score = 0;
     const matchedTerms: string[] = [];
     for (const term of query.terms) {
@@ -86,15 +83,14 @@ function scoreTopic(
         score += EXACT_KEY_BONUS;
     } else if (
         query.terms.length > 1 &&
-        // Whole words only: "ask me" must not hit "task message".
         entry.phrases.some((phrase) => ` ${phrase} `.includes(` ${query.key} `))
     ) {
         score += PHRASE_BONUS;
     }
-    return { matchedTerms, score, topic: entry.topic };
+    return { matchedTerms, score, topic: entry.topic } satisfies ManualMatch;
 }
 
-function termWeight(entry: IndexedTopic, term: string, vocabulary: ReadonlySet<string>): number {
+function termWeight(entry: IndexedTopic, term: string, vocabulary: ReadonlySet<string>) {
     let best = 0;
     for (const field of Object.keys(FIELD_WEIGHTS) as Field[]) {
         if (entry.fields[field].has(term)) {
@@ -104,7 +100,6 @@ function termWeight(entry: IndexedTopic, term: string, vocabulary: ReadonlySet<s
     if (best > 0 || vocabulary.has(term)) {
         return best;
     }
-    // Only a word the whole corpus lacks can be a typo; a real word stays itself.
     for (const field of Object.keys(FIELD_WEIGHTS) as Field[]) {
         if (fuzzyMatch(term, entry.fields[field])) {
             best = Math.max(best, Math.ceil(FIELD_WEIGHTS[field] / 2));
@@ -113,14 +108,13 @@ function termWeight(entry: IndexedTopic, term: string, vocabulary: ReadonlySet<s
     return best;
 }
 
-function indexTopic(topic: ManualTopic): IndexedTopic {
+function indexTopic(topic: ManualTopic) {
     const aliases = topic.aliases ?? [];
     const triggers = topic.kind === 'recipe' ? topic.triggers : [];
     const metadata =
         topic.kind === 'recipe'
             ? [topic.class, topic.tier, ...topic.industries, ...topic.prereqs]
             : [];
-    // A recipe index body lists every card; matching it would put the index in every result.
     const body = topic.kind === 'recipe-index' ? '' : topic.body;
     const shortId = topic.id.startsWith('recipes/') ? topic.id.slice('recipes/'.length) : null;
     return {
@@ -136,9 +130,9 @@ function indexTopic(topic: ManualTopic): IndexedTopic {
         keys: [topic.id, ...(shortId ? [shortId] : []), topic.title, ...aliases].map(lookupKey),
         phrases: [topic.title, ...aliases, ...triggers].map(lookupKey),
         topic,
-    };
+    } satisfies IndexedTopic;
 }
 
-function tokenSet(texts: readonly string[]): ReadonlySet<string> {
+function tokenSet(texts: readonly string[]) {
     return new Set(texts.flatMap(textTokens));
 }

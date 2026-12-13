@@ -20,11 +20,10 @@ export function sendDeferredConfiguration(
     transport: DeliveryTransport,
     agentId: string,
     configuration: DeferredConfiguration
-): void {
+) {
     transport.send(configuration.config.computerId, configureFrame(agentId, configuration.config));
 }
 
-/** Applies desired execution configuration only after the run using the old values settles. */
 export async function rotateDeferredConfiguration(
     db: HausDatabase,
     input: {
@@ -34,7 +33,7 @@ export async function rotateDeferredConfiguration(
         agentId: string;
         serverId: string;
     }
-): Promise<DeferredConfiguration | null> {
+) {
     const config = await readAgentDispatchConfig(db, input.agentId);
     if (
         !isConfigured(config) ||
@@ -50,7 +49,7 @@ export async function rotateDeferredConfiguration(
         config.desiredRuntimeId === input.activeRunRuntimeId &&
         !reasoningChangeResetsSession(config.desiredRuntimeId)
     ) {
-        return { agentId: input.agentId, config };
+        return { agentId: input.agentId, config } satisfies DeferredConfiguration | null;
     }
 
     const [rotated] = await db
@@ -78,7 +77,7 @@ export async function rotateDeferredConfiguration(
     if (!isConfigured(latestConfig)) {
         return null;
     }
-    return { agentId: input.agentId, config: latestConfig };
+    return { agentId: input.agentId, config: latestConfig } satisfies DeferredConfiguration | null;
 }
 
 export interface ConfiguredAgent {
@@ -109,7 +108,7 @@ export function isConfigured(config: AgentDispatchConfig | null): config is Conf
     );
 }
 
-export function configureFrame(agentId: string, config: ConfiguredAgent): AgentCommand {
+export function configureFrame(agentId: string, config: ConfiguredAgent) {
     return {
         agentDescription: config.agentDescription,
         agentId,
@@ -122,5 +121,5 @@ export function configureFrame(agentId: string, config: ConfiguredAgent): AgentC
         sessionGeneration: config.sessionGeneration,
         sessionResetKind: config.sessionResetKind,
         type: 'agent-configure',
-    };
+    } satisfies AgentCommand;
 }

@@ -44,20 +44,18 @@ export const connectionChips: readonly ConnectionChip[] = connectionChipKindSche
 export function chipConnection<Connection extends ChipSourceConnection>(
     kind: ConnectionChipKind,
     connections: readonly Connection[]
-): Connection | undefined {
+) {
     return connections.find(chipsByKind[kind].provides);
 }
 
 /** The chips a Server's connections provide, in declaration order. */
-export function availableChipKinds(
-    connections: readonly ChipSourceConnection[]
-): ConnectionChipKind[] {
+export function availableChipKinds(connections: readonly ChipSourceConnection[]) {
     return connectionChipKindSchema.options.filter(
         (kind) => chipConnection(kind, connections) !== undefined
     );
 }
 
 /** The chips a preset's connection adds, for its settings page. */
-export function presetChips(preset: McpPreset | null): ConnectionChip[] {
+export function presetChips(preset: McpPreset | null) {
     return connectionChips.filter((chip) => chip.preset === preset);
 }

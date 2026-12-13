@@ -7,8 +7,8 @@ const tiny = { handle: 'tiny', id: 'agent-tiny', kind: 'agent' } as const;
 const blippy = { handle: 'blippy', id: 'agent-blippy', kind: 'agent' } as const;
 const zach = { handle: 'zach', id: 'user-zach', kind: 'human' } as const;
 
-function reaction(emoji: string, ...actors: ChatMessageReaction['actors']): ChatMessageReaction {
-    return { actors, emoji };
+function reaction(emoji: string, ...actors: ChatMessageReaction['actors']) {
+    return { actors, emoji } satisfies ChatMessageReaction;
 }
 
 const view = (pile: ReturnType<typeof buildReactionPile>) => ({

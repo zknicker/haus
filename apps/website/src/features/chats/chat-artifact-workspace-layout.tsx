@@ -35,11 +35,6 @@ export function WorkspaceBrowserPreview({
     );
 }
 
-/**
- * The rail and the content column, with the page's bar either across both
- * (`toolbarOverPreview` false: its own row, or portaled to the shell band) or
- * over the content column only, so the rail runs the body's full height.
- */
 export function WorkspaceBrowserFrame({
     fileRail,
     pageToolbar,

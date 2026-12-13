@@ -20,8 +20,8 @@ export interface UsageKeyStat {
 export function useUsageSpend(liveUsage: UsageOverview) {
     const openRouter = liveUsage.openRouter;
     const activity = openRouter.overview;
-    const keys = activity?.keys ?? [];
-    const series = activity?.series ?? [];
+    const keys = activity?.keys ?? emptyKeys;
+    const series = activity?.series ?? emptySeries;
     const latestReportedDate = series.at(-1)?.date ?? null;
     const chartData = series.map((point) => ({
         day: formatDay(point.date),
@@ -72,3 +72,7 @@ function formatDay(date: string) {
         timeZone: 'UTC',
     }).format(new Date(`${date}T00:00:00.000Z`));
 }
+
+type OpenRouterActivity = NonNullable<UsageOverview['openRouter']['overview']>;
+const emptyKeys: OpenRouterActivity['keys'] = [];
+const emptySeries: OpenRouterActivity['series'] = [];

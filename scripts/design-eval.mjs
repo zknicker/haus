@@ -1,21 +1,3 @@
-// Design battery dev tool (PRD-86). Drives the fixed battery of visual
-// prompts through a RUNNING dev stack (bun run dev) as real model
-// turns, screenshots each rendered result in dark and light themes, and
-// writes a contact sheet for human critique against
-// scripts/design-battery/RUBRIC.md.
-//
-// This is a dev tool, not CI: each run costs real model turns, and the
-// verdict on the output is the operator's.
-//
-// Usage: bun run eval:design [--model <runtime>/<model>] [--reasoning <effort>]
-//        [--only <slug>] [--server URL] [--website URL] [--keep-model]
-//
-// --model sets the battery agent's runtime and model for the run (e.g.
-// claude-code/claude-sonnet-5, codex/gpt-5.6-sol) and restores the previous
-// configuration afterwards unless --keep-model is passed. --reasoning sets the
-// agent's reasoning effort (low, medium, high) for the run the same way.
-// Captures run against the dev stack's own website, which auto-signs-in as the
-// dev human. The battery chat is left in place for transcript inspection.
 import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -136,18 +118,11 @@ process.stdout.write(`chat kept for inspection: ${chatId}\n`);
 await cleanup();
 process.exit(failures.length > 0 ? 1 : 0);
 
-// A single failed turn ("failed to produce a reply", transient provider
-// errors) gets one retry so a long battery run survives model flakiness.
 async function generateItem(item) {
     for (let attempt = 1; attempt <= 2; attempt += 1) {
         const head = await readHead(chatId);
         await send(chatId, item.prompt);
         try {
-            // A cold session can take minutes to accept the turn, and a
-            // model that opens with a preamble finishes the visual long after
-            // its first row lands — so wait for the reply, then for the turn
-            // itself to settle. The runtime's own watchdog is the real cap on
-            // both, so wait generously.
             await pollMessages(
                 chatId,
                 (messages) => authoredBy(messages, agent.id, head).length > 0,
@@ -185,8 +160,6 @@ async function captureItem(item) {
     return files;
 }
 
-// The App's ThemeProvider owns these three; setting them directly flips the
-// theme without a reload, and visual cards re-theme off the data-theme change.
 async function applyTheme(theme) {
     await page.evaluate((value) => {
         document.documentElement.dataset.theme = value;
@@ -195,8 +168,6 @@ async function applyTheme(theme) {
     }, theme);
 }
 
-// Visuals taller than the collapse threshold render with a fade and a
-// "Show all" toggle; expand so the screenshot shows the full output.
 async function expandCollapsedVisual() {
     const toggle = page.getByRole('button', { exact: true, name: 'Show all' }).last();
     if (await toggle.isVisible().catch(() => false)) {
@@ -225,8 +196,6 @@ async function screenshotLatest(item, filePath) {
         await card.screenshot({ path: filePath });
         return;
     }
-    // Non-iframe result (e.g. the model chose a catalog widget): capture the
-    // transcript viewport so the miss is still reviewable.
     await page.screenshot({ path: filePath });
 }
 

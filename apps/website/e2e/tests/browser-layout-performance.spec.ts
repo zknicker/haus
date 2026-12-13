@@ -31,37 +31,60 @@ test('desktop browser ignores unrelated DOM updates and still covers overlapping
         )
         .toBe(1);
 
-    const measurements = await page.evaluate(async () => {
-        const host = document.querySelector(
-            'section[aria-label="Browser: example.com"] > div:last-child'
-        );
-        if (!(host instanceof HTMLElement)) {
-            throw new Error('Browser host missing');
-        }
+    const hostSelector = 'section[aria-label="Browser: example.com"] > div:last-child';
+    await page.evaluate(async () => {
         const noise = document.createElement('div');
+        noise.id = 'performance-noise';
         noise.style.cssText = 'position:fixed;left:-10000px;top:0';
         document.body.append(noise);
         for (let index = 0; index < 4; index += 1) {
             await new Promise(requestAnimationFrame);
         }
-        const original = host.getBoundingClientRect;
-        let count = 0;
-        host.getBoundingClientRect = () => {
-            count += 1;
-            return original.call(host);
-        };
-        try {
+    });
+    const session = await page.context().newCDPSession(page);
+    let measurements = 0;
+    try {
+        await session.send('Debugger.enable');
+        const host = `document.querySelector(${JSON.stringify(hostSelector)})`;
+        const { result } = await session.send('Runtime.evaluate', {
+            expression: `${host}.getBoundingClientRect`,
+        });
+        if (!result.objectId) {
+            throw new Error('Browser host geometry method missing');
+        }
+        const { breakpointId } = await session.send('Debugger.setBreakpointOnFunctionCall', {
+            condition: `this === ${host}`,
+            objectId: result.objectId,
+        });
+        session.on('Debugger.paused', async ({ hitBreakpoints }) => {
+            if (hitBreakpoints?.includes(breakpointId)) {
+                measurements += 1;
+            }
+            await session.send('Debugger.resume');
+        });
+
+        await page.evaluate(
+            (selector) => document.querySelector(selector)?.getBoundingClientRect(),
+            hostSelector
+        );
+        expect(measurements).toBeGreaterThan(0);
+        measurements = 0;
+
+        await page.evaluate(async () => {
+            const noise = document.querySelector('#performance-noise');
+            if (!noise) {
+                throw new Error('Missing unrelated DOM updates fixture');
+            }
             for (let index = 0; index < 20; index += 1) {
                 noise.append(document.createElement('span'));
                 await new Promise(requestAnimationFrame);
                 await new Promise(requestAnimationFrame);
             }
-            return count;
-        } finally {
-            host.getBoundingClientRect = original;
-            noise.remove();
-        }
-    });
+        });
+    } finally {
+        await session.detach();
+        await page.evaluate(() => document.querySelector('#performance-noise')?.remove());
+    }
     await testInfo.attach('layout-measurements', {
         body: JSON.stringify({ unrelatedUpdates: 20, measurements }),
         contentType: 'application/json',

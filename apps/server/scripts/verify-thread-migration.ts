@@ -16,9 +16,7 @@ export interface ThreadMigrationSnapshot {
     unread: UnreadSnapshot;
 }
 
-export async function takeThreadMigrationSnapshot(
-    databaseUrl: string
-): Promise<ThreadMigrationSnapshot> {
+export async function takeThreadMigrationSnapshot(databaseUrl: string) {
     return await readOnly(databaseUrl, async (database) => ({
         structure: await readStructure(database),
         unread: await readUnreadBefore(database),

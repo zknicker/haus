@@ -43,12 +43,12 @@ export type ServerMemberAuthority =
     | { allowed: true };
 
 /** Owners and Admins hold Server administrative authority. */
-export function hasServerAdminAuthority(role: ServerRole): boolean {
+export function hasServerAdminAuthority(role: ServerRole) {
     return role === 'owner' || role === 'admin';
 }
 
 /** Owners and Admins issue and revoke Server invitations. */
-export function canManageServerInvitations(role: ServerRole): boolean {
+export function canManageServerInvitations(role: ServerRole) {
     return hasServerAdminAuthority(role);
 }
 
@@ -61,10 +61,7 @@ export function canManageServerInvitations(role: ServerRole): boolean {
  * Stepping an Admin down to Member is the one ordinary confirmation: it grants
  * nothing and costs no access, so it does not deserve the same friction.
  */
-export function requiresSlugConfirmation(
-    action: ServerMemberAction,
-    targetRole: ServerRole
-): boolean {
+export function requiresSlugConfirmation(action: ServerMemberAction, targetRole: ServerRole) {
     if (action.kind === 'leave' || action.kind === 'remove') {
         return true;
     }
@@ -85,9 +82,7 @@ export function requiresSlugConfirmation(
  * authority is judged before anything is reported about the target, so an
  * unauthorized human learns only that they lack authority.
  */
-export function resolveServerMemberAuthority(
-    request: ServerMemberAuthorityRequest
-): ServerMemberAuthority {
+export function resolveServerMemberAuthority(request: ServerMemberAuthorityRequest) {
     if (request.action.kind === 'leave') {
         return resolveLeave(request);
     }
@@ -103,25 +98,29 @@ const roleRank: Record<ServerRole, number> = { admin: 2, member: 1, owner: 3 };
 
 const allowed: ServerMemberAuthority = { allowed: true };
 
-function refuse(reason: ServerMemberAuthorityRefusal): ServerMemberAuthority {
-    return { allowed: false, reason };
+function refuse(reason: ServerMemberAuthorityRefusal) {
+    return { allowed: false, reason } satisfies ServerMemberAuthority;
 }
 
 function isSelf(request: ServerMemberAuthorityRequest) {
     return request.actorUserId === request.targetUserId;
 }
 
-function resolveLeave(request: ServerMemberAuthorityRequest): ServerMemberAuthority {
+function resolveLeave(request: ServerMemberAuthorityRequest) {
     if (!isSelf(request)) {
         return refuse('not-self');
     }
 
-    return request.targetIsLastOwner ? refuse('last-owner') : allowed;
+    return (
+        request.targetIsLastOwner ? refuse('last-owner') : allowed
+    ) satisfies ServerMemberAuthority;
 }
 
-function resolveRemoval(request: ServerMemberAuthorityRequest): ServerMemberAuthority {
+function resolveRemoval(request: ServerMemberAuthorityRequest) {
     if (isSelf(request)) {
-        return request.targetIsLastOwner ? refuse('last-owner') : refuse('use-leave');
+        return (
+            request.targetIsLastOwner ? refuse('last-owner') : refuse('use-leave')
+        ) satisfies ServerMemberAuthority;
     }
 
     const authority = resolveTargetAuthority(request, request.targetRole);
@@ -130,24 +129,24 @@ function resolveRemoval(request: ServerMemberAuthorityRequest): ServerMemberAuth
         return authority;
     }
 
-    return request.targetIsLastOwner ? refuse('last-owner') : allowed;
+    return (
+        request.targetIsLastOwner ? refuse('last-owner') : allowed
+    ) satisfies ServerMemberAuthority;
 }
 
-function resolveRoleChange(
-    request: ServerMemberAuthorityRequest,
-    nextRole: ServerRole
-): ServerMemberAuthority {
+function resolveRoleChange(request: ServerMemberAuthorityRequest, nextRole: ServerRole) {
     if (isSelf(request)) {
         if (nextRole === request.targetRole) {
             return refuse('no-op');
         }
 
-        // Stepping down is always available; nobody grants themselves more.
         if (roleRank[nextRole] > roleRank[request.targetRole]) {
             return refuse('self-promotion');
         }
 
-        return request.targetIsLastOwner ? refuse('last-owner') : allowed;
+        return (
+            request.targetIsLastOwner ? refuse('last-owner') : allowed
+        ) satisfies ServerMemberAuthority;
     }
 
     const authority = resolveTargetAuthority(request, request.targetRole, nextRole);
@@ -160,18 +159,16 @@ function resolveRoleChange(
         return refuse('no-op');
     }
 
-    return request.targetIsLastOwner ? refuse('last-owner') : allowed;
+    return (
+        request.targetIsLastOwner ? refuse('last-owner') : allowed
+    ) satisfies ServerMemberAuthority;
 }
 
-/**
- * Owner authority is Owner-only in both directions. Otherwise an Admin reaches
- * strictly below their own rank, and an Owner reaches anyone.
- */
 function resolveTargetAuthority(
     request: ServerMemberAuthorityRequest,
     targetRole: ServerRole,
     nextRole?: ServerRole
-): ServerMemberAuthority {
+) {
     if (request.actorRole === 'member') {
         return refuse('requires-admin');
     }

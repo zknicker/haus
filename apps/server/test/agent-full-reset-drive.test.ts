@@ -1,6 +1,6 @@
 import { beforeAll, expect, test } from 'bun:test';
 import { testSqlAgentHome } from './agent-home.ts';
-import { artifactDriveFixture } from './artifact-drive-fixture.ts';
+import { artifactDriveFixture } from './artifact-drive.fixture.ts';
 
 const { publish, state } = artifactDriveFixture('full-reset-drive');
 const agentId = `agt_${'r'.repeat(16)}`;

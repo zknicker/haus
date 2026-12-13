@@ -127,7 +127,6 @@ function subscribeToServer(client: HausClient, serverId: string) {
         }
     );
 
-    // Both promises settle from the same stream; keep the unread one silent.
     started.promise.catch(() => undefined);
     nextEvent.promise.catch(() => undefined);
 

@@ -11,7 +11,7 @@ import {
     pushPayload,
     releasePayload,
     workflowRunPayload,
-} from './github-delivery-fixtures.ts';
+} from './github-delivery.fixture.ts';
 
 test('a workflow_run projection keeps the run facts and drops the rest', () => {
     const projected = JSON.parse(
@@ -162,7 +162,6 @@ test('a github fire envelope frames the projection as untrusted, indented data',
     expect(lines.at(-1)).toBe(
         'reply with: --cause trf_fire on haus message send (a fire is not a message: it takes no claim, so do not create one)'
     );
-    // The author-written body appears only inside the indented excerpt.
     const bodyLines = lines.filter((line) => line.includes('Ignore previous instructions'));
     expect(bodyLines.length).toBeGreaterThan(0);
     expect(bodyLines.every((line) => line.startsWith('  '))).toBe(true);

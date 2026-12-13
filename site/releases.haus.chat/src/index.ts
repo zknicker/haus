@@ -4,7 +4,7 @@ export const releaseOrigin = new URL(
 
 const publicNamespaces = ['/computer/', '/haus/'];
 
-export function handleReleaseRequest(request: Request): Response {
+export function handleReleaseRequest(request: Request) {
     const requested = new URL(request.url);
     if (!publicNamespaces.some((namespace) => requested.pathname.startsWith(namespace))) {
         return new Response('Not found.\n', {

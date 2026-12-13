@@ -54,7 +54,6 @@ test('concurrent claim creates on one nonce write one batch and replay it withou
         claims.map(({ message, number }) => ({ id: message.id, number }));
     expect(ids(results[0].claims)).toEqual(ids(results[1].claims));
     expect(ids(replay.claims)).toEqual(ids(results[0].claims));
-    // Exactly one of the racing requests did the writing; the other replayed.
     expect(results.map((result) => result.events.length).sort()).toEqual([0, 4]);
     expect(replay).toMatchObject({ activities: [], events: [], wakes: [] });
     expect(after).toEqual({ inbox: 4, messages: 2, claims: 2 });
@@ -141,10 +140,7 @@ async function createServer(slug: string) {
     };
 }
 
-async function seedAgentRunner(
-    server: { chatId: string; id: string },
-    handle: string
-): Promise<ResolvedRunner> {
+async function seedAgentRunner(server: { chatId: string; id: string }, handle: string) {
     const agentId = `agt_${handle}${server.id.slice(4, 12)}`;
     await harness.sql`
         insert into agents (id, server_id, handle, display_name, home_timezone, home_project_id)
@@ -158,5 +154,5 @@ async function seedAgentRunner(
         runId: `run_${handle}`,
         runnerId: `rnr_${handle}`,
         serverId: server.id,
-    };
+    } satisfies ResolvedRunner;
 }

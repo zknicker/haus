@@ -5,18 +5,15 @@ import { agentTriggerResultResponseSchema } from '../agent-trigger-response-sche
 import type { ParsedArgs } from '../parse.ts';
 import { githubOnlyFlags, readGithubTriggerConfig } from './agent-trigger-github.ts';
 
-// Which outside stimulus a Trigger listens to, and the kind-specific flags that
-// configure it. A flag only another kind takes is refused, never ignored.
-
 export type TriggerConfig =
     | { kind: 'webhook' }
     | { github: AgentGithubTriggerConfigInput; kind: 'github' };
 
 /** `--kind` names the outside stimulus; absent means webhook. */
-export function readKind(args: ParsedArgs): TriggerKind {
+export function readKind(args: ParsedArgs) {
     const raw = args.values['--kind']?.trim();
     if (!raw) {
-        return 'webhook';
+        return 'webhook' satisfies TriggerKind;
     }
     const parsed = triggerKindSchema.safeParse(raw);
     if (!parsed.success) {
@@ -28,29 +25,25 @@ export function readKind(args: ParsedArgs): TriggerKind {
 }
 
 /** Whether any kind-specific flag is present, so an update replaces the configuration. */
-export function hasConfigFlags(args: ParsedArgs): boolean {
+export function hasConfigFlags(args: ParsedArgs) {
     return githubOnlyFlags.some((flag) => args.values[flag] !== undefined);
 }
 
 /** Builds the kind's configuration from its flags; `verb` shapes the refusal. */
-export function readTriggerConfig(
-    args: ParsedArgs,
-    kind: TriggerKind,
-    verb: 'create' | 'update'
-): TriggerConfig {
+export function readTriggerConfig(args: ParsedArgs, kind: TriggerKind, verb: 'create' | 'update') {
     switch (kind) {
         case 'webhook':
             refuseGithubFlags(args, verb);
-            return { kind };
+            return { kind } satisfies TriggerConfig;
         case 'github':
-            return { github: readGithubTriggerConfig(args), kind };
+            return { github: readGithubTriggerConfig(args), kind } satisfies TriggerConfig;
         default:
             return kind satisfies never;
     }
 }
 
 /** An update keeps the Trigger's kind, so the Server's view decides which flags apply. */
-export async function readTriggerKind(client: AgentApiRequester, id: string): Promise<TriggerKind> {
+export async function readTriggerKind(client: AgentApiRequester, id: string) {
     const { trigger } = await client.request(
         `/api/agent/triggers/${encodeURIComponent(id)}`,
         agentTriggerResultResponseSchema,

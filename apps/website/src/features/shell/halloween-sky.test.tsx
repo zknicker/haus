@@ -22,7 +22,6 @@ test('the sky mounts as hidden, inert art under Halloween', () => {
     expect(renderToStaticMarkup(<HalloweenSky placement="sidebar" />)).toBe(
         '<canvas aria-hidden="true" class="halloween-sky halloween-sky--sidebar"></canvas>'
     );
-    // On desktop it sits inside the band's sidebar-width lead, behind its controls.
     expect(renderToStaticMarkup(<WindowBand />)).toMatch(
         /<div class="shell-window-band__lead app-shell-band"[^>]*><canvas aria-hidden="true" class="halloween-sky halloween-sky--band"><\/canvas><\/div>/u
     );

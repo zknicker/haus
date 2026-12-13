@@ -48,7 +48,7 @@ export async function getGrokUsage(
         proxyUrl?: string;
         version?: string;
     } = {}
-): Promise<GrokUsageSnapshot> {
+) {
     const now = options.now ?? new Date();
     const authFile =
         options.authFile ??
@@ -73,10 +73,7 @@ export async function getGrokUsage(
     return normalizeGrokUsage(billingResponseSchema.parse(await response.json()), now);
 }
 
-export function normalizeGrokUsage(
-    response: z.infer<typeof billingResponseSchema>,
-    now: Date
-): GrokUsageSnapshot {
+export function normalizeGrokUsage(response: z.infer<typeof billingResponseSchema>, now: Date) {
     const config = response.config;
     if (!config) {
         throw new Error('Grok usage response did not include a billing configuration.');
@@ -102,7 +99,7 @@ export function normalizeGrokUsage(
                 usedPercent,
             },
         ],
-    };
+    } satisfies GrokUsageSnapshot;
 }
 
 async function readGrokAuth(path: string, now: Date) {
@@ -126,14 +123,14 @@ async function readGrokAuth(path: string, now: Date) {
     throw new Error('No current Grok login is available.');
 }
 
-function authScopePriority(scope: string): number {
+function authScopePriority(scope: string) {
     if (scope.startsWith('https://auth.x.ai::')) {
         return 0;
     }
     return scope === 'https://accounts.x.ai/sign-in' ? 1 : 2;
 }
 
-function periodLabel(periodType: string | undefined): string {
+function periodLabel(periodType: string | undefined) {
     if (periodType?.endsWith('_WEEKLY')) {
         return 'Weekly Limit';
     }
@@ -143,10 +140,10 @@ function periodLabel(periodType: string | undefined): string {
     return 'Credits';
 }
 
-function clampPercent(value: number): number {
+function clampPercent(value: number) {
     return Math.min(100, Math.max(0, value));
 }
 
-function validTimestamp(value: string | undefined): string | null {
+function validTimestamp(value: string | undefined) {
     return value && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : null;
 }

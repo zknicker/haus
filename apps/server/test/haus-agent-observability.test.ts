@@ -4,12 +4,6 @@ import { openCaptainChat } from './captain-chat.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
-/**
- * The member-scoped turn and delivery reads. Together they let an observer
- * prove a settled turn answered with silence instead of guessing from an empty
- * chat: `agent.turns` reports `outputProduced`, and `agent.deliveries` retains
- * the settled row with the turn that consumed it.
- */
 let harness: HausServerHarness;
 let owner: HausClient;
 let outsider: HausClient;
@@ -47,7 +41,6 @@ beforeAll(async () => {
         serverId,
     });
     agentId = created.agent.id;
-    // The ledger below holds only the rows this file inserts, not the creation greeting wake.
     await harness.sql`delete from agent_inbox where agent_id = ${agentId} and source = 'greeting'`;
     chatId = (await openCaptainChat(owner, { agentId, serverId })).id;
 
@@ -94,7 +87,6 @@ test('reports settled turns newest first with the evidence that proves silence',
         outputProduced: false,
         status: 'failed',
     });
-    // The silent turn: it completed, it produced nothing, and nothing failed.
     expect(turns[1]).toMatchObject({
         activity: { operations: [{ category: 'searching_web', completed: 3 }] },
         failureKind: null,

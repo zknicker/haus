@@ -2,8 +2,8 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { type ArtifactRecord, artifactPublishResultSchema } from '@haus/api';
 import { connectHausDatabase } from '../src/postgres/connection.ts';
 import { seedProjectRules } from '../src/projects/project-rules.ts';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
-import { MemoryArtifactStorage } from './artifact-drive-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
+import { MemoryArtifactStorage } from './artifact-drive.fixture.ts';
 import { createTestProject } from './project.fixture.ts';
 
 const storage = new MemoryArtifactStorage();

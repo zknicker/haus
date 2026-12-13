@@ -11,11 +11,6 @@ import { WebSocket } from 'ws';
 import type { HausRouter } from '../src/haus-api/router.ts';
 import type { HausServerHarness } from './haus-server-harness.ts';
 
-/**
- * Speaks the same wire the App speaks: HTTP for queries and mutations, the
- * tRPC WebSocket for subscriptions, with the Haus access token attached
- * exactly as the App attaches it.
- */
 export interface HausClient {
     close(): void;
     sessionToken: string | null;
@@ -23,7 +18,6 @@ export interface HausClient {
 }
 
 export interface HausClientOptions {
-    /** Declared App protocol version; defaults to the exact current version. */
     protocolVersion?: number;
 }
 
@@ -31,7 +25,7 @@ export function createHausClient(
     harness: HausServerHarness,
     sessionToken: string | null = null,
     options: HausClientOptions = {}
-): HausClient {
+) {
     const declaredProtocolVersion = options.protocolVersion ?? appProtocolVersion;
     const httpUrl = new URL('/trpc', harness.url).toString();
     const socketUrl = new URL('/trpc', harness.url);
@@ -65,7 +59,7 @@ export function createHausClient(
                 }),
             ],
         }),
-    };
+    } satisfies HausClient;
 }
 
 export function createOriginWebSocket(origin: string) {

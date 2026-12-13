@@ -21,12 +21,7 @@ export function isReportedComputerUpdatePhase(phase: string) {
     return (reportingPhases as ReadonlySet<string>).has(phase);
 }
 
-/**
- * A connected Computer republishes progress throughout an update, including every
- * poll while it waits for Agents. Active work with no report for the restart bound
- * has stalled; offline Computers use `offline-computer-update.ts` instead.
- */
-export function stalledComputerUpdateExpiry(computer: ComputerUpdateProgress): number | null {
+export function stalledComputerUpdateExpiry(computer: ComputerUpdateProgress) {
     if (computer.health === 'offline' || !isReportedComputerUpdatePhase(computer.phase)) {
         return null;
     }
@@ -35,15 +30,15 @@ export function stalledComputerUpdateExpiry(computer: ComputerUpdateProgress): n
         : 0;
 }
 
-export function stalledComputerUpdate(
-    computer: ComputerUpdateProgress,
-    observedAt: number
-): { detail: string; failedPhase: ComputerUpdatePhase } | null {
+export function stalledComputerUpdate(computer: ComputerUpdateProgress, observedAt: number) {
     const expiry = stalledComputerUpdateExpiry(computer);
     if (expiry === null || observedAt < expiry) {
         return null;
     }
-    return { detail: stalledDetail(computer.phase), failedPhase: computer.phase };
+    return { detail: stalledDetail(computer.phase), failedPhase: computer.phase } satisfies {
+        detail: string;
+        failedPhase: ComputerUpdatePhase;
+    } | null;
 }
 
 function stalledDetail(phase: ComputerUpdatePhase) {

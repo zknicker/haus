@@ -38,11 +38,11 @@ export async function searchChatMessages(
         query: string;
         serverId: string;
     }
-): Promise<ChatSearchResult[]> {
+) {
     await requireServerMembership(db, member, input.serverId);
 
     if (!member) {
-        return [];
+        return [] satisfies ChatSearchResult[];
     }
 
     if (input.chatId) {

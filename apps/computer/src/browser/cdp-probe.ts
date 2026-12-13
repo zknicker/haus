@@ -9,10 +9,7 @@ const versionSchema = z.object({
     webSocketDebuggerUrl: z.string().url(),
 });
 
-// Chrome writes its OS-selected port and browser target identity here.
-export function readDevToolsActivePort(
-    userDataDir: string
-): { port: number; webSocketPath: string } | null {
+export function readDevToolsActivePort(userDataDir: string) {
     let contents: string;
     try {
         contents = fs.readFileSync(path.join(userDataDir, 'DevToolsActivePort'), 'utf8');
@@ -30,21 +27,24 @@ export function readDevToolsActivePort(
     ) {
         return null;
     }
-    return { port, webSocketPath };
+    return { port, webSocketPath } satisfies { port: number; webSocketPath: string } | null;
 }
 
 export class SystemCdpProber implements CdpProber {
-    async probe(userDataDir: string): Promise<CdpSnapshot> {
+    async probe(userDataDir: string) {
         const startedAt = performance.now();
         try {
             await this.attachment(userDataDir);
-            return { latencyMs: Math.round(performance.now() - startedAt), state: 'healthy' };
+            return {
+                latencyMs: Math.round(performance.now() - startedAt),
+                state: 'healthy',
+            } satisfies CdpSnapshot;
         } catch {
-            return { latencyMs: null, state: 'unreachable' };
+            return { latencyMs: null, state: 'unreachable' } satisfies CdpSnapshot;
         }
     }
 
-    async attachment(userDataDir: string): Promise<CdpAttachment> {
+    async attachment(userDataDir: string) {
         const active = readDevToolsActivePort(userDataDir);
         if (!active) {
             throw new Error('Browser CDP endpoint is unavailable.');
@@ -69,6 +69,6 @@ export class SystemCdpProber implements CdpProber {
         return {
             port: active.port,
             webSocketDebuggerUrl: `ws://127.0.0.1:${active.port}${active.webSocketPath}`,
-        };
+        } satisfies CdpAttachment;
     }
 }

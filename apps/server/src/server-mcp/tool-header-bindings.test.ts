@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import {
+    Client,
+    type JSONObject,
+    StreamableHTTPClientTransport,
+} from '@modelcontextprotocol/client';
 import { callMcpTool } from './tool-catalog.ts';
 
-/**
- * A 2026-07-28 MCP server shaped like GitHub's: `owner` carries `x-mcp-header`, and a
- * `tools/call` without the matching `Mcp-Param-owner` header fails with JSON-RPC -32020.
- */
 const requests = { calls: [] as (string | null)[], lists: 0 };
 let server: ReturnType<typeof Bun.serve>;
 
@@ -49,7 +49,7 @@ test('callMcpTool loads header bindings once per client before calling', async (
     });
 });
 
-async function withClient(use: (client: Client) => Promise<void>) {
+async function withClient(exercise: (client: Client) => Promise<void>) {
     const client = new Client(
         { name: 'fixture', version: '1' },
         { defaultCacheTtlMs: 300_000, versionNegotiation: { mode: 'auto' } }
@@ -58,13 +58,13 @@ async function withClient(use: (client: Client) => Promise<void>) {
         new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${server.port}/mcp`))
     );
     try {
-        await use(client);
+        await exercise(client);
     } finally {
         await client.close();
     }
 }
 
-async function handle(request: Request): Promise<Response> {
+async function handle(request: Request) {
     if (request.method !== 'POST') {
         return new Response(null, { status: 405 });
     }
@@ -76,7 +76,7 @@ async function handle(request: Request): Promise<Response> {
     if (message.id === undefined) {
         return new Response(null, { status: 202 });
     }
-    const reply = (result: Record<string, unknown>) =>
+    const reply = (result: JSONObject) =>
         Response.json({
             id: message.id,
             jsonrpc: '2.0',

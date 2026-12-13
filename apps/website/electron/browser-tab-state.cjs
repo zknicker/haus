@@ -11,11 +11,6 @@ const stateEvents = [
     'page-title-updated',
 ];
 
-/**
- * Keeps a browser tab's published `state` in step with its page: address,
- * title, loading, history, zoom, favicon, find matches, and load failures.
- * `isLive` turns false once the tab closes.
- */
 function trackBrowserTabState(contents, state, { fallbackUrl, isLive, publish }) {
     const update = () => {
         if (!isLive() || contents.isDestroyed()) {

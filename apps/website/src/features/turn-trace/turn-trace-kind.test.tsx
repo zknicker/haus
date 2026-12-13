@@ -26,7 +26,6 @@ test('a kind paints its bar and icon from its own token; Haus stays muted', () =
     assert.equal(traceKindFill.haus, 'bg-trace-quiet');
     assert.equal(traceKindText.haus, 'text-muted');
     assert.equal(barTone({ kind: 'thinking', status: 'completed' }), 'bg-trace-thinking');
-    // An outcome overrides the kind's hue.
     assert.equal(barTone({ kind: 'shell', status: 'failed' }), 'bg-danger');
     assert.equal(barTone({ kind: 'subagent', status: 'warning' }), 'bg-warning');
     assert.equal(barTone({ kind: 'web', status: 'interrupted' }), 'bg-trace-quiet');
@@ -84,7 +83,7 @@ function at(seconds: number) {
     return new Date(Date.UTC(2026, 2, 31, 15, 0, seconds)).toISOString();
 }
 
-function tool(overrides: Partial<AgentExecutionJournalTool>): AgentExecutionJournalTool {
+function tool(overrides: Partial<AgentExecutionJournalTool>) {
     return {
         endedAt: at(4),
         startedAt: at(3),
@@ -92,5 +91,5 @@ function tool(overrides: Partial<AgentExecutionJournalTool>): AgentExecutionJour
         toolCallId: 'call-1',
         toolName: 'bash',
         ...overrides,
-    };
+    } satisfies AgentExecutionJournalTool;
 }

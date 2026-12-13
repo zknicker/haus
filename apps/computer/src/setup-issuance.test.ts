@@ -129,7 +129,7 @@ test('setup falls back to device login, persists pending issuance before attach,
         peer.stop(true);
         await rm(dataRoot, { force: true, recursive: true });
     }
-}, 15_000);
+});
 
 test('setup retries a crashed issuance with the same pending idempotency key', async () => {
     const dataRoot = await mkdtemp(join(tmpdir(), 'haus-computer-setup-retry-'));
@@ -228,7 +228,7 @@ test('setup retries a crashed issuance with the same pending idempotency key', a
         peer.stop(true);
         await rm(dataRoot, { force: true, recursive: true });
     }
-}, 15_000);
+});
 
 async function writeSession(dataRoot: string, value: StoredSession) {
     await mkdir(dataRoot, { mode: 0o700, recursive: true });

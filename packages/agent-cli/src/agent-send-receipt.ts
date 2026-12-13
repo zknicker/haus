@@ -17,7 +17,7 @@ export function renderSentReceipt(
     target: string,
     { failedImageGenerations, message, recentUnread }: SentResponse,
     options: SendReceiptOptions
-): string {
+) {
     const lines = [
         `Message sent to ${target}. Message ID: ${message.id}`,
         sendPlacement(target, message, options),
@@ -42,7 +42,7 @@ export function sendPlacement(
     target: string,
     message: AgentCliMessage,
     options: SendReceiptOptions
-): string {
+) {
     if (TASK_TARGET_PATTERN.test(target)) {
         const placement = `Posted in ${target}; the Task's followers see it as unread, and anyone you @mentioned is notified.`;
         return options.done ? `${placement} This closes your reply in this Task.` : placement;
@@ -51,15 +51,10 @@ export function sendPlacement(
     return options.done ? `${placement} This closes your reply to that request.` : placement;
 }
 
-function placementSentence(
-    chat: string,
-    message: AgentCliMessage,
-    options: SendReceiptOptions
-): string {
+function placementSentence(chat: string, message: AgentCliMessage, options: SendReceiptOptions) {
     const replyTo = message.reply?.parentMessageId ?? options.replyToMessageId;
     if (replyTo) {
         const parentId = shortMessageId(replyTo);
-        // Only a human author is notified; without the response reference the author is unknown.
         return message.reply?.parent.author.kind === 'human'
             ? `Posted in ${chat} as an inline reply to message ${parentId}; its author is notified.`
             : `Posted in ${chat} as an inline reply, quoted under message ${parentId}.`;

@@ -22,7 +22,7 @@ export const ARTIFACT_SHARE_SUBCOMMAND: SubCommand = {
 export async function runArtifactShare(
     args: ParsedArgs,
     client: AgentApiRequester = createAgentApiClient()
-): Promise<number> {
+) {
     const id = await resolveArtifactId(client, args.positionals[0]);
     const disable = args.flags['--disable'] === true;
     const result = await client.request(

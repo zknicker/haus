@@ -3,17 +3,16 @@ import type { useDesktopUpdate } from '../../hooks/desktop/use-desktop-update.ts
 import { isElectronDesktopApp } from '../../lib/desktop-bridge.ts';
 import type { ComputerUpdateComputer } from '../computers/computer-update-card.tsx';
 import { computerLabel } from '../computers/presentation.ts';
-import type { HausUpdateComputer, HausUpdateDesktop, HausUpdateView } from './haus-update-model.ts';
+import type { HausUpdateComputer, HausUpdateDesktop } from './haus-update-model.ts';
 import { projectHausUpdate } from './haus-update-model.ts';
 
 export type DesktopUpdateObservation = ReturnType<typeof useDesktopUpdate>;
 
-/** Projects the App's live Computer and desktop observations onto one release. */
 export function projectObservedUpdate(input: {
     computers: readonly ComputerUpdateComputer[];
     desktop: DesktopUpdateObservation;
     discovery: HausReleaseDiscovery;
-}): HausUpdateView {
+}) {
     return projectHausUpdate({
         computers: input.computers.map(projectComputer),
         desktop: projectDesktop(input.desktop),
@@ -21,7 +20,7 @@ export function projectObservedUpdate(input: {
     });
 }
 
-function projectComputer(computer: ComputerUpdateComputer): HausUpdateComputer {
+function projectComputer(computer: ComputerUpdateComputer) {
     return {
         currentVersion: computer.productVersion,
         detail: computer.updateDetail,
@@ -39,12 +38,12 @@ function projectComputer(computer: ComputerUpdateComputer): HausUpdateComputer {
                 : null,
         reportedTargetVersion: computer.updateTargetVersion,
         updateUpdatedAt: computer.updateUpdatedAt,
-    };
+    } satisfies HausUpdateComputer;
 }
 
-function projectDesktop(desktop: DesktopUpdateObservation): HausUpdateDesktop {
+function projectDesktop(desktop: DesktopUpdateObservation) {
     if (!isElectronDesktopApp()) {
-        return { kind: 'web' };
+        return { kind: 'web' } satisfies HausUpdateDesktop;
     }
     return {
         currentVersion: desktop.installedVersion,
@@ -52,5 +51,5 @@ function projectDesktop(desktop: DesktopUpdateObservation): HausUpdateDesktop {
         kind: 'desktop',
         phase: desktop.status.phase === 'unsupported' ? 'idle' : desktop.status.phase,
         progress: desktop.status.phase === 'downloading' ? desktop.status.progress : null,
-    };
+    } satisfies HausUpdateDesktop;
 }

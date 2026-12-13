@@ -99,7 +99,7 @@ export const SKILL_SUBCOMMANDS: SubCommand[] = [
     },
 ];
 
-export async function runSkillList(deps: SkillDeps): Promise<number> {
+export async function runSkillList(deps: SkillDeps) {
     const response = await deps.client.request('/api/agent/skills', agentSkillListResponseSchema);
     const lines = response.skills.map((skill) => `${skill.id} — ${skill.description}`);
     deps.write(`${lines.length > 0 ? lines.join('\n') : 'No skills found.'}\n`);
@@ -109,7 +109,7 @@ export async function runSkillList(deps: SkillDeps): Promise<number> {
     return 0;
 }
 
-export async function runSkillView(args: ParsedArgs, deps: SkillDeps): Promise<number> {
+export async function runSkillView(args: ParsedArgs, deps: SkillDeps) {
     const skillId = requireSkillId(args);
     const response = await deps.client.request(
         `/api/agent/skills/${encodeURIComponent(skillId)}`,
@@ -127,7 +127,7 @@ export async function runSkillView(args: ParsedArgs, deps: SkillDeps): Promise<n
     return 0;
 }
 
-export async function runSkillCreate(args: ParsedArgs, deps: SkillDeps): Promise<number> {
+export async function runSkillCreate(args: ParsedArgs, deps: SkillDeps) {
     const name = args.values['--name'];
     const description = args.values['--description'];
     if (!(name && description)) {
@@ -143,7 +143,7 @@ export async function runSkillCreate(args: ParsedArgs, deps: SkillDeps): Promise
     return 0;
 }
 
-export async function runSkillPatch(args: ParsedArgs, deps: SkillDeps): Promise<number> {
+export async function runSkillPatch(args: ParsedArgs, deps: SkillDeps) {
     const skillId = requireSkillId(args);
     const expectedHash = args.values['--hash'];
     if (!expectedHash) {
@@ -161,7 +161,7 @@ export async function runSkillPatch(args: ParsedArgs, deps: SkillDeps): Promise<
     return 0;
 }
 
-export async function runSkillWriteFile(args: ParsedArgs, deps: SkillDeps): Promise<number> {
+export async function runSkillWriteFile(args: ParsedArgs, deps: SkillDeps) {
     const skillId = requireSkillId(args);
     const filePath = args.values['--file-path'];
     if (!filePath) {
@@ -187,7 +187,7 @@ export async function runSkillWriteFile(args: ParsedArgs, deps: SkillDeps): Prom
     return 0;
 }
 
-export async function runSkillDelete(args: ParsedArgs, deps: SkillDeps): Promise<number> {
+export async function runSkillDelete(args: ParsedArgs, deps: SkillDeps) {
     const skillId = requireSkillId(args);
     const response = await deps.client.request(
         `/api/agent/skills/${encodeURIComponent(skillId)}`,
@@ -200,7 +200,7 @@ export async function runSkillDelete(args: ParsedArgs, deps: SkillDeps): Promise
     return 0;
 }
 
-function requireSkillId(args: ParsedArgs): string {
+function requireSkillId(args: ParsedArgs) {
     const skillId = args.positionals[0];
     if (!skillId) {
         throw new AgentCliError('INVALID_ARG', 'A skill id is required.');
@@ -208,7 +208,7 @@ function requireSkillId(args: ParsedArgs): string {
     return skillId;
 }
 
-async function requiredStdin(deps: SkillDeps, command: string): Promise<string> {
+async function requiredStdin(deps: SkillDeps, command: string) {
     const content = await stdin(deps, command);
     if (!content.trim()) {
         throw new AgentCliError('MISSING_CONTENT', 'SKILL.md content from stdin was empty.');
@@ -216,7 +216,7 @@ async function requiredStdin(deps: SkillDeps, command: string): Promise<string> 
     return content;
 }
 
-async function stdin(deps: SkillDeps, command: string): Promise<string> {
+async function stdin(deps: SkillDeps, command: string) {
     if (deps.stdinIsTty()) {
         throw new AgentCliError('MISSING_CONTENT', 'Skill content must be provided on stdin.', {
             nextAction: `${command} <<'HAUSMSG'\n<content>\nHAUSMSG`,
@@ -225,11 +225,11 @@ async function stdin(deps: SkillDeps, command: string): Promise<string> {
     return await deps.readStdin();
 }
 
-function defaultDeps(): SkillDeps {
+function defaultDeps() {
     return {
         client: createAgentApiClient(),
         readStdin: readAgentStdin,
         stdinIsTty: () => process.stdin.isTTY === true,
         write: (text) => process.stdout.write(text),
-    };
+    } satisfies SkillDeps;
 }

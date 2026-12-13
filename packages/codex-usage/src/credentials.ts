@@ -8,7 +8,7 @@ import type {
     CodexLoadedCredentials,
 } from './types.ts';
 
-export function resolveCodexAuthPath(options: CodexCredentialsLoadOptions = {}): string {
+export function resolveCodexAuthPath(options: CodexCredentialsLoadOptions = {}) {
     if (options.authPath) {
         return options.authPath;
     }
@@ -25,10 +25,7 @@ export function resolveCodexAuthPath(options: CodexCredentialsLoadOptions = {}):
     return path.join(options.homeDir ?? os.homedir(), '.codex', 'auth.json');
 }
 
-export function parseCodexAuthDocument(input: unknown): {
-    credentials: CodexCredentials;
-    document: Record<string, unknown>;
-} {
+export function parseCodexAuthDocument(input: unknown) {
     const document = parseCodexAuthRecord(input);
     const tokens = parseCodexTokens(document.tokens);
 
@@ -40,12 +37,13 @@ export function parseCodexAuthDocument(input: unknown): {
             refreshToken: tokens.refreshToken,
         },
         document,
+    } satisfies {
+        credentials: CodexCredentials;
+        document: Record<string, unknown>;
     };
 }
 
-export async function loadCodexCredentials(
-    options: CodexCredentialsLoadOptions = {}
-): Promise<CodexLoadedCredentials | null> {
+export async function loadCodexCredentials(options: CodexCredentialsLoadOptions = {}) {
     const authPath = resolveCodexAuthPath(options);
 
     try {
@@ -57,7 +55,7 @@ export async function loadCodexCredentials(
             document: parsed.document,
             path: authPath,
             source: 'file',
-        };
+        } satisfies CodexLoadedCredentials | null;
     } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
             return null;
@@ -71,10 +69,7 @@ export async function loadCodexCredentials(
     }
 }
 
-function parseCodexAuthRecord(input: unknown): Record<string, unknown> & {
-    last_refresh?: string;
-    tokens: unknown;
-} {
+function parseCodexAuthRecord(input: unknown) {
     if (!(input && typeof input === 'object' && !Array.isArray(input))) {
         throw new CodexUsageParseError('Invalid Codex auth document.');
     }
@@ -88,11 +83,7 @@ function parseCodexAuthRecord(input: unknown): Record<string, unknown> & {
     return record as Record<string, unknown> & { last_refresh?: string; tokens: unknown };
 }
 
-function parseCodexTokens(input: unknown): {
-    accessToken: string;
-    accountId: string | null;
-    refreshToken: string | null;
-} {
+function parseCodexTokens(input: unknown) {
     if (!(input && typeof input === 'object' && !Array.isArray(input))) {
         throw new CodexUsageParseError('Invalid Codex auth tokens.');
     }
@@ -110,6 +101,10 @@ function parseCodexTokens(input: unknown): {
         accessToken: tokens.access_token,
         accountId: tokens.account_id ?? null,
         refreshToken: tokens.refresh_token ?? null,
+    } satisfies {
+        accessToken: string;
+        accountId: string | null;
+        refreshToken: string | null;
     };
 }
 

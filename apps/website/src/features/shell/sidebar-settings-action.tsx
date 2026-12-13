@@ -2,15 +2,6 @@ import { Sidebar } from '@heroui-pro/react';
 import { ArrowLeft01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../components/ui/icon.tsx';
 
-/**
- * Escape hatch for sidebar pages that replace the chat navigation (settings,
- * tasks, members, computers): one quiet row back to the last-open chat.
- *
- * It leads those pages the way Inbox leads the chat navigation, taking the
- * same half-band offset so both land on one line whichever page is mounted.
- * The stock `Sidebar.Group` is what puts it on the same leading edge and width
- * as the settings rows it sits above.
- */
 export function SidebarBackToChatRow({
     onBack,
     route,

@@ -1,14 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 
-/**
- * Removes requeued wakes whose reason went away while their run was active: a
- * Trigger fire of a removed Trigger, a claim assignment for a claim that no longer
- * exists (migration 0120 turned it into a Task), and an Issue assignment whose
- * Issue is no longer open past Backlog and assigned to this Agent, directly or
- * through an active Task it started (specs/issues.md).
- */
-export async function retireStaleRequeuedItems(db: HausDatabase, agentId: string): Promise<void> {
+export async function retireStaleRequeuedItems(db: HausDatabase, agentId: string) {
     await db.execute(sql`
         delete from agent_inbox as item
         where item.agent_id = ${agentId}

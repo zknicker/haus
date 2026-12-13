@@ -83,6 +83,12 @@ function at(seconds: number) {
     return new Date(Date.UTC(2026, 2, 31, 15, 0, seconds)).toISOString();
 }
 
-function journal(overrides: Partial<AgentExecutionJournal> = {}): AgentExecutionJournal {
-    return { runId: 'run_1', startedAt: at(0), status: 'completed', tools: [], ...overrides };
+function journal(overrides: Partial<AgentExecutionJournal> = {}) {
+    return {
+        runId: 'run_1',
+        startedAt: at(0),
+        status: 'completed',
+        tools: [],
+        ...overrides,
+    } satisfies AgentExecutionJournal;
 }

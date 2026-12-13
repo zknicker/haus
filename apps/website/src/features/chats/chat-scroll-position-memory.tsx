@@ -5,29 +5,18 @@ import {
 } from '../../components/chats/message-scroller.tsx';
 import { useViewShown, useViewShownChange } from '../../hooks/desktop-tabs/view-shown.ts';
 
-/** Where a transcript sat: at its end, or a row and that row's offset from the viewport top. */
 export type ChatScrollPosition =
     | { atEnd: true }
-    | { atEnd: false; messageId: string; offset: number };
+    | { atEnd: false; messageId: string; offset: number; rowId: string };
 
 const scrollEndTolerance = 8;
+const scrollerRowSelector = '[data-slot="message-scroller-item"][data-message-id]';
 const rememberedChatScrollPositions = new Map<string, ChatScrollPosition>();
 
-/** Where a chat's transcript will restore to, so its render window opens there. */
-export function getRememberedChatScrollPosition(chatId: string): ChatScrollPosition | undefined {
+export function getRememberedChatScrollPosition(chatId: string) {
     return rememberedChatScrollPositions.get(chatId);
 }
 
-/**
- * The transcript's one scroll restorer. It restores in a layout effect, so the
- * first painted frame already shows the remembered row (or the end). It tracks
- * the position as the transcript scrolls and commits it when the effect cleans
- * up (when the chat view unmounts, and when its desktop tab hides inside
- * `<Activity>`, whose hidden subtree loses its scroll offset, so that reveal
- * restores again) and when its kept chat view hides (`KeptChatViews`). A
- * kept view stays laid out at its offset while hidden, so its reveal needs no
- * restore.
- */
 export function ChatScrollPositionMemory({
     chatId,
     enabled,
@@ -52,23 +41,38 @@ export function ChatScrollPositionMemory({
         if (!enabled) {
             return;
         }
+        const viewport = viewportRef.current;
         const position = rememberedChatScrollPositions.get(chatId);
-        if (position?.atEnd === false) {
-            const restored = scroller.scrollToMessage(position.messageId, {
+        const restore = () => {
+            if (position?.atEnd !== false) {
+                return;
+            }
+            const restored = scroller.scrollToMessage(position.rowId, {
                 align: 'start',
                 behavior: 'auto',
-                // `align: 'start'` lands the row at the viewport's top edge
-                // minus this margin, which puts it back at its saved offset.
-                scrollMargin: position.offset,
+                scrollMargin: getRowScrollMargin(viewport, position),
             });
             if (!restored) {
                 scroller.scrollToEnd({ behavior: 'auto' });
             }
+        };
+        restore();
+        const content =
+            position?.atEnd === false
+                ? viewport?.querySelector('[data-slot="message-scroller-content"]')
+                : null;
+        const initialResize =
+            content && typeof ResizeObserver !== 'undefined'
+                ? new ResizeObserver(() => {
+                      initialResize?.disconnect();
+                      if (viewShown.isShown()) {
+                          restore();
+                      }
+                  })
+                : null;
+        if (content) {
+            initialResize?.observe(content);
         }
-        // Read on scroll, a frame later, when layout is already clean. Reading
-        // in the cleanup instead would force a layout in the middle of the
-        // commit that hides this view and shows the next.
-        const viewport = viewportRef.current;
         latestRef.current = null;
         let frame: number | null = null;
         const onScroll = () => {
@@ -79,6 +83,7 @@ export function ChatScrollPositionMemory({
         };
         viewport?.addEventListener('scroll', onScroll, { passive: true });
         return () => {
+            initialResize?.disconnect();
             viewport?.removeEventListener('scroll', onScroll);
             if (frame !== null) {
                 window.cancelAnimationFrame(frame);
@@ -87,28 +92,25 @@ export function ChatScrollPositionMemory({
                 rememberedChatScrollPositions.set(chatId, latestRef.current);
             }
         };
-    }, [chatId, enabled, scroller, viewportRef]);
+    }, [chatId, enabled, scroller, viewportRef, viewShown]);
 
-    // A backgrounded window can miss the resize that keeps the end in view, so
-    // a transcript left at its end returns to it when the window comes back.
     React.useEffect(() => {
         if (!enabled) {
             return;
         }
-        // A hidden kept view neither records nor follows: forcing its skipped
-        // layout to jump would be wasted work, and its reveal keeps its offset.
         const suspend = () => {
             if (viewShown.isShown()) {
                 backgroundAtEndRef.current ??= !scrollable.end;
             }
         };
         const resume = () => {
-            if (document.visibilityState === 'hidden') {
-                return;
-            }
-            const atEnd = backgroundAtEndRef.current;
-            backgroundAtEndRef.current = null;
-            if (atEnd && viewShown.isShown()) {
+            const resume = resumeChatScroll({
+                atEnd: backgroundAtEndRef.current,
+                shown: viewShown.isShown(),
+                visibility: document.visibilityState,
+            });
+            backgroundAtEndRef.current = resume.atEnd;
+            if (resume.scrollToEnd) {
                 scroller.scrollToEnd({ behavior: 'instant' });
             }
         };
@@ -132,24 +134,67 @@ export function ChatScrollPositionMemory({
     return null;
 }
 
-/** Reads the viewport's position from layout; null when it has no laid-out rows to anchor to. */
-export function readChatScrollPosition(viewport: HTMLElement | null): ChatScrollPosition | null {
+export function resumeChatScroll({
+    atEnd,
+    shown,
+    visibility,
+}: {
+    atEnd: boolean | null;
+    shown: boolean;
+    visibility: DocumentVisibilityState;
+}) {
+    return visibility === 'hidden'
+        ? { atEnd, scrollToEnd: false }
+        : { atEnd: null, scrollToEnd: Boolean(atEnd && shown) };
+}
+
+export function readChatScrollPosition(viewport: HTMLElement | null) {
     if (!viewport?.isConnected || viewport.clientHeight === 0) {
         return null;
     }
     const distanceFromEnd = viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
     if (distanceFromEnd <= scrollEndTolerance) {
-        return { atEnd: true };
+        return { atEnd: true } satisfies ChatScrollPosition | null;
     }
     const top = viewport.getBoundingClientRect().top;
-    for (const row of viewport.querySelectorAll<HTMLElement>(
-        '[data-slot="message-scroller-item"][data-message-id]'
-    )) {
+    for (const row of viewport.querySelectorAll<HTMLElement>(scrollerRowSelector)) {
         const rect = row.getBoundingClientRect();
-        const messageId = row.dataset.messageId;
-        if (messageId && rect.bottom > top) {
-            return { atEnd: false, messageId, offset: rect.top - top };
+        const rowId = row.dataset.messageId;
+        if (rowId && rect.bottom > top) {
+            const anchor = visibleMessageAnchor(row, top);
+            return {
+                atEnd: false,
+                messageId: anchor?.id ?? rowId,
+                offset: anchor?.offset ?? rect.top - top,
+                rowId,
+            } satisfies ChatScrollPosition;
         }
     }
     return null;
+}
+
+function visibleMessageAnchor(row: HTMLElement, top: number) {
+    for (const message of row.querySelectorAll<HTMLElement>('[data-message-id]')) {
+        const id = message.dataset.messageId;
+        const rect = message.getBoundingClientRect();
+        if (id && rect.bottom > top) {
+            return { id, offset: rect.top - top };
+        }
+    }
+    return null;
+}
+
+function getRowScrollMargin(
+    viewport: HTMLElement | null,
+    position: Extract<ChatScrollPosition, { atEnd: false }>
+) {
+    const row = viewport?.querySelector<HTMLElement>(
+        `${scrollerRowSelector}[data-message-id="${CSS.escape(position.rowId)}"]`
+    );
+    const message = row?.querySelector<HTMLElement>(
+        `[data-message-id="${CSS.escape(position.messageId)}"]`
+    );
+    const messageOffset =
+        row && message ? message.getBoundingClientRect().top - row.getBoundingClientRect().top : 0;
+    return position.offset - messageOffset;
 }

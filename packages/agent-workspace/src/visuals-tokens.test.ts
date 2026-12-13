@@ -13,12 +13,6 @@ const everySkillSource = () => [
     ...fragmentFiles().map((file: string) => moduleSource(`fragments/${file}`)),
 ];
 
-/**
- * The taught vocabulary is a published contract: `agent-html/tokens.ts` emits
- * these names into every frame, and the skill is the only place an agent
- * learns them. A name that drifts out of one side and not the other is
- * invisible until a visual renders unstyled.
- */
 const taughtTokens = [
     '--font-sans',
     '--font-mono',
@@ -62,10 +56,6 @@ const taughtTokens = [
     '--gap-lg',
 ];
 
-/**
- * Retired names are no longer published at all, so teaching one would have
- * agents writing a vocabulary the frame does not emit.
- */
 const retiredTokens = [
     '--brand',
     '--info',
@@ -123,11 +113,6 @@ test('visuals design system teaches every published token name', () => {
     }
 });
 
-/**
- * The taught list above is the core's contract; this one is the frame's. Every
- * name `agent-html/tokens.ts` emits has to be taught somewhere in the skill,
- * or agents never learn a name the frame is paying to publish.
- */
 test('the skill teaches every name the frame publishes', () => {
     const everything = everySkillSource().join('\n');
 

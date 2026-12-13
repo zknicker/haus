@@ -3,13 +3,6 @@ import { useState } from 'react';
 import { getDesktopBridge } from '../../lib/desktop-bridge.ts';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 
-/**
- * Downloads one revision as a file through a freshly signed link (a cached
- * link may already have expired). The link carries
- * `Content-Disposition: attachment`, so the browser saves it instead of
- * rendering it and the page stays put; the desktop hands it to the system
- * browser, which saves it the same way.
- */
 export function useArtifactSave(serverId: string) {
     const utils = hausTrpc.useUtils();
     const [saving, setSaving] = useState(false);

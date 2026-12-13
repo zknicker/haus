@@ -7,7 +7,6 @@ import {
     githubRequest,
 } from './github-api.ts';
 
-/** What one GitHub read says about a pull request. */
 export interface GithubPullRequestFacts {
     additions: number;
     changedFiles: number;
@@ -47,14 +46,10 @@ const failingConclusions = new Set([
     'timed_out',
 ]);
 
-/**
- * Reads one pull request as an installation: the pull request, its reviews,
- * and the check runs and commit statuses on its head.
- */
 export async function readGithubPullRequest(
     input: { number: number; repository: string; token: string },
     transport: GithubApiTransport
-): Promise<GithubPullRequestFacts> {
+) {
     const credential = { kind: 'installation', token: input.token } as const;
     const get = async (path: string, query?: Record<string, number>) =>
         await githubRequest({ credential, path, query }, transport);
@@ -78,36 +73,31 @@ export async function readGithubPullRequest(
         settledAt: settledAt(pull),
         state: pullRequestState(pull),
         title: pull.title,
-    };
+    } satisfies GithubPullRequestFacts;
 }
 
-/** Any failure wins, then anything unfinished, then a pass; nothing at all is `none`. */
 export function rollupChecks(
     checkRuns: readonly { conclusion: string | null; status: string }[],
     statuses: readonly { state: string }[]
-): GithubPullRequestFacts['checks'] {
+) {
     const failed =
         checkRuns.some((run) => failingConclusions.has(run.conclusion ?? '')) ||
         statuses.some((status) => status.state === 'failure' || status.state === 'error');
     if (failed) {
-        return 'failing';
+        return 'failing' satisfies GithubPullRequestFacts['checks'];
     }
     if (
         checkRuns.some((run) => run.status !== 'completed') ||
         statuses.some((status) => status.state === 'pending')
     ) {
-        return 'pending';
+        return 'pending' satisfies GithubPullRequestFacts['checks'];
     }
-    return checkRuns.length + statuses.length > 0 ? 'passing' : 'none';
+    return (
+        checkRuns.length + statuses.length > 0 ? 'passing' : 'none'
+    ) satisfies GithubPullRequestFacts['checks'];
 }
 
-/**
- * Each reviewer's latest deciding review, oldest first as GitHub lists them.
- * A comment decides nothing, and a dismissal withdraws that reviewer's verdict.
- */
-export function rollupReview(
-    reviews: readonly { state: string; user: { id: number } | null }[]
-): GithubPullRequestFacts['review'] {
+export function rollupReview(reviews: readonly { state: string; user: { id: number } | null }[]) {
     const latest = new Map<number, string>();
     for (const review of reviews) {
         if (review.user && review.state !== 'COMMENTED' && review.state !== 'PENDING') {
@@ -116,16 +106,18 @@ export function rollupReview(
     }
     const verdicts = [...latest.values()];
     if (verdicts.includes('CHANGES_REQUESTED')) {
-        return 'changes-requested';
+        return 'changes-requested' satisfies GithubPullRequestFacts['review'];
     }
-    return verdicts.includes('APPROVED') ? 'approved' : 'none';
+    return (
+        verdicts.includes('APPROVED') ? 'approved' : 'none'
+    ) satisfies GithubPullRequestFacts['review'];
 }
 
 async function readReviews(
     credential: { kind: 'installation'; token: string },
     path: string,
     transport: GithubApiTransport
-): Promise<z.infer<typeof reviewsSchema>> {
+) {
     const reviews: z.infer<typeof reviewsSchema> = [];
     let next: string | null = path;
     while (next) {
@@ -139,22 +131,22 @@ async function readReviews(
     return reviews;
 }
 
-function pullRequestState(pull: z.infer<typeof pullRequestSchema>): PullRequestState {
+function pullRequestState(pull: z.infer<typeof pullRequestSchema>) {
     if (pull.merged_at) {
-        return 'merged';
+        return 'merged' satisfies PullRequestState;
     }
     if (pull.state === 'closed') {
-        return 'closed';
+        return 'closed' satisfies PullRequestState;
     }
-    return pull.draft ? 'draft' : 'open';
+    return (pull.draft ? 'draft' : 'open') satisfies PullRequestState;
 }
 
-function settledAt(pull: z.infer<typeof pullRequestSchema>): Date | null {
+function settledAt(pull: z.infer<typeof pullRequestSchema>) {
     const at = pull.merged_at ?? pull.closed_at;
-    return at ? new Date(at) : null;
+    return (at ? new Date(at) : null) satisfies Date | null;
 }
 
-function readBody<T>(schema: z.ZodType<T>, body: unknown): T {
+function readBody<T>(schema: z.ZodType<T>, body: unknown) {
     const parsed = schema.safeParse(body);
     if (!parsed.success) {
         throw new GithubApiError('refused', null, 'GitHub sent an unreadable pull request.');

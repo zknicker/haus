@@ -14,7 +14,6 @@ test('a web page opened from the App keeps its query and hash', async ({ page })
     await openDesktopWindow(page, `/s/${server.slug}`);
     await expect(page.getByRole('navigation', { exact: true, name: 'Tabs' })).toBeVisible();
 
-    // Electron denies the about:blank popup, then the URL arrives as an open request.
     await page.evaluate((url) => {
         const popup = window.open('about:blank', '_blank');
         if (popup) {

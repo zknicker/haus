@@ -2,12 +2,6 @@ import * as z from 'zod';
 import { widgetArtifactPropsSchema } from './artifact/contracts.ts';
 import { visualFallbackText, widgetVisualPropsSchema } from './visual/contracts.ts';
 
-// The rendering spec is visuals-only (ADR 0012 → PRD-86 catalog retirement):
-// bespoke `visual` fences in chat and the durable page tier (`page` fence) in
-// the Workspace pane. The `artifact` widget name and `haus.widget.artifact`
-// component id stay as the historical row envelope for that page tier. Retired catalog widgets (tables, charts, calendars, html-preview,
-// plugin widgets) no longer parse; their stored activity replays as the
-// fallback text card.
 export const widgetNameSchema = z.enum(['artifact', 'visual']);
 
 export type WidgetName = z.infer<typeof widgetNameSchema>;
@@ -25,8 +19,8 @@ export const widgetPropsSchemasByName = {
     visual: widgetVisualPropsSchema,
 } satisfies Record<WidgetName, z.ZodType>;
 
-export function widgetComponentId<Name extends WidgetName>(name: Name): `haus.widget.${Name}` {
-    return `haus.widget.${name}`;
+export function widgetComponentId<Name extends WidgetName>(name: Name) {
+    return `haus.widget.${name}` as const;
 }
 
 const widgetRenderInputEntry = <Name extends WidgetName>(name: Name) =>
@@ -58,7 +52,7 @@ export interface ParsedWidgetPayload {
  * Validate one fence payload (already JSON-parsed) against the props schema
  * and produce the durable render envelope.
  */
-export function parseWidgetPayload(name: string, payload: unknown): ParsedWidgetPayload {
+export function parseWidgetPayload(name: string, payload: unknown) {
     const parsedName = widgetNameSchema.safeParse(name);
     if (!parsedName.success) {
         throw new Error(`Unknown widget "${name}".`);
@@ -82,10 +76,10 @@ export function parseWidgetPayload(name: string, payload: unknown): ParsedWidget
         target: 'chat.inline',
     });
 
-    return { fallbackText, name: parsedName.data, render };
+    return { fallbackText, name: parsedName.data, render } satisfies ParsedWidgetPayload;
 }
 
-export function widgetFallbackText(name: WidgetName, props: unknown): string {
+export function widgetFallbackText(name: WidgetName, props: unknown) {
     const record =
         props && typeof props === 'object' && !Array.isArray(props)
             ? (props as Record<string, unknown>)
@@ -109,6 +103,6 @@ export function widgetFallbackText(name: WidgetName, props: unknown): string {
  * is a bare `page` fence; the visual tier is a bare `visual` fence (parsed
  * separately — its body is raw HTML, not JSON).
  */
-export function widgetFenceLabel(name: WidgetName): 'page' | 'visual' {
-    return name === 'artifact' ? 'page' : 'visual';
+export function widgetFenceLabel(name: WidgetName) {
+    return (name === 'artifact' ? 'page' : 'visual') satisfies 'page' | 'visual';
 }

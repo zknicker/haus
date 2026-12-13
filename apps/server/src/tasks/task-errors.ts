@@ -1,4 +1,3 @@
-/** A typed Task refusal the Agent API names by its code (ADR 0062). */
 export class TaskRefusalError extends Error {
     constructor(
         readonly code:
@@ -12,7 +11,6 @@ export class TaskRefusalError extends Error {
     }
 }
 
-/** No Task with that id or key exists on the Server. */
 export class TaskNotFoundError extends Error {
     constructor(message = 'No task exists with that id on this Server.') {
         super(message);
@@ -20,7 +18,6 @@ export class TaskNotFoundError extends Error {
     }
 }
 
-/** A stale `expectedVersion`: someone changed the Task first. */
 export class TaskConflictError extends Error {
     constructor(current: number, expected: number) {
         super(`The task changed (version ${current}, expected ${expected}). Reload and retry.`);
@@ -28,11 +25,6 @@ export class TaskConflictError extends Error {
     }
 }
 
-/**
- * A write the Task rules refuse: an assignee who is not an active member or
- * Agent, an unknown label, an origin inside a Task, an unknown Project, or a
- * change to a chatless Task kept as history.
- */
 export class TaskInvariantError extends Error {
     constructor(message: string) {
         super(message);
@@ -40,7 +32,6 @@ export class TaskInvariantError extends Error {
     }
 }
 
-/** An Agent starts Tasks only in its home Project (ADR 0055). */
 export class TaskProjectNotHomeError extends Error {
     readonly nextAction: string;
 
@@ -60,7 +51,6 @@ export class TaskProjectNotHomeError extends Error {
     }
 }
 
-/** An archived Project's Tasks stay archived until the Project is restored (ADR 0062). */
 export class TaskProjectArchivedError extends Error {
     constructor() {
         super(
@@ -80,7 +70,7 @@ export function requireTaskPlace<Task extends { chatId: string | null }>(
     }
 }
 
-export function requireTaskVersion(current: number, expected: number): void {
+export function requireTaskVersion(current: number, expected: number) {
     if (current !== expected) {
         throw new TaskConflictError(current, expected);
     }

@@ -21,11 +21,11 @@ export function bootstrapFrame(credential: string) {
     };
 }
 
-export function digest(value: string): string {
+export function digest(value: string) {
     return createHash('sha256').update(value).digest('hex');
 }
 
-export function computerSocketUrl(harness: HausServerHarness): URL {
+export function computerSocketUrl(harness: HausServerHarness) {
     const url = new URL('/computer/attachment', harness.url);
     url.protocol = 'ws:';
     return url;

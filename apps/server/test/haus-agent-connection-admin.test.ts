@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from 'bun:test';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 
 const fixture = agentCreationFixture();
@@ -124,7 +124,6 @@ test('a connection admin lists, grants, and revokes for another Project and its 
             { connected: false, id: offlineId, name: 'Notion', projects: [] },
         ],
     });
-    // Agents see no URL, header names, or account labels.
     expect(JSON.stringify(listed.body)).not.toContain('mcp.example.test');
 
     for (const project of [captains.key, product.key]) {

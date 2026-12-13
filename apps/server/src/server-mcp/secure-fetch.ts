@@ -34,16 +34,12 @@ export function assertSecureOrLoopbackUrl(
     }
 }
 
-function isTokenRequest(init: Parameters<typeof globalThis.fetch>[1]): boolean {
+function isTokenRequest(init: Parameters<typeof globalThis.fetch>[1]) {
     return init?.body instanceof URLSearchParams && init.body.has('grant_type');
 }
 
-/**
- * GitHub's token endpoint reports OAuth errors with HTTP 200. RFC 6749 §5.2 says
- * 400, and the MCP SDK only parses an error body on a non-2xx status, so a 200
- * error otherwise surfaces as an opaque schema failure.
- */
-async function withOAuthErrorStatus(response: Response): Promise<Response> {
+// WARNING: GitHub's token endpoint returns OAuth errors as HTTP 200; the MCP SDK parses only non-2xx.
+async function withOAuthErrorStatus(response: Response) {
     if (!response.ok) {
         return response;
     }
@@ -60,13 +56,17 @@ async function withOAuthErrorStatus(response: Response): Promise<Response> {
     } catch {
         return restored();
     }
-    if (
+    if (isOAuthErrorBody(parsed)) {
+        return new Response(body, { headers: response.headers, status: 400 });
+    }
+    return restored();
+}
+
+function isOAuthErrorBody(parsed: unknown): parsed is { error: unknown } {
+    return (
         typeof parsed === 'object' &&
         parsed !== null &&
         'error' in parsed &&
         !('access_token' in parsed)
-    ) {
-        return new Response(body, { headers: response.headers, status: 400 });
-    }
-    return restored();
+    );
 }

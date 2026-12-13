@@ -16,9 +16,6 @@ export const importAgentSkillProcedure = memberProcedure
                 ctx.member,
                 input
             );
-            // The Computer has written the skill by the time it answers, and
-            // what changed is workspace state the Computer reports — so this is
-            // the Computer scope, carrying the one Agent it belongs to.
             agentUpdatedTopic.announce({
                 agentId: input.agentId,
                 serverId: input.serverId,

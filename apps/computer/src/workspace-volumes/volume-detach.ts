@@ -4,19 +4,13 @@ import {
     WorkspaceVolumeBusyError,
 } from './disk-image.ts';
 
-/**
- * What to do when a volume stays busy after the holder wait and every retry:
- * `force` yanks it (only for a volume whose Agent is gone), `fail` leaves it mounted.
- */
 export type BusyVolumePolicy = 'fail' | 'force';
 export type DetachOutcome =
     | { kind: 'detached'; attempts: number }
     | { kind: 'forced'; attempts: number; holders: WorkspaceHolder[] };
 export interface DetachPacing {
-    /** Delays between plain detach attempts; attempts = backoffMs.length + 1. */
     backoffMs: readonly number[];
     holderPollMs: number;
-    /** Polls of the holder list while the stopped session's processes exit. */
     holderPolls: number;
     sleep(ms: number): Promise<void>;
 }
@@ -28,7 +22,6 @@ export const defaultDetachPacing: DetachPacing = {
     sleep: (ms) => Bun.sleep(ms),
 };
 
-/** Shutdown already stopped every session; keep a busy volume's wait short and leave it. */
 export const shutdownDetachPacing: DetachPacing = {
     ...defaultDetachPacing,
     backoffMs: [250, 500],
@@ -49,17 +42,12 @@ export class WorkspaceDetachError extends Error {
     }
 }
 
-/**
- * Detaches a workspace volume after its processes exit. A stopped runtime session's
- * process tree can outlive the stop call by a moment, so wait for the volume's holders
- * to drain, retry a plain detach with backoff, and force only as a logged last resort.
- */
 export async function detachWorkspaceVolume(input: {
     disk: WorkspaceDisk;
     mountpoint: string;
     onBusy: BusyVolumePolicy;
     pacing?: DetachPacing;
-}): Promise<DetachOutcome> {
+}) {
     const { disk, mountpoint } = input;
     const pacing = input.pacing ?? defaultDetachPacing;
     await waitForHolders(disk, mountpoint, pacing);
@@ -68,7 +56,7 @@ export async function detachWorkspaceVolume(input: {
     for (let attempt = 1; attempt <= attempts; attempt++) {
         try {
             await disk.detach(mountpoint);
-            return { attempts: attempt, kind: 'detached' };
+            return { attempts: attempt, kind: 'detached' } satisfies DetachOutcome;
         } catch (error) {
             if (!(error instanceof WorkspaceVolumeBusyError)) {
                 throw error;
@@ -92,10 +80,10 @@ export async function detachWorkspaceVolume(input: {
     } catch (error) {
         throw new WorkspaceDetachError(mountpoint, holders, { cause: error });
     }
-    return { attempts, holders, kind: 'forced' };
+    return { attempts, holders, kind: 'forced' } satisfies DetachOutcome;
 }
 
-export function describeHolders(holders: readonly WorkspaceHolder[]): string {
+export function describeHolders(holders: readonly WorkspaceHolder[]) {
     return holders.length === 0
         ? 'none reported'
         : holders.map((holder) => `${holder.command || '?'}[${holder.pid}]`).join(', ');

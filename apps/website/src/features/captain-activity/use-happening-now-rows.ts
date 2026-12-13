@@ -8,17 +8,12 @@ import { useServerContext } from '../servers/server-context.ts';
 import { happeningNowAgentRows } from './captain-activity.ts';
 import { type HappeningNowRow, toHappeningNowRows } from './happening-now-rows.ts';
 
-/**
- * The Agents in a turn right now, or null until the activity snapshot settles,
- * so the list stays neutral rather than emptying, then filling.
- */
-export function useHappeningNowRows(): HappeningNowRow[] | null {
+export function useHappeningNowRows() {
     const { server } = useServerContext();
     const currentActivity = useOptionalCurrentAgentActivity();
     const lifecycles = useAgentLifecycle();
     const agents = useAgents(server.id);
-    const activities = currentActivity?.activities ?? [];
-    // Elapsed time ticks on the rows only while a row is actually counting up.
+    const activities = currentActivity?.activities ?? emptyActivities;
     const now = useRelativeNow(activities.length ? 1000 : 60_000);
     const settled = currentActivity?.isSnapshotReady === true;
     const rows = React.useMemo(
@@ -29,10 +24,12 @@ export function useHappeningNowRows(): HappeningNowRow[] | null {
         [activities, agents.data, lifecycles, now]
     );
 
-    return settled ? rows : null;
+    return (settled ? rows : null) satisfies HappeningNowRow[] | null;
 }
 
-export function useOpenHappeningNowRow(): (row: HappeningNowRow) => void {
+export function useOpenHappeningNowRow() {
     const openAgentProfile = useOpenCaptain();
-    return (row) => openAgentProfile(row.id);
+    return ((row) => openAgentProfile(row.id)) satisfies (row: HappeningNowRow) => void;
 }
+
+const emptyActivities: Parameters<typeof happeningNowAgentRows>[0] = [];

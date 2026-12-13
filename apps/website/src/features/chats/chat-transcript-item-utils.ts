@@ -1,9 +1,6 @@
 import { isAssistantNarrationItem } from './chat-transcript-activity-utils.ts';
-import {
-    isActivityBackedMessageRow,
-    type TranscriptItem,
-    type TranscriptRow,
-} from './chat-transcript-model.ts';
+import type { TranscriptRow } from './transcript-contract.ts';
+import { isActivityBackedMessageRow, type TranscriptItem } from './transcript-items.ts';
 
 export type AgentItemSegment =
     | { item: TranscriptItem; key: string; kind: 'item' }
@@ -94,9 +91,6 @@ export function getTranscriptItemKey(item: TranscriptItem) {
     return sendNonce ? `send:${sendNonce}` : item.row.id;
 }
 
-// The pending row a human send draws and the durable message it becomes share
-// one key, so the row keeps its DOM identity — and its geometry — across the
-// confirmation swap instead of unmounting and remounting.
 function getUserSendNonce(row: TranscriptRow) {
     if (row.kind !== 'message' || row.message.senderType !== 'user') {
         return null;
@@ -107,9 +101,6 @@ function getUserSendNonce(row: TranscriptRow) {
     return nonce ? nonce : null;
 }
 
-// The streamed reply and the durable assistant message it becomes share one
-// key, so the reply slot keeps its identity when the turn completes instead
-// of remounting.
 function getDurableReplyRunId(row: TranscriptRow) {
     if (row.kind !== 'message' || row.message.senderType !== 'agent' || row.id.startsWith('act_')) {
         return null;

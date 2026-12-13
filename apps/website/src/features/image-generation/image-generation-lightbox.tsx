@@ -4,10 +4,6 @@ import { useImageGenerationDownload } from '../../hooks/servers/use-image-genera
 import { ImageGenerationDetails, type ReadyImageGeneration } from './image-generation-details.tsx';
 import { imageGenerationFilename } from './image-generation-presentation.ts';
 
-/**
- * The attachment viewer over one strip's ready images, with a details panel
- * for the generation on screen. Paging, zoom, and save are the stock viewer's.
- */
 export function ImageGenerationLightbox({
     generations,
     index,
@@ -15,7 +11,6 @@ export function ImageGenerationLightbox({
     onIndexChange,
     serverId,
 }: {
-    /** Ready generations only; `index` names one of them. */
     generations: readonly ReadyImageGeneration[];
     index: number;
     onClose: () => void;
@@ -30,7 +25,6 @@ export function ImageGenerationLightbox({
     );
     const download = useImageGenerationDownload(serverId);
 
-    // Blank for the instant a stepped-to image is still decoding.
     if (!(generation && loaded.image)) {
         return null;
     }

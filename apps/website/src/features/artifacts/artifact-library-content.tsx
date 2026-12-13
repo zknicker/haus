@@ -16,12 +16,6 @@ import type { DriveFolder } from './drive-places.ts';
 import { useArtifactLibraryLayout } from './library-layout.ts';
 import type { LibrarySelection } from './library-selection.ts';
 
-/**
- * The column under the band: blank until the first read lands, the empty
- * state only for a real zero, otherwise the library's one collection (the
- * open folder's child folders, or a search's matching folders, then files)
- * with Show more under it, and a footer with how much the folder holds.
- */
 export function ArtifactLibraryContent({
     dragAndDropHooks,
     dropTarget,
@@ -42,8 +36,6 @@ export function ArtifactLibraryContent({
     dropTarget: string | null;
     filtered: boolean;
     filters: Pick<ArtifactLibraryFilters, 'creator' | 'folder' | 'kind'>;
-    /** The open folder's child folders in the viewer's sort. */
-    /** The open folder's label, which names its instructions. */
     folderName: string;
     folders: readonly DriveFolder[];
     library: ArtifactLibrary;

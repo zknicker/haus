@@ -8,8 +8,8 @@ import { runConnectionGrant, runConnectionList } from './agent-connection.ts';
 const linear = `mcp_${'l'.repeat(16)}`;
 const design = { id: `cht_${'d'.repeat(16)}`, key: 'DES', name: 'design' };
 
-function args(values: Record<string, string>): ParsedArgs {
-    return { flags: {}, help: false, positionals: [], valueLists: {}, values };
+function args(values: Record<string, string>) {
+    return { flags: {}, help: false, positionals: [], valueLists: {}, values } satisfies ParsedArgs;
 }
 
 function requester(seen: { input: AgentApiRequest; route: string }[], response: unknown) {
@@ -33,7 +33,6 @@ test('connection list shows each connection, its state, and the Projects that ha
                 {
                     connected: true,
                     id: linear,
-                    // A key a newer Server adds never breaks an older Computer.
                     lastUsedAt: '2026-11-14T00:00:00.000Z',
                     name: 'Linear',
                     projects: [design],

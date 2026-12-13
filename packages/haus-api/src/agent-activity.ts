@@ -2,6 +2,15 @@ import * as z from 'zod';
 import { agentRunTriggerEntrySchema } from './agent-turn-trigger.ts';
 import { idSchema } from './chat.ts';
 
+export {
+    type AgentTurnActivitySummary,
+    type AgentTurnOperationCategory,
+    type AgentTurnOperationCount,
+    agentTurnActivitySummarySchema,
+    agentTurnOperationCategorySchema,
+    agentTurnOperationCountSchema,
+} from './agent-turn-activity-summary.ts';
+
 const timestampSchema = z.iso.datetime({ offset: true });
 const positiveSequenceSchema = z.number().int().positive().safe();
 const producerIdSchema = z.string().trim().min(1).max(128);
@@ -33,57 +42,6 @@ export type AgentActivityCategory = z.infer<typeof agentActivityCategorySchema>;
 
 export const agentActivityPhaseSchema = z.enum(['started', 'completed', 'failed', 'interrupted']);
 export type AgentActivityPhase = z.infer<typeof agentActivityPhaseSchema>;
-
-/**
- * What a settled turn counts. Mostly the semantic activity categories that are work;
- * `delegating` counts sub-agents, and `generating_image` / `generating_video` are turn-only:
- * a native image or video tool opens `using_tool` activity but counts here instead, because
- * the media is usually what the human asked for.
- */
-export const agentTurnOperationCategorySchema = z.enum([
-    'browsing',
-    'checking_messages',
-    'delegating',
-    'editing_files',
-    'generating_image',
-    'generating_video',
-    'reading_files',
-    'running_command',
-    'searching_web',
-    'updating_instructions',
-    'using_tool',
-]);
-export type AgentTurnOperationCategory = z.infer<typeof agentTurnOperationCategorySchema>;
-
-export const agentTurnOperationCountSchema = z
-    .object({
-        category: agentTurnOperationCategorySchema,
-        completed: z.number().int().nonnegative().safe(),
-        failed: z.number().int().nonnegative().safe(),
-        interrupted: z.number().int().nonnegative().safe(),
-    })
-    .strict()
-    .refine((count) => count.completed + count.failed + count.interrupted > 0, {
-        message: 'An operation count must include at least one settled operation.',
-    });
-export type AgentTurnOperationCount = z.infer<typeof agentTurnOperationCountSchema>;
-
-/** Exact Computer-owned semantic operation totals for one settled turn. */
-export const agentTurnActivitySummarySchema = z
-    .object({
-        operations: z
-            .array(agentTurnOperationCountSchema)
-            .max(agentTurnOperationCategorySchema.options.length),
-    })
-    .strict()
-    .refine(
-        (summary) =>
-            new Set(summary.operations.map((operation) => operation.category)).size ===
-            summary.operations.length,
-        { message: 'Operation categories must be unique.' }
-    );
-
-export type AgentTurnActivitySummary = z.infer<typeof agentTurnActivitySummarySchema>;
 
 /**
  * An opaque Computer-hashed id that pairs one operation's start with its settlement.
@@ -159,60 +117,83 @@ export type AgentCurrentActivity = z.infer<typeof agentCurrentActivitySchema>;
 export function projectAgentCurrentActivity(
     current: AgentCurrentActivity | null,
     event: AgentActivityEvent | AgentCurrentActivity
-): AgentCurrentActivity | null {
+) {
     const previous = current?.runId === event.runId ? current : null;
-    const snapshot = 'runStartedAt' in event;
-    const runStartedAt =
-        previous?.runStartedAt ??
-        (snapshot ? event.runStartedAt : null) ??
-        (event.producer === 'server' &&
-        event.category === 'starting_work' &&
-        event.phase === 'started'
-            ? event.occurredAt
-            : null);
     if (isAgentCurrentActivityTerminalEvent(event)) {
         return null;
     }
-    const delegations = projectActiveDelegations(
-        snapshot ? (event.activeDelegations ?? []) : (previous?.activeDelegations ?? []),
-        event
-    );
-    const project = (activity: AgentActivityEvent): AgentCurrentActivity => {
-        const { activeDelegations: _replaced, ...rest } = activity as AgentCurrentActivity;
-        return {
-            ...rest,
-            ...(delegations.length > 0 ? { activeDelegations: delegations } : {}),
-            runStartedAt,
-        };
-    };
-    // A noticed message is history, not work: it never displaces what the Agent is doing.
     if (event.category === 'received_message') {
         return previous;
     }
-    if (previous && isAgentFinishingActivityEvent(previous) && event.phase !== 'started') {
-        return project(previous);
-    }
-    if (event.phase === 'started' || isAgentFinishingActivityEvent(event)) {
-        return project(event);
-    }
-    // A settled operation falls back to the sub-agents still running, else to plain work.
-    return previous
-        ? project({
-              ...event,
-              category: delegations.length > 0 ? 'delegating' : 'working',
-              phase: 'started',
-          })
+    const delegations = projectActiveDelegations(
+        'runStartedAt' in event
+            ? (event.activeDelegations ?? [])
+            : (previous?.activeDelegations ?? []),
+        event
+    );
+    const visible = visibleActivityEvent(previous, event, delegations.length > 0);
+    return visible
+        ? withRunProjection(visible, delegations, projectRunStartedAt(previous, event))
         : null;
 }
 
-/** Adds a started sub-agent and drops a settled one; at most the first sixteen are listed. */
+function projectRunStartedAt(
+    previous: AgentCurrentActivity | null,
+    event: AgentActivityEvent | AgentCurrentActivity
+) {
+    const starts =
+        event.producer === 'server' &&
+        event.category === 'starting_work' &&
+        event.phase === 'started';
+    return (
+        previous?.runStartedAt ??
+        ('runStartedAt' in event ? event.runStartedAt : null) ??
+        (starts ? event.occurredAt : null)
+    );
+}
+
+function visibleActivityEvent(
+    previous: AgentCurrentActivity | null,
+    event: AgentActivityEvent,
+    delegating: boolean
+) {
+    if (previous && isAgentFinishingActivityEvent(previous) && event.phase !== 'started') {
+        return previous;
+    }
+    if (event.phase === 'started' || isAgentFinishingActivityEvent(event)) {
+        return event;
+    }
+    if (!previous) {
+        return null;
+    }
+    const working: AgentActivityEvent = {
+        ...event,
+        category: delegating ? 'delegating' : 'working',
+        phase: 'started',
+    };
+    return working;
+}
+
+function withRunProjection(
+    activity: AgentActivityEvent,
+    delegations: AgentActiveDelegation[],
+    runStartedAt: string | null
+) {
+    const { activeDelegations: _replaced, ...rest } = activity as AgentCurrentActivity;
+    const projected: AgentCurrentActivity = { ...rest, runStartedAt };
+    if (delegations.length > 0) {
+        projected.activeDelegations = delegations;
+    }
+    return projected;
+}
+
 function projectActiveDelegations(
     delegations: readonly AgentActiveDelegation[],
     event: AgentActivityEvent
-): AgentActiveDelegation[] {
+) {
     const { operationId } = event;
     if (event.category !== 'delegating' || !operationId) {
-        return [...delegations];
+        return [...delegations] satisfies AgentActiveDelegation[];
     }
     const others = delegations.filter((delegation) => delegation.operationId !== operationId);
     if (event.phase !== 'started') {
@@ -220,9 +201,12 @@ function projectActiveDelegations(
     }
     const existing = delegations.find((delegation) => delegation.operationId === operationId);
     if (existing || delegations.length >= AGENT_ACTIVE_DELEGATIONS_MAX) {
-        return [...delegations];
+        return [...delegations] satisfies AgentActiveDelegation[];
     }
-    return [...delegations, { operationId, startedAt: event.occurredAt }];
+    return [
+        ...delegations,
+        { operationId, startedAt: event.occurredAt },
+    ] satisfies AgentActiveDelegation[];
 }
 
 export function isAgentCurrentActivityTerminalEvent(event: AgentActivityEvent) {

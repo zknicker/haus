@@ -12,10 +12,7 @@ import type { HugeiconsIconProps } from '@hugeicons/react';
 
 export type ToolStepIcon = HugeiconsIconProps['icon'];
 
-// One icon vocabulary for tool presentation: inline rows and the work-group
-// header resolve through the same mapping so a group summarizing one tool
-// kind carries that tool's icon.
-export function resolveToolStepIcon(name: string): ToolStepIcon {
+export function resolveToolStepIcon(name: string) {
     const normalized = name.trim().toLowerCase();
 
     if (matchesAny(normalized, ['bash', 'command', 'exec', 'shell', 'terminal', 'zsh'])) {

@@ -76,11 +76,12 @@ export function AgentCreationForm({
         setAvatarError(null);
     }, [defaults, defaultsKey]);
 
-    const computer = reported.find((entry) => entry.id === computerId) ?? reported[0];
-    const runtimes = computer?.inventory.runtimes ?? [];
-    const runtime = runtimes.find((entry) => entry.id === runtimeId) ?? runtimes[0];
-    const models = runtime?.models ?? [];
-    const model = models.find((entry) => entry.id === modelId) ?? models[0];
+    const { computer, runtime, model, runtimes } = selectedSetup(
+        reported,
+        computerId,
+        runtimeId,
+        modelId
+    );
     const name = displayName.trim();
     const canSubmit =
         [name, homeProjectId, computer, runtime, model].every(Boolean) &&
@@ -88,7 +89,7 @@ export function AgentCreationForm({
         !avatarError;
     const avatarSrc = avatar?.dataUrl ?? null;
 
-    const handleSubmit = React.useEffectEvent(async (event: React.FormEvent<HTMLFormElement>) => {
+    async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!(canSubmit && homeProjectId && computer && runtime && model)) {
             return;
@@ -116,10 +117,9 @@ export function AgentCreationForm({
             });
             onCreated(result.agentId);
         } catch {
-            // The mutation owns the visible error. Keeping the form mounted is
-            // what makes a stale-action or validation refusal recoverable.
+            return;
         }
-    });
+    }
 
     return (
         <>
@@ -219,3 +219,17 @@ export function AgentCreationForm({
 }
 
 const avatarSize = 84;
+
+function selectedSetup(
+    reported: ReportedComputer[],
+    computerId: string | null,
+    runtimeId: string | null,
+    modelId: string | null
+) {
+    const computer = reported.find((entry) => entry.id === computerId) ?? reported[0];
+    const runtimes = computer?.inventory.runtimes ?? [];
+    const runtime = runtimes.find((entry) => entry.id === runtimeId) ?? runtimes[0];
+    const models = runtime?.models ?? [];
+    const model = models.find((entry) => entry.id === modelId) ?? models[0];
+    return { computer, runtime, model, runtimes, models };
+}

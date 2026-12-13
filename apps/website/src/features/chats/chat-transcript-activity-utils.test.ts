@@ -191,7 +191,7 @@ function toolItem(input: {
     running?: boolean;
     status?: string | null;
     summaryParts: string[];
-}): ActivityItem {
+}) {
     return {
         kind: 'row',
         row: {

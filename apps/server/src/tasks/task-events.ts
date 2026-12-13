@@ -7,7 +7,6 @@ interface TaskEventSubject {
     version: number;
 }
 
-/** `task.created` for a Task about to commit. Ids and version only. */
 export function prepareTaskCreatedEvent(task: TaskEventSubject) {
     return taskCreatedTopic.prepare(toEvent(task));
 }

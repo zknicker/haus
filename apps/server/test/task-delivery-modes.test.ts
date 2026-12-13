@@ -8,7 +8,7 @@ import { sendChatMessage } from '../src/chats/send-message.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import type { HausUser } from '../src/users/haus-user.ts';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 import { RecordingRunner } from './recording-runner.ts';
 
 const fixture = agentCreationFixture();

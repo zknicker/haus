@@ -22,8 +22,8 @@ test('reads and hash-guards updates to an Agent skill', async () => {
     await mkdir(skillRoot, { recursive: true });
     await writeFile(join(skillRoot, 'SKILL.md'), '# Research\n');
     const read = await request(dataRoot, { kind: 'read', name: 'research' });
-    expect(read.result?.kind).toBe('read');
-    const hash = read.result?.kind === 'read' ? read.result.value.hash : '';
+    expect(('result' in read ? read.result : undefined)?.kind).toBe('read');
+    const hash = 'result' in read && read.result.kind === 'read' ? read.result.value.hash : '';
 
     const stale = await request(dataRoot, {
         content: '# Wrong\n',
@@ -31,7 +31,7 @@ test('reads and hash-guards updates to an Agent skill', async () => {
         kind: 'update',
         name: 'research',
     });
-    expect(stale.error).toContain('changed since you opened');
+    expect('error' in stale ? stale.error : undefined).toContain('changed since you opened');
     expect(await readFile(join(skillRoot, 'SKILL.md'), 'utf8')).toBe('# Research\n');
 
     const updated = await request(dataRoot, {
@@ -40,7 +40,7 @@ test('reads and hash-guards updates to an Agent skill', async () => {
         kind: 'update',
         name: 'research',
     });
-    expect(updated.result?.kind).toBe('updated');
+    expect(('result' in updated ? updated.result : undefined)?.kind).toBe('updated');
     expect(await readFile(join(skillRoot, 'SKILL.md'), 'utf8')).toBe('# Better research\n');
 });
 
@@ -50,13 +50,13 @@ test('deletes the independent Agent skill bundle after hash confirmation', async
     await writeFile(join(skillRoot, 'SKILL.md'), '# Research\n');
     await writeFile(join(skillRoot, 'helper.bin'), new Uint8Array([0, 1, 2]));
     const read = await request(dataRoot, { kind: 'read', name: 'research' });
-    const hash = read.result?.kind === 'read' ? read.result.value.hash : '';
+    const hash = 'result' in read && read.result.kind === 'read' ? read.result.value.hash : '';
     const deleted = await request(dataRoot, {
         expectedHash: hash,
         kind: 'delete',
         name: 'research',
     });
-    expect(deleted.result).toEqual({ kind: 'deleted' });
+    expect('result' in deleted ? deleted.result : undefined).toEqual({ kind: 'deleted' });
     expect(await readFile(join(skillRoot, 'SKILL.md')).catch(() => null)).toBeNull();
 });
 
@@ -67,7 +67,7 @@ test('an Agent that never launched has no skills to relay, even in the legacy li
 
     const read = await request(dataRoot, { kind: 'read', name: 'research' });
 
-    expect(read.error).toBe('That Agent skill does not exist.');
+    expect('error' in read ? read.error : undefined).toBe('That Agent skill does not exist.');
 });
 
 async function researchSkillRoot() {

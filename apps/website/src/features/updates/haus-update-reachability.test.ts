@@ -146,7 +146,7 @@ function project(computers: HausUpdateComputer[]) {
     return projectHausUpdate({ ...input, computers });
 }
 
-function computer(overrides: Partial<HausUpdateComputer> = {}): HausUpdateComputer {
+function computer(overrides: Partial<HausUpdateComputer> = {}) {
     return {
         currentVersion: '1.4.8',
         health: 'healthy',
@@ -157,5 +157,5 @@ function computer(overrides: Partial<HausUpdateComputer> = {}): HausUpdateComput
         reportedTargetVersion: '1.4.9',
         updateUpdatedAt: fresh,
         ...overrides,
-    };
+    } satisfies HausUpdateComputer;
 }

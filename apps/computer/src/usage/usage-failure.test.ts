@@ -57,6 +57,6 @@ function reporterInto(lines: string[]) {
     });
 }
 
-function failure(provider: string, code: UsageFailure['code']): UsageFailure {
-    return { code, errorClass: 'UsageError', provider };
+function failure(provider: string, code: UsageFailure['code']) {
+    return { code, errorClass: 'UsageError', provider } satisfies UsageFailure;
 }

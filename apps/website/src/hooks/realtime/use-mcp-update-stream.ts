@@ -6,7 +6,6 @@ import {
 } from '../../lib/targeted-read-coalescer.ts';
 import { useSubscriptionRestart } from './use-subscription-restart.ts';
 
-/** `mcp.onUpdated`: the Server's MCP connections and the Amazon reads behind them. */
 export function useMcpUpdateStream(serverId: string | undefined) {
     const coalescer = useTargetedReadCoalescer();
     const stream = useSubscriptionRestart('mcp.onUpdated', serverId, () => {

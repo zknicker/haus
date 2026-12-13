@@ -4,7 +4,13 @@ import { openCaptainChat } from './captain-chat.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
-// Manual lookup recovery over HTTP: alias get, miss guidance, ranked and empty search.
+interface ManualReply {
+    code?: string;
+    nextAction?: string;
+    results: { id: string }[];
+    topic: { id: string };
+}
+
 let harness: HausServerHarness;
 let owner: HausClient;
 let agentId: string;
@@ -89,8 +95,7 @@ test('Manual resolves what an Agent typed and answers misses with the closest to
     const rows = (await harness.sql`
         select operation, topic_id, query from manual_lookup_audit
         where run_id = 'manual_recovery' order by created_at asc
-    `) as Record<string, unknown>[];
-    // Misses are recorded as typed, so miss review can replay them.
+    `) as { operation: string; query: string | null; topic_id: string | null }[];
     const lookups = ['Home Computer', 'reminder-schedule-repeat', 'worktree', 'zzqx'];
     expect(rows.map((row) => row.topic_id ?? row.query)).toEqual(lookups);
 });
@@ -118,5 +123,6 @@ async function manualRequest(
     const url = new URL(`/api/agent/manual/${operation}`, harness.url);
     url.search = new URLSearchParams(query).toString();
     const response = await fetch(url, { headers: { authorization: `Bearer ${token}` } });
-    return { body: (await response.json()) as Record<string, any>, status: response.status };
+    const reply: ManualReply = await response.json();
+    return { body: reply, status: response.status };
 }

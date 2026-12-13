@@ -70,9 +70,7 @@ test('a change description names the human the way every other surface does', ()
     );
     assert.ok(remove);
 
-    // No profile yet: the id tail stands in.
     assert.match(memberChangeDescription(target, remove, 'dev'), /Human membr1/);
-    // Once they have a name, the description uses it.
     assert.match(
         memberChangeDescription({ ...target, displayName: 'Ada Lovelace' }, remove, 'dev'),
         /Ada Lovelace/
@@ -188,7 +186,6 @@ test('every elevation and every departure asks for the Server address', () => {
     assert.equal(onMember.get('remove')?.requiresSlug, true);
     assert.equal(onAdmin.get('grant-owner')?.requiresSlug, true);
 
-    // Stepping an Admin down grants nothing and costs no access.
     assert.equal(onAdmin.get('demote-member')?.requiresSlug, false);
 });
 

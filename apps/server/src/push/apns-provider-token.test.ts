@@ -23,7 +23,6 @@ test('signs an ES256 provider token with the key id, team id, and issue time', a
     });
     expect(payload).toEqual({ iat: now / 1000, iss: 'XJ8RZZT99R' });
 
-    // Reused inside 40 minutes and re-minted after.
     now += 39 * 60 * 1000;
     expect(await signer.current()).toBe(token);
     now += 2 * 60 * 1000;

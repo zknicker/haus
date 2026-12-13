@@ -1,9 +1,3 @@
-/**
- * Pure phrase shaping for Agent thoughts (ADR 0036), shared by the Computer
- * and the Server: one short, first-person line per reasoning block ("I'm
- * checking the bids"), and the bounded, scrubbed excerpt a Computer may send
- * when a block has no title.
- */
 import { withoutRequestNarration } from './agent-thought-request-narration.ts';
 
 export const thoughtPhraseMaxWords = 8;
@@ -20,7 +14,7 @@ export const thoughtRequestMaxLength = 500;
  * emails, and token-like strings removed, whitespace tidied, then the first
  * 3,000 characters. Null when too little remains to summarize.
  */
-export function thoughtReasoningExcerpt(reasoning: string): string | null {
+export function thoughtReasoningExcerpt(reasoning: string) {
     const excerpt = scrubThoughtText(reasoning, thoughtReasoningExcerptMaxLength);
     return excerpt.length >= thoughtMinimumReasoningLength ? excerpt : null;
 }
@@ -30,31 +24,28 @@ export function thoughtReasoningExcerpt(reasoning: string): string | null {
  * reduced to their label (`[@Blippy](agent://…)` → `@Blippy`), then the
  * excerpt scrubber, capped at 500 characters. Null when nothing remains.
  */
-export function thoughtRequestExcerpt(message: string): string | null {
+export function thoughtRequestExcerpt(message: string) {
     const labels = message.replace(/\[([^\]\n]*)\]\([^)\s]*\)/gu, '$1');
     const excerpt = scrubThoughtText(labels, thoughtRequestMaxLength);
     return excerpt.length > 0 ? excerpt : null;
 }
 
-function scrubThoughtText(text: string, maxLength: number): string {
-    return (
-        text
-            .replace(/[^\S\n]*\S+/gu, (word) => (looksSensitive(word.trim()) ? '' : word))
-            // Control characters other than line breaks never ride a frame.
-            .replace(/[^\P{Cc}\n]+/gu, ' ')
-            .replace(/[^\S\n]+/gu, ' ')
-            .replace(/ *\n[\s]*/gu, '\n')
-            .trim()
-            .slice(0, maxLength)
-            .trim()
-    );
+function scrubThoughtText(text: string, maxLength: number) {
+    return text
+        .replace(/[^\S\n]*\S+/gu, (word) => (looksSensitive(word.trim()) ? '' : word))
+        .replace(/[^\P{Cc}\n]+/gu, ' ')
+        .replace(/[^\S\n]+/gu, ' ')
+        .replace(/ *\n[\s]*/gu, '\n')
+        .trim()
+        .slice(0, maxLength)
+        .trim();
 }
 
 /**
  * The bold title a Codex reasoning summary leads with (`**Inspecting chart
  * data**`), or null. A block that folds several summaries keeps the latest.
  */
-export function extractThoughtTitle(reasoning: string): string | null {
+export function extractThoughtTitle(reasoning: string) {
     const text = reasoning.trim();
     if (!text.startsWith('**')) {
         return null;
@@ -70,10 +61,7 @@ export function extractThoughtTitle(reasoning: string): string | null {
  * bids" → "Checking the bids"). `requester` is the asking human's display name,
  * when known, so a line restating their ask by name is dropped too.
  */
-export function condenseThoughtLocally(
-    reasoning: string,
-    requester?: string | null
-): string | null {
+export function condenseThoughtLocally(reasoning: string, requester?: string | null) {
     const sentence = withoutRequestNarration(
         firstSentence(reasoning.replace(/[*_`#>]+/gu, ' ')),
         requester
@@ -106,7 +94,7 @@ export function condenseThoughtLocally(
  * Gives a gerund-led title or condensation the Agent's voice: "Inspecting
  * chart data" → "I'm inspecting chart data". Model answers keep their own voice.
  */
-export function inFirstPerson(phrase: string): string {
+export function inFirstPerson(phrase: string) {
     const match = /^\s*([A-Za-z]{3,}ing)\b/u.exec(phrase);
     return match
         ? `I'm ${phrase.trimStart().charAt(0).toLowerCase()}${phrase.trimStart().slice(1)}`
@@ -118,18 +106,13 @@ export function inFirstPerson(phrase: string): string {
  * — into one plain line: no markup, quotes, URLs, or token-like strings, at most
  * `maxWords` words and 80 characters, capitalized, with no trailing period.
  */
-export function finishThoughtPhrase(
-    candidate: string,
-    maxWords: number = thoughtPhraseMaxWords
-): string | null {
+export function finishThoughtPhrase(candidate: string, maxWords: number = thoughtPhraseMaxWords) {
     const words = candidate
-        // Typographic apostrophes are apostrophes: "app’s" must stay one word.
         .replace(/[‘’]/gu, "'")
         .replace(/[\p{Cc}]+/gu, ' ')
         .split(/\s+/u)
         .filter((word) => !looksSensitive(word))
         .flatMap((word) => word.replace(/[*_`#>"“”]+/gu, ' ').split(/\s+/u))
-        // Quote marks go; a plural possessive's trailing apostrophe ("charts'") stays.
         .map((word) => word.replace(/^'+/u, '').replace(/(?<![sS])'+$/u, ''))
         .filter((word) => word.length > 0);
     const kept = dropTrailingNow(dropLeadingFiller(words)).slice(0, maxWords);
@@ -146,22 +129,14 @@ export function finishThoughtPhrase(
     return phrase.charAt(0).toUpperCase() + phrase.slice(1);
 }
 
-/**
- * A leading "Next,", "OK,", "Hmm,", or "Still" is filler, not progress:
- * "Still fetching the forecast" → "fetching the forecast".
- */
-function dropLeadingFiller(words: readonly string[]): string[] {
+function dropLeadingFiller(words: readonly string[]) {
     const [first = '', second = ''] = words;
     const withComma = /^(?:ok|okay|hmm+|alright|so|now|next|first|then),$/iu.test(first);
     const stillDoing = /^still$/iu.test(first) && /^[a-z]+ing$/iu.test(second);
     return words.length > 1 && (withComma || stillDoing) ? words.slice(1) : [...words];
 }
 
-/**
- * "…right now" and a trailing "now" are the summarizer's verbal tic, not
- * information: "Checking the NYC forecast right now" → "Checking the NYC forecast".
- */
-function dropTrailingNow(words: readonly string[]): string[] {
+function dropTrailingNow(words: readonly string[]) {
     const kept = [...words];
     const bare = (word: string | undefined) =>
         word?.toLowerCase().replace(/[.,;:!?…]+$/u, '') ?? '';
@@ -174,7 +149,7 @@ function dropTrailingNow(words: readonly string[]): string[] {
     return kept;
 }
 
-function firstSentence(text: string): string | null {
+function firstSentence(text: string) {
     const trimmed = text.trim();
     const end = trimmed.search(/[.!?](\s|$)|\n/u);
     const sentence = (end === -1 ? trimmed : trimmed.slice(0, end)).trim();
@@ -182,7 +157,7 @@ function firstSentence(text: string): string | null {
 }
 
 /** Turns a base-form verb into its -ing form; good enough for status copy. */
-export function presentParticiple(verb: string): string {
+export function presentParticiple(verb: string) {
     const lower = verb.toLowerCase();
     if (lower.endsWith('ing') || !/^[a-z]+$/u.test(lower)) {
         return verb;
@@ -253,8 +228,7 @@ const danglingWords = new Set([
     'with',
 ]);
 
-/** URLs, emails, paths, and long opaque tokens never ride a thought or an excerpt. */
-function looksSensitive(word: string): boolean {
+function looksSensitive(word: string) {
     return (
         /:\/\//u.test(word) ||
         /@[^\s]+\./u.test(word) ||

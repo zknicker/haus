@@ -4,7 +4,6 @@ import { isApplicationProcess, SystemProcessList } from './chrome-processes.ts';
 import { chromeUserDataDir } from './discovery.ts';
 import type { BrowserTarget, CdpProber, ProcessListReader } from './types.ts';
 
-/** Observes an external browser. It has no process or profile mutation capability. */
 export class ExistingBrowserConnection {
     constructor(
         private readonly contract: BrowserTarget,
@@ -13,7 +12,7 @@ export class ExistingBrowserConnection {
         private readonly cdp: CdpProber = new SystemCdpProber()
     ) {}
 
-    async status(): Promise<AgentRuntimeBrowserStatus> {
+    async status() {
         const records = await this.processes.read();
         const process = records.find(
             (record) =>
@@ -37,6 +36,6 @@ export class ExistingBrowserConnection {
             running: Boolean(process),
             state: healthy ? 'healthy' : 'degraded',
             uptimeSeconds: process?.elapsedSeconds ?? null,
-        };
+        } satisfies AgentRuntimeBrowserStatus;
     }
 }

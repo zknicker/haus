@@ -13,15 +13,16 @@ import {
     tabShowingView,
 } from './browser-view-tabs.ts';
 
-const web = (viewId: string): TabLocation => ({
-    kind: 'browser',
-    title: viewId,
-    url: `https://${viewId}.example/`,
-    viewId,
-});
+const web = (viewId: string) =>
+    ({
+        kind: 'browser',
+        title: viewId,
+        url: `https://${viewId}.example/`,
+        viewId,
+    }) satisfies TabLocation;
 const chat: TabLocation = { kind: 'app', path: '/s/haus/chats/general' };
 
-function tab(id: string, locations: TabLocation[], index = locations.length - 1): DesktopTab {
+function tab(id: string, locations: TabLocation[], index = locations.length - 1) {
     return {
         id,
         history: {
@@ -32,7 +33,7 @@ function tab(id: string, locations: TabLocation[], index = locations.length - 1)
             })),
             index,
         },
-    };
+    } satisfies DesktopTab;
 }
 
 const state: DesktopTabsState = {
@@ -42,7 +43,6 @@ const state: DesktopTabsState = {
     primary: { selectedTabId: 'chat', tabIds: ['chat'] },
     secondary: { selectedTabId: 'docs', tabIds: ['docs'] },
     tabs: {
-        // Went back from a web page to the chat: the page's view stays referenced for Forward.
         chat: tab('chat', [chat, web('forward')], 0),
         docs: tab('docs', [web('docs')]),
     },
@@ -65,14 +65,11 @@ test('a new web location gets its own view and a host title', () => {
     const location = newBrowserLocation(url);
     expect(location).toMatchObject({ kind: 'browser', title: 'docs.example', url });
     expect(location.viewId).not.toBe(newBrowserLocation('https://docs.example/a').viewId);
-    // A popup's tab shows the live view Electron opened for it.
     expect(newBrowserLocation(url, 'popup-1').viewId).toBe('popup-1');
 });
 
 test("a page's open request: background beside the page, else a plain Open", () => {
     const request = { background: true, openerId: 'v1', url: 'https://example.com/', viewId: null };
-    // ⌘- or middle-click in a page, and the page menu's Open Link in New Tab.
     expect(browserOpenGesture(request)).toBe('backgroundTab');
-    // target=_blank and a popup: Open, a selected tab after the page in its pane.
     expect(browserOpenGesture({ ...request, background: false })).toBe('auto');
 });

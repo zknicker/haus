@@ -1,5 +1,4 @@
-/** Derives a valid Server address while keeping name-to-address typing predictable. */
-export function slugifyServerName(name: string): string {
+export function slugifyServerName(name: string) {
     return name
         .normalize('NFKD')
         .replace(/[\u0300-\u036f]/gu, '')

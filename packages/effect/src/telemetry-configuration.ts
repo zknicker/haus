@@ -11,7 +11,7 @@ export interface ProcessTelemetryEnvironment {
     readonly OTEL_SDK_DISABLED?: string;
 }
 
-export function readProcessTelemetryEnvironment(): ProcessTelemetryEnvironment {
+export function readProcessTelemetryEnvironment() {
     return {
         OTEL_EXPORTER_OTLP_ENDPOINT: process.env.OTEL_EXPORTER_OTLP_ENDPOINT,
         OTEL_EXPORTER_OTLP_HEADERS: process.env.OTEL_EXPORTER_OTLP_HEADERS,
@@ -21,10 +21,10 @@ export function readProcessTelemetryEnvironment(): ProcessTelemetryEnvironment {
         OTEL_EXPORTER_OTLP_TRACES_HEADERS: process.env.OTEL_EXPORTER_OTLP_TRACES_HEADERS,
         OTEL_RESOURCE_ATTRIBUTES: process.env.OTEL_RESOURCE_ATTRIBUTES,
         OTEL_SDK_DISABLED: process.env.OTEL_SDK_DISABLED,
-    };
+    } satisfies ProcessTelemetryEnvironment;
 }
 
-export function telemetryEnabled(environment: ProcessTelemetryEnvironment): boolean {
+export function telemetryEnabled(environment: ProcessTelemetryEnvironment) {
     return (
         !telemetryDisabled(environment) &&
         Boolean(
@@ -35,7 +35,7 @@ export function telemetryEnabled(environment: ProcessTelemetryEnvironment): bool
     );
 }
 
-export function telemetryDisabled(environment: ProcessTelemetryEnvironment): boolean {
+export function telemetryDisabled(environment: ProcessTelemetryEnvironment) {
     return environment.OTEL_SDK_DISABLED?.trim().toLowerCase() === 'true';
 }
 
@@ -77,9 +77,9 @@ export function parseDeploymentEnvironment(value?: string) {
         : undefined;
 }
 
-function parseOtlpHeaders(value?: string): Record<string, string> {
+function parseOtlpHeaders(value?: string) {
     if (!value?.trim()) {
-        return {};
+        return {} satisfies Record<string, string>;
     }
     return Object.fromEntries(
         value

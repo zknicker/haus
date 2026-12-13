@@ -7,12 +7,6 @@ import { SettingsInfo } from '../layout/settings-row-title.tsx';
 import { ConnectionGlyph } from './connection-mark.tsx';
 import type { McpConnection } from './mcp-server-shared.ts';
 
-/**
- * The connection page's identity: its mark, then the settings page title with
- * the server's own words about itself behind an info button. The page's
- * overflow menu rides in the shell band, as a Device page's does; finishing
- * setup belongs to the Connected account section.
- */
 export function ConnectionDetailHeader({
     connection,
     onRemove,

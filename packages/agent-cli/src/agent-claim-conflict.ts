@@ -11,7 +11,7 @@ import {
  * order an Agent needs them: who holds the lock, what that blocks, what it
  * leaves open, and where a misroute is corrected.
  */
-export function formatClaimConflict(conflict: ClaimConflict): string {
+export function formatClaimConflict(conflict: ClaimConflict) {
     const holder = conflict.currentAssignee?.name
         ? `@${conflict.currentAssignee.name}`
         : 'another Agent';

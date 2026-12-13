@@ -107,7 +107,7 @@ function response(data: typeof page) {
     return Response.json({ result: { data } });
 }
 
-function message(sequence: number): ChatMessage {
+function message(sequence: number) {
     return {
         attachments: [],
         author: { kind: 'human', userId: 'usr_navigation' },
@@ -126,7 +126,7 @@ function message(sequence: number): ChatMessage {
         serverId,
         sessionGeneration: null,
         taskLinks: [],
-    };
+    } satisfies ChatMessage;
 }
 
 function cache(fetch: (url: string) => Promise<Response>) {

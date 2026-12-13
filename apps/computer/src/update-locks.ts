@@ -1,10 +1,7 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-export async function withUpdateLock<Result>(
-    dataRoot: string,
-    operation: () => Promise<Result>
-): Promise<Result> {
+export async function withUpdateLock<Result>(dataRoot: string, operation: () => Promise<Result>) {
     const lock = join(dataRoot, 'update-admission.lock');
     await mkdir(dataRoot, { mode: 0o700, recursive: true });
     for (;;) {
@@ -27,12 +24,14 @@ export async function withUpdateLock<Result>(
     }
 }
 
-export async function tryAcquirePidLock(lock: string): Promise<(() => Promise<void>) | null> {
+export async function tryAcquirePidLock(lock: string) {
     await mkdir(dirname(lock), { mode: 0o700, recursive: true });
     for (;;) {
         try {
             await writeFile(lock, `${process.pid}\n`, { flag: 'wx', mode: 0o600 });
-            return async () => await rm(lock, { force: true });
+            return (async () => await rm(lock, { force: true })) satisfies
+                | (() => Promise<void>)
+                | null;
         } catch (cause) {
             if (!(cause instanceof Error && 'code' in cause && cause.code === 'EEXIST')) {
                 throw cause;

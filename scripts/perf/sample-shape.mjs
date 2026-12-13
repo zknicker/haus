@@ -1,7 +1,3 @@
-// Turns one raw __perfCollect() record into a result sample: every time is ms
-// relative to pointerdown (t0). The window for long tasks and LoAF blocking ends
-// at the last main-pane mutation ("stable").
-
 export function shapeSample(raw, required, isTargetNav) {
     const rel = (t) => (t === null || t === undefined ? null : round(t - raw.t0));
     const nav = raw.nav.find(isTargetNav);

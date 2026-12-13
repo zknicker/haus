@@ -6,7 +6,7 @@ import type { ProcessListReader, ProcessRecord } from './types.ts';
 const execFileAsync = promisify(execFile);
 
 export class SystemProcessList implements ProcessListReader {
-    async read(): Promise<ProcessRecord[]> {
+    async read() {
         const { stdout } = await execFileAsync(
             '/bin/ps',
             ['-axo', 'pid=,ppid=,etime=,%cpu=,rss=,command='],
@@ -19,24 +19,20 @@ export class SystemProcessList implements ProcessListReader {
     }
 }
 
-/**
- * Linux argv[0] is often a symlink or wrapper name (`exec -a "$0"`), so the
- * kernel-resolved executable also identifies the application.
- */
-export function isApplicationProcess(record: ProcessRecord, executablePath: string): boolean {
+export function isApplicationProcess(record: ProcessRecord, executablePath: string) {
     return (
         record.executablePath === executablePath || record.command.startsWith(`${executablePath} `)
     );
 }
 
-export function parseProcessList(output: string): ProcessRecord[] {
+export function parseProcessList(output: string) {
     return output
         .split('\n')
         .map(parseProcessLine)
         .filter((record): record is ProcessRecord => record !== null);
 }
 
-function parseProcessLine(line: string): ProcessRecord | null {
+function parseProcessLine(line: string) {
     const match = line.match(/^\s*(\d+)\s+(\d+)\s+(\S+)\s+([\d.]+)\s+(\d+)\s+(.+)$/);
     if (!match) {
         return null;
@@ -56,22 +52,24 @@ function parseProcessLine(line: string): ProcessRecord | null {
         parentPid: Number(parentPid),
         pid: Number(pid),
         rssBytes: Number(rssKilobytes) * 1024,
-    };
+    } satisfies ProcessRecord | null;
 }
 
-async function withLinuxExecutablePath(record: ProcessRecord): Promise<ProcessRecord> {
+async function withLinuxExecutablePath(record: ProcessRecord) {
     if (!record.command.includes('--remote-debugging-port')) {
         return record;
     }
     try {
-        return { ...record, executablePath: await fs.readlink(`/proc/${record.pid}/exe`) };
+        return {
+            ...record,
+            executablePath: await fs.readlink(`/proc/${record.pid}/exe`),
+        } satisfies ProcessRecord;
     } catch {
         return record;
     }
 }
 
-// ps etime formats: MM:SS, HH:MM:SS, or D-HH:MM:SS.
-function parseElapsedSeconds(value: string): number | null {
+function parseElapsedSeconds(value: string) {
     const [dayPart, clockPart] = value.includes('-')
         ? (value.split('-', 2) as [string, string])
         : ['0', value];

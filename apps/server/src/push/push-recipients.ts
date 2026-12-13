@@ -19,15 +19,11 @@ export interface PushRecipient {
     userId: string;
 }
 
-export async function readPushRecipients(
-    db: HausDatabase,
-    event: MessageCreatedEvent
-): Promise<{ message: PushMessage; recipients: PushRecipient[] } | null> {
+export async function readPushRecipients(db: HausDatabase, event: MessageCreatedEvent) {
     const message = await readPushMessage(db, event);
     if (!message) {
         return null;
     }
-    // A Captain chat is open to everyone, so only its subscribed members hear every message.
     const subscribers = new Set(
         event.conversationKind === 'captain' ? await readCaptainChatSubscribers(db, event) : []
     );
@@ -49,10 +45,12 @@ export async function readPushRecipients(
             recipients.push({ badge: await countUnreadInboxRows(db, userId), reason, userId });
         }
     }
-    return { message, recipients };
+    return { message, recipients } satisfies {
+        message: PushMessage;
+        recipients: PushRecipient[];
+    } | null;
 }
 
-/** The human's read marker in the message's own Chat already covers it. */
 async function hasReadMessage(
     db: Pick<HausDatabase, 'select'>,
     userId: string,

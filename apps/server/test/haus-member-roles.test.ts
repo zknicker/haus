@@ -2,11 +2,6 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
-/**
- * Owner, Admin, and Member authority on one Server. An Admin manages Members
- * but never a peer Admin or an Owner; only an Owner grants or revokes Owner;
- * the Server always keeps one Owner.
- */
 let harness: HausServerHarness;
 let owner: HausClient;
 let admin: HausClient;
@@ -95,7 +90,6 @@ test('an Admin promotes a Member but cannot touch a peer Admin', async () => {
     await join(promoted, 'role-promoted@haus.test');
     const promotedUserId = await readUserId('user_role_promoted');
 
-    // Elevating a Member to Admin grants authority, so it takes the address.
     await expect(
         admin.trpc.member.changeRole.mutate({
             role: 'admin',
@@ -150,7 +144,6 @@ test('only an Owner grants or revokes Owner authority', async () => {
     });
     expect(second.role).toBe('owner');
 
-    // Multiple Owners are allowed, so the original may now step down.
     await expect(
         owner.trpc.member.changeRole.mutate({
             confirmation: slug,
@@ -160,7 +153,6 @@ test('only an Owner grants or revokes Owner authority', async () => {
         })
     ).resolves.toMatchObject({ role: 'admin' });
 
-    // Restore the original Owner through the new one for later cases.
     await plainMember.trpc.member.changeRole.mutate({
         confirmation: slug,
         role: 'owner',
@@ -190,7 +182,6 @@ test('every elevation requires the exact Server address', async () => {
         ).rejects.toThrow(/address/i);
     }
 
-    // They are still a Member: no elevation slipped through.
     const directory = await owner.trpc.member.list.query({ serverId });
     expect(directory.members.find((entry) => entry.userId === memberUserId)?.role).toBe('member');
 
@@ -203,7 +194,6 @@ test('every elevation requires the exact Server address', async () => {
         })
     ).resolves.toMatchObject({ role: 'admin' });
 
-    // Stepping back down to Member is the one ordinary confirmation.
     await expect(
         owner.trpc.member.changeRole.mutate({ role: 'member', serverId, userId: memberUserId })
     ).resolves.toMatchObject({ role: 'member' });
@@ -226,7 +216,6 @@ test('a Member manages nobody and nobody promotes themselves', async () => {
         })
     ).rejects.toThrow(/yourself|self/i);
 
-    // Stepping down is always available.
     await expect(
         admin.trpc.member.changeRole.mutate({ role: 'member', serverId, userId: adminUserId })
     ).resolves.toMatchObject({ role: 'member' });

@@ -4,11 +4,7 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, chatsTable } from '../postgres/schema.ts';
 import { parseTaskTarget, resolveTaskTargetChat } from './resolve-task-target.ts';
 
-export async function resolveAgentTarget(
-    db: HausDatabase,
-    runner: ResolvedRunner,
-    target: string
-): Promise<string> {
+export async function resolveAgentTarget(db: HausDatabase, runner: ResolvedRunner, target: string) {
     const taskShortId = parseTaskTarget(target);
     if (taskShortId) {
         return await requireTaskTarget(db, runner, taskShortId);

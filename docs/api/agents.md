@@ -134,7 +134,8 @@ with `limit` between 1 and 50 (default 10). Each record carries `runId`,
 `startedAt`, `endedAt`, `status` (`completed` or `failed`), `failureKind` (the
 compact kind that crosses the Server boundary, otherwise null), `outputProduced`,
 `messageCount`, the bounded `summary`, the Computer-reported `activity` totals,
-and `trigger`. `outputProduced` is what makes a silent turn readable: a completed
+`totalTokens` and `trigger`. A null token count means the runtime did not report
+usage. A reported zero stays zero. A completed
 turn with no output and no messages is positive proof the Agent chose to stay
 quiet, not evidence of a lost run.
 

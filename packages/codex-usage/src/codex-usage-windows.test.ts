@@ -58,9 +58,6 @@ describe('normalizeCodexUsageResponse', () => {
     });
 
     it('keeps a promoted weekly slot when a second slot reports nothing', () => {
-        // The promotion survives the arrival of a second slot: only the long
-        // countdown says which window is which, so the slot without one takes
-        // the remaining id rather than both falling back to their positions.
         const snapshot = normalizeCodexUsageResponse(
             {
                 rate_limit: {
@@ -90,8 +87,6 @@ describe('normalizeCodexUsageResponse', () => {
     });
 
     it('keeps a weekly slot whose countdown has fallen inside session range', () => {
-        // The weekly window stops reporting limit_window_seconds near its reset,
-        // and a 5_000s countdown must not demote it onto the session slot.
         const snapshot = normalizeCodexUsageResponse(
             {
                 rate_limit: {

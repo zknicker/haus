@@ -23,7 +23,7 @@ afterAll(async () => {
     await cluster?.stop();
 });
 
-function action(agentId: string, runId: string): AgentThoughtFrame {
+function action(agentId: string, runId: string) {
     return {
         action: 'curl -fsS api.open-meteo.com/v1/forecast',
         agentId,
@@ -31,7 +31,7 @@ function action(agentId: string, runId: string): AgentThoughtFrame {
         kind: 'action',
         runId,
         type: 'agent-thought',
-    };
+    } satisfies AgentThoughtFrame;
 }
 
 test('phrases an action against the request through the summarizer, and drops SKIP', async () => {
@@ -76,7 +76,6 @@ test('sends a finished action’s result excerpt to the summarizer for that call
             result,
         },
     ]);
-    // Without a summarizer, a result is never shown or condensed.
     expect(await heard(seed, null, { ...action(seed.agentId, runner.runId), result })).toEqual([]);
 });
 
@@ -108,7 +107,6 @@ test('passes a thought frame of a kind it does not know on, without error', asyn
     expect(summarizer.seen).toEqual([]);
 });
 
-/** Ingests one frame with a fresh thought pipeline and returns the texts announced for it. */
 async function heard(
     seed: { computerId: string; serverId: string },
     summarizer: ThoughtSummarizer | null,

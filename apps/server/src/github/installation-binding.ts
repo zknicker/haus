@@ -1,4 +1,4 @@
-import type { GithubInstallation, GithubInstallCandidate, GithubRepository } from '@haus/api';
+import type { GithubRepository } from '@haus/api';
 import { and, eq, ne } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { violatesConstraint } from '../postgres/constraint-violation.ts';
@@ -21,13 +21,7 @@ import {
 import { ownsGithubAccount, readGithubUser } from './owner-authority.ts';
 import { fetchGithubInstallationRepositories } from './repository-access.ts';
 import { syncGithubTriggerProblems } from './trigger-problem-sync.ts';
-import type { GithubTriggerProblemEntered } from './trigger-problems.ts';
 import { withGithubUserToken } from './user-token.ts';
-
-// Installation binding (specs/github-app-connection.md#binding). Both sides
-// prove authority: a Server Owner or Admin on the Haus side, and on GitHub the
-// connection user's ownership of the installation's account. Account facts
-// come from the App JWT read, never from a redirect.
 
 export interface GithubBindingDependencies {
     app: GithubApp;
@@ -39,14 +33,13 @@ export interface GithubBindInput {
     connectionId: string;
     githubInstallationId: number;
     serverId: string;
-    /** The Haus user binding; must be a Server Owner or Admin. */
     userId: string;
 }
 
 export async function bindGithubInstallation(
     dependencies: GithubBindingDependencies,
     input: GithubBindInput
-): Promise<{ entered: GithubTriggerProblemEntered[]; installation: GithubInstallation }> {
+) {
     const { app, db } = dependencies;
     await requireGithubAdmin(db, { id: input.userId }, input.serverId);
     await requireGithubConnection(db, input);
@@ -85,14 +78,10 @@ export async function bindGithubInstallation(
     }
 }
 
-/**
- * Unbound installations the signed-in GitHub user owns, offered by "Add
- * existing installation". Each is display-only; binding reruns every check.
- */
 export async function listGithubInstallCandidates(
     dependencies: GithubBindingDependencies,
     input: Omit<GithubBindInput, 'githubInstallationId'>
-): Promise<GithubInstallCandidate[]> {
+) {
     const { app, db } = dependencies;
     await requireGithubAdmin(db, { id: input.userId }, input.serverId);
     await requireGithubConnection(db, input);
@@ -149,7 +138,6 @@ async function storeBinding(
         )
         .for('update');
     if (live && (live.serverId !== input.serverId || live.connectionId !== input.connectionId)) {
-        // Never names the other Server.
         throw boundElsewhere();
     }
     const values = {

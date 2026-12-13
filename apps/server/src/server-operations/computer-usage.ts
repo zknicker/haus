@@ -11,11 +11,6 @@ import { agentsTable, agentTokenUsageDailyTable, computersTable } from '../postg
 import { requireServerMembership } from '../servers/server-access.ts';
 import type { HausUser } from '../users/haus-user.ts';
 
-/**
- * Stores a Computer's usage snapshot. The Computer re-sends its cached snapshot
- * on a timer; an identical one writes nothing and resolves false, so only a
- * changed snapshot moves `usageReportedAt` or announces.
- */
 export async function recordComputerUsage(
     db: HausDatabase,
     input: {
@@ -23,7 +18,7 @@ export async function recordComputerUsage(
         serverId: string;
         usage: UsageOverview;
     }
-): Promise<boolean> {
+) {
     const updated = await db
         .update(computersTable)
         .set({
@@ -41,11 +36,7 @@ export async function recordComputerUsage(
     return updated.length > 0;
 }
 
-export async function readServerUsage(
-    db: HausDatabase,
-    member: HausUser | null,
-    serverId: string
-): Promise<ServerUsageOverview> {
+export async function readServerUsage(db: HausDatabase, member: HausUser | null, serverId: string) {
     await requireServerMembership(db, member, serverId);
     const [computers, tokenUsage] = await Promise.all([
         db
@@ -71,17 +62,10 @@ export async function readServerUsage(
             usage: normalizeStoredUsage(computer.usage),
         })),
         tokenUsage,
-    };
+    } satisfies ServerUsageOverview;
 }
 
-/**
- * Fills in fields older Computers never stored and drops the retired
- * `runtimeUsage` transcript totals they did. Everything a current Computer
- * reports — including each provider's optional `stale` retention stamp — is
- * stored and returned verbatim, so the App reads the Computer's own account of
- * why a snapshot is last-known rather than current.
- */
-export function normalizeStoredUsage(usage: UsageOverview | null): UsageOverview | null {
+export function normalizeStoredUsage(usage: UsageOverview | null) {
     if (!usage) {
         return null;
     }
@@ -100,7 +84,7 @@ export function normalizeStoredUsage(usage: UsageOverview | null): UsageOverview
             provider: 'grok',
             status: 'error',
         },
-    };
+    } satisfies UsageOverview | null;
 }
 
 const tokenFields = [
@@ -113,24 +97,16 @@ const tokenFields = [
 
 type TokenTotals = TokenUsageOverview['totals'];
 
-/**
- * One Agent's slice of the token ledger, in the `stats.live` token shape: its
- * profile tile reads this rather than every Computer and every Agent's rows.
- */
 export async function readAgentTokenUsage(
     db: HausDatabase,
     member: HausUser | null,
     input: AgentUsageInput
-): Promise<TokenUsageOverview> {
+) {
     await requireServerMembership(db, member, input.serverId);
     return await readTokenUsage(db, input.serverId, input.agentId);
 }
 
-async function readTokenUsage(
-    db: HausDatabase,
-    serverId: string,
-    agentId?: string
-): Promise<TokenUsageOverview> {
+async function readTokenUsage(db: HausDatabase, serverId: string, agentId?: string) {
     const cutoff = new Date();
     cutoff.setUTCHours(0, 0, 0, 0);
     cutoff.setUTCDate(cutoff.getUTCDate() - 89);
@@ -185,17 +161,17 @@ async function readTokenUsage(
             .sort((a, b) => a.date.localeCompare(b.date) || b.totalTokens - a.totalTokens),
         days: 90,
         totals,
-    };
+    } satisfies TokenUsageOverview;
 }
 
-function emptyTokenTotals(): TokenTotals {
+function emptyTokenTotals() {
     return {
         cacheReadTokens: 0,
         cacheWriteTokens: 0,
         inputTokens: 0,
         outputTokens: 0,
         totalTokens: 0,
-    };
+    } satisfies TokenTotals;
 }
 
 function addTokens(target: TokenTotals, source: TokenTotals) {

@@ -105,7 +105,6 @@ async function main(input) {
         `MARKETING_VERSION=${input.version}`,
         `CURRENT_PROJECT_VERSION=${input.buildNumber}`,
         'ENABLE_USER_SCRIPT_SANDBOXING=NO',
-        // Every catalog source ships precompiled in HAUS_PRECOMPILED_IOS_ICON_DIR.
         `EXCLUDED_SOURCE_FILE_NAMES=${iosCatalogSourceFileNames.join(' ')}`,
         `HAUS_PRECOMPILED_IOS_ICON_DIR=${iconArtifactDirectory}`,
     ]);
@@ -180,11 +179,6 @@ function extractExportedApp({ ipaPath, outputRoot }) {
     return path.join(payloadDirectory, apps[0]);
 }
 
-/**
- * Every embedded extension is present and every bundle keeps the
- * entitlements its features need (`IOS_SIGNED_BUNDLES`); a profile missing a
- * capability silently strips it at export.
- */
 function assertExportedBundles(appDirectory) {
     for (const bundle of IOS_SIGNED_BUNDLES) {
         const bundleDirectory = path.join(appDirectory, bundle.path);

@@ -6,16 +6,11 @@ import { agentsTable } from '../postgres/schema.ts';
 
 type AgentReader = Pick<HausDatabase, 'select'>;
 
-/**
- * Projects the `agent-created` Message body. Agents are retired, never deleted
- * (`delete-agent.ts`), so a created Agent's row always survives its Message and
- * the ADR 0025 "no body kind without its record" invariant always holds.
- */
 export async function readCreatedAgentsForMessages(
     db: AgentReader,
     serverId: string,
     messageIds: string[]
-): Promise<Map<string, CreatedAgentSummary>> {
+) {
     if (messageIds.length === 0) {
         return new Map();
     }
@@ -35,12 +30,7 @@ export async function readCreatedAgentsForMessages(
     );
 }
 
-/** The same projection addressed by Agent id, for the create and edit receipts. */
-export async function readCreatedAgent(
-    db: AgentReader,
-    serverId: string,
-    agentId: string
-): Promise<CreatedAgentSummary | null> {
+export async function readCreatedAgent(db: AgentReader, serverId: string, agentId: string) {
     const [row] = await db
         .select(createdAgentColumns)
         .from(agentsTable)
@@ -66,7 +56,7 @@ function toCreatedAgent(row: {
     handle: string;
     id: string;
     retiredAt: Date | null;
-}): CreatedAgentSummary {
+}) {
     return {
         agentId: row.id,
         avatarUrl: avatarUrlFor(row.avatarId),
@@ -74,5 +64,5 @@ function toCreatedAgent(row: {
         displayName: row.displayName,
         handle: row.handle,
         retired: row.retiredAt !== null,
-    };
+    } satisfies CreatedAgentSummary;
 }

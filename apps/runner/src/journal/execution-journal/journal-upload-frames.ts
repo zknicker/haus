@@ -1,8 +1,3 @@
-/**
- * Fits presented records into `agent-execution-journal-records` frames under the
- * contract's byte cap. The local journal keeps every byte; only a record that
- * alone outgrows a frame is clipped harder for upload, and says so.
- */
 import {
     type AgentExecutionJournalRecordsFrame,
     type AgentExecutionOutline,
@@ -10,7 +5,6 @@ import {
     type ExecutionJournalUploadRecord,
 } from '@haus/api';
 
-/** Room left for the envelope and an outline (at most ~150 KiB) under the 1 MiB frame cap. */
 export const RECORD_BUDGET_BYTES = 768 * 1024;
 const clipSteps = [65_536, 16_384, 4096, 1024] as const;
 const omitted = '[omitted: this value exceeded the journal upload size]';
@@ -21,24 +15,29 @@ export interface SequencedRecord {
     sequence: number;
 }
 
-/** The record as uploaded, and its serialized size. */
-export function fitRecord(record: ExecutionJournalUploadRecord): {
-    bytes: number;
-    record: ExecutionJournalUploadRecord;
-} {
+export function fitRecord(record: ExecutionJournalUploadRecord) {
     let bytes = sizeOf(record);
     if (bytes <= RECORD_BUDGET_BYTES) {
-        return { bytes, record };
+        return { bytes, record } satisfies {
+            bytes: number;
+            record: ExecutionJournalUploadRecord;
+        };
     }
     for (const cap of clipSteps) {
         const clipped = clipStrings(record, cap) as ExecutionJournalUploadRecord;
         bytes = sizeOf(clipped);
         if (bytes <= RECORD_BUDGET_BYTES) {
-            return { bytes, record: clipped };
+            return { bytes, record: clipped } satisfies {
+                bytes: number;
+                record: ExecutionJournalUploadRecord;
+            };
         }
     }
     const dropped = dropPayload(record);
-    return { bytes: sizeOf(dropped), record: dropped };
+    return { bytes: sizeOf(dropped), record: dropped } satisfies {
+        bytes: number;
+        record: ExecutionJournalUploadRecord;
+    };
 }
 
 export interface QueuedFrame {
@@ -46,14 +45,13 @@ export interface QueuedFrame {
     frame: AgentExecutionJournalRecordsFrame;
 }
 
-/** Consecutive frames for one run; the outline rides the last one. */
 export function packFrames(input: {
     agentId: string;
     outline?: AgentExecutionOutline;
     records: readonly SequencedRecord[];
     runId: string;
     runStartedAt: string;
-}): QueuedFrame[] {
+}) {
     const groups: SequencedRecord[][] = [];
     let current: SequencedRecord[] = [];
     let bytes = 0;
@@ -81,44 +79,44 @@ export function packFrames(input: {
             records: group.map(({ record, sequence }) => ({ record, sequence })),
             runId: input.runId,
             runStartedAt: input.runStartedAt,
-            type: 'agent-execution-journal-records',
+            type: 'agent-execution-journal-records' as const,
         },
     }));
 }
 
-/** The sequence the Server's ack for this frame names. */
-export function frameSequence(frame: AgentExecutionJournalRecordsFrame): number {
+export function frameSequence(frame: AgentExecutionJournalRecordsFrame) {
     return frame.records.at(-1)?.sequence ?? 0;
 }
 
-function sizeOf(value: unknown): number {
+function sizeOf(value: unknown) {
     return Buffer.byteLength(JSON.stringify(value), 'utf8') + 32;
 }
 
-function clipStrings(value: unknown, cap: number): unknown {
+function clipStrings(value: unknown, cap: number) {
     if (typeof value === 'string') {
         return value.length > cap
             ? `${value.slice(0, cap)}\n…[truncated ${String(value.length - cap)} more characters for upload]`
             : value;
     }
     if (Array.isArray(value)) {
-        return value.map((item) => clipStrings(item, cap));
+        const items: unknown[] = value.map((item) => clipStrings(item, cap));
+        return items;
     }
     if (value && typeof value === 'object') {
-        return Object.fromEntries(
+        const entries: Record<string, unknown> = Object.fromEntries(
             Object.entries(value).map(([key, item]) => [key, clipStrings(item, cap)])
         );
+        return entries;
     }
     return value;
 }
 
-/** The last resort for a record with too many fields to clip under the cap. */
-function dropPayload(record: ExecutionJournalUploadRecord): ExecutionJournalUploadRecord {
+function dropPayload(record: ExecutionJournalUploadRecord) {
     switch (record.type) {
         case 'tool-call':
-            return { ...record, input: omitted };
+            return { ...record, input: omitted } satisfies ExecutionJournalUploadRecord;
         case 'tool-result':
-            return { ...record, output: omitted };
+            return { ...record, output: omitted } satisfies ExecutionJournalUploadRecord;
         case 'tool': {
             const { final, preliminary, ...tool } = record.tool;
             const keep = (result: typeof final) =>
@@ -133,13 +131,16 @@ function dropPayload(record: ExecutionJournalUploadRecord): ExecutionJournalUplo
                     preliminary: keep(preliminary),
                 },
                 type: 'tool',
-            };
+            } satisfies ExecutionJournalUploadRecord;
         }
         case 'open':
-            return { ...record, document: { ...record.document, error: omitted } };
+            return {
+                ...record,
+                document: { ...record.document, error: omitted },
+            } satisfies ExecutionJournalUploadRecord;
         case 'interrupt':
         case 'finish':
-            return { ...record, error: omitted };
+            return { ...record, error: omitted } satisfies ExecutionJournalUploadRecord;
         default:
             return record;
     }

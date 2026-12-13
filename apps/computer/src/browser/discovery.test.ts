@@ -7,14 +7,15 @@ const application = {
     path: '/Applications/Google Chrome.app',
     version: '153',
 };
-const record = (profile: string, extra = ''): ProcessRecord => ({
-    command: `${application.executablePath} --user-data-dir=${profile} --remote-debugging-port=0 ${extra}`,
-    cpuPercent: 0,
-    elapsedSeconds: 20,
-    parentPid: 1,
-    pid: 20,
-    rssBytes: 100,
-});
+const record = (profile: string, extra = '') =>
+    ({
+        command: `${application.executablePath} --user-data-dir=${profile} --remote-debugging-port=0 ${extra}`,
+        cpuPercent: 0,
+        elapsedSeconds: 20,
+        parentPid: 1,
+        pid: 20,
+        rssBytes: 100,
+    }) satisfies ProcessRecord;
 
 test('discovers externally owned automation browsers without offering Haus attachment profiles or helpers', () => {
     const browsers = existingBrowserCandidates({

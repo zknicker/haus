@@ -27,24 +27,21 @@ export interface CreatedImageGeneration {
     idempotent: boolean;
 }
 
-/**
- * Records one pending generation after the registry, key, and reference checks
- * pass; nothing is created otherwise. Idempotent on `(Server, Agent, nonce)`:
- * a replay returns the stored record, and a nonce reused for a different
- * request conflicts. The caller starts the provider run after this commits.
- */
 export async function createImageGeneration(
     db: HausDatabase,
     runner: ResolvedRunner,
     input: CreateInput
-): Promise<CreatedImageGeneration> {
+) {
     const { model, request } = resolveImageGenerationRequest(input);
     const existing = await findByNonce(db, runner, input.nonce);
     if (existing) {
         if (!sameRequest(existing, input, request)) {
             throw new ImageGenerationNonceConflictError();
         }
-        return { generation: toImageGeneration(existing), idempotent: true };
+        return {
+            generation: toImageGeneration(existing),
+            idempotent: true,
+        } satisfies CreatedImageGeneration;
     }
     if (!(await readImageGenerationKey(db, runner.serverId, model.provider))) {
         throw new ImageGenerationNoKeyError(model.displayName, model.provider);
@@ -67,23 +64,26 @@ export async function createImageGeneration(
         .onConflictDoNothing()
         .returning();
     if (created) {
-        return { generation: toImageGeneration(created), idempotent: false };
+        return {
+            generation: toImageGeneration(created),
+            idempotent: false,
+        } satisfies CreatedImageGeneration;
     }
-    // A concurrent create with the same nonce won the race.
     const winner = await findByNonce(db, runner, input.nonce);
     if (!(winner && sameRequest(winner, input, request))) {
         throw new ImageGenerationNonceConflictError();
     }
-    return { generation: toImageGeneration(winner), idempotent: true };
+    return {
+        generation: toImageGeneration(winner),
+        idempotent: true,
+    } satisfies CreatedImageGeneration;
 }
 
-/** A replay is the same request only when the model, prompt, and whole resolved request match. */
 function sameRequest(
     stored: { model: string; prompt: string; request: ImageGenerationRequest },
     input: CreateInput,
     request: ImageGenerationRequest
 ) {
-    // The stored request round-tripped through jsonb: drop undefined keys the same way.
     const normalized = JSON.parse(JSON.stringify(request)) as unknown;
     return (
         stored.model === input.model &&

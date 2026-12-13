@@ -33,14 +33,10 @@ interface OrderedEntry {
     readonly time: number;
 }
 
-/**
- * One rich trace from the Computer's reasoning and tool evidence, plus the Server
- * history no journal holds: a message the Agent received mid-turn.
- */
 export function buildTurnTrace(
     journal: AgentExecutionJournal | null,
     events: readonly AgentActivityEvent[] = []
-): TurnTraceEntry[] {
+) {
     const reasoning = (journal?.reasoning ?? []).filter((block) => block.text.trim().length > 0);
     const ordered: OrderedEntry[] = [];
 
@@ -85,14 +81,7 @@ export function buildTurnTrace(
     return ordered.sort(compareEntries).map((item) => item.entry);
 }
 
-/**
- * Top-level calls with each sub-agent's own calls nested under it, in start
- * order. A child whose parent is missing from the journal stays top-level, and
- * so does any call a malformed parent cycle would otherwise hide.
- */
-function nestTraceTools(
-    tools: readonly AgentExecutionJournalTool[]
-): Array<{ index: number; tool: TurnTraceTool }> {
+function nestTraceTools(tools: readonly AgentExecutionJournalTool[]) {
     const ids = new Set(tools.map((tool) => tool.toolCallId));
     const indexed = tools.map((tool, index) => ({ index, tool }));
     const childrenOf = new Map<string, typeof indexed>();
@@ -103,9 +92,9 @@ function nestTraceTools(
         }
     }
     const visited = new Set<string>();
-    const nest = (tool: AgentExecutionJournalTool): TurnTraceTool => {
+    const nest = (tool: AgentExecutionJournalTool) => {
         visited.add(tool.toolCallId);
-        const children = (childrenOf.get(tool.toolCallId) ?? [])
+        const children: TurnTraceTool[] = (childrenOf.get(tool.toolCallId) ?? [])
             .filter((child) => !visited.has(child.tool.toolCallId))
             .sort(compareTools)
             .map((child) => nest(child.tool));
@@ -131,12 +120,12 @@ function nestTraceTools(
 function compareTools(
     left: { index: number; tool: AgentExecutionJournalTool },
     right: { index: number; tool: AgentExecutionJournalTool }
-): number {
+) {
     const delta = Date.parse(left.tool.startedAt) - Date.parse(right.tool.startedAt);
     return delta === 0 || Number.isNaN(delta) ? left.index - right.index : delta;
 }
 
-function compareEntries(left: OrderedEntry, right: OrderedEntry): number {
+function compareEntries(left: OrderedEntry, right: OrderedEntry) {
     if (left.time !== right.time) {
         return left.time - right.time;
     }

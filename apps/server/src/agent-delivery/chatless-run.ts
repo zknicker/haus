@@ -32,14 +32,6 @@ type ChatlessFrameConfig = Pick<
 
 type ChatlessRow = Pick<store.InboxItemRow, 'content' | 'createdAt' | 'dedupeKey' | 'source'>;
 
-/**
- * Starts the run a queued sub-agent wake, Drive conflict, process exit, memory tidy, or batch of
- * Issue items or crew finishes leads. Each
- * is concrete work with no Chat, so its run carries its attention alone: no inbox
- * items, no Chat lifecycle event. Busy notices, settlement, failure, and Stop treat
- * it like any concrete run. Each resumes the main session, except a memory tidy, which the
- * runner runs in a throwaway session of its own (ADR 0065).
- */
 export async function planChatlessRun(
     tx: HausDatabase,
     input: {
@@ -48,7 +40,7 @@ export async function planChatlessRun(
         rows: store.InboxItemRow[];
         state: store.AgentDeliveryRow;
     }
-): Promise<DispatchPlan> {
+) {
     const { agentId, config, state } = input;
     const runId = createOpaqueId('run');
     await store.attachQueuedItemsToRun(tx, {
@@ -56,7 +48,6 @@ export async function planChatlessRun(
         itemIds: input.rows.map((row) => row.id),
         runId,
     });
-    // Reread in queue order, so this frame and every resend list the same rows alike.
     const rows = await store.listInboxItemsForRun(tx, { agentId, runId });
     const [lead] = rows;
     if (!lead) {
@@ -95,13 +86,9 @@ export async function planChatlessRun(
             rows
         ),
         serverId: state.serverId,
-    };
+    } satisfies DispatchPlan;
 }
 
-/**
- * The chatless run's start frame, identical on first dispatch and every resend.
- * `rows` is the run's whole attention: several only for a batch of Issue items or crew finishes.
- */
 export function chatlessStartFrame(
     state: Pick<
         store.AgentDeliveryRow,
@@ -109,7 +96,7 @@ export function chatlessStartFrame(
     >,
     config: ChatlessFrameConfig,
     rows: readonly ChatlessRow[]
-): AgentCommand {
+) {
     return {
         agentId: state.agentId,
         ...startPromptFacts(config),
@@ -128,7 +115,7 @@ export function chatlessStartFrame(
         type: 'start',
         unreadElsewhere: [],
         warmDrainItemIds: [],
-    };
+    } satisfies AgentCommand;
 }
 
 type ChatlessAttention = Pick<
@@ -154,7 +141,6 @@ const chatlessAttentions: Record<
     drive_conflict: ([row]) => ({ driveConflict: decodeDriveConflict(row.content) }),
     memory_tidy: ([row]) => ({ memoryTidy: decodeMemoryTidy(row.content) }),
     process_exit: ([row]) => ({ processExit: decodeProcessExit(row.content) }),
-    // The runtime's own report is already in the conversation; the wake carries no body.
     subagent: ([row]) => ({
         subagentWake: { createdAt: row.createdAt.toISOString(), id: row.dedupeKey },
     }),
@@ -171,7 +157,6 @@ const chatlessAttentions: Record<
     }),
 };
 
-/** A chatless run's attention, decoded from its rows; throws when they cannot render. */
 export function chatlessAttention(
     state: Pick<store.AgentDeliveryRow, 'activeRunId'>,
     rows: readonly ChatlessRow[]

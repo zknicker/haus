@@ -14,12 +14,6 @@ import type { ImageGenerationService } from '../image-generation/image-generatio
 import type { HausDatabase } from '../postgres/connection.ts';
 import { authorizeAgentRunner, sendAgentApiError } from './auth.ts';
 
-/**
- * The Agent-scoped image generation routes. The Computer CLI calls these behind
- * its loopback proxy: `models`, `create` (returns the record and its Link at
- * once), and a poll until the generation is `ready` or `failed`. Ready bytes
- * come through the existing `GET /api/agent/attachments/:id`.
- */
 export function registerAgentImageGenerationRoutes(
     app: FastifyInstance,
     dependencies: { db: HausDatabase; imageGeneration: ImageGenerationService }
@@ -81,7 +75,7 @@ export function registerAgentImageGenerationRoutes(
 function sendImageGenerationFailure(
     reply: Parameters<typeof sendAgentApiError>[0],
     cause: unknown
-): unknown {
+) {
     if (cause instanceof ImageGenerationRequestError) {
         return sendAgentApiError(reply, 400, 'IMAGE_GENERATION_INVALID', cause.message);
     }

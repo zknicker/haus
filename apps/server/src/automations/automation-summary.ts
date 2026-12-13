@@ -11,12 +11,7 @@ const weekdayNames = [
     'Saturday',
 ] as const;
 
-/**
- * The one-line cadence a provenance mark shows for a Reminder: "Every Monday at
- * 09:00", "Every 2 hours", "One time". The stored spec is the machine grammar;
- * this is the only place it becomes prose.
- */
-export function reminderCadenceSummary(repeat: string | null): string {
+export function reminderCadenceSummary(repeat: string | null) {
     if (!repeat) {
         return 'One time';
     }
@@ -34,16 +29,15 @@ export function reminderCadenceSummary(repeat: string | null): string {
     return `Every ${intervalPhrase(parsed.intervalMs)}`;
 }
 
-/** The kind label a Trigger provenance mark shows. */
-export function triggerKindSummary(kind: TriggerKind): string {
+export function triggerKindSummary(kind: TriggerKind) {
     return kind === 'webhook' ? 'Webhook' : 'GitHub';
 }
 
-function clock(hour: number, minute: number): string {
+function clock(hour: number, minute: number) {
     return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
 
-function intervalPhrase(intervalMs: number): string {
+function intervalPhrase(intervalMs: number) {
     const units = [
         { ms: 86_400_000, name: 'day' },
         { ms: 3_600_000, name: 'hour' },

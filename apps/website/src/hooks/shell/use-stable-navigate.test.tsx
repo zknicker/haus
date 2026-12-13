@@ -11,8 +11,6 @@ beforeAll(() => {
 });
 afterAll(() => restoreDom());
 
-// Openers handed to a context or to many rows must not change with the route:
-// a new identity re-renders every reader on every navigation.
 test('router openers keep one identity across navigations and act on the latest route', async () => {
     const { act } = React;
     const { createRoot } = await import('react-dom/client');

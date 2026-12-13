@@ -1,11 +1,4 @@
-/**
- * Paren-aware scanning over a CSS value string. No CSS meaning lives here —
- * just the three primitives every other module in this folder needs to find
- * where a function call ends and where its arguments split.
- */
-
-/** Split on `separator` at paren depth zero. */
-export function splitTop(input: string, separator: string): string[] {
+export function splitTop(input: string, separator: string) {
     const parts: string[] = [];
     let depth = 0;
     let buffer = '';
@@ -33,8 +26,7 @@ export function splitTop(input: string, separator: string): string[] {
     return parts;
 }
 
-/** The arguments of `name(...)` when the value is exactly that call. */
-export function functionArguments(value: string, name: string): string | null {
+export function functionArguments(value: string, name: string) {
     const prefix = `${name}(`;
 
     if (!value.startsWith(prefix)) {
@@ -50,8 +42,7 @@ export function functionArguments(value: string, name: string): string | null {
     return value.slice(prefix.length, close).trim();
 }
 
-/** The index of the `)` closing the `(` at `open`, or null when unbalanced. */
-export function matchingParen(value: string, open: number): number | null {
+export function matchingParen(value: string, open: number) {
     let depth = 0;
 
     for (let index = open; index < value.length; index += 1) {

@@ -24,16 +24,13 @@ test('every surface leads its band with Back, Forward, and a Haus trail', async 
             'href',
             `/s/${slug}`
         );
-        // The chevrons precede the trail on every surface.
         const [backBox, trailBox] = await Promise.all([back.boundingBox(), trail.boundingBox()]);
         expect(backBox && trailBox && backBox.x < trailBox.x).toBeTruthy();
     }
 
-    // A top-level Settings page draws no trail: the rail, title and tab say where you are.
     await page.goto(`/s/${slug}/settings/profile`);
     await expect(trail).toHaveCount(0);
 
-    // Back and Forward step the tab's history across surfaces, not one page's own.
     await expect(forward).toBeDisabled();
     await back.click();
     await expect(page).toHaveURL(new RegExp(`/s/${slug}/artifacts$`, 'u'));

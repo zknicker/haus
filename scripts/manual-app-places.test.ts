@@ -89,7 +89,7 @@ test('the app topic renders each place as one line with its role and caveat', ()
     ).toBeLessThanOrEqual(6738);
 });
 
-function anchorRoot(anchor: AppPlaceAnchor): string {
+function anchorRoot(anchor: AppPlaceAnchor) {
     if (anchor.kind !== 'captain-setting') {
         return 'Settings';
     }
@@ -98,7 +98,7 @@ function anchorRoot(anchor: AppPlaceAnchor): string {
         : 'Captain panel';
 }
 
-function anchorLabel(anchor: AppPlaceAnchor): string | undefined {
+function anchorLabel(anchor: AppPlaceAnchor) {
     switch (anchor.kind) {
         case 'settings-section':
             return settingsNavItems.find((item) => item.id === anchor.id)?.label;
@@ -111,12 +111,12 @@ function anchorLabel(anchor: AppPlaceAnchor): string | undefined {
     }
 }
 
-function segmentAfter(place: AppPlace, root: string): string | undefined {
+function segmentAfter(place: AppPlace, root: string) {
     const index = place.path.indexOf(root);
     return index === -1 ? undefined : place.path[index + 1];
 }
 
-function placeFor(task: string): AppPlace {
+function placeFor(task: string) {
     const place = appPlaces.find((entry) => entry.task === task);
     if (!place) {
         throw new Error(`No App place for ${task}`);
@@ -129,7 +129,7 @@ interface RouteNode {
     path?: string;
 }
 
-function flattenRoutes(routes: readonly RouteNode[], parent = ''): string[] {
+function flattenRoutes(routes: readonly RouteNode[], parent = '') {
     return routes.flatMap((route) => {
         const path = route.path ? [parent, route.path].filter(Boolean).join('/') : parent;
         return [path, ...flattenRoutes(route.children ?? [], path)];

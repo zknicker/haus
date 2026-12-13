@@ -12,12 +12,6 @@ import { getArtifact, hasDefaultTitle } from './read.ts';
 import { ArtifactError, type ArtifactStorage, requireArtifactStorage } from './storage.ts';
 import type { ArtifactThumbnails } from './thumbnails.ts';
 
-/**
- * Restores a revision by publishing its bytes, title, and content type as a new revision on top
- * of the head, so history only ever grows. A deleted file comes back at its last path this way,
- * on top of its last head. The head guard makes a restore that races another write fail with
- * `REVISION_CONFLICT` instead of silently overwriting it.
- */
 export async function restoreArtifactRevision(options: {
     actor: ArtifactActor;
     artifactId: string;
@@ -56,7 +50,6 @@ export async function restoreArtifactRevision(options: {
             path: artifact.path,
             replace: false,
             request_id: createOpaqueId('rst'),
-            // A default title is the file's name, so the restored revision takes today's name.
             ...(hasDefaultTitle(revision) ? {} : { title: revision.title }),
         },
         merges: false,
@@ -69,7 +62,6 @@ export async function restoreArtifactRevision(options: {
         .record;
 }
 
-/** A ready revision of a live file, or of a deleted file that still has a head to build on. */
 async function restorableRevision(
     db: HausDatabase,
     serverId: string,
@@ -98,7 +90,6 @@ async function restorableRevision(
     return row;
 }
 
-/** The stored bytes as the publish path reads them; an abandoned read is collected with the stream. */
 async function* chunksOf(stream: ReadableStream<Uint8Array>) {
     const reader = stream.getReader();
     for (let read = await reader.read(); !read.done; read = await reader.read()) {

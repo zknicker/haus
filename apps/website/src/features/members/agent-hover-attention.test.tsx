@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { testAgent } from './agent-fixtures.ts';
 import { AgentAttentionLine, agentHoverAttention } from './agent-hover-attention.tsx';
+import { testAgent } from './agent.fixture.ts';
 
 const grokAgent = testAgent({ desiredModelId: 'grok-4' });
 const wakePause = {

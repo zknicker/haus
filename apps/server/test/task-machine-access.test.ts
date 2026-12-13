@@ -6,7 +6,7 @@ import {
     readAgentsBarredFrom,
 } from '../src/computer-access/agent-access.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 import { seedTaskAgent } from './task-agent.fixture.ts';
 
 const fixture = agentCreationFixture();

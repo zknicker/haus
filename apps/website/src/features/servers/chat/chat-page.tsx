@@ -14,7 +14,6 @@ import { KeptChatViews } from './kept-chat-views.tsx';
 
 export function ChatPage({ chatId, server }: { chatId: string; server: ServerDetail }) {
     const location = useLocation();
-    // Stable across navigations, desktop tab routers included (patched React Router).
     const navigate = useNavigate();
     const onOpenChat = React.useCallback(
         (nextChatId: string) => navigate(serverChatRoute(server.slug, nextChatId)),
@@ -47,15 +46,11 @@ const ChatPageView = React.memo(function ChatPageView({
     server: ServerDetail;
 }) {
     const chatQuery = useChat(server.id, chatId);
-    // The transcript needs only the route's ids, so its first page loads beside the chat
-    // record instead of after it.
     const utils = hausTrpc.useUtils();
     const queryClient = useQueryClient();
     usePrefetchInfiniteQuery(
         chatMessagesQueryOptions({ client: utils.client, queryClient }, server.id, chatId)
     );
-    // The listed row is only the pending fallback: past it, its unread count
-    // and activity would re-render the whole Chat on every read and message.
     const listed = useListedChat(server.id, chatId, chatQuery.data === undefined);
     const chat = resolveChatPageChat({
         detail: chatQuery.data,
@@ -67,7 +62,6 @@ const ChatPageView = React.memo(function ChatPageView({
     }
 
     if (!chat) {
-        // A kept view stays effect-alive while hidden; only the shown chat may leave the route.
         return active ? <Navigate replace to={serverRoute(server.slug)} /> : null;
     }
 
@@ -78,7 +72,6 @@ const ChatPageView = React.memo(function ChatPageView({
     );
 });
 
-/** Renders synchronously once the chat chunk is loaded; suspends only on a cold chunk. */
 const ChatViewModule = React.memo(function ChatViewModule(
     props: React.ComponentProps<ChatViewComponent>
 ) {

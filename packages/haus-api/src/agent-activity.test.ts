@@ -73,7 +73,6 @@ test('turn summaries count sub-agents and generated media but never live-only ca
         'generating_image',
         'generating_video',
     ]);
-    // Media kinds are turn counts, never live activity categories.
     for (const category of ['generating_image', 'generating_video']) {
         expect(agentActivityCategorySchema.safeParse(category).success).toBe(false);
     }

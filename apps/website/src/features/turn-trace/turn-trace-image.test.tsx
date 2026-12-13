@@ -6,7 +6,7 @@ import { classAttribute } from '../../lib/class-attribute.ts';
 import { TurnTraceImagePreview } from './turn-trace-image.tsx';
 import { classifyTraceTool } from './turn-trace-tool-model.ts';
 
-function tool(overrides: Partial<AgentExecutionJournalTool>): AgentExecutionJournalTool {
+function tool(overrides: Partial<AgentExecutionJournalTool>) {
     return {
         endedAt: '2026-10-06T13:05:04.000Z',
         startedAt: '2026-10-06T13:05:01.000Z',
@@ -14,10 +14,9 @@ function tool(overrides: Partial<AgentExecutionJournalTool>): AgentExecutionJour
         toolCallId: 'call-image',
         toolName: 'image_gen',
         ...overrides,
-    };
+    } satisfies AgentExecutionJournalTool;
 }
 
-/** The row's label, then what the step shows beneath it with no workspace to read from. */
 function render(source: AgentExecutionJournalTool) {
     const tool = classifyTraceTool(source);
     assert.ok(tool.image);
@@ -25,7 +24,6 @@ function render(source: AgentExecutionJournalTool) {
 }
 
 test('a Codex image generation reads as one and, unpreviewed, names its workspace copy and prompt', () => {
-    // What Computer journals for codex-acp's "Image generation" call.
     const markup = render(
         tool({
             input: { id: 'exec-4df6' },

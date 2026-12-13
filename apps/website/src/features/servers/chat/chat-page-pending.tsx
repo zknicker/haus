@@ -9,7 +9,6 @@ import { SectionHeader } from '../../shell/section-header.tsx';
 import { PageTopbar } from '../../shell/shell-topbar.tsx';
 import { useServerContext } from '../server-context.ts';
 
-/** The destination's known identity while its conversation code or first detail read arrives. */
 export function ChatPagePending({ chat, agent }: { chat?: Chat; agent?: Agent }) {
     const { server } = useServerContext();
     const humans = useHumanDirectory(server.id);

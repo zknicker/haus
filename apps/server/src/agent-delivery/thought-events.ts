@@ -6,7 +6,6 @@ const emitter = new EventEmitter();
 
 emitter.setMaxListeners(0);
 
-/** Announces a volatile thought. Nothing persists it, so a missed one is simply gone. */
 export function announceAgentThought(event: AgentThoughtEvent) {
     const parsed = agentThoughtEventSchema.parse(event);
     emitter.emit(eventName, parsed);

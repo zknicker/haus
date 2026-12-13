@@ -11,8 +11,6 @@ import {
 } from './controlled-oauth-mcp.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 
-// The incident: a provider rejected every refresh token at once, the SDK dropped
-// the tokens, Settings still said connected, and signing in again wiped every grant.
 const agentId = 'agt_oauthreauthtest1';
 const connectionId = 'mcp_oauthreauthtest1';
 const redirectUrl = 'http://127.0.0.1:8091/mcp/oauth/callback';
@@ -80,7 +78,6 @@ test('starting a sign-in leaves the working connection and its grants alone', as
         access_token: 'controlled-access',
     });
     expect(await readGrants()).toEqual([agentId]);
-    // The abandoned attempt never finishes; the live client still works upstream.
     await expect(runtime.inventory.refresh(connectionId)).resolves.toBeUndefined();
     expect(runtime.inventory.read(connectionId).map((tool) => tool.name)).toEqual(['echo']);
 });
@@ -109,7 +106,6 @@ test('a transient refresh failure with tokens intact keeps the connection connec
 });
 
 test('a rejected refresh marks the connection sign-in required and keeps grants', async () => {
-    // The access token is already rotated; the refresh now meets invalid_grant.
     await expect(runtime.inventory.refresh(connectionId)).rejects.toMatchObject({
         code: 'MCP_AUTH_REQUIRED',
     });
@@ -124,7 +120,7 @@ test('a rejected refresh marks the connection sign-in required and keeps grants'
     await expect(runtime.inventory.refresh(connectionId)).resolves.toBeUndefined();
 });
 
-async function startSignIn(): Promise<URL> {
+async function startSignIn() {
     const started = await relay.start({
         allowAuthorizationServerOrigin: false,
         connectionId,
@@ -136,7 +132,7 @@ async function startSignIn(): Promise<URL> {
     return new URL(started.authorizationUrl);
 }
 
-async function signIn(): Promise<void> {
+async function signIn() {
     const callback = await approveControlledAuthorization(await startSignIn());
     const result = await relay.complete(
         String(callback.searchParams.get('state')),
@@ -155,7 +151,7 @@ async function readConnection() {
     return row;
 }
 
-async function readGrants(): Promise<string[]> {
+async function readGrants() {
     const rows = await connection.db.execute<{ agent_id: string }>(
         `select a.id as agent_id from project_mcp_connection_grants g
          join agents a on a.server_id = g.server_id and a.home_project_id = g.project_id

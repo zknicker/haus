@@ -28,19 +28,12 @@ export async function recordInvalidComputerInventory(db: HausDatabase, computerI
     return marked.length > 0;
 }
 
-/**
- * Runtime scans preserve unrelated inventory fields, and any valid report
- * clears an earlier invalid one. Resolves whether a read-visible row changed:
- * a Computer re-sends its whole inventory after every turn, and an identical
- * one writes nothing.
- */
 async function recordInventory(
     db: HausDatabase,
     computerId: string,
     inventory: ComputerInventory,
     scope: 'full' | 'runtimes'
 ) {
-    // jsonb equality ignores key order, so a re-sent inventory compares equal.
     const stored =
         scope === 'full'
             ? computersTable.reportedInventory

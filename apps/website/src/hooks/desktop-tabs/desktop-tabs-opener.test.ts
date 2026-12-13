@@ -1,17 +1,15 @@
 import { describe, expect, test } from 'bun:test';
-import type { DesktopTabsState, TabLocation } from './desktop-tabs-model.ts';
+import type { TabLocation } from './desktop-tabs-model.ts';
 import { newTabLocation } from './desktop-tabs-model.ts';
-import { app, describeTabs, run, split, start, web } from './desktop-tabs-test-fixtures.ts';
+import { app, describeTabs, run, split, start, web } from './desktop-tabs.fixture.ts';
 
-/** `inbox* x y`: the opener first, two tabs after it, no opener run. */
-function row(): DesktopTabsState {
+function row() {
     return run(start(), tab(app('x'), null, false, 'x'), tab(app('y'), null, false, 'y'), {
         kind: 'select',
         tabId: 't0',
     });
 }
 
-/** A modified click: `fromTabId` null is the sidebar or command menu. */
 function tab(
     location: TabLocation,
     fromTabId: string | null = 't0',

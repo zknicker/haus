@@ -49,7 +49,7 @@ export async function requireChatAccess(
     db: ChatReader,
     member: HausUser | null,
     input: { chatId: string; serverId: string }
-): Promise<AccessibleChat> {
+) {
     await requireServerMembership(db, member, input.serverId);
 
     if (!member) {
@@ -79,17 +79,16 @@ export async function requireChatWriteAccess(
     db: ChatReader,
     member: HausUser | null,
     input: { chatId: string; serverId: string }
-): Promise<AccessibleChat> {
+) {
     const chat = await requireChatAccess(db, member, input);
     assertChatWritable(chat);
     return chat;
 }
 
-/** Agent routes authorize visibility separately, then share this lifecycle gate. */
 export async function requireChatWritable(
     db: ChatReader,
     input: { chatId: string; serverId: string }
-): Promise<void> {
+) {
     const [chat] = await db
         .select({
             archivedAt: chatsTable.archivedAt,
@@ -127,7 +126,7 @@ export async function findChatAccess(
     db: ChatReader,
     userId: string,
     input: { chatId: string; serverId: string }
-): Promise<AccessibleChat | null> {
+) {
     const [chat] = await db
         .select({
             archivedAt: chatsTable.archivedAt,

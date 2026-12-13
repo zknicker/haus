@@ -1,9 +1,6 @@
 import { count, field, list, type Payload, pullNumbers, text } from './payload.ts';
 import { clip } from './text-limits.ts';
 
-// Projections for the CI and deployment events: what ran, where, and how it
-// ended. Ids and URLs let the Agent fetch the rest through the GitHub tools.
-
 const checkSummaryMaxChars = 2000;
 
 export function projectWorkflowRun(payload: Payload) {
@@ -55,7 +52,6 @@ export function projectCheckSuite(payload: Payload) {
             head_branch: text(suite, 'head_branch'),
             head_sha: text(suite, 'head_sha'),
             id: count(suite, 'id'),
-            // A suite has no name, page, or output of its own; its app names it.
             name: text(field(suite, 'app'), 'name'),
             pull_requests: pullNumbers(suite),
             status: text(suite, 'status'),

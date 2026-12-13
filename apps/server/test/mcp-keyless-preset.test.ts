@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
+import { makeClient } from '../src/server-mcp/mcp-runtime.fixture.ts';
 import { createMcpPresetAccount } from '../src/server-mcp/presets.ts';
-import { makeClient } from '../src/server-mcp/runtime-test-fixtures.ts';
 import { McpRuntime } from '../src/server-mcp/runtime.ts';
 import { makeServerRuntime } from '../src/server-runtime.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';

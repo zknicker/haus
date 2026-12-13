@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { skoolHostedUrl } from '../src/hosted-mcp/catalog.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
+import { makeClient } from '../src/server-mcp/mcp-runtime.fixture.ts';
 import { createMcpPresetAccount, replaceMcpPresetToken } from '../src/server-mcp/presets.ts';
-import { makeClient } from '../src/server-mcp/runtime-test-fixtures.ts';
 import { McpRuntime } from '../src/server-mcp/runtime.ts';
 import {
     createMcpConnection,
@@ -42,7 +42,6 @@ beforeAll(async () => {
         insert into agents (id, server_id, handle, display_name, home_timezone, home_project_id)
         values (${agentId}, ${serverId}, 'granted', 'Granted', 'America/New_York', ${await testSqlAgentHome(harness.sql, serverId)})
     `;
-    // Discovery never leaves the process: the fixture client stands in for api.x.com.
     runtime = new McpRuntime(connection.db, serverEffectRuntime, {
         clientFactory: () => Promise.resolve(makeClient('xmcp').client),
         hostedMcps: {
@@ -279,7 +278,7 @@ async function grant(connectionId: string) {
     `;
 }
 
-async function grantedAgents(connectionId: string): Promise<string[]> {
+async function grantedAgents(connectionId: string) {
     const rows = (await harness.sql`
         select a.id as agent_id from project_mcp_connection_grants g
         join agents a on a.server_id = g.server_id and a.home_project_id = g.project_id

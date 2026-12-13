@@ -2,6 +2,7 @@
     "extends": "../../tsconfig.base.json",
     "compilerOptions": {
         "allowImportingTsExtensions": true,
+        "allowJs": true,
         "moduleResolution": "Bundler",
         "types": ["bun"]
     },

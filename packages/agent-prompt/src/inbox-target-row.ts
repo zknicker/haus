@@ -17,7 +17,7 @@ export interface InboxTargetSummary {
     target: string;
 }
 
-export function formatInboxTargetRow(row: InboxTargetSummary): string {
+export function formatInboxTargetRow(row: InboxTargetSummary) {
     const noun = row.attention ? 'work item' : 'message';
     return [
         row.target,
@@ -29,7 +29,7 @@ export function formatInboxTargetRow(row: InboxTargetSummary): string {
     ].join('');
 }
 
-function formatInboxTags(row: InboxTargetSummary): string {
+function formatInboxTags(row: InboxTargetSummary) {
     const tags = [
         targetTag(row.target),
         row.claimNumber === null ? null : `claim #${row.claimNumber}`,
@@ -38,13 +38,13 @@ function formatInboxTags(row: InboxTargetSummary): string {
     return tags.length > 0 ? ` · ${tags.join(' · ')}` : '';
 }
 
-function targetTag(target: string): string | null {
+function targetTag(target: string) {
     if (target.startsWith('captain:')) {
         return 'your Captain chat';
     }
     return target.startsWith('task:') ? 'task' : null;
 }
 
-function plural(count: number, singular: string): string {
+function plural(count: number, singular: string) {
     return count === 1 ? singular : `${singular}s`;
 }

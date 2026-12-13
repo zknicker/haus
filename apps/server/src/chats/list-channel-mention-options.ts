@@ -5,14 +5,13 @@ import { chatsTable } from '../postgres/schema.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { visibleChats } from './chat-visibility.ts';
 
-/** Channel autocomplete options for `#` mentions, scoped to what the member can see. */
 export async function listChannelMentionOptions(
     db: HausDatabase,
     member: HausUser | null,
     serverId: string
-): Promise<MentionOption[]> {
+) {
     if (!member) {
-        return [];
+        return [] satisfies MentionOption[];
     }
 
     const rows = await db
@@ -37,14 +36,17 @@ export async function listChannelMentionOptions(
 
     return rows
         .filter((chat): chat is typeof chat & { name: string } => chat.name !== null)
-        .map((chat): MentionOption => ({
-            description: 'Channel',
-            id: formatChatReferenceTarget(chat.id),
-            insertText: `#${chat.name}`,
-            kind: 'chat',
-            label: chat.name,
-            metadata: { chatColor: chat.color, chatIcon: chat.icon },
-            projection: 'chat-reference',
-            sourceLabel: 'Channels',
-        }));
+        .map(
+            (chat) =>
+                ({
+                    description: 'Channel',
+                    id: formatChatReferenceTarget(chat.id),
+                    insertText: `#${chat.name}`,
+                    kind: 'chat',
+                    label: chat.name,
+                    metadata: { chatColor: chat.color, chatIcon: chat.icon },
+                    projection: 'chat-reference',
+                    sourceLabel: 'Channels',
+                }) satisfies MentionOption
+        );
 }

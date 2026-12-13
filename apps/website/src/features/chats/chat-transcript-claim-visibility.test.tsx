@@ -57,8 +57,7 @@ test('a claim a human made shows in Chat whatever the setting says', () => {
     assert.match(converted, /Claim #2/);
 });
 
-/** The preference is a device-wide store, so a test that flips it puts it back. */
-function withClaimsInChat<TResult>(enabled: boolean, render: () => TResult): TResult {
+function withClaimsInChat<TResult>(enabled: boolean, render: () => TResult) {
     setShowClaimsInChat(enabled);
 
     try {
@@ -72,7 +71,7 @@ function claimRow(
     id: string,
     content: string,
     overrides: Partial<NonNullable<TranscriptMessageRow['message']['claim']>> = {}
-): TranscriptMessageRow {
+) {
     return {
         actor: null,
         connectsToNext: false,
@@ -101,10 +100,9 @@ function claimRow(
             },
             timestamp: '2026-09-08T12:00:00.000Z',
         },
-    };
+    } satisfies TranscriptMessageRow;
 }
 
-/** The transcript as a host renders it, with only the claim surface wired. */
 function renderTranscript(rows: TranscriptRow[]) {
     const context: TranscriptRenderContextValue = {
         canRequestMention: true,

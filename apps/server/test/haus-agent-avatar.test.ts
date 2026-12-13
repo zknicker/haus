@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
+import type { agentSetAgentAvatarReceiptSchema } from '@haus/api';
+import type * as z from 'zod';
 import type {
     AvatarGenerationLogEvent,
     AvatarImageProvider,
@@ -9,6 +11,13 @@ import { createHomedAgent } from './agent-home.fixture.ts';
 import { openCaptainChat } from './captain-chat.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+
+interface AvatarReply extends Partial<z.infer<typeof agentSetAgentAvatarReceiptSchema>> {
+    code?: string;
+    message?: string;
+    nextAction?: string;
+    retryable?: boolean;
+}
 
 let harness: HausServerHarness;
 let owner: HausClient;
@@ -105,11 +114,11 @@ test('sets one normalized avatar and keeps operational logging redacted', async 
         agent: { agentId, handle: 'avatar-agent', retired: false },
         avatar: { height: 256, mediaType: 'image/png', width: 256 },
     });
-    expect(response.body.agent.avatarUrl).not.toBeNull();
     const [row] = (await harness.sql`
         select avatar_id from agents where id = ${agentId}
     `) as { avatar_id: string | null }[];
-    expect(row?.avatar_id).not.toBeNull();
+    expect(row?.avatar_id).toMatch(/^avt_/u);
+    expect(response.body.agent?.avatarUrl).toBe(`/api/avatars/${row?.avatar_id}`);
     expect(requests).toHaveLength(1);
     expect(requests[0]).not.toHaveProperty('referenceImage');
     expect(logs.at(-1)).toMatchObject({
@@ -163,10 +172,8 @@ async function generate(token: string, body: { concept: string }) {
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
         method: 'POST',
     });
-    return {
-        body: (await response.json()) as Record<string, any>,
-        status: response.status,
-    };
+    const reply: AvatarReply = await response.json();
+    return { body: reply, status: response.status };
 }
 
 async function signIn(subject: string) {

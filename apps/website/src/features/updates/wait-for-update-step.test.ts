@@ -32,8 +32,6 @@ describe('update step observation', () => {
     });
 
     test('keeps waiting on a freshly reported Agent wait until the projection stalls it', async () => {
-        // Past the old 30-minute cap: an unchanged waiting-for-agents step is healthy
-        // while the Computer keeps reporting; only the stall projection ends it.
         const stalledAfterPolls = 2400;
         let polls = 0;
         const waiting = step({
@@ -70,7 +68,7 @@ describe('update step observation', () => {
     });
 });
 
-function step(overrides: Partial<ComputerUpdateStep> = {}): ComputerUpdateStep {
+function step(overrides: Partial<ComputerUpdateStep> = {}) {
     return {
         connected: true,
         currentVersion: '1.4.8',
@@ -84,10 +82,10 @@ function step(overrides: Partial<ComputerUpdateStep> = {}): ComputerUpdateStep {
         progress: null,
         targetVersion: '1.4.9',
         ...overrides,
-    };
+    } satisfies ComputerUpdateStep;
 }
 
-function view(current: ComputerUpdateStep): HausUpdateView {
+function view(current: ComputerUpdateStep) {
     return {
         componentFacts: [],
         detail: '',
@@ -96,5 +94,5 @@ function view(current: ComputerUpdateStep): HausUpdateView {
         primaryAction: null,
         steps: [current],
         version: '1.9.0',
-    };
+    } satisfies HausUpdateView;
 }

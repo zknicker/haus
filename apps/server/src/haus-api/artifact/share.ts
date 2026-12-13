@@ -2,7 +2,6 @@ import { artifactPublicLinkInputSchema, artifactPublicLinkResultSchema } from '@
 import { shareArtifact } from '../../artifacts/public-link.ts';
 import { artifactProcedure } from './procedure.ts';
 
-/** Creates the file's public link, or returns the live one. */
 export const shareArtifactProcedure = artifactProcedure
     .input(artifactPublicLinkInputSchema)
     .output(artifactPublicLinkResultSchema)

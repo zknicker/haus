@@ -11,19 +11,13 @@ import {
     imageGenerationsTable,
 } from '../postgres/schema.ts';
 
-/** Who is asking to see an image generation: a member, or an Agent. */
 export type ImageGenerationViewer = LinkViewer;
 
-/**
- * The one "may this viewer see this generation?" predicate over
- * `imageGenerationsTable` (ADR 0044 pattern): some link lives in a Chat the
- * viewer can read. The requesting Agent always sees its own generation.
- */
 export function imageGenerationVisibleSql(
     db: Pick<HausDatabase, 'select'>,
     serverId: string,
     viewer: ImageGenerationViewer
-): SQL {
+) {
     const linked = exists(
         db
             .select({ one: sql`1` })
@@ -50,20 +44,17 @@ export function imageGenerationVisibleSql(
                 )
             )
     );
-    return viewer.kind === 'agent'
-        ? (or(eq(imageGenerationsTable.agentId, viewer.agentId), linked) as SQL)
-        : linked;
+    return (
+        viewer.kind === 'agent'
+            ? (or(eq(imageGenerationsTable.agentId, viewer.agentId), linked) as SQL)
+            : linked
+    ) satisfies SQL;
 }
 
-/**
- * Whether an attachment is the ready image of a generation the viewer can see.
- * Generated images belong to no Message or Chat, so this is their only
- * visibility rule: exactly the generation's own.
- */
 export async function isVisibleGeneratedImage(
     db: Pick<HausDatabase, 'select'>,
     input: { attachmentId: string; serverId: string; viewer: ImageGenerationViewer }
-): Promise<boolean> {
+) {
     const [row] = await db
         .select({ id: imageGenerationsTable.id })
         .from(imageGenerationsTable)
@@ -79,13 +70,12 @@ export async function isVisibleGeneratedImage(
     return Boolean(row);
 }
 
-/** Which of these generation ids exist in the Server and are visible to the viewer. */
 export async function readVisibleImageGenerationIds(
     db: Pick<HausDatabase, 'select'>,
     input: { generationIds: string[]; serverId: string; viewer: ImageGenerationViewer }
-): Promise<Set<string>> {
+) {
     if (input.generationIds.length === 0) {
-        return new Set();
+        return new Set<string>();
     }
     const rows = await db
         .select({ id: imageGenerationsTable.id })

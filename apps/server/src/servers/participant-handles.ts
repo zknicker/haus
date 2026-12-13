@@ -12,12 +12,11 @@ export class ParticipantHandleTakenError extends Error {
     }
 }
 
-/** Picks a friendly seed while the caller holds the Server row lock. */
 export async function suggestAvailableParticipantHandle(
     db: Pick<HausDatabase, 'select'>,
     serverId: string,
     ...sources: Array<null | string | undefined>
-): Promise<string> {
+) {
     const base = suggestParticipantHandle(...sources);
     const [humanRows, agentRows] = await Promise.all([
         db

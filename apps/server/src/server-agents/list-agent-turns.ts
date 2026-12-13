@@ -1,4 +1,4 @@
-import { type AgentTurn, type AgentTurnsInput, agentTurnActivitySummarySchema } from '@haus/api';
+import { type AgentTurnsInput, agentTurnActivitySummarySchema } from '@haus/api';
 import { and, desc, eq, isNull, type SQL } from 'drizzle-orm';
 import { visibleChats } from '../chats/chat-visibility.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -7,18 +7,11 @@ import type { HausUser } from '../users/haus-user.ts';
 import { requireMemberAgent } from './agent-delivery-control.ts';
 import { resolveAgentTurnTriggers } from './agent-turn-trigger-previews.ts';
 
-/**
- * One Agent's settled turns, newest first. `outputProduced` is the field that
- * separates a silent turn from a lost one, so an observer can settle "did it
- * answer?" without reading Computer-local execution traces. Each turn names the
- * work that woke it, gated by the reader's Chat visibility: one joined read plus
- * one read quoting the waking messages.
- */
 export async function listAgentTurns(
     db: HausDatabase,
     member: HausUser | null,
     input: AgentTurnsInput
-): Promise<AgentTurn[]> {
+) {
     await requireMemberAgent(db, member, input);
 
     return await readSettledTurns(db, member, {
@@ -33,15 +26,11 @@ export async function listAgentTurns(
     });
 }
 
-/**
- * Settled turns matching `where`, each with its trigger joined and gated by
- * the reader's Chat visibility. Callers must have required Server membership.
- */
 export async function readSettledTurns(
     db: HausDatabase,
     member: HausUser | null,
     query: { limit: number; orderBy: SQL[]; serverId: string; where: SQL | undefined }
-): Promise<AgentTurn[]> {
+) {
     const rows = await db
         .select({
             activity: agentTurnsTable.activity,
@@ -54,6 +43,8 @@ export async function readSettledTurns(
             startedAt: agentTurnsTable.startedAt,
             status: agentTurnsTable.status,
             summary: agentTurnsTable.summary,
+            tokenUsageReported: agentTurnsTable.tokenUsageReported,
+            totalTokens: agentTurnsTable.totalTokens,
             triggerChatId: agentRunTriggersTable.chatId,
             triggerSource: agentRunTriggersTable.source,
             triggerVisibleChatId: chatsTable.id,
@@ -74,7 +65,6 @@ export async function readSettledTurns(
                 eq(chatsTable.serverId, agentRunTriggersTable.serverId),
                 eq(chatsTable.id, agentRunTriggersTable.chatId),
                 isNull(chatsTable.deletedAt),
-                // Callers required membership, so a null member never reaches here.
                 visibleChats(member?.id ?? '')
             )
         )
@@ -102,6 +92,8 @@ export async function readSettledTurns(
     return rows.map(
         (
             {
+                tokenUsageReported,
+                totalTokens,
                 triggerChatId: _chat,
                 triggerSource: _source,
                 triggerVisibleChatId: _visible,
@@ -114,6 +106,7 @@ export async function readSettledTurns(
             activity: agentTurnActivitySummarySchema.parse(row.activity),
             endedAt: row.endedAt.toISOString(),
             startedAt: row.startedAt.toISOString(),
+            totalTokens: tokenUsageReported ? totalTokens : null,
             trigger: triggers[index] ?? null,
         })
     );

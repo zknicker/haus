@@ -51,7 +51,7 @@ function reference(id: string, content: string) {
     };
 }
 
-function item(overrides: Partial<AgentInboxItem>): AgentInboxItem {
+function item(overrides: Partial<AgentInboxItem>) {
     return {
         chatId: 'cht_general',
         content: 'See attached',
@@ -62,5 +62,5 @@ function item(overrides: Partial<AgentInboxItem>): AgentInboxItem {
         sequence: 1,
         target: '#general',
         ...overrides,
-    };
+    } satisfies AgentInboxItem;
 }

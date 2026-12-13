@@ -1,16 +1,6 @@
-/**
- * The Halloween sky's shaders: one full-screen triangle, the fragment shader
- * paints everything. A dim moon partly veiled by moonlit clouds on a deep
- * indigo night that fades to transparent at the bottom and the trailing edge,
- * so it melts into whatever ground sits under it.
- *
- * Coordinates are CSS px, y down, origin at the canvas's top-left, whatever the
- * backing resolution (`u_scale` is backing px per CSS px). Output is
- * premultiplied alpha.
- */
 export const skyVertexShader = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 
-export const skyFragmentShader = /* glsl */ `
+export const skyFragmentShader = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else

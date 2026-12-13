@@ -21,7 +21,7 @@ export type ReminderAnchor = { messageId: string } | { target: string };
 const TASK_RECURRING_NEXT_ACTION =
     'Recurring reminders belong on a Channel: anchor this one with --message-id on a channel message. When a fire turns up real work, start a Task from your answer. For a one-time check on the Task, drop --repeat.';
 
-export function reminderAnchor(args: ParsedArgs): ReminderAnchor {
+export function reminderAnchor(args: ParsedArgs) {
     const messageId = args.values['--message-id']?.trim();
     const target = args.values['--target']?.trim();
     if (messageId && target) {
@@ -35,7 +35,7 @@ export function reminderAnchor(args: ParsedArgs): ReminderAnchor {
         if (args.values['--repeat']) {
             throw taskRecurringReminder(`Task ${shortId} holds only one-time reminders.`);
         }
-        return { target: formatTaskTarget(shortId) };
+        return { target: formatTaskTarget(shortId) } satisfies ReminderAnchor;
     }
     if (!messageId) {
         throw new AgentCliError(
@@ -47,16 +47,16 @@ export function reminderAnchor(args: ParsedArgs): ReminderAnchor {
             }
         );
     }
-    return { messageId };
+    return { messageId } satisfies ReminderAnchor;
 }
 
-export function withTaskReminderStep(error: unknown): unknown {
+export function withTaskReminderStep(error: unknown) {
     return error instanceof AgentCliError && error.code === 'TASK_RECURRING_REMINDER'
         ? taskRecurringReminder(error.message)
         : error;
 }
 
-function taskRecurringReminder(message: string): AgentCliError {
+function taskRecurringReminder(message: string) {
     return new AgentCliError('TASK_RECURRING_REMINDER', message, {
         nextAction: TASK_RECURRING_NEXT_ACTION,
     });

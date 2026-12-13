@@ -11,7 +11,6 @@ interface Received {
     headers: http2.IncomingHttpHeaders;
 }
 
-/** Answers per device token, like APNs would. */
 const answers = new Map<string, { reason?: string; status: number }>();
 const received: Received[] = [];
 let server: http2.Http2Server;
@@ -72,12 +71,12 @@ const payload: PushNotificationPayload = {
     taskShortId: null,
 };
 
-function request(token: string): PushRequest {
+function request(token: string) {
     return {
         collapseId: 'msg_1',
         device: { bundleId: 'chat.haus.ios', environment: 'sandbox', token },
         payload,
-    };
+    } satisfies PushRequest;
 }
 
 test('posts an alert push with the APNs headers and a signed provider token', async () => {
@@ -127,7 +126,6 @@ test('a gone token is device-gone; throttling and refusals are only reported', a
         reason: 'InternalServerError',
         status: 500,
     });
-    // One attempt per push: no retry storm.
     expect(received.length).toBe(before + 1);
 });
 

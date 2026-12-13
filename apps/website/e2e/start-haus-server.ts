@@ -8,14 +8,9 @@ import { startPostgresCluster } from '../../server/test/postgres-cluster.ts';
 import { e2eRunnerToken, reportRunnerCatalog } from './support/runner-catalog.ts';
 import { type ServerState, serverStateFile } from './support/server-state.ts';
 
-/**
- * Starts the hosted Haus Server for e2e with a throwaway PostgreSQL cluster.
- * The Playwright test runner mints App sessions directly into that test DB.
- */
 const workspaceRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const stateDirectory = fileURLToPath(new URL('../../../.context/e2e/', import.meta.url));
 const attachmentRoot = mkdtempSync(join(tmpdir(), 'haus-e2e-attachments-'));
-// The browser origin is the one the Server accepts for AppSession requests.
 const appOrigin = process.env.HAUS_APP_ORIGIN ?? 'http://127.0.0.1:3101';
 
 mkdirSync(stateDirectory, { recursive: true });
@@ -65,8 +60,6 @@ const serverEnv = {
 const serverPort = process.env.HAUS_SERVER_PORT ?? '8091';
 const serverStatePath = serverStateFile();
 
-// The Server is a child so a spec can restart it like a deploy: PostgreSQL,
-// AppSessions, and the port survive, and App sockets reconnect to the new process.
 let server = spawnServer();
 let generation = 0;
 let restarting: Promise<void> | null = null;
@@ -92,7 +85,6 @@ function spawnServer() {
     });
 }
 
-// An unexpected Server exit ends the run instead of leaving specs on a dead port.
 async function watchServer(watched: ReturnType<typeof spawnServer>) {
     const code = await watched.exited;
     if (watched === server && !shuttingDown && !restarting) {

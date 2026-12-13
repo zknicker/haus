@@ -11,9 +11,9 @@ export async function listTaskPreviews(
     db: Reader,
     viewerUserId: string,
     input: { chatId: string; originMessageIds: string[]; serverId: string }
-): Promise<TaskPreview[]> {
+) {
     if (input.originMessageIds.length === 0) {
-        return [];
+        return [] satisfies TaskPreview[];
     }
     const chats = await db
         .select({
@@ -48,7 +48,7 @@ export async function listTaskPreviews(
             )
         );
     if (chats.length === 0) {
-        return [];
+        return [] satisfies TaskPreview[];
     }
     const byChat = new Map(chats.map((chat) => [chat.chatId, chat]));
     const tasks = await readTasks(db, {

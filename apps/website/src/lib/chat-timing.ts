@@ -66,7 +66,7 @@ export function markChatTiming(
     try {
         performance.mark(`haus.chat.${name}`);
     } catch {
-        // Test timing should never affect product behavior.
+        return;
     }
 }
 

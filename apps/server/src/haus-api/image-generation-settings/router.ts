@@ -27,10 +27,6 @@ const ownerOnly = memberProcedure.use(async ({ next }) => {
     return result;
 });
 
-/**
- * The Server Owner's image provider keys. Reads return connection state and
- * the curated models a key unlocks; no procedure ever returns a key.
- */
 export const imageGenerationSettingsRouter = createRouter({
     get: ownerOnly
         .input(imageGenerationSettingsGetInputSchema)

@@ -1,7 +1,6 @@
-import type { TaskFollowReceipt, TaskSetFollowInput } from '@haus/api';
+import type { TaskSetFollowInput } from '@haus/api';
 import { requireChatAccess } from '../chats/chat-access.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
 import { taskFollowUpdatedTopic } from '../realtime/topics.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import type { HausUser } from '../users/haus-user.ts';
@@ -13,7 +12,7 @@ export async function setTaskFollow(
     db: HausDatabase,
     member: HausUser | null,
     input: TaskSetFollowInput
-): Promise<{ event: PreparedRealtimeEvent; receipt: TaskFollowReceipt }> {
+) {
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
         const task = await lockTask(tx, input.serverId, input.taskId);

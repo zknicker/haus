@@ -12,7 +12,6 @@ afterEach(async () => {
     await Promise.all(roots.splice(0).map((root) => rm(root, { force: true, recursive: true })));
 });
 
-/** A temp root holding a seeded skill (today's layout) and an empty revision dir. */
 const scratch = async () => {
     const root = await mkdtemp(path.join(tmpdir(), 'visuals-lab-override-'));
     roots.push(root);
@@ -24,7 +23,6 @@ const scratch = async () => {
     await writeFile(path.join(seeded, 'references', 'charts.md'), 'seeded charts\n');
     await writeFile(path.join(seeded, 'references', 'fragments', 'kpi-row.md'), 'new fence\n');
     await writeFile(path.join(seeded, 'references', 'fragments', 'donut.md'), 'new fence\n');
-    // The generated icon assets are not skill text and must survive untouched.
     await mkdir(path.join(seeded, 'references', 'icons'), { recursive: true });
     await writeFile(path.join(seeded, 'references', 'icons', 'chart.svg'), '<svg/>');
     const revision = path.join(root, 'revision');

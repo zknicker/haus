@@ -5,12 +5,13 @@ import type { ParsedArgs } from '../parse.ts';
 import { runClaim } from './agent-claim-actions.ts';
 import { runSend } from './agent-message-send.ts';
 
-const neverAsked = (calls: string[]): AgentApiRequester => ({
-    request: async (route: string) => {
-        calls.push(route);
-        throw new Error('the Server must not be asked');
-    },
-});
+const neverAsked = (calls: string[]) =>
+    ({
+        request: async (route: string) => {
+            calls.push(route);
+            throw new Error('the Server must not be asked');
+        },
+    }) satisfies AgentApiRequester;
 
 test('a send to a thread-shaped target is refused with the inline-reply and Task steps', async () => {
     for (const [target, parent] of [
@@ -66,6 +67,6 @@ test('a claim on a thread-shaped target is refused the same way', async () => {
     );
 });
 
-function args(values: Record<string, string>): ParsedArgs {
-    return { flags: {}, help: false, positionals: [], valueLists: {}, values };
+function args(values: Record<string, string>) {
+    return { flags: {}, help: false, positionals: [], valueLists: {}, values } satisfies ParsedArgs;
 }

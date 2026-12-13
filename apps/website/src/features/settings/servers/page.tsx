@@ -9,13 +9,6 @@ import { SettingsPageColumn } from '../layout/settings-page-column.tsx';
 import { SettingsPageHeader } from '../layout/settings-page-header.tsx';
 import { ServerList } from './server-list.tsx';
 
-/**
- * Which Servers you belong to, and the way into another one.
- *
- * Switching, creating, and joining are rare, so they are a settings
- * destination rather than the sidebar's top-left corner. The page owns the two
- * dialogs itself: nothing above it holds that state any more.
- */
 export function ServersSettings() {
     const servers = useServerList();
 

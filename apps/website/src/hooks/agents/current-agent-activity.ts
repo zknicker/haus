@@ -40,23 +40,16 @@ export function formatCurrentAgentActivityLabel(activity: AgentActivityEvent) {
     return activityLabels[activity.category];
 }
 
-/**
- * Reconciles one committed activity event into the current-run snapshot.
- * Array position is the run's stable presentation order; category changes only
- * replace the existing row, while terminal events remove it.
- */
 export function applyCurrentAgentActivityEvent(
     activities: readonly CurrentAgentActivity[],
     event: AgentActivityEvent
-): CurrentAgentActivity[] {
+) {
     const index = activities.findIndex((activity) => activityKey(activity) === activityKey(event));
     const current = index >= 0 ? activities[index] : undefined;
 
     if (current && event.position <= current.position) {
         return [...activities];
     }
-    // Lifecycle settlement owns row removal alongside Agent availability. Keep
-    // the last semantic state until that event turns the Agent non-working.
     if (current && isAgentCurrentActivityTerminalEvent(event)) {
         return [...activities];
     }
@@ -78,14 +71,7 @@ export function applyCurrentAgentActivityEvent(
     return activities.map((activity, itemIndex) => (itemIndex === index ? projected : activity));
 }
 
-/**
- * Current activity is an accepted-run projection, not the durable journal.
- * Semantic completion means the Agent is between operations; only the
- * Server-owned working completion is authoritative turn settlement.
- */
-export function projectCurrentAgentActivitySnapshot(
-    activities: readonly CurrentAgentActivity[]
-): CurrentAgentActivity[] {
+export function projectCurrentAgentActivitySnapshot(activities: readonly CurrentAgentActivity[]) {
     return activities.filter(
         (activity) => activity.phase === 'started' || isAgentFinishingActivityEvent(activity)
     );
@@ -106,11 +92,6 @@ export function reconcileCurrentAgentActivity(
     );
 }
 
-/**
- * Compacts the live overlay to one event per Agent without losing event ordering.
- * The overlay may begin mid-run, after the snapshot listed sub-agents it never
- * saw start, so it remembers which sub-agents it saw settle for that run.
- */
 export interface CurrentAgentActivityLiveOverlay {
     event: CurrentAgentActivity;
     latestPosition: number;
@@ -120,59 +101,56 @@ export interface CurrentAgentActivityLiveOverlay {
 export function mergeCurrentAgentActivityLiveEvent(
     previous: CurrentAgentActivityLiveOverlay | undefined,
     event: AgentActivityEvent
-): CurrentAgentActivityLiveOverlay {
+) {
     const sameRun = previous?.event.runId === event.runId;
     if (previous && sameRun && previous.latestPosition >= event.position) {
         return previous;
     }
-    const settledOperationIds = settledDelegations(
-        sameRun ? (previous?.settledOperationIds ?? []) : [],
-        event
-    );
-    const next = (current: Omit<CurrentAgentActivityLiveOverlay, 'settledOperationIds'>) => ({
-        ...current,
-        settledOperationIds,
-    });
-    if (previous && sameRun && isAgentCurrentActivityTerminalEvent(event)) {
-        return next({ event: previous.event, latestPosition: event.position });
-    }
-    if (
-        previous &&
-        sameRun &&
-        isAgentFinishingActivityEvent(previous.event) &&
-        event.phase !== 'started'
-    ) {
-        return next({ event: previous.event, latestPosition: event.position });
-    }
-    if (
-        previous &&
-        sameRun &&
-        (previous.event.phase === 'started' || isAgentFinishingActivityEvent(previous.event))
-    ) {
-        const projected = projectAgentCurrentActivity(previous.event, event);
-        return next({
-            event: projected ?? { ...event, runStartedAt: previous.event.runStartedAt },
-            latestPosition: event.position,
-        });
-    }
-    return next({
-        event: projectAgentCurrentActivity(null, event) ?? { ...event, runStartedAt: null },
+    const overlay: CurrentAgentActivityLiveOverlay = {
+        event:
+            previous && sameRun ? mergeSameRunEvent(previous.event, event) : freshActivity(event),
         latestPosition: event.position,
-    });
+        settledOperationIds: settledDelegations(
+            sameRun ? (previous?.settledOperationIds ?? []) : [],
+            event
+        ),
+    };
+    return overlay;
 }
 
-/** Semantic activity describes only Agents whose canonical availability is working. */
+function mergeSameRunEvent(previous: CurrentAgentActivity, event: AgentActivityEvent) {
+    if (isAgentCurrentActivityTerminalEvent(event)) {
+        return previous;
+    }
+    const finishing = isAgentFinishingActivityEvent(previous);
+    if (finishing && event.phase !== 'started') {
+        return previous;
+    }
+    if (previous.phase === 'started' || finishing) {
+        return (
+            projectAgentCurrentActivity(previous, event) ?? {
+                ...event,
+                runStartedAt: previous.runStartedAt,
+            }
+        );
+    }
+    return freshActivity(event);
+}
+
+function freshActivity(event: AgentActivityEvent) {
+    return projectAgentCurrentActivity(null, event) ?? { ...event, runStartedAt: null };
+}
+
 export function filterCurrentAgentActivityByAvailability(
     activities: readonly CurrentAgentActivity[],
     agents: readonly Pick<Agent, 'availability' | 'id'>[]
 ) {
     const workingAgentIds = new Set(
-        agents.filter((agent) => agent.availability === 'working').map((agent) => agent.id)
+        agents.flatMap((agent) => (agent.availability === 'working' ? [agent.id] : []))
     );
     return activities.filter((activity) => workingAgentIds.has(activity.agentId));
 }
 
-/** Never carry one run's semantic presentation into a newer active lifecycle. */
 export function filterCurrentAgentActivityByLifecycle(
     activities: readonly CurrentAgentActivity[],
     lifecycles: ReadonlyMap<string, AgentLifecycleEvent>
@@ -183,14 +161,10 @@ export function filterCurrentAgentActivityByLifecycle(
     });
 }
 
-/**
- * Carries the snapshot's running sub-agents into an overlay of the same run,
- * minus those the overlay saw settle, so a mid-run reload keeps its count.
- */
 function withSnapshotDelegations(
     activities: readonly CurrentAgentActivity[],
     overlay: CurrentAgentActivityLiveOverlay
-): CurrentAgentActivity {
+) {
     const { event } = overlay;
     const snapshot = activities.find((activity) => activityKey(activity) === activityKey(event));
     const inherited = (snapshot?.activeDelegations ?? []).filter(

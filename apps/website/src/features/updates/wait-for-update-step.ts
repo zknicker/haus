@@ -3,23 +3,15 @@ import { expectedComputerRestartMs } from './haus-update-timing.ts';
 import { isReportedComputerUpdatePhase } from './stalled-computer-update.ts';
 
 const pollMs = 1000;
-// A reported Computer phase has no limit here: the projected view fails it once
-// the Computer stops reporting (stalled-computer-update.ts), while a Computer
-// republishing an unchanged phase, such as a long wait for Agents, is healthy.
 const computerWaitLimitMs = expectedComputerRestartMs + 30_000;
 const desktopWaitLimitMs = 120_000;
 
 export interface UpdateStepObserver {
     readView: () => HausUpdateView;
-    /** Refreshes Computer observations. Concurrent callers must share one request. */
     refreshComputers: () => Promise<void>;
     sleep: (milliseconds: number) => Promise<void>;
 }
 
-/**
- * Resolves once the step visibly changes, leaves the view, or loses its Computer
- * connection; throws once an unreported step has shown no change for its limit.
- */
 export async function waitForUpdateStepChange(step: HausUpdateStep, observer: UpdateStepObserver) {
     const initial = stepSignature(step);
     const attempts = Math.ceil(waitLimitMs(step) / pollMs);

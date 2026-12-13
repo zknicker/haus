@@ -24,7 +24,6 @@ import {
     readReminder,
     toReminder,
 } from './reminder-model.ts';
-import type { ReminderFire } from './reminder-queries.ts';
 import { retireQueuedReminderFires } from './retire-fires.ts';
 
 export class ReminderOperatorAccessDeniedError extends Error {
@@ -34,11 +33,13 @@ export class ReminderOperatorAccessDeniedError extends Error {
     }
 }
 
-/**
- * The reminder is gone from this Server. Retention deletes settled reminders,
- * so an Agent profile or a bookmarked run history can outlive its row; that is
- * a narrow not-found, never a Server fault.
- */
+export class ReminderAlreadyCanceledError extends Error {
+    constructor() {
+        super('The reminder is already canceled.');
+        this.name = 'ReminderAlreadyCanceledError';
+    }
+}
+
 export class ReminderNotFoundError extends Error {
     constructor() {
         super('The reminder does not exist in this Server.');
@@ -69,7 +70,7 @@ export async function listOperatorReminders(
         serverId: string;
         status?: 'canceled' | 'fired' | 'scheduled';
     }
-): Promise<Reminder[]> {
+) {
     await requireReminderOperator(db, member, input.serverId);
     const rows = await db
         .select({ agent: agentsTable, reminder: remindersTable })
@@ -96,7 +97,7 @@ export async function listOperatorReminderRuns(
     db: HausDatabase,
     member: HausUser | null,
     input: { reminderId: string; serverId: string }
-): Promise<ReminderFire[]> {
+) {
     await requireReminderOperator(db, member, input.serverId);
     await requireReminderInServer(db, input.serverId, input.reminderId);
     const rows = await db
@@ -113,9 +114,7 @@ export async function listOperatorReminderRuns(
         durationMs: row.durationMs,
         firedAt: row.firedAt.toISOString(),
         id: row.id,
-        // Null means the Computer has not settled this script fire yet, not
-        // that it already woke the Agent: never guess `woke` for it.
-        outcome: row.outcome ?? 'not_reported',
+        outcome: row.outcome ?? ('not_reported' as const),
         reminderId: row.reminderId,
         scheduledFor: row.scheduledFor.toISOString(),
         scriptExitCode: row.scriptExitCode,
@@ -133,7 +132,7 @@ export async function cancelOperatorReminder(
         serverId: string;
     },
     clock: ReminderClock
-): Promise<{ idempotent: boolean; reminder: Reminder }> {
+) {
     const fingerprint = JSON.stringify({
         action: 'cancel',
         expectedVersion: input.expectedVersion,
@@ -186,7 +185,7 @@ export async function cancelOperatorReminder(
             throw new ReminderVersionConflictError(reminder.version);
         }
         if (reminder.status === 'canceled') {
-            throw new Error('The reminder is already canceled.');
+            throw new ReminderAlreadyCanceledError();
         }
         const now = clock.now();
         const [updated] = await tx
@@ -232,7 +231,10 @@ export async function cancelOperatorReminder(
     if (result.event) {
         publishRealtime(result.event);
     }
-    return { idempotent: result.idempotent, reminder: result.reminder };
+    return { idempotent: result.idempotent, reminder: result.reminder } satisfies {
+        idempotent: boolean;
+        reminder: Reminder;
+    };
 }
 
 async function requireReminderInServer(

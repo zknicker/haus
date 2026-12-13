@@ -4,11 +4,7 @@ import { getQueryKey } from '@trpc/react-query';
 import type { RenderedChipAvailability } from '../../hooks/servers/use-connection-chip.ts';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
-import {
-    type AmazonProductLookup,
-    amazonProductLookupState,
-    type SettledAmazonProduct,
-} from './amazon-product-lookup.ts';
+import { type AmazonProductLookup, amazonProductLookupState } from './amazon-product-lookup.ts';
 import {
     AmazonProductTemporaryError,
     amazonProductRecoveryMs,
@@ -16,7 +12,6 @@ import {
     retryAmazonProduct,
 } from './amazon-product-retry.ts';
 
-// A slow upstream read: its own HTTP request, so neither waits on nor holds a batch.
 const unbatched = { context: { skipBatch: true } };
 
 export function useAmazonProduct(
@@ -24,25 +19,23 @@ export function useAmazonProduct(
     product: AmazonProductIdentity,
     chip: RenderedChipAvailability,
     previewOpen: boolean
-): AmazonProductLookup {
+) {
     const utils = hausTrpc.useUtils();
     const connected = chip === 'available';
     const input = { serverId, ...product };
     const summary = useQuery({
         ...queryPolicy.localConfig,
         enabled: connected,
-        queryFn: async (): Promise<SettledAmazonProduct> => {
+        queryFn: async () => {
             const result = await utils.client.mcp.amazonProduct.query(input, unbatched);
             if (result?.status === 'temporarilyUnavailable') {
                 throw new AmazonProductTemporaryError(result.retryAfterSeconds);
             }
             return result;
         },
-        // Shares the procedure key so `utils.mcp.amazonProduct.invalidate` reaches it.
         queryKey: getQueryKey(hausTrpc.mcp.amazonProduct, input, 'query'),
         refetchInterval: (query) => {
             const { data, errorUpdateCount } = query.state;
-            // Gave up after bounded retries: recover by itself while the card is open.
             return data === undefined && errorUpdateCount > 0 && previewOpen
                 ? amazonProductRecoveryMs
                 : false;
@@ -51,11 +44,13 @@ export function useAmazonProduct(
         retryDelay: amazonProductRetryDelay,
     });
     if (chip === 'error') {
-        return { status: 'temporarilyUnavailable' };
+        return { status: 'temporarilyUnavailable' } satisfies AmazonProductLookup;
     }
     if (chip === 'loading') {
-        return { status: 'loading' };
+        return { status: 'loading' } satisfies AmazonProductLookup;
     }
     const state = amazonProductLookupState(summary);
-    return state.status === 'found' ? { status: 'ready', product: state.product } : state;
+    return (
+        state.status === 'found' ? { status: 'ready', product: state.product } : state
+    ) satisfies AmazonProductLookup;
 }

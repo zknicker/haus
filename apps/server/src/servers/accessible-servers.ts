@@ -1,13 +1,8 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { serverMembershipsTable, serversTable } from '../postgres/schema.ts';
-import type { ServerSummary } from './contracts.ts';
 
-/** The Haus servers one human may open, newest membership last. */
-export async function listAccessibleServers(
-    db: HausDatabase,
-    userId: string
-): Promise<ServerSummary[]> {
+export async function listAccessibleServers(db: HausDatabase, userId: string) {
     return await db
         .select({
             displayName: serversTable.displayName,

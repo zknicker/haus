@@ -8,13 +8,6 @@ import { useLinkedHover } from './agent-activity-log-stores.ts';
 import { formatTurnOutcome } from './agent-turn-outcome.ts';
 import { formatTurnDuration } from './agent-turn-row-model.ts';
 
-/**
- * The strip's one line of text: the day's
- * totals, or, while a turn is pointed at (in the strip or the log), that turn —
- * when, what, how long — in the same place, so the strip names a block even
- * when its rows are out of view. The two crossfade in one grid cell, so the
- * line never moves; reduced motion swaps them at once.
- */
 export function OverviewReadout({
     children,
     day,
@@ -67,12 +60,6 @@ export function OverviewReadout({
     );
 }
 
-/**
- * The ruler under the lane: a baseline under each busy stretch, a broken-axis
- * mark where idle time folds, ticks hanging from the baseline. A stretch's
- * first turn is named from its block's left edge; round times sit centered;
- * Now closes today at the edge. Am/pm is named only where it changes.
- */
 export function OverviewRuler({
     breaks,
     spans,
@@ -142,8 +129,7 @@ function readTickTexts(ticks: readonly TimelineTick[]) {
     });
 }
 
-/** The strip's width in pixels, so its measures hold at any size. */
-export function useWidth(): [number, React.RefCallback<HTMLElement>] {
+export function useWidth() {
     const [width, setWidth] = React.useState(0);
     const ref = React.useCallback((node: HTMLElement | null) => {
         if (!node) {
@@ -153,14 +139,10 @@ export function useWidth(): [number, React.RefCallback<HTMLElement>] {
         observer.observe(node);
         return () => observer.disconnect();
     }, []);
-    return [width, ref];
+    return [width, ref] satisfies [number, React.RefCallback<HTMLElement>];
 }
 
-/**
- * Whether the band is pinned over scrolled content: its sentinel, just above
- * it, has left the scroll container's view. The band shows its edge only then.
- */
-export function useIsStuck(): [boolean, React.RefCallback<HTMLElement>] {
+export function useIsStuck() {
     const [isStuck, setIsStuck] = React.useState(false);
     const ref = React.useCallback((node: HTMLElement | null) => {
         if (!node) {
@@ -172,5 +154,5 @@ export function useIsStuck(): [boolean, React.RefCallback<HTMLElement>] {
         observer.observe(node);
         return () => observer.disconnect();
     }, []);
-    return [isStuck, ref];
+    return [isStuck, ref] satisfies [boolean, React.RefCallback<HTMLElement>];
 }

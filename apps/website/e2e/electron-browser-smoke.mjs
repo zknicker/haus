@@ -69,7 +69,6 @@ try {
             "document.cookie = 'haus_browser_smoke=1; path=/'; document.querySelector('a').click()"
         );
     });
-    // The popup asks the App for a tab beside its opener; the App then opens the named view.
     await expect.poll(() => page.evaluate(() => window.__openRequests.length)).toBe(1);
     const [request] = await page.evaluate(() => window.__openRequests);
     assert.deepEqual(request, { url: `${url}/two`, openerId: 'one', background: false });
@@ -109,7 +108,6 @@ try {
             (await snapshot()).tabs.some((tab) => tab.url.endsWith('/two') && tab.canGoForward)
         )
         .toBe(true);
-    // ⌘T opens the App's new tab page (no view); a web tab opens its view by name and URL.
     await page.evaluate(async (address) => {
         await window.hausDesktop.browserCommand({
             kind: 'open',
@@ -121,7 +119,6 @@ try {
             url: `${address}/four`,
             viewId: 'four',
         });
-        // A remounted tab page re-opens its view by name: same live page, no second view.
         await window.hausDesktop.browserCommand({
             kind: 'open',
             url: `${address}/elsewhere`,
@@ -138,7 +135,6 @@ try {
         (await snapshot()).tabs.map((tab) => tab.id),
         ['one', 'two', 'three']
     );
-    // Tab menu: items follow the focused window's report; View's sidebar label follows it too.
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.focus());
     await page.evaluate(() =>
         window.hausDesktop.reportMenuState({
@@ -164,7 +160,6 @@ try {
     await expect.poll(async () => (await menu())['Move Tab to New Window']).toBe(true);
     assert.equal((await menu())['Move Tab to Other Pane'], false);
     assert.equal((await menu())['Show Sidebar'], true);
-    // Move to new window: a new window takes the tab's live view before the call resolves.
     const tab = {
         history: {
             entries: [

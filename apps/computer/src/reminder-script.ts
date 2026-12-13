@@ -21,7 +21,6 @@ export interface ReminderScriptCommand {
 export interface ReminderScriptResult {
     agentId: string;
     attentionId: string;
-    /** Wall-clock time the script ran for. */
     durationMs: number;
     exitCode: number;
     fireId: string;
@@ -32,7 +31,7 @@ export interface ReminderScriptResult {
 
 const runningScripts = new Map<string, Promise<ReminderScriptResult>>();
 
-export function parseReminderScriptCommand(frame: unknown): ReminderScriptCommand | null {
+export function parseReminderScriptCommand(frame: unknown) {
     if (
         !isRecord(frame) ||
         frame.type !== 'reminder-script' ||
@@ -46,13 +45,12 @@ export function parseReminderScriptCommand(frame: unknown): ReminderScriptComman
     return frame as unknown as ReminderScriptCommand;
 }
 
-/** Executes once in the Agent workspace; a redelivered command replays the durable result. */
 export async function runReminderScript(input: {
     command: ReminderScriptCommand;
     dataRoot: string;
     runtime: EffectRuntime<never>;
     serverId: string;
-}): Promise<ReminderScriptResult> {
+}) {
     return await runReminderScriptWithExecution(input, liveReminderScriptExecution);
 }
 
@@ -64,7 +62,7 @@ export async function runReminderScriptWithExecution(
         serverId: string;
     },
     executionRunner: ReminderScriptExecutionRunner
-): Promise<ReminderScriptResult> {
+) {
     const agentRoot = join(
         input.dataRoot,
         'servers',
@@ -102,7 +100,7 @@ async function executeReminderScript(
         resultDir: string;
         resultPath: string;
     }
-): Promise<ReminderScriptResult> {
+) {
     const prior = await readResult(input.resultPath);
     if (prior) {
         return prior;
@@ -147,18 +145,7 @@ async function runExecution(
     return await settle(runtime, execution);
 }
 
-/**
- * The same PATH the Agent's own shell commands get, minus the live-turn-only
- * pieces (the proxy-backed `haus` wrapper and a specific launched runtime's own
- * directory) a standalone reminder script run has no equivalent of: the
- * Owner's `haus-secrets` install, when connected, then the stable service PATH
- * (`agentPath` in agent-path.ts composes the full set for a live Agent turn).
- */
-export function reminderScriptEnvironment(
-    home: string,
-    dataRoot: string,
-    serverId: string
-): Record<string, string> {
+export function reminderScriptEnvironment(home: string, dataRoot: string, serverId: string) {
     const environment: Record<string, string> = {
         ...gitConfigEnvironment(null),
         HOME: home,
@@ -173,7 +160,7 @@ export function reminderScriptEnvironment(
     return environment;
 }
 
-async function readResult(path: string): Promise<ReminderScriptResult | null> {
+async function readResult(path: string) {
     try {
         const value = JSON.parse(await readFile(path, 'utf8')) as unknown;
         return isResult(value) ? value : null;

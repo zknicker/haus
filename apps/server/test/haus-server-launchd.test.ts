@@ -40,8 +40,6 @@ test('ships valid supervised services without checked-in secret values', () => {
     for (const plist of plists) {
         expect(plist.StandardOutPath).toStartWith('/Users/zknicker/srv/haus/logs/');
         expect(plist.StandardErrorPath).toStartWith('/Users/zknicker/srv/haus/logs/');
-        // The rendered config/server.env is the one delivery surface. A value
-        // set here would silently outrank the committed contract.
         expect(plist.EnvironmentVariables).toBeUndefined();
     }
     expect(plists[0]?.ProgramArguments).toContain(
@@ -62,13 +60,8 @@ test('starts the Server from its rendered environment without re-entering varloc
 
     expect(runServer).toContain('. "/Users/zknicker/srv/haus/config/server.env"');
     expect(runServer).toContain('exec /Users/zknicker/srv/haus/current/bin/haus-server');
-    // launchd stores a command line, and the package scripts wrap themselves in
-    // `varlock run`. A production service that re-entered varlock would resolve
-    // the schema again at boot, under the development lifecycle.
     expect(commands).not.toContain('varlock');
     expect(commands).not.toContain('bun run');
-    // Every value below comes from the rendered file now; a stray export here
-    // would be a second owner.
     expect(commands).not.toContain('export HAUS_');
 });
 

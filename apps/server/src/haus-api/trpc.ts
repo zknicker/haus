@@ -10,12 +10,6 @@ import { realtimeRefusalData } from '../realtime/refusal.ts';
 import type { HausContext } from './context.ts';
 import { isUnexpectedError, unexpectedErrorMessage } from './unexpected-errors.ts';
 
-/**
- * Keepalive for HTTP (SSE) subscriptions, which the iOS App uses. Pings let the
- * client hold a short idle timeout and notice a dead socket within one window
- * (`TRPCSessions.streamIdleTimeout`). The WebSocket transport ignores this; it
- * has its own liveness.
- */
 export const sseKeepalive = {
     client: { reconnectAfterInactivityMs: 45_000 },
     ping: { enabled: true, intervalMs: 15_000 },
@@ -23,10 +17,6 @@ export const sseKeepalive = {
 
 const t = initTRPC.context<HausContext>().create({
     sse: sseKeepalive,
-    // Realtime refusals carry their class so the App can tell a membership loss
-    // from a role refusal or a transient failure (specs/realtime-events.md).
-    // An unexpected failure reaches the client as a generic message with no
-    // stack; its text is logged by the transport's `onError`.
     errorFormatter: ({ error, shape }) => {
         const data = {
             ...shape.data,
@@ -61,10 +51,6 @@ const appProcedure = t.procedure.use(({ ctx, next }) => {
 export const computerProcedure = appProcedure;
 export const publicProcedure = appProcedure;
 
-/**
- * Verifies a short-lived Haus access token on every operation. Identity is a
- * canonical user id resolved from the persisted session, never a provider id.
- */
 export const humanProcedure = appProcedure.use(async ({ ctx, next }) => {
     const token = ctx.socketSession ? ctx.socketSession.token : ctx.sessionToken;
 

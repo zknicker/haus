@@ -6,7 +6,6 @@ const emitter = new EventEmitter();
 
 emitter.setMaxListeners(0);
 
-/** Broadcast only after the transaction that wrote the activity row commits. */
 export function publishCommittedAgentActivity(event: AgentActivityEvent) {
     const parsed = agentActivityEventSchema.parse(event);
     emitter.emit(eventName, parsed);

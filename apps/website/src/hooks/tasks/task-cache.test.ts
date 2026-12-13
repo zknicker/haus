@@ -84,7 +84,7 @@ function seed() {
     return queryClient;
 }
 
-function task(id: string, overrides: Partial<Task> = {}): Task {
+function task(id: string, overrides: Partial<Task> = {}) {
     return {
         activity: 'idle',
         agentId: null,
@@ -108,5 +108,5 @@ function task(id: string, overrides: Partial<Task> = {}): Task {
         updatedAt: now,
         version: 2,
         ...overrides,
-    };
+    } satisfies Task;
 }

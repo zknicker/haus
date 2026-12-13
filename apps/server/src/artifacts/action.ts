@@ -7,7 +7,6 @@ import { downloadArtifact, getArtifact, listArtifactVersions, toArtifactMetadata
 import { ArtifactError, type ArtifactStorage } from './storage.ts';
 
 export type ArtifactAction = 'list' | 'get' | 'versions' | 'download' | 'delete' | 'deleteVersion';
-/** List filters with every default applied: the root folder, 50 newest files. */
 export const defaultArtifactListFilters: ArtifactListFilters = artifactListInputSchema
     .omit({ serverId: true })
     .parse({});
@@ -22,7 +21,6 @@ export async function runArtifactAction(options: {
         artifact_id: string;
         revision_id?: string;
         offset: number;
-        /** Drive listing for `list`; ignored by every other action. */
         filters?: ArtifactListFilters;
     };
 }) {

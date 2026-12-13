@@ -11,28 +11,18 @@ import type { TraceScale } from '../../turn-trace/turn-trace-scale.ts';
 import type { AgentActivityTurn } from './agent-activity-turns.ts';
 import { type TurnRowTitle, turnChatActionLabel } from './agent-turn-row-model.ts';
 
-/** The way back to a turn's request, when it came from a Chat someone can open. */
-export function readChatTarget(
-    title: TurnRowTitle,
-    trigger: AgentActivityTurn['trigger']
-): { chatId: string; place: string } | null {
-    return trigger && 'chatId' in trigger && title.kind === 'text' && title.place
-        ? { chatId: trigger.chatId, place: title.place }
-        : null;
+export function readChatTarget(title: TurnRowTitle, trigger: AgentActivityTurn['trigger']) {
+    return (
+        trigger && 'chatId' in trigger && title.kind === 'text' && title.place
+            ? { chatId: trigger.chatId, place: title.place }
+            : null
+    ) satisfies { chatId: string; place: string } | null;
 }
 
-/**
- * Room at the end of a narrow log's title, which has no track column for the
- * Chat button: the title truncates before the button, never under it.
- */
 export function ChatButtonRoom() {
     return <span aria-hidden className="ms-auto w-8 shrink-0 @min-2xl/activity-log:hidden" />;
 }
 
-/**
- * An open turn's ruler, on its own thin row under the header: only the track
- * column, never a tab stop. The step rows carry its ticks down as gridlines.
- */
 export function TurnRuler({ scale }: { scale: TraceScale }) {
     return (
         <div
@@ -48,13 +38,6 @@ export function TurnRuler({ scale }: { scale: TraceScale }) {
     );
 }
 
-/**
- * The way back to the request's Chat, laid over a copy of the header's grid
- * at the end of its empty track column, so revealing it covers and fades
- * nothing. It stays mounted and in the tab order after the header, shown by
- * pointer over the header or keyboard focus on either. A narrow log has no
- * track, so it keeps only its icon, in room at the end of the title.
- */
 export function LogChatButton({
     agentName,
     serverSlug,

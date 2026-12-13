@@ -43,13 +43,11 @@ export function ChatSearch({
         [chats.data]
     );
 
-    // Live search: let keystrokes settle briefly before hitting the server.
     React.useEffect(() => {
         const timer = window.setTimeout(() => setQuery(draft.trim()), 250);
         return () => window.clearTimeout(timer);
     }, [draft]);
 
-    // ⌘F while Search is already open refocuses the field for a new query.
     React.useEffect(
         () =>
             getDesktopBridge()?.onOpenSearch?.(() => {

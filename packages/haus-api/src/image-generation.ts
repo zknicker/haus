@@ -18,7 +18,7 @@ export const imageGenerationMaxReferences = 16;
 export const imageGenerationLinkLabel = 'Generated image';
 
 /** The one way to write an image generation link: `[Generated image](image-generation://<id>)`. */
-export function formatImageGenerationLink(generationId: string): string {
+export function formatImageGenerationLink(generationId: string) {
     return `[${imageGenerationLinkLabel}](${formatImageGenerationReferenceTarget(generationId)})`;
 }
 

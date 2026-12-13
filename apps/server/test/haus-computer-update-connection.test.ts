@@ -54,7 +54,6 @@ test('a Computer whose stored health outlived its attachment reports offline and
         expect(await storedHealth()).toBe('offline');
     });
 
-    // The stored column can lag or outlive its socket; the live registry is the truth.
     await harness.sql`update computers set health = 'healthy' where id = ${computerId}`;
     expect(await listedHealth()).toBe('offline');
     await expectUpdateRejected();

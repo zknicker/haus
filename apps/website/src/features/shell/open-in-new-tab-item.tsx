@@ -10,36 +10,26 @@ import {
 export const openInNewTabKey = 'open-new-tab';
 export const openOnRightKey = 'open-on-right';
 
-/** A sidebar row's tab openers; null on the web, which has no tabs. */
 export interface RowTabOpeners {
-    /** "Open in new tab": a background tab after the left pane's selected tab, like ⌘-click. */
     openInNewTab: (path: string) => void;
-    /** "Open on the right": the person's own split, a selected tab in the right pane. */
     openOnRight: (path: string) => void;
 }
 
-export function useRowTabOpeners(): RowTabOpeners | null {
+export function useRowTabOpeners() {
     return rowTabOpeners(useOptionalDesktopTabs());
 }
 
-export function rowTabOpeners(
-    tabs: Pick<DesktopTabCommands, 'openOnRight' | 'openTab'> | null
-): RowTabOpeners | null {
+export function rowTabOpeners(tabs: Pick<DesktopTabCommands, 'openOnRight' | 'openTab'> | null) {
     if (!tabs) {
         return null;
     }
     return {
         openInNewTab: (path) => tabs.openTab(null, { kind: 'app', path }, { background: true }),
         openOnRight: (path) => tabs.openOnRight({ kind: 'app', path }),
-    };
+    } satisfies RowTabOpeners | null;
 }
 
-/** Runs a row menu's tab items; false for any other key. */
-export function runRowTabItem(
-    openers: RowTabOpeners | null,
-    key: React.Key,
-    path: string
-): boolean {
+export function runRowTabItem(openers: RowTabOpeners | null, key: React.Key, path: string) {
     if (!openers) {
         return false;
     }
@@ -54,7 +44,6 @@ export function runRowTabItem(
     return false;
 }
 
-/** The row menu's tab items; render them right after the row's Open item. */
 export function RowTabItems() {
     return (
         <>

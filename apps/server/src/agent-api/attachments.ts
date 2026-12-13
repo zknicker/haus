@@ -125,10 +125,6 @@ export async function viewAgentAttachment(
     };
 }
 
-/**
- * The ready attachment an Agent may read: its own upload, or one on a Message
- * in a Chat it can read. Anything else is not found or not visible.
- */
 export async function requireVisibleAgentAttachment(
     db: HausDatabase,
     runner: Pick<ResolvedRunner, 'agentId' | 'serverId'>,
@@ -176,7 +172,6 @@ export async function requireVisibleAgentAttachment(
     return { ...attachment, byteSize: attachment.byteSize };
 }
 
-/** The bytes of a ready attachment, checked against its recorded size. */
 export async function readAttachmentBytes(
     root: AttachmentRoot,
     serverId: string,

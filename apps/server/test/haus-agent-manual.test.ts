@@ -4,6 +4,25 @@ import { openCaptainChat } from './captain-chat.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
+interface ManualReply {
+    code?: string;
+    results: { id: string; triggers?: string[] }[];
+    topic: { body: string; id: string; triggers?: string[] };
+}
+
+interface ManualAuditRow {
+    agent_id: string;
+    created_at: Date;
+    intent: string;
+    operation: string;
+    query: string | null;
+    reason: string;
+    run_id: string;
+    runner_id: string;
+    server_id: string;
+    topic_id: string | null;
+}
+
 let harness: HausServerHarness;
 let owner: HausClient;
 let serverId: string;
@@ -97,7 +116,7 @@ test('an authenticated runner can get and search Manual topics with safe audit m
         from manual_lookup_audit
         where server_id = ${serverId} and agent_id = ${agentId}
         order by created_at asc
-    `) as Record<string, unknown>[];
+    `) as ManualAuditRow[];
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatchObject({
         agent_id: agentId,
@@ -197,7 +216,7 @@ test('runner credentials cannot cross Server boundaries', async () => {
         select agent_id, server_id, run_id
         from manual_lookup_audit
         where server_id = ${other.serverId}
-    `) as Record<string, unknown>[];
+    `) as Pick<ManualAuditRow, 'agent_id' | 'run_id' | 'server_id'>[];
     expect(rows).toEqual([
         { agent_id: other.agentId, run_id: 'manual_other', server_id: other.serverId },
     ]);
@@ -263,7 +282,8 @@ async function manualRequest(
     const url = new URL(`/api/agent/manual/${operation}`, harness.url);
     url.search = new URLSearchParams(query).toString();
     const response = await fetch(url, { headers: { authorization: `Bearer ${token}` } });
-    return { body: (await response.json()) as Record<string, any>, status: response.status };
+    const reply: ManualReply = await response.json();
+    return { body: reply, status: response.status };
 }
 
 async function signIn(subject: string) {

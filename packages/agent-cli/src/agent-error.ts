@@ -67,7 +67,7 @@ export class AgentCliError extends Error {
     }
 }
 
-export function renderAgentCliError(error: AgentCliError): string {
+export function renderAgentCliError(error: AgentCliError) {
     const lead = error.options.claimConflict
         ? formatClaimConflict(error.options.claimConflict)
         : `Error: ${error.message}`;

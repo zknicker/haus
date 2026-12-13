@@ -4,22 +4,18 @@ interface BackoffSchedule {
 }
 
 const failureBackoff: BackoffSchedule = { baseMs: 5000, capMs: 60_000 };
-// A usage limit can last hours: back off longer and never count it as a failure.
 const rateLimitBackoff: BackoffSchedule = { baseMs: 10_000, capMs: 5 * 60_000 };
 const jitterRatio = 0.1;
 
-/** The short window before a counted failure's next automatic wake. */
-export function failureBackoffMs(attempt: number, random: () => number = Math.random): number {
+export function failureBackoffMs(attempt: number, random: () => number = Math.random) {
     return backoffMs(failureBackoff, attempt, random);
 }
 
-/** The window before a rate-limited Agent's next automatic wake. */
-export function rateLimitBackoffMs(attempt: number, random: () => number = Math.random): number {
+export function rateLimitBackoffMs(attempt: number, random: () => number = Math.random) {
     return backoffMs(rateLimitBackoff, attempt, random);
 }
 
-/** Automatic dispatch waits while `retry_after` is in the future, paused or not. */
-export function isBackedOff(state: { retryAfter: Date | null }, now = Date.now()): boolean {
+export function isBackedOff(state: { retryAfter: Date | null }, now = Date.now()) {
     return state.retryAfter !== null && state.retryAfter.getTime() > now;
 }
 

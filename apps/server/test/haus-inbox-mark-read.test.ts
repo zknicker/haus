@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { type NotificationFixture, startNotificationFixture } from './notification-fixture.ts';
-import { startTestTask } from './task-place-fixture.ts';
+import { type NotificationFixture, startNotificationFixture } from './notification.fixture.ts';
+import { startTestTask } from './task-place.fixture.ts';
 
 let fixture: NotificationFixture;
 
@@ -65,7 +65,6 @@ test('Mark read clears a Channel row with its inline replies and leaves its Task
     expect(await unreadOf(channelId)).toBeUndefined();
     expect(await unreadOf(task.chatId)).toBeDefined();
 
-    // A newer message makes the Channel unread again.
     await peer.trpc.chat.send.mutate({
         chatId: channelId,
         content: 'One more thing.',

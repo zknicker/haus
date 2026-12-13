@@ -39,9 +39,7 @@ export type TelemetryAttributes = Partial<
     Readonly<Record<TelemetryAttributeKey, TelemetryAttributeValue>>
 >;
 
-export function sanitizeTelemetryAttributes(
-    attributes: Readonly<Record<string, unknown>>
-): Record<string, TelemetryAttributeValue> {
+export function sanitizeTelemetryAttributes(attributes: Readonly<Record<string, unknown>>) {
     const allowed = new Set<string>(telemetryAttributeKeys);
     return Object.fromEntries(
         Object.entries(attributes).filter(

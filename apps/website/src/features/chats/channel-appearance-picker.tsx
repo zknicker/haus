@@ -4,13 +4,6 @@ import { ChannelIconBox } from '../../components/chats/channel-icon-box.tsx';
 import { identityMarkRadius } from '../../components/ui/entity-avatar.tsx';
 import { type ChannelAppearance, ChannelAppearanceFields } from './channel-appearance-fields.tsx';
 
-/**
- * A channel's icon and color previewed on the trigger and edited in one
- * popover. Channel creation uses this so the whole channel is one dialog;
- * editing an existing channel gets its own dialog instead. `header` sizes the
- * Button to its 40px tile, so a record page's title mark is its own hit target
- * and focus ring and sits on the column's left edge.
- */
 export function ChannelAppearancePicker({
     appearance,
     isDisabled = false,

@@ -20,7 +20,6 @@ import { createOpaqueId } from '../postgres/opaque-id.ts';
 import { agentManualLookupAuditTable } from '../postgres/schema.ts';
 import { authorizeAgentRunner, sendAgentApiError } from './auth.ts';
 
-/** A lookup that found nothing; carries the closest-topic recovery copy. */
 export class ManualLookupMissError extends Error {
     constructor(
         readonly code: 'MANUAL_NO_MATCH' | 'MANUAL_TOPIC_NOT_FOUND',
@@ -135,10 +134,8 @@ async function readManualTopic(
             manualGetMissGuidance(input.topic)
         );
     }
-    // Aliases steer server-side lookup only; they are not part of the wire topic.
     const { aliases: _aliases, ...topic } = resolved;
     const result = agentManualGetResponseSchema.parse({ topic });
-    // Only a resolved, validated full read can authorize Agent creation.
     await recordManualLookup(db, runner, {
         intent: input.intent,
         operation: 'get',

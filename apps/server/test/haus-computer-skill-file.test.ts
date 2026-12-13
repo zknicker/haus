@@ -5,8 +5,10 @@ import {
     computerProtocolVersion,
     hostSkillFileRequestSchema,
 } from '@haus/api';
+import { computerUpdatedTopic } from '../src/realtime/topics.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { captureTopic } from './realtime-capture.ts';
 
 let harness: HausServerHarness;
 let owner: HausClient;
@@ -149,8 +151,10 @@ test('reads a host skill live from the Computer for Owners and Admins only', asy
 });
 
 test('reports an offline Computer as unavailable', async () => {
+    const updates = captureTopic(computerUpdatedTopic);
     socket.close();
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await updates.next((event) => event.computerId === computerId);
+    updates.stop();
     await expect(
         owner.trpc.computer.skillFile.query({
             computerId,

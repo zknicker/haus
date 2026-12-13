@@ -31,7 +31,6 @@ const timeLabels: Record<SearchTimeWindow, string> = {
     week: 'Past week',
 };
 
-// Render order is chronological, not the record's lint-sorted key order.
 const timeWindows: SearchTimeWindow[] = ['any', 'day', 'week', 'month'];
 
 const timeWindowMs: Record<Exclude<SearchTimeWindow, 'any'>, number> = {
@@ -40,10 +39,7 @@ const timeWindowMs: Record<Exclude<SearchTimeWindow, 'any'>, number> = {
     week: 7 * 24 * 60 * 60 * 1000,
 };
 
-/** Maps the picker selection to the search API's filter input. */
-export function useSearchApiFilters(selection: SearchFilterSelection): ChatSearchFilters {
-    // Anchored when the window changes, not per render, so the query input
-    // stays stable instead of refetching on every paint.
+export function useSearchApiFilters(selection: SearchFilterSelection) {
     const after = React.useMemo(
         () =>
             selection.time === 'any'
@@ -61,13 +57,9 @@ export function useSearchApiFilters(selection: SearchFilterSelection): ChatSearc
             ? selection.from.slice('user:'.length)
             : undefined,
         chatId: selection.chatId === 'all' ? undefined : selection.chatId,
-    };
+    } satisfies ChatSearchFilters;
 }
 
-/**
- * The Tasks list's filter bar shape: quiet inline selects that read
- * `From Anyone`, `Chat Any`, `Time Any`, with the unset value muted.
- */
 export function ChatSearchFilterRow({
     agents,
     chats,
@@ -213,12 +205,11 @@ function SearchFilterSelect({
     );
 }
 
-/** Where a result sits, as its row names it; null while its Chat is unknown. */
-export function searchResultLabel(chat: Chat | undefined): string | null {
+export function searchResultLabel(chat: Chat | undefined) {
     return chat ? searchChatLabel(chat) : null;
 }
 
-export function searchChatLabel(chat: Chat): string {
+export function searchChatLabel(chat: Chat) {
     if (chat.kind === 'channel') {
         return `#${chat.name ?? 'channel'}`;
     }

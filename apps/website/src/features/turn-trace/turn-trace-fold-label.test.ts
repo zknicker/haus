@@ -3,8 +3,7 @@ import test from 'node:test';
 import { formatFoldLabel } from './turn-trace-fold-label.ts';
 import type { TurnTraceTool } from './turn-trace-tool-model.ts';
 
-function media(kind: 'image' | 'video', past: string): TurnTraceTool {
-    // Only the fields a fold label reads.
+function media(kind: 'image' | 'video', past: string) {
     return {
         image: { file: null, media: kind, prompt: null, workspacePath: null },
         labels: { past, present: past },

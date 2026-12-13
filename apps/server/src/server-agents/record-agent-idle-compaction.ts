@@ -2,12 +2,11 @@ import { type AgentIdleCompactionReport, agentIdleCompactionReportSchema } from 
 import type { HausDatabase } from '../postgres/connection.ts';
 import { recordAgentTurnSummary } from './record-agent-turn.ts';
 
-/** Records `frame` when it is an `agent-idle-compaction` report; returns whether it was one. */
 export async function ingestAgentIdleCompaction(
     db: HausDatabase,
     computerId: string,
     frame: unknown
-): Promise<boolean> {
+) {
     const report = agentIdleCompactionReportSchema.safeParse(frame);
     if (!report.success) {
         return false;
@@ -16,17 +15,11 @@ export async function ingestAgentIdleCompaction(
     return true;
 }
 
-/**
- * Records an idle compaction as the Agent's own completed turn under its compaction id: it
- * settles no delivery (no run asked for it), but its tokens land in the turn ledger and the daily
- * usage rollup like any turn's, so Usage stays accurate. The same assigned-Computer guard and
- * run-keyed upsert apply, so a resent report changes nothing.
- */
 export async function recordAgentIdleCompaction(
     db: HausDatabase,
     computerId: string,
     report: AgentIdleCompactionReport
-): Promise<void> {
+) {
     await recordAgentTurnSummary(db, computerId, {
         activity: { operations: [] },
         agentId: report.agentId,
@@ -45,10 +38,9 @@ export async function recordAgentIdleCompaction(
     });
 }
 
-/** "Compacted idle context: 812K → 41K tokens." */
 export function idleCompactionSummary(
     report: Pick<AgentIdleCompactionReport, 'tokensAfter' | 'tokensBefore'>
-): string {
+) {
     const { tokensAfter, tokensBefore } = report;
     if (tokensBefore === null || tokensAfter === null) {
         return 'Compacted idle context.';
@@ -56,6 +48,6 @@ export function idleCompactionSummary(
     return `Compacted idle context: ${compactTokens(tokensBefore)} → ${compactTokens(tokensAfter)} tokens.`;
 }
 
-function compactTokens(tokens: number): string {
+function compactTokens(tokens: number) {
     return tokens >= 1000 ? `${Math.round(tokens / 1000)}K` : String(tokens);
 }

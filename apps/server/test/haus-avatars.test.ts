@@ -18,7 +18,6 @@ const codexRuntime = {
     models: [{ id: 'gpt-5.6-sol', label: 'GPT-5.6 Sol' }],
 };
 
-/** A real 1x1 PNG: the serve route and the signature check both read it. */
 const pngBase64 =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 

@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import type { AgentCliMessage } from './agent-api-schemas.ts';
 import { formatDeliveryEnvelope, formatHistoryLine } from './agent-format.ts';
 
-function message(overrides: Partial<AgentCliMessage> = {}): AgentCliMessage {
+function message(overrides: Partial<AgentCliMessage> = {}) {
     return {
         attachments: [],
         author: { id: 'agt_orbit', kind: 'agent', label: 'Orbit', metadata: {} },
@@ -19,7 +19,7 @@ function message(overrides: Partial<AgentCliMessage> = {}): AgentCliMessage {
         sender: { description: null, handle: 'orbit', type: 'agent' },
         sequence: 7,
         ...overrides,
-    };
+    } satisfies AgentCliMessage;
 }
 
 test('an ordinary Message carries no suffix, and the suffixes keep their order', () => {

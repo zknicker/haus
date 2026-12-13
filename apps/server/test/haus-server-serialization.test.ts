@@ -2,12 +2,6 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
-/**
- * Hosted durable writes take the Server row first, then authorize. That single
- * order is what makes removal actually immediate: a send already in flight
- * cannot slip past a revocation, and no two transactions can grab the Server
- * row and a Chat read row in opposite orders.
- */
 let harness: HausServerHarness;
 let owner: HausClient;
 let serverId: string;
@@ -27,11 +21,7 @@ afterAll(async () => {
     await harness.close();
 });
 
-/**
- * Holds the Server row so both queued operations start from the same barrier,
- * making the interleaving deterministic instead of a race the test hopes to win.
- */
-async function whileServerRowIsHeld<T>(run: () => Promise<T>): Promise<T> {
+async function whileServerRowIsHeld<T>(run: () => Promise<T>) {
     const holding = Promise.withResolvers<void>();
     const release = Promise.withResolvers<void>();
     const held = harness.sql.begin(async (tx: typeof harness.sql) => {
@@ -60,7 +50,6 @@ test('a send already in flight cannot commit after the author is removed', async
     let send: Promise<unknown> = Promise.resolve();
 
     await whileServerRowIsHeld(async () => {
-        // Removal queues on the Server row first, then the send queues behind it.
         removal = owner.trpc.member.remove.mutate({
             confirmation: slug,
             serverId,
@@ -212,7 +201,6 @@ test('removal never deadlocks against concurrent reads and sends', async () => {
     );
 
     expect(deadlocked).toHaveLength(0);
-    // The Server still stands, and its Owner is untouched.
     await expect(owner.trpc.server.bySlug.query({ slug })).resolves.toMatchObject({
         role: 'owner',
     });

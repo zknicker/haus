@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import type { McpOAuthStartResult, McpPreset } from '@haus/api';
+import type { McpPreset } from '@haus/api';
 import { eq } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { mcpConnectionsTable } from '../postgres/schema.ts';
@@ -19,14 +19,12 @@ export type McpOAuthCallbackResult =
     | { status: 'expired' }
     | { status: 'failed' };
 
-/** Work a completed sign-in starts, such as GitHub's repository access refresh. */
 export type McpSignedInHook = (connection: {
     id: string;
     preset: McpPreset | null;
     serverId: string;
 }) => Promise<void>;
 
-/** Server-local OAuth state. Callback codes and credentials never leave Server custody. */
 export class McpOAuthRelay {
     private readonly attempts = new Map<string, OAuthAttempt>();
 
@@ -42,7 +40,7 @@ export class McpOAuthRelay {
         allowAuthorizationServerOrigin: boolean;
         connectionId: string;
         redirectUrl: string;
-    }): Promise<McpOAuthStartResult> {
+    }) {
         validateRedirectUrl(input.redirectUrl);
         this.removeExpired();
         const routingState = randomBytes(32).toString('base64url');
@@ -66,14 +64,13 @@ export class McpOAuthRelay {
         }
     }
 
-    async complete(state: string, code: string, iss?: string): Promise<McpOAuthCallbackResult> {
+    async complete(state: string, code: string, iss?: string) {
         const attempt = this.attempts.get(state);
         this.attempts.delete(state);
         if (!attempt || attempt.expiresAt <= this.now()) {
-            return { status: 'expired' };
+            return { status: 'expired' } satisfies McpOAuthCallbackResult;
         }
         try {
-            // The old tokens and client served until here; Agent grants carry over.
             await completeMcpAuthorization(this.runtime, {
                 code,
                 iss,
@@ -97,8 +94,6 @@ export class McpOAuthRelay {
             await this.runtime.inventory.record(attempt.connectionId, discovery.definitions);
             if (updated) {
                 mcpUpdatedTopic.announce({ serverId: updated.serverId });
-                // Best effort: the connection is signed in either way, and the
-                // hook's own sweep retries what fails here.
                 await this.afterSignIn?.({
                     id: attempt.connectionId,
                     preset,
@@ -110,17 +105,17 @@ export class McpOAuthRelay {
                     );
                 });
             }
-            return { status: 'complete' };
+            return { status: 'complete' } satisfies McpOAuthCallbackResult;
         } catch (error) {
             console.error(
                 `[haus] MCP OAuth callback failed for connection ${attempt.connectionId}`,
                 error
             );
-            return { status: 'failed' };
+            return { status: 'failed' } satisfies McpOAuthCallbackResult;
         }
     }
 
-    private removeExpired(): void {
+    private removeExpired() {
         const now = this.now();
         for (const [state, attempt] of this.attempts) {
             if (attempt.expiresAt <= now) {
@@ -130,7 +125,7 @@ export class McpOAuthRelay {
     }
 }
 
-function validateRedirectUrl(value: string): void {
+function validateRedirectUrl(value: string) {
     const url = new URL(value);
     const loopback = ['127.0.0.1', '[::1]', 'localhost'].includes(url.hostname);
     if (

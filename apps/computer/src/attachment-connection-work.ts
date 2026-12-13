@@ -2,7 +2,6 @@ import { asError, settle } from '@haus/effect';
 import { type Duration, Effect, Exit, Schedule, Scope } from 'effect';
 import type { DaemonRuntime } from './daemon-runtime.ts';
 
-/** Owns recurring work that must stop with one attachment WebSocket. */
 export class AttachmentConnectionWork {
     private closePromise: Promise<void> | null = null;
 
@@ -11,7 +10,7 @@ export class AttachmentConnectionWork {
         private readonly scope: Scope.CloseableScope
     ) {}
 
-    static async make(runtime: DaemonRuntime): Promise<AttachmentConnectionWork> {
+    static async make(runtime: DaemonRuntime) {
         return new AttachmentConnectionWork(runtime, await settle(runtime, Scope.make()));
     }
 
@@ -19,7 +18,7 @@ export class AttachmentConnectionWork {
         interval: Duration.DurationInput,
         operation: (signal: AbortSignal) => Promise<void>,
         onFailure: (error: Error) => void
-    ): void {
+    ) {
         if (this.closePromise) {
             return;
         }
@@ -33,7 +32,7 @@ export class AttachmentConnectionWork {
         this.runtime.runSync(Effect.forkIn(loop, this.scope));
     }
 
-    close(): Promise<void> {
+    close() {
         this.closePromise ??= settle(
             this.runtime,
             Scope.close(this.scope, Exit.succeed(undefined))

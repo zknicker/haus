@@ -25,7 +25,6 @@ function available(runId: string, status: 'completed' | 'running' = 'completed')
     } satisfies AgentExecutionOutlineEntry;
 }
 
-/** The Server as the batch sees it: one call per request, with scripted answers. */
 function server(answer: (runId: string) => AgentExecutionOutlineEntry) {
     const calls: string[][] = [];
     return {
@@ -37,7 +36,6 @@ function server(answer: (runId: string) => AgentExecutionOutlineEntry) {
     };
 }
 
-/** Reads like the hook does: the result lands in the query cache under the Agent's key. */
 async function read(
     client: QueryClient,
     runIds: string[],
@@ -59,11 +57,9 @@ test('reads a whole day in one request and never asks again for settled runs', a
     expect(remote.calls).toEqual([runIds]);
     expect(first.every(isSettledOutlineEntry)).toBe(true);
 
-    // A later read that overlaps reuses every settled outline and asks only for the new run.
     await read(client, [...runIds, 'run_new'], remote.fetch, 'day-1-plus');
     expect(remote.calls).toEqual([runIds, ['run_new']]);
 
-    // Revisiting asks for nothing at all.
     await read(client, runIds, remote.fetch, 'day-1-again');
     expect(remote.calls).toHaveLength(2);
 });
@@ -95,20 +91,23 @@ test('the read gate keeps at most its limit in flight and runs the rest in order
     let peak = 0;
     const order: number[] = [];
     const releases: Array<() => void> = [];
+    const started = Array.from({ length: 7 }, () => Promise.withResolvers<void>());
     const reads = Array.from({ length: 7 }, (_, index) =>
         gate(async () => {
             inFlight += 1;
             peak = Math.max(peak, inFlight);
             order.push(index);
+            started[index]?.resolve();
             await new Promise<void>((resolve) => releases.push(resolve));
             inFlight -= 1;
             return index;
         })
     );
-    while (order.length < 7) {
-        await Promise.resolve();
-        await new Promise((resolve) => setTimeout(resolve, 0));
+    await Promise.all(started.slice(0, 3).map((start) => start.promise));
+    expect(order).toEqual([0, 1, 2]);
+    for (const next of started.slice(3)) {
         releases.shift()?.();
+        await next.promise;
     }
     for (const release of releases) {
         release();

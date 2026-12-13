@@ -1,9 +1,9 @@
 import { beforeAll, expect, test } from 'bun:test';
 import type { MessageRouter, RoutingState } from '../src/message-routing/jev.ts';
 import type { MentionScopeDecision } from '../src/message-routing/mention-scope.ts';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 import { createTestProject } from './project.fixture.ts';
-import { startTestTask } from './task-place-fixture.ts';
+import { startTestTask } from './task-place.fixture.ts';
 
 const scopeCalls: RoutingState[] = [];
 let judgeScope: (state: RoutingState) => Promise<MentionScopeDecision> = async () => ({
@@ -41,11 +41,12 @@ const inbox = async (messageId: string) =>
 const audit = async (messageId: string) =>
     (await fixture.owner.trpc.chat.messageRouting.query({ serverId: fixture.serverId, messageId }))
         .audit;
-const mentionedOnly = async (): Promise<MentionScopeDecision> => ({
-    kind: 'mentioned',
-    confidence: 0.97,
-    probability: 0.98,
-});
+const mentionedOnly = async () =>
+    ({
+        kind: 'mentioned',
+        confidence: 0.97,
+        probability: 0.98,
+    }) satisfies MentionScopeDecision;
 
 beforeAll(async () => {
     novaAgentId = await fixture.createAgent('Nova', 'nova');

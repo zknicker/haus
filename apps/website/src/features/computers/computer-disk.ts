@@ -18,7 +18,10 @@ export function computerDiskWarning(computer: {
     const percent = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(
         (disk.availableBytes / disk.totalBytes) * 100
     );
-    return { severity, label: `${free} GiB free (${percent}%)` };
+    return {
+        severity: severity as keyof typeof severityRank,
+        label: `${free} GiB free (${percent}%)`,
+    };
 }
 
 export const computerDiskWarningDescription =

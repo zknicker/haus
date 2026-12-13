@@ -40,7 +40,6 @@ test('channel icon fades follow overflow and the name field has no inner divider
     await telescope.click();
     await page.keyboard.press('Escape');
     await trigger.click();
-    // Reopening reveals the selected icon deep in the catalog before filtering.
     await expect(grid).toHaveAttribute('data-top-bottom-scroll', 'true');
     await search.fill('telesc');
     await expect(telescope).toBeVisible();

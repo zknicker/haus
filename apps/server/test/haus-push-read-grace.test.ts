@@ -1,10 +1,9 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import type { HausClient } from './haus-client.ts';
-import { type NotificationFixture, startNotificationFixture } from './notification-fixture.ts';
+import { type NotificationFixture, startNotificationFixture } from './notification.fixture.ts';
 import { deviceToken, FakePushSender } from './push-fake-sender.ts';
-import { startTestTask } from './task-place-fixture.ts';
+import { startTestTask } from './task-place.fixture.ts';
 
-// Long enough for a markRead right after the send to land inside it.
 const readGraceMs = 600;
 const sender = new FakePushSender();
 const adaToken = deviceToken('a1');
@@ -134,7 +133,6 @@ test('a Task message is skipped only when the Task itself was read', async () =>
     expect(await settledPushes(second.message.id)).toEqual([]);
 });
 
-/** Every push for a message once its grace period has certainly passed. */
 async function settledPushes(messageId: string) {
     await Bun.sleep(readGraceMs + 400);
     return await sender.sentFor(messageId, 0);

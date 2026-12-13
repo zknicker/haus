@@ -1,5 +1,4 @@
 import {
-    type ImageGeneration,
     type ImageGenerationCost,
     type ImageGenerationResult,
     imageGenerationSchema,
@@ -8,8 +7,7 @@ import type { imageGenerationsTable } from '../postgres/schema.ts';
 
 export type ImageGenerationRow = typeof imageGenerationsTable.$inferSelect;
 
-/** The wire record for one row. The shape checks guarantee the ready and failed columns are whole. */
-export function toImageGeneration(row: ImageGenerationRow): ImageGeneration {
+export function toImageGeneration(row: ImageGenerationRow) {
     return imageGenerationSchema.parse({
         agentId: row.agentId,
         computerId: row.computerId,
@@ -25,7 +23,7 @@ export function toImageGeneration(row: ImageGenerationRow): ImageGeneration {
     });
 }
 
-function resultOf(row: ImageGenerationRow): ImageGenerationResult {
+function resultOf(row: ImageGenerationRow) {
     const cost = costOf(row);
     if (row.state === 'ready') {
         return {
@@ -47,11 +45,13 @@ function resultOf(row: ImageGenerationRow): ImageGenerationResult {
             state: 'failed',
         } as ImageGenerationResult;
     }
-    return { state: row.state };
+    return { state: row.state } satisfies ImageGenerationResult;
 }
 
-function costOf(row: ImageGenerationRow): ImageGenerationCost | null {
-    return row.costUsd !== null && row.costBasis !== null
-        ? { basis: row.costBasis, usd: row.costUsd }
-        : null;
+function costOf(row: ImageGenerationRow) {
+    return (
+        row.costUsd !== null && row.costBasis !== null
+            ? { basis: row.costBasis, usd: row.costUsd }
+            : null
+    ) satisfies ImageGenerationCost | null;
 }

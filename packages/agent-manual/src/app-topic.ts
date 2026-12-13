@@ -55,14 +55,14 @@ ${renderPlaces()}
 ${commonQuestions}`,
 };
 
-export function renderAppPlace(place: AppPlace): string {
+export function renderAppPlace(place: AppPlace) {
     const role = roleLabels[place.who];
     const where = `${place.task}: ${place.path.join(' → ')}${role ? ` (${role})` : ''}`;
     const line = where.endsWith('…') ? where : `${where}.`;
     return place.note ? `${line} ${place.note}` : line;
 }
 
-function renderPlaces(): string {
+function renderPlaces() {
     return (Object.keys(areaHeadings) as AppArea[])
         .map((area) => {
             const lines = appPlaces

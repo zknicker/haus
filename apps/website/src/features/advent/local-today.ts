@@ -1,26 +1,18 @@
 import * as React from 'react';
 
-/** A calendar date in the member's local time zone; `month` is 1-based. */
 export interface LocalDay {
     readonly day: number;
     readonly month: number;
     readonly year: number;
 }
 
-/**
- * Dev-only override for seasonal features: `YYYY-MM-DD` in localStorage
- * pretends today is that date, so December flourishes can be checked in
- * November. Production builds ignore it.
- */
 export const debugTodayStorageKey = 'haus.debug-today';
 
-/** Today in local time; follows midnight and the dev override. */
-export function useLocalToday(): LocalDay {
+export function useLocalToday() {
     return React.useSyncExternalStore(subscribe, getLocalToday, getLocalToday);
 }
 
-/** Today from `now` in local time, or from a valid `YYYY-MM-DD` override. */
-export function readLocalToday(now: Date, override: string | null): LocalDay {
+export function readLocalToday(now: Date, override: string | null) {
     return (
         parseDebugToday(override) ?? {
             day: now.getDate(),
@@ -30,8 +22,7 @@ export function readLocalToday(now: Date, override: string | null): LocalDay {
     );
 }
 
-/** A real calendar date from `YYYY-MM-DD`, or null. */
-export function parseDebugToday(value: string | null): LocalDay | null {
+export function parseDebugToday(value: string | null) {
     const match = value === null ? null : debugTodayPattern.exec(value.trim());
     if (!match) {
         return null;
@@ -42,7 +33,7 @@ export function parseDebugToday(value: string | null): LocalDay | null {
     const probe = new Date(year, month - 1, day);
     const isRealDate =
         probe.getFullYear() === year && probe.getMonth() === month - 1 && probe.getDate() === day;
-    return isRealDate ? { day, month, year } : null;
+    return (isRealDate ? { day, month, year } : null) satisfies LocalDay | null;
 }
 
 const debugTodayPattern = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -50,7 +41,7 @@ const listeners = new Set<() => void>();
 let cachedToday: LocalDay | null = null;
 let midnightTimer: ReturnType<typeof setTimeout> | null = null;
 
-function getLocalToday(): LocalDay {
+function getLocalToday() {
     const next = readLocalToday(new Date(), readDebugOverride());
     if (
         cachedToday?.year === next.year &&
@@ -94,7 +85,6 @@ function scheduleMidnight() {
     clearMidnight();
     const now = new Date();
     const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-    // A second of slack lands safely on the new day.
     midnightTimer = setTimeout(
         () => {
             notify();
@@ -111,7 +101,7 @@ function clearMidnight() {
     }
 }
 
-function readDebugOverride(): string | null {
+function readDebugOverride() {
     if (!import.meta.env.DEV) {
         return null;
     }

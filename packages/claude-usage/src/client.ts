@@ -42,7 +42,7 @@ export function normalizeClaudeUsageResponse(
         source?: ClaudeUsageSnapshot['source'];
         subscriptionType?: string | null;
     } = {}
-): ClaudeUsageSnapshot {
+) {
     const response = claudeUsageResponseSchema.parse(input);
     const windows: ClaudeUsageWindow[] = [];
 
@@ -79,12 +79,10 @@ export function normalizeClaudeUsageResponse(
         source: options.source ?? 'anthropic-oauth-usage',
         subscriptionType: options.subscriptionType ?? null,
         windows,
-    };
+    } satisfies ClaudeUsageSnapshot;
 }
 
-export async function getClaudeUsage(
-    options: ClaudeUsageOptions = {}
-): Promise<ClaudeUsageSnapshot> {
+export async function getClaudeUsage(options: ClaudeUsageOptions = {}) {
     const fetchImpl = options.fetch ?? fetch;
     const signal = options.signal ?? AbortSignal.timeout(options.timeoutMs ?? 15_000);
     const loaded = options.credentials
@@ -103,7 +101,6 @@ export async function getClaudeUsage(
         );
     }
 
-    // Usage reporting has no way to spend a refresh token; the CLI owns that.
     if (loaded.expired) {
         throw new ClaudeUsageAuthError(
             'Claude access token expired. Run `claude` once to refresh it.'
@@ -145,7 +142,7 @@ export async function getClaudeUsage(
     }
 }
 
-function parseRetryAfter(value: string | null, now: Date): number | null {
+function parseRetryAfter(value: string | null, now: Date) {
     if (!value) {
         return null;
     }
@@ -168,7 +165,7 @@ function appendWindow(
           }
         | null
         | undefined
-): void {
+) {
     if (bucket?.utilization === undefined || bucket.utilization === null) {
         return;
     }
@@ -183,7 +180,7 @@ function appendWindow(
     });
 }
 
-function clampPercent(value: number): number {
+function clampPercent(value: number) {
     return Math.max(0, Math.min(100, value));
 }
 
@@ -192,7 +189,7 @@ async function fetchClaudeUsageResponse(options: {
     fetch: typeof fetch;
     signal: AbortSignal;
     url: string;
-}): Promise<Response> {
+}) {
     return options.fetch(options.url, {
         headers: {
             accept: 'application/json',

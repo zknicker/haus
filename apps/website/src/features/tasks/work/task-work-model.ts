@@ -25,14 +25,12 @@ export const pullRequestStateChip: Record<
     open: { color: 'accent', label: 'Open' },
 };
 
-export function pullRequestFacts(reading: PullRequestReading): string {
+export function pullRequestFacts(reading: PullRequestReading) {
     const files = `${reading.changedFiles} ${reading.changedFiles === 1 ? 'file' : 'files'}`;
     return `${pullRequestCheckLabels[reading.checks]} · ${reviewLabels[reading.review]} · ${files}`;
 }
 
-export function pendingTaskReminders(
-    reminders: readonly TaskReminderRef[]
-): (TaskReminderRef & { nextFireAt: string })[] {
+export function pendingTaskReminders(reminders: readonly TaskReminderRef[]) {
     return reminders
         .filter(
             (reminder): reminder is TaskReminderRef & { nextFireAt: string } =>
@@ -41,11 +39,7 @@ export function pendingTaskReminders(
         .sort((a, b) => Date.parse(a.nextFireAt) - Date.parse(b.nextFireAt));
 }
 
-export function reminderLine(
-    agentName: string,
-    nextFireAt: string,
-    now: Date = new Date()
-): string {
+export function reminderLine(agentName: string, nextFireAt: string, now: Date = new Date()) {
     const at = new Date(nextFireAt);
     const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(
         at

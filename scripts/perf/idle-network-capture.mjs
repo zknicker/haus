@@ -1,13 +1,9 @@
-// Traffic capture for the idle network audit (idle-network.mjs): HTTP tRPC procedures,
-// same-origin fetches, and App WebSocket lifecycle and frames, reported through `record`.
-
 export function watchNetwork(target, { base, record }) {
     target.on('request', (request) => {
         const url = new URL(request.url());
         if (request.resourceType() === 'websocket' || !url.protocol.startsWith('http')) {
             return;
         }
-        // A dev bundle (Electron included) may call the Server port directly.
         if (url.pathname.startsWith('/trpc/')) {
             record('http-batch');
             for (const procedure of url.pathname.slice('/trpc/'.length).split(',')) {
@@ -40,7 +36,6 @@ export function watchNetwork(target, { base, record }) {
     });
 }
 
-// Runs in the page: keeps every App socket so ws-drop can close them like a network blip.
 export function socketRecorder() {
     const sockets = new Set();
     const Native = window.WebSocket;

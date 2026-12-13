@@ -3,15 +3,7 @@ import { AgentCliError } from '../agent-error.ts';
 import { readGenerateFlags, runImageGenerate } from '../image-generate.ts';
 import { imageNotPostedSentence } from '../image-render.ts';
 import { runImageWait } from '../image-wait.ts';
-import {
-    args,
-    harness,
-    ID,
-    link,
-    ready,
-    sizeOmits,
-    waitArgs,
-} from './agent-image-test-fixtures.ts';
+import { args, harness, ID, link, ready, sizeOmits, waitArgs } from './agent-image.fixture.ts';
 
 test('generate creates the record, prints the Link and hint, and returns without polling', async () => {
     const h = harness({ polls: [] });
@@ -131,7 +123,6 @@ test('wait --timeout overrides the default and rejects nonsense', async () => {
 });
 
 test('flag shape errors never reach the Server', async () => {
-    // --size conflicts with the default aspect/resolution; the rest are malformed on their own.
     const cases: Record<string, string>[] = [
         { '--size': '1024x1024' },
         { '--size': 'wide' },

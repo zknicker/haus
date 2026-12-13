@@ -7,10 +7,6 @@ import { SettingsRowError } from '../layout/settings-text.tsx';
 
 export const timezoneDescription = 'Captains schedule your reminders in this zone.';
 
-/**
- * The human's timezone. It follows the Identity rows, so it brings its own
- * divider; the popover holds the search because there are hundreds of zones.
- */
 export function TimezoneRow({
     serverId,
     timezone,

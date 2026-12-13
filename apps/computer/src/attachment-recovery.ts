@@ -14,10 +14,7 @@ export function needsNewAttachment(error: unknown) {
     );
 }
 
-export async function archiveUnlinkedAttachment(
-    dataRoot: string,
-    attachment: Attachment
-): Promise<string> {
+export async function archiveUnlinkedAttachment(dataRoot: string, attachment: Attachment) {
     const source = join(dataRoot, 'servers', attachment.serverId, 'attachment.json');
     const timestamp = new Date().toISOString().replaceAll(/[^0-9]/gu, '');
     const suffix = randomBytes(4).toString('hex');
@@ -26,10 +23,7 @@ export async function archiveUnlinkedAttachment(
     return destination;
 }
 
-export async function markTerminalUnlinked(
-    dataRoot: string,
-    attachment: Attachment
-): Promise<void> {
+export async function markTerminalUnlinked(dataRoot: string, attachment: Attachment) {
     const destination = terminalUnlinkedPath(dataRoot, attachment);
     const temporary = `${destination}.${randomBytes(8).toString('hex')}.tmp`;
     await writeFile(
@@ -45,19 +39,13 @@ export async function markTerminalUnlinked(
     await rename(temporary, destination);
 }
 
-export async function clearTerminalUnlinked(
-    dataRoot: string,
-    attachment: Attachment
-): Promise<void> {
+export async function clearTerminalUnlinked(dataRoot: string, attachment: Attachment) {
     if (await isTerminalUnlinked(dataRoot, attachment)) {
         await rm(terminalUnlinkedPath(dataRoot, attachment), { force: true });
     }
 }
 
-export async function isTerminalUnlinked(
-    dataRoot: string,
-    attachment: Attachment
-): Promise<boolean> {
+export async function isTerminalUnlinked(dataRoot: string, attachment: Attachment) {
     try {
         const marker = JSON.parse(
             await readFile(terminalUnlinkedPath(dataRoot, attachment), 'utf8')
@@ -74,6 +62,6 @@ export async function isTerminalUnlinked(
     }
 }
 
-function terminalUnlinkedPath(dataRoot: string, attachment: Attachment): string {
+function terminalUnlinkedPath(dataRoot: string, attachment: Attachment) {
     return join(dataRoot, 'servers', attachment.serverId, 'terminal-unlinked.json');
 }

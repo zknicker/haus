@@ -1,6 +1,5 @@
 import {
     type AgentExecutionJournalInput,
-    type AgentExecutionJournalResult,
     type AgentExecutionOutlines,
     type AgentExecutionOutlinesInput,
     type ExecutionJournalUploadRecord,
@@ -19,12 +18,11 @@ import {
 import { requireServerMembership } from '../servers/server-access.ts';
 import type { HausUser } from '../users/haus-user.ts';
 
-/** One run's stored journal, replayed from its synced records. */
 export async function readAgentExecutionJournal(
     db: HausDatabase,
     member: HausUser | null,
     input: AgentExecutionJournalInput
-): Promise<AgentExecutionJournalResult> {
+) {
     await requireExecutionEvidenceAccess(db, member, input);
     const rows = await db
         .select({ record: agentExecutionJournalRecordsTable.record })
@@ -37,7 +35,6 @@ export async function readAgentExecutionJournal(
             )
         )
         .orderBy(asc(agentExecutionJournalRecordsTable.sequence));
-    // Every row was validated against the upload contract when it was stored.
     const document = replayExecutionJournalUpload(
         rows.map((row) => row.record as ExecutionJournalUploadRecord)
     );
@@ -46,17 +43,16 @@ export async function readAgentExecutionJournal(
               agentId: input.agentId,
               journal: presentExecutionJournal(document),
               runId: input.runId,
-              status: 'available',
+              status: 'available' as const,
           }
-        : { agentId: input.agentId, runId: input.runId, status: 'missing' };
+        : { agentId: input.agentId, runId: input.runId, status: 'missing' as const };
 }
 
-/** The stored outlines of many runs, in request order, under the journal's authorization. */
 export async function readAgentExecutionOutlines(
     db: HausDatabase,
     member: HausUser | null,
     input: AgentExecutionOutlinesInput
-): Promise<AgentExecutionOutlines> {
+) {
     await requireExecutionEvidenceAccess(db, member, input);
     const rows = await db
         .select({
@@ -79,19 +75,14 @@ export async function readAgentExecutionOutlines(
                 ? { outline, runId, status: 'available' }
                 : { runId, status: 'missing' };
         }),
-    };
+    } satisfies AgentExecutionOutlines;
 }
 
-/**
- * Owners and Admins, for any Agent of this Server. Anyone who can read a
- * Task's chat, for that Task's own agent: its run steps render in the Task
- * chat (ADR 0048 amendment, ADR 0062).
- */
 export async function requireExecutionEvidenceAccess(
     db: HausDatabase,
     member: HausUser | null,
     input: { agentId: string; serverId: string }
-): Promise<void> {
+) {
     const server = await requireServerMembership(db, member, input.serverId);
     if (!member) {
         throw new AgentExecutionJournalAccessError(ownerOrAdminOnly);

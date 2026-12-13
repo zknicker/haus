@@ -29,7 +29,7 @@ export function modelReasoningEfforts(model: { reasoningEfforts?: AgentReasoning
 export function modelDefaultReasoningEffort(model: {
     defaultReasoningEffort?: AgentReasoningEffort;
     reasoningEfforts?: AgentReasoningEffort[];
-}): AgentReasoningEffort {
+}) {
     const efforts = modelReasoningEfforts(model);
     return (
         model.defaultReasoningEffort ??
@@ -38,6 +38,6 @@ export function modelDefaultReasoningEffort(model: {
 }
 
 /** Grok's ACP adapter includes its effort launch argument in resume compatibility. */
-export function reasoningChangeResetsSession(runtimeId: string): boolean {
+export function reasoningChangeResetsSession(runtimeId: string) {
     return runtimeId === 'grok-build';
 }

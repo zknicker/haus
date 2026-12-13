@@ -1,4 +1,4 @@
-import type { InfiniteData, Query, QueryClient, QueryKey } from '@tanstack/react-query';
+import type { InfiniteData, QueryClient, QueryKey } from '@tanstack/react-query';
 import {
     chatMessageQueryKey,
     seedChatMessageEntities,
@@ -22,18 +22,10 @@ export interface ChatScope {
 
 interface ChatReadState {
     controller: AbortController;
-    /** Annotated message ids a list read in flight may have seeded an older copy of. */
     dirty: Set<string>;
     inFlight: number;
 }
 
-/**
- * Transcript list reads for one QueryClient: every list and tail read seeds
- * its entities, the per-Chat dirty sets and in-flight counts, and the
- * `tailNeeded` bits drained one tail read at a time per list
- * (specs/realtime-events.md, "Normalized transcript cache"). Owned by
- * `targeted-read-coalescer.ts`; nothing else in the App constructs it.
- */
 export class TranscriptListReads {
     readonly #chats = new Map<string, ChatReadState>();
     readonly #draining = new Set<string>();
@@ -52,17 +44,7 @@ export class TranscriptListReads {
         this.#tailSettleMaxMs = tailSettleMaxMs;
     }
 
-    /**
-     * One list read (a React Query page fetch or a tail read). Counts as in
-     * flight for its Chat, seeds its entities unless cancelled, then
-     * re-invalidates the Chat's dirty ids: an annotation event that arrived
-     * mid-read may have been overwritten by this read's older copy.
-     */
-    async readList(
-        scope: ChatScope,
-        signal: AbortSignal,
-        read: () => Promise<ChatMessagePage>
-    ): Promise<TranscriptPage> {
+    async readList(scope: ChatScope, signal: AbortSignal, read: () => Promise<ChatMessagePage>) {
         const state = this.#chat(scope);
         state.inFlight += 1;
         try {
@@ -90,7 +72,6 @@ export class TranscriptListReads {
         }
     }
 
-    /** Marks an annotated id dirty while any list read of its Chat is in flight. */
     noteDirty(scope: ChatScope, messageId: string) {
         const state = this.#chats.get(chatKey(scope));
         if (state && state.inFlight > 0) {
@@ -98,7 +79,6 @@ export class TranscriptListReads {
         }
     }
 
-    /** Sets `tailNeeded` on every list of the Chat that is loaded or loading, then drains it. */
     requestTail(scope: ChatScope, sequence: number) {
         for (const query of this.lists(scope)) {
             if (query.state.data === undefined && query.state.fetchStatus !== 'fetching') {
@@ -110,7 +90,6 @@ export class TranscriptListReads {
         }
     }
 
-    /** Aborts tail reads and in-flight seeding for a Chat, or for every Chat of a Server. */
     abort(scope: { chatId?: string; serverId: string }) {
         for (const [key, state] of this.#chats) {
             const [serverId, chatId] = key.split('\u0000');
@@ -127,8 +106,7 @@ export class TranscriptListReads {
         }
     }
 
-    /** Every cached transcript list of the Server, narrowed to a Chat when given. */
-    lists(scope: { chatId?: string; serverId: string }): Query[] {
+    lists(scope: { chatId?: string; serverId: string }) {
         return this.#queryClient
             .getQueryCache()
             .findAll({ predicate: (query) => isTranscriptListOf(query, scope) });
@@ -142,7 +120,6 @@ export class TranscriptListReads {
         const { signal } = this.#chat(scope).controller;
         try {
             while (this.#tailNeeded.has(hash) && !signal.aborted) {
-                // Each step settles within a bound: a wedged read must not hold the list forever.
                 const step = await settleWithin(
                     tailStep,
                     signal,
@@ -164,7 +141,6 @@ export class TranscriptListReads {
                     break;
                 }
                 if (step.raced) {
-                    // A list fetch ran across the append and may land over it: tail again after.
                     const needed = this.#tailNeeded.get(hash) ?? 0;
                     this.#tailNeeded.set(hash, Math.max(needed, step.sequence));
                 }
@@ -172,14 +148,12 @@ export class TranscriptListReads {
         } catch (error) {
             if (error instanceof UnsettledError) {
                 console.error(`[haus] ${error.message}; releasing the list`, queryKey);
-                // The list may have missed rows: refetch it now if shown, else on its next observe.
                 void this.#queryClient.invalidateQueries({
                     exact: true,
                     queryKey,
                     refetchType: 'active',
                 });
             } else if (!isAbort(error)) {
-                // A failed tail read leaves the list behind: mark it stale so its next observe reads it.
                 void this.#queryClient.invalidateQueries({
                     exact: true,
                     queryKey,
@@ -188,14 +162,12 @@ export class TranscriptListReads {
             }
         } finally {
             this.#draining.delete(hash);
-            // A tail requested while an aborted drain still held the list.
             if (this.#tailNeeded.has(hash)) {
                 void this.#drain(queryKey, hash, scope);
             }
         }
     }
 
-    /** Returns whether a React Query fetch of the list was in flight when the tail appended. */
     async #tail(
         queryKey: QueryKey,
         hash: string,
@@ -210,7 +182,6 @@ export class TranscriptListReads {
             return false;
         }
         if (newest.nextAfterSequence !== null) {
-            // Scrolled into history: an active list refetches on return; an inactive one goes stale.
             if (!query.isActive()) {
                 void this.#queryClient.invalidateQueries({
                     exact: true,
@@ -252,7 +223,6 @@ export class TranscriptListReads {
             return Promise.resolve();
         }
         return new Promise<void>((resolve) => {
-            // The Chat's signal lives as long as the Chat, so each wait removes its own listener.
             const done = () => {
                 unsubscribe();
                 signal.removeEventListener('abort', done);
@@ -267,7 +237,7 @@ export class TranscriptListReads {
         });
     }
 
-    #chat(scope: ChatScope): ChatReadState {
+    #chat(scope: ChatScope) {
         const key = chatKey(scope);
         let state = this.#chats.get(key);
         if (!state) {
@@ -278,7 +248,6 @@ export class TranscriptListReads {
     }
 }
 
-/** A tail step (wait for the list's own fetch, then the tail read) that runs longer is wedged. */
 export const defaultTailSettleMaxMs = 20_000;
 const tailStep = 'A transcript tail read';
 

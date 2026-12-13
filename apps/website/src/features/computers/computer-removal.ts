@@ -10,11 +10,6 @@ export type ComputerRemovalAvailability =
     | { status: 'error' }
     | { captains: RemovalCaptain[]; status: 'ready' };
 
-/**
- * Whether this Device can be removed right now, and which Captains use it as their Machine.
- * Removal changes each one's Machine (ADR 0057 decision 7), so they no longer block it; the
- * shell band's menu and the removal dialog both read this.
- */
 export function useComputerRemovalAvailability(serverId: string, computerId: string) {
     const agents = useAgents(serverId);
 

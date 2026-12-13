@@ -1,6 +1,5 @@
 import { AlertDialog, Button } from '@heroui/react';
 
-/** Offered once at the end of a pressed run when the downloaded App waits to restart. */
 export function HausUpdateRestartDialog({
     isOpen,
     onLater,

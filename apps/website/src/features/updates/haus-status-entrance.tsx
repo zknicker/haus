@@ -9,25 +9,17 @@ export interface HausStatusEntranceMotion {
     transition: Transition;
 }
 
-/** The transcript's ease-out entrance curve (`.chat-step-enter`). */
 const easeOut = [0.23, 1, 0.32, 1] as const;
 const easeIn = [0.7, 0, 0.84, 0] as const;
 
-/**
- * How a sidebar status button arrives and leaves. It rises a few pixels and
- * grows from 85% on a spring with one small overshoot, so a status that shows
- * up after the page painted catches the eye once and then rests; it never
- * loops. Leaving is a quick shrink-and-fade. Reduced motion keeps the fade
- * and drops every transform.
- */
-export function hausStatusEntranceMotion(reducedMotion: boolean | null): HausStatusEntranceMotion {
+export function hausStatusEntranceMotion(reducedMotion: boolean | null) {
     if (reducedMotion) {
         return {
             animate: { opacity: 1 },
             exit: { opacity: 0, transition: { duration: 0.12, ease: 'linear' } },
             initial: { opacity: 0 },
             transition: { duration: 0.18, ease: 'linear' },
-        };
+        } satisfies HausStatusEntranceMotion;
     }
     return {
         animate: { opacity: 1, scale: 1, y: 0 },
@@ -42,15 +34,9 @@ export function hausStatusEntranceMotion(reducedMotion: boolean | null): HausSta
             layout: springs.drawer,
             opacity: { duration: 0.18, ease: easeOut },
         },
-    };
+    } satisfies HausStatusEntranceMotion;
 }
 
-/**
- * Animates one status button in when it first mounts and out when it unmounts
- * under the footer's `AnimatePresence`. It owns transform and opacity only;
- * re-renders of a mounted button (phase, donut progress) never replay it.
- * `layout="position"` lets a remaining sibling slide over instead of jumping.
- */
 export function HausStatusEntrance({ children }: { children: React.ReactNode }) {
     const reducedMotion = useReducedMotion();
     const entrance = hausStatusEntranceMotion(reducedMotion);

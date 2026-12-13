@@ -1,88 +1,101 @@
 import type { GithubTriggerEvent } from '@haus/api';
 
-/**
- * A minimal, plausible webhook body for one Trigger event entry, used by
- * `trigger.test` so a test fire carries the same projection shape a real
- * delivery would. Values are obviously sample data (`#0`, `sample`).
- */
+type CiTriggerEvent = Extract<
+    GithubTriggerEvent,
+    { event: 'check_run' | 'check_suite' | 'workflow_job' | 'workflow_run' }
+>;
+
+type CollaborationTriggerEvent = Exclude<GithubTriggerEvent, CiTriggerEvent>;
+
 export function sampleGithubPayload(entry: GithubTriggerEvent, repository: string) {
     const [owner = 'sample'] = repository.split('/');
     const common = {
         repository: { full_name: repository, html_url: `https://github.com/${repository}` },
         sender: { login: owner },
     };
-    const action = 'actions' in entry ? entry.actions[0] : undefined;
-    const branch = firstOf(entry, 'branches') ?? firstOf(entry, 'baseBranches') ?? 'main';
-    const conclusion = firstOf(entry, 'conclusions') ?? 'failure';
+    switch (entry.event) {
+        case 'workflow_run':
+        case 'workflow_job':
+        case 'check_suite':
+        case 'check_run':
+            return { ...common, ...sampleCiEvent(entry) };
+        default:
+            return { ...common, ...sampleCollaborationEvent(entry) };
+    }
+}
+
+function sampleCiEvent(entry: CiTriggerEvent) {
+    const action = entry.actions[0];
+    const branch = entry.branches?.[0] ?? 'main';
+    const conclusion = entry.conclusions?.[0] ?? 'failure';
     switch (entry.event) {
         case 'workflow_run':
             return {
-                ...common,
                 action,
                 workflow_run: {
                     conclusion,
                     head_branch: branch,
                     id: 0,
                     name: 'Sample workflow',
-                    path: firstOf(entry, 'workflows') ?? '.github/workflows/sample.yml',
+                    path: entry.workflows?.[0] ?? '.github/workflows/sample.yml',
                     run_number: 0,
                     status: 'completed',
                 },
             };
         case 'workflow_job':
             return {
-                ...common,
                 action,
                 workflow_job: { conclusion, head_branch: branch, id: 0, name: 'sample' },
             };
         case 'check_suite':
-            return { ...common, action, check_suite: { conclusion, head_branch: branch, id: 0 } };
+            return { action, check_suite: { conclusion, head_branch: branch, id: 0 } };
         case 'check_run':
             return {
-                ...common,
                 action,
                 check_run: {
                     check_suite: { head_branch: branch },
                     conclusion,
                     id: 0,
-                    name: firstOf(entry, 'checkNames') ?? 'sample',
+                    name: entry.checkNames?.[0] ?? 'sample',
                 },
             };
+    }
+}
+
+function sampleCollaborationEvent(entry: CollaborationTriggerEvent) {
+    switch (entry.event) {
         case 'deployment_status':
             return {
-                ...common,
                 action: 'created',
-                deployment: { environment: 'sample', ref: branch },
+                deployment: { environment: 'sample', ref: 'main' },
                 deployment_status: {
-                    environment: firstOf(entry, 'environments') ?? 'sample',
-                    state: firstOf(entry, 'states') ?? 'failure',
+                    environment: entry.environments?.[0] ?? 'sample',
+                    state: entry.states?.[0] ?? 'failure',
                 },
             };
         case 'pull_request':
             return {
-                ...common,
-                action,
-                pull_request: { base: { ref: branch }, number: 0, title: 'Sample pull request' },
+                action: entry.actions[0],
+                pull_request: {
+                    base: { ref: entry.baseBranches?.[0] ?? 'main' },
+                    number: 0,
+                    title: 'Sample pull request',
+                },
             };
         case 'pull_request_review':
             return {
-                ...common,
-                action,
+                action: entry.actions[0],
                 pull_request: { number: 0, title: 'Sample pull request' },
-                review: { state: firstOf(entry, 'states') ?? 'approved' },
+                review: { state: entry.states?.[0] ?? 'approved' },
             };
         case 'push':
-            return { ...common, commits: [], ref: `refs/heads/${branch}` };
+            return { commits: [], ref: `refs/heads/${entry.branches?.[0] ?? 'main'}` };
         case 'issues':
-            return { ...common, action, issue: { number: 0, title: 'Sample issue' } };
+            return { action: entry.actions[0], issue: { number: 0, title: 'Sample issue' } };
         case 'release':
-            return { ...common, action, release: { name: 'Sample release', tag_name: 'v0.0.0' } };
-        default:
-            return common;
+            return {
+                action: entry.actions[0],
+                release: { name: 'Sample release', tag_name: 'v0.0.0' },
+            };
     }
-}
-
-function firstOf(entry: GithubTriggerEvent, key: string): string | undefined {
-    const values = (entry as Record<string, unknown>)[key];
-    return Array.isArray(values) && typeof values[0] === 'string' ? values[0] : undefined;
 }

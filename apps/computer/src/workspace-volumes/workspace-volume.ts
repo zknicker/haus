@@ -6,32 +6,39 @@ import { hostWorkspaceDisk, type WorkspaceDisk } from './disk-image.ts';
 import { isMissing, readJson, withStorageLock } from './storage-ledger.ts';
 import {
     type BusyVolumePolicy,
-    type DetachOutcome,
     type DetachPacing,
     detachWorkspaceVolume,
 } from './volume-detach.ts';
 import { convertWorkspaceVolume, workspaceConversion } from './workspace-directory.ts';
+import {
+    exists,
+    mountUuid,
+    type WorkspaceLocation,
+    workspaceVolumePaths,
+} from './workspace-location.ts';
+
+export {
+    assertEmptyMountpoint,
+    exists,
+    mountUuid,
+    type WorkspaceLocation,
+    workspaceVolumePaths,
+} from './workspace-location.ts';
 
 export const workspaceVolumeSchema = z.object({
     capacityBytes: z.number().int().positive(),
     volumeUuid: z.string().min(1),
 });
-export interface WorkspaceLocation {
-    agentRoot: string;
-    dataRoot: string;
-    disk?: WorkspaceDisk | null;
-}
 export interface WorkspaceState {
     kind: 'uncapped';
     path: string;
 }
 
-/** New workspaces are ordinary directories; older images convert before execution. */
-export function ensureAgentWorkspace(input: WorkspaceLocation): Promise<WorkspaceState> {
+export function ensureAgentWorkspace(input: WorkspaceLocation) {
     return withStorageLock(input.dataRoot, () => ensureWorkspaceLocked(input));
 }
 
-export async function ensureWorkspaceLocked(input: WorkspaceLocation): Promise<WorkspaceState> {
+export async function ensureWorkspaceLocked(input: WorkspaceLocation) {
     await mkdir(input.agentRoot, { recursive: true, mode: 0o700 });
     const conversion = await workspaceConversion(input);
     if (conversion && conversion.stage !== 'complete') {
@@ -79,16 +86,12 @@ async function clearExcept(path: string, kept: ReadonlySet<string>) {
     }
 }
 
-/**
- * Detaches an Agent's own capped volume. Rejects, leaving it mounted, when it stays busy
- * under the `fail` policy or a forced detach fails; callers keep its reservation then.
- */
 export async function detachAgentWorkspace(input: {
     agentRoot: string;
     disk?: WorkspaceDisk | null;
     onBusy: BusyVolumePolicy;
     pacing?: DetachPacing;
-}): Promise<DetachOutcome | null> {
+}) {
     const { manifest, path } = workspaceVolumePaths(input.agentRoot);
     const record = await readJson(manifest, workspaceVolumeSchema);
     if (!record) {
@@ -110,41 +113,9 @@ export async function detachAgentWorkspace(input: {
     });
 }
 
-export function workspaceVolumePaths(agentRoot: string) {
-    return {
-        image: join(agentRoot, 'workspace.sparsebundle'),
-        manifest: join(agentRoot, 'workspace-volume.json'),
-        path: join(agentRoot, 'workspace'),
-    };
-}
-
-export async function assertEmptyMountpoint(path: string) {
-    if ((await exists(path)) && (await readdir(path)).length > 0) {
-        throw new Error('Unmounted workspace contains files; refusing to hide them with a mount.');
-    }
-}
-
-export async function mountUuid(disk: WorkspaceDisk, path: string) {
-    return (await exists(path)) ? disk.mountedUuid(path) : null;
-}
-
-export async function exists(path: string) {
-    try {
-        await lstat(path);
-        return true;
-    } catch (error) {
-        if (isMissing(error)) {
-            return false;
-        }
-        throw error;
-    }
-}
-
-/** Ordinary host directories have no volume, cap, or reservation. */
-async function ensureUncappedWorkspace(agentRoot: string): Promise<WorkspaceState> {
+async function ensureUncappedWorkspace(agentRoot: string) {
     const { image, manifest, path } = workspaceVolumePaths(agentRoot);
     if ((await exists(manifest)) || (await exists(image))) {
-        // Never hide or replace a capped workspace's files with an empty directory.
         throw new Error('This workspace is a capped macOS volume; open it on macOS.');
     }
     await mkdir(path, { recursive: true, mode: 0o700 });
@@ -152,7 +123,7 @@ async function ensureUncappedWorkspace(agentRoot: string): Promise<WorkspaceStat
     if (!info.isDirectory() || info.isSymbolicLink()) {
         throw new Error('Workspace must be an ordinary directory.');
     }
-    return { kind: 'uncapped', path };
+    return { kind: 'uncapped', path } satisfies WorkspaceState;
 }
 
 function requireCappedDisk(disk: WorkspaceDisk | null) {

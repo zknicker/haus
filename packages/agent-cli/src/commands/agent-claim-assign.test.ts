@@ -78,26 +78,23 @@ test('claim unassign clears the assignee through its own route', async () => {
     expect(outputs.join('')).toBe('Claim #7 is now unassigned [todo, rev=4].\n');
 });
 
-function args(values: Record<string, string>): ParsedArgs {
+function args(values: Record<string, string>) {
     return {
         flags: {},
         help: false,
         positionals: [],
         valueLists: { '--number': ['7'] },
         values: { '--target': '#general', ...values },
-    };
+    } satisfies ParsedArgs;
 }
 
-function recordingClient(
-    calls: Array<{ body: unknown; route: string }>,
-    claim: unknown
-): AgentApiRequester {
+function recordingClient(calls: Array<{ body: unknown; route: string }>, claim: unknown) {
     return {
         request: async <T>(route: string, schema: z.ZodType<T>, init?: AgentApiRequest) => {
             calls.push({ body: init?.body, route });
             return schema.parse({ claim }) as T;
         },
-    };
+    } satisfies AgentApiRequester;
 }
 
 function claimRow(assignee: { handle: string; id: string } | null) {

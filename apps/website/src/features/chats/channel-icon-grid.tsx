@@ -16,10 +16,6 @@ import {
     channelIconRowIndex,
 } from './channel-icon-grid-rows.ts';
 
-// The popover keeps the grid short enough to sit under a form field; the
-// Icon & color dialog gives the catalog more room. Column count is tuned per
-// container width so the buttons pack densely (an emoji-picker feel) rather
-// than leaving voids between cells.
 const channelIconGridVariants = {
     compact: { columns: 8, columnsClassName: 'grid-cols-8', heightClassName: 'h-72' },
     tall: { columns: 9, columnsClassName: 'grid-cols-9', heightClassName: 'h-80' },
@@ -29,12 +25,9 @@ export type ChannelIconGridSize = keyof typeof channelIconGridVariants;
 
 type ChannelIconGridVariant = (typeof channelIconGridVariants)[ChannelIconGridSize];
 
-// Only the first frame uses these; `measureElement` replaces them with the real
-// heights as rows mount.
 const estimatedRowHeights = { header: 28, icons: 36 } as const;
 const overscanRows = 4;
 
-/** The catalog grid: grouped while browsing, flat while searching. */
 export function ChannelIconGrid({
     color,
     onSelect,
@@ -51,10 +44,6 @@ export function ChannelIconGrid({
     const catalog = useChannelIconCatalog();
     const variant = channelIconGridVariants[size];
 
-    // The catalog is one chunk away, so the grid holds its height and stays
-    // blank rather than flashing a placeholder at it. Gating here rather than
-    // inside the grid keeps the virtualizer's scroll element present from its
-    // own first render.
     if (!catalog) {
         return <div className={cn(variant.heightClassName, 'mt-3 min-h-0')} />;
     }
@@ -115,13 +104,8 @@ function ChannelIconCatalogGrid({
                 variant.heightClassName,
                 'channel-icon-swatches mt-3 min-h-0 overflow-y-auto'
             )}
-            // Keep HeroUI's measured edge detection: an inactive CSS scroll
-            // timeline can retain its old fade after filtering away overflow.
-            // Remove when ScrollShadow clears that retained animation state.
             data-scroll-shadow-mode="manual"
             ref={scrollerRef}
-            // The catalog previews the Channel, so the chosen color resolves on
-            // the grid the same way it does on a rendered Channel mark.
             style={getChannelColorStyle(color)}
         >
             {rows.length === 0 ? (
@@ -166,11 +150,7 @@ function ChannelIconGridRow({
     }
 
     return (
-        <div
-            // Each row is its own grid, so `gap` only spaces the columns; the
-            // padding carries the matching step between rows.
-            className={cn('grid justify-items-center gap-0.5 pb-0.5', columnsClassName)}
-        >
+        <div className={cn('grid justify-items-center gap-0.5 pb-0.5', columnsClassName)}>
             {row.entries.map((entry) => (
                 <ChannelIconButton
                     entry={entry}
@@ -183,8 +163,6 @@ function ChannelIconGridRow({
     );
 }
 
-// Only a screenful of cells is mounted, but each one still re-renders whenever
-// the selection moves; memoizing keeps that to the two cells that changed.
 const ChannelIconButton = React.memo(function ChannelIconButton({
     entry,
     isSelected,
@@ -203,30 +181,11 @@ const ChannelIconButton = React.memo(function ChannelIconButton({
             size="md"
             variant={isSelected ? 'secondary' : 'ghost'}
         >
-            <Icon
-                icon={entry.glyph}
-                size={24}
-                // Inline size so the icon-only button's svg rules cannot
-                // shrink the glyph back down.
-                style={{ height: 24, width: 24 }}
-            />
+            <Icon icon={entry.glyph} size={24} style={{ height: 24, width: 24 }} />
         </Button>
     );
 });
 
-/**
- * Puts the channel's icon on screen when the picker opens. Virtualization rules
- * out `scrollIntoView` — the row is usually not mounted — so this asks the
- * virtualizer for the row instead.
- *
- * The reveal is scoped by data rather than by a fired-once flag: it targets the
- * icon the channel already had when the picker opened, and only while `rows` is
- * still the list the picker opened with. Picking an icon leaves `rows`
- * untouched and does not change the target, so the grid never scrolls out from
- * under the user's own click; typing replaces `rows` and ends the reveal. That
- * makes running it twice the same as running it once, which matters because
- * StrictMode remounts the virtualizer and discards the first pass's scroll.
- */
 function useScrollToSelection({
     rows,
     selectedIcon,

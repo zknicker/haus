@@ -13,11 +13,6 @@ import { useRunTitle, useTurnRowTitles } from './agent-profile/use-turn-row-titl
 
 const recentTurnRows = 2;
 
-/**
- * The hover card's activity: while the Agent works, the request it is on, what
- * it is doing now, its running sub-agents, and the run's latest steps; while
- * idle, its last two turns.
- */
 export function AgentHoverActivity({ agentId, serverId }: { agentId: string; serverId: string }) {
     const context = useOptionalCurrentAgentActivity();
     const current =
@@ -58,7 +53,6 @@ function AgentHoverLive({
     return (
         <>
             {title.kind === 'none' ? null : (
-                // Held blank while the trigger reads, so the live line never jumps.
                 <p className="flex min-h-4 min-w-0 gap-1.5">
                     <span className="text-foreground min-w-0 truncate">
                         {title.kind === 'text' ? title.text : null}
@@ -92,7 +86,6 @@ function AgentHoverRecentTurns({ agentId, serverId }: { agentId: string; serverI
         agentId,
         rows.map((row) => row.latest)
     );
-    // Blank while the first read is out; "none yet" only when there are none.
     if (!turns.data) {
         return null;
     }

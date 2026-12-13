@@ -18,21 +18,15 @@ const workspaceDetachDeadlineMs = 10_000;
 export interface AttachmentPartition {
     dataRoot: string;
     serverId: string;
-    /** Test seam; production uses the host disk and the 10s workspace detach deadline. */
     volumes?: { detachDeadlineMs: number; disk: WorkspaceDisk | null; pacing?: DetachPacing };
 }
 
-/**
- * Owns one attachment daemon's lifetime: finishes interrupted Server purges and reclaims
- * stale workspace mounts before it runs and, on exit or signal, drains work then detaches
- * the Server's workspace volumes within a deadline.
- */
 export async function withAttachmentShutdown<T>(
     work: AttachmentDaemonWork,
     runtime: DaemonRuntime,
     partition: AttachmentPartition,
     run: () => Promise<T>
-): Promise<T> {
+) {
     const remove = installAttachmentShutdown(() =>
         closeDaemonRuntimeResources(
             () => work.close(),
@@ -47,7 +41,6 @@ export async function withAttachmentShutdown<T>(
                                     3000,
                                     'Computer coordination shutdown timed out.'
                                 ),
-                            // Telemetry finalizers own their bounded flush deadlines.
                             () => runtime.dispose()
                         )
                 );
@@ -65,7 +58,6 @@ export async function withAttachmentShutdown<T>(
     }
 }
 
-/** Never blocks attachment start: a failed sweep only leaves what it names. */
 async function reclaimPartitionStorage(partition: AttachmentPartition) {
     const volumes = partitionVolumes(partition);
     await replayPendingServerPurges(volumes).catch((error: unknown) => {
@@ -76,10 +68,6 @@ async function reclaimPartitionStorage(partition: AttachmentPartition) {
     });
 }
 
-/**
- * Bounded and never throws, so it cannot hold the exit or replace run()'s result. A
- * volume still busy or unfinished at the deadline stays mounted and reopens next start.
- */
 async function detachPartitionWorkspaces(partition: AttachmentPartition) {
     try {
         await withShutdownDeadline(
@@ -114,7 +102,7 @@ export async function withShutdownDeadline(
     close: () => Promise<void>,
     timeoutMs = 20_000,
     detail = 'Computer shutdown timed out before all session state was saved.'
-): Promise<void> {
+) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
         await Promise.race([
@@ -128,8 +116,7 @@ export async function withShutdownDeadline(
     }
 }
 
-/** Update-triggered restarts and OS signals share the same awaited drain. */
-export function installAttachmentShutdown(close: () => Promise<void>): () => void {
+export function installAttachmentShutdown(close: () => Promise<void>) {
     let closing: Promise<void> | null = null;
     const shutdown = () => {
         closing ??= close();
@@ -147,21 +134,20 @@ export function installAttachmentShutdown(close: () => Promise<void>): () => voi
     };
     process.on('SIGTERM', onSignal);
     process.on('SIGINT', onSignal);
-    return () => {
+    return (() => {
         process.off('SIGTERM', onSignal);
         process.off('SIGINT', onSignal);
         if (drain === shutdown) {
             drain = null;
         }
-    };
+    }) satisfies () => void;
 }
 
-export async function drainAttachmentDaemon(): Promise<void> {
+export async function drainAttachmentDaemon() {
     await drain?.();
 }
 
-// Covers both work stages plus sandbox, coordination, and telemetry finalizers.
-export async function stopAttachmentProcess(pid: number, timeoutMs = 60_000): Promise<void> {
+export async function stopAttachmentProcess(pid: number, timeoutMs = 60_000) {
     try {
         process.kill(pid, 'SIGTERM');
     } catch (error) {
@@ -185,6 +171,6 @@ export async function stopAttachmentProcess(pid: number, timeoutMs = 60_000): Pr
     throw new Error(`Computer daemon ${pid} did not finish shutdown; replacement was not started.`);
 }
 
-function isMissingProcess(error: unknown): boolean {
+function isMissingProcess(error: unknown) {
     return error instanceof Error && 'code' in error && error.code === 'ESRCH';
 }

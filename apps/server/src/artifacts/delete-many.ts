@@ -1,4 +1,4 @@
-import type { ArtifactDeleteManyInput, ArtifactDeleteManyResult } from '@haus/api';
+import type { ArtifactDeleteManyInput } from '@haus/api';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { driveAreaOfPath, mayWriteDriveArea } from '../drive/areas.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -8,17 +8,11 @@ import { type ArtifactActor, artifactAccess } from './access.ts';
 import { softDeleteArtifacts } from './delete.ts';
 import { lockLiveServer } from './move.ts';
 
-/**
- * Deletes every named file the caller may write, in one transaction, and reports the files it
- * left: `forbidden` (in an area the caller may not write) and `missing` (already gone or never
- * here). A file still taking an upload refuses the whole batch, as a single delete would. Deleted
- * files stay restorable, and the batch announces one Files update.
- */
 export async function deleteManyArtifacts(
     db: HausDatabase,
     actor: ArtifactActor,
     input: Omit<ArtifactDeleteManyInput, 'serverId'>
-): Promise<ArtifactDeleteManyResult> {
+) {
     const access = await artifactAccess(db, actor);
     const ids = [...new Set(input.artifact_ids)];
     const result = await db.transaction(async (tx) => {

@@ -4,7 +4,7 @@ import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { findTaskByChatId, taskTargetForChat } from '../src/tasks/task-chat.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
-import { startTestTask } from './task-place-fixture.ts';
+import { startTestTask } from './task-place.fixture.ts';
 
 let channelId: string;
 let connection: HausConnection;

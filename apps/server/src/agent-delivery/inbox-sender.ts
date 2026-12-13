@@ -1,6 +1,5 @@
 import type { AgentInboxItem, HausAgentMessage } from '@haus/api';
 
-/** Server-authored inbox sources that speak as the Haus system sender. */
 const systemSources = new Set([
     'delivery_problem',
     'claim_assignment',
@@ -13,16 +12,22 @@ export function inboxSender(input: {
     message?: HausAgentMessage;
     source: string;
     target: string;
-}): Pick<AgentInboxItem, 'senderHandle' | 'senderType'> {
+}) {
     if (input.attention) {
-        return { senderHandle: 'haus', senderType: 'system' };
+        return { senderHandle: 'haus', senderType: 'system' } satisfies Pick<
+            AgentInboxItem,
+            'senderHandle' | 'senderType'
+        >;
     }
     if (input.source === 'human') {
         const senderHandle = input.message?.sender.handle;
         if (!senderHandle) {
             throw new Error('A human delivery sender does not have an active Server handle.');
         }
-        return { senderHandle, senderType: 'human' };
+        return { senderHandle, senderType: 'human' } satisfies Pick<
+            AgentInboxItem,
+            'senderHandle' | 'senderType'
+        >;
     }
     const agentHandle = input.source.startsWith('agent:')
         ? input.source.slice('agent:'.length)
@@ -34,5 +39,5 @@ export function inboxSender(input: {
     return {
         senderHandle,
         senderType: input.source === 'trigger' ? 'trigger' : agentHandle ? 'agent' : 'system',
-    };
+    } satisfies Pick<AgentInboxItem, 'senderHandle' | 'senderType'>;
 }

@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { cn } from '../../lib/utils.ts';
 import { useActivationSlots } from './activation-frame.tsx';
 
-/** Portals keep each screen's query/auth context while the frame stays mounted. */
 export function ActivationShell({
     children,
     end,
@@ -25,7 +24,6 @@ export function ActivationShell({
     );
 }
 
-/** One activation screen: centered heading, optional content, centered actions. */
 export function ActivationStep({
     children,
     className,

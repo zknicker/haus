@@ -40,7 +40,7 @@ function makeHarness(list: ListTools) {
             connectionId: 'connection',
             operation: 'invocation',
             timeoutMs,
-            use: (client, signal): Promise<unknown> => client.listTools(undefined, { signal }),
+            use: (client, signal) => client.listTools(undefined, { signal }),
         });
     return { cache, call, state };
 }
@@ -91,8 +91,9 @@ test('a per-call timeout cancels only that call and keeps the shared client', as
     await tick();
     expect(siblingSignal?.aborted).toBe(false);
 
-    sibling.resolve({ tools: ['sibling'] });
-    await expect(concurrent).resolves.toEqual({ tools: ['sibling'] });
+    const siblingTools = [{ name: 'sibling', inputSchema: { type: 'object' as const } }];
+    sibling.resolve({ tools: siblingTools });
+    await expect(concurrent).resolves.toEqual({ tools: siblingTools });
     await expect(call()).resolves.toEqual({ tools: [] });
     expect(state.starts).toBe(1);
     expect(state.closeCount).toBe(0);
@@ -125,8 +126,9 @@ test('a session failure rebuilds the client after in-flight siblings finish', as
     expect(siblingSignal?.aborted).toBe(false);
     expect(state.closeCount).toBe(0);
 
-    sibling.resolve({ tools: ['sibling'] });
-    await expect(concurrent).resolves.toEqual({ tools: ['sibling'] });
+    const siblingTools = [{ name: 'sibling', inputSchema: { type: 'object' as const } }];
+    sibling.resolve({ tools: siblingTools });
+    await expect(concurrent).resolves.toEqual({ tools: siblingTools });
     await tick();
     expect(state.closeCount).toBe(1);
     await cache.closeAll(20);

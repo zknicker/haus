@@ -5,7 +5,7 @@ import { join } from 'node:path';
 const productTokensCss = readFileSync(join(import.meta.dir, 'product-tokens.css'), 'utf8');
 const themeCss = readFileSync(join(import.meta.dir, 'default-theme.css'), 'utf8');
 
-function ruleBlock(css: string, selectorAnchor: string): string {
+function ruleBlock(css: string, selectorAnchor: string) {
     const start = css.indexOf(selectorAnchor);
     expect(start).toBeGreaterThan(-1);
     const open = css.indexOf('{', start);

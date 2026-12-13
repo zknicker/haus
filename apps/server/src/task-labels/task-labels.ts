@@ -4,7 +4,6 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { violatesConstraint } from '../postgres/constraint-violation.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 import { taskLabelsTable } from '../postgres/schema.ts';
-import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
 import { taskLabelUpdatedTopic } from '../realtime/topics.ts';
 import { requireServerMembership } from '../servers/server-access.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
@@ -24,11 +23,7 @@ export class TaskLabelAdminRequiredError extends Error {
     }
 }
 
-export async function listTaskLabels(
-    db: HausDatabase,
-    member: HausUser | null,
-    serverId: string
-): Promise<TaskLabel[]> {
+export async function listTaskLabels(db: HausDatabase, member: HausUser | null, serverId: string) {
     await requireServerMembership(db, member, serverId);
     return await db
         .select({
@@ -45,7 +40,7 @@ export async function createTaskLabel(
     db: HausDatabase,
     member: HausUser | null,
     input: { name: string; serverId: string }
-): Promise<{ event: PreparedRealtimeEvent; label: TaskLabel }> {
+) {
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
         await requireServerMembership(tx, member, input.serverId);
@@ -114,7 +109,7 @@ export async function updateTaskLabel(
         name?: string;
         serverId: string;
     }
-): Promise<{ event: PreparedRealtimeEvent; label: TaskLabel }> {
+) {
     try {
         return await db.transaction(async (tx) => {
             await lockServerRow(tx, input.serverId);
@@ -158,7 +153,7 @@ export async function deleteTaskLabel(
     db: HausDatabase,
     member: HausUser | null,
     input: { labelId: string; serverId: string }
-): Promise<{ event: PreparedRealtimeEvent }> {
+) {
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
         const server = await requireServerMembership(tx, member, input.serverId);
@@ -187,7 +182,7 @@ function prepareTaskLabelEvent(serverId: string, labelId: string) {
     return taskLabelUpdatedTopic.prepare({ labelId, serverId });
 }
 
-function colorForLabel(name: string): TaskLabel['color'] {
+function colorForLabel(name: string) {
     const colors: TaskLabel['color'][] = [
         'red',
         'orange',

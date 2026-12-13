@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
 import { createHomedAgent } from './agent-home.fixture.ts';
 import { reportRunnerModels } from './runner.fixture.ts';
 

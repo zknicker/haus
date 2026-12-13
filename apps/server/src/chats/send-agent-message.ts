@@ -50,44 +50,33 @@ type AgentTypedBody = Pick<TypedSendBody, 'record'> & { body: { kind: MessageBod
 export interface SendAgentMessageInput {
     agentId: string;
     attachmentIds: string[];
-    /** The owner-checked Trigger or Reminder fire this answers, and how the Server learned it. */
     cause?: AttributedMessageCause;
     chatId: string;
-    /** `--done`: this message completes the run's reply in the Chat (ADR 0035). */
     completesReply: boolean;
     content: string;
-    /** How the message reaches a Task's own agent (`haus task send`); `steer` by default. */
     delivery?: TaskDeliveryMode;
     nonce: string;
-    /** Optional direct parent of an inline reply; the Server derives its root. */
     replyToMessageId?: string;
     runId: string;
     serverId: string;
-    /** The grammar target the Agent believes it answered; recorded for fidelity. */
     target: string;
 }
 
 export interface SendAgentMessageResult {
     activities: AgentActivityEvent[];
     events: PreparedRealtimeEvent[];
-    /** Task agents whose live turn this send interrupts (`delivery: 'interrupt'`). */
     interrupts: Array<{ agentId: string; serverId: string }>;
     message: HausAgentMessage;
     receipt: AgentSendReceipt;
     wakes: Array<{ agentId: string; serverId: string }>;
 }
 
-/**
- * Writes one durable Agent-authored message into the Server-resolved target.
- * The runner credential fixes the author and Server; the Agent API resolves the
- * grammar target and access before calling here. Idempotency is `(chat, nonce)`.
- */
 export async function sendAgentMessage(
     db: HausDatabase,
     input: SendAgentMessageInput,
     agentDelivery: AgentDelivery,
     typedBody: AgentTypedBody = { body: { kind: 'text' }, record: async () => undefined }
-): Promise<SendAgentMessageResult> {
+) {
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
         await tx.execute(sql`
@@ -118,17 +107,8 @@ export async function sendAgentMessage(
         }
 
         const existing = await readExistingAgentMessage(tx, input);
-        const canonical =
-            existing?.content === input.content
-                ? input.content
-                : await canonicalizeAgentMessageContentForPersistence(tx, {
-                      content: input.content,
-                      existingContent: existing?.content,
-                      serverId: input.serverId,
-                  });
-        if (canonical.length > maxAgentMessageContentLength) {
-            throw new AgentMessageContentTooLongError();
-        }
+        const canonical = await canonicalAgentContent(tx, input, existing?.content);
+
         if (existing) {
             return await replayAgentMessage(
                 tx,
@@ -204,8 +184,6 @@ export async function sendAgentMessage(
             serverId: input.serverId,
         });
         await recordDriveCitations(tx, { content, messageId, serverId: input.serverId });
-        // Own messages count as read; the position stops below the first message
-        // from someone else the Agent was never shown (DMs and continueAnyway skip the hold).
         await advanceAgentChatReadsSeen(tx, {
             agentId: input.agentId,
             chatIds: [input.chatId],
@@ -273,7 +251,7 @@ export async function sendAgentMessage(
             activities.push(completedActivity);
         }
 
-        return {
+        const sent: SendAgentMessageResult = {
             activities,
             events: [
                 event,
@@ -296,5 +274,25 @@ export async function sendAgentMessage(
             },
             wakes: recipients.map(({ agentId }) => ({ agentId, serverId: input.serverId })),
         };
+        return sent;
     });
+}
+
+async function canonicalAgentContent(
+    tx: Pick<HausDatabase, 'select'>,
+    input: SendAgentMessageInput,
+    existingContent: string | undefined
+) {
+    const canonical =
+        existingContent === input.content
+            ? input.content
+            : await canonicalizeAgentMessageContentForPersistence(tx, {
+                  content: input.content,
+                  existingContent,
+                  serverId: input.serverId,
+              });
+    if (canonical.length > maxAgentMessageContentLength) {
+        throw new AgentMessageContentTooLongError();
+    }
+    return canonical;
 }

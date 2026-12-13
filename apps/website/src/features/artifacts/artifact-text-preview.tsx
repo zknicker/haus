@@ -5,11 +5,6 @@ import { ArtifactFileCard } from './artifact-file-card.tsx';
 
 const tooLargeNote = 'Too large to preview.';
 
-/**
- * A text file drawn the way the Artifact Panel draws workspace files. Blank
- * while the Server reads it; a file too large, not valid UTF-8, or unreadable
- * falls back to its sheet with Download.
- */
 export function ArtifactTextPreview({
     artifact,
     renderer,

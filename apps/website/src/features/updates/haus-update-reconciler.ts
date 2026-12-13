@@ -11,12 +11,10 @@ export interface HausUpdateFailure {
     stepId: string;
 }
 
-/** `appReady`: a downloaded App waits for the operator to restart it. */
 export type HausUpdateRunResult =
     | { appReady: boolean; kind: 'complete' }
     | { appReady: boolean; failures: readonly HausUpdateFailure[]; kind: 'failed' };
 
-/** The ordered steps one run owns and the one it is working on now. */
 export interface HausUpdateSequence {
     activeStepId: string | null;
     stepIds: readonly string[];
@@ -38,22 +36,16 @@ export function createHausUpdateController(operations: HausUpdateOperations) {
             if (activeRun) {
                 return activeRun;
             }
-            activeRun = runHausUpdateSequence(operations).finally(() => {
+            const run = runHausUpdateSequence(operations).finally(() => {
                 activeRun = null;
             });
-            return activeRun;
+            activeRun = run;
+            return run;
         },
     };
 }
 
-/**
- * Runs one update at a time: the App download first, then each Computer in view
- * order. A failed step never stops the next. The App is never restarted here;
- * the result says whether a downloaded App is waiting for the operator.
- */
-export async function runHausUpdateSequence(
-    operations: HausUpdateOperations
-): Promise<HausUpdateRunResult> {
+export async function runHausUpdateSequence(operations: HausUpdateOperations) {
     const plan = planHausUpdateSequence((await operations.readView()).steps);
     const stepIds = [...(plan.desktop ? [plan.desktop.id] : []), ...plan.computerIds];
     const report = (activeStepId: string | null) =>
@@ -70,7 +62,6 @@ export async function runHausUpdateSequence(
 
     for (const computerId of plan.computerIds) {
         const step = findStep(await operations.readView(), computerId);
-        // A Computer that finished, left, or disconnected since planning is not retried.
         if (step?.kind !== 'computer' || isCompleteUpdateStep(step) || !step.connected) {
             continue;
         }
@@ -89,8 +80,6 @@ export async function runHausUpdateSequence(
     const settledFailures = deduplicateFailures([...failures, ...finalFailures]).filter(
         (failure) => {
             const step = findStep(finalView, failure.stepId);
-            // A disconnected Computer's outcome is unconfirmed, not retryable; the
-            // projected view owns that state until it reconnects.
             return !(
                 step &&
                 (isCompleteUpdateStep(step) ||
@@ -102,36 +91,30 @@ export async function runHausUpdateSequence(
     const appReady = finalView.steps.some(
         (step) => step.kind === 'desktop-app' && step.phase === 'restart-required'
     );
-    return settledFailures.length > 0
-        ? { appReady, failures: settledFailures, kind: 'failed' }
-        : { appReady, kind: 'complete' };
+    const result: HausUpdateRunResult =
+        settledFailures.length > 0
+            ? { appReady, failures: settledFailures, kind: 'failed' }
+            : { appReady, kind: 'complete' };
+    return result;
 }
 
-/**
- * The work one press owns: the App download when one is needed, then every
- * reachable incomplete Computer in view order. A downloaded App is not a step.
- */
-export function planHausUpdateSequence(steps: readonly HausUpdateStep[]): {
-    computerIds: string[];
-    desktop: DesktopUpdateStep | null;
-} {
+export function planHausUpdateSequence(steps: readonly HausUpdateStep[]) {
     const computers = steps.filter(
         (step): step is ComputerUpdateStep =>
             step.kind === 'computer' && !isCompleteUpdateStep(step) && step.connected
     );
-    // A checking or restarting App has nothing this press can act on yet.
     const desktop = steps.find(
         (step): step is DesktopUpdateStep =>
             step.kind === 'desktop-app' &&
             ['available', 'downloading', 'failed'].includes(step.phase)
     );
-    return { computerIds: computers.map((step) => step.id), desktop: desktop ?? null };
+    return { computerIds: computers.map((step) => step.id), desktop: desktop ?? null } satisfies {
+        computerIds: string[];
+        desktop: DesktopUpdateStep | null;
+    };
 }
 
-async function downloadDesktop(
-    initialStep: DesktopUpdateStep,
-    operations: HausUpdateOperations
-): Promise<HausUpdateFailure | null> {
+async function downloadDesktop(initialStep: DesktopUpdateStep, operations: HausUpdateOperations) {
     try {
         if (initialStep.phase === 'available' || initialStep.phase === 'failed') {
             await operations.downloadDesktop(initialStep.targetVersion);
@@ -145,12 +128,8 @@ async function downloadDesktop(
     }
 }
 
-async function updateComputer(
-    initialStep: ComputerUpdateStep,
-    operations: HausUpdateOperations
-): Promise<HausUpdateFailure | null> {
+async function updateComputer(initialStep: ComputerUpdateStep, operations: HausUpdateOperations) {
     try {
-        // An update already running, such as one started elsewhere, is observed, never resubmitted.
         if (['available', 'failed', 'idle'].includes(initialStep.phase)) {
             await operations.updateComputer({
                 computerId: initialStep.id,
@@ -198,13 +177,16 @@ function deduplicateFailures(failures: readonly HausUpdateFailure[]) {
     return [...new Map(failures.map((failure) => [failure.stepId, failure])).values()];
 }
 
-function failureFromStep(step: HausUpdateStep): HausUpdateFailure {
-    return { detail: step.detail ?? `${step.label} could not update.`, stepId: step.id };
+function failureFromStep(step: HausUpdateStep) {
+    return {
+        detail: step.detail ?? `${step.label} could not update.`,
+        stepId: step.id,
+    } satisfies HausUpdateFailure;
 }
 
-function failureForStep(step: HausUpdateStep, error: unknown): HausUpdateFailure {
+function failureForStep(step: HausUpdateStep, error: unknown) {
     return {
         detail: error instanceof Error ? error.message : `${step.label} could not update.`,
         stepId: step.id,
-    };
+    } satisfies HausUpdateFailure;
 }

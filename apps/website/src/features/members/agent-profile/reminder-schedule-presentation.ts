@@ -1,11 +1,6 @@
 import type { Reminder } from '@haus/api';
 import { dayKey, daysBetween, formatViewerCadence, isKnownTimeZone } from './reminder-cadence.ts';
 
-/**
- * A Reminder is one of two things — it runs once, or it repeats — and every
- * surface states which before anything else. Presentation only: the Server's
- * `fireAt` stays authoritative, including an off-slot first fire.
- */
 export type ReminderKind = 'once' | 'recurring';
 
 type ScheduleFields = Pick<Reminder, 'fireAt' | 'repeat' | 'timezone'>;
@@ -13,29 +8,18 @@ type ScheduleFields = Pick<Reminder, 'fireAt' | 'repeat' | 'timezone'>;
 export interface ScheduleContext {
     locale?: string;
     now?: number;
-    /** The viewer's saved zone (`useViewerTimeZone`), never assumed here. */
     viewerZone: string;
 }
 
-export function reminderKind(reminder: Pick<Reminder, 'repeat'>): ReminderKind {
-    return reminder.repeat ? 'recurring' : 'once';
+export function reminderKind(reminder: Pick<Reminder, 'repeat'>) {
+    return (reminder.repeat ? 'recurring' : 'once') satisfies ReminderKind;
 }
 
-export function reminderKindLabel(kind: ReminderKind): string {
+export function reminderKindLabel(kind: ReminderKind) {
     return kind === 'once' ? 'One-time reminder' : 'Recurring reminder';
 }
 
-/**
- * The row's one line, in the viewer's own time:
- * "Once · Tomorrow at 9:00 AM" or "Every Monday at 3:57 PM · Next run Mon, Oct 12".
- * A recurring row names the next run's clock only when the cadence does not
- * already say it — an interval has no clock, and an off-slot first fire has a
- * different one.
- */
-export function formatReminderRowSummary(
-    reminder: ScheduleFields,
-    context: ScheduleContext
-): string {
+export function formatReminderRowSummary(reminder: ScheduleFields, context: ScheduleContext) {
     const { locale, now, viewerZone } = resolveContext(context);
     const fire = new Date(reminder.fireAt);
     const time = formatClock(fire, viewerZone, locale);
@@ -49,19 +33,12 @@ export function formatReminderRowSummary(
 }
 
 export interface ReminderScheduleDetail {
-    /** When it runs next, in the viewer's time. */
     nextRun: string;
-    /** "Doesn't repeat", or the cadence in the viewer's time. */
     repeats: string;
-    /** The schedule's own zone, and the next run's clock there when it differs. */
     timezone: string;
 }
 
-/** The detail sheet's Schedule rows. This is where the schedule's own zone lives. */
-export function formatReminderScheduleDetail(
-    reminder: ScheduleFields,
-    context: ScheduleContext
-): ReminderScheduleDetail {
+export function formatReminderScheduleDetail(reminder: ScheduleFields, context: ScheduleContext) {
     const { locale, now, viewerZone } = resolveContext(context);
     const fire = new Date(reminder.fireAt);
     return {
@@ -70,7 +47,7 @@ export function formatReminderScheduleDetail(
             ? formatViewerCadence(reminder.repeat, reminder, viewerZone, locale)
             : "Doesn't repeat",
         timezone: timezoneLine(fire, reminder.timezone, viewerZone, locale),
-    };
+    } satisfies ReminderScheduleDetail;
 }
 
 function resolveContext(context: ScheduleContext) {
@@ -81,7 +58,7 @@ function resolveContext(context: ScheduleContext) {
     };
 }
 
-function timezoneLine(fire: Date, zone: string, viewerZone: string, locale?: string): string {
+function timezoneLine(fire: Date, zone: string, viewerZone: string, locale?: string) {
     if (!isKnownTimeZone(zone)) {
         return `${zone} · Unrecognized timezone`;
     }
@@ -99,18 +76,13 @@ function timezoneLine(fire: Date, zone: string, viewerZone: string, locale?: str
     return `${label} · ${there} there`;
 }
 
-/**
- * "today", "tomorrow", "yesterday" (a wake still waiting on an offline Agent),
- * otherwise the date — with its year only when it is not this year, unless the
- * caller wants the full date.
- */
 function dayPhrase(
     fire: Date,
     now: number,
     viewerZone: string,
     locale: string | undefined,
     fullDate = false
-): string {
+) {
     const fireDay = dayKey(fire, viewerZone);
     const today = dayKey(new Date(now), viewerZone);
     const offset = daysBetween(today, fireDay);
@@ -126,19 +98,19 @@ function dayPhrase(
     }).format(fire);
 }
 
-function formatClock(date: Date, timeZone: string, locale?: string): string {
+function formatClock(date: Date, timeZone: string, locale?: string) {
     return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone }).format(
         date
     );
 }
 
-function offsetName(date: Date, timeZone: string): string | undefined {
+function offsetName(date: Date, timeZone: string) {
     return new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longOffset' })
         .formatToParts(date)
         .find((part) => part.type === 'timeZoneName')?.value;
 }
 
-function zoneLabel(zone: string): string {
+function zoneLabel(zone: string) {
     if (
         /^(Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Europe|Indian|Pacific)\//u.test(
             zone
@@ -149,6 +121,6 @@ function zoneLabel(zone: string): string {
     return zone;
 }
 
-function capitalize(value: string): string {
+function capitalize(value: string) {
     return value.charAt(0).toLocaleUpperCase() + value.slice(1);
 }

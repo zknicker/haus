@@ -2,11 +2,6 @@ import { expect } from 'bun:test';
 import { recordExactMessagesServed } from '../src/agent-delivery/cursors.ts';
 import { connectHausDatabase } from '../src/postgres/connection.ts';
 
-/**
- * Reads a target as the Agent and records that exact visibility, as the
- * Computer proxy does for a real turn. Without it, an Agent post into that
- * Chat is freshness-held.
- */
 export async function readTargetAsAgent(
     harness: { databaseUrl: string; url: string },
     context: { agentId: string; serverId: string },

@@ -373,8 +373,7 @@ Dev deliveries with secrets removed. Until the dev App is live, `apps/server/tes
 holds recorded-shape bodies built from GitHub's documented payloads; replacing them with captured
 deliveries is part of the live proof.
 
-Agent behavior is measured by the `triggers` eval (`bun run eval triggers`,
-[Testing](../docs/operations/testing.md#evals)) on an installation seeded on the eval stack, so no
-GitHub account is involved: a plain CI-failure ask becomes one failure-filtered `github` Trigger
-with one short confirmation, and a signed `workflow_run` failure gets one top-level answer sent
+Use a manual check for the conversational behavior. Ask to hear about CI failures on main.
+Confirm that the Agent creates one failure-filtered GitHub Trigger and gives one short
+confirmation. A signed `workflow_run` failure should produce one top-level answer sent
 with `--cause`, naming the workflow and branch.

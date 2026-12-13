@@ -10,7 +10,6 @@ class McpInventoryError extends Data.TaggedError('McpInventoryError')<{
     readonly cause: unknown;
 }> {}
 
-/** Server-owned inventory. Agent reads never write this snapshot. */
 export class McpInventory {
     private readonly tools = new Map<string, readonly Tool[]>();
     private readonly paused = new Set<string>();
@@ -32,11 +31,11 @@ export class McpInventory {
         this.scope = runtime.runSync(Scope.make());
     }
 
-    read(id: string): readonly Tool[] {
+    read(id: string) {
         return this.tools.get(id) ?? [];
     }
 
-    async refresh(id: string): Promise<void> {
+    async refresh(id: string) {
         if (this.stopped || this.paused.has(id)) {
             return;
         }
@@ -60,11 +59,7 @@ export class McpInventory {
         }
     }
 
-    async record(
-        id: string,
-        tools: readonly Tool[],
-        isCurrent: () => boolean = () => true
-    ): Promise<void> {
+    async record(id: string, tools: readonly Tool[], isCurrent: () => boolean = () => true) {
         if (this.stopped || !isCurrent()) {
             return;
         }
@@ -93,7 +88,7 @@ export class McpInventory {
         }
     }
 
-    private async save(id: string, tools: readonly Tool[], active: () => boolean): Promise<void> {
+    private async save(id: string, tools: readonly Tool[], active: () => boolean) {
         const names = [...new Set(tools.map((tool) => tool.name))].sort();
         const [current] = await this.db
             .select({ tools: mcpConnectionsTable.tools })
@@ -120,7 +115,7 @@ export class McpInventory {
         }
     }
 
-    start(): Promise<void> {
+    start() {
         if (this.stopped) {
             return Promise.resolve();
         }
@@ -128,7 +123,7 @@ export class McpInventory {
         return this.starting;
     }
 
-    private async begin(): Promise<void> {
+    private async begin() {
         const ready = this.runtime.runSync(Deferred.make<void>());
         const loop = Effect.forever(
             Effect.suspend(() =>
@@ -145,7 +140,7 @@ export class McpInventory {
         await settle(this.runtime, Deferred.await(ready));
     }
 
-    forget(id: string): void {
+    forget(id: string) {
         this.paused.add(id);
         this.revisions.set(id, (this.revisions.get(id) ?? 0) + 1);
         this.tools.delete(id);
@@ -153,17 +148,17 @@ export class McpInventory {
         this.retries.delete(id);
     }
 
-    resume(id: string): void {
+    resume(id: string) {
         this.paused.delete(id);
     }
 
-    async close(): Promise<void> {
+    async close() {
         this.stopped = true;
         this.tools.clear();
         await settle(this.runtime, Scope.close(this.scope, Exit.succeed(undefined)));
     }
 
-    private sweep(): Effect.Effect<void> {
+    private sweep() {
         return Effect.tryPromise({
             try: () => this.reconcile(),
             catch: (cause) => new McpInventoryError({ cause }),
@@ -178,7 +173,7 @@ export class McpInventory {
         );
     }
 
-    private async reconcile(): Promise<void> {
+    private async reconcile() {
         const now = await settle(this.runtime, Clock.currentTimeMillis);
         const rows = await this.db
             .select({ id: mcpConnectionsTable.id })

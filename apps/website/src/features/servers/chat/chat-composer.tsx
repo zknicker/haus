@@ -31,7 +31,6 @@ import { useChatComposerCommands } from './use-chat-composer-commands.ts';
 import { useChatDraft } from './use-chat-draft.ts';
 import { useCompactComposerLayout } from './use-compact-composer-layout.ts';
 
-/** What a host can ask of a mounted composer: to take focus, as R does in the Inbox. */
 export interface ChatComposerHandle {
     focus: () => void;
 }
@@ -54,7 +53,6 @@ export function ServerChatComposer({
     stop = null,
     target,
 }: {
-    /** Focus on mount and on a kept view's reveal; an Inbox row passes false and focuses via `ref`. */
     autoFocus?: boolean;
     chatId?: string;
     chatName: string;
@@ -64,20 +62,14 @@ export function ServerChatComposer({
     onInlineReplyCancel?: () => void;
     onInlineReplySent?: (messageId: string) => void;
     onSend?: () => void;
-    /**
-     * The transcript that shows this composer's sends while they are in flight.
-     * A chat renders its own id.
-     */
     pendingChatId?: string;
     placeholder?: string;
     ref?: React.Ref<ChatComposerHandle>;
     serverId: string;
-    /** The typing row; the composer reserves its height above the shell. */
     status?: React.ReactNode;
     stop?: ComposerStop | null;
     target: ChatComposerTarget;
 }) {
-    // Mentions read who each Agent is, never its availability.
     const agentList = useAgentAppearances(serverId);
     const {
         addAttachments,
@@ -140,9 +132,6 @@ export function ServerChatComposer({
     const sendAction = readComposerSendAction({ hasPayload, stop });
     const sendDisabled = sendAction === 'send' ? !canSubmit : sendAction === 'stopping';
 
-    // Sending is optimistic: the draft leaves the editor immediately and the
-    // transcript's pending row carries it, so nothing here waits on a round
-    // trip. A failed send becomes a recoverable draft without replacing newer work.
     async function handleSubmit() {
         if (!canSubmit) {
             return;
@@ -190,12 +179,6 @@ export function ServerChatComposer({
                 value={draft}
                 variant="primary"
             >
-                {/* One stack grows up from the shell over the transcript's
-                    clearance: the reply bar joins the editor, and typing
-                    rides above it, so neither covers the other. It stays
-                    transparent; the footer surface measures it into the
-                    clearance, and the transcript's fade and blur soften
-                    whatever scrolls behind it. */}
                 <div
                     className="absolute inset-x-0 bottom-full flex flex-col"
                     data-slot="chat-composer-stack"
@@ -215,11 +198,8 @@ export function ServerChatComposer({
                                 mentionComposer.focusTextEditor();
                             }}
                         />
-                        {/* The mention editor occupies PromptInput's textarea
-                            slot so compact and expanded layouts stay stock. */}
                         <div
                             className="chat-composer-editor prompt-input__textarea"
-                            // Capture, so a pasted image attaches before the editor inserts anything.
                             onPasteCapture={(event) => {
                                 const files =
                                     target.kind === 'chat' ? pastedFiles(event.clipboardData) : [];
@@ -273,16 +253,12 @@ export function ServerChatComposer({
                         </PromptInput.ToolbarEnd>
                     </PromptInput.Toolbar>
                 </PromptInput.Shell>
-                {/* The picker opens above the composer, so it sits outside the
-                    shell, which clips its overflow. */}
                 <MentionComposerPicker composer={mentionComposer} />
             </PromptInput>
             {errorMessage ? <p className="text-danger mt-2 text-sm">{errorMessage}</p> : null}
         </div>
     );
 
-    // Clicking inert composer space focuses the editor, which the shell cannot
-    // do itself because the mention editor replaces its textarea.
     function handleShellMouseDown(event: React.MouseEvent<HTMLDivElement>) {
         const target = event.target as HTMLElement;
 

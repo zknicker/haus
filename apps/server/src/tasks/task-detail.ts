@@ -7,16 +7,12 @@ import { taskUnreadCount } from './task-unread.ts';
 
 type Reader = Pick<HausDatabase, 'select'>;
 
-export async function readTaskPlaceDetail(
-    db: Reader,
-    actor: TaskActor,
-    task: Task
-): Promise<Pick<TaskDetail, 'activeRunId' | 'pullRequests' | 'unreadCount'>> {
+export async function readTaskPlaceDetail(db: Reader, actor: TaskActor, task: Task) {
     return {
         activeRunId: await readActiveRunId(db, task),
         pullRequests: await readAttachedPullRequests(db, task),
         unreadCount: await readUnreadCount(db, actor, task),
-    };
+    } satisfies Pick<TaskDetail, 'activeRunId' | 'pullRequests' | 'unreadCount'>;
 }
 
 async function readActiveRunId(db: Reader, task: Task) {

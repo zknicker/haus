@@ -19,16 +19,13 @@ const compactCount = new Intl.NumberFormat('en', {
     notation: 'compact',
 });
 
-/**
- * The sub-agent's own status wins: the parent call can settle before it does. A background
- * sub-agent still running when its run's evidence ends reports in a later turn, so this run
- * shows its launch call's status rather than a row that never stops running.
- */
-export function resolveSubagentStatus(tool: AgentExecutionJournalTool): SubagentStatus {
-    return isBackgroundedRunning(tool) ? tool.status : (tool.subagent?.status ?? tool.status);
+export function resolveSubagentStatus(tool: AgentExecutionJournalTool) {
+    return (
+        isBackgroundedRunning(tool) ? tool.status : (tool.subagent?.status ?? tool.status)
+    ) satisfies SubagentStatus;
 }
 
-export function formatSubagentLabel(tool: AgentExecutionJournalTool): string {
+export function formatSubagentLabel(tool: AgentExecutionJournalTool) {
     const input = readRecord(tool.input);
     const task =
         tool.subagent?.label ?? readString(input?.description) ?? readString(input?.subagent_type);
@@ -38,31 +35,16 @@ export function formatSubagentLabel(tool: AgentExecutionJournalTool): string {
     return task ? `${prefix}: ${task}` : prefix;
 }
 
-function isBackgroundedRunning(tool: AgentExecutionJournalTool): boolean {
+function isBackgroundedRunning(tool: AgentExecutionJournalTool) {
     return tool.subagent?.backgrounded === true && tool.subagent.status === 'running';
 }
 
-/**
- * The row's trailing meta: how many calls it made. The runtime's usage is
- * authoritative once reported; until then the count is the child calls seen
- * so far.
- */
-export function formatSubagentToolCount(
-    tool: AgentExecutionJournalTool,
-    childCount: number
-): string | null {
+export function formatSubagentToolCount(tool: AgentExecutionJournalTool, childCount: number) {
     const toolUses = tool.subagent?.usage?.toolUses ?? childCount;
     return toolUses > 0 ? `${toolUses} ${toolUses === 1 ? 'tool' : 'tools'}` : null;
 }
 
-/**
- * The opened sub-agent's one muted line: its type when it is not the default
- * general-purpose one, its tokens, and how long it ran.
- */
-export function formatSubagentDetails(
-    tool: AgentExecutionJournalTool,
-    timing: TurnTraceTiming
-): string {
+export function formatSubagentDetails(tool: AgentExecutionJournalTool, timing: TurnTraceTiming) {
     const type = tool.subagent?.subagentType;
     const tokens = tool.subagent?.usage?.totalTokens ?? 0;
     return [
@@ -74,7 +56,7 @@ export function formatSubagentDetails(
         .join(' · ');
 }
 
-export function formatSubagentInterruption(tool: AgentExecutionJournalTool): string | null {
+export function formatSubagentInterruption(tool: AgentExecutionJournalTool) {
     return resolveSubagentStatus(tool) === 'interrupted'
         ? 'The sub-agent stopped before it finished.'
         : null;

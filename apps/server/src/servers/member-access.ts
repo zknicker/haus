@@ -18,7 +18,6 @@ export class ServerConfirmationError extends Error {
     }
 }
 
-/** A refusal from the shared Owner/Admin/Member rule, in product language. */
 export class ServerMemberAuthorityError extends Error {
     readonly reason: ServerMemberAuthorityRefusal;
 
@@ -54,12 +53,11 @@ export interface CurrentMembership {
     userId: string;
 }
 
-/** One human's current standing, or nothing when they hold none. */
 export async function findCurrentMembership(
     db: MembershipReader,
     serverId: string,
     userId: string
-): Promise<CurrentMembership | null> {
+) {
     const [membership] = await db
         .select({
             avatarId: usersTable.avatarId,
@@ -86,15 +84,11 @@ export async function findCurrentMembership(
     return membership ?? null;
 }
 
-/**
- * Whether this human is the Server's only remaining Owner. Read under the
- * Server lock, so the answer cannot change before the caller commits.
- */
 export async function isLastOwner(
     db: MembershipReader,
     serverId: string,
     target: CurrentMembership
-): Promise<boolean> {
+) {
     if (target.role !== 'owner') {
         return false;
     }
@@ -114,7 +108,7 @@ export async function isLastOwner(
     return (others?.total ?? 0) === 0;
 }
 
-export function toServerMember(membership: CurrentMembership): ServerMember {
+export function toServerMember(membership: CurrentMembership) {
     return {
         avatarUrl: avatarUrlFor(membership.avatarId),
         description: membership.description ?? null,
@@ -125,5 +119,5 @@ export function toServerMember(membership: CurrentMembership): ServerMember {
         role: membership.role,
         timezone: membership.timezone ?? null,
         userId: membership.userId,
-    };
+    } satisfies ServerMember;
 }

@@ -2,7 +2,6 @@ import type {
     AgentConnectionGrantInput,
     AgentConnectionGrantReceipt,
     AgentConnectionList,
-    AgentConnectionProject,
 } from '@haus/api';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
@@ -17,7 +16,6 @@ import {
 import { ConnectionAdminRequiredError } from '../server-mcp/grant-errors.ts';
 import { isConnectionAdmin, writeProjectConnection } from '../server-mcp/state.ts';
 
-/** A name matched nothing, or more than one record, on the runner's Server. */
 export class ConnectionTargetError extends Error {
     constructor(
         readonly code: 'AMBIGUOUS_TARGET' | 'CONNECTION_NOT_FOUND' | 'PROJECT_NOT_FOUND',
@@ -28,14 +26,7 @@ export class ConnectionTargetError extends Error {
     }
 }
 
-/**
- * `haus connection list`: every connection on the runner's Server with the Projects that have
- * it. Only a connection admin may read it; it carries no URL, header names, or secrets.
- */
-export async function listAgentConnections(
-    db: HausDatabase,
-    runner: ResolvedRunner
-): Promise<AgentConnectionList> {
+export async function listAgentConnections(db: HausDatabase, runner: ResolvedRunner) {
     if (!(await isConnectionAdmin(db, runner.serverId, runner.agentId))) {
         throw new ConnectionAdminRequiredError();
     }
@@ -69,19 +60,14 @@ export async function listAgentConnections(
                 .filter((grant) => grant.connectionId === connection.id)
                 .map(({ id, key, name }) => ({ id, key, name })),
         })),
-    };
+    } satisfies AgentConnectionList;
 }
 
-/**
- * `haus connection grant` / `revoke`: one Project, one connection, through the same grant write
- * the human path uses. The authorization step (connection admin) runs inside that write.
- */
 export async function changeAgentConnectionGrant(
     db: HausDatabase,
     runner: ResolvedRunner,
     input: AgentConnectionGrantInput & { enabled: boolean }
-): Promise<AgentConnectionGrantReceipt> {
-    // Refuse a non-admin before resolving names, so the refusal never reveals what exists.
+) {
     if (!(await isConnectionAdmin(db, runner.serverId, runner.agentId))) {
         throw new ConnectionAdminRequiredError();
     }
@@ -97,7 +83,12 @@ export async function changeAgentConnectionGrant(
             serverId: runner.serverId,
         }
     );
-    return { changed, connection, enabled: input.enabled, project };
+    return {
+        changed,
+        connection,
+        enabled: input.enabled,
+        project,
+    } satisfies AgentConnectionGrantReceipt;
 }
 
 const projectColumns = {
@@ -115,12 +106,7 @@ const projectKeyJoin = and(
     eq(taskKeysTable.id, projectsTable.taskKeyId)
 );
 
-/** A Project of this Server by id, key, or exact name, with or without its leading `#`. */
-async function resolveProject(
-    db: HausDatabase,
-    serverId: string,
-    reference: string
-): Promise<AgentConnectionProject> {
+async function resolveProject(db: HausDatabase, serverId: string, reference: string) {
     const name = reference.startsWith('#') ? reference.slice(1) : reference;
     const matches = await db
         .select(projectColumns)
@@ -137,7 +123,6 @@ async function resolveProject(
             )
         )
         .limit(5);
-    // An id or key is unique on the Server, so it wins over a name collision.
     const exact = matches.find(
         (project) =>
             project.id === reference || project.key.toLowerCase() === reference.toLowerCase()
@@ -145,12 +130,7 @@ async function resolveProject(
     return pickOne(exact ? [exact] : matches, reference, 'Project', 'PROJECT_NOT_FOUND');
 }
 
-/** A connection of this Server by id or exact (case-insensitive) name. */
-async function resolveConnection(
-    db: HausDatabase,
-    serverId: string,
-    reference: string
-): Promise<{ id: string; name: string }> {
+async function resolveConnection(db: HausDatabase, serverId: string, reference: string) {
     const matches = await db
         .select({ id: mcpConnectionsTable.id, name: mcpConnectionsTable.name })
         .from(mcpConnectionsTable)
@@ -171,7 +151,7 @@ function pickOne<Match extends { id: string }>(
     reference: string,
     noun: 'Project' | 'connection',
     notFound: 'CONNECTION_NOT_FOUND' | 'PROJECT_NOT_FOUND'
-): Match {
+) {
     const [only, ...others] = matches;
     if (!only) {
         throw new ConnectionTargetError(

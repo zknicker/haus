@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { assertEvalCleanupAllowed } from '../src/haus-api/dev/cleanup-eval-chats.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
-import { startTestTask } from './task-place-fixture.ts';
+import { startTestTask } from './task-place.fixture.ts';
 
 let harness: HausServerHarness | undefined;
 let owner: HausClient | undefined;
@@ -146,7 +146,6 @@ describe('dev.cleanupEvalChats', () => {
                 'Temporary eval reminder', now() + interval '1 hour', 'UTC', 'scheduled', now(), now()
             )
         `;
-        // A live Trigger and a tombstone both anchor in the parent; neither may block the delete.
         await harness.sql`
             insert into triggers
                 (id, server_id, owner_agent_id, anchor_chat_id, anchor_message_id, kind,

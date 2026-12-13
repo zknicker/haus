@@ -128,7 +128,7 @@ export const computerUpdateProgressFrameSchema = z
     .strict();
 
 /** Exact bytes signed by the production Computer release key. */
-export function computerReleaseSigningPayload(release: SignedComputerRelease['release']): string {
+export function computerReleaseSigningPayload(release: SignedComputerRelease['release']) {
     return JSON.stringify({
         artifactUrl: release.artifactUrl,
         protocolVersion: release.protocolVersion,

@@ -1,6 +1,5 @@
 import {
     type ComputerSecretsRequest,
-    type ComputerSecretsResult,
     computerSecretsRequestSchema,
     computerSecretsResultSchema,
 } from '@haus/api';
@@ -15,14 +14,8 @@ import {
     type SecretsHost,
 } from './store.ts';
 
-/** One Secrets operation at a time per attachment: connect, refresh, and disconnect share files. */
 const queues = new Map<string, Promise<unknown>>();
 
-/**
- * Handles a `computer-secrets-request` frame, then re-reports so Server-held
- * Computer state (inventory `secrets`) is what settings read. Returns false
- * for any other frame.
- */
 export function handleComputerSecretsRequest(
     frame: unknown,
     input: {
@@ -33,13 +26,12 @@ export function handleComputerSecretsRequest(
         serverId: string;
         track<T>(work: Promise<T>): Promise<T>;
     }
-): boolean {
+) {
     const parsed = computerSecretsRequestSchema.safeParse(frame);
     if (!parsed.success) {
         return false;
     }
     const host = computerSecretsHost(input.dataRoot, input.serverId);
-    // Each queued step ends in its own catch, so the chain never rejects.
     const previous = queues.get(input.serverId) ?? Promise.resolve();
     const work = previous
         .then(() => runComputerSecretsRequest(host, parsed.data, input.runtime))
@@ -53,26 +45,20 @@ export function handleComputerSecretsRequest(
     return true;
 }
 
-/** The real host: login Keychain and the pinned Varlock runtime. No `op` CLI. */
-export function computerSecretsHost(dataRoot: string, serverId: string): SecretsHost {
+export function computerSecretsHost(dataRoot: string, serverId: string) {
     return {
         dataRoot,
         installRuntime: (root) => installSecretsRuntime(root),
         keychain: loginKeychain(),
         serverId,
-    };
+    } satisfies SecretsHost;
 }
 
-/**
- * The Computer side of Computer settings → Secrets. Only an Owner action in
- * settings reaches this path, never an Agent turn. Errors return one bounded
- * line; the token is never echoed back or logged.
- */
 export async function runComputerSecretsRequest(
     host: SecretsHost,
     request: ComputerSecretsRequest,
     runtime: EffectRuntime<never>
-): Promise<ComputerSecretsResult> {
+) {
     try {
         const result = await tracePromise(
             runtime,

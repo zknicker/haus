@@ -9,15 +9,16 @@ import {
 } from './chat-typing-hold.ts';
 
 const endedAt = '2026-09-25T01:26:44.900Z';
-const end = (reason: ChatEngagementEnd['reason']): ChatEngagementEnd => ({
-    agentId: 'agt_blippy',
-    chatId: 'cht_all',
-    emittedAt: endedAt,
-    reason,
-    runId: 'run_one',
-    serverId: 'srv_one',
-    type: 'chat.engagement.ended',
-});
+const end = (reason: ChatEngagementEnd['reason']) =>
+    ({
+        agentId: 'agt_blippy',
+        chatId: 'cht_all',
+        emittedAt: endedAt,
+        reason,
+        runId: 'run_one',
+        serverId: 'srv_one',
+        type: 'chat.engagement.ended',
+    }) satisfies ChatEngagementEnd;
 const message = (createdAt: string, overrides: { agentId?: string; runId?: string } = {}) => ({
     author: { agentId: overrides.agentId ?? 'agt_blippy', kind: 'agent' as const },
     createdAt,
@@ -38,7 +39,6 @@ test('a --done end whose reply has not rendered holds the dots, ignoring interim
         hold: { end: end('sent'), expiresAt: 1000 + chatTypingReplyHoldMs },
         kind: 'hold',
     });
-    // Another Agent's or another run's message is not this reply.
     const others = [
         message('2026-09-25T01:26:44.890Z', { agentId: 'agt_tiny' }),
         message('2026-09-25T01:26:44.890Z', { runId: 'run_two' }),

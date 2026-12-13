@@ -1,10 +1,5 @@
 import { AlertDialog, Button } from '@heroui/react';
 
-/**
- * The Automation actions that cannot be taken back — rotating a Trigger's
- * secret, deleting a Trigger, canceling a Reminder — ask first, in one shape.
- * `dismissLabel` exists for the action whose own name is "Cancel".
- */
 export function AutomationConfirmDialog({
     body,
     confirmLabel,

@@ -43,7 +43,7 @@ export function ConnectionTrustDialog({
 export function toConnectionView(
     connection: ServerMcpConnection,
     projects: readonly Project[] = []
-): McpConnection {
+) {
     const grantedProjectIds = new Set(connection.grants.map((grant) => grant.projectId));
     return {
         accountLabel: connection.accountLabel,
@@ -60,5 +60,5 @@ export function toConnectionView(
             .map((project) => ({ id: project.chatId, name: project.name })),
         summary: connection.summary,
         url: connection.url,
-    };
+    } satisfies McpConnection;
 }

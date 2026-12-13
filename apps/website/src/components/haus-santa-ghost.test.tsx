@@ -16,7 +16,6 @@ describe('Haus Santa ghost', () => {
         expect(SANTA_GHOST_FIGURE.body).toBe(GHOST_FIGURE.body);
         expect(SANTA_GHOST_FIGURE.eyes).toBe(GHOST_FIGURE.eyes);
         expect(SANTA_GHOST_FIGURE.blobs).toBe(GHOST_FIGURE.blobs);
-        // One pair of eyes: the hat's pieces have none.
         expect(count(iridescent(), 'class="haus-ghost__eyes"')).toBe(1);
     });
 
@@ -26,11 +25,9 @@ describe('Haus Santa ghost', () => {
 
         expect(SANTA_PIECES.map((piece) => piece.id)).toEqual(['cone', 'brim', 'pom']);
         expect(pieces).toHaveLength(SANTA_PIECES.length);
-        // The ghost's own stack comes first, so every piece paints over it.
         expect(markup.indexOf('haus-ghost__piece')).toBeGreaterThan(
             markup.indexOf('haus-ghost__eyes')
         );
-        // Each piece is a whole glass stack of its own, so it has its own rim.
         expect(count(markup, 'class="haus-ghost__rim-color"')).toBe(1 + SANTA_PIECES.length);
         expect(count(markup, 'class="haus-ghost__edge"')).toBe(1 + SANTA_PIECES.length);
         SANTA_PIECES.forEach(({ place }, index) => {
@@ -49,7 +46,6 @@ describe('Haus Santa ghost', () => {
 
         expect(box(santa)).toBe(box(ghost));
         expect(santa).toContain(`viewBox="${SANTA_FRAME.x} ${SANTA_FRAME.y} ${width} ${height}"`);
-        // The ghost and the pumpkin keep their own spans.
         expect(ghost).toContain('viewBox="0 0 192 204"');
         expect(renderToStaticMarkup(<HausPumpkin />)).toMatch(/viewBox="\S+ \S+ 192 204"/);
     });
@@ -65,7 +61,6 @@ describe('Haus Santa ghost', () => {
         const markup = iridescent({ animated: true });
 
         expect(markup).toContain('haus-ghost--animated');
-        // The hat's blobs still carry their loop class; the CSS holds them.
         expect(count(markup, 'haus-ghost__blob--rose')).toBe(1 + SANTA_PIECES.length);
     });
 

@@ -7,29 +7,25 @@ import { messageImageGenerations } from '../../image-generation/message-image-ge
 
 export type ProjectedChatMessageRow = TranscriptMessageRow;
 
-/** The directories a message's claim fields are resolved against. */
 export interface ChatMessageDirectories {
     handleByAgentId: ReadonlyMap<string, string>;
 }
 
-export function chatMessageDirectories(agents: readonly Agent[]): ChatMessageDirectories {
+export function chatMessageDirectories(agents: readonly Agent[]) {
     return {
         handleByAgentId: new Map(agents.map((agent) => [agent.id, agent.handle])),
-    };
+    } satisfies ChatMessageDirectories;
 }
 
 export function projectChatMessages(
     messages: readonly ChatMessage[],
     agents: readonly Agent[] = []
-): ProjectedChatMessageRow[] {
+) {
     const directories = chatMessageDirectories(agents);
     return messages.map((message) => projectChatMessage(message, directories));
 }
 
-export function projectChatMessage(
-    message: ChatMessage,
-    directories: ChatMessageDirectories
-): ProjectedChatMessageRow {
+export function projectChatMessage(message: ChatMessage, directories: ChatMessageDirectories) {
     const actor = messageActor(message);
     const senderType = messageSenderType(message);
     const agentId = message.author.kind === 'agent' ? message.author.agentId : null;
@@ -63,13 +59,10 @@ export function projectChatMessage(
         },
         responseId: agentId ? message.id : undefined,
         runId: message.author.kind === 'agent' ? message.runId : null,
-    };
+    } satisfies ProjectedChatMessageRow;
 }
 
-function messageClaim(
-    claim: ChatMessage['claim'],
-    handleByAgentId: ReadonlyMap<string, string>
-): TranscriptMessage['claim'] {
+function messageClaim(claim: ChatMessage['claim'], handleByAgentId: ReadonlyMap<string, string>) {
     if (!claim) {
         return null;
     }
@@ -77,20 +70,19 @@ function messageClaim(
         assignee: claimAssignee(claim, handleByAgentId),
         claimed_at: claim.claimedAt,
         created_at: claim.createdAt,
-        // Tier and liveness are what the transcript's marks read: whether this
         live: claim.live,
         number: claim.number,
         origin: claim.origin,
         status: claim.status,
         tier: claim.tier,
         updated_at: claim.updatedAt,
-    };
+    } satisfies TranscriptMessage['claim'];
 }
 
 function claimAssignee(
     claim: NonNullable<ChatMessage['claim']>,
     handleByAgentId: ReadonlyMap<string, string>
-): { handle: string | null; id: string; kind: 'agent' } | null {
+) {
     if (!claim.assigneeAgentId) {
         return null;
     }
@@ -98,19 +90,10 @@ function claimAssignee(
         handle: handleByAgentId.get(claim.assigneeAgentId) ?? null,
         id: claim.assigneeAgentId,
         kind: 'agent',
-    };
+    } satisfies { handle: string | null; id: string; kind: 'agent' } | null;
 }
 
-/**
- * A transcript list's skeleton row: the layout facts the row model groups by,
- * with nothing mutable and no prose. The row renders the entity it names
- * (`useEntityTranscriptEntry`), projected by `projectChatMessage`; both share
- * the actor, run, session, and send identity, so grouping and keys agree.
- */
-export function projectChatMessageLayout(
-    layout: ChatMessageLayout,
-    attachedWork: boolean
-): ProjectedChatMessageRow {
+export function projectChatMessageLayout(layout: ChatMessageLayout, attachedWork: boolean) {
     const actor = messageActor(layout);
     const agentId = layout.author.kind === 'agent' ? layout.author.agentId : null;
 
@@ -141,7 +124,7 @@ export function projectChatMessageLayout(
         },
         responseId: agentId ? layout.id : undefined,
         runId: layout.author.kind === 'agent' ? layout.runId : null,
-    };
+    } satisfies ProjectedChatMessageRow;
 }
 
 function messageSender(message: Pick<ChatMessage, 'author'>) {
@@ -150,10 +133,12 @@ function messageSender(message: Pick<ChatMessage, 'author'>) {
         : (message.author.profile?.displayName ?? message.author.userId);
 }
 
-function messageActor(message: Pick<ChatMessage, 'author'>): TranscriptActor {
-    return message.author.kind === 'agent'
-        ? { id: message.author.agentId, kind: 'agent' }
-        : { id: message.author.userId, kind: 'participant' };
+function messageActor(message: Pick<ChatMessage, 'author'>) {
+    return (
+        message.author.kind === 'agent'
+            ? { id: message.author.agentId, kind: 'agent' }
+            : { id: message.author.userId, kind: 'participant' }
+    ) satisfies TranscriptActor;
 }
 
 function messageSenderType(message: Pick<ChatMessage, 'author'>) {

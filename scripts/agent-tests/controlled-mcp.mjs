@@ -1,15 +1,7 @@
-// A local HTTP MCP server the scenarios fully control: fixtures are defined per
-// record key, and every tools/call is logged, so an MCP scenario can gate on
-// whether the private lookup actually happened — not on model prose. Ported
-// from the Playwright agent-e2e support lane.
-
 import { createServer } from 'node:http';
 
-export async function startControlledMcp() {
-    /** @type {Array<{ caller: string | null, key: string | null, tool: string }>} */
+export async function startControlledMcp(tools) {
     const calls = [];
-    /** @type {Map<string, { owner: string, title: string }>} */
-    const records = new Map();
 
     const server = createServer(async (request, response) => {
         if (request.method !== 'POST') {
@@ -19,18 +11,12 @@ export async function startControlledMcp() {
 
         const message = JSON.parse(await readBody(request));
         if (message.id === undefined) {
-            // Notifications get no response body.
             response.writeHead(202).end();
             return;
         }
 
-        // A path suffix (`/mcp/<caller>`) names the caller: each Agent that needs
-        // attributable calls gets its own connection URL from `urlFor`.
         const caller = (request.url ?? '').split('?')[0].split('/').filter(Boolean)[1] ?? null;
-        const result = respond(message, records, calls, caller);
-        // An unknown method is a JSON-RPC error, never a null result: the Server's
-        // client probes newer protocol methods during version negotiation and
-        // rejects `result: null` as a malformed response.
+        const result = respond(message, tools, calls, caller);
         const reply = result
             ? { id: message.id, jsonrpc: '2.0', result }
             : {
@@ -52,8 +38,6 @@ export async function startControlledMcp() {
 
     return {
         calls,
-        // Bun's `closeAllConnections` already stops the listener, so an
-        // already-stopped server is a clean shutdown here, not a failure.
         close: async () => {
             server.closeAllConnections();
             if (!server.listening) {
@@ -65,60 +49,49 @@ export async function startControlledMcp() {
                 )
             );
         },
-        define: (key, record) => records.set(key, record),
+
         url: `http://127.0.0.1:${address.port}/mcp`,
-        /** The same server under a caller-named path, so its calls log who made them. */
         urlFor: (caller) => `http://127.0.0.1:${address.port}/mcp/${caller}`,
     };
 }
 
-const lookupTool = {
-    description:
-        'Look up one private audit record by its exact key. Use this whenever the user asks about an Audit Ledger record.',
-    inputSchema: {
-        additionalProperties: false,
-        properties: { key: { type: 'string' } },
-        required: ['key'],
-        type: 'object',
-    },
-    name: 'lookup_audit_record',
-};
-
-function respond(message, records, calls, caller) {
+function respond(message, tools, calls, caller) {
     switch (message.method) {
         case 'initialize':
             return {
                 capabilities: { tools: {} },
                 protocolVersion: message.params?.protocolVersion,
-                serverInfo: { name: 'Agent Test Audit Ledger', version: '1.0.0' },
+                serverInfo: { name: 'Haus local fixture', version: '1.0.0' },
             };
         case 'ping':
             return {};
         case 'tools/list':
-            return { tools: [lookupTool] };
+            return {
+                tools: Object.entries(tools).map(([name, { description, inputSchema }]) => ({
+                    name,
+                    description,
+                    inputSchema,
+                })),
+            };
         case 'tools/call':
-            return lookupResult(message, records, calls, caller);
+            return execute(message.params, tools, calls, caller);
         default:
             return null;
     }
 }
 
-function lookupResult(message, records, calls, caller) {
-    const key = message.params?.arguments?.key ?? '';
-    calls.push({ caller, key, tool: lookupTool.name });
-    const record = records.get(key);
-    return {
-        content: [
-            {
-                text: record
-                    ? JSON.stringify({ key, ...record })
-                    : JSON.stringify({ error: 'not_found', key }),
-                type: 'text',
-            },
-        ],
-    };
+function execute({ name, arguments: input = {} }, tools, calls, caller) {
+    if (!Object.hasOwn(tools, name)) {
+        return null;
+    }
+    calls.push({ name, input, caller, at: Date.now() });
+    try {
+        const result = tools[name].execute(input);
+        return { content: [{ type: 'text', text: JSON.stringify(result) }] };
+    } catch (error) {
+        return { isError: true, content: [{ type: 'text', text: String(error) }] };
+    }
 }
-
 async function readBody(request) {
     const chunks = [];
     for await (const chunk of request) {

@@ -5,10 +5,6 @@ import { planArtifactZip } from '../../artifacts/zip-plan.ts';
 import { artifactZipTickets } from '../../artifacts/zip-tickets.ts';
 import { artifactProcedure } from './procedure.ts';
 
-/**
- * Plans a zip of a selection (refusing it past the caps before any bytes move) and issues the
- * short-lived link that streams it (`GET /artifacts/zip/:token`).
- */
 export const zipArtifactProcedure = artifactProcedure
     .input(artifactZipInputSchema)
     .output(artifactZipResultSchema)

@@ -9,7 +9,7 @@ export function modelToolName(connectionId: string, toolName: string) {
     return `${modelToolPrefix(connectionId)}${slug(toolName).slice(0, 27)}_${hash}`;
 }
 
-export function isModelToolNameOf(visibleName: string, connectionId: string): boolean {
+export function isModelToolNameOf(visibleName: string, connectionId: string) {
     return visibleName.startsWith(modelToolPrefix(connectionId));
 }
 
@@ -27,13 +27,12 @@ export async function listAllTools(client: Client, options: McpRequestOptions) {
     return result.tools;
 }
 
-/** The upstream tool behind a model-visible name, refreshing the listing once on a miss. */
 export async function findModelTool(
     client: Client,
     connectionId: string,
     visibleName: string,
     options: McpRequestOptions
-): Promise<Tool | undefined> {
+) {
     const matches = (tool: Tool) => modelToolName(connectionId, tool.name) === visibleName;
     const tool = (await listAllTools(client, options)).find(matches);
     if (tool) {
@@ -44,7 +43,6 @@ export async function findModelTool(
     );
 }
 
-/** One `tools/call`. */
 export async function callMcpTool(
     client: Client,
     request: {

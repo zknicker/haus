@@ -78,6 +78,7 @@ function turn(runId: string, status: AgentTurn['status']) {
         startedAt: '2026-12-01T10:00:00.000Z',
         status,
         summary: null,
+        totalTokens: null,
         trigger: null,
     };
     return settled;

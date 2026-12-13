@@ -8,10 +8,6 @@ export interface LibrarySort {
     direction: LibrarySortDirection;
 }
 
-/**
- * Newest first stays the default: Agents push candidates continuously, so the
- * latest round is what a viewer opens a folder to see.
- */
 export const defaultLibrarySort: LibrarySort = { by: 'modified', direction: 'desc' };
 
 export const librarySortKeys: readonly { id: LibrarySortKey; label: string }[] = [
@@ -21,38 +17,34 @@ export const librarySortKeys: readonly { id: LibrarySortKey; label: string }[] =
     { id: 'kind', label: 'Kind' },
 ];
 
-/** A key's first direction when chosen: time and size lead with the largest, text from A. */
-export function initialSortDirection(by: LibrarySortKey): LibrarySortDirection {
-    return by === 'modified' || by === 'size' ? 'desc' : 'asc';
+export function initialSortDirection(by: LibrarySortKey) {
+    return (by === 'modified' || by === 'size' ? 'desc' : 'asc') satisfies LibrarySortDirection;
 }
 
-/** Choosing the current key flips it; another key starts in its own first direction. */
-export function nextLibrarySort(current: LibrarySort, by: LibrarySortKey): LibrarySort {
+export function nextLibrarySort(current: LibrarySort, by: LibrarySortKey) {
     if (current.by === by) {
-        return { by, direction: current.direction === 'asc' ? 'desc' : 'asc' };
+        return {
+            by,
+            direction: current.direction === 'asc' ? 'desc' : 'asc',
+        } satisfies LibrarySort;
     }
-    return { by, direction: initialSortDirection(by) };
+    return { by, direction: initialSortDirection(by) } satisfies LibrarySort;
 }
 
-/** The list API's order for a sort. */
-export function librarySortOrder(
-    sort: LibrarySort
-): Pick<ArtifactListInput, 'direction' | 'order'> {
+export function librarySortOrder(sort: LibrarySort) {
     const order = { kind: 'kind', modified: 'updated', name: 'name', size: 'size' } as const;
-    return { direction: sort.direction, order: order[sort.by] };
+    return { direction: sort.direction, order: order[sort.by] } satisfies Pick<
+        ArtifactListInput,
+        'direction' | 'order'
+    >;
 }
 
 const naturalNames = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
-/**
- * Folders arrive whole on the first page, so they sort here: names naturally
- * (`002` before `010`), time by their newest file, size by the bytes they
- * hold. Folders have no kind, so a kind sort keeps them by name.
- */
 export function sortLibraryFolders<F extends ArtifactFolderEntry>(
     folders: readonly F[],
     sort: LibrarySort
-): F[] {
+) {
     const sign = sort.direction === 'asc' ? 1 : -1;
     const byName = (a: F, b: F) => naturalNames.compare(a.name, b.name);
     const compare = {
@@ -64,15 +56,11 @@ export function sortLibraryFolders<F extends ArtifactFolderEntry>(
     return [...folders].sort((a, b) => sign * compare(a, b) || byName(a, b));
 }
 
-/**
- * The per-viewer sort, kept on this device like list/grid. An external store
- * keeps every mounted library and viewer (desktop tabs) on the same choice.
- */
 const storageKey = 'haus.artifacts.sort';
 let sort: LibrarySort = readSort();
 const listeners = new Set<() => void>();
 
-export function useArtifactLibrarySort(): LibrarySort {
+export function useArtifactLibrarySort() {
     return React.useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
@@ -81,22 +69,25 @@ export function setArtifactLibrarySort(next: LibrarySort) {
     try {
         window.localStorage.setItem(storageKey, `${next.by}:${next.direction}`);
     } catch {
-        // Private windows and blocked storage keep the in-memory choice.
-    }
-    for (const listener of listeners) {
-        listener();
+        return;
+    } finally {
+        for (const listener of listeners) {
+            listener();
+        }
     }
 }
 
-export function parseLibrarySort(value: string | null): LibrarySort {
+export function parseLibrarySort(value: string | null) {
     const [by, direction] = (value ?? '').split(':');
     const key = librarySortKeys.find((entry) => entry.id === by)?.id;
-    return key && (direction === 'asc' || direction === 'desc')
-        ? { by: key, direction }
-        : defaultLibrarySort;
+    return (
+        key && (direction === 'asc' || direction === 'desc')
+            ? { by: key, direction }
+            : defaultLibrarySort
+    ) satisfies LibrarySort;
 }
 
-function readSort(): LibrarySort {
+function readSort() {
     try {
         return parseLibrarySort(window.localStorage.getItem(storageKey));
     } catch {

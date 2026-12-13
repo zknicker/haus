@@ -12,7 +12,6 @@ test('files land in the open folder; existing paths are asked about, new ones ju
         ['starter-kit/scripts/b.py', 'starter-kit/other.txt']
     );
     expect(paths(plan.additions)).toEqual(['starter-kit/scripts/a.py', 'starter-kit/readme.md']);
-    // Compared by folded key, as the Server does.
     expect(paths(plan.replacements)).toEqual(['starter-kit/scripts/B.py']);
     expect(plan.rejected).toEqual([]);
 });

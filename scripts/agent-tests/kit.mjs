@@ -1,9 +1,3 @@
-// The agent-test kit: everything a scenario needs to drive real Server → Computer → model
-// behavior headlessly, and nothing that requires a browser. Agents are provisioned per scenario
-// and retired after its verdict; turns settle instead of polling content; assertions are
-// structural gates plus marker containment.
-
-import { createAgentAuthor } from './author.mjs';
 import { cleanupEvalChats } from './cleanup-chats.mjs';
 import { createEvalProject } from './eval-project.mjs';
 import { provisionAgents, retireAgents } from './provisioner.mjs';
@@ -14,17 +8,12 @@ import { createTurnObserver } from './turns.mjs';
 const markerAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const contexts = new WeakMap();
 
-/**
- * Builds a scenario-scoped kit over a shared harness. Turn observer, Agent
- * authoring, and the crash ledger are shared per harness; provisioned Agents,
- * observed messages, turns, and chats are per scenario.
- */
 export function createAgentTestKit(
     harness,
     { repositoryRoot = process.cwd(), scenarioName = 'agent-test' } = {}
 ) {
     const context = resolveContext(harness, repositoryRoot);
-    const { author, ledger, observer, serverId, trpc } = context;
+    const { ledger, observer, serverId, trpc } = context;
     const observedMessages = new Map();
     const observedTurns = [];
     const ownedChats = new Map();
@@ -34,6 +23,7 @@ export function createAgentTestKit(
         for (const message of messages) {
             observedMessages.set(message.id, {
                 author: message.author,
+                body: message.body,
                 chatId: message.chatId,
                 content: message.content,
                 createdAt: message.createdAt,
@@ -48,7 +38,6 @@ export function createAgentTestKit(
         return record(await harness.readMessages(chatId));
     }
 
-    /** Registers a chat this scenario owns, so cleanup and crash recovery find it. */
     async function trackChat(chatId, { name = null } = {}) {
         ownedChats.set(chatId, name);
         await ledger.rememberChat(chatId);
@@ -62,102 +51,12 @@ export function createAgentTestKit(
         return chat;
     }
 
-    async function sendClaim(chatId, content) {
-        const promotion = await trpc('claim.create', {
-            chatId,
-            content,
-            nonce: `agenttests_${context.stamp}_${crypto.randomUUID()}`,
-            serverId,
-        });
-        const { claim } = promotion;
-        return { claim, claimId: claim.messageId, messageId: claim.messageId };
-    }
-
-    async function awaitAgentReply(chatId, agentId, predicate, timeoutMs = 240_000) {
-        const deadline = Date.now() + timeoutMs;
-        const matches = (message) =>
-            message.author.kind === 'agent' &&
-            message.author.agentId === agentId &&
-            predicate(message);
-        while (Date.now() < deadline) {
-            const direct = record(await harness.readMessages(chatId)).find(matches);
-            if (direct) {
-                return { container: 'chat', message: direct };
-            }
-            await new Promise((resolve) => setTimeout(resolve, 2000));
-        }
-        throw new Error(
-            `no matching Agent reply in ${chatId} within ${Math.round(timeoutMs / 1000)}s.`
-        );
-    }
-
-    async function readClaim(messageId) {
-        const { claims } = await trpc('claim.list', { serverId });
-        const found = claims.find((entry) => entry.claim.messageId === messageId);
-        if (!found) {
-            throw new Error(`Claim ${messageId} is no longer listed on Server ${serverId}.`);
-        }
-        return found.claim;
-    }
-
     async function settleTurn(agentId, options = {}) {
         const turn = await observer.settleTurn(agentId, options);
         observedTurns.push(turn);
-        return {
-            ...turn,
-            authoredMessagesIn: async (chatId) => {
-                const messages = await readMessages(chatId);
-                return messages.filter(
-                    (message) =>
-                        message.author.kind === 'agent' &&
-                        message.author.agentId === agentId &&
-                        Date.parse(message.createdAt) >= Date.parse(turn.startedAt)
-                );
-            },
-        };
-    }
-
-    async function awaitMessage(chatId, predicate, timeoutMs = 120_000) {
-        const messages = record(
-            await harness.pollMessages(chatId, (page) => page.some(predicate), timeoutMs)
-        );
-        return messages.find(predicate);
-    }
-
-    async function expectNoAgentMessages(chatId, agentId, sinceSequence = 0) {
-        const messages = await readMessages(chatId);
-        const authored = harness.authoredBy(messages, agentId, sinceSequence);
-        if (authored.length > 0) {
-            throw new Error(
-                `Agent ${agentId} wrote ${authored.length} message(s) into ${chatId} after sequence ${sinceSequence}: ${authored.map((content) => JSON.stringify(content.slice(0, 120))).join(', ')}`
-            );
-        }
-        return messages;
-    }
-
-    /** Settles the turn, then proves the Agent stayed silent in this chat. */
-    async function assertSilence(agentId, chatId, { sinceSequence = 0, ...options } = {}) {
-        const turn = await settleTurn(agentId, options);
-        if (turn.outputProduced) {
-            throw new Error(
-                `Agent ${agentId} produced output in run ${turn.runId} (${turn.messageCount} message(s)) but the scenario expected silence.`
-            );
-        }
-        await expectNoAgentMessages(chatId, agentId, sinceSequence);
-        const deliveries = await observer.listDeliveries(agentId);
-        const delivery = deliveries?.find((row) => row.chatId === chatId);
-        if (delivery && delivery.state !== 'seen') {
-            throw new Error(
-                `Agent ${agentId} left delivery ${delivery.messageId} in state ${delivery.state}; silence requires a seen delivery.`
-            );
-        }
         return turn;
     }
 
-    /**
-     * Creates this scenario's declared Agents. Fresh Agent, fresh everything. A fresh Agent
-     * greets #all in a turn of its own, so the scenario starts once that turn is over.
-     */
     async function provision(requests, { onPhase } = {}) {
         const agents = await provisionAgents(harness, requests, {
             onCreated: (agent) => ledger.rememberAgent(agent),
@@ -173,16 +72,6 @@ export function createAgentTestKit(
         return agents;
     }
 
-    /** Registers an existing Agent this scenario creates through a product action. */
-    async function trackAgent(agent) {
-        if (!provisioned.some((candidate) => candidate.id === agent.id)) {
-            provisioned.push(agent);
-            await ledger.rememberAgent(agent);
-        }
-        return agent;
-    }
-
-    /** Retires this scenario's Agents. Unconfirmed deletes stay in the ledger. */
     async function retire() {
         const result = await retireAgents(harness, provisioned);
         if (result.retired.length > 0) {
@@ -204,31 +93,19 @@ export function createAgentTestKit(
     }
 
     return {
-        assertSilence,
-        authorAsAgent: (agentId, target, content, options = {}) =>
-            author.authorAsAgent(agentId, target, content, {
-                ...options,
-                chatId: options.chatId ?? [...ownedChats.keys()][0],
-            }),
         authoredBy: harness.authoredBy,
-        awaitAgentReply,
-        awaitMessage,
         cleanup,
         createChannel,
-        expectNoAgentMessages,
         harness,
         marker,
         provision,
-        readClaim,
         readHead: (chatId) => harness.readHead(chatId),
         readMessages,
         retire,
         scenarioName,
-        sendClaim,
         serverId,
         settleTurn,
         stamp: context.stamp,
-        trackAgent,
         trackChat,
         transcript: () => ({
             chats: [...ownedChats.entries()].map(([id, name]) => ({ id, name })),
@@ -252,12 +129,6 @@ function resolveContext(harness, repositoryRoot) {
         return existing;
     }
     const context = {
-        author: createAgentAuthor({
-            repositoryRoot,
-            serverId: harness.serverId,
-            serverUrl: harness.serverUrl,
-            stamp: harness.stamp,
-        }),
         ledger: createRunLedger({ repositoryRoot, stamp: harness.stamp }),
         observer: createTurnObserver({ serverId: harness.serverId, trpc: harness.trpc }),
         serverId: harness.serverId,

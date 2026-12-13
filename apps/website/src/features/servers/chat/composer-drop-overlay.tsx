@@ -4,12 +4,6 @@ import { createPortal } from 'react-dom';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { springs } from '../../../lib/springs.ts';
 
-/**
- * Covers the composer's drop surface while a file drag is over it: the
- * conversation recedes behind a scrim and an inset accent frame names the
- * gesture. It never takes pointer events, so the drag keeps hitting the
- * surface underneath and the hit target never changes mid-drag.
- */
 export function ComposerDropOverlay({
     active,
     container,

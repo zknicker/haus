@@ -11,7 +11,6 @@ import { readRoutingState } from './routing-state.ts';
 
 export type PreparedMessageRouting =
     | { kind: 'bypass'; reason: RoutingBypassReason }
-    /** One eligible Agent and one human member: the message is addressed without Jev. */
     | { kind: 'sole'; agentId: string; authorId: string }
     | {
           kind: 'judged';
@@ -21,7 +20,6 @@ export type PreparedMessageRouting =
           elapsedMs: number;
           sequence: number;
       }
-    /** An @mention with unmentioned Agents also eligible: Jev judged whether it is for the mentioned alone. */
     | {
           kind: 'mention-judged';
           agentsFingerprint: string;
@@ -36,7 +34,7 @@ export async function prepareMessageRouting(
     member: HausUser | null,
     input: ChatSendInput,
     router?: MessageRouter
-): Promise<PreparedMessageRouting> {
+) {
     const shape = shapeBypass(input);
     if (shape) {
         return bypass(shape);
@@ -52,7 +50,7 @@ export async function prepareMessageRouting(
         return bypass(chat.kind === 'task' ? 'task' : 'direct-message');
     }
     if (await readExistingChatMessage(db, input.serverId, input.chatId, input.nonce)) {
-        return bypass('disabled'); // The transaction returns the original receipt and audit.
+        return bypass('disabled');
     }
     const recipients = await planAgentMessageRecipients(db, {
         authorAgentId: null,
@@ -77,14 +75,16 @@ export async function prepareMessageRouting(
     if (!sole) {
         return bypass('recipient-count');
     }
-    // One eligible Agent: addressed outright when the author is the channel's
-    // only human, otherwise Jev decides between that Agent and the humans.
     const memberHumanIds =
         recipients.length === 1
             ? await readChannelHumanIds(db, input.serverId, input.chatId)
             : undefined;
     if (memberHumanIds?.length === 1 && memberHumanIds[0] === member.id) {
-        return { kind: 'sole', agentId: sole.agentId, authorId: member.id };
+        return {
+            kind: 'sole',
+            agentId: sole.agentId,
+            authorId: member.id,
+        } satisfies PreparedMessageRouting;
     }
     if (!router) {
         return bypass('disabled');
@@ -111,14 +111,9 @@ export async function prepareMessageRouting(
         candidateAgentIds,
         decision: await judgeSafely(router, state),
         elapsedMs: Math.round(performance.now() - started),
-    };
+    } satisfies PreparedMessageRouting;
 }
 
-/**
- * Mentioned Agents always receive the message. Jev only decides whether the
- * unmentioned eligible Agents can be left out, so there is nothing to ask when
- * every recipient is mentioned.
- */
 async function prepareMentionScope(
     db: HausDatabase,
     input: Extract<ChatSendInput, { chatId: string }>,
@@ -129,7 +124,7 @@ async function prepareMentionScope(
         recipients: Awaited<ReturnType<typeof planAgentMessageRecipients>>;
         router: MessageRouter | undefined;
     }
-): Promise<PreparedMessageRouting> {
+) {
     const { agents, chat, recipients, router } = scope;
     if (!(router && recipients.some((row) => !row.mentioned))) {
         return bypass('mention');
@@ -157,7 +152,7 @@ async function prepareMentionScope(
         candidateAgentIds,
         decision: await judgeMentionScopeSafely(router, state),
         elapsedMs: Math.round(performance.now() - started),
-    };
+    } satisfies PreparedMessageRouting;
 }
 
 export function mentionedRecipientIds(
@@ -166,36 +161,34 @@ export function mentionedRecipientIds(
     return recipients.flatMap((row) => (row.mentioned ? [row.agentId] : []));
 }
 
-/** Message shapes that keep their deterministic delivery before any read. */
-function shapeBypass(input: ChatSendInput): RoutingBypassReason | null {
+function shapeBypass(input: ChatSendInput) {
     if (input.replyToMessageId) {
-        return 'reply';
+        return 'reply' satisfies RoutingBypassReason | null;
     }
     if (input.attachmentIds.length) {
-        return 'attachments';
+        return 'attachments' satisfies RoutingBypassReason | null;
     }
-    return input.content.length > 8000 ? 'context-limit' : null;
+    return (
+        input.content.length > 8000 ? 'context-limit' : null
+    ) satisfies RoutingBypassReason | null;
 }
 
-async function judgeSafely(router: MessageRouter, state: RoutingState): Promise<RoutingDecision> {
+async function judgeSafely(router: MessageRouter, state: RoutingState) {
     try {
         return await router.judge(state);
     } catch {
-        return { kind: 'broadcast', reason: 'failure' };
+        return { kind: 'broadcast', reason: 'failure' } satisfies RoutingDecision;
     }
 }
 
-async function judgeMentionScopeSafely(
-    router: MessageRouter,
-    state: RoutingState
-): Promise<MentionScopeDecision> {
+async function judgeMentionScopeSafely(router: MessageRouter, state: RoutingState) {
     try {
         return await router.judgeMentionScope(state);
     } catch {
-        return { kind: 'broadcast', reason: 'failure' };
+        return { kind: 'broadcast', reason: 'failure' } satisfies MentionScopeDecision;
     }
 }
 
-function bypass(reason: RoutingBypassReason): PreparedMessageRouting {
-    return { kind: 'bypass', reason };
+function bypass(reason: RoutingBypassReason) {
+    return { kind: 'bypass', reason } satisfies PreparedMessageRouting;
 }

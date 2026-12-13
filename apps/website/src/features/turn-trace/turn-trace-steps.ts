@@ -17,18 +17,7 @@ import {
 } from './turn-trace-timing.ts';
 import type { TurnTraceStatus, TurnTraceTool } from './turn-trace-tool-model.ts';
 
-/**
- * Steps from the flat trace. A run of title-only reasoning is one Thought
- * step at its place in time; bookkeeping lifts out to where it
- * first happened (unless bookkeeping is all the turn did), as one Haus step
- * when there are several calls and as the call itself when there is one;
- * consecutive same-kind calls fold; overlapping siblings share lanes.
- * Failures and interruptions never fold, so each is always its own row.
- */
-export function buildTraceSteps(
-    entries: readonly TurnTraceEntry[],
-    clock: TraceClock
-): TurnTraceStep[] {
+export function buildTraceSteps(entries: readonly TurnTraceEntry[], clock: TraceClock) {
     const flat = toFlatSteps(entries, clock);
     const hasWork = flat.some(
         (step) => (step.kind === 'call' && !step.tool.isBookkeeping) || step.kind === 'subagent'
@@ -42,7 +31,6 @@ export function buildTraceSteps(
     for (const step of flat) {
         if (lifted.has(step)) {
             if (step === bookkeeping[0]) {
-                // One call is its own row; a group wrapper would only repeat it.
                 steps.push(bookkeeping.length === 1 ? step : toHausStep(bookkeeping));
             }
             continue;
@@ -58,7 +46,7 @@ export function buildTraceSteps(
     return withLanes(steps);
 }
 
-function toFlatSteps(entries: readonly TurnTraceEntry[], clock: TraceClock): TurnTraceStep[] {
+function toFlatSteps(entries: readonly TurnTraceEntry[], clock: TraceClock) {
     const steps: TurnTraceStep[] = [];
     let pending: PendingThought | null = null;
 
@@ -85,16 +73,15 @@ function extendThought(
     pending: PendingThought | null,
     entry: ReasoningEntry,
     titles: readonly string[]
-): PendingThought {
+) {
     return {
         first: pending?.first ?? entry,
         last: entry,
         titles: [...(pending?.titles ?? []), ...titles],
-    };
+    } satisfies PendingThought;
 }
 
-/** One Thought row for a run of titles: from the first block's start to the last one's end. */
-function toThoughtStep(pending: PendingThought, clock: TraceClock): TurnTraceThoughtStep {
+function toThoughtStep(pending: PendingThought, clock: TraceClock) {
     const { first, last, titles } = pending;
     const timing = readTiming(
         first.reasoning.startedAt,
@@ -107,7 +94,7 @@ function toThoughtStep(pending: PendingThought, clock: TraceClock): TurnTraceTho
         isStreaming: last.isStreaming,
         kind: 'thought',
         thoughts: titles,
-    };
+    } satisfies TurnTraceThoughtStep;
 }
 
 type ReasoningEntry = Extract<TurnTraceEntry, { kind: 'reasoning' }>;
@@ -118,10 +105,14 @@ interface PendingThought {
     readonly titles: readonly string[];
 }
 
-function toStep(entry: TurnTraceEntry, clock: TraceClock): TurnTraceStep {
+function toStep(entry: TurnTraceEntry, clock: TraceClock) {
     if (entry.kind === 'event') {
         const timing = readTiming(entry.at, entry.at, false, clock);
-        return { ...base(entry.key, timing), event: entry.event, kind: 'event' };
+        return {
+            ...base(entry.key, timing),
+            event: entry.event,
+            kind: 'event',
+        } satisfies TurnTraceStep;
     }
     if (entry.kind === 'reasoning') {
         const { reasoning } = entry;
@@ -131,15 +122,12 @@ function toStep(entry: TurnTraceEntry, clock: TraceClock): TurnTraceStep {
             isStreaming: entry.isStreaming,
             kind: 'reasoning',
             reasoning,
-        };
+        } satisfies TurnTraceStep;
     }
     return toToolStep(entry.tool, clock);
 }
 
-function toToolStep(
-    tool: TurnTraceTool,
-    clock: TraceClock
-): TurnTraceCallStep | TurnTraceSubagentStep {
+function toToolStep(tool: TurnTraceTool, clock: TraceClock) {
     const { source } = tool;
     const startedAt = source.subagent?.startedAt ?? source.startedAt;
     const endedAt = source.subagent?.endedAt ?? source.endedAt;
@@ -151,7 +139,7 @@ function toToolStep(
         tool,
     };
     if (tool.kind !== 'subagent') {
-        return { ...common, kind: 'call' };
+        return { ...common, kind: 'call' } satisfies TurnTraceCallStep | TurnTraceSubagentStep;
     }
     const children = tool.children.map((child) => ({
         at: child.source.startedAt,
@@ -159,7 +147,9 @@ function toToolStep(
         kind: 'tool' as const,
         tool: child,
     }));
-    return { ...common, children: buildTraceSteps(children, clock), kind: 'subagent' };
+    return { ...common, children: buildTraceSteps(children, clock), kind: 'subagent' } satisfies
+        | TurnTraceCallStep
+        | TurnTraceSubagentStep;
 }
 
 function isBookkeeping(step: TurnTraceStep): step is TurnTraceCallStep {
@@ -170,7 +160,7 @@ function isBookkeeping(step: TurnTraceStep): step is TurnTraceCallStep {
     );
 }
 
-function canFold(previous: TurnTraceStep, next: TurnTraceCallStep): boolean {
+function canFold(previous: TurnTraceStep, next: TurnTraceCallStep) {
     if (!isFoldable(next)) {
         return false;
     }
@@ -182,23 +172,19 @@ function canFold(previous: TurnTraceStep, next: TurnTraceCallStep): boolean {
     );
 }
 
-/**
- * A failure or interruption is the row someone opened the trace for, and a
- * multi-line script is real work with its own name; neither hides in a fold.
- */
-function isFoldable(step: TurnTraceCallStep): boolean {
+function isFoldable(step: TurnTraceCallStep) {
     const settled = step.status === 'completed' || step.status === 'running';
     return settled && step.tool.scriptLines <= 1;
 }
 
-function membersOf(step: TurnTraceStep): TurnTraceCallStep[] {
+function membersOf(step: TurnTraceStep) {
     if (step.kind === 'fold') {
-        return [...step.members];
+        return [...step.members] satisfies TurnTraceCallStep[];
     }
-    return step.kind === 'call' ? [step] : [];
+    return (step.kind === 'call' ? [step] : []) satisfies TurnTraceCallStep[];
 }
 
-function toFoldStep(members: readonly TurnTraceCallStep[]): TurnTraceFoldStep {
+function toFoldStep(members: readonly TurnTraceCallStep[]) {
     const [first] = members as [TurnTraceCallStep, ...TurnTraceCallStep[]];
     const status = rollupStatus(members);
     const labels = formatFoldLabel(
@@ -207,8 +193,6 @@ function toFoldStep(members: readonly TurnTraceCallStep[]): TurnTraceFoldStep {
     );
     const lanes = assignLanes(members.map((member) => member.timing));
     return {
-        // The first call's key: a live call that gains a same-kind sibling
-        // becomes this fold in place instead of leaving and re-entering.
         ...base(first.key, spanTimings(members.map((member) => member.timing))),
         isParallel: lanes.every((lane) => lane !== null),
         kind: 'fold',
@@ -216,41 +200,36 @@ function toFoldStep(members: readonly TurnTraceCallStep[]): TurnTraceFoldStep {
         members: members.map((member, index) => ({ ...member, parallel: lanes[index] ?? null })),
         status,
         toolKind: first.tool.kind,
-    };
+    } satisfies TurnTraceFoldStep;
 }
 
-function toHausStep(members: readonly TurnTraceCallStep[]): TurnTraceHausStep {
+function toHausStep(members: readonly TurnTraceCallStep[]) {
     const [first] = members as [TurnTraceCallStep, ...TurnTraceCallStep[]];
     return {
-        // The first call's key: a live single call that gains a second becomes this group in place.
         ...base(first.key, sumTimings(members.map((member) => member.timing))),
         kind: 'haus',
         label: 'Haus bookkeeping',
         members,
         status: rollupStatus(members),
-    };
+    } satisfies TurnTraceHausStep;
 }
 
-/** A group is running while any member runs; failed and interrupted calls never fold. */
-function rollupStatus(members: readonly { status: TurnTraceStatus }[]): TurnTraceStatus {
-    return members.some((member) => member.status === 'running') ? 'running' : 'completed';
+function rollupStatus(members: readonly { status: TurnTraceStatus }[]) {
+    return (
+        members.some((member) => member.status === 'running') ? 'running' : 'completed'
+    ) satisfies TurnTraceStatus;
 }
 
-/**
- * Bookkeeping is scattered across the turn, so its envelope would claim the
- * whole turn; the Haus row states the time it actually took, from its first call.
- */
-function sumTimings(timings: readonly TurnTraceTiming[]): TurnTraceTiming {
+function sumTimings(timings: readonly TurnTraceTiming[]) {
     const total = timings.reduce((sum, timing) => sum + (timing.durationMs ?? 0), 0);
     return {
         durationMs: total > 0 ? total : null,
         isRunning: timings.some((timing) => timing.isRunning),
         offsetMs: timings[0]?.offsetMs ?? 0,
-    };
+    } satisfies TurnTraceTiming;
 }
 
-function withLanes(steps: TurnTraceStep[]): TurnTraceStep[] {
-    // Haus spans the whole turn by construction; laning it would mark everything parallel.
+function withLanes(steps: TurnTraceStep[]) {
     const lanes = assignLanes(
         steps.map((step) =>
             (step.kind === 'call' && !step.tool.isBookkeeping) ||
@@ -269,8 +248,7 @@ function base(key: string, timing: TurnTraceTiming) {
 
 const titleLine = /^\*\*([^*\n]+)\*\*$/u;
 
-/** A block made only of bold title lines; null when it carries real prose. */
-export function readThoughtTitles(text: string): string[] | null {
+export function readThoughtTitles(text: string) {
     const lines = text
         .split('\n')
         .map((line) => line.trim())

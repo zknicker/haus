@@ -60,6 +60,10 @@ test('creates one idempotent Server-owned demo workspace', async () => {
         id: userId,
     });
     const first = await seedDevelopmentServer(connection.db, userId, options);
+    const seededMessages = await connection.db
+        .select({ id: chatMessagesTable.id })
+        .from(chatMessagesTable);
+    expect(seededMessages).toHaveLength(91);
     const second = await seedDevelopmentServer(connection.db, userId, options);
 
     expect(second).toEqual(first);
@@ -82,7 +86,12 @@ test('creates one idempotent Server-owned demo workspace', async () => {
             .from(captainChatMembersTable)
     ).toEqual([{ userId }, { userId }]);
     expect(await connection.db.select().from(chatsTable)).toHaveLength(21);
-    expect(await connection.db.select().from(chatMessagesTable)).toHaveLength(90);
+    const reseededMessages = await connection.db
+        .select({ id: chatMessagesTable.id })
+        .from(chatMessagesTable);
+    expect(reseededMessages.map(({ id }) => id).sort()).toEqual(
+        seededMessages.map(({ id }) => id).sort()
+    );
     const [seededAttachment] = await connection.db.select().from(attachmentsTable);
     expect(seededAttachment).toMatchObject({
         byteSize: 163_552,
@@ -111,8 +120,6 @@ test('creates one idempotent Server-owned demo workspace', async () => {
         computerId: blippyComputerId,
         serverOrigin: 'http://127.0.0.1:43210',
     });
-    // Blippy shares real workspace artifacts in #product, once, with the
-    // channel's sequence still matching its latest message.
     const blippy = agents.find((agent) => agent.handle === 'blippy');
     const product = (await connection.db.select().from(chatsTable)).find(
         (chat) => chat.name === 'product'
@@ -148,8 +155,6 @@ test('creates one idempotent Server-owned demo workspace', async () => {
     await rm(computerDataRoot, { force: true, recursive: true });
 });
 
-// The workspace seeded above is the one an operator opens; assert it carries
-// enough to exercise every surface without hand-building data.
 test('seeds a demo workspace an operator can actually look at', async () => {
     const agents = (await connection.db.select().from(agentsTable)).filter(
         (agent) => agent.kind === 'captain'
@@ -157,7 +162,6 @@ test('seeds a demo workspace an operator can actually look at', async () => {
     const claims = await connection.db.select().from(messageClaimsTable);
     const users = await connection.db.select().from(usersTable);
 
-    // Every Agent is attributed, so the human's Created Agents is populated.
     expect(agents.every((agent) => agent.createdByUserId !== null)).toBe(true);
     expect(agents.map((agent) => agent.displayName).sort()).toEqual(['Blippy', 'Tiny']);
     expect(
@@ -166,7 +170,6 @@ test('seeds a demo workspace an operator can actually look at', async () => {
         )
     ).toBe(false);
 
-    // Nothing in the demo workspace falls back to initials.
     expect(agents.every((agent) => agent.avatarId !== null)).toBe(true);
     expect(users.every((user) => user.avatarId !== null)).toBe(true);
     expect(await connection.db.select().from(avatarsTable)).toHaveLength(3);
@@ -232,9 +235,6 @@ test('seeds a demo workspace an operator can actually look at', async () => {
         expect.objectContaining({ number: 512, repository: 'zknicker/haus', taskId: open?.id })
     );
 
-    // The Inbox seed's stalled claim is the only one in `#all`. The channel's
-    // counter is past it, so promoting a message there does not collide with a
-    // seeded claim number.
     expect(claims).toHaveLength(11);
     const [allChannel] = (await connection.db.select().from(chatsTable)).filter(
         (chat) => chat.isAll
@@ -250,10 +250,8 @@ test('seeds a demo workspace an operator can actually look at', async () => {
             .map((claim) => claim.status)
             .sort()
     ).toEqual(['in_progress']);
-    // Claims are Agent work (ADR 0037): every seeded claim is held by an Agent.
     expect(claims.every((claim) => claim.assigneeAgentId !== null)).toBe(true);
 
-    // A Server-managed connection the Agent Connections surface can grant.
     expect(await connection.db.select().from(mcpConnectionsTable)).toHaveLength(1);
 });
 
@@ -282,7 +280,6 @@ test('seeds #automations with live, archived, and replying automation causes', a
         ['trigger', true],
         ['reminder', false],
     ]);
-    // Reminder lines read as short labels; the full instruction rides the description.
     const reminderCauses = [...causes.values()].filter((cause) => cause.kind === 'reminder');
     expect(reminderCauses.map((cause) => cause.title).sort()).toEqual([
         'Monday Release Checklist',
@@ -290,9 +287,7 @@ test('seeds #automations with live, archived, and replying automation causes', a
         'Stale Channel Cleanup',
     ]);
     expect(reminderCauses.every((cause) => (cause.description?.length ?? 0) > 30)).toBe(true);
-    // One reminder answer is also an inline reply; its cause line replaces the reply line.
     expect(caused.filter((cause) => cause.reply !== null)).toHaveLength(1);
-    // And one plain reply to compare against.
     expect(
         messages.filter((message) => message.replyToMessageId && !causes.has(message.id))
     ).toHaveLength(1);

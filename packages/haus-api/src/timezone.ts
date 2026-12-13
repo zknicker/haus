@@ -5,7 +5,7 @@
  * agreement in one would drift. Case is canonicalized through `Intl`'s
  * resolved name, so `america/new_york` stores as `America/New_York`.
  */
-export function canonicalIanaTimezone(value: string): string | null {
+export function canonicalIanaTimezone(value: string) {
     let resolved: string;
     try {
         resolved = new Intl.DateTimeFormat('en-US', { timeZone: value.trim() }).resolvedOptions()

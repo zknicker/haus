@@ -9,7 +9,6 @@ const volumeInfoSchema = z.object({
     VolumeUUID: z.string().optional(),
 });
 
-/** A process with an open file, cwd, or mapping on a mounted workspace volume. */
 export interface WorkspaceHolder {
     command: string;
     pid: number;
@@ -18,12 +17,10 @@ export interface WorkspaceHolder {
 export interface WorkspaceDisk {
     compact(image: string): Promise<void>;
     create(image: string, capacityBytes: number): Promise<void>;
-    /** Rejects with {@link WorkspaceVolumeBusyError} when the volume is in use. */
     detach(mountpoint: string, options?: { force: boolean }): Promise<void>;
     holders(mountpoint: string): Promise<WorkspaceHolder[]>;
     mount(image: string, mountpoint: string): Promise<string>;
     mountedUuid(mountpoint: string): Promise<string | null>;
-    /** Canonical mountpoints of every mounted filesystem on this host. */
     mounts(): Promise<string[]>;
 }
 
@@ -37,11 +34,9 @@ export class WorkspaceVolumeBusyError extends Error {
     }
 }
 
-/** Runs a host command; failures reject with execFile's error (code, stdout, stderr). */
 export type DiskCommandRunner = (command: string, args: readonly string[]) => Promise<string>;
 
-/** DiskImages still exposes sparsebundle compaction through hdiutil. */
-export function createMacWorkspaceDisk(run: DiskCommandRunner = runCommand): WorkspaceDisk {
+export function createMacWorkspaceDisk(run: DiskCommandRunner = runCommand) {
     return {
         async create(image, capacityBytes) {
             assertMac();
@@ -83,7 +78,6 @@ export function createMacWorkspaceDisk(run: DiskCommandRunner = runCommand): Wor
             return parseMountpoints(await run('/sbin/mount', []));
         },
         async holders(mountpoint) {
-            // Given a mountpoint, lsof reports every open file on that filesystem.
             const canonical = await realpath(mountpoint);
             try {
                 return parseHolders(
@@ -91,14 +85,12 @@ export function createMacWorkspaceDisk(run: DiskCommandRunner = runCommand): Wor
                 );
             } catch (error) {
                 if (commandExitCode(error) === 1) {
-                    // lsof exits 1 when nothing is open; keep any partial listing it printed.
                     return parseHolders(commandOutput(error, 'stdout'));
                 }
                 throw error;
             }
         },
         async detach(mountpoint, options) {
-            // Normal detach refuses busy filesystems; callers force only as a logged last resort.
             const args = options?.force ? ['detach', '-force', mountpoint] : ['detach', mountpoint];
             try {
                 await run('hdiutil', args);
@@ -114,23 +106,22 @@ export function createMacWorkspaceDisk(run: DiskCommandRunner = runCommand): Wor
             assertMac();
             await run('hdiutil', ['compact', image]);
         },
-    };
+    } satisfies WorkspaceDisk;
 }
 
 export const macWorkspaceDisk: WorkspaceDisk = createMacWorkspaceDisk();
 
-/** Capped sparsebundle workspaces exist only on macOS; other hosts use plain directories. */
 export const hostWorkspaceDisk: WorkspaceDisk | null =
     process.platform === 'darwin' ? macWorkspaceDisk : null;
 
-export function parseMountpoints(table: string): string[] {
+export function parseMountpoints(table: string) {
     return table.split('\n').flatMap((line) => {
         const match = / on (.+) \([^)]*\)$/u.exec(line);
         return match?.[1] ? [match[1]] : [];
     });
 }
 
-export function parseHolders(listing: string): WorkspaceHolder[] {
+export function parseHolders(listing: string) {
     const holders: WorkspaceHolder[] = [];
     for (const line of listing.split('\n')) {
         if (line.startsWith('p')) {
@@ -159,7 +150,7 @@ async function runCommand(command: string, args: readonly string[]) {
     return result.stdout;
 }
 
-async function plistToJson(plist: string): Promise<unknown> {
+async function plistToJson(plist: string) {
     const process = Bun.spawn(['plutil', '-convert', 'json', '-o', '-', '--', '-'], {
         stdin: new TextEncoder().encode(plist),
         stdout: 'pipe',
@@ -176,11 +167,11 @@ async function plistToJson(plist: string): Promise<unknown> {
     return JSON.parse(json);
 }
 
-function commandExitCode(error: unknown): unknown {
+function commandExitCode(error: unknown) {
     return error instanceof Error && 'code' in error ? error.code : undefined;
 }
 
-function commandOutput(error: unknown, stream: 'stderr' | 'stdout'): string {
+function commandOutput(error: unknown, stream: 'stderr' | 'stdout') {
     if (error instanceof Error && stream in error) {
         const value: unknown = Reflect.get(error, stream);
         return typeof value === 'string' ? value : '';

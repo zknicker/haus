@@ -151,7 +151,7 @@ test('default children use the shared runtime and run the immediate reminder tic
     await runtime.dispose();
 });
 
-function makeReminderScheduler(overrides: { close(): Promise<void> }): ReminderScheduler {
+function makeReminderScheduler(overrides: { close(): Promise<void> }) {
     return {
         close: overrides.close,
         health: () => ({
@@ -161,5 +161,5 @@ function makeReminderScheduler(overrides: { close(): Promise<void> }): ReminderS
         }),
         start: async () => undefined,
         wake: async () => undefined,
-    };
+    } satisfies ReminderScheduler;
 }

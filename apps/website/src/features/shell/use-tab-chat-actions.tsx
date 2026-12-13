@@ -25,16 +25,9 @@ import { parseTabPage } from './tab-identity.ts';
 import { findTabPageChat } from './tab-page-chat.ts';
 import { useDesktopShell } from './use-tab-navigator.ts';
 
-/**
- * The chat actions a tab row's menu runs, and the dialogs they open (mounted
- * beside the menu, since they outlive it). It reads no chat or tab state:
- * the menu body (`useTabChatMenu`) looks those up only while the menu is
- * open, so a closed menu does not re-render with every message or tab change.
- */
 export function useTabChatActions() {
     const tabs = useDesktopTabCommands();
     const { server } = useDesktopShell();
-    // The tab an action ran on; the menu's target clears as the menu closes.
     const actionTab = React.useRef<string | null>(null);
     const openPath = (path: string) => {
         if (actionTab.current) {
@@ -65,12 +58,6 @@ export function useTabChatActions() {
 
 export type TabChatActions = ReturnType<typeof useTabChatActions>;
 
-/**
- * A chat tab's own actions for the open tab menu, under one Channel or DM
- * submenu: the same commands as the sidebar row, so a desktop chat page needs
- * no actions band. Links open from the tab, as they would from inside its
- * page. `items` is null for a tab that is not a chat.
- */
 export function useTabChatMenu(actions: TabChatActions, tabId: string | null) {
     const location = useDesktopTabsSelector((state) => {
         const tab = tabId ? state.tabs[tabId] : undefined;

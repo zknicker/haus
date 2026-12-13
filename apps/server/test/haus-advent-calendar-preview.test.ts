@@ -48,10 +48,10 @@ test('a development Server previews any door out of season', async () => {
     expect(calendar.entries.at(-1)).toMatchObject({ fact: 'recap', kind: 'recap' });
 });
 
-async function openLane(harness: HausServerHarness, slug: string): Promise<Lane> {
+async function openLane(harness: HausServerHarness, slug: string) {
     const subject = `user_${slug}`;
     harness.humans.setVerifiedEmails(subject, [`${slug}@example.com`]);
     const client = createHausClient(harness, await harness.humans.mintSessionToken(subject));
     const server = await client.trpc.server.create.mutate({ displayName: slug, slug });
-    return { client, harness, serverId: server.id };
+    return { client, harness, serverId: server.id } satisfies Lane;
 }

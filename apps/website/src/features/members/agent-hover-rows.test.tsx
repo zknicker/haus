@@ -52,7 +52,7 @@ test('a recent turn with no visible request is one outcome line, status explicit
 
 const startedAt = '2026-10-06T12:00:00.000Z';
 
-function text(markup: string): string[] {
+function text(markup: string) {
     return [...markup.matchAll(/>([^<>]+)</g)].map((match) => match[1] ?? '');
 }
 

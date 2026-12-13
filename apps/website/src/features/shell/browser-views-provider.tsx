@@ -22,14 +22,6 @@ import {
 
 const noViews: BrowserTab[] = [];
 
-/**
- * The window's web views for one Server (ADR 0039), inside the desktop tabs
- * provider. Mirrors Electron's view state, mounts and resets the Electron
- * workspace with the Server, turns web links and view focus into tab actions,
- * runs page shortcuts and find on the focused pane's web page, and destroys
- * views no open tab's history names once they stay unnamed for a short grace
- * (`browser-view-sweep.ts`).
- */
 export function BrowserViewsProvider({
     children,
     serverId,
@@ -96,7 +88,6 @@ export function BrowserViewsProvider({
             browserWorkspaceLifecycle.unmount(serverId, () => command({ kind: 'reset' }));
         };
     }, [bridge, command, serverId]);
-    // Closed tabs and trimmed history entries let go of their views; reopening restores by URL.
     const [sweeper] = React.useState(createViewSweeper);
     React.useEffect(() => {
         const named = referencedViewIds(tabs.state);

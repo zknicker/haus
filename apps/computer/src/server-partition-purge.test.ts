@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test';
 import { lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { untilFileEvent } from './file-events.test-support.ts';
 import {
     deleteServerPartition,
     pendingPurgeMarker,
     purgeServerPartition,
     replayPendingServerPurges,
 } from './server-partition-purge.ts';
-import { fakeHdiutil, holderListing } from './workspace-volumes/disk-fixtures.ts';
+import { fakeHdiutil, holderListing } from './workspace-volumes/disk.fixture.ts';
 import { withStorageLock } from './workspace-volumes/storage-ledger.ts';
 
 const serverId = 'srv_1234567890abcdef';
@@ -19,10 +20,7 @@ let spies: { mockRestore(): void }[];
 beforeEach(async () => {
     dataRoot = await realpath(await mkdtemp(join(tmpdir(), 'haus-server-purge-')));
     partition = join(dataRoot, 'servers', serverId);
-    spies = [
-        spyOn(console, 'warn').mockImplementation(() => undefined),
-        spyOn(console, 'error').mockImplementation(() => undefined),
-    ];
+    spies = [spyOn(console, 'warn'), spyOn(console, 'error')];
 });
 
 afterEach(async () => {
@@ -79,7 +77,6 @@ test('volume holder waits and detach retries run outside the storage lock', asyn
     const lockTaken = new Promise<void>((resolve) => {
         locked = resolve;
     });
-    // Another daemon holds the lock for the whole purge, except the final ledger release.
     const holder = withStorageLock(dataRoot, async () => {
         locked();
         await new Promise<void>((resolve) => {
@@ -97,7 +94,10 @@ test('volume holder waits and detach retries run outside the storage lock', asyn
         settled = true;
     });
 
-    await until(async () => host.mounted.size === 0 && !(await exists(partition)));
+    await untilFileEvent(
+        dirname(partition),
+        async () => host.mounted.size === 0 && !(await exists(partition))
+    );
     expect(host.calls.some((call) => call.includes('-force'))).toBe(false);
     expect(settled).toBe(false);
     expect(Object.keys(await readLedger())).toEqual(roots);
@@ -132,7 +132,6 @@ test('a failed purge keeps its marker and the next attachment start finishes it'
     expect(await exists(join(partition, pendingPurgeMarker))).toBe(true);
     expect(Object.keys(await readLedger())).toEqual([root]);
 
-    // The purging process died: its pid no longer runs.
     await writeFile(join(partition, pendingPurgeMarker), `${await exitedPid()}\n`);
     stuck = false;
     expect(await replayPendingServerPurges(volumes)).toEqual([serverId]);
@@ -173,7 +172,7 @@ async function writeLedger(agentRoots: string[]) {
     );
 }
 
-async function readLedger(): Promise<Record<string, number>> {
+async function readLedger() {
     return JSON.parse(await readFile(join(dataRoot, 'workspace-storage.json'), 'utf8')).allocations;
 }
 
@@ -188,14 +187,4 @@ async function exitedPid() {
     const child = Bun.spawn(['true']);
     await child.exited;
     return child.pid;
-}
-
-async function until(condition: () => Promise<boolean>) {
-    const deadline = Date.now() + 5000;
-    while (!(await condition())) {
-        if (Date.now() > deadline) {
-            throw new Error('Condition did not hold within 5s.');
-        }
-        await Bun.sleep(5);
-    }
 }

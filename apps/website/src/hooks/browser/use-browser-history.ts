@@ -3,22 +3,14 @@ import * as React from 'react';
 import { type BrowserTab, isFaviconUrl } from '../../lib/desktop-browser.ts';
 
 export interface BrowserHistoryEntry {
-    /** The page's favicon when last seen; entries saved before favicons were kept read as null. */
     faviconUrl: string | null;
     title: string;
     url: string;
 }
 const historyKey = 'haus.browser.history';
 
-/**
- * App-local browser history, most recent first. Visits in `tabs` are recorded as their titles and
- * favicons settle; the address field can also remove an entry, so history is one module store
- * that every reader shares.
- */
 export function useBrowserHistory(tabs: BrowserTab[]) {
     const history = React.useSyncExternalStore(subscribe, getHistory);
-    // Per tab, the last recorded url + title + favicon. Titles and favicons settle after load,
-    // so a change in either records the visit again with the settled values.
     const seen = React.useRef(new Map<string, string>());
     React.useEffect(() => {
         const visited = tabs.filter((tab) => {
@@ -41,7 +33,6 @@ export function useBrowserHistory(tabs: BrowserTab[]) {
     return history;
 }
 
-/** Forgets one address, the way Shift-Delete does on a history suggestion. */
 export function removeBrowserHistoryEntry(url: string) {
     saveHistory(removeFromBrowserHistory(getHistory(), url));
 }
@@ -50,10 +41,6 @@ export function removeFromBrowserHistory(previous: BrowserHistoryEntry[], url: s
     return previous.filter((entry) => entry.url !== url);
 }
 
-/**
- * Puts visited pages first, most recent last in `visited`, deduplicated by URL. A visit seen
- * before its favicon arrives keeps the icon already stored for that URL.
- */
 export function mergeBrowserHistory(
     previous: BrowserHistoryEntry[],
     visited: BrowserHistoryEntry[]
@@ -71,9 +58,9 @@ export function mergeBrowserHistory(
     ].slice(0, 50);
 }
 
-export function parseBrowserHistory(value: unknown): BrowserHistoryEntry[] {
+export function parseBrowserHistory(value: unknown) {
     if (!Array.isArray(value)) {
-        return [];
+        return [] satisfies BrowserHistoryEntry[];
     }
     return value
         .flatMap((entry: unknown) => {
@@ -122,11 +109,11 @@ function saveHistory(next: BrowserHistoryEntry[]) {
     }
 }
 
-function readHistory(): BrowserHistoryEntry[] {
+function readHistory() {
     try {
         return parseBrowserHistory(JSON.parse(localStorage.getItem(historyKey) ?? '[]'));
     } catch {
-        return [];
+        return [] satisfies BrowserHistoryEntry[];
     }
 }
 

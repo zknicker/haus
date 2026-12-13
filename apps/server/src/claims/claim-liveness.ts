@@ -2,7 +2,6 @@ import { and, eq, inArray, ne, or } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentDeliveryTable, agentInboxTable, chatMessagesTable } from '../postgres/schema.ts';
 
-/** The claim columns liveness reads. */
 export interface ClaimLivenessRow {
     assigneeAgentId: string | null;
     messageId: string;
@@ -12,7 +11,7 @@ export async function loadLiveClaimMessageIds(
     db: Pick<HausDatabase, 'select'>,
     serverId: string,
     rows: ClaimLivenessRow[]
-): Promise<Set<string>> {
+) {
     const assigned = rows.filter((row) => row.assigneeAgentId !== null);
     if (assigned.length === 0) {
         return new Set();
@@ -63,7 +62,7 @@ async function readInlineParents(
     db: Pick<HausDatabase, 'select'>,
     serverId: string,
     messageIds: string[]
-): Promise<Map<string, string[]>> {
+) {
     if (messageIds.length === 0) {
         return new Map();
     }

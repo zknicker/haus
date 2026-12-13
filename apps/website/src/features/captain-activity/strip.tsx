@@ -19,24 +19,6 @@ import { ActivityStripPopover } from './strip-popover.tsx';
 
 const chipAvatarSize = 16;
 
-/**
- * The Activity page's one line of Captain activity: the week's
- * Agents folded down to what a glance needs.
- *
- * It sits straight on the page, in no box of its own. A filled box here was a
- * third material between the page and the cards, and a spiking chip's warning
- * tint fought its grey. The line opens on `Tokens · 7d`, so the numbers say
- * what they count before the first one is read.
- *
- * The busiest few Agents ride as chips — face and week total — and the rest
- * fold into "+N", which opens the full ranked list with each Agent's bar and
- * sparkline. Ranking puts a runaway first, so a spiking chip, tinted warning
- * with an up arrow, is never the one folded away. At the far end "N running"
- * opens Happening now; when nothing runs it is simply not there.
- *
- * It waits for the week to settle rather than drawing chips that reorder when
- * the rest arrive.
- */
 export function ActivityStrip({
     className,
     entries,
@@ -127,13 +109,6 @@ export function ActivityStrip({
     );
 }
 
-/**
- * One Agent as a chip: its face and its week total, pressing through to its
- * DM as its row in the full list does. The face is bare — no presence dot: the strip counts
- * tokens, and at chip size the dot sat on the number. A spiking Agent's chip
- * takes the warning tint and an up arrow; its accessible name says how far
- * past usual it ran.
- */
 function AgentWeekChip({ entry, onOpen }: { entry: ActiveAgent; onOpen: () => void }) {
     const total = formatTokens(entry.totalTokens);
     const spike = entry.spike;

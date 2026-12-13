@@ -8,7 +8,6 @@ import { AppAuthProvider, useAppAuth } from './app-auth.tsx';
 test('web development sign-in refreshes the fixture and account switch logs out before restart', async () => {
     const priorDev = process.env.DEV;
     const priorMode = process.env.MODE;
-    const priorFetch = Object.getOwnPropertyDescriptor(globalThis, 'fetch');
     const priorWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
     const values = new Map<string, string>();
     const events: string[] = [];
@@ -26,6 +25,17 @@ test('web development sign-in refreshes the fixture and account switch logs out 
     };
     let signIn: ((switchAccount?: boolean) => Promise<void>) | undefined;
 
+    using server = Bun.serve({
+        hostname: '127.0.0.1',
+        port: 0,
+        fetch(request) {
+            const path = new URL(request.url).pathname;
+            events.push(`fetch:${path}`);
+            return path === '/auth/dev/session'
+                ? Response.json(session)
+                : new Response(null, { status: 204 });
+        },
+    });
     process.env.DEV = 'true';
     process.env.MODE = 'development';
     Object.defineProperty(globalThis, 'window', {
@@ -35,7 +45,7 @@ test('web development sign-in refreshes the fixture and account switch logs out 
                 assign: (url: string) => events.push(`navigate:${url}`),
                 hash: '#draft',
                 hostname: '127.0.0.1',
-                origin: 'http://127.0.0.1:3101',
+                origin: server.url.origin,
                 pathname: '/servers/demo',
                 search: '?tab=chat',
             },
@@ -46,17 +56,6 @@ test('web development sign-in refreshes the fixture and account switch logs out 
             },
         },
     });
-    Object.defineProperty(globalThis, 'fetch', {
-        configurable: true,
-        value: async (input: URL | RequestInfo) => {
-            const path = String(input);
-            events.push(`fetch:${path}`);
-            return path === '/auth/dev/session'
-                ? Response.json(session)
-                : new Response(null, { status: 204 });
-        },
-    });
-
     function CaptureSignIn() {
         signIn = useAppAuth().signIn;
         return null;
@@ -84,11 +83,6 @@ test('web development sign-in refreshes the fixture and account switch logs out 
         expect(events.some((event) => event.includes('cloudflareaccess.com'))).toBe(false);
     } finally {
         appAuthStore.clear();
-        if (priorFetch) {
-            Object.defineProperty(globalThis, 'fetch', priorFetch);
-        } else {
-            Reflect.deleteProperty(globalThis, 'fetch');
-        }
         if (priorWindow) {
             Object.defineProperty(globalThis, 'window', priorWindow);
         } else {

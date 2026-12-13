@@ -47,10 +47,6 @@ export async function readAgentInboxCursor(
     };
 }
 
-/**
- * Records the newest message a freshness hold showed this session. Later
- * freshness checks start after it; the seen boundary and delivery do not move.
- */
 export async function recordHeldThrough(
     db: HausDatabase,
     input: { agentId: string; chatId: string; sequence: number; serverId: string }
@@ -79,7 +75,6 @@ export async function recordHeldThrough(
         });
 }
 
-/** Advances only a verified contiguous model-visible boundary. */
 export async function advanceSeenCursor(
     db: HausDatabase,
     input: { agentId: string; chatId: string; sequence: number; serverId: string }
@@ -138,7 +133,6 @@ export async function recordExactMessagesServed(
                 sessionGeneration: generation,
             })
             .onConflictDoUpdate({
-                // A receipt repeated by the same run keeps when that run first saw it.
                 set: {
                     servedAt: sql`case when ${agentInboxExactVisibilityTable.servedRunId} = ${input.runId}
                         then ${agentInboxExactVisibilityTable.servedAt} else excluded.served_at end`,
@@ -153,8 +147,6 @@ export async function recordExactMessagesServed(
                 ],
             });
     }
-    // Every exact-visibility write lands here, so this is the one delivery-seen
-    // hook for the durable read position.
     await advanceAgentChatReadsSeen(db, {
         agentId: input.agentId,
         chatIds: input.messages.map((message) => message.chatId),
@@ -200,8 +192,6 @@ export async function advanceSeenForRun(
     const rows = served
         .filter((row) => backedIds.has(row.dedupeKey))
         .map((row) => ({ chatId: chatOf(row), messageId: row.dedupeKey }));
-    // A Reminder fire writes no receipt, so its pending row is keyed by the fire
-    // id. Serving that row is what acknowledges the attention.
     const fireIds = served
         .filter((row) => !backedIds.has(row.dedupeKey))
         .map((row) => row.dedupeKey);
@@ -233,7 +223,6 @@ export async function advanceSeenForRun(
     }
 }
 
-/** Retires queued rows covered by a verified contiguous seen boundary. */
 export async function markCursorSubsumedSeen(
     db: HausDatabase,
     input: { agentId: string; serverId: string }

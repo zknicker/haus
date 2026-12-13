@@ -46,7 +46,6 @@ export type ReminderScriptExecutionRunner = (input: {
 }) => Effect.Effect<ReminderScriptExecution, ReminderScriptExecutionFailure>;
 
 const timeoutMs = 60_000;
-// The macOS login shell; Linux hosts often ship without zsh.
 const reminderShell = existsSync('/bin/zsh') ? '/bin/zsh' : '/bin/bash';
 const maxOutputBytes = 65_536;
 
@@ -62,10 +61,8 @@ export const liveReminderScriptExecution = createReminderScriptExecution({
         }),
 });
 
-export function createReminderScriptExecution(
-    dependencies: ReminderScriptExecutionDependencies
-): ReminderScriptExecutionRunner {
-    return (input) =>
+export function createReminderScriptExecution(dependencies: ReminderScriptExecutionDependencies) {
+    return ((input) =>
         Effect.scoped(
             Effect.acquireUseRelease(
                 Effect.try({
@@ -96,12 +93,11 @@ export function createReminderScriptExecution(
                         ? abortProcess(process, 'release').pipe(
                               Effect.andThen(awaitSettlement(process)),
                               Effect.asVoid,
-                              // Finalizers are total; retain a cleanup failure in the complete Cause.
                               Effect.orDie
                           )
                         : Effect.void
             )
-        );
+        )) satisfies ReminderScriptExecutionRunner;
 }
 
 function spawnChild(
@@ -164,10 +160,7 @@ function awaitSettlement(process: { settlement: Promise<ReminderScriptExecution>
     });
 }
 
-function abortProcess(
-    process: { abort: (reason: AbortReason) => boolean },
-    reason: AbortReason
-): Effect.Effect<boolean, ReminderScriptExecutionFailure> {
+function abortProcess(process: { abort: (reason: AbortReason) => boolean }, reason: AbortReason) {
     return Effect.try({
         catch: (cause) => new ReminderScriptExecutionFailure({ cause, operation: 'process-abort' }),
         try: () => process.abort(reason),
@@ -181,7 +174,7 @@ type ProcessState =
     | { _tag: 'aborting'; reason: AbortReason }
     | { _tag: 'exit-settled'; timedOut: boolean };
 
-async function readLimited(stream: ReadableStream<Uint8Array>, limit: number): Promise<string> {
+async function readLimited(stream: ReadableStream<Uint8Array>, limit: number) {
     const chunks: Uint8Array[] = [];
     let retained = 0;
     for await (const chunk of stream) {
@@ -194,7 +187,7 @@ async function readLimited(stream: ReadableStream<Uint8Array>, limit: number): P
     return new TextDecoder().decode(Buffer.concat(chunks.map((chunk) => Buffer.from(chunk))));
 }
 
-function truncateUtf8(value: string, maxBytes: number): string {
+function truncateUtf8(value: string, maxBytes: number) {
     let bytes = 0;
     let result = '';
     for (const character of value) {

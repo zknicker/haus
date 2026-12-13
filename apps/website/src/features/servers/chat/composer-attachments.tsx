@@ -19,8 +19,6 @@ export function ComposerAttachments({
         return null;
     }
 
-    // Tiles pop in and out in place while their neighbors slide to close the
-    // gap, so adding or removing one never jumps the row.
     const presence = reduceMotion
         ? { animate: { opacity: 1 }, exit: { opacity: 0 }, initial: { opacity: 0 } }
         : {
@@ -52,12 +50,6 @@ export function ComposerAttachments({
     );
 }
 
-/**
- * A staged file in the composer's visual language: an image as a stock square
- * thumbnail decoded through the attachment image cache (the pending and
- * confirmed rows reuse that very decode), anything else as a file card with
- * the Artifacts file icon and "PDF · 243 KB".
- */
 function ComposerAttachmentTile({
     attachment,
     onRemove,

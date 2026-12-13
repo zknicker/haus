@@ -11,13 +11,14 @@ import {
 import { MessageAttachments } from './message-attachments.tsx';
 
 const serverId = 'server_one';
-const image = (id: string, extra: Partial<AttachmentMetadata> = {}): AttachmentMetadata => ({
-    filename: `${id}.png`,
-    id,
-    mediaType: 'image/png',
-    sizeBytes: 159_700,
-    ...extra,
-});
+const image = (id: string, extra: Partial<AttachmentMetadata> = {}) =>
+    ({
+        filename: `${id}.png`,
+        id,
+        mediaType: 'image/png',
+        sizeBytes: 159_700,
+        ...extra,
+    }) satisfies AttachmentMetadata;
 
 function render(attachments: AttachmentMetadata[], decoded: Record<string, [number, number]>) {
     const client = new QueryClient();
@@ -75,7 +76,6 @@ test('every image gets its own tile in one strip, with no overflow count', () =>
     expect(markup.match(/data-media-strip-tile/gu)).toHaveLength(6);
     expect(markup).toContain('blob:f');
     expect(markup).not.toContain('+2');
-    // The scroller is structure, not a tab stop; the tiles are.
     expect(markup).not.toMatch(/data-slot="message-media-strip"[^>]*tabindex/u);
 });
 

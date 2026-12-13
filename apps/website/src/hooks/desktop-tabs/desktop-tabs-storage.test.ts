@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import { newTabLocation, tabHistoryLimit } from './desktop-tabs-model.ts';
 import { initialDesktopTabs } from './desktop-tabs-reducer.ts';
 import { parseDesktopTabs, serializeDesktopTabs } from './desktop-tabs-storage.ts';
-import { app, describeTabs, run, split, start, web } from './desktop-tabs-test-fixtures.ts';
 import { readWindowTabs, writeWindowTabs } from './desktop-tabs-window-store.ts';
+import { app, describeTabs, run, split, start, web } from './desktop-tabs.fixture.ts';
 
 const ids = { entryKey: 'fe', tabId: 'ft' };
 const inbox = app('inbox');
@@ -131,7 +131,6 @@ describe('window store', () => {
         const s = store();
         writeWindowTabs(s, 'srv', split());
         expect(describeTabs(read(s, app('chats/a'))).secondary).toBe('tasks*');
-        // A new window never inherits another window's tabs.
         expect(describeTabs(read(store(), app('chats/a')))).toMatchObject({ primary: 'chats/a*' });
         expect(read(store())).toEqual(fallback);
     });

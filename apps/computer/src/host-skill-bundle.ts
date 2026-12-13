@@ -102,10 +102,10 @@ function frontmatterDescription(frontmatter: string) {
     return value.trim() || null;
 }
 
-function parseFrontmatter(content: string): Record<string, unknown> | null {
+function parseFrontmatter(content: string) {
     try {
         const parsed: unknown = parseYaml(content);
-        return isRecord(parsed) ? parsed : null;
+        return (isRecord(parsed) ? parsed : null) satisfies Record<string, unknown> | null;
     } catch {
         return null;
     }

@@ -59,7 +59,7 @@ const providerConfigByAccessId = new Map<ModelAccessId, ModelProviderConfig>(
     )
 );
 
-export function getModelProviderConfig(providerId: string): ModelProviderConfig {
+export function getModelProviderConfig(providerId: string) {
     const normalizedProviderId = normalizeProviderIdentifier(providerId);
 
     return (
@@ -70,7 +70,7 @@ export function getModelProviderConfig(providerId: string): ModelProviderConfig 
     );
 }
 
-export function getModelProviderConfigFromAccessId(accessId: ModelAccessId): ModelProviderConfig {
+export function getModelProviderConfigFromAccessId(accessId: ModelAccessId) {
     return providerConfigByAccessId.get(accessId) ?? createFallbackModelProvider(accessId);
 }
 
@@ -78,7 +78,7 @@ export function getModelIdentityConfig(input: {
     fallbackName?: string | null;
     modelId: string;
     providerId: string;
-}): ModelIdentityConfig {
+}) {
     const provider = getModelProviderConfig(input.providerId);
     const fallbackName = normalizeFallbackModelName(input.fallbackName, provider.displayName);
 
@@ -87,7 +87,7 @@ export function getModelIdentityConfig(input: {
         modelId: input.modelId,
         provider,
         ref: input.providerId ? `${input.providerId}/${input.modelId}` : input.modelId,
-    };
+    } satisfies ModelIdentityConfig;
 }
 
 export function getModelIdentityConfigFromRef(modelRef: string, fallbackName?: string | null) {
@@ -110,7 +110,7 @@ export function formatModelOptionLabel(input: {
     return model.displayName;
 }
 
-function createFallbackModelProvider(providerId: string): ModelProviderConfig {
+const createFallbackModelProvider: (providerId: string) => ModelProviderConfig = (providerId) => {
     const label = titleizeIdentifier(providerId);
 
     return {
@@ -120,10 +120,10 @@ function createFallbackModelProvider(providerId: string): ModelProviderConfig {
         configName: providerId,
         displayName: label,
         icon: Atom02Icon,
-    };
-}
+    } satisfies ModelProviderConfig;
+};
 
-function getAliasedModelProviderConfig(providerId: string): ModelProviderConfig | null {
+function getAliasedModelProviderConfig(providerId: string) {
     const normalizedProviderId = normalizeProviderIdentifier(providerId);
 
     for (const { aliases, provider } of providerConfigAliases) {
@@ -148,7 +148,7 @@ function createIconProviderConfig(
     displayName: string,
     color: string,
     icon: IconSvgElement
-): ModelProviderConfig {
+) {
     return {
         accessDisplayName: displayName,
         accessId: null,
@@ -156,7 +156,7 @@ function createIconProviderConfig(
         configName,
         displayName,
         icon,
-    };
+    } satisfies ModelProviderConfig;
 }
 
 function createLogoProviderConfig(
@@ -164,7 +164,7 @@ function createLogoProviderConfig(
     displayName: string,
     color: string,
     logo: ModelProviderLogoSource
-): ModelProviderConfig {
+) {
     return {
         accessDisplayName: displayName,
         accessId: null,
@@ -173,10 +173,10 @@ function createLogoProviderConfig(
         displayName,
         icon: Atom02Icon,
         logo,
-    };
+    } satisfies ModelProviderConfig;
 }
 
-function getRequiredProviderConfig(providerId: string): ModelProviderConfig {
+function getRequiredProviderConfig(providerId: string) {
     const provider = providerConfigByName.get(providerId);
     if (!provider) {
         throw new Error(`Missing model provider config for ${providerId}.`);

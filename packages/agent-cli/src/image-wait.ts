@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { agentImageGenerationGetReceiptSchema, type ImageGeneration } from '@haus/api';
+import { agentImageGenerationGetReceiptSchema } from '@haus/api';
 import { AgentApiTransportError } from './agent-api-client.ts';
 import { agentAttachmentViewResponseSchema } from './agent-api-schemas.ts';
 import { AgentCliError } from './agent-error.ts';
@@ -12,7 +12,7 @@ export const IMAGE_POLL_INTERVAL_MS = 1500;
 export const IMAGE_WAIT_TIMEOUT_MS = 5 * 60_000;
 
 /** Waits for one generation, then saves its file. Re-runnable: each run writes the file again. */
-export async function runImageWait(args: ParsedArgs, deps: ImageGenerateDeps): Promise<number> {
+export async function runImageWait(args: ParsedArgs, deps: ImageGenerateDeps) {
     const generationId = args.positionals[0] ?? '';
     const outDir = args.values['--out']?.trim() || DEFAULT_IMAGE_OUT_DIR;
     const timeoutMs = readTimeoutMs(args, deps.timeoutMs);
@@ -48,7 +48,7 @@ export async function runImageWait(args: ParsedArgs, deps: ImageGenerateDeps): P
     return 0;
 }
 
-function readTimeoutMs(args: ParsedArgs, fallbackMs: number): number {
+function readTimeoutMs(args: ParsedArgs, fallbackMs: number) {
     const raw = args.values['--timeout']?.trim();
     if (!raw) {
         return fallbackMs;
@@ -62,10 +62,7 @@ function readTimeoutMs(args: ParsedArgs, fallbackMs: number): number {
     return seconds * 1000;
 }
 
-async function fetchGeneration(
-    generationId: string,
-    deps: ImageGenerateDeps
-): Promise<ImageGeneration> {
+async function fetchGeneration(generationId: string, deps: ImageGenerateDeps) {
     const receipt = await deps.client.request(
         '/api/agent/image-generation',
         agentImageGenerationGetReceiptSchema,
@@ -74,10 +71,7 @@ async function fetchGeneration(
     return receipt.generation;
 }
 
-async function waitForSettled(
-    generationId: string,
-    deps: ImageGenerateDeps
-): Promise<ImageGeneration> {
+async function waitForSettled(generationId: string, deps: ImageGenerateDeps) {
     let generation = await fetchGeneration(generationId, deps);
     let waited = 0;
     while (generation.result.state === 'pending' || generation.result.state === 'generating') {
@@ -95,7 +89,6 @@ async function waitForSettled(
         try {
             generation = await fetchGeneration(generation.id, deps);
         } catch (error) {
-            // A dropped poll is not a failed generation; the next poll recovers or the timeout speaks.
             if (!(error instanceof AgentApiTransportError)) {
                 throw error;
             }
@@ -104,12 +97,11 @@ async function waitForSettled(
     return generation;
 }
 
-/** `20261006-130501`, in UTC, so saved images sort by when they were made. */
-function formatStamp(date: Date): string {
+function formatStamp(date: Date) {
     return date.toISOString().slice(0, 19).replace(/[-:]/gu, '').replace('T', '-');
 }
 
-function imageExtension(attachment: { filename: string; mediaType: string | null }): string {
+function imageExtension(attachment: { filename: string; mediaType: string | null }) {
     const byType: Record<string, string> = {
         'image/jpeg': 'jpg',
         'image/png': 'png',

@@ -17,7 +17,7 @@ export interface TaskChatRow {
 export async function findTaskByChatId(
     db: TaskChatReader,
     input: { chatId: string; serverId: string }
-): Promise<TaskChatRow | null> {
+) {
     const [row] = await db
         .select({
             archivedAt: tasksTable.archivedAt,
@@ -33,13 +33,13 @@ export async function findTaskByChatId(
     if (!row?.chatId) {
         return null;
     }
-    return { ...row, chatId: row.chatId };
+    return { ...row, chatId: row.chatId } satisfies TaskChatRow | null;
 }
 
 export async function taskTargetForChat(
     db: TaskChatReader,
     input: { chatId: string; serverId: string }
-): Promise<string | null> {
+) {
     const task = await findTaskByChatId(db, input);
     return task ? formatTaskTarget(task.shortId) : null;
 }

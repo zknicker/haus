@@ -30,7 +30,6 @@ import { useChatTypingThoughtRecall } from './use-chat-typing-thought-recall.ts'
 const maximumAvatars = 3;
 const noThoughts: ChatTypingThoughts = { latest: null, live: null };
 
-/** Which Agents are answering this Chat right now, above its composer. */
 export function ChatTypingIndicator({
     chatId: ownChatId,
     serverId,
@@ -38,28 +37,22 @@ export function ChatTypingIndicator({
     chatId: string | undefined;
     serverId: string;
 }) {
-    // A chat view kept mounted while hidden (`KeptChatViews`) drops its
-    // engagement and thought streams; a reveal resubscribes and re-reads.
     const chatId = useTabPresence().shown ? ownChatId : undefined;
     const launcher = useChatTypingLauncher();
     const ends = useChatTypingEnds(serverId, chatId, launcher.launch);
     const engagements = useChatEngagement(serverId, chatId, ends.onEnded);
-    // A `--done` reply's Agent keeps its dots until the reply renders.
     const shown = withHeldEngagements(engagements, ends.holds);
     const agents = useAgentAppearances(serverId);
     const typists = shown.length > 0 ? resolveChatTypists(shown, agents) : [];
 
-    // 🤔 launches as an engagement appears, once; its run's `thinking` activity stays quiet.
     const thinking = React.useRef<ChatTypingThinkingLedger>({ launched: new Set() });
     const { launch } = launcher;
     React.useEffect(() => {
-        // Agents that appear together share one 🤔: the launch throttle drops the repeat.
         if (chatId && syncChatTypingThinking(thinking.current, chatId, engagements) > 0) {
             launch(chatTypingThinkingFace);
         }
     }, [chatId, engagements, launch]);
 
-    // Matching the engaging run keeps an Agent busy in another Chat quiet here.
     useAgentActivityListener((event) => {
         const face = resolveChatTypingFace(event);
         if (!(face && chatId && event.serverId === serverId)) {
@@ -81,18 +74,12 @@ export function ChatTypingIndicator({
     return <ChatTypingStrip launcher={launcher} thoughts={thoughts} typists={typists} />;
 }
 
-/**
- * The composer reserves this row's height, so it never moves when an Agent
- * starts or stops. Only the content fades in and out.
- */
 export function ChatTypingStrip({
     launcher,
     thoughts = noThoughts,
     typists,
 }: {
-    /** Faces launched from the dots; absent in static previews. */
     launcher?: ChatTypingLauncher;
-    /** A thinking Agent's condensed thoughts, shown over its avatar (ADR 0036). */
     thoughts?: ChatTypingThoughts;
     typists: readonly ChatTypist[];
 }) {
@@ -119,7 +106,6 @@ export function ChatTypingStrip({
                         exit={{ opacity: 0 }}
                         initial={{ opacity: 0 }}
                         key="typing"
-                        // Hovering the faces and dots brings back the latest thought.
                         onPointerEnter={recall.onPointerEnter}
                         onPointerLeave={recall.onPointerLeave}
                         transition={transition}

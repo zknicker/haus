@@ -33,7 +33,6 @@ test('the preview is one keyboard-reachable button that names what it opens', ()
     assert.match(trigger, /role="button"/);
     assert.match(trigger, /tabindex="0"/);
     assert.match(trigger, /aria-label="View red-circle\.png"/);
-    // Closed, the dialog is not in the page.
     assert.doesNotMatch(markup, /role="dialog"/);
 });
 
@@ -53,7 +52,6 @@ test('the viewer names the file, shows the image and its prompt, and offers no w
         /<img[^>]*alt="A red circle on white\."[^>]*src="data:image\/png;base64,AAAA"/
     );
     assert.match(markup, /A red circle on white\./);
-    // The web keeps Agent files in the chat's side pane, which the trace cannot reach.
     assert.doesNotMatch(markup, /Open in workspace/);
 });
 

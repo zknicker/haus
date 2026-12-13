@@ -8,12 +8,6 @@ import {
 import { applyChatDeletion, invalidateChatLifecycleReads } from './chat-deletion.ts';
 import { useSubscriptionRestart } from './use-subscription-restart.ts';
 
-/**
- * `chat.onLifecycle`: creating, renaming, archiving, or deleting a Chat moves
- * the active and archived lists, that Chat's own read, and Agent Chat rows.
- * `deleted` runs the shared Chat-deletion path (`applyChatDeletion`), the same
- * one a per-Chat stream's `chat_missing` refusal runs.
- */
 export function useChatLifecycleStream(serverId: string | undefined) {
     const coalescer = useTargetedReadCoalescer();
     const queryClient = useQueryClient();

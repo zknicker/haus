@@ -19,7 +19,7 @@ export async function changeMessageReaction(
     db: HausDatabase,
     member: HausUser | null,
     input: ChatMessageReactionInput
-): Promise<ChangeMessageReactionResult> {
+) {
     if (!member) {
         throw new ChatAccessDeniedError();
     }
@@ -79,5 +79,5 @@ export async function changeMessageReaction(
             changed: event !== null,
             message,
         },
-    };
+    } satisfies ChangeMessageReactionResult;
 }

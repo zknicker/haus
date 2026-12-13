@@ -7,12 +7,6 @@ function assertTrustedRenderer(event, appUrl) {
     }
 }
 
-/**
- * The App window whose main frame sent `event`, or throws `message`. Origin
- * alone is insufficient: a browser page may visit the App origin. Frames
- * compare by stable `frameTreeNodeId`, not WebFrameMain object identity; a
- * missing frame fails closed.
- */
 function appWindowOf(event, { appUrl, BrowserWindow, message }) {
     assertTrustedRenderer(event, appUrl);
     const window = BrowserWindow.fromWebContents(event.sender);

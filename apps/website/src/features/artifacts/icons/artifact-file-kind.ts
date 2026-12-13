@@ -1,4 +1,3 @@
-/** What a file is, as the Artifacts library draws it: one icon and one tint per kind. */
 export type ArtifactFileKind =
     | 'image'
     | 'video'
@@ -13,23 +12,17 @@ export type ArtifactFileKind =
     | 'archive'
     | 'other';
 
-/**
- * Classify a file by its MIME type first, then by its extension when the type
- * is missing or generic (`application/octet-stream`, `text/plain` for source).
- */
 export function artifactFileKind({
     content_type,
     filename,
 }: {
     content_type: string;
     filename: string;
-}): ArtifactFileKind {
+}) {
     const fromMime = kindFromMime(content_type.split(';')[0]?.trim().toLowerCase() ?? '');
     if (fromMime && fromMime !== 'text') {
         return fromMime;
     }
-    // `text/plain` is what many uploaders stamp on source files and CSVs, so
-    // a specific extension outranks it.
     return kindFromExtension(filename) ?? fromMime ?? 'other';
 }
 
@@ -73,22 +66,22 @@ const exactMimeKinds: Record<string, ArtifactFileKind> = {
     'text/plain': 'text',
 };
 
-function kindFromMime(mime: string): ArtifactFileKind | null {
+function kindFromMime(mime: string) {
     const exact = exactMimeKinds[mime];
     if (exact) {
         return exact;
     }
     if (mime.startsWith('image/')) {
-        return 'image';
+        return 'image' satisfies ArtifactFileKind | null;
     }
     if (mime.startsWith('video/')) {
-        return 'video';
+        return 'video' satisfies ArtifactFileKind | null;
     }
     if (mime.startsWith('audio/')) {
-        return 'audio';
+        return 'audio' satisfies ArtifactFileKind | null;
     }
     if (mime.startsWith('text/')) {
-        return 'text';
+        return 'text' satisfies ArtifactFileKind | null;
     }
     return null;
 }
@@ -110,7 +103,7 @@ const extensionKinds: Record<string, ArtifactFileKind> = {
     ...groupKinds('archive', 'zip gz tgz tar 7z rar bz2 xz'),
 };
 
-function kindFromExtension(filename: string): ArtifactFileKind | null {
+function kindFromExtension(filename: string) {
     const dot = filename.lastIndexOf('.');
     if (dot <= 0 || dot === filename.length - 1) {
         return null;

@@ -1,4 +1,3 @@
-/** The Computer's local copy of the narrow Server activity frame vocabulary. */
 export type ComputerAgentActivityCategory =
     | 'browsing'
     | 'checking_messages'
@@ -19,9 +18,7 @@ export type ComputerAgentActivityPhase = 'completed' | 'failed' | 'interrupted' 
 export interface ComputerAgentActivityUpdate {
     category: ComputerAgentActivityCategory;
     occurredAt: string;
-    /** Opaque hex id pairing a `delegating` start with its settlement. */
     operationId?: string;
     phase: ComputerAgentActivityPhase;
-    /** Only a canonical Haus-owned identity may cross the Computer boundary. */
     toolRef?: string;
 }

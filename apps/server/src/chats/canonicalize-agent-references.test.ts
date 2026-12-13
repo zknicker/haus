@@ -179,10 +179,6 @@ describe('canonicalizeAgentMessageContent', () => {
         );
     });
 
-    // A replay canonicalizes the retry against the targets already stored in the
-    // announcement, so a Message that names one teammate twice hands this the
-    // same target twice. Treating that as an ambiguous label left the retry
-    // uncanonicalized and refused the idempotent create as a conflict.
     it('treats a target repeated under one label as that target, not ambiguity', () => {
         expect(
             canonicalizeAgentMessageContent('Meet @orbit. @orbit owns notes in #product.', {

@@ -12,16 +12,6 @@ import {
 } from './avatar-generation-session.ts';
 import { AvatarStagePager } from './avatar-stage-pager.tsx';
 
-/**
- * The hero square. It shows the staged page: a variant, the run being drawn,
- * or why that run failed; before the first run, the Agent's current mark,
- * dimmed, stands in for what is about to be replaced. With two or more pages
- * the pager floats over it, so browsing never moves the layout.
- *
- * The stage is a media surface nested in the dialog, so it takes the shell
- * tier (`card-shell`). It spans the dialog's fixed body width as a square, so
- * every state — including a long error, clamped here — renders at one size.
- */
 export function AvatarGenerationStage({
     currentAvatarUrl,
     name,
@@ -104,7 +94,6 @@ function DrawingState() {
     );
 }
 
-/** Generated art is pixel art; nearest-neighbour scaling keeps its edges crisp. */
 export function AvatarArt({
     alt,
     avatar,

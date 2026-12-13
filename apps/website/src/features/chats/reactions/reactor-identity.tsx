@@ -8,19 +8,14 @@ export interface Reactor {
     name: string;
 }
 
-/** Tooltip avatar size: small enough to sit on one line with a name. */
 const faceSize = 18;
 
-/**
- * Names and faces for reactors through the transcript's one actor resolver,
- * so a reactor reads the same here as on their own messages.
- */
 export function useReactors() {
     const context = useTranscriptRenderContextOptional();
     const resolve = context?.resolveActorProfile;
     const viewerUserId = context?.viewerUserId;
 
-    return (actor: ReactionActor): Reactor => {
+    return (actor: ReactionActor) => {
         const profile =
             resolve?.({ id: actor.id, kind: actor.kind === 'agent' ? 'agent' : 'participant' }) ??
             null;
@@ -30,7 +25,7 @@ export function useReactors() {
             avatarUrl: profile?.avatarUrl ?? null,
             id: actor.id,
             name: self ? 'You' : (profile?.name ?? actor.handle ?? 'Someone'),
-        };
+        } satisfies Reactor;
     };
 }
 

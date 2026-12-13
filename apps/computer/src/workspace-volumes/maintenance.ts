@@ -14,7 +14,6 @@ export interface WorkspaceMaintenance extends WorkspaceLocation {
     assertComputerStopped(): Promise<void>;
 }
 
-/** The migration now removes the old cap, preserving the original image as a backup. */
 export async function migrateAgentWorkspace(input: WorkspaceMaintenance) {
     await input.assertComputerStopped();
     const workspace = await ensureAgentWorkspace(input);
@@ -22,7 +21,6 @@ export async function migrateAgentWorkspace(input: WorkspaceMaintenance) {
     return { path: workspace.path, ...((await exists(backup)) ? { backup } : {}) };
 }
 
-/** Kept for an older, not-yet-converted volume; ordinary directories need no compaction. */
 export function compactAgentWorkspace(input: WorkspaceMaintenance) {
     return withStorageLock(input.dataRoot, async () => {
         await input.assertComputerStopped();

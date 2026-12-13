@@ -1,15 +1,10 @@
 'use strict';
 
-const { readFileSync } = require('node:fs');
-const path = require('node:path');
 const { describe, expect, test } = require('bun:test');
 const { openerArguments } = require('./window-routing.cjs');
 
-const preloadPath = path.join(__dirname, 'preload.cjs');
+const { exposeDesktopBridge: runPreload } = require('./desktop-bridge.cjs');
 
-// `preload.cjs` only resolves `electron` inside the renderer sandbox, so it
-// cannot be required directly. Run the real file with a stub `require` instead
-// and record what it hands to `contextBridge`.
 function exposeDesktopBridge() {
     const exposed = new Map();
     runPreload({
@@ -21,28 +16,6 @@ function exposeDesktopBridge() {
         ipcRenderer: { invoke: () => undefined, off: () => undefined, on: () => undefined },
     });
     return exposed;
-}
-
-function runPreload(electron) {
-    const preloadModule = { exports: {} };
-    const compiled = new Function(
-        'require',
-        'module',
-        'exports',
-        '__filename',
-        '__dirname',
-        readFileSync(preloadPath, 'utf8')
-    );
-    compiled(
-        // `electron` is the only specifier that needs standing in for; this
-        // test file sits beside preload.cjs, so anything else resolves the same
-        // way it would in the shell.
-        (specifier) => (specifier === 'electron' ? electron : require(specifier)),
-        preloadModule,
-        preloadModule.exports,
-        preloadPath,
-        __dirname
-    );
 }
 
 describe('desktop preload bridge', () => {

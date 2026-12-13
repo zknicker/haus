@@ -3,7 +3,7 @@ import type { TaskUpdatedEvent } from '@haus/api';
 import { taskUpdatedTopic } from '../src/realtime/topics.ts';
 import { captureTopic, type TopicCapture } from './realtime-capture.ts';
 import { taskBoardFixture } from './task-board.fixture.ts';
-import { startTestTask } from './task-place-fixture.ts';
+import { startTestTask } from './task-place.fixture.ts';
 
 const fixture = taskBoardFixture();
 const { agentPost } = fixture;

@@ -98,7 +98,7 @@ test('quiesces active writes before purge and rejects later layout recreation', 
         purged = true;
     });
 
-    await Bun.sleep(0);
+    await new Promise((resolve) => setImmediate(resolve));
     expect(purged).toBe(false);
     release();
     await purge;
@@ -138,7 +138,7 @@ test('quiesces uploads before discarding finalized and staging attachment bytes'
             discarded = true;
         });
 
-    await Bun.sleep(0);
+    await new Promise((resolve) => setImmediate(resolve));
     expect(discarded).toBe(false);
     expect(inventoryRead).toBe(false);
     expect(() => root.beginServerWrite(serverId)).toThrow(/being deleted/i);

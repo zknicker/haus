@@ -1,15 +1,4 @@
 #!/usr/bin/env node
-// Frames-to-visible for a chat switch: samples the DOM on every rAF from
-// pointerdown on a sidebar row until the target chat's surface is the only
-// displayed one with on-screen rows AND exactly one displayed header names it.
-// Answers "how many frames did the old view stay painted?" (React Router 7 wraps
-// navigations in startTransition, so a slow render keeps the old chat on screen).
-// 1 frame = the switch landed in the first frame after the press.
-//
-// Usage: node scripts/perf/frames-to-visible.mjs [flags]
-//   --base <url>  --serve-dist <dir> (prod bundle)  --reps <n> (default 3)
-//   --cpu <n>     --sequence cold:product,cold:automations,warm:all,...  --headed
-// The landing chat must be #haus for the default sequence (cold = first visit).
 import {
     captureAuth,
     defaultBase,
@@ -87,7 +76,6 @@ async function runRep(rep) {
     return results;
 }
 
-// Runs in the page. Resolves once both conditions hold, or after 120 frames.
 function installFrameProbe() {
     const displayed = (el) => el.getBoundingClientRect().height > 0;
     const sample = (target) => {

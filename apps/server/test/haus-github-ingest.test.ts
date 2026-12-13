@@ -10,16 +10,13 @@ import { markGithubTriggersProblem } from '../src/github/trigger-problems.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { ServerPostCommitWork } from '../src/server-post-commit-work.ts';
 import { TriggerRateLimiter } from '../src/triggers/trigger-rate-limit.ts';
-import { workflowRunPayload } from './github-delivery-fixtures.ts';
+import { workflowRunPayload } from './github-delivery.fixture.ts';
 import {
     type GithubTriggerWorld,
     insertGithubTrigger,
     seedGithubTriggerWorld,
 } from './github-trigger-seed.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
-
-// Ingest driven directly: atomic fan-out and rollback, the 25-Trigger cap's
-// worth of matches in one delivery, and problems found at match time.
 
 const runtime = makeTestRuntime();
 const offline: DeliveryTransport = { isOnline: () => false, send: () => false };
@@ -85,7 +82,6 @@ test('a failure mid fan-out rolls back every fire, and a stale claim is retried'
     expect(await firesFor(guid)).toBe(0);
     expect(await deliveryState(guid)).toBe('processing');
 
-    // A fresh claim is someone else's attempt; a stale one is retried.
     expect(await ingestGithubDelivery(dependencies(real), delivery)).toEqual({
         kind: 'in_progress',
     });
@@ -120,7 +116,6 @@ test('twenty-five matching Triggers all fire from one delivery', async () => {
 test('a grant revoked while a delivery waits for the Server lock stops it firing', async () => {
     const triggerId = await insertGithubTrigger(harness, world, { events: failureEvents });
     const { promise: released, resolve: release } = Promise.withResolvers<void>();
-    // A grant mutation holds the Server lock, as `project.setConnection` does.
     const revoking = harness.sql.begin(async (tx) => {
         await tx`select id from servers where id = ${world.serverId} for update`;
         await released;
@@ -244,7 +239,6 @@ async function problemOf(triggerId: string) {
     return row?.problem ?? null;
 }
 
-/** Resolves once some backend is blocked on a row lock (the held Server row). */
 async function waitForLockWaiter() {
     for (let attempt = 0; attempt < 200; attempt += 1) {
         const [row] = (await harness.sql`

@@ -93,11 +93,11 @@ test('offline send and Browser failure preserve their public errors', async () =
 function createOffice(
     send: (computerId: string, frame: AgentCommand) => boolean,
     timeoutMs?: number
-): BrowserReplyOffice {
+) {
     return new BrowserReplyOffice({ runtime, send, timeoutMs });
 }
 
-function requestId(frames: AgentCommand[]): string {
+function requestId(frames: AgentCommand[]) {
     const frame = frames.at(-1);
     if (!(frame && 'requestId' in frame)) {
         throw new Error('Expected a request frame.');
@@ -105,9 +105,7 @@ function requestId(frames: AgentCommand[]): string {
     return frame.requestId;
 }
 
-function browserSettings(
-    requestId: string
-): BrowserResult & { result: NonNullable<BrowserResult['result']> } {
+function browserSettings(requestId: string) {
     return {
         requestId,
         result: {
@@ -122,10 +120,10 @@ function browserSettings(
             },
         },
         type: 'browser-result',
-    };
+    } satisfies BrowserResult & { result: NonNullable<BrowserResult['result']> };
 }
 
-async function isPending(promise: Promise<unknown>): Promise<boolean> {
+async function isPending(promise: Promise<unknown>) {
     return await Promise.race([
         promise.then(
             () => false,

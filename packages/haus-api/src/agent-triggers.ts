@@ -14,8 +14,6 @@ import {
     webhookTriggerSchema,
 } from './triggers.ts';
 
-// The Agent CLI's Trigger contracts and the public inbound route's answers.
-
 const anchorTarget = { anchorTarget: z.string().min(1) };
 
 export const agentWebhookTriggerSchema = webhookTriggerSchema.extend(anchorTarget).strict();

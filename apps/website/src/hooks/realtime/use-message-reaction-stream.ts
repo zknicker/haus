@@ -8,12 +8,6 @@ import {
 import { freshReactions } from '../servers/fresh-reactions.ts';
 import { useSubscriptionRestart } from './use-subscription-restart.ts';
 
-/**
- * `chat.onMessageReactionUpdated`: the message's entity, search (which shows
- * reactions) and claims (claim rows carry
- * their message's reactions). The message is marked live so the arriving
- * reaction stamps in.
- */
 export function useMessageReactionStream(serverId: string | undefined) {
     const coalescer = useTargetedReadCoalescer();
     const stream = useSubscriptionRestart('chat.onMessageReactionUpdated', serverId, () => {

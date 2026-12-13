@@ -22,18 +22,13 @@ import { AgentChatViewStaleError } from './chat-freshness-errors.ts';
 import { agentDescriptionTooLongRefusal } from './description-invalid.ts';
 import { AgentTargetError } from './resolve-target.ts';
 
-/**
- * A Server with no avatar provider degrades: the Agent is created without one,
- * because no retry can provision a deployment. Every other generation failure
- * is transient, so it propagates and refuses before anything is written.
- */
 export async function generateCreationAvatar(
     avatarImageService: AvatarImageService,
     runner: ResolvedRunner,
     input: AgentCreateAgentRequest
-): Promise<CreationAvatar> {
+) {
     if (!input.avatarConcept) {
-        return { bytes: null, outcome: { status: 'none' } };
+        return { bytes: null, outcome: { status: 'none' } } satisfies CreationAvatar;
     }
     try {
         const image = await avatarImageService.generate({
@@ -48,7 +43,7 @@ export async function generateCreationAvatar(
                 sha256: hashAvatarBytes(image.bytes),
             },
             outcome: { byteSize: image.byteSize, status: 'generated' },
-        };
+        } satisfies CreationAvatar;
     } catch (cause) {
         if (cause instanceof AvatarGenerationUnavailableError) {
             return {
@@ -58,18 +53,17 @@ export async function generateCreationAvatar(
                     note: avatarProviderUnavailableNote,
                     status: 'unavailable',
                 },
-            };
+            } satisfies CreationAvatar;
         }
         throw cause;
     }
 }
 
-/** The one refusal vocabulary the three Agent-owned Agent routes speak. */
 export function sendAgentRouteFailure(
     reply: Parameters<typeof sendAgentApiError>[0],
     cause: unknown,
     target: string | null
-): unknown {
+) {
     const avatarFailure = sendAvatarGenerationFailure(reply, cause);
     if (avatarFailure !== null) {
         return avatarFailure;

@@ -13,20 +13,10 @@ interface History {
     forward: () => void;
 }
 
-/**
- * The web's Back and Forward, leading the shell band on every surface. They
- * step the browser tab's own history, as its toolbar buttons would.
- */
 export function WebHistoryButtons() {
     return <HistoryButtons history={useWebHistory()} />;
 }
 
-/**
- * The desktop window's Back and Forward, in the title bar over the sidebar
- * beside the traffic lights. They step the focused pane's shown tab and follow
- * focus and tab switches, so they hold one place over every page, a
- * full-height chat included.
- */
 export function WindowHistoryButtons() {
     const pane = useDesktopTabsSelector((state) => state.focusedPane);
     return <HistoryButtons history={usePaneHistory(pane)} />;

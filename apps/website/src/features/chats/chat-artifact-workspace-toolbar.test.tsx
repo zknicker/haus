@@ -79,8 +79,6 @@ describe('workspace toolbars', () => {
     });
 
     test('a band-placed bar portals into the shell band and never draws its own row', () => {
-        // Without a mounted band slot (static render) the portal has nowhere
-        // to land, so nothing renders in place: no stacked page-toolbar row.
         const markup = renderToStaticMarkup(
             <WorkspacePageToolbar
                 includeHidden={false}

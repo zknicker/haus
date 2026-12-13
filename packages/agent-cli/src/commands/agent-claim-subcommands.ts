@@ -34,7 +34,7 @@ const numberFlag = {
  * The bare group (`haus claim --target … --number N`) is the claim itself; the
  * other verbs manage claims already made.
  */
-export function createClaimSubcommands(resolveDeps: () => ClaimDeps): SubCommand[] {
+export function createClaimSubcommands(resolveDeps: () => ClaimDeps) {
     return [
         {
             bare: true,
@@ -162,5 +162,5 @@ export function createClaimSubcommands(resolveDeps: () => ClaimDeps): SubCommand
                 'Move a claim through todo → in_progress → done (in_review only for a requested sign-off; closed is reversible)',
             usage: 'haus claim update --target <target> --number <n> --status <status>',
         },
-    ];
+    ] satisfies SubCommand[];
 }

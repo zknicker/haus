@@ -15,21 +15,12 @@ const presetLabelReaders: Partial<Record<McpPreset, PresetLabelReader>> = {
     github: readGitHubLogin,
 };
 
-/**
- * The account label shown for a connection. A preset may resolve the signed-in identity over its
- * own authenticated MCP client; anything else, or any failure there, falls back to the upstream
- * server's advertised name. A label never fails discovery.
- */
-export async function resolveAccountLabel(
-    client: MCPClient,
-    context: LabelContext
-): Promise<string> {
+export async function resolveAccountLabel(client: MCPClient, context: LabelContext) {
     const reader = context.preset ? presetLabelReaders[context.preset] : undefined;
     const label = reader ? await reader(client, context).catch(() => null) : null;
     return label ?? client.getServerVersion()?.name ?? 'MCP server';
 }
 
-/** github-mcp-server's `get_me` returns the authenticated user as JSON text: `{"login": ...}`. */
 async function readGitHubLogin(client: MCPClient, context: LabelContext) {
     if (!context.tools.includes('get_me')) {
         return null;
@@ -45,7 +36,7 @@ async function readGitHubLogin(client: MCPClient, context: LabelContext) {
     return loginOf(result.structuredContent) ?? loginOf(firstJsonText(result.content));
 }
 
-function firstJsonText(content: unknown): unknown {
+function firstJsonText(content: unknown) {
     if (!Array.isArray(content)) {
         return null;
     }
@@ -55,14 +46,14 @@ function firstJsonText(content: unknown): unknown {
             try {
                 return JSON.parse(text);
             } catch {
-                // A non-JSON text block carries no login; keep looking.
+                continue;
             }
         }
     }
     return null;
 }
 
-function loginOf(value: unknown): string | null {
+function loginOf(value: unknown) {
     if (typeof value !== 'object' || value === null) {
         return null;
     }

@@ -7,16 +7,6 @@ import type { HausUser } from '../users/haus-user.ts';
 import { GithubRefusedError } from './github-errors.ts';
 import { type GithubTriggerProblemEntered, markGithubTriggersProblem } from './trigger-problems.ts';
 
-// Removal and deletion (specs/github-app-connection.md#removal-and-deletion).
-// Unbinding, deleting the GitHub connection, and reconciliation to `removed`
-// share one shape: every dependent armed Trigger enters
-// `installation_removed` with one notice, then the installation becomes a
-// tombstone with no connection. The caller commits, then wakes the owners.
-
-/**
- * Tombstones the selected live installations inside the caller's transaction,
- * which already holds the Server row lock.
- */
 export async function tombstoneGithubInstallations(
     tx: HausDatabase,
     input: {
@@ -24,7 +14,7 @@ export async function tombstoneGithubInstallations(
         scope: { connectionId: string } | { installationRowId: string };
         serverId: string;
     }
-): Promise<GithubTriggerProblemEntered[]> {
+) {
     const rows = await tx
         .select({ id: githubInstallationsTable.id })
         .from(githubInstallationsTable)
@@ -65,12 +55,11 @@ export async function tombstoneGithubInstallations(
     return entered;
 }
 
-/** `github.unbindInstallation`: an Owner or Admin removes one installation from Haus. */
 export async function unbindGithubInstallation(
     db: HausDatabase,
     member: HausUser | null,
     input: { installationId: string; now: Date; serverId: string }
-): Promise<GithubTriggerProblemEntered[]> {
+) {
     await requireAdmin(db, member, input.serverId, 'remove a GitHub installation');
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);

@@ -6,12 +6,6 @@ import {
     routingThreshold,
 } from './jev.ts';
 
-/**
- * Whether a message that @mentions Agents is for those Agents alone. The
- * mentioned Agents always receive it; a confident `mentioned` answer only
- * removes the unmentioned channel Agents. Every other outcome keeps ordinary
- * delivery, because excluding an addressed Agent costs more than waking one.
- */
 export type MentionScopeDecision =
     | { kind: 'mentioned'; confidence: number; probability: number }
     | {
@@ -61,10 +55,10 @@ export function mentionScopeQuestions() {
     };
 }
 
-export function decodeMentionScopeDecision(value: unknown): MentionScopeDecision {
+export function decodeMentionScopeDecision(value: unknown) {
     const parsed = answerSchema.safeParse(value);
     if (!parsed.success) {
-        return { kind: 'broadcast', reason: 'invalid' };
+        return { kind: 'broadcast', reason: 'invalid' } satisfies MentionScopeDecision;
     }
     const answer = parsed.data.answers.scope;
     const options: readonly string[] = mentionScopeOptions;
@@ -78,7 +72,7 @@ export function decodeMentionScopeDecision(value: unknown): MentionScopeDecision
         Math.abs(entries.reduce((sum, [, value]) => sum + value, 0) - 1) > 0.01 ||
         entries.some(([, value]) => value > selected)
     ) {
-        return { kind: 'broadcast', reason: 'invalid' };
+        return { kind: 'broadcast', reason: 'invalid' } satisfies MentionScopeDecision;
     }
     if (answer.confidence < routingThreshold || answer.choice !== 'mentioned') {
         return {
@@ -87,12 +81,15 @@ export function decodeMentionScopeDecision(value: unknown): MentionScopeDecision
             confidence: answer.confidence,
             probability: selected,
             choice: answer.choice,
-        };
+        } satisfies MentionScopeDecision;
     }
-    return { kind: 'mentioned', confidence: answer.confidence, probability: selected };
+    return {
+        kind: 'mentioned',
+        confidence: answer.confidence,
+        probability: selected,
+    } satisfies MentionScopeDecision;
 }
 
-/** The request body for the mention-scope question over one routing state. */
 export function mentionScopeRequest(state: RoutingState) {
     return { model: routingModel, state, questions: mentionScopeQuestions() };
 }

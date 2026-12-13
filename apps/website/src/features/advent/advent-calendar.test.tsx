@@ -68,7 +68,6 @@ describe('the calendar', () => {
         expect(states.slice(3).every(([, state]) => state === 'locked')).toBe(true);
         expect(markup).toContain('aria-label="December 1, Messages sent"');
         expect(markup).toContain('aria-label="December 3, today’s door"');
-        // Showing the calendar opens no door and no card.
         expect(markup).not.toContain('See all days');
         expect(calendarCalls.at(-1)).toEqual(['srv_render_a', 2026, 3]);
     });
@@ -107,7 +106,6 @@ describe('the day card', () => {
         expect(markup).toContain('Day 1 · December 1');
         expect(markup).toContain('Messages sent');
         expect(markup).toMatch(/<strong[^>]*>4,812 messages<\/strong>/);
-        // The control sits right under the words, in the card's own flow, not pinned over the doors.
         expect(markup.indexOf('this year.')).toBeLessThan(markup.indexOf('See all days'));
         expect(markup).not.toContain('absolute');
     });

@@ -20,7 +20,7 @@ export function createAttachmentStore(
         return file && recordOf(file);
     }
 
-    async function readAttachment(serverId: string | undefined): Promise<Attachment | null> {
+    async function readAttachment(serverId: string | undefined) {
         const file = await readAttachmentFile(root, serverId);
         if (!file) {
             return null;
@@ -33,14 +33,14 @@ export function createAttachmentStore(
         }
         const cached = credentials.get(record.serverId);
         if (cached?.computerId === record.computerId) {
-            return { ...record, credential: cached.credential };
+            return { ...record, credential: cached.credential } satisfies Attachment | null;
         }
         const credential = await keychain.read(record.serverId, record.slug);
         if (credential === null) {
             throw new AttachmentCredentialUnavailableError('missing', record.slug);
         }
         credentials.set(record.serverId, { computerId: record.computerId, credential });
-        return { ...record, credential };
+        return { ...record, credential } satisfies Attachment | null;
     }
 
     async function writeAttachment(attachment: Attachment) {
@@ -62,12 +62,12 @@ export function createAttachmentStore(
         }
     }
 
-    async function listAttachments(): Promise<AttachmentRecord[]> {
+    async function listAttachments() {
         let ids: string[];
         try {
             ids = await readdir(root);
         } catch {
-            return [];
+            return [] satisfies AttachmentRecord[];
         }
         const records = await Promise.all(ids.map(readAttachmentRecord));
         return records.filter((record): record is AttachmentRecord => record !== null);
@@ -109,13 +109,13 @@ async function readAttachmentFile(root: string, serverId: string | undefined) {
     return isAttachmentFile(value) ? value : null;
 }
 
-function recordOf(file: AttachmentRecord): AttachmentRecord {
+function recordOf(file: AttachmentRecord) {
     return {
         computerId: file.computerId,
         serverId: file.serverId,
         serverOrigin: file.serverOrigin,
         slug: file.slug,
-    };
+    } satisfies AttachmentRecord;
 }
 
 function isAttachmentFile(value: unknown): value is AttachmentRecord & { credential?: unknown } {

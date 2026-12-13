@@ -4,10 +4,6 @@ import { webLinkOpen } from './use-browser-workspace-links.ts';
 const base = 'http://localhost:43444/#/s/acme/inbox';
 const command = /Mac/u.test(navigator.platform) ? { metaKey: true } : { ctrlKey: true };
 
-/**
- * A message link or a website/pull request chip: an anchor, `target=_blank` by default,
- * inside the tab frame `tabId` (null: window chrome).
- */
 function anchor(href: string, target: string | null = '_blank', tabId: string | null = 't2') {
     const element = {
         getAttribute: (name: string) =>

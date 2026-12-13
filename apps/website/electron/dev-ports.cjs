@@ -2,7 +2,6 @@
 
 const { execFile } = require('node:child_process');
 
-/** Development only: stop the dev website server this Electron run launched against. */
 function cleanupDevPorts(app) {
     if (app.isPackaged) {
         return;

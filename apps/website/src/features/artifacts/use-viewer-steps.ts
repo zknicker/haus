@@ -10,17 +10,11 @@ export interface ViewerSteps {
     previous: ArtifactRecord | null;
 }
 
-/**
- * Previous and next for a file opened from the library: its neighbors in the
- * same folder view (filters, search, and the viewer's sort), read through the
- * library's own cached query. Reaching the last loaded file loads the next
- * page. A file opened from anywhere else has no neighbors.
- */
 export function useViewerSteps(
     serverId: string,
     artifactId: string,
     context: ArtifactViewerContext | null
-): ViewerSteps {
+) {
     const sort = useArtifactLibrarySort();
     const library = useArtifactLibrary(
         serverId,
@@ -45,13 +39,9 @@ export function useViewerSteps(
     return {
         next: index >= 0 ? (files[index + 1] ?? null) : null,
         previous: index > 0 ? (files[index - 1] ?? null) : null,
-    };
+    } satisfies ViewerSteps;
 }
 
-/**
- * ← and → step while the viewer is on screen and the keys are not someone
- * else's: a text field, or a dialog (the zoom viewer steps on its own).
- */
 export function useViewerStepKeys(steps: { onNext?: () => void; onPrevious?: () => void }) {
     const shown = useViewShown();
     const step = React.useEffectEvent((event: KeyboardEvent) => {

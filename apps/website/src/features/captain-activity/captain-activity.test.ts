@@ -6,7 +6,7 @@ import { currentAgentActivityLabels, happeningNowAgentRows } from './captain-act
 const now = Date.parse('2025-05-08T15:03:00.000Z');
 const noLifecycles = new Map<string, AgentLifecycleEvent>();
 
-function activity(overrides: Partial<CurrentAgentActivity> = {}): CurrentAgentActivity {
+function activity(overrides: Partial<CurrentAgentActivity> = {}) {
     return {
         agentId: 'agt_blippy',
         category: 'editing_files',
@@ -21,10 +21,10 @@ function activity(overrides: Partial<CurrentAgentActivity> = {}): CurrentAgentAc
         runId: 'run_1',
         serverId: 'srv_1',
         ...overrides,
-    };
+    } satisfies CurrentAgentActivity;
 }
 
-function settledLifecycle(runId: string): AgentLifecycleEvent {
+function settledLifecycle(runId: string) {
     return {
         agentId: 'agt_blippy',
         chatId: 'cht_1',
@@ -33,10 +33,10 @@ function settledLifecycle(runId: string): AgentLifecycleEvent {
         phase: 'settled',
         runId,
         serverId: 'srv_1',
-    };
+    } satisfies AgentLifecycleEvent;
 }
 
-function workingLifecycle(runId: string): AgentLifecycleEvent {
+function workingLifecycle(runId: string) {
     return {
         agentId: 'agt_blippy',
         chatId: 'cht_1',
@@ -44,7 +44,7 @@ function workingLifecycle(runId: string): AgentLifecycleEvent {
         phase: 'working',
         runId,
         serverId: 'srv_1',
-    };
+    } satisfies AgentLifecycleEvent;
 }
 
 describe('happeningNowAgentRows', () => {

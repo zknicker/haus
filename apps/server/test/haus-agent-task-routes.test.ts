@@ -1,16 +1,36 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
-import { agentCreationFixture } from './agent-creation-fixture.ts';
+import { agentCreationFixture } from './agent-creation.fixture.ts';
+import type { JsonObject } from './json-value.ts';
 
 const fixture = agentCreationFixture();
 let runner: { token: string };
 let origins = 0;
 
+interface AgentTask {
+    archivedAt: string | null;
+    shortId: string;
+    title: string;
+    version: number;
+}
+
+interface TaskRouteReply {
+    code?: string;
+    description?: string;
+    mentions?: JsonObject[];
+    message: { id: string };
+    omitted?: number;
+    reminders?: JsonObject[];
+    state?: string;
+    task: AgentTask;
+    tasks: AgentTask[];
+}
+
 interface Reply {
-    body: Record<string, any>;
+    body: TaskRouteReply;
     status: number;
 }
 
-async function call(path: string, body?: unknown, as = runner): Promise<Reply> {
+async function call<Body>(path: string, body?: Body, as = runner) {
     const response = await fetch(new URL(path, fixture.harness.url), {
         body: body === undefined ? undefined : JSON.stringify(body),
         headers: {
@@ -19,10 +39,11 @@ async function call(path: string, body?: unknown, as = runner): Promise<Reply> {
         },
         method: body === undefined ? 'GET' : 'POST',
     });
-    return { body: (await response.json()) as Record<string, any>, status: response.status };
+    const reply: Reply = { body: await response.json(), status: response.status };
+    return reply;
 }
 
-async function start(body: Record<string, unknown>) {
+async function start(body: { title: string }) {
     origins += 1;
     const origin = await call('/api/agent/messages/send', {
         content: `Work item ${origins}`,
@@ -38,11 +59,10 @@ async function start(body: Record<string, unknown>) {
         ...body,
     });
     expect(started.status).toBe(200);
-    return started.body.task as Record<string, any>;
+    return started.body.task;
 }
 
-const shortIdsOf = (reply: Reply) =>
-    reply.body.tasks.map((task: { shortId: string }) => task.shortId);
+const shortIdsOf = (reply: Reply) => reply.body.tasks.map((task) => task.shortId);
 
 beforeAll(async () => {
     runner = await fixture.mintRunner('run_agent_task_routes');
@@ -79,7 +99,7 @@ describe('start and list', () => {
             target: '#product',
         });
         const started = await call('/api/agent/tasks/start', {
-            from: (origin.body.message.id as string).slice('msg_'.length, 'msg_'.length + 8),
+            from: origin.body.message.id.slice('msg_'.length, 'msg_'.length + 8),
             target: '#product',
             brief: 'Work it.',
             machine: fixture.computerId,
@@ -117,10 +137,13 @@ describe('archive', () => {
             task: task.shortId,
         });
         expect(stale).toMatchObject({ body: { code: 'TASK_CONFLICT' }, status: 409 });
+        const archivedFrom = Date.now();
         const archived = await call('/api/agent/tasks/archive', { task: task.shortId });
         expect(archived.status).toBe(200);
         expect(archived.body.task).toMatchObject({ shortId: task.shortId, version: 2 });
-        expect(archived.body.task.archivedAt).not.toBeNull();
+        expect(Date.parse(archived.body.task.archivedAt ?? '')).toBeGreaterThanOrEqual(
+            archivedFrom
+        );
         const missing = await call('/api/agent/tasks/archive', { task: 'zzzz0999' });
         expect(missing).toMatchObject({ body: { code: 'TASK_NOT_FOUND' }, status: 404 });
         for (const removed of ['state', 'update', 'assign']) {

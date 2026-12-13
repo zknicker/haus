@@ -41,7 +41,6 @@ async function harness(options: { maxQueuedBytes?: number; now?: () => number } 
         dataRoot,
         sent,
         uploader,
-        /** Acknowledges every frame sent so far, as a Server that stored them. */
         ackAll() {
             for (const frame of sent.splice(0)) {
                 uploader.acknowledge({
@@ -166,7 +165,6 @@ test('backfills journals already on disk, newest first, one run at a time', asyn
         const at = new Date(Date.now() - secondsAgo * 1000);
         await utimes(executionJournalPath(h.agentRoot(agentId), runId), at, at);
     }
-    // A run a crash left open uploads from its log, still running.
     const crashed = await createComputerExecutionJournal({
         agentRoot: h.agentRoot('agt_b'),
         runId: 'run_crashed',
@@ -284,7 +282,7 @@ test('a refused run stops resending and counts as handled', async () => {
     expect(await h.unsynced()).toEqual([]);
 });
 
-async function waitFor(condition: () => boolean): Promise<void> {
+async function waitFor(condition: () => boolean) {
     for (let attempt = 0; attempt < 200 && !condition(); attempt++) {
         await new Promise((resolve) => setTimeout(resolve, 5));
     }

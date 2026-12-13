@@ -2,7 +2,6 @@ import { appPlaces } from '../packages/agent-manual/src/app-places.ts';
 
 const placeholder = /^\(.+\)$/u;
 const arrow = ' → ';
-/** Prose punctuation that ends one arrow chain inside a line. */
 const boundary = /[,;:!?`]|\.(?:\s|$)|\s\(/u;
 const uiWord = /\b(?:settings|profile|App)\b/iu;
 
@@ -11,12 +10,11 @@ const vocabulary = new Set(
 );
 const longestFirst = [...vocabulary].sort((left, right) => right.length - left.length);
 
-export function isPlaceholder(segment: string): boolean {
+export function isPlaceholder(segment: string) {
     return placeholder.test(segment);
 }
 
-/** Every `A → B → …` chain in `text` that names App UI, as its segments. */
-export function appPathChains(text: string): string[][] {
+export function appPathChains(text: string) {
     return text
         .split('\n')
         .flatMap(lineChains)
@@ -25,15 +23,14 @@ export function appPathChains(text: string): string[][] {
         );
 }
 
-/** App path chains in `text` that are not a prefix of any `appPlaces` path. */
-export function unmappedAppPaths(text: string): string[][] {
+export function unmappedAppPaths(text: string) {
     return appPathChains(text).filter(
         (chain) =>
             !appPlaces.some((place) => chain.every((segment, i) => place.path[i] === segment))
     );
 }
 
-function lineChains(line: string): string[][] {
+function lineChains(line: string) {
     const parts = line.split(arrow);
     const chains: string[][] = [];
     let chain = [chainStart(parts[0] ?? '')];
@@ -51,8 +48,7 @@ function lineChains(line: string): string[][] {
     return chains;
 }
 
-/** The segment before an arrow: a known label ending the prose, else the last clause. */
-function chainStart(text: string): string {
+function chainStart(text: string) {
     const trimmed = text.trimEnd();
     const known = longestFirst.find(
         (segment) =>
@@ -65,8 +61,7 @@ function chainStart(text: string): string {
     return (clauses.at(-1) ?? '').trim();
 }
 
-/** The segment after the last arrow: a known label opening the prose, else up to punctuation. */
-function chainEnd(text: string, end: number): string {
+function chainEnd(text: string, end: number) {
     const trimmed = text.trimStart();
     const known = longestFirst.find(
         (segment) => trimmed.startsWith(segment) && !/^\w/u.test(trimmed.slice(segment.length))

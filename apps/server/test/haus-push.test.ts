@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { pushNotificationPayloadSchema } from '@haus/api';
 import { openCaptainChat } from './captain-chat.fixture.ts';
 import type { HausClient } from './haus-client.ts';
-import { type NotificationFixture, startNotificationFixture } from './notification-fixture.ts';
+import { type NotificationFixture, startNotificationFixture } from './notification.fixture.ts';
 import { deviceToken, FakePushSender } from './push-fake-sender.ts';
 
 const sender = new FakePushSender();
@@ -164,7 +164,6 @@ test('every DM message pushes, whether or not the human read or answered the las
         adaToken,
     ]);
 
-    // Reading the DM clears it from the badge but never stops the next push.
     await owner.trpc.chat.markRead.mutate({
         chatId: captainChatId,
         sequence: first.message.sequence,

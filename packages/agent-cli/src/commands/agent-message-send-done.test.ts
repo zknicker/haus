@@ -26,17 +26,16 @@ const sent = {
     state: 'sent',
 };
 
-function args(flags: Record<string, boolean> = {}): ParsedArgs {
+function args(flags: Record<string, boolean> = {}) {
     return {
         flags,
         help: false,
         positionals: [],
         valueLists: {},
         values: { '--reply-to': '1234abcd', '--target': '#general' },
-    };
+    } satisfies ParsedArgs;
 }
 
-/** Answers each request with the next response, recording every body. */
 function scriptedClient(
     bodies: unknown[],
     responses: Array<'sent' | AgentCliError>,

@@ -8,10 +8,6 @@ import type { McpRuntime } from '../server-mcp/runtime.ts';
 import { authorizeAgentRunner, sendAgentApiError } from './auth.ts';
 import { registerMcpCancellation } from './mcp-cancellation.ts';
 
-/**
- * Upstream MCP failures answer 424 Failed Dependency, never 5xx: the production edge replaces
- * origin 5xx bodies with HTML, which would erase the typed `{code, message}` the Agent reads.
- */
 const MCP_FAILURE_STATUS = 424;
 
 export function registerAgentMcpRoutes(

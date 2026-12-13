@@ -7,10 +7,6 @@ import {
     ingestExecutionJournalFrame,
 } from '../server-agents/execution-journal-ingest.ts';
 
-/**
- * Stores one uploaded execution-journal frame, acknowledges it to its writer,
- * and wakes this Server's open views of the run. True once consumed.
- */
 export async function ingestExecutionJournalUpload(
     db: HausDatabase,
     input: {
@@ -21,8 +17,6 @@ export async function ingestExecutionJournalUpload(
 ) {
     const parsed = agentExecutionJournalRecordsFrameSchema.safeParse(input.frame);
     if (!parsed.success) {
-        // A frame that names its run but breaks the envelope (an invalid outline, say) is
-        // refused for good; left unanswered, it would hold the writer's resend pass forever.
         const named = namedRecordsFrameSchema.safeParse(input.frame);
         if (!named.success) {
             return false;
@@ -54,7 +48,6 @@ export async function ingestExecutionJournalUpload(
     return true;
 }
 
-/** Just enough of a records frame to answer it. */
 const namedRecordsFrameSchema = z.object({
     agentId: z.string().min(1),
     records: z.array(z.object({ sequence: z.number().int().positive().safe() })).min(1),

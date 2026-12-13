@@ -11,8 +11,8 @@ export interface SettleOptions<A, E> {
 }
 
 /** Convert an unknown foreign failure into the Error shape used at Promise seams. */
-export function asError(cause: unknown): Error {
-    return cause instanceof Error ? cause : new Error(String(cause));
+export function asError(cause: unknown) {
+    return (cause instanceof Error ? cause : new Error(String(cause))) satisfies Error;
 }
 
 /**
@@ -23,7 +23,7 @@ export async function settle<A, E, R>(
     runtime: EffectRuntime<R>,
     effect: Effect.Effect<A, E, R>,
     options: SettleOptions<A, E> = {}
-): Promise<A> {
+) {
     const exit = await runtime.runPromiseExit(
         effect,
         options.signal === undefined ? undefined : { signal: options.signal }

@@ -6,14 +6,13 @@ class McpSubscriptionError extends Data.TaggedError('McpSubscriptionError')<{
     readonly cause: unknown;
 }> {}
 
-/** The client's Effect scope owns notification renewal and joins stream cleanup on retirement. */
 export async function maintainToolSubscription(
     client: Client,
     signal: AbortSignal,
     refresh: () => Promise<void>,
     failed: (cause: unknown) => void,
     lifecycle: { runtime: EffectRuntime<never>; scope: Scope.CloseableScope }
-): Promise<void> {
+) {
     let failures = 0;
     let initial = client.autoOpenedSubscription;
     const attempt = Effect.acquireUseRelease(

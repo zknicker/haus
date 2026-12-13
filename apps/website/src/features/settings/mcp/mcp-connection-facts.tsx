@@ -4,11 +4,6 @@ import { SettingsFact } from '../layout/settings-text.tsx';
 import { ConnectionSection } from './connection-section.tsx';
 import type { McpConnection } from './mcp-server-shared.ts';
 
-/**
- * What the Server records about a custom connection that the header does not
- * already say, as settings fact rows. Built-in connections have no such
- * section; their address and sign-in are Haus's, not the reader's.
- */
 export function McpConnectionFacts({ connection }: { connection: McpConnection }) {
     return (
         <ConnectionSection title="Information">
@@ -17,8 +12,6 @@ export function McpConnectionFacts({ connection }: { connection: McpConnection }
                     <ItemCard.Content>
                         <ItemCard.Title>Server</ItemCard.Title>
                     </ItemCard.Content>
-                    {/* The address is the one long value: it takes the room the
-                        title leaves and truncates there, whole on hover. */}
                     <ItemCard.Action className="min-w-0 shrink">
                         <SettingsFact className="block truncate font-mono" title={connection.url}>
                             {connection.url}

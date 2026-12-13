@@ -1,29 +1,31 @@
-import { randomBytes, randomInt } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 import {
-    type ComputerLoginGrantStatus,
     type ComputerLoginPurpose,
     computerLoginGrantsTable,
     computerLoginRefreshTokensTable,
     computerLoginSessionsTable,
 } from '../postgres/schema.ts';
 import { ComputerLoginError, computerLoginError } from './login-errors.ts';
+import {
+    assertComputerLoginGrant,
+    createComputerLoginUserCode,
+    expireComputerLoginGrant,
+    lockComputerLoginGrant,
+    loginStatus,
+    normalizeComputerLoginUserCode,
+    requireComputerLoginUserCode,
+} from './login-grants.ts';
 import { hashComputerSecret } from './service.ts';
 
-export const computerLoginGrantLifetimeMs = 10 * 60 * 1000;
-export const computerLoginPollingIntervalMs = 1000;
+const computerLoginGrantLifetimeMs = 10 * 60 * 1000;
+const computerLoginPollingIntervalMs = 1000;
 export const computerAccessTokenLifetimeMs = 15 * 60 * 1000;
-export const computerRefreshTokenLifetimeMs = 30 * 24 * 60 * 60 * 1000;
-const computerLoginCodeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const computerRefreshTokenLifetimeMs = 30 * 24 * 60 * 60 * 1000;
 
-export function normalizeComputerLoginUserCode(value: string): string | null {
-    const normalized = value.replace(/[\s-]/gu, '').toUpperCase();
-    return /^[A-HJ-NP-Z2-9]{8}$/u.test(normalized) ? normalized : null;
-}
-
-export function normalizeComputerOrigin(value: string): string {
+function normalizeComputerOrigin(value: string) {
     let origin: URL;
     try {
         origin = new URL(value);
@@ -265,57 +267,4 @@ export async function pollComputerLogin(db: HausDatabase, input: { deviceCode: s
             status: 'approved' as const,
         };
     });
-}
-
-function createComputerLoginUserCode() {
-    let code = '';
-    for (let index = 0; index < 8; index += 1) {
-        code += computerLoginCodeAlphabet[randomInt(computerLoginCodeAlphabet.length)];
-    }
-    return code;
-}
-
-function requireComputerLoginUserCode(value: string) {
-    const normalized = normalizeComputerLoginUserCode(value);
-    if (!normalized) {
-        throw computerLoginError('computer_login_malformed');
-    }
-    return normalized;
-}
-
-async function lockComputerLoginGrant(
-    tx: Parameters<Parameters<HausDatabase['transaction']>[0]>[0],
-    normalizedUserCode: string
-) {
-    const [grant] = await tx
-        .select()
-        .from(computerLoginGrantsTable)
-        .where(eq(computerLoginGrantsTable.userCodeHash, hashComputerSecret(normalizedUserCode)))
-        .for('update');
-    return grant;
-}
-
-function assertComputerLoginGrant(
-    grant: typeof computerLoginGrantsTable.$inferSelect | undefined
-): asserts grant is typeof computerLoginGrantsTable.$inferSelect {
-    if (!grant) {
-        throw computerLoginError('computer_login_not_found');
-    }
-}
-
-async function expireComputerLoginGrant(
-    tx: Parameters<Parameters<HausDatabase['transaction']>[0]>[0],
-    id: string
-) {
-    await tx
-        .update(computerLoginGrantsTable)
-        .set({ status: 'expired' })
-        .where(eq(computerLoginGrantsTable.id, id));
-}
-
-function loginStatus(
-    status: ComputerLoginGrantStatus,
-    purpose: ComputerLoginPurpose
-): { purpose?: ComputerLoginPurpose; status: ComputerLoginGrantStatus } {
-    return purpose === 'setup' ? { purpose, status } : { status };
 }

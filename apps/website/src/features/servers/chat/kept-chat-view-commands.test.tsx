@@ -22,11 +22,7 @@ import {
     type VisibleChatSequence,
 } from './use-visible-chat-sequence.ts';
 
-// A hidden kept chat view stays effect-alive: its composer, message reveal, and
-// mark-read must act only while shown, and catch up on reveal.
-
 installKeptChatViewTestDom();
-const scope = globalThis as Record<string, unknown>;
 
 test('selecting an inline reply focuses only the shown composer, including reselection', async () => {
     const focuses: string[] = [];
@@ -146,65 +142,54 @@ test('a hidden kept view leaves a message reveal for its own reveal', async () =
 });
 
 test('a hidden kept view never marks its chat read, and a reveal marks through its sequence', async () => {
-    const marks: string[] = [];
-    const savedFetch = scope.fetch;
-    const fakeDocument = document as unknown as Record<string, unknown>;
-    fakeDocument.hasFocus = () => true;
-    fakeDocument.visibilityState = 'visible';
-    scope.fetch = (input: unknown, init?: { body?: unknown }) => {
-        const url = String(input);
-        if (url.includes('chat.markRead')) {
-            marks.push(String(init?.body ?? url));
-        }
-        return Promise.reject(new Error('offline'));
-    };
+    const marked = Promise.withResolvers<string>();
+    const queryClient = new QueryClient();
+    using server = Bun.serve({
+        hostname: '127.0.0.1',
+        port: 0,
+        async fetch(request) {
+            const body = await request.text();
+            marked.resolve(body);
+            return Response.json([{ result: { data: { sequence: 7 } } }]);
+        },
+    });
+    const client = hausTrpc.createClient({
+        links: [httpBatchLink({ url: new URL('/trpc', server.url).href })],
+    });
+    function StableTrpc({ children }: { children: React.ReactNode }) {
+        return (
+            <QueryClientProvider client={queryClient}>
+                <hausTrpc.Provider client={client} queryClient={queryClient}>
+                    {children}
+                </hausTrpc.Provider>
+            </QueryClientProvider>
+        );
+    }
     const sequences: Record<string, VisibleChatSequence> = {
         a: createVisibleChatSequence(),
         b: createVisibleChatSequence(),
     };
+    const { show, unmount } = await mountKept(
+        (id) => (
+            <ChatReadState
+                chatId={id}
+                enabled
+                serverId="s"
+                visibleSequence={sequences[id] as VisibleChatSequence}
+            />
+        ),
+        StableTrpc
+    );
     try {
-        const { show, unmount } = await mountKept(
-            (id) => (
-                <ChatReadState
-                    chatId={id}
-                    enabled
-                    serverId="s"
-                    visibleSequence={sequences[id] as VisibleChatSequence}
-                />
-            ),
-            StableTrpc
-        );
         await show('a');
         await show('b');
-        marks.length = 0;
 
-        // Rows scrolling into view in a hidden chat mark nothing.
         await React.act(() => sequences.a?.set(7));
-        await React.act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-        expect(marks).toEqual([]);
+        expect(queryClient.getMutationCache().getAll()).toHaveLength(0);
 
         await show('a');
-        await React.act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-        expect(marks.length).toBeGreaterThan(0);
-        expect(marks.join(' ')).toContain('7');
-
-        await unmount();
+        expect(await marked.promise).toContain('"sequence":7');
     } finally {
-        scope.fetch = savedFetch;
+        await unmount();
     }
 });
-
-/** One tRPC client for the test's life; the shared provider builds one per render. */
-function StableTrpc({ children }: { children: React.ReactNode }) {
-    const [queryClient] = React.useState(() => new QueryClient());
-    const [client] = React.useState(() =>
-        hausTrpc.createClient({ links: [httpBatchLink({ url: 'http://127.0.0.1:1/trpc' })] })
-    );
-    return (
-        <QueryClientProvider client={queryClient}>
-            <hausTrpc.Provider client={client} queryClient={queryClient}>
-                {children}
-            </hausTrpc.Provider>
-        </QueryClientProvider>
-    );
-}

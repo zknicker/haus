@@ -7,10 +7,6 @@ import { readTraceJson } from './turn-trace-json-model.ts';
 import { TraceJson } from './turn-trace-json.tsx';
 import { clampTraceText, stableJson, traceTextMaxChars } from './turn-trace-values.ts';
 
-/**
- * The trace's code evidence on the shared compact code block, folded to eight
- * lines when long with the rest a press away. Copy always takes the whole text.
- */
 export function TurnTraceCode({
     code,
     label,
@@ -20,8 +16,6 @@ export function TurnTraceCode({
     label: string;
     language?: string;
 }) {
-    // The character clamp is the real bound: a runtime can hand back one
-    // unbroken multi-megabyte line, which no fold would bound.
     const { clipped, text } = clampTraceText(code.replace(/\n+$/, ''));
     const [isExpanded, setExpanded] = React.useState(false);
     const codeId = React.useId();
@@ -52,10 +46,6 @@ export function TurnTraceCode({
     );
 }
 
-/**
- * A tool payload under its section label: a JSON object or array (or text
- * that parses as one) as a tree, anything else as a code block.
- */
 export function TraceValue({
     label,
     language,
@@ -69,7 +59,6 @@ export function TraceValue({
     if (!text?.trim()) {
         return null;
     }
-    // A payload past the character bound reads as clamped text with its note, never a partial tree.
     const json = text.length > traceTextMaxChars ? null : readTraceJson(value);
     if (json && Object.keys(json).length > 0) {
         return <TraceJson label={label} value={json} />;

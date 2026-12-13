@@ -1,11 +1,22 @@
-import { randomBytes } from 'node:crypto';
-import { chmod, mkdir, rename, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { installEnterToOpenUrl, openUrlInBrowser } from './browser-handoff.ts';
 import { stdoutRenderer } from './cli/render.ts';
 import { normalizeHttpOrigin } from './haus-origin.ts';
+import { canStartFreshLogin, type ComputerLoginSession, postJson } from './login-contract.ts';
+import {
+    completeComputerLogin,
+    ensureComputerLoginSession,
+    readComputerLoginSession,
+    writeComputerLoginSession,
+} from './login-session-store.ts';
 
-const loginSessionFilename = 'login.json';
+export type { ComputerLoginSession } from './login-contract.ts';
+export {
+    completeComputerLogin,
+    ensureComputerLoginSession,
+    readComputerLoginSession,
+    revokeComputerLoginSession,
+    writeComputerLoginSession,
+} from './login-session-store.ts';
 
 interface ComputerLoginBeginResponse {
     deviceCode: string;
@@ -20,29 +31,8 @@ interface ComputerLoginPendingResponse {
     status: 'pending';
 }
 
-interface ComputerLoginRefreshResponse extends ComputerLoginSession {
-    status: 'refreshed';
-}
-
-interface ComputerLoginRevokeResponse {
-    status: 'revoked';
-}
-
-export interface ComputerLoginSession {
-    accessToken: string;
-    accessTokenExpiresAt: string;
-    origin: string;
-    refreshToken: string;
-    refreshTokenExpiresAt: string;
-    sessionId: string;
-}
-
 interface ComputerLoginApprovedResponse extends ComputerLoginSession {
     status: 'approved';
-}
-
-interface ComputerLoginCompletedResponse {
-    status: 'completed';
 }
 
 type ComputerLoginPollResponse = ComputerLoginApprovedResponse | ComputerLoginPendingResponse;
@@ -54,7 +44,7 @@ export async function runComputerLogin(options: {
     purpose?: ComputerLoginPurpose;
     replace?: boolean;
     serverOrigin: string;
-}): Promise<ComputerLoginSession> {
+}) {
     const origin = normalizeHttpOrigin(options.serverOrigin);
     const current = await readComputerLoginSession(options.dataRoot);
     if (current && !options.replace) {
@@ -90,7 +80,7 @@ export async function runComputerLogin(options: {
             openUrlInBrowser(started.verificationUrl);
             browserOpenRequested = true;
         } catch {
-            // The printed URL and code remain the manual fallback.
+            browserOpenRequested = false;
         }
     }
 
@@ -143,7 +133,7 @@ export async function resolveComputerLogin(options: {
     dataRoot: string;
     purpose?: ComputerLoginPurpose;
     serverOrigin: string;
-}): Promise<ComputerLoginSession> {
+}) {
     const origin = normalizeHttpOrigin(options.serverOrigin);
     const current = await readComputerLoginSession(options.dataRoot);
     if (!current) {
@@ -184,186 +174,6 @@ export async function resolveComputerLogin(options: {
         }
         throw cause;
     }
-}
-
-export async function completeComputerLogin(session: ComputerLoginSession): Promise<void> {
-    const completed = await postJson<ComputerLoginCompletedResponse>(
-        session.origin,
-        '/computer/login/complete',
-        { accessToken: session.accessToken }
-    );
-    if (completed.status !== 'completed') {
-        throw new Error('Server returned an invalid Computer login completion.');
-    }
-}
-
-export async function readComputerLoginSession(
-    dataRoot: string
-): Promise<ComputerLoginSession | null> {
-    try {
-        const value = JSON.parse(
-            await Bun.file(join(dataRoot, loginSessionFilename)).text()
-        ) as Partial<ComputerLoginSession>;
-        if (
-            typeof value.accessToken !== 'string' ||
-            typeof value.accessTokenExpiresAt !== 'string' ||
-            typeof value.origin !== 'string' ||
-            typeof value.refreshToken !== 'string' ||
-            typeof value.refreshTokenExpiresAt !== 'string' ||
-            typeof value.sessionId !== 'string' ||
-            !isAccessToken(value.accessToken) ||
-            !isRefreshToken(value.refreshToken) ||
-            !isSessionId(value.sessionId)
-        ) {
-            return null;
-        }
-        const origin = normalizeHttpOrigin(value.origin);
-        if (
-            !(
-                Number.isFinite(Date.parse(value.accessTokenExpiresAt)) &&
-                Number.isFinite(Date.parse(value.refreshTokenExpiresAt))
-            )
-        ) {
-            return null;
-        }
-        return {
-            accessToken: value.accessToken,
-            accessTokenExpiresAt: value.accessTokenExpiresAt,
-            origin,
-            refreshToken: value.refreshToken,
-            refreshTokenExpiresAt: value.refreshTokenExpiresAt,
-            sessionId: value.sessionId,
-        };
-    } catch {
-        return null;
-    }
-}
-
-export async function ensureComputerLoginSession(options: {
-    dataRoot: string;
-    session: ComputerLoginSession;
-}): Promise<ComputerLoginSession> {
-    if (Date.parse(options.session.accessTokenExpiresAt) > Date.now()) {
-        return options.session;
-    }
-    const refreshed = await postJson<ComputerLoginRefreshResponse>(
-        options.session.origin,
-        '/computer/login/refresh',
-        {
-            refreshToken: options.session.refreshToken,
-            sessionId: options.session.sessionId,
-        }
-    );
-    assertRefreshResponse(refreshed, options.session);
-    const { status: _status, ...refreshedSession } = refreshed;
-    const session = { ...refreshedSession, origin: normalizeHttpOrigin(refreshedSession.origin) };
-    await writeComputerLoginSession(options.dataRoot, session);
-    return session;
-}
-
-export async function revokeComputerLoginSession(
-    session: ComputerLoginSession
-): Promise<ComputerLoginRevokeResponse> {
-    const revoked = await postJson<ComputerLoginRevokeResponse>(
-        session.origin,
-        '/computer/login/revoke',
-        {
-            refreshToken: session.refreshToken,
-            sessionId: session.sessionId,
-        }
-    );
-    if (revoked.status !== 'revoked') {
-        throw new Error('Server returned an invalid Computer login revocation.');
-    }
-    return revoked;
-}
-
-export async function writeComputerLoginSession(
-    dataRoot: string,
-    session: ComputerLoginSession
-): Promise<string> {
-    await mkdir(dataRoot, { mode: 0o700, recursive: true });
-    await chmod(dataRoot, 0o700);
-    const destination = join(dataRoot, loginSessionFilename);
-    const temporary = `${destination}.${randomBytes(8).toString('hex')}.tmp`;
-    try {
-        await writeFile(temporary, `${JSON.stringify(session)}\n`, { mode: 0o600 });
-        await chmod(temporary, 0o600);
-        await rename(temporary, destination);
-    } finally {
-        await rm(temporary, { force: true });
-    }
-    return destination;
-}
-
-class ComputerLoginRequestError extends Error {
-    constructor(
-        message: string,
-        readonly code: string | undefined,
-        readonly status: number
-    ) {
-        super(message);
-        this.name = 'ComputerLoginRequestError';
-    }
-}
-
-async function postJson<Response>(origin: string, path: string, body: object): Promise<Response> {
-    const response = await fetch(new URL(path, origin), {
-        body: JSON.stringify(body),
-        headers: { 'content-type': 'application/json' },
-        method: 'POST',
-        redirect: 'error',
-    });
-    let payload: Response & { code?: string; error?: string };
-    try {
-        payload = (await response.json()) as Response & { code?: string; error?: string };
-    } catch {
-        payload = {} as Response & { code?: string; error?: string };
-    }
-    if (!response.ok) {
-        throw new ComputerLoginRequestError(
-            payload.error ?? 'Computer login was rejected.',
-            payload.code,
-            response.status
-        );
-    }
-    return payload;
-}
-
-function assertRefreshResponse(
-    value: ComputerLoginRefreshResponse,
-    previous: ComputerLoginSession
-): asserts value is ComputerLoginRefreshResponse {
-    if (
-        value.status !== 'refreshed' ||
-        !isAccessToken(value.accessToken) ||
-        !isRefreshToken(value.refreshToken) ||
-        !isSessionId(value.sessionId) ||
-        value.sessionId !== previous.sessionId ||
-        normalizeHttpOrigin(value.origin) !== previous.origin ||
-        !Number.isFinite(Date.parse(value.accessTokenExpiresAt)) ||
-        !Number.isFinite(Date.parse(value.refreshTokenExpiresAt))
-    ) {
-        throw new Error('Server returned an invalid refreshed Computer login session.');
-    }
-}
-
-function canStartFreshLogin(cause: unknown) {
-    return (
-        cause instanceof ComputerLoginRequestError && (cause.status === 401 || cause.status === 409)
-    );
-}
-
-function isAccessToken(value: string) {
-    return /^gcl_at_[A-Za-z0-9_-]{43}$/u.test(value);
-}
-
-function isRefreshToken(value: string) {
-    return /^gcl_rt_[A-Za-z0-9_-]{43}$/u.test(value);
-}
-
-function isSessionId(value: string) {
-    return /^cls_[A-Za-z0-9_-]{16}$/u.test(value);
 }
 
 function assertBeginResponse(

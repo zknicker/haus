@@ -7,11 +7,6 @@ interface AvatarRouteDependencies {
     db: HausDatabase;
 }
 
-/**
- * Serves avatar bytes to an ordinary `<img>`, which cannot carry a session
- * token. Ids are opaque and a fresh id is minted on every replacement, so the
- * bytes are immutable and safe to cache for a year.
- */
 export function registerAvatarRoutes(app: FastifyInstance, dependencies: AvatarRouteDependencies) {
     app.get<{ Params: { avatarId: string } }>(
         `${avatarRoutePrefix}/:avatarId`,

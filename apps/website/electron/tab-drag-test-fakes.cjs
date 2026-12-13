@@ -1,6 +1,5 @@
 'use strict';
 
-// A fake Electron for tab-drag tests: two side-by-side App windows; never packaged.
 const { EventEmitter } = require('node:events');
 const { registerTabDrag } = require('./tab-drag-ipc.cjs');
 
@@ -65,7 +64,6 @@ function fakeAppWindow(id, frame, { visible = true } = {}) {
     return window;
 }
 
-/** `platform`: the OS; `active`: whether Haus is the active app (a focused window exists). */
 function harness({ active = true, platform = 'darwin' } = {}) {
     const handlers = new Map();
     const listeners = new Map();
@@ -76,12 +74,10 @@ function harness({ active = true, platform = 'darwin' } = {}) {
     const windows = [];
     const cursor = { x: 0, y: 0 };
     const transfers = [];
-    /** Windows at their web view limit (`'*'`: every window): transfers into them are refused. */
     const full = new Set();
     const opened = [];
     const ticks = new Set();
     const deferred = [];
-    /** Sends and transfers in the order Electron made them: `['send', windowId, kind]`, `['transfer', from, to]`. */
     const timeline = [];
     const add = (window) => {
         const send = window.webContents.send;
@@ -153,7 +149,6 @@ function harness({ active = true, platform = 'darwin' } = {}) {
         window.webContents.sent
             .filter(([channel]) => channel === 'desktop:tab-drag:event')
             .map(([, m]) => m);
-    // Each band: 44px tall across the top of the content, from x=240.
     const report = (window) =>
         call('desktop:tab-strip:report', window, {
             rect: { height: 44, width: 900, x: 240, y: 0 },
@@ -214,7 +209,6 @@ function detachRequest(keepsWindow = false, extra = {}) {
     };
 }
 
-/** The left window's tab, torn off into a new floating window (id 11) at (300, 300). */
 function tornOff() {
     const h = harness();
     h.call('desktop:tab-drag:start', h.left, startDrag);

@@ -51,7 +51,6 @@ test('overlapping list reads keep the dirty id until the last settles, and the e
     });
     const lists = [cache.observeList(chatId), cache.observeList(chatId, target.messageId)];
     await settle(() => cache.reads('chat.messages').length === 2);
-    // Both reads started before the reaction committed: each answers with the old copy.
     fresh = true;
     cache.coalescer.noteMessageAnnotated(target);
     const row = cache.observeEntity(chatId, target.messageId);
@@ -72,7 +71,6 @@ test('overlapping list reads keep the dirty id until the last settles, and the e
         () => cache.entity(chatId, target.messageId)?.data?.message.reactions.length === 1
     );
 
-    // Each settlement re-invalidated the dirty id; the set cleared after the last.
     expect(cache.reads('chat.message').length).toBeGreaterThan(afterFirst);
     const settled = cache.reads('chat.message').length;
     await cache.queryClient.refetchQueries({ queryKey: chatMessagesQueryKey(serverId, chatId) });
@@ -96,13 +94,11 @@ test('a reaction on an absent entity lands after the list read in flight seeds i
     const list = cache.observeList(chatId);
     await settle(() => cache.reads('chat.messages').length === 1);
     cache.coalescer.noteMessageAnnotated(target);
-    // The event's own invalidation lands first, on an entity not cached yet.
     await settle();
     cache.coalescer.flushInvalidations();
     listRead.resolve(page([message(chatId, 1)]));
     await settle(() => cache.listIds(chatId)?.length === 1);
 
-    // The seeded copy predates the reaction, so it is invalidated; the row refetches it.
     expect(cache.entity(chatId, target.messageId)?.isInvalidated).toBe(true);
     const row = cache.observeEntity(chatId, target.messageId);
     await settle(

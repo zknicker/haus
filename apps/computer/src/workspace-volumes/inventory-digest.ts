@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 export async function inventoryDigest(root: string, ignoredRootEntries = new Set<string>()) {
     const digest = createHash('sha256');
-    async function visit(relative: string): Promise<void> {
+    async function visit(relative: string) {
         const path = join(root, relative);
         const info = await lstat(path);
         if (relative) {

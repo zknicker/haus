@@ -20,7 +20,6 @@ describe('Haus ghost', () => {
 
         expect(clipId).toBeTruthy();
         expect(markup).toContain(`clip-path="url(#${clipId})"`);
-        // A bbox filter region would crop the blur off the drifting blobs.
         expect(markup.match(/filterUnits="userSpaceOnUse"/g)).toHaveLength(5);
         expect(markup).toContain('class="haus-ghost__eyes"');
     });
@@ -33,8 +32,6 @@ describe('Haus ghost', () => {
         expect(markup).toContain(`stroke="url(#${rimId})"`);
         expect(markup).toContain('#00baff');
         expect(markup).toContain('#ff43a6');
-        // The rim is a stroke of the body path clipped back to it, so the mark
-        // has no filled body at all beyond the interior tint.
         expect(markup).toContain('class="haus-ghost__rim-color"');
         expect(markup).not.toContain('class="haus-ghost__body"');
     });
@@ -44,10 +41,6 @@ describe('Haus ghost', () => {
         const tint = markup.match(/<radialGradient[^>]*>(.*?)<\/radialGradient>/s)?.[1] ?? '';
         const stops = [...tint.matchAll(/stop-opacity:\s*var\((--[\w-]+)\)/g)].map((m) => m[1]);
 
-        // The gradient carries only the run of offsets. Both the strength and
-        // the falloff belong to the ground, so the theme owns both: a light
-        // ground reads through nearly clear glass, a dark one has no ground to
-        // read through and gets a near-flat white body instead of a gray one.
         expect(stops).toEqual([
             '--haus-ghost-scatter-peak',
             '--haus-ghost-scatter-mid',
@@ -59,26 +52,17 @@ describe('Haus ghost', () => {
     });
 
     test("fills the body with white on the app's own dark selector", () => {
-        // Only the dark-ground rule itself: the pumpkin's own overrides further
-        // down set the specular on purpose and are not about the ground.
         const darkStart = ghostCss.indexOf("[data-theme='dark'] .haus-ghost");
         const dark = ghostCss.slice(darkStart, ghostCss.indexOf('}', darkStart) + 1);
         const read = (css: string, variable: string) =>
             Number(css.match(new RegExp(`--haus-ghost-${variable}:\\s*([\\d.]+)`))?.[1]);
 
         expect(dark).toContain('.dark .haus-ghost');
-        // On black the scatter is not a tint on a body the page already
-        // filled — it *is* the body, so it has to be a near-solid white, and
-        // near-flat out to the silhouette. A partial or falling-off scatter is
-        // what read as a gray blob with colored edges.
         expect(read(dark, 'scatter')).toBeGreaterThan(0.9);
         for (const stop of ['mid', 'outer']) {
             expect(read(dark, `scatter-${stop}`)).toBeGreaterThan(0.9);
             expect(read(ghostCss, `scatter-${stop}`)).toBeLessThan(0.8);
         }
-        // A white shape on near-black wants a colored bloom to sit in; the
-        // highlight and outline were lifting a gray body and no longer are, so
-        // they carry one value on both grounds.
         expect(read(dark, 'halo')).toBeGreaterThan(read(ghostCss, 'halo'));
         expect(dark).not.toContain('--haus-ghost-specular:');
         expect(dark).not.toContain('--haus-ghost-edge:');
@@ -92,8 +76,6 @@ describe('Haus ghost', () => {
         expect(edgeId).toBeTruthy();
         expect(markup).toContain(`class="haus-ghost__edge" d=`);
         expect(markup).toContain(`stroke="url(#${edgeId})"`);
-        // Cool lavender-gray under the highlight, then the mesh colors down the
-        // right and bottom: an outline catching light, not a hairline of ink.
         expect(edge).toContain('#8d92c5');
         expect(edge).toContain('#00baff');
         expect(edge).toContain('#ff43a6');
@@ -108,8 +90,6 @@ describe('Haus ghost', () => {
         const haloIndex = markup.indexOf('class="haus-ghost__halo"');
 
         expect(haloIndex).toBeGreaterThan(-1);
-        // Outside the body clip and beneath every other layer, or it would be
-        // an inner glow rather than the ground picking up the mark's color.
         expect(haloIndex).toBeLessThan(clipIndex);
         expect(markup).toContain(`class="haus-ghost__halo" d=`);
         expect(markup.slice(haloIndex)).toContain(`stroke="url(#${rimId})"`);
@@ -156,15 +136,11 @@ describe('Haus ghost', () => {
             (m) => Number(m[1])
         );
 
-        // Azure high and right, rose low and further right still, violet a
-        // quiet transition between them rather than a region of its own.
         expect(blobs.azure.cy).toBeLessThan(blobs.violet.cy);
         expect(blobs.violet.cy).toBeLessThan(blobs.rose.cy);
         expect(blobs.rose.cx).toBeGreaterThan(blobs.violet.cx);
         expect(blobs.violet['fill-opacity']).toBeLessThan(blobs.azure['fill-opacity']);
         expect(blobs.violet['fill-opacity']).toBeLessThan(blobs.rose['fill-opacity']);
-        // The rim gradient runs upper-right to lower-left, so its later half is
-        // the lower-right contour: rose has to own a stretch of it, not a point.
         expect(roseRun).toHaveLength(2);
         expect(roseRun[1] - roseRun[0]).toBeGreaterThan(0.2);
     });
@@ -188,8 +164,6 @@ describe('Haus ghost', () => {
 
         expect(labelled).toContain('<title>Haus</title>');
         expect(labelled).toContain('role="img"');
-        // `aria-hidden` hides the mark from assistive tech but not from the
-        // browser's own `<title>` tooltip, so the title has to go with it.
         expect(decorative).not.toContain('<title>');
         expect(decorative).not.toContain('role="img"');
     });

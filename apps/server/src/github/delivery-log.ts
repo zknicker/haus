@@ -6,26 +6,17 @@ import { field, type Payload, text } from './event-projection/payload.ts';
 import { type GithubJsonReviver, githubRequest } from './github-api.ts';
 import type { GithubApp } from './github-app.ts';
 
-// The App's own delivery log as recovery reads it (GET /app/hook/deliveries
-// and /app/hook/deliveries/{id}), and which of its guids Haus has finished.
-
-/** One entry of the App's delivery log; redeliveries share a guid. */
 export interface GithubDeliveryLogEntry {
     deliveredAt: Date;
     event: string | null;
     guid: string;
-    /** Decimal digits exactly as GitHub sent them; real ids exceed 2^53. */
     id: string;
 }
 
-/**
- * Parses log `id`s from their source text: GitHub sends them as bare integers
- * past 2^53, which a plain `JSON.parse` rounds into another delivery's id.
- */
 export const githubDeliveryLogReviver: GithubJsonReviver = (key, value, context) =>
     key === 'id' && typeof value === 'number' && context?.source ? context.source : value;
 
-export function readGithubDeliveryLogEntry(entry: Payload): GithubDeliveryLogEntry | null {
+export function readGithubDeliveryLogEntry(entry: Payload) {
     const id = field(entry, 'id');
     const guid = text(entry, 'guid');
     const deliveredAt = new Date(text(entry, 'delivered_at') ?? Number.NaN);
@@ -38,14 +29,15 @@ export function readGithubDeliveryLogEntry(entry: Payload): GithubDeliveryLogEnt
     ) {
         return null;
     }
-    return { deliveredAt, event: text(entry, 'event'), guid, id };
+    return {
+        deliveredAt,
+        event: text(entry, 'event'),
+        guid,
+        id,
+    } satisfies GithubDeliveryLogEntry | null;
 }
 
-/** The logged delivery's event and payload, ready for ingest as `recovery`. */
-export async function fetchGithubLoggedDelivery(
-    app: GithubApp,
-    entry: GithubDeliveryLogEntry
-): Promise<GithubDelivery> {
+export async function fetchGithubLoggedDelivery(app: GithubApp, entry: GithubDeliveryLogEntry) {
     const response = await githubRequest(
         {
             credential: { jwt: await app.signer.jwt(), kind: 'app' },
@@ -58,14 +50,10 @@ export async function fetchGithubLoggedDelivery(
     if (!event || payload === null || typeof payload !== 'object') {
         throw new Error(`GitHub delivery ${entry.id} carried no event or payload.`);
     }
-    return { event, guid: entry.guid, payload, source: 'recovery' };
+    return { event, guid: entry.guid, payload, source: 'recovery' } satisfies GithubDelivery;
 }
 
-/** The guids among `guids` that this Server has not finished ingesting. */
-export async function unfinishedGithubDeliveries(
-    db: HausDatabase,
-    guids: string[]
-): Promise<Set<string>> {
+export async function unfinishedGithubDeliveries(db: HausDatabase, guids: string[]) {
     if (guids.length === 0) {
         return new Set();
     }

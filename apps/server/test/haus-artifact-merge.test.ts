@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { artifactPublishInputSchema } from '@haus/api';
 import { publishArtifact } from '../src/artifacts/publish.ts';
-import { artifactDriveFixture } from './artifact-drive-fixture.ts';
+import { artifactDriveFixture } from './artifact-drive.fixture.ts';
 
 const { publish, state, storage } = artifactDriveFixture('artifact-merge');
 

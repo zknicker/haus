@@ -173,18 +173,19 @@ test('manual get preserves the server recovery hint for an unknown topic', async
     });
 });
 
-function args(topic: string | string[], values: Record<string, string>): ParsedArgs {
-    return { flags: {}, help: false, positionals: Array.isArray(topic) ? topic : [topic], values };
+function args(topic: string | string[], values: Record<string, string>) {
+    return {
+        flags: {},
+        help: false,
+        positionals: Array.isArray(topic) ? topic : [topic],
+        values,
+    } satisfies ParsedArgs;
 }
 
-function requester(respond: (route: string, input: AgentApiRequest) => unknown): AgentApiRequester {
+function requester(respond: (route: string, input: AgentApiRequest) => unknown) {
     return {
-        async request<T>(
-            route: string,
-            schema: z.ZodType<T>,
-            input: AgentApiRequest = {}
-        ): Promise<T> {
+        async request<T>(route: string, schema: z.ZodType<T>, input: AgentApiRequest = {}) {
             return schema.parse(respond(route, input));
         },
-    };
+    } satisfies AgentApiRequester;
 }

@@ -107,7 +107,7 @@ export async function runImageModels(
     _args: ParsedArgs,
     client: AgentApiRequester,
     write: (text: string) => void
-): Promise<number> {
+) {
     const receipt = await client.request(
         '/api/agent/image-generation/models',
         agentImageGenerationModelsReceiptSchema
@@ -116,7 +116,7 @@ export async function runImageModels(
     return 0;
 }
 
-function defaultDeps(): ImageGenerateDeps {
+function defaultDeps() {
     return {
         client: createAgentApiClient(),
         mintNonce: () => `image-generation-${randomUUID()}`,
@@ -133,5 +133,5 @@ function defaultDeps(): ImageGenerateDeps {
         timeoutMs: IMAGE_WAIT_TIMEOUT_MS,
         write: (text) => process.stdout.write(text),
         writeFile: (filePath, data) => fs.writeFile(filePath, data),
-    };
+    } satisfies ImageGenerateDeps;
 }

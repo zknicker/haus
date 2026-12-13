@@ -1,12 +1,3 @@
-/**
- * Ordinary Agent workspace seed. MEMORY.md starts in the prompt's shape: hot
- * memory (role, standing preferences, Active Context) then an empty Key
- * Knowledge index, beside an empty `notes/` for the deeper knowledge it
- * indexes (Raft's `initializeAgentWorkspace`); durable guidance remains
- * available through the shared Manual rather than being copied into every
- * Agent workspace.
- */
-
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -27,7 +18,7 @@ export interface StarterMemoryInput {
  * Seed a fresh agent workspace. No-op (returns false) when the workspace
  * already has a MEMORY.md — an owned workspace is never overwritten.
  */
-export async function seedAgentWorkspace(input: SeedAgentWorkspaceInput): Promise<boolean> {
+export async function seedAgentWorkspace(input: SeedAgentWorkspaceInput) {
     const memoryPath = path.join(input.workspaceDir, 'MEMORY.md');
     if (await pathExists(memoryPath)) {
         return false;
@@ -38,7 +29,7 @@ export async function seedAgentWorkspace(input: SeedAgentWorkspaceInput): Promis
     return true;
 }
 
-export function renderStarterMemory(input: StarterMemoryInput): string {
+export function renderStarterMemory(input: StarterMemoryInput) {
     const role = input.bio?.trim() || 'No role defined yet.';
 
     return `# ${input.agentName}
@@ -61,14 +52,7 @@ ${renderBriefSection(input)}
 `;
 }
 
-/**
- * The brief its creator wrote, as a durable memory fact rather than a message.
- * It is seeded once, with the rest of this file, so the Agent owns it from
- * there: later edits are the Agent's own, and an owned workspace is never
- * overwritten. The one-time greeting is not memory: it rides the first turn's
- * input (`apps/server/src/agent-delivery/greeting.ts`).
- */
-function renderBriefSection(input: StarterMemoryInput): string {
+function renderBriefSection(input: StarterMemoryInput) {
     const brief = input.brief?.trim();
     const author = input.briefAuthorHandle?.trim();
     if (!(brief && author)) {
@@ -77,7 +61,7 @@ function renderBriefSection(input: StarterMemoryInput): string {
     return `\n## Standing brief from @${author}\n\n${brief}\n`;
 }
 
-async function pathExists(filePath: string): Promise<boolean> {
+async function pathExists(filePath: string) {
     return await fs
         .stat(filePath)
         .then(() => true)

@@ -6,17 +6,6 @@ import {
 } from '../../../../scripts/agent-html-tokens/generate-ios-tokens.ts';
 import { agentHtmlTokenNames } from './tokens.ts';
 
-/**
- * The generator lives under `scripts/`, but its test lives here on purpose: it
- * resolves the app's stylesheets, `@heroui-pro/react/dist/css/index.css` among
- * them, and that dist is a licensed download the Quality job deliberately does
- * not fetch. `apps/website/src` is exactly the tree whose tests are heavy for
- * that reason, so `test:app-unit` owns this drift gate rather than `test:fast`.
- */
-/**
- * Names the contract used to publish as aliases. Nothing emits them any more:
- * a stored visual that references one must be reauthored.
- */
 const retiredTokenNames = [
     '--font-heading',
     '--app-code-font-size',
@@ -100,10 +89,8 @@ describe('agent-html iOS token snapshot', () => {
     test('the layout tier resolves to the HeroUI steps it derives from', () => {
         const dark = new Map(resolveTokens('dark').map((token) => [token.name, token.value]));
 
-        // Fields tier off a 6px --radius, and the capped shell tier.
         expect(dark.get('--radius')).toBe('9px');
         expect(dark.get('--radius-card')).toBe('18px');
-        // --spacing is 3.75px: the Card pad, the item pad, the control pad.
         expect(dark.get('--pad-lg')).toBe('15px');
         expect(dark.get('--pad-md')).toBe('11.25px');
         expect(dark.get('--pad-sm')).toBe('7.5px');
@@ -115,7 +102,6 @@ describe('agent-html iOS token snapshot', () => {
             for (const token of resolveTokens(scheme)) {
                 expect(token.value).not.toContain('var(');
                 expect(token.value).not.toContain('calc(');
-                // The shell tier carries a `min()` cap; it folds too.
                 expect(token.value).not.toContain('min(');
                 expect(token.value).not.toContain('max(');
             }

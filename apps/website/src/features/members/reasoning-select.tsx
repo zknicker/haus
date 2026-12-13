@@ -12,12 +12,14 @@ type Model = ComputerInventory['runtimes'][number]['models'][number];
 export function supportedReasoningEffort(
     model: Model | undefined,
     preferred: AgentReasoningEffort
-): AgentReasoningEffort {
+) {
     if (!model) {
         return preferred;
     }
     const efforts = modelReasoningEfforts(model);
-    return efforts.includes(preferred) ? preferred : modelDefaultReasoningEffort(model);
+    return (
+        efforts.includes(preferred) ? preferred : modelDefaultReasoningEffort(model)
+    ) satisfies AgentReasoningEffort;
 }
 
 export function ReasoningCell({

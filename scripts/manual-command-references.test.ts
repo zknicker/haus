@@ -57,7 +57,6 @@ test('Manual and prompt guidance reference registered Haus subcommands and flags
         for (const [, group, verb, tail] of text.matchAll(
             /\bhaus ([a-z-]+) ([a-z-]+)([^\n`]*)/gu
         )) {
-            // A flag in verb position addresses the group's bare action (`haus claim --target …`).
             const bare = verb!.startsWith('-');
             const command = scopes
                 .flatMap((scope) => scope[group!] ?? [])

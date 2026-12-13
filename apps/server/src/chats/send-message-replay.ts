@@ -51,13 +51,7 @@ export async function replayChatMessage(
     existing: ExistingChatMessage,
     replyParentId: string | null,
     conflict: () => Error
-): Promise<{
-    events: [];
-    interrupts: [];
-    receipt: ChatMessageReceipt;
-    sessions: [];
-    wakes: [];
-}> {
+) {
     const existingRelations = await readMessageRelations(db, input.serverId, existing.id);
     const content = await replayImageGenerationLinks(db, {
         content: input.content,
@@ -84,6 +78,12 @@ export async function replayChatMessage(
         },
         sessions: [],
         wakes: [],
+    } satisfies {
+        events: [];
+        interrupts: [];
+        receipt: ChatMessageReceipt;
+        sessions: [];
+        wakes: [];
     };
 }
 

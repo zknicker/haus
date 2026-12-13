@@ -9,12 +9,6 @@ import { useDesktopTabsController } from '../../hooks/desktop-tabs/use-desktop-t
 import { serverRoute } from '../servers/server-routes.ts';
 import { useTabMenuBar } from './use-tab-menu-bar.ts';
 
-/**
- * Desktop only: one window's tabs for one Server (ADR 0039). Provides
- * `DesktopTabsContext` and the tab rows' page-control slots, and wires the tab
- * shortcuts and the File and Tab menus to the focused pane. Switching Servers remounts it, so each Server reads its
- * own stored tabs.
- */
 export function DesktopTabsProvider({
     children,
     seed,
@@ -22,7 +16,6 @@ export function DesktopTabsProvider({
     slug,
 }: {
     children: React.ReactNode;
-    /** The route this window was opened with; used only when it has no tabs of its own yet. */
     seed: TabLocation | null;
     serverId: string;
     slug: string;
@@ -50,7 +43,6 @@ function ServerTabs({
         path: serverRoute(slug),
     };
     const commands = useDesktopTabsController({ home, seed, serverId });
-    // The value never changes, so a tab change re-renders only what subscribes to it.
     return (
         <DesktopTabsContext value={commands}>
             <TabMenusAndShortcuts />
@@ -59,7 +51,6 @@ function ServerTabs({
     );
 }
 
-/** Reads every tab change, so it renders nothing and sits beside the tree, not around it. */
 function TabMenusAndShortcuts() {
     const tabs = useDesktopTabs();
     useDesktopTabShortcuts(tabs);

@@ -7,7 +7,6 @@ import {
 import { memberProcedure } from '../server/procedure.ts';
 import { computerSecretsTargetSchema, relayComputerSecrets } from './relay.ts';
 
-/** Replaces the connected vault's item list with one the desktop App just listed. No token. */
 export const refreshComputerSecretItemsProcedure = memberProcedure
     .input(
         computerSecretsTargetSchema

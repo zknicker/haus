@@ -16,7 +16,7 @@ import { readExecutionToolKind } from './execution-tool-kind.ts';
 export function isExecutionBookkeeping(tool: {
     readonly input: unknown;
     readonly toolName: string;
-}): boolean {
+}) {
     const input = readInput(tool.input);
     switch (readExecutionToolKind(tool.toolName)) {
         case 'message':
@@ -39,7 +39,7 @@ export function isExecutionBookkeeping(tool: {
 }
 
 /** Every command a script runs is a `haus` CLI call, once setup is set aside. */
-export function isHausOnlyShellScript(command: string): boolean {
+export function isHausOnlyShellScript(command: string) {
     const meaningful = parseShellScript(unwrapShellCommand(command)).commands.filter(
         (entry) => !(entry.piped || isShellSetupCommand(entry))
     );
@@ -47,7 +47,7 @@ export function isHausOnlyShellScript(command: string): boolean {
 }
 
 /** Setup and shell syntax that never names what a script did; a redirect that writes still does. */
-export function isShellSetupCommand(command: ShellCommand): boolean {
+export function isShellSetupCommand(command: ShellCommand) {
     return command.writes === null && setupPrograms.has(command.program);
 }
 
@@ -56,7 +56,7 @@ export function isShellSetupCommand(command: ShellCommand): boolean {
  * top-level Agent's are already relative. An absolute path inside an Agent
  * workspace loses everything up to it, and one in the Agent's home reads `~/…`.
  */
-export function relativizeWorkspacePath(path: string): string {
+export function relativizeWorkspacePath(path: string) {
     const relative = path.replace(workspacePrefix, '');
     if (relative !== path) {
         return relative || '<workspace>';
@@ -100,23 +100,23 @@ const setupPrograms = new Set([
     'unset',
 ]);
 
-/** A journal input is an object, or that object as JSON text. */
-function readInput(input: unknown): Record<string, unknown> {
+function readInput(input: unknown) {
     let value = input;
     if (typeof value === 'string') {
         try {
             value = JSON.parse(value);
         } catch {
-            return {};
+            return {} satisfies Record<string, unknown>;
         }
     }
-    return typeof value === 'object' && value !== null && !Array.isArray(value)
-        ? (value as Record<string, unknown>)
-        : {};
+    return (
+        typeof value === 'object' && value !== null && !Array.isArray(value)
+            ? (value as Record<string, unknown>)
+            : {}
+    ) satisfies Record<string, unknown>;
 }
 
-/** `command` or `cmd` as a script, or a `["bash", "-lc", "…"]` argv as its script. */
-function readCommand(input: Record<string, unknown>): string | null {
+function readCommand(input: Record<string, unknown>) {
     const command = input.command ?? input.cmd;
     if (typeof command === 'string') {
         return command;
@@ -130,11 +130,11 @@ function readCommand(input: Record<string, unknown>): string | null {
     return null;
 }
 
-function readPath(input: Record<string, unknown>): string | null {
+function readPath(input: Record<string, unknown>) {
     const path = input.file_path ?? input.path ?? input.filePath;
     return typeof path === 'string' ? path : null;
 }
 
-function isShell(program: string | undefined): boolean {
+function isShell(program: string | undefined) {
     return /^(?:\S*\/)?(?:sh|bash|zsh|dash|ksh)$/u.test(program ?? '');
 }

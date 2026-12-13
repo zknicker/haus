@@ -1,7 +1,3 @@
-// Reading finished runs back off disk: what the page shows for each cell.
-//
-// Every fact here is derived from a stamped run directory, and those are never
-// rewritten — so each file is read once and the answer cached forever.
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,10 +6,8 @@ import { fragmentFiles, skillModules } from './engine/skill-fragments.mjs';
 import { backfillFindings } from './findings-backfill.mjs';
 import { stripVisualFences } from './reply-html.mjs';
 
-/** Where every run lands. Gitignored: these are big and disposable. */
 export const resultsDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'results');
 
-/** The newest result per prompt, per model. */
 export const readResults = async (models) => {
     const results = {};
     for (const spec of models) {
@@ -23,8 +17,6 @@ export const readResults = async (models) => {
 };
 
 const latestRun = async (model) => {
-    // Newest run per prompt, not per directory: a narrow `only` run must not
-    // hide an older run's other prompts.
     const dir = path.join(resultsDir, model);
     const stamps = await readdir(dir).catch(() => []);
     const bySlug = new Map();
@@ -79,8 +71,6 @@ const onceByPath = async (file, compute) => {
     return derived.get(file);
 };
 
-// The prose the model shipped around the visual, measured: the frame above
-// already shows the fence, so the word count is the message, not the markup.
 const tableRow = /^[ \t]*\|?[ \t]*:?-{2,}:?[ \t]*(\|[ \t]*:?-{2,}:?[ \t]*)+\|?[ \t]*$/gmu;
 const replyStats = (file) =>
     onceByPath(file, async () => {
@@ -95,15 +85,6 @@ const replyStats = (file) =>
         };
     });
 
-// Which of the skill's files the turn actually opened.
-//
-// Match the file's own name, not a path shape: the runtimes agree on nothing
-// else. One records a `file_path`, another a shell string whose quotes arrive
-// backslash-escaped; the claude bridge logs the skill load as
-// `{"skill":"visuals"}` instead of a read; and a model that `cd`s into the
-// skill directory and then cats `kpi-row.md` never writes a full path at all.
-// A name out of the skill's own inventory can only reach the trace because the
-// turn asked for that file.
 const named = (text, names) =>
     names.filter((name) => new RegExp(`(?<![a-z0-9-])${name}\\.md`, 'u').test(text));
 const withoutExtension = (name) => name.replace(/\.md$/u, '');
@@ -121,10 +102,6 @@ const traceReads = (file) =>
         };
     });
 
-// What the shipped fences did in the real frame: the findings sidecar
-// (findings.mjs). A run from before the lab probed layout has none, so queue a
-// backfill and report nothing until it lands; only a sidecar that exists is
-// cached, so the next poll picks it up.
 const qualityFor = async (prompt, { runDir, width }) => {
     if (prompt.status !== 'ok' || !(prompt.fenceCount > 0)) {
         return null;
@@ -143,8 +120,6 @@ const qualityFor = async (prompt, { runDir, width }) => {
     return quality;
 };
 
-// The rendered height of the visual, straight off the capture: the PNG is shot
-// at deviceScaleFactor 2, so its IHDR height is twice the frame's CSS height.
 const pngHeight = (file) =>
     onceByPath(file, async () => {
         const head = await Bun.file(file)

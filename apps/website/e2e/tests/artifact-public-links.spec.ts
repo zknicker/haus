@@ -32,7 +32,6 @@ test('a member copies a file’s public link, sees it marked public, and disable
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(link?.url);
     await expect(page.getByText('Public link', { exact: true })).toBeVisible();
 
-    // The library row carries the mark too.
     await page.goto(`/s/${slug}/artifacts?folder=haus%2Fstarter-kit%2Fscripts`);
     const row = page.getByRole('row', { name: /tm_check\.py/u });
     await expect(row.getByRole('img', { name: 'Public link' })).toBeVisible();
