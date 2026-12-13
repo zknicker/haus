@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.23.1 - 2026-12-13
+
+- Haus for iPhone 14.9.1 (build 96) ships the iPhone changes listed under 31.22.0. Builds 94 and 95 never reached testers because the release Mac could not verify its signing certificates.
+- Haus for iPhone publishes alone. Server, Haus Computer, Haus Agent and Haus for Desktop are unchanged.
+
 ## v31.23.0 - 2026-12-13
 
 - A Captain whose ChatGPT sign-in OpenAI cancels early recovers on its next turn. Haus refreshes the sign-in instead of failing every turn until you reconnect, so Restart works, and Settings → Models shows the connection as failed while it is refused.
