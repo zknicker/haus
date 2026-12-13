@@ -118,7 +118,10 @@ because iPhone Duo layout needs the iOS 27.1 SDK or newer. GitHub's hosted `xcod
 failed to acquire a runner. The mini keeps `/Applications/Xcode_27.2.app` installed; upgrading Xcode
 means installing the new app beside it, accepting its license, and updating `DEVELOPER_DIR` in
 `.github/workflows/release.yml`. The signing scripts restore the runner user's keychain search
-list after each job, because the mini's keychain persists between jobs. An older SDK runs the app in iPhone compatibility
+list after each job, because the mini's keychain persists between jobs. They also import Apple's
+current intermediates from `scripts/release/apple-intermediates/` into the job keychain, because the
+mini's System keychain carries only the expired 2016 WWDR certificate and its signing identities
+would not verify. An older SDK runs the app in iPhone compatibility
 mode on the Duo inner display. The job validates the committed artifact, rejects catalogs where any
 icon lacks light, dark, tinted, specular, or 1024px renditions, verifies that each checksum-bound
 Icon Composer source keeps an active refractive layer, then archives without recompiling the

@@ -60,6 +60,11 @@ security unlock-keychain -p "${keychain_password}" "${keychain_path}"
 security import "${certificate_path}" \
   -P "${HAUS_RELEASE_APPLE_CERTIFICATES_PASSWORD}" \
   -A -t cert -f pkcs12 -k "${keychain_path}"
+# Apple's current intermediates, so the identities verify on a Mac whose
+# System keychain carries only the expired 2016 WWDR certificate.
+for intermediate in "$(dirname "${BASH_SOURCE[0]}")"/apple-intermediates/*.pem; do
+  security import "${intermediate}" -t cert -f openssl -k "${keychain_path}"
+done
 security set-key-partition-list \
   -S apple-tool:,apple: \
   -k "${keychain_password}" \
