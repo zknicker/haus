@@ -25,6 +25,7 @@ export function createConnectionBook() {
     const entries = new Map<string, BookEntry>();
     const tails = new Map<string, Promise<unknown>>();
     const resends = new Map<string, { attempt: number; timer: ReturnType<typeof setTimeout> }>();
+    const refused = new Map<string, string>();
 
     const serialize = <T>(connectionId: string, operation: () => Promise<T> | T) => {
         const run = (tails.get(connectionId) ?? Promise.resolve()).then(operation);
@@ -102,6 +103,12 @@ export function createConnectionBook() {
                     })
                 )
             );
+        },
+        refuseAccess(connectionId: string, access: string) {
+            refused.set(connectionId, access);
+        },
+        refusedAccess(connectionId: string) {
+            return refused.get(connectionId);
         },
         rotated(
             connectionId: string,

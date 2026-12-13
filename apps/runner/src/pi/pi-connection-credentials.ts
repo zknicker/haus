@@ -12,7 +12,10 @@ export function connectionCredentialStore(input: {
     const read = (providerId: string) =>
         Promise.resolve(
             providerId === input.providerId
-                ? piCredentialOf(input.book.get(input.connectionId))
+                ? piCredentialOf(
+                      input.book.get(input.connectionId),
+                      input.book.refusedAccess(input.connectionId)
+                  )
                 : undefined
         );
     const store: CredentialStore = {
@@ -49,10 +52,18 @@ export function connectionCredentialStore(input: {
     return store;
 }
 
-function piCredentialOf(connection: RunnerModelConnection | undefined) {
+function piCredentialOf(
+    connection: RunnerModelConnection | undefined,
+    refusedAccess: string | undefined
+) {
     switch (connection?.credential.kind) {
         case 'oauth': {
-            const credential: Credential = { ...connection.credential.credential, type: 'oauth' };
+            const stored = connection.credential.credential;
+            const credential: Credential = {
+                ...stored,
+                ...(stored.access === refusedAccess ? { expires: 0 } : {}),
+                type: 'oauth',
+            };
             return credential;
         }
         case 'api-key': {

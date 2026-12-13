@@ -3,14 +3,18 @@ import type { RunnerConnectionStatusFrame, RunnerModelConnection } from '@haus/a
 import type { RunnerLink } from '../run-context.ts';
 import type { RunTurnResult } from '../turn/run-turn.ts';
 import { SessionFailureError } from '../turn/turn-failure.ts';
+import type { ConnectionBook } from './connection-book.ts';
 
 const detailMax = 500;
 
-export function createConnectionStatus(link: RunnerLink) {
+export function createConnectionStatus(link: RunnerLink, book: ConnectionBook) {
     const lastSent = new Map<string, string>();
     return {
         afterTurn(connection: RunnerModelConnection, result: RunTurnResult) {
             const report = statusOf(result);
+            if (report?.status === 'failed' && connection.credential.kind === 'oauth') {
+                book.refuseAccess(connection.id, connection.credential.credential.access);
+            }
             if (!report) {
                 return null;
             }

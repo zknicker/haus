@@ -83,7 +83,7 @@ export function createTurnHostWith(input: {
     release: (agentId: string) => unknown;
     setIdleCompaction?: (gate: (agentId: string) => boolean) => void;
 }) {
-    const status = createConnectionStatus(input.link);
+    const status = createConnectionStatus(input.link, input.book);
     const active = new Map<string, ActiveRun>();
     const gate = idleCompactionGate();
     const { busy, enqueue } = agentQueues();
