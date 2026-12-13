@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.23.0 - 2026-12-13
+
+- A Captain whose ChatGPT sign-in OpenAI cancels early recovers on its next turn. Haus refreshes the sign-in instead of failing every turn until you reconnect, so Restart works, and Settings → Models shows the connection as failed while it is refused.
+- Captains and Tasks can run on GPT-6.2 Sol, now the first ChatGPT model, and GPT-6.3 Astra. Haus Computer offers both for Codex too.
+- Haus for iPhone 14.9.0 (build 95) ships the changes listed under 31.22.0, which never reached testers.
+- Server 30.17.0, Haus Computer 27.9.0 and Haus for iPhone 14.9.0 publish together. No database migration. Haus Agent and Haus for Desktop are unchanged.
+
 ## v31.22.0 - 2026-12-10
 
 - In a Task on Haus for iPhone, each stretch of work collapses to one line, such as "Worked for 8m · read 1 file, edited 2 files", that opens to its steps. Reasoning folds under its title, and while a Task works the send button becomes Stop.
