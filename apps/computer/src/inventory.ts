@@ -22,6 +22,8 @@ const knownRuntimes: ComputerRuntime[] = [
         { id: 'gpt-6.1-sol', label: 'GPT-6.1 Sol' },
         { id: 'gpt-6-sol', label: 'GPT-6 Sol' },
         { id: 'gpt-6-luna', label: 'GPT-6 Luna' },
+        { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol' },
+        { id: 'gpt-6.3-astra', label: 'GPT-6.3 Astra' },
     ]),
     supportedRuntime('claude-code', [
         { id: 'claude-opus-4-8', label: 'Claude Opus 4.8' },

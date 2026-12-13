@@ -113,7 +113,10 @@ describe('Pi Durable session resume', () => {
             '/chatgpt/codex/responses',
             '/chatgpt/codex/responses',
         ]);
-        expect(request.instructions).toBe('You are Blippy, renamed.\n');
+        expect(JSON.parse(input)[0]).toEqual({
+            content: 'You are Blippy, renamed.\n',
+            role: 'developer',
+        });
         expect(input).not.toContain('a Haus Agent');
         expect(input).not.toContain('Updated system prompt section');
         expect(input).toContain('First.');
