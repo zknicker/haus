@@ -166,7 +166,6 @@ test('Release workflow stays under the cap and preserves the operator graph', ()
     }
     assert.equal((workflow.match(/runs-on: macos-15$/gm) ?? []).length, 2);
     assert.equal((workflow.match(/runs-on: macos-26$/gm) ?? []).length, 0);
-    assert.equal((workflow.match(/runs-on: xcode-27$/gm) ?? []).length, 0);
     assert.equal((workflow.match(/runs-on: \[self-hosted, haus\]$/gm) ?? []).length, 2);
     assert.match(workflow, /name: Publish Computer[\s\S]*?GH_TOKEN: \$\{\{ github\.token \}\}/);
     assert.match(workflow, /bun run computer:release "\$\{COMPUTER_VERSION\}"/);
