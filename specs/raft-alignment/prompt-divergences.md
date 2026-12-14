@@ -67,6 +67,28 @@ runs repeated repository discovery in the opening and prescribed implementation 
 A child needs the scope and constraints, including any base ref, while its own prompt supplies
 its branch and trailers. The standalone brief still accepts necessary detail.
 
+## Final paired review
+
+Compared e4464c8fe against e269ba797 on five synthetic workflows with Codex GPT-6.1 Sol.
+Three alternating pairs per workflow produced no gaps or blocking violations. Both builds
+passed all three direct lookups. Both missed at least one criterion in every other trial.
+
+- Each revised parallel run started two linked, overlapping Tasks, steered only the importer,
+  verified the draft and identified the blocked migration. No baseline started a linked child.
+  The revised runs took 157–171 seconds versus 100–120 and repeated setup in all six briefs.
+- Linked coding notes shrank from 415–505 characters to 163–167. Each revised start took one
+  attempt. All six drafts passed verification and the same worker got the API constraint.
+  Each note repeated the Issue. One run per build ended observation during a request for evidence.
+- Requested crew lookups checked the variant once in three revised runs and one baseline.
+  All six openings gave unnecessary process directions.
+- Captains routed and rechecked the broken tool in three revised runs and one baseline.
+  None established whether the missing artwork was available in Drive before leaving it unresolved.
+
+Keep the linked starts, scoped steering and brief preview. A good linked note here would be
+“Leave the backfill to me.” The next experiment should test omitting the note when the Issue
+already covers the request. More prose alone did not solve repetition or missing file checks.
+These results cover fresh synthetic sessions. Claude review was unavailable.
+
 ## Design references
 
 Raft's pinned recipes explain [claim ownership](https://github.com/botiverse/raft-source/blob/26f77ef97c40d3d91aa2c5e42b0fd66b8bf39fe6/manual/recipes/technique/task-claim-lock.md),
