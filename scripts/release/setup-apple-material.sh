@@ -57,12 +57,22 @@ printf "%s" "${HAUS_RELEASE_APPLE_CERTIFICATES_P12_BASE64}" |
 security create-keychain -p "${keychain_password}" "${keychain_path}"
 security set-keychain-settings -lut 21600 "${keychain_path}"
 security unlock-keychain -p "${keychain_password}" "${keychain_path}"
+echo "Importing Apple signing identities"
 security import "${certificate_path}" \
   -P "${HAUS_RELEASE_APPLE_CERTIFICATES_PASSWORD}" \
   -A -t cert -f pkcs12 -k "${keychain_path}"
 # Apple's current intermediates, so the identities verify on a Mac whose
 # System keychain carries only the expired 2016 WWDR certificate.
+installed="$(security find-certificate -a -Z "${keychain_path}")"
+available="$(security find-certificate -a -Z)"
 for intermediate in "$(dirname "${BASH_SOURCE[0]}")"/apple-intermediates/*.pem; do
+  fingerprint="$(openssl x509 -in "${intermediate}" -noout -sha256 -fingerprint | cut -d= -f2 | tr -d ':')"
+  if grep -Fxiq "SHA-256 hash: ${fingerprint}" <<<"${installed}" ||
+     grep -Fxiq "SHA-256 hash: ${fingerprint}" <<<"${available}"; then
+    echo "Already present: ${intermediate##*/}"
+    continue
+  fi
+  echo "Importing ${intermediate##*/}"
   security import "${intermediate}" -t cert -f openssl -k "${keychain_path}"
 done
 security set-key-partition-list \
