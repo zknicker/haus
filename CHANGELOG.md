@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.24.0 - 2026-12-14
+
+- A Task you start from Home can split independent work into parallel Tasks. Open a child from the conversation, send a correction to that worker and return to the parent.
+- Captain chats, channels and Tasks show delegated work as a compact link. Hover for the model and recent activity. Long briefs open with a preview and expand with formatting intact.
+- Haus Agent 18.14.0 lets a Captain start crew directly from an Issue. The crew gets the Issue description automatically, so the Captain can leave the opening note empty.
+- Server 30.18.0 and Haus Computer 27.10.0 publish together. No database migration. Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.23.1 - 2026-12-13
 
 - Haus for iPhone 14.9.1 (build 96) ships the iPhone changes listed under 31.22.0. Builds 94 and 95 never reached testers because the release Mac could not verify its signing certificates.
