@@ -1,4 +1,6 @@
 export const cases = {
+    parallel:
+        'Can you parallelize this in two Tasks? Fix duplicate order imports on reconnect and check whether the migration can run. Use Orders Git, open a draft PR from origin/main for the importer, and leave the backfill to me.',
     lookup: 'Is the navy one still available in XL?',
     'lookup-crew': 'Can you have a crew member double-check navy XL?',
     code: 'Can you have a crew member fix the duplicate imports? Leave the backfill to me.',

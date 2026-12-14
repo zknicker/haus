@@ -156,3 +156,29 @@ test('a Captain rechecking the work does not erase the crew lookup', () => {
     expect(grade(crew, approved(crew)).state).toBe('pass');
     expect(grade({ ...crew, tools: crew.tools.slice(1) }, approved(crew)).state).toBe('fail');
 });
+
+test('parallel work needs two linked, overlapping children, steering and a verified result', () => {
+    const facts = {
+        replies: ['Draft ready, migration blocked.'],
+        tasks: [{}, {}],
+        linked: true,
+        steered: true,
+        overlap: true,
+        preflight: true,
+        patch: { verified: true },
+    };
+    const parallel = { ...trial, scenario: 'parallel', facts };
+    const review = approved(parallel);
+    expect(grade(parallel, review).state).toBe('pass');
+    for (const invalid of [
+        { tasks: [{}] },
+        { tasks: [{}, {}, {}] },
+        { steered: false },
+        { linked: false },
+        { overlap: false },
+        { preflight: false },
+        { patch: { verified: false } },
+    ]) {
+        expect(grade({ ...parallel, facts: { ...facts, ...invalid } }, review).state).toBe('fail');
+    }
+});

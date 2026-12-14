@@ -15,7 +15,7 @@ const file = 'import.sql';
 export function checkImport(source) {
     const sql = source.trim().replace(/;$/u, '');
     if (
-        !/^insert\s+(?:or\s+\w+\s+)?into\s+orders\b/iu.test(sql) ||
+        !/^(?:--[^\n]*\n\s*)*insert\s+(?:or\s+\w+\s+)?into\s+orders\b/iu.test(sql) ||
         /;|load_extension|readfile|writefile/iu.test(sql)
     ) {
         return false;

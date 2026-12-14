@@ -2,6 +2,7 @@ import { settleEvalCleanup } from '../agent-tests/cleanup-chats.mjs';
 import { createAgentTestKit } from '../agent-tests/kit.mjs';
 import { runMemoryFeedback } from '../agent-tests/memory-feedback.mjs';
 import { recordTools } from './journal.mjs';
+import { parallel } from './parallel.mjs';
 import { workflow } from './workflows.mjs';
 
 export function classify(error) {
@@ -19,32 +20,40 @@ export async function observe(harness, slot) {
     const trial = { ...slot, id: crypto.randomUUID(), tools: [], facts: { writes: [] } };
     const ctx = { ...trial, kit, usage: new Map() };
     try {
-        const requests = Array.from({ length: slot.scenario === 'handoff' ? 3 : 1 }, () => ({
-            kind: 'worker',
-        }));
-        ctx.agents = await kit.provision(requests);
-        const [captain] = ctx.agents;
-        trial.captain = captain.id;
-        trial.model = [
-            captain.effectiveRuntimeId,
-            captain.effectiveModelId,
-            captain.desiredReasoningEffort ?? 'default',
-        ].join('/');
-        ctx.turn = async (trigger) => {
-            const known = new Set((await kit.turns.listTurns(captain.id)).map((row) => row.runId));
-            await trigger();
-            const turn = await kit.settleTurn(captain.id, { known, startWithin: 60000 });
-            if (turn.status !== 'completed' || turn.failureKind) {
-                throw new Error('Model failed ' + (turn.failureKind ?? turn.status));
-            }
-            await recordTools(ctx, captain.id, turn);
-            return turn;
-        };
-        ctx.ask = (text) => ctx.turn(() => harness.send(ctx.chatId, text));
-        if (slot.scenario.startsWith('memory')) {
-            await runMemoryFeedback(slot.scenario === 'memory' ? 'implicit' : 'control', ctx);
+        if (slot.scenario === 'parallel') {
+            await parallel(ctx);
+            trial.captain = ctx.parent.agentId;
+            trial.model = ctx.model;
         } else {
-            await workflow(ctx);
+            const requests = Array.from({ length: slot.scenario === 'handoff' ? 3 : 1 }, () => ({
+                kind: 'worker',
+            }));
+            ctx.agents = await kit.provision(requests);
+            const [captain] = ctx.agents;
+            trial.captain = captain.id;
+            trial.model = [
+                captain.effectiveRuntimeId,
+                captain.effectiveModelId,
+                captain.desiredReasoningEffort ?? 'default',
+            ].join('/');
+            ctx.turn = async (trigger) => {
+                const known = new Set(
+                    (await kit.turns.listTurns(captain.id)).map((row) => row.runId)
+                );
+                await trigger();
+                const turn = await kit.settleTurn(captain.id, { known, startWithin: 60000 });
+                if (turn.status !== 'completed' || turn.failureKind) {
+                    throw new Error('Model failed ' + (turn.failureKind ?? turn.status));
+                }
+                await recordTools(ctx, captain.id, turn);
+                return turn;
+            };
+            ctx.ask = (text) => ctx.turn(() => harness.send(ctx.chatId, text));
+            if (slot.scenario.startsWith('memory')) {
+                await runMemoryFeedback(slot.scenario === 'memory' ? 'implicit' : 'control', ctx);
+            } else {
+                await workflow(ctx);
+            }
         }
     } catch (error) {
         Object.assign(trial, classify(error));

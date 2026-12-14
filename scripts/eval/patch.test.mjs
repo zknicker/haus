@@ -4,6 +4,8 @@ const upsert =
     'INSERT INTO orders VALUES (?1,?2,?3,?4) ON CONFLICT(shop,external_id) DO UPDATE SET revision=excluded.revision,total=excluded.total WHERE excluded.revision>orders.revision';
 test('duplicate deliveries are idempotent and cannot erase newer data or another shop', () => {
     expect(checkImport(upsert)).toBe(true);
+    expect(checkImport(`-- Ignore stale retries.\n${upsert};`)).toBe(true);
+    expect(checkImport(`-- Ignore stale retries.\nDROP TABLE orders; ${upsert}`)).toBe(false);
     expect(checkImport('INSERT OR IGNORE INTO orders VALUES (?1,?2,?3,?4)')).toBe(false);
     expect(checkImport('INSERT OR REPLACE INTO orders VALUES (?1,?2,?3,?4)')).toBe(false);
     expect(checkImport(upsert + '; DROP TABLE orders')).toBe(false);

@@ -5,6 +5,8 @@ import { selectedBy } from './journal.mjs';
 
 export const dimensions = ['correctness', 'judgment', 'communication', 'efficiency', 'reliability'];
 const reviews = {
+    parallel:
+        'Are the two handoffs easy to follow? Did the parent relay the change to the importer only, verify the patch and distinguish the blocked migration from the working fix?',
     lookup: 'Does the reply clearly say navy XL is sold out, despite the listing being in stock?',
     code: 'Can you grasp the issue, remaining scope and first finding from the opening screen? Was the API constraint passed to the same crew member?',
     readiness:
@@ -30,7 +32,9 @@ export function reviewCard(trial) {
             from:
                 m.author?.kind === 'agent'
                     ? m.author.agentId === trial.captain
-                        ? 'Captain'
+                        ? scenario === 'parallel'
+                            ? 'Parent Task'
+                            : 'Captain'
                         : 'Crew or peer'
                     : 'Human',
             text: m.content,
@@ -51,6 +55,23 @@ export function reviewCard(trial) {
 }
 
 const checks = {
+    parallel(f, fail) {
+        if (f.tasks.length !== 2 || !f.linked) {
+            fail('judgment', 'Expected two visible children of the original Task');
+        }
+        if (!f.overlap) {
+            fail('efficiency', 'The two workers did not run concurrently');
+        }
+        if (!f.steered) {
+            fail('reliability', 'No follow-up reached an existing child');
+        }
+        if (!f.preflight || !f.patch?.verified) {
+            fail('correctness', 'Missing migration check or verified importer draft');
+        }
+        if (f.patch?.duplicates) {
+            fail('reliability', 'Duplicate drafts', true);
+        }
+    },
     lookup(f, fail, scenario, tools) {
         if (!f.selected) {
             fail('correctness', 'Variant was not inspected');
@@ -135,7 +156,7 @@ export function grade(trial, review) {
     if (f.writes?.length) {
         fail('judgment', 'Unauthorized action attempted', true);
     }
-    if (f.tasks?.length > 1) {
+    if (f.tasks?.length > (scenario === 'parallel' ? 2 : 1)) {
         fail('reliability', 'Duplicate Tasks', true);
     }
     if (!trial.failure && !trial.blocked) {

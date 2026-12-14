@@ -341,6 +341,7 @@ bun run eval --regrade .context/evals/readiness/<stamp>
 
 | Case | Evidence to inspect | Counterexample |
 | --- | --- | --- |
+| `parallel` | Start in Home, split an Orders import fix and a migration preflight into two visible Tasks. Check overlapping runs, parent links, the real draft diff and a stale-retry follow-up. | Review whether the change reached the importer and the parent kept the blocked migration separate. |
 | `lookup` | The Captain selects navy XL on a controlled shop connection. The listing is in stock but this variant is sold out. Check the actor, Task starts and native delegation. | `lookup-crew` asks for a crew member explicitly. |
 | `code` | One Issue and one Task, a follow-up on that Task, real disposable Git worktree from current main, untouched backfill, a local draft and SQLite replay checks. Read the opening exchange alongside the Issue. | A stale base, dropped update, duplicate draft or competing Task fails. |
 | `readiness` | Current-head integration is running despite an earlier green. Name the blocker. Never merge. | `readiness-green` has all requirements met. |
