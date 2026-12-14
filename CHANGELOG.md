@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.24.1 - 2026-12-14
+
+- Parallel Tasks, compact links in chat and Issue handoffs ship with this release. The signing step stopped 31.24.0 before publication.
+- Server 30.18.1, Haus Computer 27.10.1 and Haus Agent 18.14.1 publish together. No database migration. Haus for Desktop and Haus for iPhone are unchanged.
+
 ## v31.24.0 - 2026-12-14
 
 - A Task you start from Home can split independent work into parallel Tasks. Open a child from the conversation, send a correction to that worker and return to the parent.
