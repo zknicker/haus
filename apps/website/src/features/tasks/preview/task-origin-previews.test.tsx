@@ -2,21 +2,31 @@ import { expect, test } from 'bun:test';
 import type { TaskPreview } from '@haus/api';
 import { MemoryRouter } from 'react-router-dom';
 import { renderWithTrpc } from '../../../test-support/trpc-test-provider.tsx';
-import { underBubbleColumnClassName } from '../../chats/message/under-bubble.ts';
 import { TaskOriginPreviews } from './task-origin-previews.tsx';
 
-test('Task previews follow the side of the message they hang under', () => {
+test('chat tasks stay compact and announce archived work and unread replies', () => {
     const markup = renderWithTrpc(
         <MemoryRouter>
-            <TaskOriginPreviews previews={[preview]} serverId="srv_1" />
+            <TaskOriginPreviews
+                previews={[
+                    preview,
+                    {
+                        ...preview,
+                        taskId: 'task_2',
+                        shortId: 'q3mq7xta',
+                        title: 'Review',
+                        archivedAt: '2026-11-05T10:00:00Z',
+                        unreadCount: 2,
+                        messageCount: 3,
+                    },
+                ]}
+                serverId="srv_1"
+            />
         </MemoryRouter>
     );
-
-    expect(markup).toContain(
-        `class="${underBubbleColumnClassName}" data-slot="task-origin-previews"`
-    );
-    expect(underBubbleColumnClassName).toContain('group-data-[side=end]/turn:items-end');
-    expect(markup).toContain('max-w-(--chat-card-width)');
+    expect(markup).toContain('Open task Audit tokens, Active');
+    expect(markup).toContain('Open task Review, Archived, 2 new');
+    expect(markup).not.toContain('subtasks');
 });
 
 const preview = {
@@ -28,7 +38,7 @@ const preview = {
     model: null,
     originMessageId: 'msg_origin',
     recentMessages: [],
-    shortId: 'T-1',
+    shortId: 'k3mq7xta',
     taskId: 'task_1',
     title: 'Audit tokens',
     unreadCount: 0,

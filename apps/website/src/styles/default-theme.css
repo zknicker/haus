@@ -1537,6 +1537,33 @@
         overflow-wrap: anywhere;
     }
 
+    .task-branch {
+        position: relative;
+        padding-inline-start: calc(var(--spacing) * 6);
+    }
+
+    .task-branch::before,
+    .task-branch:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        inset-inline-start: 7px;
+        inset-block-start: 0;
+        height: 100%;
+        border-inline-start: 1px solid var(--separator);
+    }
+
+    .task-branch::before {
+        height: 50%;
+        width: calc(var(--spacing) * 4);
+        border-bottom: 1px solid var(--separator);
+        border-end-start-radius: calc(var(--radius) * 1.5);
+        corner-shape: round;
+    }
+
+    .transcript-bubble-row:has(.task-brief) {
+        grid-template-columns: var(--transcript-bubble-max-width) minmax(0, 1fr);
+    }
+
     /* A message is reading text: stock sets its content at `text-sm`, the chrome step. */
     .chat-message__content {
         font-size: var(--text-base);

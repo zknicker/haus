@@ -33,6 +33,7 @@ export function TaskPlace({ children, shortId }: { children?: React.ReactNode; s
         return <TaskUnavailable title="Task not found" />;
     }
     if (task.data) {
+        const parentTask = task.data.parentTask ?? null;
         return task.data.chatId ? (
             <div className="relative flex min-h-0 flex-1" key={task.data.id}>
                 <TaskConversation
@@ -46,8 +47,12 @@ export function TaskPlace({ children, shortId }: { children?: React.ReactNode; s
                               }
                             : null
                     }
+                    captainId={task.data.captainId}
                     chatId={task.data.chatId}
+                    createdBy={task.data.createdBy}
+                    taskId={task.data.id}
                     origin={task.data.origin}
+                    parentTask={parentTask}
                     title={task.data.title}
                 />
                 {children}

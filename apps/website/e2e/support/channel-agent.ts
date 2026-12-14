@@ -45,8 +45,42 @@ export async function createChannelAgent(input: {
         crewModel: null,
         serverId: input.serverId,
     });
-    const runnerToken = await mintAgentRunner(created.agent.id, chatId, agentCredentialHash);
+    return {
+        agentId: created.agent.id,
+        chatId,
+        computerId: agentComputerId,
+        ownerUserId,
+        ...(await chatRunner(
+            created.agent.id,
+            chatId,
+            agentCredentialHash,
+            `#${input.channelName}`
+        )),
+        asTask: async (task: {
+            agentId: string | null;
+            chatId: string | null;
+            shortId: string;
+        }) => {
+            if (!task.agentId || !task.chatId) {
+                throw new Error('Expected a Task with a chat.');
+            }
+            return await chatRunner(
+                task.agentId,
+                task.chatId,
+                agentCredentialHash,
+                `task:${task.shortId}`
+            );
+        },
+    };
+}
 
+async function chatRunner(
+    agentId: string,
+    chatId: string,
+    credentialHash: string,
+    defaultTarget: string
+) {
+    const runnerToken = await mintAgentRunner(agentId, chatId, credentialHash);
     const agentPost = (path: string, body: unknown) =>
         fetch(`${hausOrigin()}${path}`, {
             body: JSON.stringify(body),
@@ -58,10 +92,7 @@ export async function createChannelAgent(input: {
         });
 
     return {
-        agentId: created.agent.id,
-        chatId,
-        ownerUserId,
-        send: async (content: string, nonce: string, target = `#${input.channelName}`) => {
+        send: async (content: string, nonce: string, target = defaultTarget) => {
             const post = async () => {
                 const response = await agentPost('/api/agent/messages/send', {
                     content,
@@ -89,15 +120,17 @@ export async function createChannelAgent(input: {
         },
         startTask: async (task: {
             brief?: string;
-            from: string;
+            from?: string;
+            issue?: string;
             target?: string;
             title: string;
         }) => {
             const start = async () => {
                 const response = await agentPost('/api/agent/tasks/start', {
-                    brief: task.brief ?? task.title,
+                    brief: task.brief ?? (task.issue ? undefined : task.title),
+                    issue: task.issue,
                     from: task.from,
-                    target: task.target ?? `#${input.channelName}`,
+                    target: task.target ?? defaultTarget,
                     title: task.title,
                 });
                 const payload = (await response.json()) as {
@@ -127,7 +160,7 @@ async function mintAgentRunner(agentId: string, chatId: string, credentialHash: 
             agentId,
             chatId,
             credentialHash,
-            runId: 'run_e2e_mention',
+            runId: `run_${agentId}`,
         }),
         headers: { 'content-type': 'application/json' },
         method: 'POST',

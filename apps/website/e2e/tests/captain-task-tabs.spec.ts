@@ -44,6 +44,8 @@ test('a crew Task opens as a tab beside the Captain tab, with one side panel', a
     ).toBeVisible();
 
     const card = ack.getByRole('button', { name: new RegExp(`^Open task ${title}`, 'u') });
+    await expect(card).toHaveText(title);
+    await expect(ack).not.toContainText(brief);
     await card.click({ modifiers: ['ControlOrMeta'] });
     await expect(page).toHaveURL(new RegExp(`/s/${slug}/tasks/${shortId}$`, 'u'));
     await expect(page.getByRole('complementary', { name: 'Task panel' })).toBeVisible();

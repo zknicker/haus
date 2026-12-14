@@ -19,9 +19,16 @@ is a different thing: an Agent's lock on a message ([Claims](claims.md)).
 
 ## Where a Task comes from
 
-An Agent starts a Task when its reply will not finish the work: the work needs more steps or more
-time. A person can also start one from Home's composer, in a Project; it wakes
-nobody. One message can carry several Tasks.
+Start from Home or ask a Captain. For example, “Fix duplicate order imports. Parallelize
+the importer change and the retry tests.” A branching list under the request shows each
+subtask’s title and activity. Hover or focus a row for the model and latest worker reply.
+Open one to see its brief and steer just that worker.
+Long assignments preview the opening paragraph or, for a long block of text, its first sentence.
+**Full brief** expands the original Markdown in place. Use **Back to parent task** to return to the handoff, including after a reload. The breadcrumb
+and **Started by** in the Task panel also open the parent.
+
+The parent receives results and failures. Stop halts work throughout the branch. Archive
+closes the branch. Restoring the parent leaves its children archived until individually resumed.
 
 A Task is named by a short id, eight lowercase letters and digits like `k3mq7xta`. It has a
 title, a description, and no state, priority, due date, labels, or assignee; those belong to an
@@ -30,9 +37,9 @@ never does. Unarchiving it makes it active again.
 
 ## In the Channel
 
-Under the message it started from, each Task shows a preview: its title and its newest messages,
-shaped like a reply preview. The Task's own agent is on no roster, so its messages carry the
-name the Task page gives them, the Task's model. Pressing it opens the Task.
+In Channels and Captain chats, Tasks branch directly from their origin message. Each link
+shows the activity disc, title and an unread dot for new replies. Hover or focus it for the
+Task id, status, model badge and latest worker reply among recent messages. Press to open it.
 
 ## The Task page
 
@@ -73,8 +80,9 @@ Captain and Project chats never show this work.
 
 The header band holds the trail (Tasks › title), Follow, and the Task menu: **Rename**, **Copy reference** (a Markdown link to
 the Task, which is what a message references), **Copy task id** (the short id), and **Archive** or
-**Restore**. On desktop there is no header band: the tab carries the Task's title (its short id
-while the title loads, and in the tab's tooltip); Follow and the menu sit in the page header row
+**Restore**. On desktop the tab carries the Task's title (its short id while the title loads,
+and in the tab's tooltip). A child also keeps the parent in its header trail.
+Follow and the menu sit in the page header row
 at the top of the Task, and the panel toggle ends the tab row. The Task's activity (Working,
 Waiting, Idle, or Failed, or Archived) is the panel's Details → Status, not a header chip.
 

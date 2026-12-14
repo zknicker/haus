@@ -4,11 +4,11 @@ import { Archive02Icon, ArrowUpRight01Icon } from '@hugeicons-pro/core-stroke-ro
 import type * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
 import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
+import { useActiveTask } from '../../hooks/tasks/use-active-task.ts';
 import { useSetTaskArchived } from '../../hooks/tasks/use-set-task-archived.ts';
 import { RowTabItems, runRowTabItem, useRowTabOpeners } from '../shell/open-in-new-tab-item.tsx';
 import { RowMoreActions } from '../shell/row-more-actions.tsx';
 import { TaskMenuSections } from '../tasks/task-menu-sections.tsx';
-import { useOpenTask } from './use-capy-sidebar-rows.ts';
 
 export function TaskNavigationContextMenu({
     children,
@@ -65,7 +65,7 @@ function ArchiveTaskAction({
     title: string;
 }) {
     const archive = useSetTaskArchived();
-    const task = useOpenTask(serverId, taskId);
+    const task = useActiveTask(serverId, taskId);
     return (
         <Sidebar.MenuAction
             aria-label={`Archive ${title}`}
@@ -94,7 +94,7 @@ function TaskRowMenu({
 }) {
     const navigate = useSidebarNavigate();
     const tabOpeners = useRowTabOpeners();
-    const task = useOpenTask(serverId, taskId);
+    const task = useActiveTask(serverId, taskId);
     if (!task) {
         return null;
     }

@@ -13,6 +13,8 @@ import { useHumanDirectory } from '../../../hooks/servers/use-human-directory.ts
 import type { TranscriptMessage } from '../../chats/chat-transcript-message.tsx';
 import type { TranscriptRenderContextValue } from '../../chats/chat-transcript-render-context.tsx';
 import { MessageDecision } from '../../decisions/message-decision.tsx';
+import { formatBriefProse } from '../../tasks/conversation/task-brief-text.ts';
+import { TaskBrief } from '../../tasks/conversation/task-brief.tsx';
 import { useResolveActorProfile } from './chat-actor-profiles.ts';
 import {
     emptyChatMessageLayouts,
@@ -46,6 +48,7 @@ export function useChatTranscript({
     pendingMessages = emptyPendingMessages,
     replyTargetMessageId,
     serverId,
+    taskBrief,
     turnDetailsAccess = 'summary',
     viewerUserId,
 }: ChatTranscriptInput) {
@@ -168,17 +171,34 @@ export function useChatTranscript({
                             />
                         );
                     }
-                    return (
+                    const brief = taskBrief?.messageId === message.id ? taskBrief : undefined;
+                    const body = (
                         <ServerChatMessageContent
                             agentsById={agentsById}
                             chatsById={chatsById}
                             humans={humans}
-                            message={message}
+                            message={
+                                brief
+                                    ? { ...message, content: formatBriefProse(message.content) }
+                                    : message
+                            }
                             onOpenArtifact={onOpenArtifact}
                             onReferenceActivate={onReferenceActivate}
                             serverId={serverId}
                             slug={slug}
                         />
+                    );
+                    return brief ? (
+                        <TaskBrief
+                            content={message.content}
+                            origin={brief.origin}
+                            parentTask={brief.parentTask}
+                            taskId={brief.taskId}
+                        >
+                            {body}
+                        </TaskBrief>
+                    ) : (
+                        body
                     );
                 },
                 repliedRunIds: new Set<string>(),
@@ -209,6 +229,7 @@ export function useChatTranscript({
             resolveActorProfile,
             serverId,
             slug,
+            taskBrief,
             turnDetailsAccess,
             viewerUserId,
         ]

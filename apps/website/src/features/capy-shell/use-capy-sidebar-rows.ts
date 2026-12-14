@@ -80,17 +80,6 @@ export function useOpenTaskRow(serverId: string, taskId: string) {
     return task ? openTaskRow({ task, unread: unread ?? { unreadCount: 0 } }) : undefined;
 }
 
-export function useOpenTask(serverId: string, taskId: string) {
-    const select = React.useCallback(
-        (tasks: Task[]) => tasks.find((task) => task.id === taskId),
-        [taskId]
-    );
-    return hausTrpc.task.listActive.useQuery(
-        { serverId },
-        { ...queryPolicy.syncedSnapshot, select }
-    ).data;
-}
-
 export function useViewer(serverId: string) {
     return (
         hausTrpc.member.list.useQuery(

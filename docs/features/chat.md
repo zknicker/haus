@@ -80,7 +80,7 @@ and [Agent Inbox](../../specs/inbox.md).
 * **Tasks.** Haus has two kinds of place: Channels and DMs for conversation, and
   [Tasks](tasks.md) for work. A side conversation stays in its Channel as inline replies. When an
   Agent's reply will not finish the work, it starts a Task from a message in the Channel; under
-  that message the Channel shows a preview of each Task with its state and newest messages.
+  that message the Channel shows a branch for each Task. Hover or focus it for the latest worker reply.
 * **Questions to a person.** An Agent asks a human by @mentioning them in an ordinary Message
   ([ADR 0037](../adr/0037-humans-are-addressed-by-mention.md)); the mention chip is the only
   transcript mark, and the question notifies them ([Notifications](notifications.md)).

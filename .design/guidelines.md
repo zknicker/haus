@@ -1012,8 +1012,12 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   folded to "Worked for 1m 4s · 6 steps" when settled ("Failed …" and "Stopped …" keep their
   wording), live "Working · …" while it runs. Consecutive messages stack at the normal follow-up
   gap. People stay as end-edge bubbles, a Captain writing in keeps its avatar, name and bubble,
-  and the origin line stays on top. The model and Machine show once, in the composer's footer in
-  muted ink (provider logo, model name · Machine), not per message. The hover pill and the
+  and the opening assignment identifies an orchestrated Task with links to the original
+  message and linked Issues when available. Short notes show in full. Long briefs open with a
+  three-line preview and expand in place as Markdown. Both states use the full bubble measure
+  so the disclosure stays put. An Issue-only start shows the Captain and linked work above the
+  conversation without inventing a message. The model and Machine show once in the composer's
+  footer in muted ink (provider logo, model name · Machine). The hover pill and the
   right-click menu work on prose as on a bubble.
 - **Chat transcript rhythm:** A new author opens a turn ×6 (about 22px) below the last one; a
   follow-up from the same author within five minutes (`followsAuthor`) stacks ×1 (4px) under the
@@ -1115,20 +1119,20 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   and it never takes pointer events. Only file drags show it, only on the pane under the
   pointer. Composer attachments stay stock `ChatAttachment` tiles and cards; file cards read
   "PDF · 243 KB", and tiles pop in and out while neighbors slide closed.
-- **Chat card backgrounds:** Task previews share
+- **Chat card backgrounds:** Page cards use
   `nested-surface`: `rgb(189 189 219 / 10%)` in dark mode and solid `surface` in light mode.
   The dark tint is calibrated to composite to the original blue-gray `surface` over `background`.
   Recalibrate it when those colors change.
-  **In-chat column:** every attachment under a message — Task
-  previews, page cards, the working log, workspace changes — is `w-full` up to one shared cap,
+  **In-chat column:** every full-width attachment under a message —
+  page cards, the working log, workspace changes — is `w-full` up to one shared cap,
   `--chat-card-width` (36rem) in `default-theme.css`, on every message whether or not other
   attachments are present, so stacked attachments share both edges. Use `max-w-(--chat-card-width)`;
   never a per-component literal. Inline chips (task and artifact chips) stay content-sized.
   An Agent's HTML fence card is a stock `ItemCard`
-  with `.item-card--message-object`: the `nested-surface` fill and ring, the shell corner, the
-  Task preview's density, and the library's 40px kind icon as mark. A linked shared-library file
-  is a media strip tile instead (see Chat attachments). Message hover lightens the fill without dimming content;
-  clickable Task previews strengthen to 12% opacity on hover. Light-mode canvas rows use
+  with `.item-card--message-object`: the `nested-surface` fill and ring, the shell corner,
+  and the library's 40px kind icon as mark. A linked shared-library file
+  is a media strip tile instead (see Chat attachments). Message hover lightens the fill without dimming content.
+  Light-mode canvas rows use
   `--background-hover`: a 50% `background-secondary` wash, including messages in Task views.
 - **Image generation tile:** one fixed tile box, the attachment tile's (`--chat-media-tile-*`,
   `rounded-xl`), in every state and in a lone card or a strip; the image is `object-cover` and the
@@ -1480,7 +1484,11 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   opened, never a fade or a Show more button.
 - **Task page:** The conversation on the left, read like a Channel, with a quiet ghost "Started from" line at its top; the band carries state, assignee, follow, and copy. On a pane 900px or wider an 18rem right panel sits on the page background behind a gutter, never a dividing border: the Details card (a `dl` of inline controls, every fact an `InlineSelect` on one left edge) then counted Workers and Pull requests sections (a stock `Disclosure` heading with a count over a stock secondary `ListView` of two-line rows: Workers as status glyph and title over question or place · age, pull requests as `repo#n` and title over state · checks · diff), attached pull requests, and pending reminders as muted lines. A Worker is its own place (`/workers/:id`) that opens through the ordinary Open path, a right-pane tab on desktop titled with the Worker's title; there is no special-purpose pane. Its conversation uses the channel's own message rows: the Agent's brief, the Worker as author with its provider logo, centered "worked for" system rows, and steps as a stock HeroUI Pro `ChainOfThought` of `ChatTool` items inside the Worker's message. Selecting a Worker row opens that page; a row never expands in place. In the chat a report is a centered muted lifecycle line and a follow-up carries a context line, both opening that page. Narrower, a band Details popover carries the facts. A chatless legacy Task is read-only history: its facts as text in one `PageColumn`, no composer. The Tasks page is one stock `ListView` with no create control.
 - **Tasks list and Task rail (Capy pass, 2026-11-25):** This supersedes the Details card and filled section headings above. The Tasks list runs full width like Drive (`PageColumn` `max-w-none px-3`), the filter `Toolbar` directly under the band on the rows' text edge, then one secondary `ListView` grouped by state: each state is a `GridListSection` under a quiet full-width bar (`.task-list__group-label`: `sm` medium foreground label, muted count, inset to the rows' icon edge), over single-line 36px rows of state disc, key, title and labels, with due, assignee, priority and a compact creation age (`3d`, `2mo`; exact time in its tooltip) flush right. The ⋮ sits over the age column out of the flow and replaces the age while the row is hovered, focused or its menu is open, so the age ends on the row inset. The filter bar appears once Tasks have loaded and exist (or a filter is set): unset values are muted, the Key filter hides while only one key exists, and "Clear filters" appears while any filter is set (also in the filtered empty state). The Task page's rail is unframed: a `.task-facts` property list (muted 4.5rem label column, inline controls; with no labels on the Server, Labels is plain muted text, not a disabled control; a passed due date on open work is danger; Due carries the same up-down indicator as the selects, and every value, control or plain text, starts on the triggers' spacing ×1 inset), the description as its own section a section gap below the facts (an expanded "Description" disclosure, or a muted "Add description" when empty), then Workers and Pull requests under ghost `sm` muted Disclosure headings with counts; a pull request's meta line truncates its words, never its `+/−` diff. A chatless legacy Task's facts use the same unframed list. Fact labels, "Add description", headings and the work rows' glyphs share the ghost button's text edge (spacing ×3); the narrow-pane Details popover uses the same parts.
-- **Task previews and sidebar:** Under its origin Message each Task is a recessed card at preview density: state disc, key, title, counts, then up to three reply lines; a Task with no messages yet shows the header alone, never a placeholder line. The sidebar lists open Tasks only, at channel-row density with the state disc as the leading mark (see **Sidebar row ends**).
+- **Task previews and sidebar:** In Channels and Captain chats, branch compact Task links
+  from the origin bubble. Use the activity disc, title, unread dot and chevron without a group
+  heading or inline conversation. Hover and keyboard focus reveal the Task short id, activity,
+  full title, model badge and most recent available worker reply on the shared glass surface.
+  The sidebar lists open Tasks only, at channel-row density with the state disc as the leading mark (see **Sidebar row ends**).
 - **Claims in Chat:** A claim states itself as a chip beneath its
   message and nowhere else; a claim an Agent made for itself states nothing there at all unless
   the reader has turned **Show claims in chat** on.
@@ -1543,3 +1551,10 @@ artifact-panel toggle; artifacts open as their own tabs.
 - Don't misuse warning for neutral emphasis or decoration; reserve it for genuine caution.
 - Don't allow floating controls to overlap content; add enough spacing or padding for close buttons, badges, and overlay actions.
 - Don't add hover or transition behavior to non-interactive content; reserve feedback for actual interactions.
+
+### Subtasks in a conversation
+
+Show a quiet branching list on the agent side under the originating message. Announce the count
+once. Each row opens one Task and shows its activity disc, title, unread dot and status.
+Reveal the model and latest worker update on hover or keyboard focus. The brief, header
+trail and Started by row return to the parent handoff. Keep internal Task identifiers out of labels.

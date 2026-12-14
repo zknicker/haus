@@ -1,12 +1,21 @@
-import type { TaskOrigin as TaskOriginRecord } from '@haus/api';
+import {
+    taskBriefNonce,
+    type Task,
+    type TaskActor,
+    type TaskOrigin as TaskOriginRecord,
+} from '@haus/api';
 import { EmptyState } from '@heroui-pro/react';
 import { Task01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { useDesktopPageOpeners } from '../../../hooks/desktop-tabs/use-desktop-page-openers.ts';
-import type { ScrollToMessage } from '../../../hooks/servers/use-chat-message-navigation.ts';
+import {
+    type ScrollToMessage,
+    useChatMessageNavigation,
+} from '../../../hooks/servers/use-chat-message-navigation.ts';
 import { useChatMessages } from '../../../hooks/servers/use-chat-messages.ts';
+import { usePendingMessageReveal } from '../../../hooks/servers/use-pending-message-reveal.ts';
 import { openDesktopArtifact } from '../../chats/artifact-panel-context.tsx';
 import { ChatDetailFrame } from '../../chats/chat-detail-frame.tsx';
 import type { HausResourceTarget } from '../../chats/haus-resource-link.ts';
@@ -23,6 +32,7 @@ import { useVisibleChatSequenceSource } from '../../servers/chat/use-visible-cha
 import { useServerContext } from '../../servers/server-context.ts';
 import { serverChatRoute } from '../../servers/server-routes.ts';
 import { useTaskAgentName } from '../use-task-agent-name.ts';
+import { TaskOrchestration } from './task-orchestration.tsx';
 import {
     renderTaskRowLead,
     renderTaskTurnLead,
@@ -33,8 +43,12 @@ import { useTaskRunTranscript } from './use-task-run-transcript.ts';
 
 export function TaskConversation({
     agent,
+    captainId,
     chatId,
+    createdBy,
     origin,
+    parentTask,
+    taskId,
     title,
 }: {
     agent: {
@@ -43,8 +57,12 @@ export function TaskConversation({
         id: string;
         model: string | null;
     } | null;
+    captainId: string | null;
     chatId: string;
+    createdBy: TaskActor;
     origin: TaskOriginRecord | null;
+    parentTask: Task['parentTask'];
+    taskId: string;
     title: string;
 }) {
     const { server } = useServerContext();
@@ -56,6 +74,21 @@ export function TaskConversation({
     const scrollerRef = React.useRef<ScrollToMessage | null>(null);
     const renderWindowRef = React.useRef<TranscriptRenderWindowHandle | null>(null);
     const entries = messages.data?.entries;
+    const first = messages.hasOlderHistory ? undefined : entries?.[0];
+    const taskBrief = React.useMemo(() => {
+        return createdBy.kind === 'agent' &&
+            first?.author.kind === 'agent' &&
+            first.author.agentId === createdBy.agentId &&
+            first.nonce === taskBriefNonce(taskId)
+            ? { messageId: first.id, origin, parentTask, taskId }
+            : undefined;
+    }, [createdBy, first, origin, parentTask, taskId]);
+    const orchestration =
+        captainId && !messages.hasOlderHistory && !taskBrief ? (
+            <div className="pt-6">
+                <TaskOrchestration captainId={captainId} origin={origin} taskId={taskId} />
+            </div>
+        ) : null;
     const pendingMessages = usePendingChatMessages(chatId, entries);
     const runTranscript = useTaskRunTranscript({
         activeRunId: agent?.activeRunId ?? null,
@@ -67,6 +100,20 @@ export function TaskConversation({
         serverId: server.id,
     });
     const visibleSequence = useVisibleChatSequenceSource();
+    const { revealMessage } = useChatMessageNavigation({
+        chatId,
+        fetchOlderHistory: messages.fetchOlderHistory,
+        hasOlderHistory: messages.hasOlderHistory,
+        messages: entries,
+        renderWindow: renderWindowRef,
+        scroller: scrollerRef,
+        transcript: transcriptRef,
+    });
+    usePendingMessageReveal({
+        chatId,
+        ready: entries !== undefined,
+        reveal: revealMessage,
+    });
     const openChat = (id: string) => navigate(serverChatRoute(server.slug, id));
     const activateReference = useChatReferenceActivation(openChat);
     const openArtifact = (target: HausResourceTarget) => {
@@ -109,7 +156,7 @@ export function TaskConversation({
                     </>
                 }
                 hasOlderHistory={messages.hasOlderHistory}
-                hasTransientTimelineContent={pendingMessages.length > 0}
+                hasTransientTimelineContent={pendingMessages.length > 0 || Boolean(orchestration)}
                 historyLoaded={Boolean(messages.data)}
                 isFetchingOlderHistory={messages.isFetchingOlderHistory}
                 isPending={messages.isPending}
@@ -122,7 +169,9 @@ export function TaskConversation({
                             agentNames={agentNames}
                             messageActions="none"
                             chatId={chatId}
+                            leadingContent={orchestration}
                             messages={entries}
+                            taskBrief={taskBrief}
                             onOpenArtifact={openArtifact}
                             onReferenceActivate={activateReference}
                             onVisibleSequenceChange={visibleSequence.set}
