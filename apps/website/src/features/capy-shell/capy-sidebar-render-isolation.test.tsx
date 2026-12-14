@@ -44,6 +44,7 @@ const blippyDm = chat('cht_dm_blippy', {
 const projectA = () => chat('cht_a', { participantAgentIds: ['agt_blippy'] });
 const projectB = () => chat('cht_b', { participantAgentIds: ['agt_tiny'] });
 const openTask = {
+    activity: 'idle',
     archivedAt: null,
     chatId: 'cht_task',
     createdAt: '2026-11-18T10:00:00.000Z',
@@ -164,6 +165,18 @@ test('a Captain starting work renders only that Captain’s row', async () => {
     expect(census.count('OpenTaskNavigationRow')).toBe(0);
     expect(census.count('CapySidebar')).toBe(0);
 
+    await harness.unmount();
+});
+
+test('a Task changing activity updates its row without rebuilding the sidebar', async () => {
+    const harness = await mountCapySidebar();
+    for (const activity of ['working', 'waiting', 'failed', 'idle'] as const) {
+        const census = await harness.change(() => {
+            harness.utils.task.listActive.setData({ serverId }, [{ ...openTask, activity }]);
+        });
+        expect(census.count('OpenTaskNavigationRow', openTask.id)).toBe(1);
+        expect(census.count('CapySidebar')).toBe(0);
+    }
     await harness.unmount();
 });
 

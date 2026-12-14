@@ -73,7 +73,7 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
   - A Project row is its mark, its name and its last activity (the chat's `lastActivityAt`). An
     unread Project's name is semibold; no dot marks it. Projects reorder by drag or from the
     keyboard, as Captains do (`sidebar-projects.tsx`).
-  - A Task row leads with its progress disc, or the working spinner while it works, in the same
+  - A Task row leads with its [activity grid](tasks.md#sidebar) in the same
     24px mark box as a Project's icon, so the two sections' titles start on one edge. It ends in
     its last activity: the Task's `lastActivityAt`, when its chat last had a message. An unread
     Task's title is semibold. Active Tasks sort newest first; nothing moves a row ahead of that

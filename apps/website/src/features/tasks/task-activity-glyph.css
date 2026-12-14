@@ -1,0 +1,91 @@
+@layer components {
+    .task-activity-glyph {
+        display: inline-flex;
+        flex: none;
+    }
+
+    .task-activity-mark {
+        display: grid;
+        grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+        flex: none;
+        width: 15px;
+        height: 15px;
+        gap: 9%;
+        color: var(--muted);
+    }
+
+    .task-activity-mark > span {
+        border-radius: 40%;
+    }
+
+    /* Pulse on a separate layer so ending the wave cannot cancel a cell's fade. */
+    .task-activity-mark > span::before {
+        content: "";
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: currentColor;
+    }
+
+    .task-activity-mark[data-activity="working"] {
+        color: var(--task-working);
+    }
+
+    .task-activity-mark[data-activity="waiting"] {
+        color: var(--warning);
+    }
+
+    .task-activity-mark[data-activity="failed"] {
+        color: var(--danger);
+    }
+
+    .task-activity-glyph[data-archived] .task-activity-mark {
+        color: var(--muted);
+    }
+
+    .task-activity-mark[data-activity="waiting"] > :nth-child(3n + 2),
+    .task-activity-mark[data-activity="idle"] > :nth-child(5),
+    .task-activity-mark[data-activity="failed"] > :nth-child(even) {
+        opacity: 0;
+        scale: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .task-activity-mark {
+            transition: color 220ms ease-out;
+        }
+
+        .task-activity-mark > span {
+            transition: scale 240ms cubic-bezier(0.2, 0.8, 0.25, 1), opacity 180ms ease-out;
+        }
+
+        .task-activity-mark > :nth-child(5) {
+            transition-delay: 35ms;
+        }
+
+        .task-activity-mark[data-activity="working"] > span::before {
+            animation: task-echo 3.4s cubic-bezier(0.42, 0, 0.32, 1) 714ms infinite;
+        }
+
+        .task-activity-mark[data-activity="working"] > :nth-child(even)::before {
+            animation-delay: 357ms;
+        }
+
+        .task-activity-mark[data-activity="working"] > :nth-child(5)::before {
+            animation-delay: 0s;
+        }
+
+        .task-activity-glyph[data-archived] .task-activity-mark > span::before {
+            animation: none;
+        }
+    }
+
+    @keyframes task-echo {
+        0%, 2%, 41%, 100% {
+            opacity: 1;
+        }
+        16% {
+            opacity: 0.53;
+        }
+    }
+}

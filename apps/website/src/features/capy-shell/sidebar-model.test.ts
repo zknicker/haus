@@ -22,6 +22,7 @@ const chat = (fields: Partial<Chat> & Pick<Chat, 'id' | 'kind'>) =>
 
 const task = (id: string, shortId: string, createdAt: string, chatId: string | null = null) =>
     ({
+        activity: 'idle',
         archivedAt: null,
         chatId,
         createdAt,
@@ -167,14 +168,14 @@ test("an active Task row is one line: title, unread, and its chat's last activit
             unread: taskUnread(undefined),
         })
     ).toEqual({
+        activity: 'idle',
+        archivedAt: null,
         chatId: 'c2',
         lastActivityAt: '2026-11-18T12:30:00.000Z',
         shortId: 'eng00002',
-        state: 'active',
         taskId: 't2',
         title: 'Title eng00002',
         unreadCount: 0,
-        working: false,
     });
 });
 

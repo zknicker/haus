@@ -1,5 +1,4 @@
 import type * as React from 'react';
-import { LoadingMark } from '../../components/ui/loading-mark.tsx';
 import { useChatNavigationEntry } from '../../hooks/servers/use-chats.ts';
 import { useActiveTask } from '../../hooks/tasks/use-active-task.ts';
 import {
@@ -7,8 +6,7 @@ import {
     ReferencePreviewText,
 } from '../mentions/reference-preview-header.tsx';
 import { SidebarHoverCard } from '../shell/sidebar-hover-card.tsx';
-import { TaskStateDisc } from '../tasks/task-state-disc.tsx';
-import { taskStateOf } from '../tasks/task-state.ts';
+import { TaskActivityGlyph } from '../tasks/task-activity-glyph.tsx';
 import { useMachineLabels, useModelLabels } from '../tasks/use-task-facts.ts';
 
 export function TaskRowHoverCard({
@@ -49,13 +47,7 @@ function TaskRowHoverCardContent({ serverId, taskId }: { serverId: string; taskI
     ].filter((fact) => fact !== null);
     return (
         <ReferencePreviewHeader
-            mark={
-                task.activity === 'working' ? (
-                    <LoadingMark aria-label="Working" />
-                ) : (
-                    <TaskStateDisc state={taskStateOf(task)} />
-                )
-            }
+            mark={<TaskActivityGlyph task={task} />}
             meta={task.shortId}
             title={task.title}
         >

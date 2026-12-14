@@ -33,7 +33,7 @@ test('a Task tab previews its status, Machine and model', () => {
     }
 });
 
-test('an archived Task tab says so in place of its activity', () => {
+test('an archived Task tab identifies the last activity as historical', () => {
     const markup = renderToStaticMarkup(
         <CrewTaskHoverCardView
             machine={null}
@@ -47,5 +47,5 @@ test('an archived Task tab says so in place of its activity', () => {
     );
 
     expect(markup).toContain('Archived');
-    expect(markup).not.toContain('Idle');
+    expect(markup).toContain('Archived, last activity: Idle');
 });

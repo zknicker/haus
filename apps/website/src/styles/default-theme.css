@@ -250,6 +250,7 @@
 [data-theme="default"],
 .light,
 .default {
+    --task-working: var(--color-violet-600);
     /*
      * The finest line the system draws, and the only one light mode needs.
      * One value for a surface's own outline, the dividers inside it, and a
@@ -339,6 +340,7 @@
 
 [data-theme="dark"],
 .dark {
+    --task-working: var(--color-violet-400);
     /*
      * Dark flattens every plane onto near-black, so a side pane lifts by a
      * faint wash of the ink: a step from whatever plane it sits on, the page
@@ -1255,9 +1257,9 @@
         height: var(--loader-size);
     }
 
-    /* A working row's Loader takes the progress disc's 15px so the two marks read as one set. */
-    .capy-sidebar .sidebar__menu-icon .loader {
-        --loader-size: 15px;
+    .capy-sidebar .sidebar__menu-icon .task-activity-mark {
+        width: 20px;
+        height: 20px;
     }
 
     /*

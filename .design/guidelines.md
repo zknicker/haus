@@ -1075,8 +1075,12 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   Project's `sidebar` `ChannelIconBox`, a person's avatar) instead of HeroUI's spacing-scaled
   `size-5`, so marks, section labels and Captain tiles share one left edge. The old shell keeps
   the stock slot.
-- **Sidebar row ends (Capy shell):** A Task row leads with its progress disc, or the working
-  `LoadingMark` (sized to the 15px disc in the theme layer) while it works, in the same 24px mark box as a Project's icon, so titles start on one
+- **Task activity:** Echo keeps nine rounded squares in a fixed grid. Working uses
+  `--task-working` and a center-out opacity wave. Waiting shows two amber columns, Idle an
+  empty center and Failed a red X. Only the changing squares shrink or grow. Archived tasks
+  retain the last pattern in muted ink. Reduced motion disables the wave and transitions.
+- **Sidebar row ends (Capy shell):** A Task row leads with a 20px activity grid in the same
+  24px mark box as a Project's icon, so titles start on one
   x down the sidebar. A Project or Task row ends in its last activity, compact and muted
   (`RowActivityTime`, a `Sidebar.MenuChip`: "16m", "1w"), and in nothing when it has had none;
   no column is reserved. On hover, keyboard focus or the current row, Sidebar's own
@@ -1485,10 +1489,10 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
 - **Task page:** The conversation on the left, read like a Channel, with a quiet ghost "Started from" line at its top; the band carries state, assignee, follow, and copy. On a pane 900px or wider an 18rem right panel sits on the page background behind a gutter, never a dividing border: the Details card (a `dl` of inline controls, every fact an `InlineSelect` on one left edge) then counted Workers and Pull requests sections (a stock `Disclosure` heading with a count over a stock secondary `ListView` of two-line rows: Workers as status glyph and title over question or place · age, pull requests as `repo#n` and title over state · checks · diff), attached pull requests, and pending reminders as muted lines. A Worker is its own place (`/workers/:id`) that opens through the ordinary Open path, a right-pane tab on desktop titled with the Worker's title; there is no special-purpose pane. Its conversation uses the channel's own message rows: the Agent's brief, the Worker as author with its provider logo, centered "worked for" system rows, and steps as a stock HeroUI Pro `ChainOfThought` of `ChatTool` items inside the Worker's message. Selecting a Worker row opens that page; a row never expands in place. In the chat a report is a centered muted lifecycle line and a follow-up carries a context line, both opening that page. Narrower, a band Details popover carries the facts. A chatless legacy Task is read-only history: its facts as text in one `PageColumn`, no composer. The Tasks page is one stock `ListView` with no create control.
 - **Tasks list and Task rail (Capy pass, 2026-11-25):** This supersedes the Details card and filled section headings above. The Tasks list runs full width like Drive (`PageColumn` `max-w-none px-3`), the filter `Toolbar` directly under the band on the rows' text edge, then one secondary `ListView` grouped by state: each state is a `GridListSection` under a quiet full-width bar (`.task-list__group-label`: `sm` medium foreground label, muted count, inset to the rows' icon edge), over single-line 36px rows of state disc, key, title and labels, with due, assignee, priority and a compact creation age (`3d`, `2mo`; exact time in its tooltip) flush right. The ⋮ sits over the age column out of the flow and replaces the age while the row is hovered, focused or its menu is open, so the age ends on the row inset. The filter bar appears once Tasks have loaded and exist (or a filter is set): unset values are muted, the Key filter hides while only one key exists, and "Clear filters" appears while any filter is set (also in the filtered empty state). The Task page's rail is unframed: a `.task-facts` property list (muted 4.5rem label column, inline controls; with no labels on the Server, Labels is plain muted text, not a disabled control; a passed due date on open work is danger; Due carries the same up-down indicator as the selects, and every value, control or plain text, starts on the triggers' spacing ×1 inset), the description as its own section a section gap below the facts (an expanded "Description" disclosure, or a muted "Add description" when empty), then Workers and Pull requests under ghost `sm` muted Disclosure headings with counts; a pull request's meta line truncates its words, never its `+/−` diff. A chatless legacy Task's facts use the same unframed list. Fact labels, "Add description", headings and the work rows' glyphs share the ghost button's text edge (spacing ×3); the narrow-pane Details popover uses the same parts.
 - **Task previews and sidebar:** In Channels and Captain chats, branch compact Task links
-  from the origin bubble. Use the activity disc, title, unread dot and chevron without a group
+  from the origin bubble. Use the activity mark, title, unread dot and chevron without a group
   heading or inline conversation. Hover and keyboard focus reveal the Task short id, activity,
   full title, model badge and most recent available worker reply on the shared glass surface.
-  The sidebar lists open Tasks only, at channel-row density with the state disc as the leading mark (see **Sidebar row ends**).
+  The sidebar lists open Tasks only, at channel-row density with the activity grid as the leading mark (see **Sidebar row ends**).
 - **Claims in Chat:** A claim states itself as a chip beneath its
   message and nowhere else; a claim an Agent made for itself states nothing there at all unless
   the reader has turned **Show claims in chat** on.
@@ -1555,6 +1559,6 @@ artifact-panel toggle; artifacts open as their own tabs.
 ### Subtasks in a conversation
 
 Show a quiet branching list on the agent side under the originating message. Announce the count
-once. Each row opens one Task and shows its activity disc, title, unread dot and status.
+once. Each row opens one Task and shows its activity mark, title, unread dot and status.
 Reveal the model and latest worker update on hover or keyboard focus. The brief, header
 trail and Started by row return to the parent handoff. Keep internal Task identifiers out of labels.

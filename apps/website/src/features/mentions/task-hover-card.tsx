@@ -1,7 +1,7 @@
 import { isTaskShortId, type Task } from '@haus/api';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { useTask } from '../../hooks/tasks/use-task.ts';
-import { TaskStateDisc } from '../tasks/task-state-disc.tsx';
+import { TaskActivityGlyph } from '../tasks/task-activity-glyph.tsx';
 import { taskStateLabels, taskStateOf } from '../tasks/task-state.ts';
 import { type TaskPerson, useTaskActor } from '../tasks/use-task-people.ts';
 import {
@@ -42,14 +42,14 @@ export function TaskHoverCardView({
     displayLabel: string;
     isUnavailable: boolean;
     starter: null | Pick<TaskPerson, 'avatarUrl' | 'label'>;
-    task: null | Pick<Task, 'archivedAt' | 'shortId' | 'title'>;
+    task: null | Pick<Task, 'activity' | 'archivedAt' | 'shortId' | 'title'>;
 }) {
     const state = task ? taskStateOf(task) : null;
     return (
         <ReferencePreviewHeader
             mark={
-                state ? (
-                    <TaskStateDisc state={state} />
+                task ? (
+                    <TaskActivityGlyph task={task} />
                 ) : (
                     <ReferencePreviewMark appearance={{ icon: 'task' }} />
                 )

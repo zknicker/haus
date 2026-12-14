@@ -1,7 +1,6 @@
 import type { Agent, Chat, ChatUnreadPreview, Task } from '@haus/api';
 import type { ServerMember } from '@haus/api/membership';
 import { humanDisplayName } from '../servers/human-identity.ts';
-import { type TaskState, taskStateOf } from '../tasks/task-state.ts';
 
 export interface CaptainRow {
     agentId: string;
@@ -13,14 +12,14 @@ export interface CaptainRow {
 }
 
 export interface OpenTaskRow {
+    activity: Task['activity'];
+    archivedAt: Task['archivedAt'];
     chatId: string | null;
     lastActivityAt: string | null;
     shortId: string;
-    state: TaskState;
     taskId: string;
     title: string;
     unreadCount: number;
-    working: boolean;
 }
 
 export interface PersonRow {
@@ -76,14 +75,14 @@ export function openTaskRow({
     unread: TaskUnread;
 }) {
     return {
+        activity: task.activity,
+        archivedAt: task.archivedAt,
         chatId: task.chatId,
         lastActivityAt: task.lastActivityAt ?? task.createdAt,
         shortId: task.shortId,
-        state: taskStateOf(task),
         taskId: task.id,
         title: task.title,
         unreadCount: unread.unreadCount,
-        working: task.activity === 'working',
     } satisfies OpenTaskRow;
 }
 

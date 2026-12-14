@@ -45,6 +45,9 @@ test('an Agent-started Task previews under its origin, opens as a place, and arc
         .getByRole('treegrid', { exact: true, name: 'Tasks' })
         .getByRole('row', { name: new RegExp(title, 'u') });
     await expect(sidebarRow).toBeVisible();
+    await expect(
+        sidebarRow.getByRole('img', { name: /^(Working|Waiting|Idle|Failed)$/u })
+    ).toBeVisible();
 
     await preview.click();
     await expect(page).toHaveURL(new RegExp(`/s/${slug}/tasks/${shortId}$`, 'u'));
@@ -97,7 +100,10 @@ test('an Agent-started Task previews under its origin, opens as a place, and arc
     await expect(sidebarRow).toHaveCount(0);
 
     await page.goto(`/s/${slug}/tasks?view=archived`);
-    await expect(page.getByRole('row', { name: new RegExp(`^${title}`, 'u') })).toBeVisible();
+    const archivedRow = page.getByRole('row', { name: new RegExp(`^${title}`, 'u') });
+    await expect(
+        archivedRow.getByRole('img', { name: /^Archived, last activity:/u })
+    ).toBeVisible();
 });
 
 test('a crew brief previews its goal, unfolds as Markdown and links to the original request', async ({

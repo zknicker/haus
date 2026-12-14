@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { TaskHoverCardView } from './task-hover-card.tsx';
 
 const task = {
+    activity: 'waiting',
     archivedAt: null,
     shortId: 'k3mq7xta',
     title: 'Rate-limit Trigger webhook endpoints',
@@ -18,7 +19,7 @@ test('the card names the title, whether it is active, and who started it', () =>
         />
     );
 
-    for (const fact of ['Active', task.title, 'Started by Forge']) {
+    for (const fact of ['Active', 'Waiting', task.title, 'Started by Forge']) {
         expect(markup).toContain(fact);
     }
 });

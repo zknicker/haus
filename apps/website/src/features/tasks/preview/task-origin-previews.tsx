@@ -11,7 +11,7 @@ import { useActiveTask } from '../../../hooks/tasks/use-active-task.ts';
 import { useOpenTaskReference } from '../../../hooks/tasks/use-open-task-reference.ts';
 import { cn } from '../../../lib/utils.ts';
 import { underBubbleColumnClassName } from '../../chats/message/under-bubble.ts';
-import { TaskActivityDisc } from '../task-activity-glyph.tsx';
+import { TaskActivityMark } from '../task-activity-glyph.tsx';
 import { taskActivityLabel } from '../task-activity.tsx';
 import { TaskStateDisc } from '../task-state-disc.tsx';
 import { taskStateLabels, taskStateOf } from '../task-state.ts';
@@ -68,7 +68,7 @@ function TaskBranch({ preview, serverId }: { preview: TaskPreview; serverId: str
     const title = activity?.title ?? preview.title;
     const unread = preview.unreadCount > 0 && preview.messageCount > 1;
     const mark = activity ? (
-        <TaskActivityDisc activity={activity.activity} />
+        <TaskActivityMark activity={activity.activity} />
     ) : (
         <TaskStateDisc state={state} />
     );

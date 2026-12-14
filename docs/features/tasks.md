@@ -38,7 +38,7 @@ never does. Unarchiving it makes it active again.
 ## In the Channel
 
 In Channels and Captain chats, Tasks branch directly from their origin message. Each link
-shows the activity disc, title and an unread dot for new replies. Hover or focus it for the
+shows the activity mark, title and an unread dot for new replies. Hover or focus it for the
 Task id, status, model badge and latest worker reply among recent messages. Press to open it.
 
 ## The Task page
@@ -110,8 +110,9 @@ the Task page.
 ## Sidebar
 
 The sidebar lists every active Task on the Server. A Task leaves the sidebar as soon as it is
-archived. Each row leads with the Task's progress disc (the working spinner while it works) and
-ends in its last activity; hovering it offers Archive and the row's menu, and resting on it opens
+archived. The leading 3×3 grid shows activity. Working pulses from the center out, Waiting
+shows two columns, Idle leaves the center open and Failed forms an X. With reduced motion,
+the marks are static. The row ends in its last activity time. Hovering it offers Archive and the row's menu, and resting on it opens
 the Task's hover card ([Capy shell](capy-shell.md)).
 
 ## The Tasks page
@@ -124,7 +125,8 @@ Failed; a group with no Tasks is left out. Archived lists one Archived group. A 
 shows who started the Task (their avatar), a code (the code of the Issue linked to it, with "+N"
 for more, whose tooltip lists every linked Issue, or the Task's own short id when none is), the title, then badges for its Project and model (by the
 model's name, with its provider's logo), its Machine only when the list spans more than one
-Machine, and its age. In Archived a Failed Task also shows that status. Waiting means a turn is
+Machine, and its age. Archived rows show their last activity in gray. A failed Task also
+keeps its Failed label. Waiting means a turn is
 due on an offline Machine; a Task that asked a person reads Idle. The Filter menu narrows by
 Captain, Machine, Model and Status, and the groups follow it. Captains are not listed here; they
 live in the sidebar. A person can archive or unarchive a Task from a row's menu;
