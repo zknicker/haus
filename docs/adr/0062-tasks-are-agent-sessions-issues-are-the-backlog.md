@@ -37,6 +37,10 @@ Project.
 Amended 2026-12-08: `haus repo checkout` makes a Task's `haus/<shortId>-<slug>` branch, which it
 had not; see ADR 0060's 2026-11-26 amendment.
 
+Amended 2026-12-13 (decisions 2 and 10). A Captain can start crew with an active Issue alone.
+The Issue supplies the default title and scope. Only an actual note appears as a message from the
+Captain. See [crew starts](../../specs/tasks.md#a-captain-starts-crew) for first-turn delivery.
+
 ## Context
 
 A Haus Task today is three things at once. It is a place (a `task` Chat under its Project,
@@ -65,12 +69,14 @@ branches that outlived their reason.
 
 1. **A Task is one agent session with its own chat.** It is a fresh agent of any supported model,
    started by a person (from Home or a Project) or by a Captain as crew, on one Machine. You talk
-   to it directly in its chat. Tasks never start Tasks.
+   to it directly in its chat. Amended 2026-12-14. A Task may start a child in its own
+   Project on its Machine. The creating Task owns the child and receives the result. This lets
+   a Home request run parallel work without inventing a Captain. See [Tasks](../../specs/tasks.md#a-task-starts-a-child).
 
 2. **A Task has no backlog fields.** No state, priority, due date, labels, assignee or code. It is
    active or archived, recorded only in `tasks.archived_at`. Its activity status is Capy's:
    `working`, `waiting`, `idle` or `failed`, plus a `needsYou` flag. It has a title, set
-   automatically from its first message and renamable, and a **short id**: its own column of 8
+   automatically from its starting Issue or first message and renamable, and a **short id**: its own column of 8
    lowercase Crockford base32 characters, unique per Server, not derived from the `tsk_` id. The
    short id names it in the CLI, in URLs (`/tasks/<shortId>`), in branches
    (`haus/<shortId>-<slug>`) and in commit trailers (`Haus-Task: <shortId>`, plus
@@ -125,8 +131,8 @@ branches that outlived their reason.
    `task_assignment` is today. It no longer hears every Task chat in its Project. It hears its own
    crew's finished turns, @mentions, and chats it follows.
 
-10. **Crew report back, batched.** A Captain's brief is the first message in a crew Task, authored
-    by the Captain. A Captain-directed turn ends with `haus task report --outcome done|needs-you|failed`;
+10. **Crew report back, batched.** A crew Task starts on an Issue assignment or a message
+    from its Captain. Only a supplied note appears in chat as the Captain's first message. A Captain-directed turn ends with `haus task report --outcome done|needs-you|failed`;
     a turn with no report sends one factual receipt that links the chat. Turns a person drives
     wake the Captain only on failure or an explicit ask. Reports batch across the Captain's whole
     crew, up to 50 within a text budget, deduplicated by Task and turn, and carry the Issue edits
@@ -142,8 +148,8 @@ branches that outlived their reason.
     next tool boundary with nothing cancelled, and starts the next turn if the turn ends first.
     `interrupt` aborts the running turn and runs again with the message first. `queue` waits for
     the next turn. `haus task send` is the one way an agent messages a Task; it posts a visible
-    message in that Task's chat and spends the automation chain. *Amended 2026-12-09:* only a
-    crew Task's own Captain may send to it; other Captains and Tasks are refused
+    message in that Task's chat and spends the automation chain. *Amended 2026-12-14.* A starting
+    Captain or parent Task may send to its direct children. Other agents are refused
     `TASK_SEND_NOT_CAPTAIN` and reach the work through its Captain or an Issue. A message from a person or a
     Captain to an archived Task unarchives it and wakes it. Unarchive (Capy's restore) is also an
     action of its own that starts no turn.
@@ -237,10 +243,8 @@ schema names in Capy's OpenAPI contract.
 
 Superseded: [ADR 0056](0056-agents-run-quiet-workers-anywhere.md),
 [ADR 0041](0041-cloud-agent-cards-mirror-cursor.md),
-[ADR 0044](0044-cloud-agent-work-is-referenced-not-embedded.md), and the specs
-[workers.md](../../specs/workers.md), [cloud-agents.md](../../specs/cloud-agents.md) and
-[cloud-agent-run-lifecycle.md](../../specs/cloud-agent-run-lifecycle.md), kept as history until
-step 7 deletes the code.
+[ADR 0044](0044-cloud-agent-work-is-referenced-not-embedded.md), and the retired specs
+`workers.md`, `cloud-agents.md` and `cloud-agent-run-lifecycle.md`.
 
 Amended:
 

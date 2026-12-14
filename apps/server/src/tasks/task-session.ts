@@ -3,7 +3,11 @@ import { and, eq } from 'drizzle-orm';
 import { publishCommittedAgentActivity } from '../agent-delivery/activity-events.ts';
 import { publishAgentLifecycle } from '../agent-delivery/lifecycle.ts';
 import { resetInTransaction } from '../agent-delivery/reset-transaction.ts';
-import { deleteQueuedOrdinaryItems, setStopped } from '../agent-delivery/store.ts';
+import {
+    deleteQueuedOrdinaryItems,
+    retireQueuedCrewFinishes,
+    setStopped,
+} from '../agent-delivery/store.ts';
 import type { InvocationRouter } from '../agent-invocations/invocation-router.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable } from '../postgres/schema.ts';
@@ -38,6 +42,7 @@ export async function rotateTaskSession(
         .where(and(eq(agentsTable.serverId, serverId), eq(agentsTable.id, agentId)));
     await setStopped(tx, { agentId, serverId, stopped: input.archived });
     if (input.archived) {
+        await retireQueuedCrewFinishes(tx, agentId);
         await deleteQueuedOrdinaryItems(tx, { agentId, chatIds: [input.chatId], serverId });
     }
     if (!reset.computerId) {

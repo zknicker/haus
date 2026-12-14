@@ -3,6 +3,10 @@ import { idSchema, timestampSchema } from './chat-contract-primitives.ts';
 import { pullRequestReadingSchema } from './pull-request.ts';
 import { taskLinkSchema, taskShortIdSchema } from './task-short-id.ts';
 
+export function taskBriefNonce(taskId: string) {
+    return `task-brief:${taskId}`;
+}
+
 export const TASK_TITLE_MAX_CHARS = 200;
 export const TASK_DESCRIPTION_MAX_CHARS = 20_000;
 
@@ -53,6 +57,15 @@ const taskFields = {
     lastActivityAt: timestampSchema.nullable(),
     model: z.string().min(1).max(128).nullable(),
     origin: taskOriginSchema.nullable(),
+    parentTask: z
+        .object({
+            id: idSchema,
+            shortId: taskShortIdSchema,
+            title: taskTitleSchema,
+            originSequence: z.number().int().nullable(),
+        })
+        .strict()
+        .nullish(),
     projectId: idSchema,
     serverId: idSchema,
     shortId: taskShortIdSchema,

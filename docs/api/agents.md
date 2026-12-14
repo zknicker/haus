@@ -394,30 +394,37 @@ a claim or list response.
 counted in `omitted`; `all`, `archived` and `project` (a key like `SEC`) widen or narrow it.
 `GET /api/agent/tasks/show?task=k3mq7xta` adds the description, Mentioned in, and Reminders.
 `POST /api/agent/tasks/start` starts crew in the Captain's home Project (ADR 0062):
-`{ brief, title?, target?, from?, repo?, ref?, machine?, model?, issue?, requestId? }`. It answers
+`{ brief?, title?, target?, from?, repo?, ref?, machine?, model?, issue?, requestId? }`. It answers
 `{ state: 'started', target, task }`, or `{ state: 'held', … }` with the newer messages when
 `target` holds the start, as `haus message send` does. A held start is saved with its fields and
 request id (minted when absent) for 10 minutes; `{ sendDraft: true, target }` starts it unchanged
-through the hold again, or fails `404 TASK_START_DRAFT_NOT_FOUND`. The brief posts as the Captain's first
-message in the Task's chat and is queued as the Task agent's first turn; the Captain does not
-follow the Task. `machine` (a name or id) defaults to the crew Machine, then the Project's default
+through the hold again, or fails `404 TASK_START_DRAFT_NOT_FOUND`. A start requires an Issue or a brief.
+A `todo` or `in_progress` Issue alone queues the assignment without a chat message. A supplied
+brief posts as the Captain and queues the sole first turn. Standalone and backlog starts require
+a brief. The automatic title uses the Issue title when available. The Captain does not
+follow the Task. The CLI limits the extra note with `--issue` to 200 characters before attaching
+Drive links. The API still validates the full body including those links. `machine` (a name or id) defaults to the crew Machine, then the Project's default
 Machine, and must be one the Captain may use; `model` defaults to the crew model, then the
 Captain's own. `issue` links and assigns an open Issue in the home Project held by the caller or
 nobody, without changing its state; another Project's Issue is `403 TASK_PROJECT_NOT_HOME` and a
 held one `409 ISSUE_TAKEN`. `repo` (`owner/name`, one of the Server's Repos) and `ref` (which needs
 `repo`) are recorded on the Task, and the runner checks the repo out on the Task's Machine before
-each fresh session's first turn. A Task agent's credential is refused with
-`403 TASK_START_NOT_CAPTAIN`. The same `requestId` answers the same Task. `/archive` and `/unarchive`
+each fresh session's first turn. An active Task can start a child with a brief. Its own chat
+is the implicit target and the latest message anchors the handoff unless `from` selects another.
+A held response names the target for retry. The Project, Machine, and declared checkout are
+inherited. Switching Machine or checkout, passing an Issue, or starting a third level fails
+with `403 TASK_START_SCOPE`. At most four children can be unarchived per parent. The same `requestId` answers the same Task. `/archive` and `/unarchive`
 take `{ task, expectedVersion? }`; unarchive starts no turn and is `409 TASK_PROJECT_ARCHIVED`
 while the Project is archived. `/attach-pr` takes `{ task, url }` and answers
 `{ task, pullRequest }`; `/unfollow` takes a `task:<shortId>` target.
 
 `POST /api/agent/tasks/send` takes `{ task, body, delivery? }` (`steer` by default, `interrupt`,
 or `queue`), posts the body in that Task's chat as the caller, and wakes its agent under that mode;
-it answers `{ message, task }`. Only a crew Task's own Captain may send, and a send unarchives an
+it answers `{ message, task }`. Only the starting Captain or direct parent Task may send, and a send unarchives an
 archived Task; any other agent is `403 TASK_SEND_NOT_CAPTAIN`.
 A Task agent has no report route: it posts in its own chat with `POST /api/agent/messages/send`,
-and each settled turn reaches its Captain as a `crew_finish` inbox item (specs/inbox.md). Inputs are in
+and failures or completions with a message reach the starting Captain or direct parent Task
+through `crew_finish` ([Inbox](../../specs/inbox.md#crew-finishes)). Inputs are in
 `packages/haus-api/src/agent-task.ts` and `task-input.ts`; refusal codes in
 `agent-task-refusals.ts`.
 

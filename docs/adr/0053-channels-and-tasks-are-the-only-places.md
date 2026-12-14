@@ -132,7 +132,8 @@ place) and changes what a Task is:
   It is active or archived, with an activity status, and has no state, priority, labels, due date
   or assignee; those move to the [Issue](../../specs/issues.md).
 - **Decisions 3 and 4.** A person starts a Task from Home or a Project, or a Captain starts one as
-  crew. An origin Message is optional. Tasks never start Tasks.
+  crew. An origin Message is optional for those starts. The amendment to ADR 0062 allows a Task
+  to start a child anchored to a message in its own chat.
 - **Decision 6.** Pull requests attach to the Task that opened them and wake it. Cloud agents and
   Workers are deleted.
 - **Decisions 8 to 10.** The sidebar lists active Tasks the reader follows; the Tasks page lists

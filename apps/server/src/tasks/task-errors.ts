@@ -1,9 +1,6 @@
 export class TaskRefusalError extends Error {
     constructor(
-        readonly code:
-            | 'TASK_SEND_NOT_CAPTAIN'
-            | 'TASK_START_DRAFT_NOT_FOUND'
-            | 'TASK_START_NOT_CAPTAIN',
+        readonly code: 'TASK_SEND_NOT_CAPTAIN' | 'TASK_START_DRAFT_NOT_FOUND' | 'TASK_START_SCOPE',
         message: string
     ) {
         super(message);

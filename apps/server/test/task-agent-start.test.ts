@@ -183,7 +183,12 @@ describe('a Captain starts crew', () => {
             title: 'Patch the login bug',
         });
         const code = (filed.body.issue as { code: string }).code;
-        const task = await startedTask({ brief: 'Patch the login bug.', issue: code });
+        const task = await startedTask({ brief: 'Keep the old API.', issue: code });
+        expect(task.title).toBe('Patch the login bug');
+        expect(
+            await fixture.harness
+                .sql`select chat_id from agent_inbox where agent_id = ${task.agentId}`
+        ).toEqual([{ chat_id: task.chatId }]);
         const [issue] = (await fixture.harness.sql`
             select state, assignee_task_id from issues where title = 'Patch the login bug'
         `) as { assignee_task_id: string; state: string }[];
@@ -192,6 +197,25 @@ describe('a Captain starts crew', () => {
             await fixture.harness
                 .sql`select task_id from issue_task_links where task_id = ${task.id}`
         ).toEqual([{ task_id: task.id }]);
+    });
+
+    test('the Issue alone starts one turn, with no invented message, including on retry', async () => {
+        const title = 'Reject duplicate imports';
+        const filed = await call(orbit, '/api/agent/issues/create', { title });
+        const issue = (filed.body.issue as { code: string }).code;
+        const input = { issue, requestId: 'req-issue-alone' };
+        const task = await startedTask(input);
+        expect((await startedTask(input)).id).toBe(task.id);
+        expect(task.title).toBe(title);
+        const chat = await fixture.owner.trpc.chat.messages.query({
+            chatId: task.chatId ?? '',
+            serverId: fixture.serverId,
+        });
+        expect(chat.messages).toHaveLength(0);
+        expect(
+            await fixture.harness
+                .sql`select source from agent_inbox where agent_id = ${task.agentId}`
+        ).toEqual([{ source: 'issue_assignment' }]);
     });
 
     test('--issue refuses another Project’s Issue and one someone else holds', async () => {
@@ -214,7 +238,7 @@ describe('a Captain starts crew', () => {
         );
     });
 
-    test('a Task never starts a Task, and a start needs a Machine', async () => {
+    test('crew can delegate on their own Machine, and a Captain needs a Machine', async () => {
         const task = await startedTask({ brief: 'Draft the release notes.' });
         const taskRunner = await fixture.mintRunner(
             'run_task_start_inner',
@@ -222,11 +246,36 @@ describe('a Captain starts crew', () => {
             task.chatId ?? '',
             false
         );
-        const nested = await start({ brief: 'Help me.' }, taskRunner);
-        expect(nested).toMatchObject({ body: { code: 'TASK_START_NOT_CAPTAIN' }, status: 403 });
-        expect(nested.body.message).toContain('Tasks never start Tasks');
+        const request = { brief: 'Check the release date.' };
+        const child = () => call(taskRunner, '/api/agent/tasks/start', request);
+        const first = await child();
+        const nested = first.body.state === 'held' ? await child() : first;
+        expect(nested.body).toMatchObject({ state: 'started' });
+        const detail = await fixture.owner.trpc.task.get.query({
+            serverId: fixture.serverId,
+            shortId: nested.body.task?.shortId ?? '',
+        });
+        expect(detail).toMatchObject({
+            captainId: null,
+            parentTask: { id: task.id },
+            computerId: task.computerId,
+            origin: { chatId: task.chatId },
+        });
 
         const noMachine = await call(orbit, '/api/agent/tasks/start', { brief: 'Anything.' });
         expect(noMachine.body.message).toContain('no default Machine');
     });
+});
+
+test('a parked Issue requires an explicit note and a refused start leaves no Task behind', async () => {
+    const title = 'Research older exports';
+    const filed = await call(orbit, '/api/agent/issues/create', { title, state: 'backlog' });
+    const issue = (filed.body.issue as { code: string }).code;
+    const refused = await start({ issue });
+    expect(refused.body.message).toContain('backlog');
+    expect(await fixture.harness.sql`select id from tasks where title = ${title}`).toEqual([]);
+    const task = await startedTask({ issue, brief: 'Estimate the effort only.' });
+    expect(
+        await fixture.harness.sql`select state, assignee_task_id from issues where title = ${title}`
+    ).toEqual([{ state: 'backlog', assignee_task_id: task.id }]);
 });

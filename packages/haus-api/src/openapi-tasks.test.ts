@@ -55,7 +55,14 @@ test('REST messages may carry resolved task links', () => {
     expect(validate('MessageTaskLink', { ...link, taskId: 'tsk_12' })).toBe(false);
 });
 
-test('Agent API starts crew with a brief and archives it', () => {
+test('Agent API starts crew with an Issue or a brief and archives it', () => {
+    expect(validate('AgentTaskStartRequest', { issue: 'SEC-12' })).toBe(true);
+    expect(validate('AgentTaskStartRequest', { issue: 'SEC-12', brief: 'Keep the API.' })).toBe(
+        true
+    );
+    expect(
+        validate('AgentTaskStartRequest', { issue: 'SEC-12', sendDraft: true, target: '#security' })
+    ).toBe(false);
     const start = { brief: 'Rotate the key.', from: 'msg_origin', target: '#security' };
     expect(validate('AgentTaskStartRequest', start)).toBe(true);
     expect(validate('AgentTaskStartRequest', { ...start, state: 'open' })).toBe(false);

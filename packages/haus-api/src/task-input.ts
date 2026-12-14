@@ -137,7 +137,7 @@ export const taskStartInputSchema = z
 
 const agentTaskStartBriefSchema = z
     .object({
-        brief: taskBriefSchema,
+        brief: taskBriefSchema.optional(),
         from: idSchema.optional(),
         issue: z.string().trim().min(1).max(64).optional(),
         machine: z.string().trim().min(1).max(200).optional(),
@@ -154,6 +154,10 @@ const agentTaskStartBriefSchema = z
         title: taskTitleSchema.optional(),
     })
     .strict()
+    .refine((input) => input.issue !== undefined || input.brief !== undefined, {
+        message: 'Give the Task an Issue or a brief.',
+        path: ['brief'],
+    })
     .refine((input) => input.from === undefined || input.target !== undefined, {
         message: 'Name the chat of the `from` message with `target`.',
         path: ['target'],

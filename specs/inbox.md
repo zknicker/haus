@@ -530,21 +530,21 @@ Built in step 3 (`apps/server/src/issues/issue-inbox.ts`):
 
 ### Crew finishes
 
-`crew_finish` is how a Captain hears its crew. Every crew Task turn that settles `failed`, or
-settles `completed` after authoring at least one message in its chat during that run, queues one
-for the Task's Captain, whoever drove the turn; a completed turn with zero messages and an
-interrupted turn queue nothing. Identity `crew-finish:<taskId>:<runId>`, so one per Task turn. Its
+`crew_finish` tells the direct starter (a Captain or parent Task) how a worker’s turn ended.
+A failure or a completion with at least one message in that run queues one notice, whoever
+drove the turn. Silent completions and interruptions queue nothing. Archiving a parent retires
+its queued child notices. Identity `crew-finish:<taskId>:<runId>`, so one per Task turn. Its
 typed attention (`crewFinishSchema` in `packages/haus-api/src/crew-finish.ts`) carries the Task's
 short id, title, linked Issue codes, how the turn ended (`finished` or `failed`), `messageCount`,
 and a bounded non-consuming preview of the Task's latest message from that turn (up to 500 folded
-characters, with `latestMessageTruncated`). The preview never advances the Captain's read state on
-the Task chat: the Captain pulls full unread history with
+characters, with `latestMessageTruncated`). The preview leaves the starter’s read state unchanged.
+The starter pulls full unread history with
 `haus message read --target task:<shortId> --unread` ([tasks.md](tasks.md#crew-finishes)). Built in
 `apps/server/src/tasks/crew-finish.ts`.
 
-- **Batched across the whole crew.** Every queued `crew_finish` for one Captain rides one run, up
+- **Batched across the whole crew.** Every queued `crew_finish` for one starter rides one run, up
   to 50; the rest wait for the next run.
-- A busy Captain gets `N crew Tasks ended a turn` in its notice, and the items on its next run.
+- A busy starter gets `N crew Tasks ended a turn` in its notice, and the items on its next run.
 - The formatter (`packages/agent-prompt/src/inbox-crew-finish-format.ts`) prints one header line
   per item plus an indented `(preview; still unread, full text: ...)` line when the Task posted,
   then its guidance, so the standing prompt only names the read command:
@@ -605,7 +605,7 @@ from the Agent's own `memory_tidy` rows.
 
 | Contract | Guard |
 | --- | --- |
-| Every settled crew turn queues one content-free crew finish, and several Tasks' ride one Captain run, up to 50 | `apps/server/test/crew-finish-delivery.test.ts` |
+| Failures and replies notify the direct starter once per turn, batched up to 50 | `apps/server/test/crew-finish-delivery.test.ts`, `apps/server/test/task-children.test.ts` |
 | A Project's Captain does not hear an unaddressed message in a Task of its Project | `apps/server/test/agent-hearing.test.ts` |
 | The Captain chat reaches its Captain on a cold start and no other Captain | `apps/server/test/captain-chat.test.ts` |
 | A background process exit wakes its idle session once | `apps/server/test/process-exit-delivery.test.ts` |

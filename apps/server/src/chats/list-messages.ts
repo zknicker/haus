@@ -17,7 +17,7 @@ export async function listChatMessages(
     member: HausUser | null,
     input: ChatMessagesInput
 ) {
-    const chatKind = (await requireChatAccess(db, member, input)).kind;
+    await requireChatAccess(db, member, input);
     const predicates = await buildMessagePredicates(db, input);
     const chatSequence = await readChatSequence(db, input);
     const page = await selectMessagePage(db, predicates, input);
@@ -30,14 +30,13 @@ export async function listChatMessages(
         nextBeforeSequence: page.nextBeforeSequence,
         scannedThroughSequence:
             page.nextAfterSequence === null ? Math.max(chatSequence, lastSequence) : lastSequence,
-        tasks:
-            chatKind !== 'task' && member
-                ? await listTaskPreviews(db, member.id, {
-                      chatId: input.chatId,
-                      originMessageIds: messages.map((message) => message.id),
-                      serverId: input.serverId,
-                  })
-                : [],
+        tasks: member
+            ? await listTaskPreviews(db, member.id, {
+                  chatId: input.chatId,
+                  originMessageIds: messages.map((message) => message.id),
+                  serverId: input.serverId,
+              })
+            : [],
     } satisfies ChatMessagePage;
 }
 

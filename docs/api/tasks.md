@@ -22,13 +22,16 @@ A Task has no state, priority, due date, labels, assignee, key or number; those 
 It is active or archived, recorded only in `archivedAt`. `shortId` is 8 lowercase Crockford
 base32 characters, unique per Server, and names the Task in URLs (`/tasks/<shortId>`), Agent
 targets (`task:<shortId>`), and the CLI. `projectId` is the Project's channel Chat id, set when
-the Task starts and never changed. `origin` is the Message it started from, in any Channel or a
+the Task starts and never changed. `origin` is the Message it started from, in a Channel, Captain chat, parent Task or
 DM, or null for a filed Task or once that Message is gone; a DM origin reads as null for anyone
 who cannot read that DM. A Task with no `chatId` is history from before Tasks were places
 (migration 0127): it reads like any Task but refuses every write.
 
 A started Task carries its hidden `task` agent (`agentId`), its Machine (`computerId`) and model
-(`model`), fixed at start, and `captainId` for crew. `title` is the first line of the first
+(`model`), fixed at start, and `captainId` for direct crew. A child has `parentTask` with the parent’s
+`id`, `shortId` and current `title`, derived from its creating agent even without an origin.
+`originSequence` locates the handoff in that parent’s history and is null when the message is gone.
+Its message preview includes `parentTaskId`. Both individual reads and history pages return previews. `title` is the first line of the first
 message, cut at a word to 80 characters, until someone renames it (`titleCustom`). `activity` is
 derived from the agent's delivery: `working` while a run is active or work waits for an online
 Machine, `waiting` while work waits for an offline Machine, `failed` after a failed turn, else

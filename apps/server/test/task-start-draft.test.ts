@@ -166,3 +166,31 @@ async function waitForServerLockWaiter() {
     }
     throw new Error('The start never reached the held Server lock.');
 }
+
+test('a held Issue-only start resumes from the same origin without inventing a note', async () => {
+    const title = 'Reconcile yesterday’s invoices';
+    const origin = await ownerSays('@orbit take care of the invoices');
+    const filed = await call('/api/agent/issues/create', { title });
+    const issue = filed.body.issue?.code;
+    const path = '/api/agent/tasks/start';
+    const target = '#product';
+    const held = await call(path, {
+        from: origin.message.id,
+        issue,
+        machine: fixture.computerId,
+        target,
+    });
+    expect(held.body.state).toBe('held');
+    expect(await tasksTitled(title)).toEqual([]);
+    const started = await call(path, { sendDraft: true, target });
+    expect(started.body.state).toBe('started');
+    const task = await fixture.owner.trpc.task.get.query({
+        serverId: fixture.serverId,
+        shortId: started.body.task?.shortId ?? '',
+    });
+    expect(task).toMatchObject({ title, origin: { messageId: origin.message.id } });
+    expect(await savedDrafts()).toEqual([]);
+    expect(
+        await fixture.harness.sql`select source from agent_inbox where agent_id = ${task.agentId}`
+    ).toEqual([{ source: 'issue_assignment' }]);
+});

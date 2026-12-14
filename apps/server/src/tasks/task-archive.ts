@@ -9,6 +9,12 @@ import { lockServerRow } from '../servers/server-lock.ts';
 import { requireTaskActor, type TaskActor } from './task-actor.ts';
 import { cancelTaskReminders } from './task-close-reminders.ts';
 import {
+    readTaskDescendants,
+    requireTaskAgentArchiveAccess,
+    requireTaskAncestorsActive,
+    requireTaskChildCapacity,
+} from './task-descendants.ts';
+import {
     requireTaskPlace,
     requireTaskVersion,
     TaskInvariantError,
@@ -36,49 +42,17 @@ export async function archiveTask(
 export async function archiveLockedTask(
     tx: Tx,
     actor: TaskActor,
-    agentDelivery: AgentDelivery,
+    _agentDelivery: AgentDelivery,
     current: LockedTask
 ) {
-    const { serverId } = current;
-    if (current.archivedAt !== null) {
-        const unchanged: TaskWriteResult = {
-            events: [],
-            task: await readTask(tx, serverId, current.id),
-            wakes: [],
-        };
-        return unchanged;
-    }
-    requireTaskPlace(current);
-    await setArchivedAt(tx, current, sql`now()`);
-    const reminderEvents = await cancelTaskReminders(tx, { chatId: current.chatId, serverId });
-    const issues = await handBackArchivedTaskIssues(tx, { actor, serverId, taskId: current.id });
-    const decisionEvents = await closeOpenDecisions(tx, serverId, {
-        chatIds: [current.chatId],
-        reason: 'source_closed',
-    });
-    const sessions = current.agentId
-        ? [
-              await rotateTaskSession(tx, {
-                  agentId: current.agentId,
-                  archived: true,
-                  chatId: current.chatId,
-                  serverId,
-              }),
-          ]
-        : [];
-    const task = await readTask(tx, serverId, current.id);
-    const result: TaskWriteResult = {
-        events: [
-            prepareTaskUpdatedEvent(task),
-            ...reminderEvents,
-            ...issues.events,
-            ...decisionEvents,
-        ],
-        sessions,
-        task,
-        wakes: issues.agentWakes,
-    };
-    return result;
+    const root = await archiveOneLockedTask(tx, actor, current);
+    const descendants = await archiveLockedDescendants(tx, actor, current);
+    return {
+        ...root,
+        events: [...root.events, ...descendants.events],
+        sessions: [...(root.sessions ?? []), ...descendants.sessions],
+        wakes: [...root.wakes, ...descendants.wakes],
+    } satisfies TaskWriteResult;
 }
 
 export async function unarchiveTask(db: HausDatabase, actor: TaskActor, input: TaskArchiveInput) {
@@ -99,6 +73,13 @@ export async function restoreLockedTask(tx: Tx, current: LockedTask) {
     }
     requireTaskPlace(current);
     await requireProjectActive(tx, current);
+    const parent = await requireTaskAncestorsActive(tx, current);
+    if (parent?.agentId) {
+        await requireTaskChildCapacity(tx, {
+            parentAgentId: parent.agentId,
+            serverId: current.serverId,
+        });
+    }
     if (current.agentId && !current.computerId) {
         throw new TaskInvariantError(
             'This Task’s Machine was removed, so it stays archived. Start a new Task instead.'
@@ -129,8 +110,65 @@ async function lockForArchive(tx: Tx, actor: TaskActor, input: TaskArchiveInput)
     await lockServerRow(tx, input.serverId);
     await requireTaskActor(tx, input.serverId, actor);
     const current = await lockTask(tx, input.serverId, input.taskId);
+    await requireTaskAgentArchiveAccess(tx, actor, current);
     requireTaskVersion(current.version, input.expectedVersion);
     return current;
+}
+
+async function archiveLockedDescendants(tx: Tx, actor: TaskActor, parent: LockedTask) {
+    const descendants = await readTaskDescendants(tx, parent);
+    const archived = [];
+    for (const descendant of descendants) {
+        const current = await lockTask(tx, parent.serverId, descendant.id);
+        archived.push(await archiveOneLockedTask(tx, actor, current));
+    }
+    return {
+        events: archived.flatMap((result) => result.events),
+        sessions: archived.flatMap((result) => result.sessions ?? []),
+        wakes: archived.flatMap((result) => result.wakes),
+    };
+}
+
+async function archiveOneLockedTask(tx: Tx, actor: TaskActor, current: LockedTask) {
+    const { serverId } = current;
+    if (current.archivedAt !== null) {
+        return {
+            events: [],
+            sessions: [],
+            task: await readTask(tx, serverId, current.id),
+            wakes: [],
+        } satisfies TaskWriteResult;
+    }
+    requireTaskPlace(current);
+    await setArchivedAt(tx, current, sql`now()`);
+    const reminderEvents = await cancelTaskReminders(tx, { chatId: current.chatId, serverId });
+    const issues = await handBackArchivedTaskIssues(tx, { actor, serverId, taskId: current.id });
+    const decisionEvents = await closeOpenDecisions(tx, serverId, {
+        chatIds: [current.chatId],
+        reason: 'source_closed',
+    });
+    const sessions = current.agentId
+        ? [
+              await rotateTaskSession(tx, {
+                  agentId: current.agentId,
+                  archived: true,
+                  chatId: current.chatId,
+                  serverId,
+              }),
+          ]
+        : [];
+    const task = await readTask(tx, serverId, current.id);
+    return {
+        events: [
+            prepareTaskUpdatedEvent(task),
+            ...reminderEvents,
+            ...issues.events,
+            ...decisionEvents,
+        ],
+        sessions,
+        task,
+        wakes: issues.agentWakes,
+    } satisfies TaskWriteResult;
 }
 
 async function requireProjectActive(tx: Tx, task: LockedTask) {

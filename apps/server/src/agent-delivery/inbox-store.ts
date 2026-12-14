@@ -161,6 +161,13 @@ export async function clearInboxNotices(
         );
 }
 
+export async function retireQueuedCrewFinishes(db: HausDatabase, agentId: string) {
+    await db
+        .update(agentInboxTable)
+        .set({ state: 'seen', seenAt: new Date() })
+        .where(and(queuedFor(agentId), eq(agentInboxTable.source, 'crew_finish')));
+}
+
 export async function deleteQueuedOrdinaryItems(
     db: HausDatabase,
     input: { agentId: string; chatIds: string[]; serverId: string }

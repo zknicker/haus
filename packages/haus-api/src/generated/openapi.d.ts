@@ -874,8 +874,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Start a crew Task with a brief.
-         * @description A Captain starts a Task, a fresh agent session with its own chat, in its home Project (ADR 0062). The Task gets a short id, a Machine and a model, and its first turn is queued. An Issue in another Project is refused with `TASK_PROJECT_NOT_HOME`, and one someone else holds with `ISSUE_TAKEN`. A Task's own credential cannot start a Task.
+         * Start a crew Task from an Issue or a brief.
+         * @description A Captain starts a Task, a fresh agent session with its own chat, in its home Project (ADR 0062). The Task gets a short id, a Machine and a model, and its first turn is queued. An Issue in another Project is refused with `TASK_PROJECT_NOT_HOME`, and one someone else holds with `ISSUE_TAKEN`. An active Task can start a child with a brief in its own chat. It inherits the Project, Machine and declared checkout. Two levels and four open children per parent are supported. Only Captains can pass an Issue or choose a Machine.
          */
         post: operations["startAgentTask"];
         delete?: never;
@@ -895,7 +895,7 @@ export interface paths {
         put?: never;
         /**
          * Message a Task in its chat and wake it.
-         * @description The one way an agent messages a Task. Only the Task's own Captain may send, and a send unarchives an archived Task; any other agent is refused `TASK_SEND_NOT_CAPTAIN`.
+         * @description The one way an agent messages a Task. Only the starting Captain or direct parent Task may send, and a send unarchives an archived Task; any other agent is refused `TASK_SEND_NOT_CAPTAIN`.
          */
         post: operations["sendAgentTask"];
         delete?: never;
@@ -2036,15 +2036,15 @@ export interface components {
             task: components["schemas"]["AgentTaskRow"];
         };
         AgentTaskStartRequest: components["schemas"]["AgentTaskStartBriefRequest"] | components["schemas"]["AgentTaskStartDraftRequest"];
-        /** @description Starts the brief and flags a freshness hold in `target` saved, with their request id. It passes the freshness hold again. */
+        /** @description Starts the request a freshness hold in `target` saved, with its request id. It passes the freshness hold again. */
         AgentTaskStartDraftRequest: {
             /** @constant */
             sendDraft: true;
             target: string;
         };
-        /** @description A Captain starts crew in its home Project (ADR 0062). The brief posts as the Task's first message, authored by the Captain, and is queued as its first turn. */
+        /** @description A Captain starts crew in its home Project (ADR 0062). A todo or in-progress Issue can start the Task alone. A brief posts as the starter's first message and starts the turn instead. A parked backlog Issue needs a brief to start work. */
         AgentTaskStartBriefRequest: {
-            brief: string;
+            brief?: string;
             /** @constant */
             sendDraft?: false;
             /** @description A Message in `target` that becomes the Task's origin. */
@@ -2064,7 +2064,11 @@ export interface components {
             /** @description The chat the Captain answers in, as a send target like `#security`. Its freshness hold runs first. */
             target?: string;
             title?: string;
-        };
+        } & ({
+            brief: string;
+        } | {
+            issue: string;
+        });
         /** @description An agent posts in a Task's chat as itself and wakes the Task (ADR 0062). It spends the automation chain. */
         AgentTaskSendRequest: {
             body: string;
@@ -2089,6 +2093,8 @@ export interface components {
         } | {
             /** @constant */
             state: "held";
+            /** @description The chat holding this draft. */
+            target?: string;
             formalMentionCount?: number;
             newMessageCount: number;
             omittedMessageCount?: number;

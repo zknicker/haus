@@ -20,12 +20,14 @@ export async function readRunnerSessionPolicy(
     db: Reader,
     input: { agentId: string; serverId: string }
 ) {
+    const parent = alias(tasksTable, 'parent_task');
     const captain = alias(agentsTable, 'captain');
     const [agent] = await db
         .select({
             captainHandle: captain.handle,
             handle: agentsTable.handle,
             kind: agentsTable.kind,
+            parentTaskShortId: parent.shortId,
             repo: tasksTable.repo,
             repoRef: tasksTable.repoRef,
             shortId: tasksTable.shortId,
@@ -39,6 +41,13 @@ export async function readRunnerSessionPolicy(
             and(
                 eq(tasksTable.serverId, agentsTable.serverId),
                 eq(tasksTable.agentId, agentsTable.id)
+            )
+        )
+        .leftJoin(
+            parent,
+            and(
+                eq(parent.serverId, tasksTable.serverId),
+                eq(parent.agentId, tasksTable.createdByAgentId)
             )
         )
         .leftJoin(
@@ -78,6 +87,7 @@ export async function readRunnerSessionPolicy(
                 ...(agent.captainHandle ? [`agents/${agent.captainHandle}/WORKER.md`] : []),
             ],
             task: {
+                ...(agent.parentTaskShortId ? { parentTaskShortId: agent.parentTaskShortId } : {}),
                 captainHandle: agent.captainHandle,
                 driveFolders: taskDriveFolders({
                     captainHandle: agent.captainHandle,

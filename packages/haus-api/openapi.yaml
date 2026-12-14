@@ -1217,12 +1217,14 @@ paths:
     post:
       operationId: startAgentTask
       tags: [Agent CLI]
-      summary: Start a crew Task with a brief.
+      summary: Start a crew Task from an Issue or a brief.
       description: >-
         A Captain starts a Task, a fresh agent session with its own chat, in its home Project
         (ADR 0062). The Task gets a short id, a Machine and a model, and its first turn is queued.
         An Issue in another Project is refused with `TASK_PROJECT_NOT_HOME`, and one someone else
-        holds with `ISSUE_TAKEN`. A Task's own credential cannot start a Task.
+        holds with `ISSUE_TAKEN`. An active Task can start a child with a brief in its own
+        chat. It inherits the Project, Machine and declared checkout. Two levels and four open
+        children per parent are supported. Only Captains can pass an Issue or choose a Machine.
       requestBody:
         required: true
         content:
@@ -1244,7 +1246,7 @@ paths:
       tags: [Agent CLI]
       summary: Message a Task in its chat and wake it.
       description: >-
-        The one way an agent messages a Task. Only the Task's own Captain may send, and a send
+        The one way an agent messages a Task. Only the starting Captain or direct parent Task may send, and a send
         unarchives an archived Task; any other agent is refused `TASK_SEND_NOT_CAPTAIN`.
       requestBody:
         required: true
@@ -3134,7 +3136,7 @@ components:
       additionalProperties: false
       required: [sendDraft, target]
       description: >-
-        Starts the brief and flags a freshness hold in `target` saved, with their request id. It
+        Starts the request a freshness hold in `target` saved, with its request id. It
         passes the freshness hold again.
       properties:
         sendDraft: { const: true }
@@ -3142,10 +3144,18 @@ components:
     AgentTaskStartBriefRequest:
       type: object
       additionalProperties: false
-      required: [brief]
+      allOf:
+        - anyOf:
+            - type: object
+              required: [brief]
+              properties: { brief: { type: string } }
+            - type: object
+              required: [issue]
+              properties: { issue: { type: string } }
       description: >-
-        A Captain starts crew in its home Project (ADR 0062). The brief posts as the Task's first
-        message, authored by the Captain, and is queued as its first turn.
+        A Captain starts crew in its home Project (ADR 0062). A todo or in-progress
+        Issue can start the Task alone. A brief posts as the starter's first message and
+        starts the turn instead. A parked backlog Issue needs a brief to start work.
       properties:
         brief: { type: string, minLength: 1, maxLength: 20000 }
         sendDraft: { const: false }
@@ -3234,6 +3244,7 @@ components:
             `sendDraft`.
           properties:
             state: { const: held }
+            target: { type: string, description: The chat holding this draft. }
             formalMentionCount: { type: integer, minimum: 0 }
             newMessageCount: { type: integer, minimum: 1 }
             omittedMessageCount: { type: integer, minimum: 0 }

@@ -72,6 +72,7 @@ export async function listTaskPreviews(
             messageCount: chat.messageCount,
             model: task.model,
             originMessageId: task.origin.messageId,
+            ...(task.parentTask ? { parentTaskId: task.parentTask.id } : {}),
             recentMessages: await readRecentMessages(db, input.serverId, chat.chatId, task.agentId),
             shortId: task.shortId,
             taskId: task.id,

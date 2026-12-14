@@ -40,7 +40,7 @@ export async function resolveAgentSendTarget(
     }
     if (chat.kind === 'task' && chat.taskAgentId !== runner.agentId) {
         throw new AgentTargetError(
-            `Only that Task posts in its own chat. Its Captain messages it with haus task send <id>.`
+            `Only that Task posts in its own chat. Its starter messages it with haus task send <id>.`
         );
     }
     if (sender.kind === 'task' && chat.kind !== 'task') {

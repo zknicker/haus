@@ -10,6 +10,7 @@ import {
 } from '../tasks/task-start-draft.ts';
 import type { TaskStartRequest } from '../tasks/task-start.ts';
 import { resolveAgentMessage } from './message-read.ts';
+import { targetForChat } from './message-view.ts';
 import { resolveAgentTarget } from './resolve-target.ts';
 import { readFreshnessHold } from './send-hold.ts';
 
@@ -33,7 +34,7 @@ export async function resolveTaskStartRequest(
               }
             : null;
     const start: TaskStartRequest = {
-        brief: input.brief,
+        brief: input.brief ?? '',
         ...(input.issue === undefined ? {} : { issue: input.issue }),
         ...(input.machine === undefined ? {} : { machine: input.machine }),
         ...(input.model === undefined ? {} : { model: input.model }),
@@ -58,7 +59,7 @@ export async function holdTaskStart(
     } else {
         await clearTaskStartDraft(db, key);
     }
-    return held;
+    return held ? { ...held, target: await targetForChat(db, runner.serverId, chatId) } : null;
 }
 
 async function resolveStartTarget(db: HausDatabase, runner: ResolvedRunner, target: string) {

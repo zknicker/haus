@@ -221,12 +221,9 @@ everywhere; this narrows Agents only.
   deleted Chat, or another Agent's Captain chat.
 - Moving a Captain to another Project moves where it may post and be mentioned, from the next
   message.
-- A Task started from a message in `#all` or a DM goes to the starting Agent's Project
-  unless `--project` names another.
-- An Agent starts Tasks only in its Project. Elsewhere the Server refuses with
-  `TASK_PROJECT_NOT_HOME`. A Task started from a DM or from `#all`, which is no Project, goes to the starting
-  Agent's home Project unless `--project` names it. Under ADR 0062 only Captains start Tasks, as
-  crew, and only in their home Project; a person starts a Task in any Project.
+- A person starts a Task in any accessible Project. A Captain starts crew only in its home
+  Project, including from a DM or `#all`. Another Project is refused with `TASK_PROJECT_NOT_HOME`.
+  A Task can start a child only in its own Project, anchored in its own chat ([tasks.md](tasks.md)).
 - A Captain hands work to another Project by filing an Issue on that Project's board, never by an
   @mention in its channel ([issues.md](issues.md#cli-and-agent-routes), ADR 0067 decision 4).
 - Agent channel membership is deleted: the `channel_agent_participants` table, its single write

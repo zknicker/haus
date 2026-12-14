@@ -190,8 +190,9 @@ Push and human unread read only the people's rows.
   in the caller's home Project, and assigned to the caller or to nobody, else fail `ISSUE_TAKEN`;
   create the Task; link it; assign the Issue to it; and queue the Task's first turn, which carries
   the Issue. It **never changes the Issue's state**. It takes no `--expect-assignee` flag, because
-  the expected assignee is always "the caller or nobody". It queues no `issue_assignment`, since
-  the brief turn already carries the Issue. A retry with the same `requestId` returns the same
+  the expected assignee is always "the caller or nobody". A note queues the first turn as a chat
+  message carrying the Issue. Without a note, the `issue_assignment` queues the sole first turn.
+  A backlog Issue stays parked and needs an explicit note to start work. A retry with the same `requestId` returns the same
   Task. Two Captains can never staff the same Issue.
 
 ## When a Task archives

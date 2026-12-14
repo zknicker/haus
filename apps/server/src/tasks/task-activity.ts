@@ -6,6 +6,10 @@ export const taskActivitySql = sql<TaskActivity>`case
     when ${tasksTable.agentId} is null then 'idle'
     when exists (
         select 1 from agent_delivery delivery
+        where delivery.agent_id = ${tasksTable.agentId} and delivery.stopped
+    ) then 'idle'
+    when exists (
+        select 1 from agent_delivery delivery
         where delivery.agent_id = ${tasksTable.agentId} and delivery.active_run_id is not null
     ) then 'working'
     when exists (

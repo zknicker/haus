@@ -24,7 +24,8 @@ export async function settleCrewTurn(
     }
     const [task] = await tx
         .select({
-            captainId: tasksTable.captainId,
+            starterId: tasksTable.createdByAgentId,
+            archivedAt: tasksTable.archivedAt,
             chatId: tasksTable.chatId,
             id: tasksTable.id,
             shortId: tasksTable.shortId,
@@ -33,7 +34,7 @@ export async function settleCrewTurn(
         .from(tasksTable)
         .where(and(eq(tasksTable.serverId, input.serverId), eq(tasksTable.agentId, input.agentId)))
         .limit(1);
-    if (!task?.captainId) {
+    if (!task?.starterId || task.archivedAt) {
         return null;
     }
     const output = task.chatId
@@ -62,7 +63,7 @@ export async function settleCrewTurn(
         title: task.title,
     };
     await inboxWork.enqueue(tx, {
-        agentId: task.captainId,
+        agentId: task.starterId,
         chatId: null,
         content: JSON.stringify(finish),
         dedupeKey: finish.id,
@@ -70,7 +71,7 @@ export async function settleCrewTurn(
         serverId: input.serverId,
         source: 'crew_finish',
     });
-    return { agentId: task.captainId, serverId: input.serverId };
+    return { agentId: task.starterId, serverId: input.serverId };
 }
 
 async function readTurnOutput(

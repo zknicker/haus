@@ -1,6 +1,7 @@
 import { formatTaskTarget, type TaskDeliveryMode } from '@haus/api';
 import { and, eq } from 'drizzle-orm';
 import type { AgentDelivery } from '../agent-delivery/delivery.ts';
+import { setStopped } from '../agent-delivery/store.ts';
 import { sendAgentMessage } from '../chats/send-agent-message.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
@@ -38,6 +39,9 @@ export async function sendToTask(
             throw new TaskInvariantError('That is your own Task. Post in your chat instead.');
         }
         const restored = await admitSender(tx, sender, target);
+        if (!restored) {
+            await setStopped(tx, { serverId, agentId: target.agentId, stopped: false });
+        }
         const sent = await sendAgentMessage(
             tx,
             {
@@ -83,12 +87,14 @@ async function admitSender(
     sender: { id: string },
     target: Awaited<ReturnType<typeof lockTask>> & { chatId: string }
 ) {
-    if (sender.id !== target.captainId) {
+    if (sender.id !== target.createdByAgentId) {
         throw new TaskRefusalError(
             'TASK_SEND_NOT_CAPTAIN',
-            target.captainId
-                ? "Only this Task's Captain messages it. Reach that Captain with an @mention in the Project chat, or comment on the Issue."
-                : 'A person started this Task, so only people message it. Reach them with an @mention in the Project chat.'
+            target.createdByAgentId && !target.captainId
+                ? 'Only the parent Task can message this child.'
+                : target.captainId
+                  ? "Only this Task's Captain messages it. Reach that Captain with an @mention in the Project chat, or comment on the Issue."
+                  : 'A person started this Task, so only people message it. Reach them with an @mention in the Project chat.'
         );
     }
     return target.archivedAt ? await restoreLockedTask(tx, target) : null;

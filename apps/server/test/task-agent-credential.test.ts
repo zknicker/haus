@@ -22,11 +22,14 @@ test('a Task credential posts in its own chat and nowhere else', async () => {
     ).toMatchObject({ body: { code: 'INVALID_TARGET' }, status: 404 });
 });
 
-test('a Task credential cannot start a Task, create an agent or wire a Trigger', async () => {
+test('a Task credential cannot choose another Machine, create an agent or wire a Trigger', async () => {
     const task = await startCrew('Check the release.');
     expect(
-        await fixture.post('/api/agent/tasks/start', task.runner, { brief: 'Another one.' })
-    ).toMatchObject({ body: { code: 'TASK_START_NOT_CAPTAIN' }, status: 403 });
+        await fixture.post('/api/agent/tasks/start', task.runner, {
+            brief: 'Another one.',
+            machine: 'Other',
+        })
+    ).toMatchObject({ body: { code: 'TASK_START_SCOPE' }, status: 403 });
     expect(
         await fixture.postCreate(task.runner, fixture.createBody({ nonce: 'task_credential' }))
     ).toMatchObject({ body: { code: 'TASK_CREDENTIAL_SCOPE' }, status: 403 });

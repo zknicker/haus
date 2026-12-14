@@ -38,7 +38,7 @@ export function registerAgentTaskPlaceRoutes(
                 db,
                 { agentDelivery, catalog: options.catalog },
                 {
-                    captainId: runner.agentId,
+                    agentId: runner.agentId,
                     hold: (tx, chatId, start) => holdTaskStart(tx, runner, chatId, start),
                     request,
                     runId: runner.runId,

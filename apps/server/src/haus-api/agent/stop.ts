@@ -6,6 +6,7 @@ import {
     assertAgentDeliveryAccess,
     readAgentDeliveryState,
 } from '../../server-agents/agent-delivery-control.ts';
+import { readTaskDescendants } from '../../tasks/task-descendants.ts';
 import { memberProcedure } from '../server/procedure.ts';
 
 export const stopAgentProcedure = memberProcedure
@@ -15,6 +16,13 @@ export const stopAgentProcedure = memberProcedure
         try {
             await assertAgentDeliveryAccess(ctx.hausDb, ctx.member, input);
             await ctx.agentDelivery.stop(input);
+            for (const { agentId } of await readTaskDescendants(ctx.hausDb, input)) {
+                if (!agentId) {
+                    continue;
+                }
+                await ctx.agentDelivery.stop({ agentId, serverId: input.serverId });
+                agentUpdatedTopic.announce({ agentId, serverId: input.serverId });
+            }
             agentUpdatedTopic.announce({
                 agentId: input.agentId,
                 serverId: input.serverId,

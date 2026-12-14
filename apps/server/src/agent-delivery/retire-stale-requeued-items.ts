@@ -42,7 +42,7 @@ export async function retireStaleRequeuedItems(db: HausDatabase, agentId: string
                       where issue.server_id = item.server_id
                         and issue.id = split_part(item.dedupe_key, ':', 2)
                         and issue.state in ('todo', 'in_progress')
-                        and ${agentId} in (issue.assignee_agent_id, task.created_by_agent_id)
+                        and ${agentId} in (issue.assignee_agent_id, task.agent_id)
                   )
               )
           )

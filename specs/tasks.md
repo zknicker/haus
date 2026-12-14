@@ -1,5 +1,5 @@
 ---
-summary: The Tasks contract (ADR 0062). A Task is one fresh agent session with its own chat, a Machine and a model, started by a person or by a Captain as crew, active or archived (`tasks.archived_at`), with Capy's activity status (working, waiting, idle, failed) and no backlog fields or code; it has an auto title and a separate 8-character short id. Covers the hidden Task agent, the shared agent base with Captains, the org-visible Captain chat and its owner, starting a Task, what it reads and writes in Drive, delivery modes (steer, interrupt, queue), archive, restore and unarchive on message, a Captain messaging its crew (no other agent sends to a Task), crew finishes, Computer access (its own Machine only, checked at start against the Device's Private or Shared setting), background processes, the desktop lease, worktrees, trailers and pull requests, followers, and the side panel. Folds in what survived from the deleted Workers contract.
+summary: The Tasks contract (ADR 0062). A Task is one fresh agent session with its own chat, a Machine and a model, started by a person, a Captain or a parent Task, active or archived (`tasks.archived_at`), with Capy's activity status (working, waiting, idle, failed) and no backlog fields or code; it has an auto title and a separate 8-character short id. Covers the hidden Task agent, the shared agent base with Captains, the org-visible Captain chat and its owner, starting a Task, what it reads and writes in Drive, delivery modes (steer, interrupt, queue), archive, restore and unarchive on message, the direct starter messaging its crew, crew finishes, Computer access (its own Machine only, checked at start against the Device's Private or Shared setting), background processes, the desktop lease, worktrees, trailers and pull requests, followers, and the side panel. Folds in what survived from the deleted Workers contract.
 read_when:
   - changing what a Task is, its record, its title, its short id, its activity status, or archive, restore and unarchive
   - changing how a person or a Captain starts a Task, its Machine, its model, or `haus task start`
@@ -32,14 +32,20 @@ decision 16).
   `task` (step 5). The three are one to one.
 - A Task belongs to one [Project](projects.md), fixed at start, which gives it its rules and its
   default Machine.
-- A Task is started by a person (from Home or a Project) or by a Captain as **crew**. Tasks never
-  start Tasks. A crew Task has exactly one Captain (`tasks.captain_id`), fixed at start.
+- A person starts a Task from Home or a Project. A Captain starts crew. An active Task may
+  start a child for independent work. Its creator agent identifies the direct parent permanently.
+  Only direct crew have a `captain_id`. Children inherit the Project, Machine and default model.
+  Each gets its own chat, session and checkout of the declared repository and ref. Uncommitted
+  edits stay local. A parent may have four unarchived children, with at most two child levels.
+- “Parallelize the importer and the retry tests” should leave two visible, independently
+  steerable starts on the requesting message. Opening either child and following its parent
+  returns to that message, including after reload. The parent owns integration and verification.
+  A quick lookup stays in the original Task. A failed child wakes the parent for recovery.
 - A Task has no state, priority, due date, labels, assignee or code (step 2 deletes those columns,
   `apps/server/src/postgres/schema/tasks.ts:29-53`). Backlog fields live on Issues.
-- A Task has no description, as a Capy thread has none: its brief is the first message of its chat.
+- A crew Task starts from an Issue, a message from its Captain, or both.
   The Task page shows no description; the `description` column survives only for history Tasks
   without a chat.
-- A Task has no subagents in v1.
 
 ## Record
 
@@ -90,8 +96,8 @@ Wire shapes live in `packages/haus-api/src/task.ts`. The tRPC surface is
 - The short id is the Task's handle: `haus task show k3mq7xta`, the URL `/tasks/k3mq7xta`, the
   branch `haus/k3mq7xta-<slug>`, and the trailer `Haus-Task: k3mq7xta`. Full ids resolve
   everywhere a short id does.
-- **Title.** A Task gets its title automatically from its first message (Capy's
-  `regenerate-title`): its first line, cut at a word to at most 80 characters, with
+- **Title.** A Task takes its automatic title from the Issue title or, without an Issue, the
+  first message. Haus uses the first line, cut at a word to at most 80 characters, with
   `titleCustom: false`. A title given at start (`--title`, `task.start`'s `title`) is custom. A
   person, its Captain, or the Task itself may rename it (`task.rename`, `haus task rename`), which
   sets `titleCustom: true`; a later regenerate never replaces a custom title.
@@ -138,7 +144,7 @@ all Captains (`apps/server/src/postgres/schema/agents.ts:75-78`). Task rules key
   lists. A shared test fixture seeds one Task agent so every roster test must exclude it.
 - A Task agent's run credential reaches its own chat, its Project's Issues (create, edit,
   comment) and Issues assigned to it, Drive reads and its own [Drive writes](#drive), and the
-  `haus task` verbs a Task may call. It cannot post in another chat, start a Task, or edit a
+  `haus task` verbs a Task may call. It cannot post freely in other chats or edit a
   Project. Reads stay open; the agent API refuses a Task credential `TASK_CREDENTIAL_SCOPE` (403)
   on every route that changes agents, profiles, channels, claims, connections, Triggers, or
   Drive outside `haus drive write` (`apps/server/src/tasks/task-credential-scope.ts`), and the
@@ -195,29 +201,46 @@ all Captains (`apps/server/src/postgres/schema/agents.ts:75-78`). Task rules key
 - From a Project, a person may start a Task from a message; that message becomes its origin.
 - The person is its starter. It has no Captain and no `WORKER.md`.
 
+### A Task starts a child
+
+`haus task start --title "Cover retries"` reads a brief on stdin. The authenticated Task agent
+anchors it to the latest message in its chat or a specific message there via `--target` and
+`--from`. An empty chat needs a message first. The same freshness hold as a Captain start applies.
+A child inherits the Project and Machine. It may select an offered model. A declared repo and
+ref carry into an isolated checkout. Without a declared repo it can name one from the Server.
+Only Captains can start from Issues. A Task sends only to its own children.
+Stop pauses descendants too. Archive closes every open descendant and retires pending child
+completion notices so they cannot wake a restored parent. Restore requires an open parent and an
+available slot. Restoring one Task leaves descendants archived.
+
 ### A Captain starts crew
 
-`haus task start --title <t> [--target <current-chat>] [--from <messageId>] [--repo <owner/name>] [--ref <ref>] [--machine <name>] [--model <id>] [--issue <code>] [--request-id <id>]`
-with the brief on stdin (step 5).
+`haus task start [--title <t>] [--target <current-chat>] [--from <messageId>] [--repo <owner/name>] [--ref <ref>] [--machine <name>] [--model <id>] [--issue <code>] [--request-id <id>]`
+with an optional note on stdin. Standalone Tasks and parked backlog Issues require a note.
+The CLI accepts up to 200 Unicode code points of extra text with `--issue`. It checks before
+appending `--attach-drive` links and refuses overlong notes before a request is sent.
+Standalone briefs and direct API clients retain the full brief allowance.
 
 - The Task is always in the Captain's home Project. With `--issue`, an Issue in another Project
   is refused `TASK_PROJECT_NOT_HOME`; that is the refusal's only use.
 - `--target` names the chat the Captain is answering in, as `haus agent create --target` does.
   The start passes that chat's freshness hold, as `haus message send` does, because a newer
-  message there may change the brief. A held start creates no Task; it prints the shown messages
-  and saves the brief with its flags and request id (minted when the Captain gave none) as that
+  message there may change the assignment. A held start creates no Task; it prints the shown messages
+  and saves the request, including any note, flags and request id (minted when the Captain gave none) as that
   chat's draft for 10 minutes. After reading, the Captain starts nothing when the new messages
-  settle the request, reruns `haus task start` with a revised brief (replacing the draft), or
-  runs `haus task start --send-draft --target <chat>`, which starts the saved brief and flags
+  settle the request, reruns `haus task start` with a revised request (replacing the draft), or
+  runs `haus task start --send-draft --target <chat>`, which starts the saved request
   unchanged, passes the hold again, and reuses the request id so the draft starts at most one
   Task. A start that goes through in that chat clears its draft.
   With `--from`, that message in the target chat becomes the Task's origin.
-- The brief posts as the Task's first message, authored by the Captain.
+- A note posts as the first chat message from the Captain and starts the turn. Without one,
+  the assignment starts the turn and the chat stays empty until someone writes. Both paths
+  deliver the linked Issue once in the Task instructions.
 - The Machine defaults to the Captain's crew Machine, else the Project default. The model defaults
   to the Captain's crew model, else the Captain's own.
 - `--issue` links and assigns atomically, and never changes the Issue's state
   ([issues.md](issues.md#claiming)).
-- The receipt prints its short id, says it is starting (never that its work began), and says who
+- The receipt prints its short id, target and who
   sees it: under its origin message, whose author follows it, as its Issue's assignee, and in
   Crew in the Captain panel.
 
@@ -232,7 +255,7 @@ contract):
 3. `projects/<key>/AGENTS.md` for the Task's Project.
 4. For crew, the Captain's `agents/<handle>/WORKER.md`.
 5. For a Task working an Issue, the Issue's code, title and description.
-6. The messages that woke it.
+6. The assignment or messages that woke it.
 
 Each Drive file is inlined with its path and revision id, and a missing file is left out. A
 changed `WORKER.md` rides the next turn once as a receipt, as memory is delivered
@@ -285,14 +308,11 @@ which prints a text file or saves any file on its Machine with `--output`, and w
 ## A Captain messaging its crew
 
 - `haus task send <shortId> [--delivery steer|interrupt|queue]` with the body on stdin posts a
-  visible message in the receiving Task's chat, authored by its Captain, and
+  visible message in the receiving Task's chat, authored by its starter, and
   wakes it under that delivery mode (step 5). It is the only way an agent messages a Task:
   `haus message send --target task:<id>` resolves only for a Task agent posting in its own chat.
-- Only a crew Task's own Captain may send to it (amended 2026-12-09). Any other agent, another
-  Captain or a Task, is refused `TASK_SEND_NOT_CAPTAIN` (403), and a person-started Task, which has
-  no Captain, takes no agent sends. A Task works alone in its own chat: it hears people and its
-  Captain, and other agents reach its work through its Captain (an @mention in the Project chat)
-  or an Issue. A Task has no `task send` in its prompt.
+- Only the direct starting agent can send. Siblings, grandparents and other agents receive
+  `TASK_SEND_NOT_CAPTAIN` (403). A person-started Task takes no agent sends.
 - Agent-to-agent sends spend the inbox automation chain, so two Tasks cannot ping-pong; a
   person's post resets it ([inbox.md](inbox.md)).
 - A `task://` link to a Task in any other chat is a reference (Mentioned in) and wakes nothing.
@@ -302,13 +322,13 @@ which prints a text file or saves any file on its Machine with `--output`, and w
 Capy's model: a crew Task works and talks in its own chat, and its Captain hears that it finished
 (`OVER-7 and OVER-8 finished`), then reads the chat if it wants to. There is no report command.
 
-- Every crew Task turn that settles `failed`, or settles `completed` after posting at least one
-  message in its chat during that run, sends its Captain one `crew_finish` inbox item naming the
+- Every crew or child Task turn that settles `failed`, or settles `completed` after posting at least one
+  message in its chat during that run, sends its direct starter one `crew_finish` inbox item naming the
   Task (short id, title, linked Issue codes), how the turn ended (`finished` or `failed`), and a
   bounded non-consuming preview of the Task's latest message from that turn (up to 500 folded
   characters) ([inbox.md](inbox.md#crew-finishes)). A completed turn that posted no message sends
   nothing, and an interrupted turn sends nothing; its successor does.
-- It fires whoever drove the turn: the brief, a Captain's `task send`, a person's message, a pull
+- It fires whoever drove the turn: an Issue assignment, the brief, a Captain's `task send`, a person's message, a pull
   request or a reminder. The preview does not mark the Task chat read.
 - The Captain reads full unread history with `haus message read --target task:<shortId> --unread`.
 - A Task asks a person by @mentioning them in its chat, an ordinary message, and their answer
@@ -477,9 +497,9 @@ deletion; the chat and its history stay readable.
 fresh session whose first input is the composed Task input ([What a Task reads](#what-a-task-reads))
 plus the newest 50 messages of the Task's chat, cut to at most 24,000 characters from the oldest
 end, and the current state of its linked Issues. The runner rereads the chat on every fresh Task
-session (`GET /api/agent/tasks/replay?before=<sequence>`, Task credentials only): the brief (the
-chat's first message), always and apart, then the newest 50 messages after it and before the ones
-that woke it, oldest first; the 24,000-character cut drops whole messages and never the brief.
+session (`GET /api/agent/tasks/replay?before=<sequence>`, Task credentials only): the first message
+when present (possibly the crew’s own reply), always and apart, then the newest 50 messages after it and before the ones
+that woke it, oldest first; the 24,000-character cut drops whole messages and keeps the first.
 The linked Issues ride the Task instructions, read fresh each turn. If a worktree was kept, the
 checkout Haus runs resumes there on its branch; otherwise it makes a new one on the same branch
 name from the remote.
@@ -505,8 +525,8 @@ credentials, as deleting a Captain retires it
 | --- | --- |
 | A Task agent never appears in rosters, mention options, hearing candidates or access lists | `apps/server/test/task-agent-roster.test.ts` (shared fixture `task-agent.fixture.ts`) |
 | Removing a Machine archives its Tasks and clears their Machine; deleting a Project stops its Task sessions before their agents retire | `apps/server/test/task-removals.test.ts` |
-| A Task credential cannot post outside its chat, start a Task, or change what is not its own | `apps/server/test/task-agent-credential.test.ts` |
-| Only a Task's own Captain may `task send` to it; another Captain and a crew sibling are refused `TASK_SEND_NOT_CAPTAIN` | `apps/server/test/task-delivery-modes.test.ts`, `apps/server/test/haus-task-open-access.test.ts` |
+| A Task credential can delegate but cannot post freely outside its chat or change unrelated work | `apps/server/test/task-agent-credential.test.ts` |
+| Only a Task's direct starter may `task send` to it; another Captain and a crew sibling are refused `TASK_SEND_NOT_CAPTAIN` | `apps/server/test/task-delivery-modes.test.ts`, `apps/server/test/haus-task-open-access.test.ts` |
 | Steer, interrupt and queue deliver as their rows say, an interrupting message first | `apps/server/test/task-delivery-modes.test.ts`, `apps/runner/src/turn/turn-notices.test.ts` |
 | A fresh Task session opens with Haus's `--repo` checkout, then its chat so far within the bounds | `apps/runner/src/turn/task-opening.test.ts`, `apps/server/test/task-replay.test.ts`, `packages/agent-prompt/src/task-replay-format.test.ts` |
 | A reminder on a Task belongs to the Task agent; a Task sets none outside its chat | `apps/server/test/haus-task-reminder-origin.test.ts` |
@@ -514,7 +534,7 @@ credentials, as deleting a Captain retires it
 | Every settled crew turn, whoever drove it, sends its Captain one crew finish, `finished` or `failed`; a Task's @mention of a person reads `idle` | `apps/server/test/crew-finish-delivery.test.ts` |
 | A Task runs on its own Machine on a Private or Shared Device, never on another, and not once archived; computer use off refuses every agent's desktop call | `apps/server/test/task-machine-access.test.ts` |
 | Archive deletes the session, kills processes, removes clean worktrees and keeps unpushed ones | `apps/server/test/task-archive.test.ts`, `apps/computer/src/repos/agent-worktrees.test.ts`; the generation fence and process kill, `apps/computer/src/invocations/session.test.ts`, `apps/computer/src/invocations/processes/processes.test.ts` |
-| A Task is one start: its Chat, its agent, the brief as its first message and first turn, `--issue` without a state change | `apps/server/test/task-agent-start.test.ts` |
+| A Task is one start: its Chat, its agent, one first turn from the Issue or note, `--issue` without a state change | `apps/server/test/task-agent-start.test.ts` |
 | A Task session parks for 5 minutes, reads the Haus and Project rules and its Captain's `WORKER.md`, and has no memory | `apps/runner/src/turn/warm-pool.test.ts`, `apps/runner/src/turn/rules-delivery.test.ts` |
 | A Task writes Drive only under its own folders | `apps/server/test/task-drive-write.test.ts` |
 | A second session's desktop call is refused `desktop-busy` | `apps/server/test/desktop-lease.test.ts` |

@@ -22,6 +22,7 @@ export const taskPreviewSchema = z
         messageCount: z.number().int().nonnegative(),
         model: z.string().min(1).max(128).nullable(),
         originMessageId: idSchema,
+        parentTaskId: idSchema.optional(),
         recentMessages: z.array(taskReplyPreviewSchema).max(taskPreviewRecentMessageLimit),
         shortId: taskShortIdSchema,
         taskId: idSchema,

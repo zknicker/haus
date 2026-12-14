@@ -20,7 +20,7 @@ export const runnerSessionPolicySchema = z
          */
         task: z
             .object({
-                /** The crew Task's Captain; null for a Task a person started. */
+                parentTaskShortId: z.string().min(1).max(64).optional(),
                 captainHandle: z.string().min(1).max(64).nullable(),
                 /** The Drive folders `haus drive write` accepts from this Task. */
                 driveFolders: z.array(z.string().min(1).max(512)).min(1).max(3),

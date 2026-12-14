@@ -1,5 +1,6 @@
 import type { Task, TaskActivity } from '@haus/api';
-import { and, asc, eq, inArray, not, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, not, sql, type SQL } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { chatsTable, tasksTable } from '../postgres/schema.ts';
 import { actorVisibleChats } from './actor-visible-chats.ts';
@@ -14,14 +15,33 @@ export async function readTasks(
     db: TaskReader,
     input: { serverId: string; viewer?: TaskActor; where?: SQL }
 ) {
+    const parent = alias(tasksTable, 'parent_task');
     const rows = await db
         .select({
             activity: taskActivitySql,
             followed: taskFollowedSql(input.viewer),
             lastActivityAt: chatsTable.lastActivityAt,
+            parentTask: {
+                id: parent.id,
+                shortId: parent.shortId,
+                title: parent.title,
+                originSequence: sql<number | null>`(
+                    select message.sequence from chat_messages message
+                    where message.server_id = ${parent.serverId}
+                        and message.chat_id = ${parent.chatId}
+                        and message.id = ${tasksTable.originMessageId}
+                )`,
+            },
             task: tasksTable,
         })
         .from(tasksTable)
+        .leftJoin(
+            parent,
+            and(
+                eq(parent.serverId, tasksTable.serverId),
+                eq(parent.agentId, tasksTable.createdByAgentId)
+            )
+        )
         .leftJoin(
             chatsTable,
             and(eq(chatsTable.serverId, tasksTable.serverId), eq(chatsTable.id, tasksTable.chatId))
@@ -94,7 +114,12 @@ function toTask(
     {
         lastActivityAt,
         ...reading
-    }: { activity: TaskActivity; followed: boolean; lastActivityAt: Date | null }
+    }: {
+        activity: TaskActivity;
+        followed: boolean;
+        lastActivityAt: Date | null;
+        parentTask: Task['parentTask'];
+    }
 ) {
     return {
         ...reading,
