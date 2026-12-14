@@ -42,6 +42,7 @@ export const taskStartSchema = z.discriminatedUnion('state', [
         omittedMessageCount: z.number().int().nonnegative(),
         shownMessages: z.array(agentMessageSchema).max(12),
         state: z.literal('held'),
+        target: z.string().optional(),
     }),
 ]);
 export const taskAttachPullRequestSchema = z.object({

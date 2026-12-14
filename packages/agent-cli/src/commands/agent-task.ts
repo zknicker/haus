@@ -8,7 +8,11 @@ import {
     runTaskUnarchive,
 } from './agent-task-actions.ts';
 import { TASK_SEND_SUBCOMMAND } from './agent-task-messages.ts';
-import { runTaskAttachPullRequest, runTaskStart } from './agent-task-place-actions.ts';
+import {
+    issueNoteMaxChars,
+    runTaskAttachPullRequest,
+    runTaskStart,
+} from './agent-task-place-actions.ts';
 import { TASK_UNFOLLOW_SUBCOMMAND } from './agent-task-unfollow.ts';
 import type { TaskDeps } from './agent-task-view.ts';
 
@@ -17,8 +21,8 @@ const idPositional = '<id>';
 export const TASK_SUBCOMMANDS: SubCommand[] = [
     {
         examples: [
-            'haus task start --title "Rotate the signing key" < brief.md',
-            'haus task start --target "#security" --from 1a2b3c4d --issue SEC-12 < brief.md',
+            'echo "Rotate the exposed key and revoke the old one." | haus task start --title "Rotate the signing key"',
+            'haus task start --target "#security" --from 1a2b3c4d --issue SEC-12',
             'haus task start --send-draft --target "#security"',
         ],
         flags: [
@@ -33,7 +37,8 @@ export const TASK_SUBCOMMANDS: SubCommand[] = [
                 valueName: '<messageId>',
             },
             {
-                description: 'Title, up to 200 characters; defaults to a summary of the brief',
+                description:
+                    'Title, up to 200 characters; defaults to the Issue title or the first line of the brief',
                 name: '--title',
                 valueName: '<text>',
             },
@@ -49,7 +54,7 @@ export const TASK_SUBCOMMANDS: SubCommand[] = [
                 valueName: '<id>',
             },
             {
-                description: 'An open Issue in your Project to link and assign to the Task',
+                description: `Assign an open Issue in your Project. Stdin adds a note of up to ${issueNoteMaxChars} characters.`,
                 name: '--issue',
                 valueName: '<code>',
             },
@@ -75,22 +80,21 @@ export const TASK_SUBCOMMANDS: SubCommand[] = [
                 valueName: '<id>',
             },
             {
-                description:
-                    'Start the brief and flags a freshness hold in --target saved, unchanged',
+                description: 'Start the request a freshness hold in --target saved, unchanged',
                 name: '--send-draft',
             },
         ],
         name: 'start',
         notes: [
-            'Starts crew in your home Project: a fresh agent session with its own chat. The brief on stdin is its first message.',
+            'Starts crew in your home Project. From a Task, send a brief and inherit its Machine and declared repo. Only Captains can start from an Issue. The Task receives its Issue. Stdin adds a note to its chat and is required without an Issue or for a backlog Issue.',
             '--issue never changes the Issue’s state; an Issue someone else holds is refused with ISSUE_TAKEN.',
             'The receipt prints its short id and where people see it. Pass --request-id to make a retry safe.',
             'A start held by newer messages in --target is saved for 10 minutes with its flags and request id; --send-draft starts it and passes the hold again.',
         ],
         positionals: [],
         run: (args) => runTaskStart(args, defaultDeps()),
-        summary: 'Start a crew Task with a brief',
-        usage: 'haus task start [--title <text>] [--target <chat>] [--from <messageId>] [--repo <owner/name>] [--ref <ref>] [--attach-drive <path>] [--machine <name>] [--model <id>] [--issue <code>] [--request-id <id>] [--send-draft] < brief',
+        summary: 'Start a crew Task from an Issue or a brief',
+        usage: 'haus task start [--title <text>] [--target <chat>] [--from <messageId>] [--repo <owner/name>] [--ref <ref>] [--attach-drive <path>] [--machine <name>] [--model <id>] [--issue <code>] [--request-id <id>] [--send-draft] [< brief]',
     },
     TASK_SEND_SUBCOMMAND,
     {

@@ -5,7 +5,7 @@ const opening =
     'This session is new, so you start from your chat so far, oldest first. The messages that woke you follow it.';
 
 /**
- * A fresh Task session's reread of its chat (specs/tasks.md#archive): the brief, always, then the
+ * A fresh Task session's reread of its chat (specs/tasks.md#archive): the first message, always, then the
  * newest messages that fit the character budget, cut from the oldest end. Null when there is nothing
  * before the messages that woke it.
  */
@@ -22,7 +22,7 @@ export function composeTaskReplay(replay: TaskReplay) {
             oldestKept > replay.brief.sequence + 1);
     return [
         `[Haus task history] ${opening}`,
-        ...(replay.brief ? [formatMessage(replay.brief, 'brief')] : []),
+        ...(replay.brief ? [formatMessage(replay.brief, 'first')] : []),
         ...(gap ? ['(earlier messages left out)'] : []),
         ...kept.map((message) => formatMessage(message, null)),
     ].join('\n');

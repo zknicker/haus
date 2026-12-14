@@ -25,6 +25,7 @@ const savedStartFlags = [
 ] as const;
 
 const maxAttachedDriveFiles = 5;
+export const issueNoteMaxChars = 200;
 
 export async function runTaskStart(args: ParsedArgs, deps: TaskDeps) {
     if (args.flags['--send-draft']) {
@@ -40,17 +41,27 @@ export async function runTaskStart(args: ParsedArgs, deps: TaskDeps) {
             nextAction: 'haus task start --target "#security" --from 1a2b3c4d < brief.md',
         });
     }
-    const rawBrief = (await deps.readStdin()).trim();
-    if (!rawBrief) {
-        throw new AgentCliError('INVALID_ARG', 'Give the brief on stdin.', {
+    const issue = args.values['--issue'];
+    const rawBrief = deps.stdinIsTty ? '' : (await deps.readStdin()).trim();
+    if (!(rawBrief || issue)) {
+        throw new AgentCliError('INVALID_ARG', 'Give the brief on stdin or use --issue <code>.', {
             nextAction: 'haus task start --title "Rotate the signing key" < brief.md',
         });
     }
+    if (issue && Array.from(rawBrief).length > issueNoteMaxChars) {
+        throw new AgentCliError(
+            'INVALID_ARG',
+            `No Task started. The crew already gets ${issue}. Its optional chat note is limited to ${issueNoteMaxChars} characters.`,
+            {
+                nextAction:
+                    'Retry with the same flags. Leave stdin empty or send just the missing constraint. Use --attach-drive for supporting files.',
+            }
+        );
+    }
     const attachedDrive = parseAttachDrivePaths(args);
     const brief = appendAttachedDriveFiles(rawBrief, attachedDrive);
-    const issue = args.values['--issue'];
     const body = {
-        brief,
+        ...(brief ? { brief } : {}),
         from,
         issue,
         machine: args.values['--machine'],
@@ -62,9 +73,12 @@ export async function runTaskStart(args: ParsedArgs, deps: TaskDeps) {
         title: args.values['--title'],
     };
     return await startTask(deps, body, target, [
+        brief
+            ? 'Your note is the first message in the Task chat.'
+            : 'The Issue starts the Task without a chat message.',
         ...(from && target
             ? [
-                  `It shows under message ${shortMessageId(from)} in ${target} with its state and newest messages, and that message's author follows it.`,
+                  `It shows under message ${shortMessageId(from)} in ${target} with its title and status, and that message's author follows it.`,
               ]
             : []),
         ...(issue ? [`${issue} is assigned to it, in the state it had.`] : []),
@@ -87,18 +101,18 @@ async function runTaskStartDraft(args: ParsedArgs, deps: TaskDeps) {
     if (extra.length > 0) {
         throw new AgentCliError(
             'INVALID_ARG',
-            `--send-draft starts the saved brief with its saved flags; drop ${extra.join(', ')}.`,
+            `--send-draft starts the saved request unchanged; drop ${extra.join(', ')}.`,
             { nextAction: `haus task start --send-draft --target "${target}"` }
         );
     }
     if (!deps.stdinIsTty && (await deps.readStdin()).trim()) {
         throw new AgentCliError(
             'INVALID_ARG',
-            '--send-draft starts the saved brief; give no brief on stdin. To change it, run haus task start with the new brief.'
+            '--send-draft starts the saved request unchanged. Please give no brief on stdin. To revise it, run haus task start again.'
         );
     }
     return await startTask(deps, { sendDraft: true, target }, target, [
-        'It started from the saved draft: the same brief, flags, and request id.',
+        'It started from the saved draft: the same request and request id.',
     ]);
 }
 
@@ -113,15 +127,15 @@ async function startTask(
         method: 'POST',
     });
     if (response.state === 'held') {
-        deps.write(renderHeldStart(target ?? 'the chat', response));
+        deps.write(renderHeldStart(target ?? response.target ?? 'the chat', response));
         return 0;
     }
     deps.write(
         [
             describeTask(response.task),
-            `Its brief is its first message, and it is starting on it. Task target: ${response.target}`,
+            `Task target: ${response.target}`,
             ...facts,
-            'Your Captain panel lists it under Crew.',
+            'Use haus task list to see your active Tasks.',
             'You hear when each of its turns ends; its chat holds what it did.',
             '',
         ].join('\n')
@@ -137,13 +151,13 @@ function renderHeldStart(target: string, held: Extract<TaskStartResponse, { stat
                   `${held.omittedMessageCount} earlier newer messages were omitted. Use haus message read --target "${target}" to review them.`,
               ]
             : []),
-        'The Task was not started; its brief and flags are saved as a draft. Review this context.',
+        'The Task was not started; the request is saved as a draft. Review this context.',
         '',
         ...held.shownMessages.map(formatHistoryLine),
         '',
         'Choose one path:',
         '- If what you just read settles the request (for example, someone already did it, or it was called off), start nothing.',
-        '- Revise: run haus task start again with the new brief and flags; it replaces the saved draft.',
+        '- Revise: run haus task start again with your changes; it replaces the saved draft.',
         `- Start unchanged: haus task start --send-draft --target "${target}"`,
     ];
     return `${lines.join('\n')}\n`;
@@ -214,5 +228,5 @@ function appendAttachedDriveFiles(brief: string, paths: readonly string[]) {
         return brief;
     }
     const lines = missing.map((path) => `- [${path}](drive://${path})`);
-    return `${brief}\n\nAttached Drive files:\n${lines.join('\n')}`;
+    return [brief, `Attached Drive files:\n${lines.join('\n')}`].filter(Boolean).join('\n\n');
 }

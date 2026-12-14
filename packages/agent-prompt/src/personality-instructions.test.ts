@@ -43,10 +43,10 @@ test('quick answers need no reaction, and longer work gets the signature emoji o
     const prompt = render({});
 
     expect(prompt).toContain(
-        '- Answer quick questions and one-step changes directly with no reaction first (claim a channel message first if it needs a claim).'
+        '- Answer quick requests directly, even across a few tool calls, with no reaction first (claim a channel message first if it needs a claim).'
     );
     expect(prompt).toContain(
-        'For work that will take time, react with your signature emoji (👀) on pickup, and add a one-line note without a plan for multi-step work.'
+        'For work that will take time, react with your signature emoji (👀) on pickup.'
     );
     expect(prompt).toContain(
         '- Most wakes change nothing a person needs to know: a Task pushed, checks are still running, an Issue moved as planned.'

@@ -12,12 +12,16 @@ test('the tasks topic says a Task is crew with its own chat (ADR 0062)', () => {
     );
 });
 
-test('a Task starts with its brief on stdin, in the home Project', () => {
+test('a home Project Task starts with an active Issue or a request on stdin', () => {
     const body = getManualTopic('tasks')?.body ?? '';
     expect(body).toContain(
         '`haus task start --title "Rotate the signing key" --target "#security" --from <messageId> < brief.md`'
     );
-    expect(body).toContain('People read it too, so it is a short note to a teammate');
+    expect(body).toContain(
+        '`haus task start --issue GEN-12 --target "#security" --from <messageId>`'
+    );
+    expect(body).toContain('A backlog Issue needs a note');
+    expect(body).toContain('200 characters for what it leaves out');
     expect(body).toContain('The Task looks up the rest with its own tools.');
     expect(body).not.toContain('make it complete');
     expect(body).not.toContain('longer than a reply');
@@ -39,7 +43,7 @@ test('the Captain hears every crew turn end and reads the chat, and task send me
     expect(body).toContain('the person who asked you for the work talks to you, not to your crew.');
     expect(body).not.toContain('haus task report');
     expect(body).toContain('Only the Task itself posts there with `message send`.');
-    expect(body).toContain("Only a Task's own Captain sends to it");
+    expect(body).toContain('Only the direct starter sends to it');
     expect(body).toContain('`TASK_SEND_NOT_CAPTAIN`');
     expect(body).toContain('`haus task send k3mq7xta < follow-up.md`');
     expect(body).toContain('`--delivery steer` (the default)');

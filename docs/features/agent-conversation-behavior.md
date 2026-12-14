@@ -38,41 +38,38 @@ The prompt teaches placement as what a human sees, not as message categories: an
 DM message notifies the other person. A Task post is unread for the Task's followers and notifies
 anyone @mentioned. So the requester gets what they asked for where they are looking, an inline
 reply in a channel or DM, or a post in the Task when the request arrived there, with `--done` on
-the message that answers it. Work that needs real digging gets the Agent's
-signature-emoji reaction on the request and, when it takes several steps, a one-line pickup note
-with no plan. A question answerable from what the Agent has or one quick look-up is simply
-answered, with no reaction first. A side conversation stays in its channel as inline replies.
-A Task's work shows in that Task, which whoever asked
-follows ([ADR 0053](../adr/0053-channels-and-tasks-are-the-only-places.md)). A Captain hears when
-a crew Task's turn ends and reads its chat; the person who asked hears from it only in what it writes to them, where they asked, so a
-Captain talks about crew work as Capy's does: an acknowledgement, then one message when all of it is
-done (`crew` eval). The Captain's one turn at a time blocks everyone, so work it can finish in one
-short turn (such as a one-step edit, or checking one record and closing its Issue) it does itself,
-while creating something or many steps (code, builds and tests, files people asked for) go to a
-crew Task even when the ask is phrased as a question. The prompt says this once, in its crew
-section; the Captain's identity line and the Task definition agree without restating it, and no
-other sentence defines a Task by how long it takes. A brief is the first message of a chat people
-read, so the prompt asks for a short note to a teammate (what is wanted, what done looks like,
-what is decided or off-limits, the IDs or links it needs) and leaves the rest to the Task's own
-lookups; a Task's own posts lead with the outcome in plain sentences. A routine crew wake (checks still running) gets no post, and a Task saying it is done is
-its own account, so the Captain does not call work ready while its checks run
-(`captain-one-step-edit-in-turn`, `captain-quick-check-in-turn`,
-`captain-quick-check-mismatch-stays-open`, `captain-build-question-starts-crew`,
-`crew-routine-wake-stays-quiet`, `crew-done-checks-pending`). When done, the Agent answers what was asked and stops: no obligatory summary or closing offer.
+the message that answers it. Quick questions and small edits get a direct answer, even across
+several browser or tool calls. Longer work gets the Agent's signature reaction on pickup and a
+short update when something meaningful changes. A side conversation stays in its channel.
+
+The Captain handles the request where it arrived. A subagent can isolate a noisy check within the
+turn. A crew Task gives substantial work its own conversation where people can follow and steer
+it. People can also explicitly request crew. The Captain sends new constraints to that same Task.
+
+The Issue can carry the full assignment. A Captain's note in the Task chat adds missing context,
+such as “Keep the existing URLs.” A standalone Task needs a self-contained request. The Task's
+first useful contribution is a finding or question. Its Captain hears when the turn ends and
+can answer a simple lookup from fresh, specific evidence the crew gathered. A claim of readiness
+still needs evidence from the work itself, such as checks on the current PR head.
+
+The Captain who received a request owns the follow-through across Projects. Investigate reachable
+gaps, distinguish unfinished work from choices the person owns, and verify the affected result
+before resuming. Report the outcome or a material blocker where the person asked.
+
 CLI receipts carry no placement advice: the send receipt says where a message landed and who was
 notified. The description is paired with a command-shaped mechanics paragraph (`--reply-to` and
-`--done` on the answer, `--target task:<KEY-n>` for Task work), because the 2026-10-15 live gate
+`--done` on the answer, `--target task:<shortId>` for Task work), because the 2026-10-15 live gate
 showed the description alone lost `--done` and `--reply-to`.
 
 - Owner: [ADR 0029](../adr/0029-inline-replies-preserve-conversation.md) and its 2026-10-02,
-  2026-10-06, and 2026-10-14 amendments; `sendingMessagesSection` (the visibility paragraphs) and
-  the pickup and "When done" bullets of `communicationStyleSection` in
-  `packages/agent-prompt/src/managed-instructions.ts`; Manual topic `replies` in
+  2026-10-06, and 2026-10-14 amendments; `sendingMessagesSection` in
+  `packages/agent-prompt/src/conversation-instructions.ts` and `communicationStyleSection` in
+  `packages/agent-prompt/src/communication-style-instructions.ts`. See the
+  [Captain prompt decisions](../../specs/raft-alignment/prompt-divergences.md) and Manual topic `replies` in
   `packages/agent-manual/src/product-topics.ts`.
 - Guards include `bun run eval lookup` and `managed-instructions.test.ts` ("the inline reply that answers the request carries
   --done", "claim updates follow the requesting conversation"),
-  `personality-instructions.test.ts` ("the pickup bullet replaces the Raft acknowledge-and-outline
-  and progress bullets"); `packages/agent-manual/src/product-topics.test.ts`.
+  `personality-instructions.test.ts` (quick answers and pickup); `packages/agent-manual/src/product-topics.test.ts`.
 
 ## 2. House personality, conversation style, signature emoji
 
@@ -203,8 +200,7 @@ Project's board as an Issue assigned to one of its Captains (`haus issue create 
 --assignee @<captain>`); the filer is subscribed and hears its comments and state changes
 ([ADR 0067](../adr/0067-captains-stay-in-their-project-and-cross-lanes-by-issue.md) decision 4).
 
-- Owner: [ADR 0053](../adr/0053-channels-and-tasks-are-the-only-places.md); `tasksSection` and
-  `splittingWorkSection` in `packages/agent-prompt/src/task-instructions.ts`; the fire-to-Task
+- Owner: [ADR 0053](../adr/0053-channels-and-tasks-are-the-only-places.md); `crewSection` in `packages/agent-prompt/src/task-instructions.ts`; the fire-to-Task
   sentences in `packages/agent-prompt/src/automation-instructions.ts`; the `tasks` Manual
   topic in `packages/agent-manual/src/work-topics.ts`.
 - Guards: `task-instructions.test.ts`, `automation-instructions.test.ts`;

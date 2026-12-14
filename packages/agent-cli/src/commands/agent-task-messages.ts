@@ -26,7 +26,7 @@ export const TASK_SEND_SUBCOMMAND: SubCommand = {
     name: 'send',
     notes: [
         'Posts stdin in your crew Task’s chat as you and wakes it, bringing back an archived one.',
-        'Only the Task’s own Captain may send; anyone else is refused TASK_SEND_NOT_CAPTAIN.',
+        'Only the starting Captain or parent Task may send; anyone else is refused TASK_SEND_NOT_CAPTAIN.',
     ],
     positionals: ['<id>'],
     run: (args) => runTaskSend(args, defaultDeps()),

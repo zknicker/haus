@@ -32,14 +32,46 @@ test('start sends the brief from stdin and says who sees the Task, never that it
     expect(lines.join('')).toBe(
         [
             'k3mq7xta "Rotate the signing key" · started by @kit',
-            'Its brief is its first message, and it is starting on it. Task target: task:k3mq7xta',
-            "It shows under message 1a2b3c4d in #security with its state and newest messages, and that message's author follows it.",
+            'Task target: task:k3mq7xta',
+            'Your note is the first message in the Task chat.',
+            "It shows under message 1a2b3c4d in #security with its title and status, and that message's author follows it.",
             'SEC-12 is assigned to it, in the state it had.',
-            'Your Captain panel lists it under Crew.',
+            'Use haus task list to see your active Tasks.',
             'You hear when each of its turns ends; its chat holds what it did.',
             '',
         ].join('\n')
     );
+});
+
+test('an Issue alone starts crew with no invented message or terminal read', async () => {
+    for (const stdin of [null, '', '  ']) {
+        const { run, calls, lines } = harness(() => started, stdin);
+        await run(runTaskStart, args({ values: { '--issue': 'SEC-12' } }));
+        expect(calls[0]?.input?.body).toMatchObject({ issue: 'SEC-12' });
+        expect(calls[0]?.input?.body).not.toHaveProperty('brief');
+        expect(lines.join('')).toContain('The Issue starts the Task without a chat message.');
+        await expect(run(runTaskStart, args())).rejects.toThrow('Give the brief');
+        expect(calls).toHaveLength(1);
+    }
+});
+
+test('the CLI bounds only the extra Issue note and never starts with a truncated request', async () => {
+    const note = '💡'.repeat(200);
+    const long = note + '!';
+    const values = { '--issue': 'SEC-12' };
+    const over = harness(() => started, long);
+    await expect(over.run(runTaskStart, args({ values }))).rejects.toThrow('No Task started');
+    expect(over.calls).toHaveLength(0);
+    await over.run(runTaskStart, args());
+    expect(over.calls[0]?.input?.body).toMatchObject({ brief: long });
+    const fit = harness(() => started, note);
+    await fit.run(
+        runTaskStart,
+        args({ values, valueLists: { '--attach-drive': ['projects/SEC/report.md'] } })
+    );
+    expect(fit.calls[0]?.input?.body).toMatchObject({
+        brief: expect.stringContaining(note + '\n\nAttached Drive files:'),
+    });
 });
 
 test('start --attach-drive appends deduped Drive links and rejects invalid or >5 paths', async () => {
@@ -106,12 +138,12 @@ test('a held start says its brief is saved and how to start it, revise it, or le
     expect(lines.join('')).toBe(
         [
             'Freshness hold: showing latest 0 of 1 newer messages.',
-            'The Task was not started; its brief and flags are saved as a draft. Review this context.',
+            'The Task was not started; the request is saved as a draft. Review this context.',
             '',
             '',
             'Choose one path:',
             '- If what you just read settles the request (for example, someone already did it, or it was called off), start nothing.',
-            '- Revise: run haus task start again with the new brief and flags; it replaces the saved draft.',
+            '- Revise: run haus task start again with your changes; it replaces the saved draft.',
             '- Start unchanged: haus task start --send-draft --target "#security"',
             '',
         ].join('\n')
@@ -130,7 +162,7 @@ test('--send-draft starts the saved draft by its target alone', async () => {
         { sendDraft: true, target: '#security' },
     ]);
     expect(lines.join('')).toContain(
-        'It started from the saved draft: the same brief, flags, and request id.'
+        'It started from the saved draft: the same request and request id.'
     );
 });
 

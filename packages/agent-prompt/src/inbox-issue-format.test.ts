@@ -17,7 +17,7 @@ const assignment: AgentIssueAssignment = {
 test("a Captain's assignment run also names the crew recipe, with no rule for when to use it", () => {
     const guidance = composeIssueAssignmentInput([assignment], 'captain').split('\n').at(-1);
     expect(guidance).toBe(
-        '`haus issue show <code>` prints an Issue with its comments, and `haus issue list` is your whole queue, by priority then age. An Issue moves only when someone edits it: `haus issue update <code> --state in_progress`. `haus task start --issue <code> --title <text> < brief` starts a crew Task that holds an Issue.'
+        '`haus issue show <code>` prints an Issue with its comments, and `haus issue list` is your whole queue, by priority then age. An Issue moves only when someone edits it: `haus issue update <code> --state in_progress`. `haus task start --issue <code>` gives an active Issue to a crew Task. A note on stdin adds any missing context.'
     );
     expect(guidance).not.toContain('longer than a reply');
 });

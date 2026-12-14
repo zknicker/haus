@@ -14,7 +14,7 @@ test('a fresh Task session rereads its chat oldest first, newest kept within the
     });
     expect(replay?.split('\n').map((line) => line.slice(0, 60))).toEqual([
         '[Haus task history] This session is new, so you start from y',
-        '[msg=msg_1 time=2026-11-26 10:01:00 UTC brief] orbit: Draft ',
+        '[msg=msg_1 time=2026-11-26 10:01:00 UTC first] orbit: Draft ',
         '(earlier messages left out)',
         `[msg=msg_8 time=2026-11-26 10:08:00 UTC] orbit: ${'x'.repeat(12)}`,
         '[msg=msg_9 time=2026-11-26 10:09:00 UTC] zach: Ship it.',
@@ -29,7 +29,7 @@ test('the brief stays when the messages after it fill the budget, and no gap sho
     });
     expect(cut?.split('\n').map((line) => line.slice(0, 50))).toEqual([
         '[Haus task history] This session is new, so you st',
-        '[msg=msg_1 time=2026-11-26 10:01:00 UTC brief] orb',
+        '[msg=msg_1 time=2026-11-26 10:01:00 UTC first] orb',
         '(earlier messages left out)',
         '[msg=msg_3 time=2026-11-26 10:03:00 UTC] zach: yyy',
     ]);

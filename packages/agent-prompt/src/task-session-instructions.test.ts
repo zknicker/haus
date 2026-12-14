@@ -24,7 +24,7 @@ const task = {
 test('a crew Task works in its one chat, defaults to its Machine while reaching Shared Computers, and its Captain reads it when a turn ends', () => {
     const prompt = renderTaskInstructions({ ...base, task });
     expect(prompt).toContain(
-        'You are a Haus Task: one agent session with its own chat, `task:k3mq7xta`, working on one piece of work, "Rotate the signing key". Your Captain @orbit started you as crew; its brief is the first message in your chat.'
+        'You are a Haus Task: one agent session with its own chat, `task:k3mq7xta`, working on one piece of work, "Rotate the signing key". Your Captain @orbit started you as crew.'
     );
     expect(prompt).toContain(
         '- Machine: your default Computer (run `haus computer list` for names and status)'
@@ -40,10 +40,10 @@ test('a crew Task works in its one chat, defaults to its Machine while reaching 
         "- Your Captain and the people following this Task read its chat. They don't see your tool calls"
     );
     expect(prompt).toContain(
-        "they skim your messages like a teammate's update in plain sentences: the outcome first, any material caveat, and what's waiting on them."
+        'give the finding first, any material caveat and what you need. A sentence or two usually suffices. Link detailed evidence.'
     );
     expect(prompt).toContain(
-        'Leave out routine logs, command narration, and full check inventories unless they explain a blocker or change the decision.'
+        'Omit routine logs, command narration and check inventories unless they explain a blocker or change the decision.'
     );
     expect(prompt).toContain('write inline references bare');
     expect(prompt).toContain(
@@ -112,6 +112,9 @@ test('a Task working an Issue carries its code, title and description, and its t
     });
     expect(prompt).toContain('## Your Issues');
     expect(prompt).toContain(
+        'These Issues describe your work. Your chat adds any further instructions.'
+    );
+    expect(prompt).toContain(
         "Only `haus issue update <code> --state <state>` changes an Issue's state"
     );
     expect(prompt).toContain('### GEN-12: Rotate it\n\nThe key leaked.');
@@ -123,6 +126,23 @@ test('a Task working an Issue carries its code, title and description, and its t
     );
 });
 
+test('a child reports to its parent without claiming a Captain or a human starter', () => {
+    const prompt = renderTaskInstructions({
+        ...base,
+        task: { ...task, captainHandle: null, parentTaskShortId: '7krm934t' },
+    });
+    expect(prompt).toContain('Your parent task:7krm934t');
+    expect(prompt).toContain('Your parent hears when your turn ends');
+    expect(prompt).not.toContain('A person started you');
+    expect(prompt).not.toContain('Captain');
+    expect(prompt).toContain('haus task start --title');
+    expect(prompt).toContain('its own ID, branch and trailers');
+    expect(prompt).toContain('for your commits alone');
+    expect(prompt).toContain('tools.search({query})');
+    expect(prompt).toContain('takes just the change on stdin');
+    expect(prompt).toContain('haus task send <id>');
+});
+
 test('keeps the Task prompt within its reviewed size budget', () => {
-    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(4295);
+    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(4432);
 });

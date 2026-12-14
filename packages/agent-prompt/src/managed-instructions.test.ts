@@ -97,6 +97,9 @@ test('live state and permissions: check before acting, and one permission covers
     const prompt = renderPrompt();
 
     expect(prompt).toContain('Check the real system before acting or declining to act');
+    expect(prompt).toContain(
+        'Before asking someone for a missing input, look for it in the connected tools and relevant Drive files.'
+    );
     expect(prompt).toContain('pause and ask instead of guessing');
     expect(prompt).toContain('say who or what it waits on and when it lifts');
     expect(prompt).toContain('permission for one step does not cover the next');
@@ -125,7 +128,7 @@ test('keeps the managed prompt within its reviewed size budget', () => {
         initialRole: 'the operator’s right hand',
     });
 
-    expect(prompt.length).toBeLessThanOrEqual(28_512);
+    expect(prompt.length).toBeLessThanOrEqual(28_459);
     expect(prompt.toLowerCase()).not.toContain('thread');
     expect(prompt).not.toContain('dm:@');
     expect(prompt).not.toContain('**');

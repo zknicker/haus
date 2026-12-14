@@ -24,17 +24,11 @@ test('the crew section is a top-level section right after the startup sequence',
 });
 
 test('the Captain acts directly for one-off work, uses subagent for side-work, and reserves Tasks for substantial work', () => {
-    expect(
-        crew
-            .trimStart()
-            .startsWith(
-                'You have three ways to do work: act directly with your own tools, call `subagent` for focused side-work inside your turn, or start a crew Task to run substantial work in parallel.'
-            )
-    ).toBe(true);
-    expect(crew).toContain('Handle one-off lookups, edits, and short multi-step requests directly');
+    expect(crew).toContain('Do quick work yourself.');
+    expect(crew).toContain('even across several browser or tool calls');
     expect(crew).toContain('Use `subagent` for noisy reads, isolated research, or parallel checks');
     expect(crew).toContain(
-        'Reserve crew Tasks for substantial, longer-running work (coding and pull requests, larger data deep dives, reports, or multi-step workstreams)'
+        'Start a crew Task when someone asks for one or the work merits its own session'
     );
     expect(crew).not.toContain('You think, and your crew builds');
     expect(crew).not.toContain("a Task's turn blocks no one");
@@ -47,30 +41,24 @@ test('a Task is a session people see under its origin with its activity, and can
     expect(crew).toContain(
         'A Task is your crew: a fresh agent session with its own chat (`task:<shortId>`) that carries one piece of work, defaulting to its Machine while able to reach Shared Computers.'
     );
-    expect(crew).toContain(
-        'with its activity (`working`, `waiting`, `idle`, `failed`) and newest messages'
-    );
+    expect(crew).toContain('with its activity (`working`, `waiting`, `idle`, `failed`) and title');
 });
 
-test('a Task starts with its brief on stdin, a concise plain-sentence note that attaches Drive files instead of pasting them', () => {
-    expect(crew).toContain(
-        'Start a Task with its brief on stdin: `haus task start --title <text> --target <chat> --from <shortid> < brief`, adding `--issue <code>`, `--repo <owner/name>`, or `--attach-drive <path>` when it has them.'
-    );
-    expect(crew).toContain('The brief is the first message in a chat people read too');
-    expect(crew).toContain(
-        'plain sentences with normal spacing, never compressed shorthand: what is wanted, what done looks like, what is decided or off-limits, and any IDs or links it needs.'
-    );
+test('the Issue carries the assignment and a standalone Task gets a self-contained request', () => {
+    expect(crew).toContain('`haus task start --issue <code> --target <chat> --from <shortid>`');
+    expect(crew).toContain("Leave stdin empty unless there's something to add");
+    expect(crew).toContain('a short, self-contained request on stdin');
+    expect(crew).toContain('One sentence with just the new information is usually enough');
+    expect(crew).toContain('`--repo <owner/name>`');
     expect(crew).toContain(
         'Attach supporting Drive files with `--attach-drive <path>` (or link them as `[label](drive://<path>)`) so they load into the Task automatically instead of pasting files'
     );
-    expect(crew).toContain('so never repeat it. Inside that brief, the Task decides.');
+    expect(crew).toContain('Your `WORKER.md` already reaches every Task you start.');
     expect(crew).not.toContain('A complete brief');
 });
 
 test('the crew section is the one place that says when a Captain acts itself, uses a subagent, or starts a Task', () => {
-    expect(prompt).toContain(
-        'handle one-off work directly, use subagents for focused side-work, hand substantial work to your crew'
-    );
+    expect(prompt).toContain('You keep the plan and own the result, including work you delegate.');
     expect(prompt).not.toContain('hand the work to your crew');
     expect(prompt).not.toContain('longer than a reply');
     expect(prompt).not.toContain('outlasts a reply');
@@ -86,9 +74,10 @@ test('separate work is separate Tasks, started only in the home Project', () => 
     expect(crew).toContain(
         'Separate pieces of work are separate Tasks, and independent ones can run in parallel.'
     );
-    expect(crew).toContain(
-        'Work you need from another Project is an Issue filed there and assigned to the Captain who owns it (`haus issue create --project <KEY> --assignee @<captain>`, Manual topic `issues`); the assignment notifies them, and you hear their comments.'
-    );
+    expect(crew).toContain('You start Tasks only in your Project.');
+    expect(crew).toContain('`haus server info --agents` shows who owns what.');
+    expect(crew).toContain('`haus issue create --project <KEY> --assignee @<captain>`');
+    expect(crew).toContain('The assignment notifies them and their comments reach you.');
 });
 
 test('the Captain hears crew turns end, reads their chats, and messages a Task with task send', () => {
@@ -97,7 +86,7 @@ test('the Captain hears crew turns end, reads their chats, and messages a Task w
     );
     expect(crew).toContain('The person who asked talks to you.');
     expect(crew).toContain(
-        'Message a Task with `haus task send <shortId>`, which also brings back an archived one'
+        'Pass just what changed to the same Task with `haus task send <shortId>`, which also brings back an archived one'
     );
     expect(crew).toContain(
         "only a Task's own agent sends to `task:<shortId>` with `haus message send`"
@@ -106,9 +95,13 @@ test('the Captain hears crew turns end, reads their chats, and messages a Task w
     expect(crew).toContain('Archiving a Task hands its open Issues back to you.');
 });
 
-test('a crew Task saying done is its own account, and the work itself shows readiness', () => {
+test('a fresh observation can answer a lookup while readiness needs current evidence', () => {
     expect(crew).toContain(
-        'A Task saying it is done is its own account: the work itself, such as a pull request and its checks at the head, shows whether it is ready.'
+        'A fresh, precise observation from your crew answers a simple question without repeating the lookup.'
+    );
+    expect(crew).toContain('check the affected result before resuming');
+    expect(crew).toContain(
+        'Readiness depends on the work itself, such as a pull request and its checks at the current head.'
     );
 });
 
