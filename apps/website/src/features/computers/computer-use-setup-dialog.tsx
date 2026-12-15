@@ -1,6 +1,6 @@
 import { Button, Modal, toast } from '@heroui/react';
 import { Copy01Icon } from '@hugeicons-pro/core-stroke-rounded';
-import { Fragment } from 'react';
+import { useState } from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
 import { writeClipboardText } from '../../lib/clipboard.ts';
 import type { ComputerUsePermission } from './computer-use-model.ts';
@@ -8,19 +8,27 @@ import type { ComputerUsePermission } from './computer-use-model.ts';
 export function ComputerUseSetupDialog({
     appPath,
     deviceName,
-    isChecking,
     onClose,
+    onSettings,
+    online,
     permission,
     wrongMac,
 }: {
     appPath: string;
     deviceName: string;
-    isChecking: boolean;
     onClose: () => void;
+    onSettings: (() => void) | undefined;
+    online: boolean;
     permission: ComputerUsePermission;
     wrongMac: string | null;
 }) {
-    const granted = permission.state === 'granted';
+    const [copied, setCopied] = useState(false);
+    const override = permission.pane === 'System & App Protection Override';
+    const instruction = copied
+        ? 'Press ⌘⇧G in the file picker, paste and press Return.'
+        : override
+          ? 'Click + → Override System Protections → Choose Apps.'
+          : permission.steps;
     return (
         <Modal.Backdrop
             isDismissable
@@ -33,45 +41,44 @@ export function ComputerUseSetupDialog({
         >
             <Modal.Container size="sm">
                 <Modal.Dialog>
-                    <Modal.CloseTrigger />
                     <Modal.Header>
-                        <Modal.Heading>{permission.pane}</Modal.Heading>
-                        <p>{permission.purpose}</p>
+                        <Modal.Heading>
+                            {permission.id === 'accessibility'
+                                ? 'Allow screen control'
+                                : 'Allow screen recording'}
+                        </Modal.Heading>
+                        {onSettings ? null : (
+                            <p>{wrongMac ?? 'Open System Settings on ' + deviceName + '.'}</p>
+                        )}
                     </Modal.Header>
                     <Modal.Body>
-                        <div className="grid gap-3">
-                            {wrongMac ? <p>{wrongMac}</p> : null}
-                            <ol className="grid list-decimal gap-2 ps-5">
-                                <li>{permission.steps}</li>
-                                <li>
-                                    In the file picker, press ⌘⇧G and paste the path to Haus
-                                    Computer:
-                                    <code className="block">{breakAtSeparators(appPath)}</code>
-                                </li>
-                            </ol>
-                            {wrongMac ? null : (
-                                <p className="text-muted">
-                                    Do this on {deviceName} itself, through Screen Sharing if it has
-                                    no display.
-                                </p>
-                            )}
-                            <p aria-live="polite">
-                                {granted
-                                    ? 'Granted'
-                                    : isChecking
-                                      ? 'Checking…'
-                                      : 'Waiting for macOS'}
+                        <div className="grid gap-2">
+                            <p>
+                                Privacy &amp; Security → <strong>{permission.pane}</strong>
                             </p>
+                            <p aria-live="polite">
+                                {instruction}
+                                {copied && override
+                                    ? ' Choose Control Your Entire Mac and All Apps.'
+                                    : null}
+                            </p>
+                            {online ? null : (
+                                <p role="status">Waiting for {deviceName} to reconnect</p>
+                            )}
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button onPress={() => void copyPath(appPath)} variant="secondary">
+                        <Button slot="close" variant="ghost">
+                            Close
+                        </Button>
+                        <Button
+                            onPress={async () => setCopied(await copyPath(appPath))}
+                            variant={onSettings ? 'secondary' : 'primary'}
+                        >
                             <Icon icon={Copy01Icon} size={16} />
-                            Copy path
+                            {copied ? 'Copied' : 'Copy path'}
                         </Button>
-                        <Button slot="close" variant={granted ? 'primary' : 'secondary'}>
-                            Done
-                        </Button>
+                        {onSettings ? <Button onPress={onSettings}>Open Settings</Button> : null}
                     </Modal.Footer>
                 </Modal.Dialog>
             </Modal.Container>
@@ -79,24 +86,12 @@ export function ComputerUseSetupDialog({
     );
 }
 
-function breakAtSeparators(path: string) {
-    return path.split('/').map((segment, index) => (
-        <Fragment key={`${index}-${segment}`}>
-            {index > 0 ? (
-                <>
-                    /<wbr />
-                </>
-            ) : null}
-            <span className="whitespace-nowrap">{segment}</span>
-        </Fragment>
-    ));
-}
-
 async function copyPath(path: string) {
     try {
         await writeClipboardText(path);
-        toast.success('Path copied');
+        return true;
     } catch {
-        toast.danger('Could not copy the path');
+        toast.danger('Could not copy the path', { description: path });
+        return false;
     }
 }

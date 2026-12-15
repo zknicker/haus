@@ -19,28 +19,21 @@ contract and [Computer use API](../api/computer-use.md) lists the procedures.
 
 **Settings → Devices → (Device)** runs, in order:
 
-1. While computer use is on and macOS hasn't given a permission it needs, a warning leads the
-   page: "Computer use can't work on this Mac", one sentence, and one **Fix** button that opens
-   the setup Modal for the first missing permission. A permission that couldn't be checked keeps
-   its row but raises no warning.
-2. A Software update row, only while an update is available, in flight, failed, or required.
-3. **macOS permissions**, only while computer use is on and a permission it needs is missing or
-   couldn't be checked. When everything is granted, or computer use is off, it is not there at
-   all.
-4. **Access**.
-5. **Repositories** (the Repos folder, linked checkouts and Haus clones), **Tools** (Chrome and
-   1Password), and **Captains using this device by default**, whose rows open each Captain's
-   profile.
-6. **Diagnostics** (the system log and recovery commands), closed until opened.
+1. Device health, runtime issues and any software update.
+2. **Captain access** controls sharing. **Screen & input** holds Computer use on Macs.
+   A single action below the switch addresses the first denied permission. If none are
+   denied but a check failed, the action identifies the permission Haus couldn't verify.
+3. **Tools** (Chrome and 1Password), **Repositories** (the Repos folder, linked checkouts
+   and Haus clones), and **Default Captains**. Repository and Captain headings appear with
+   their content or retry action.
+4. **Diagnostics** (the system log and recovery commands), closed until opened.
 
 Refresh status, Check for updates, and Remove device live in the page's `⋯` menu. The page never
 calls a Device a Captain's home.
 
 Every row has at most one control. A healthy row is quiet. A row with a button that needs a look
 says so in plain text under its title ("Not granted", "Not signed in", "Expired"); a row without
-one, such as a missing folder or an offline Captain, shows a status chip beside its title. Steps
-and how-tos live in
-the Modal or popover a row's button opens, never on the page
+one, such as a missing folder or an offline Captain, shows a status chip beside its title. Instructions live in the guide or setup dialog
 ([copy rules](../../.design/guidelines.md)).
 
 ## Access
@@ -68,32 +61,41 @@ Refusals link here (`#access`).
 A change shows at once and rolls back with a toast if the Server refuses it. A member who opens a
 refusal's link for a Device they can't see reads who attached it and who can change it.
 
+## Lock Screen
+
+The Computer use row explains that the Mac must be unlocked. When the Mac reports a password
+delay, hover over or focus the info button beside **Screen & input** to see it, even before enabling
+Computer use. It starts when the display sleeps or the screen saver starts. Ending Screen Sharing
+can also lock the Mac. Haus reads the setting without changing it.
+
 ## macOS permissions
 
 agent-desktop ships inside Haus Computer, so nobody installs it. Like Haus Computer itself, it runs
-on Apple Silicon Macs only. The section has one row per permission that isn't granted, each
-reading Not granted or Couldn't check:
+on Apple Silicon Macs only. The two permissions are
 
 - **System & App Protection Override** on macOS 27.3 and later (Device Control and Data Access on
   27.0–27.2, Accessibility before that): lets Captains read and click the apps on screen.
 - **Screen & System Audio Recording** (Screen Recording before macOS 15): lets Captains take
   screenshots.
 
-**Open Settings** opens that System Settings pane on the Mac you're using and a small Modal with
-the steps for that macOS version. On 27.3 the steps are + → Override System Protections → Choose
-Apps → Haus Computer → Control Your Entire Mac and All Apps. Haus Computer lives in a hidden
-folder, so the Modal gives its path with **Copy path**; paste it into the file picker with ⌘⇧G.
-Do this on the Device itself. When the desktop App knows it runs on another attached Device,
-the Modal opens with "You're on Zach's MacBook Pro. Do this on Zach's Mac mini, through Screen
-Sharing if it has no display." The web App can't tell which Mac it is on, so it says only "Do
-this on (Device) itself". For a Mac mini or another Mac without a display, connect with
-Screen Sharing first ([headless Devices](../operations/computer-use-headless-devices.md)). The
-Modal ends with the permission's live state in plain text: Waiting for macOS, Checking…, or Granted.
+When the Server confirms turning on Computer use on an online Mac with a denied permission,
+Haus starts setup. On the attached Mac, **Open Settings** resumes the floating guide beside
+System Settings. Use **Copy path** for System & App Protection Override on macOS 27.3 or
+later. The other panes also support dragging the installed app from the guide. **Back to Haus**
+and Escape end setup. On a different Mac or in a browser, **View steps** shows instructions for
+the selected Mac without opening local Settings. For a Mac without a display, use
+[Screen Sharing](../operations/computer-use-headless-devices.md).
 
-The section rechecks in a fresh process whenever you come back to the App, so a grant shows
-within a second or two. After the update that made Haus Computer an app, the old grants no longer
+On macOS 27.3 choose + → Override System Protections → Choose Apps. Copy the path to Haus
+Computer, press ⌘⇧G in the file picker, paste and press Return. Choose Control Your Entire
+Mac and All Apps. When the online Mac confirms control, setup advances to screen recording
+if denied. It closes after the last grant.
+
+Opening setup as a Device steward asks the Computer to check every two seconds for up to
+two minutes. A grant ends the faster checks. Normal checks continue every minute, and returning
+to Haus also requests a refresh. After the update that made Haus Computer an app, the old grants no longer
 count, and the section says "Haus Computer is an app now, so macOS asks again." If the Device
-couldn't set agent-desktop up, the section shows one warning instead of rows: "Update Haus
+couldn't set agent-desktop up, the section shows one warning, "Update Haus
 Computer on this Mac."
 
 ## When a Captain is refused

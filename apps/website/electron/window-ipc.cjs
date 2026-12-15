@@ -6,6 +6,7 @@ const { showWindow } = require('./window-lifecycle.cjs');
 const { isSafeWindowRoute } = require('./window-routing.cjs');
 
 function registerWindowIpc({ app, appUrl, BrowserWindow, createWindow, ipcMain }) {
+    require('./permission-guide.cjs').registerPermissionGuide({ appUrl, BrowserWindow, ipcMain });
     const queryCache = registerQueryCacheHandoff({ appUrl, BrowserWindow, ipcMain });
     ipcMain.handle('desktop:window:open', (event, route) => {
         assertTrustedRenderer(event, appUrl);

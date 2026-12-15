@@ -5,6 +5,7 @@ const { isOpenedFromWindow } = require('./window-routing.cjs');
 function exposeDesktopBridge({ contextBridge, ipcRenderer, argv = process.argv }) {
     const bridge = {
         loadsApp: true,
+        permissionGuide: (request) => ipcRenderer.invoke('desktop:permission-guide', request),
         skoolLogin: (viewId) => ipcRenderer.invoke('desktop:skool:login', viewId),
         onePasswordVaults: () => ipcRenderer.invoke('desktop:1password:vaults'),
         onePasswordItems: (request) => ipcRenderer.invoke('desktop:1password:items', request),

@@ -182,6 +182,7 @@ export const computerUseReadinessSchema = z.object({
         .string()
         .regex(/^\d{1,3}(\.\d{1,3}){0,2}$/u)
         .optional(),
+    passwordDelaySeconds: z.number().int().nonnegative().optional(),
     permissionsMoved: z.boolean().optional(),
     screenRecording: computerUsePermissionStateSchema,
     version: z.string().trim().min(1).max(64).nullable(),
@@ -215,3 +216,13 @@ function classOf(value: DesktopCommandClass) {
 function isOneOf<T extends string>(values: readonly T[], value: string | undefined): value is T {
     return value !== undefined && (values as readonly string[]).includes(value);
 }
+
+export const computerPermissionWatchInputSchema = computerUseDeviceInputSchema.extend({
+    permission: z.enum(['accessibility', 'screenRecording']),
+});
+export const computerPermissionWatchSchema = computerPermissionWatchInputSchema
+    .pick({ permission: true })
+    .extend({
+        type: z.literal('watch-permission'),
+    });
+export type ComputerPermissionWatch = z.infer<typeof computerPermissionWatchSchema>;

@@ -221,10 +221,10 @@ with a watchdog that kills the whole group the moment the daemon's stdin closes.
 ## App
 
 Settings → Devices → [Device]
-([docs/features/computer-use.md](../docs/features/computer-use.md)) runs a macOS permissions
-section only while one is missing, then **Access**.
+([docs/features/computer-use.md](../docs/features/computer-use.md)) groups the switches under
+**Captain access** and **Screen & input**. Permission actions appear below Computer use.
 
-- **Access** holds two rows, each a title, one static description of what the setting does, and
+- The access section holds two rows, each a title, one static description of what the setting does, and
   a stock HeroUI `Switch` (`apps/website/src/features/computers/device-access-rows.tsx`), the
   two settings of Capy's Device panel. Both are booleans, so both are switches
   ([guidelines](../.design/guidelines.md), "Settings copy rules").
@@ -272,16 +272,19 @@ LaunchAgent unless Haus Computer was stopped, and exits.
 The Computer probes readiness in a fresh `agent-desktop permissions` process every time, because a
 grant made after a process started is invisible to that process's own Screen Recording check. Each
 attachment daemon probes when it sends its inventory and again every minute, and sends a new
-inventory only when the answer changed. It reports `computerUse`: whether the embedded
+inventory only when the answer changed. During setup, a steward's `computer.watchPermission`
+request temporarily shortens that interval to two seconds until the selected permission is
+granted or two minutes elapse. An online grant dismisses the guide. It reports `computerUse`: whether the embedded
 agent-desktop installed, its version, `accessibility` and `screenRecording` (each `granted`,
 `denied`, or `unknown`), `macosVersion` (`sw_vers -productVersion`), and `appPath`, the running
 `.app`.
 
-The Device page lists one row per permission that is not granted, reading Not granted or
-Couldn't check, with **Open Settings**
+The Device page offers one action for the first denied permission, then any unknown permission.
+Enabling computer use starts setup after a successful save when an online Mac reports a denial.
+On the selected Mac, **Open Settings** launches the floating guide alongside System Settings
 (`x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility` or
-`?Privacy_ScreenCapture`, which the desktop App opens with the system handler). Open Settings
-also opens a setup Modal with the permission's purpose and the steps for that macOS version
+`?Privacy_ScreenCapture`). Other devices and browsers offer **View steps**.
+The pane and instructions follow the reported macOS version
 (`computerUsePanes` in `packages/haus-api/src/computer-use.ts`):
 
 | macOS | Accessibility pane | Steps |
@@ -290,19 +293,18 @@ also opens a setup Modal with the permission's purpose and the steps for that ma
 | 27.0–27.2 | Device Control and Data Access | + → Haus Computer → turn it on |
 | 27.3 and later | System & App Protection Override | + → Override System Protections → Choose Apps → Haus Computer → Control Your Entire Mac and All Apps |
 
-Screen Recording is "Screen & System Audio Recording" from macOS 15. The Modal shows the bundle
-path (`appPath`, else `~/.local/share/haus-computer/Haus Computer.app`) with **Copy path** for the
-file picker's ⌘⇧G, says to do it on the Device itself (Screen Sharing for a Mac without a
-display), and shows the permission's live state. Coming back to the App window (focus) asks for a
-fresh probe, so a grant shows without a Refresh. There is no drag-to-add: macOS 27.3 has no drop
-target, and Haus never runs `permissions --guide`. If agent-desktop failed to install, the section
-shows "Update Haus Computer on this Mac." instead of rows.
+Screen Recording is "Screen & System Audio Recording" from macOS 15. **Copy path** copies
+`appPath` (default `~/.local/share/haus-computer/Haus Computer.app`) for the file picker's ⌘⇧G.
+The guide supports dragging the installed bundle except on System & App Protection Override,
+which has no drop target. An online grant advances an active control guide to screen recording
+if denied. Otherwise it closes setup. Dismissal cancels progression. Focus requests a fresh probe.
+If agent-desktop failed to install, the section shows "Update Haus Computer on this Mac."
 
 Grants never carry over to a new holder: the Computers that ran as a bare executable lose theirs
 when they become `Haus Computer.app`. When the resident service's executable moves to a different
 holder, the Computer writes `<data-root>/computer-use-permissions-moved.json`, and while that
 marker exists and a permission is not granted it reports `permissionsMoved: true`. The Device page
-then says "Haus Computer is an app now, so macOS asks again" above the permission rows. The first probe that
+then says "Haus Computer is an app now, so macOS asks again" above the permission action. The first probe that
 sees both granted removes the marker. An update inside the same app moves nothing.
 
 agent-desktop is built into every Computer. `apps/computer` pins `agent-desktop` 1.3.1, and the

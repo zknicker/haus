@@ -46,7 +46,7 @@ describe('desktop invocations', () => {
             outcome: 'failed',
             output: {
                 kind: 'text',
-                text: "This Mac's screen is locked; no computer use runs on a locked Mac. Ask the person to unlock it.",
+                text: "This Mac's screen is locked. Ending Screen Sharing can lock it again. Ask the person to unlock it.",
             },
             refusal: 'locked',
             truncated: false,

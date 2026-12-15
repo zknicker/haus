@@ -54,6 +54,9 @@ export interface HausDesktopBridge {
         vault: { id: string; name: string };
     }) => Promise<unknown>;
     localComputerId?: (serverId: string) => Promise<unknown>;
+    permissionGuide?: (
+        request: { appPath: string; pane: string; steps: string; id: string } | null
+    ) => Promise<'closed' | false>;
     onePasswordItems?: (request: { account: string; vaultId: string }) => Promise<unknown>;
     onePasswordVaults?: () => Promise<unknown>;
     onHistoryNavigate?: (listener: (direction: 'back' | 'forward') => void) => () => void;

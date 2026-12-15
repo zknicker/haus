@@ -30,7 +30,7 @@ export function ComputerAgents({ computerId, serverId }: { computerId: string; s
     const computers = useComputers(serverId);
     const computer = computers.data?.find((candidate) => candidate.id === computerId);
 
-    if (!computer) {
+    if (!computer || agents.isPending) {
         return null;
     }
 

@@ -22,6 +22,7 @@ import { computerStewardsProcedure } from './stewards.ts';
 import { stopDesktopInputProcedure } from './stop-desktop-input.ts';
 import { computerSystemLogProcedure } from './system-log.ts';
 import { validateComputerProcedure } from './validate.ts';
+import { watchPermissionProcedure } from './watch-permission.ts';
 
 export const computerRouter = createRouter({
     changeRepoFolder: changeRepoFolderProcedure,
@@ -47,4 +48,5 @@ export const computerRouter = createRouter({
     systemLog: computerSystemLogProcedure,
     update: startComputerUpdateProcedure,
     validate: validateComputerProcedure,
+    watchPermission: watchPermissionProcedure,
 });

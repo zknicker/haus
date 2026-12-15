@@ -52,6 +52,13 @@ export function macosVersionOf(output: string) {
 }
 
 async function hostFacts() {
+    const lock = await run('/usr/sbin/sysadminctl', ['-screenLock', 'status'], {
+        timeout: probeTimeoutMs,
+    }).catch((error: unknown) => {
+        console.error('[haus-computer] screen lock check failed', error);
+        return null;
+    });
+    const passwordDelaySeconds = lock ? passwordDelay(lock.stderr + lock.stdout) : undefined;
     const appPath = runningComputerApp(process.execPath);
     const version = await run('/usr/bin/sw_vers', ['-productVersion'], {
         timeout: probeTimeoutMs,
@@ -60,7 +67,11 @@ async function hostFacts() {
         return null;
     });
     const macosVersion = version ? macosVersionOf(version.stdout) : undefined;
-    return { ...(appPath ? { appPath } : {}), ...(macosVersion ? { macosVersion } : {}) };
+    return {
+        passwordDelaySeconds,
+        ...(appPath ? { appPath } : {}),
+        ...(macosVersion ? { macosVersion } : {}),
+    };
 }
 
 export function readPermissions(envelope: unknown) {
@@ -77,6 +88,9 @@ function readiness(input: Partial<ComputerUseReadiness> & { installed: boolean }
         ...(input.appPath ? { appPath: input.appPath } : {}),
         installed: input.installed,
         ...(input.macosVersion ? { macosVersion: input.macosVersion } : {}),
+        ...(input.passwordDelaySeconds === undefined
+            ? {}
+            : { passwordDelaySeconds: input.passwordDelaySeconds }),
         ...(input.permissionsMoved ? { permissionsMoved: true } : {}),
         screenRecording: input.screenRecording ?? 'unknown',
         version: input.version ?? null,
@@ -116,4 +130,12 @@ async function probe(install: AgentDesktopInstall, command: string) {
     } catch {
         return;
     }
+}
+
+export function passwordDelay(output: string) {
+    const delay = /screenLock delay is (immediate|\d+ seconds?)\s*$/u.exec(output)?.[1];
+    if (!delay) {
+        return undefined;
+    }
+    return delay === 'immediate' ? 0 : Number.parseInt(delay, 10);
 }

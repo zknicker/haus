@@ -54,9 +54,11 @@ export function SharedAccessRow({
 }
 
 export function ComputerUseRow({
+    onEnabled,
     computer,
     serverId,
 }: {
+    onEnabled: () => void;
     computer: {
         canChangeComputerUse: boolean;
         canEnableComputerUse: boolean;
@@ -72,7 +74,7 @@ export function ComputerUseRow({
             <ItemCard.Content>
                 <ItemCard.Title>Computer use</ItemCard.Title>
                 <ItemCard.Description className="whitespace-normal">
-                    Captains here can see the screen and use apps.
+                    Captains can see the screen and use apps while this Mac is unlocked.
                 </ItemCard.Description>
             </ItemCard.Content>
             <ItemCard.Action>
@@ -86,11 +88,20 @@ export function ComputerUseRow({
                     label="Computer use"
                     onChange={(next) => {
                         withSaveErrorToast(() =>
-                            setEnabled.mutateAsync({
-                                computerId: computer.id,
-                                enabled: next,
-                                serverId,
-                            })
+                            setEnabled.mutateAsync(
+                                {
+                                    computerId: computer.id,
+                                    enabled: next,
+                                    serverId,
+                                },
+                                {
+                                    onSuccess: () => {
+                                        if (next) {
+                                            onEnabled();
+                                        }
+                                    },
+                                }
+                            )
                         ).catch(() => undefined);
                     }}
                 />

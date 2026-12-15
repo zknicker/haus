@@ -36,9 +36,10 @@ export async function refreshComputerUseReport(input: {
     const computerUse = await detectComputerUseReadiness({ dataRoot: input.dataRoot });
     const reported = reportedComputerUse.get(reportKey(input));
     if (reported === undefined || reported === JSON.stringify(computerUse ?? null)) {
-        return;
+        return computerUse;
     }
     await sendEffectiveComputerReport(input);
+    return computerUse;
 }
 
 export async function sendEffectiveComputerReport({

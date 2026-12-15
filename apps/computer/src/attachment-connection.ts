@@ -16,7 +16,7 @@ import { computerVersion } from './build-identity.ts';
 import { dataRoot, sendComputerReport, sendUsageReport } from './computer-cli-context.ts';
 import { sendComputerDiskReport } from './computer-disk.ts';
 import { readComputerName } from './computer-name.ts';
-import { startComputerReportSchedule } from './computer-report-schedule.ts';
+import { permissionSchedule, startComputerReportSchedule } from './computer-report-schedule.ts';
 import { refreshComputerUseReport, reportStateError } from './computer-report.ts';
 import type { DaemonRuntime } from './daemon-runtime.ts';
 import { listAcceptedHostSkillImports } from './host-skills.ts';
@@ -69,6 +69,16 @@ export async function connect(
     );
     let lastProgress = JSON.stringify(initialProgress);
     let heartbeat: AttachmentHeartbeat | null = null;
+    const permissions = permissionSchedule(() =>
+        trackWriter(
+            refreshComputerUseReport({
+                computerName,
+                dataRoot,
+                send: sendFrame,
+                serverId: attachment.serverId,
+            })
+        )
+    );
     let reportLoopsStarted = false;
     connectionWork.startLoop(
         500,
@@ -165,15 +175,7 @@ export async function connect(
                             dataRoot,
                             sendFrame,
                             () => trackWriter(sendUsageReport(sendFrame)),
-                            () =>
-                                trackWriter(
-                                    refreshComputerUseReport({
-                                        computerName,
-                                        dataRoot,
-                                        send: sendFrame,
-                                        serverId: attachment.serverId,
-                                    })
-                                )
+                            permissions.tick
                         );
                     }
                     startAgentWorktreeSweep(connectionWork, {
@@ -186,6 +188,9 @@ export async function connect(
                 if (process.env.HAUS_COMPUTER_ONESHOT === '1') {
                     socket.close();
                 }
+                return;
+            }
+            if (permissions.receive(frame)) {
                 return;
             }
             const update = parseComputerUpdateCommand(frame);

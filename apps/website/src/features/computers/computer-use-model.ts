@@ -1,5 +1,6 @@
 import {
     type ComputerUsePermissionState,
+    type ComputerPermissionWatch,
     type ComputerUseReadiness,
     computerUsePanes,
 } from '@haus/api';
@@ -13,7 +14,6 @@ export function supportsComputerUse(computer: { operatingSystem: string | null }
 export interface ComputerUsePermission {
     id: 'accessibility' | 'screen-recording';
     pane: string;
-    purpose: string;
     settingsUrl: string;
     state: ComputerUsePermissionState;
     steps: string;
@@ -31,7 +31,6 @@ export function computerUsePermissions(readiness: ComputerUseReadiness | undefin
         {
             id: 'accessibility',
             pane: panes.accessibility,
-            purpose: 'Lets Captains read and click the apps on screen.',
             settingsUrl: `${privacyPane}?Privacy_Accessibility`,
             state: readiness.accessibility,
             steps: overrideFlow
@@ -41,7 +40,6 @@ export function computerUsePermissions(readiness: ComputerUseReadiness | undefin
         {
             id: 'screen-recording',
             pane: panes.screenRecording,
-            purpose: 'Lets Captains take screenshots.',
             settingsUrl: `${privacyPane}?Privacy_ScreenCapture`,
             state: readiness.screenRecording,
             steps: 'Turn on Haus Computer. If it isn’t listed, click + and pick it.',
@@ -68,16 +66,16 @@ export function wrongMacLine(input: {
     if (!local || local.id === input.targetId) {
         return null;
     }
-    return `You’re on ${local.name}. Do this on ${input.deviceName}, through Screen Sharing if it has no display.`;
+    return `Use Screen Sharing from ${local.name} or open Settings on ${input.deviceName}.`;
 }
 
-export function permissionStateLabel(state: ComputerUsePermissionState) {
-    switch (state) {
-        case 'granted':
-            return 'Granted';
-        case 'denied':
-            return 'Not granted';
-        case 'unknown':
-            return 'Couldn’t check';
-    }
+export function permissionSetupState(online: boolean, open: ComputerUsePermission | undefined) {
+    const granted = online && open?.state === 'granted';
+    const watch: ComputerPermissionWatch['permission'] | undefined =
+        online && open && !granted
+            ? open.id === 'accessibility'
+                ? 'accessibility'
+                : 'screenRecording'
+            : undefined;
+    return { online, granted, watch };
 }

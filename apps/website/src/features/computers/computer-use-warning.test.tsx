@@ -9,38 +9,64 @@ import { ComputerDetail } from './computer-detail.tsx';
 
 const serverId = 'srv_devices';
 const computerId = 'cmp_devicestudio0000';
-const title = 'Computer use can’t work on this Mac.';
+const title = 'Allow Haus Computer to record the screen.';
 
-test('computer use on with a permission missing leads the page with one Fix, rows below', () => {
+test('one setup action appears below the switch when screen recording is denied', () => {
     const html = renderDevice({ computerUseEnabled: true, screenRecording: 'denied' });
     expect(html).toContain(title);
-    expect(html).toContain('macOS hasn’t given Haus Computer access.');
-    expect(html.match(/>Fix<\/button>/gu)).toHaveLength(1);
-    expect(html.indexOf(title)).toBeLessThan(html.indexOf('macOS permissions'));
-    expect(html).toContain('Open Settings');
+    expect(html.match(/>View steps<\/button>/gu)).toHaveLength(1);
+    expect(html.indexOf('aria-label="Computer use"')).toBeLessThan(html.indexOf(title));
+    expect(html).not.toContain('Open Settings');
 });
 
 test('computer use off hides the warning and the macOS permissions section', () => {
     const html = renderDevice({ computerUseEnabled: false, screenRecording: 'denied' });
     expect(html).not.toContain(title);
-    expect(html).not.toContain('macOS permissions');
+    expect(html).not.toContain('View steps');
     expect(html).not.toContain('Open Settings');
 });
 
 test('a Mac with every permission is quiet', () => {
     const html = renderDevice({ computerUseEnabled: true, screenRecording: 'granted' });
     expect(html).not.toContain(title);
-    expect(html).not.toContain('macOS permissions');
+    expect(html).not.toContain('View steps');
 });
 
-test('a permission macOS could not check keeps its row but raises no warning', () => {
+test('a permission macOS could not check offers instructions without claiming a denial', () => {
     const html = renderDevice({ computerUseEnabled: true, screenRecording: 'unknown' });
     expect(html).not.toContain(title);
-    expect(html).toContain('macOS permissions');
+    expect(html).toContain('View steps');
     expect(html).toContain('Couldn’t check');
 });
 
+test('the selected Mac offers one local action for control before recording', () => {
+    const html = renderDevice({
+        computerUseEnabled: true,
+        screenRecording: 'denied',
+        accessibility: 'denied',
+        local: true,
+    });
+    expect(html).toContain('Allow Haus Computer to control this Mac.');
+    expect(html).not.toContain(title);
+    expect(html.match(/>Open Settings<\/button>/gu)).toHaveLength(1);
+    expect(html).not.toContain('View steps');
+});
+
+test('a stale denial on an offline Mac waits for reconnection', () => {
+    const html = renderDevice({
+        computerUseEnabled: true,
+        screenRecording: 'denied',
+        offline: true,
+    });
+    expect(html).toContain('Permissions will update when this Mac reconnects.');
+    expect(html).not.toContain(title);
+    expect(html).not.toContain('View steps');
+});
+
 function renderDevice(input: {
+    local?: boolean;
+    offline?: boolean;
+    accessibility?: 'denied' | 'granted';
     computerUseEnabled: boolean;
     screenRecording: 'denied' | 'granted' | 'unknown';
 }) {
@@ -49,6 +75,9 @@ function renderDevice(input: {
             queries: { retry: false, retryOnMount: false, staleTime: Number.POSITIVE_INFINITY },
         },
     });
+    if (input.local) {
+        queryClient.setQueryData(['desktop', 'local-computer-id', serverId], computerId);
+    }
     const client = hausTrpc.createClient({
         links: [() => () => observable(() => () => undefined)],
     });
@@ -63,14 +92,14 @@ function renderDevice(input: {
             computerUseChangedAt: null,
             computerUseEnabled: input.computerUseEnabled,
             createdAt: '2026-11-20T10:00:00Z',
-            health: 'healthy',
+            health: input.offline ? 'offline' : 'healthy',
             id: computerId,
             lastConnectedAt: '2026-11-25T10:00:00Z',
             name: 'Studio Mac',
             operatingSystem: 'darwin',
             reportedInventory: {
                 computerUse: {
-                    accessibility: 'granted',
+                    accessibility: input.accessibility ?? 'granted',
                     installed: true,
                     macosVersion: '27.3',
                     screenRecording: input.screenRecording,

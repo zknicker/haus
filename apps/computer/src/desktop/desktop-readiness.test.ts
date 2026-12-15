@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import {
     detectComputerUseReadiness,
     macosVersionOf,
+    passwordDelay,
     readPermissions,
 } from './desktop-readiness.ts';
 
@@ -54,4 +55,11 @@ describe('computer use readiness', () => {
             screenRecording: 'unknown',
         });
     });
+});
+
+test('only known password delays produce an advisory', () => {
+    expect(passwordDelay('sysadminctl[1] screenLock delay is immediate\n')).toBe(0);
+    expect(passwordDelay('screenLock delay is 300 seconds')).toBe(300);
+    expect(passwordDelay('screenLock is off')).toBeUndefined();
+    expect(passwordDelay('unknown')).toBeUndefined();
 });

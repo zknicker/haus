@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import {
     computerUseNeedsGrant,
+    permissionSetupState,
     computerUsePermissions,
     missingComputerUsePermission,
     supportsComputerUse,
@@ -84,10 +85,33 @@ test('the setup steps name the Mac you are on only when the desktop App knows it
             targetId: 'cmp_mini',
         });
     expect(line('cmp_book')).toBe(
-        'You’re on Zach’s MacBook Pro. Do this on Zach’s Mac mini, through Screen Sharing if it has no display.'
+        'Use Screen Sharing from Zach’s MacBook Pro or open Settings on Zach’s Mac mini.'
     );
     expect(line('cmp_mini')).toBeNull();
     expect(line(null)).toBeNull();
     expect(line(undefined)).toBeNull();
     expect(line('cmp_removed')).toBeNull();
+});
+
+test('only a confirmed online grant closes setup for the selected permission', () => {
+    const screen = (state: 'denied' | 'unknown' | 'granted') =>
+        computerUsePermissions({ ...ready, screenRecording: state })[1];
+    for (const state of ['denied', 'unknown'] as const) {
+        expect(permissionSetupState(true, screen(state))).toEqual({
+            online: true,
+            granted: false,
+            watch: 'screenRecording',
+        });
+    }
+    expect(permissionSetupState(true, screen('granted'))).toEqual({
+        online: true,
+        granted: true,
+        watch: undefined,
+    });
+    expect(permissionSetupState(false, screen('granted'))).toEqual({
+        online: false,
+        granted: false,
+        watch: undefined,
+    });
+    expect(permissionSetupState(true, undefined).watch).toBeUndefined();
 });

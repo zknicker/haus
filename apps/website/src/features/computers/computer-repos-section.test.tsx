@@ -115,9 +115,9 @@ test('an offline Device keeps its folders without stale states and cannot scan',
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Link checkouts/u);
 });
 
-test('nothing but the header shows while the Device’s repos load', () => {
+test('the Repositories heading waits for its rows', () => {
     const html = render({});
-    expect(html).toContain('Repositories');
+    expect(html).not.toContain('Repositories');
     expect(html).not.toContain('Repos folder');
 });
 

@@ -13,7 +13,7 @@ import { ComputerUsePermissions } from './computer-use-permissions.tsx';
 const serverId = 'srv_devices';
 const computerId = 'cmp_devicestudio0000';
 const sharedSentence = 'Every Captain on this Server can run tools on this Mac.';
-const computerUseSentence = 'Captains here can see the screen and use apps.';
+const computerUseSentence = 'Captains can see the screen and use apps while this Mac is unlocked.';
 
 test('Access is the #access target with a Shared and a Computer use switch, and never says home', () => {
     const html = render(<Access />, {});
@@ -93,12 +93,10 @@ test('macOS permissions lists only the missing permission, with setup steps off 
     expect(granted).toBe('');
 
     const denied = render(<Permissions readiness={readiness('denied')} />, {});
-    expect(denied).toContain('macOS permissions');
-    expect(denied).toContain('Screen &amp; System Audio Recording');
+    expect(denied).toContain('Allow Haus Computer to record the screen.');
     expect(denied).not.toContain('System &amp; App Protection Override');
-    expect(denied).toMatch(/item-card__description[^>]*>Not granted</u);
     expect(denied).not.toContain('data-slot="badge"');
-    expect(denied).toContain('Open Settings');
+    expect(denied).toContain('View steps');
     expect(denied).not.toContain('Copy path');
     expect(denied).not.toContain('Check again');
     expect(denied).not.toContain('Screen Sharing');
@@ -126,6 +124,7 @@ function Access() {
 function Permissions({ readiness }: { readiness: ComputerUseReadiness }) {
     return (
         <ComputerUsePermissions
+            online
             computerId={computerId}
             deviceName="Studio Mac"
             onOpenChange={() => undefined}
@@ -195,3 +194,21 @@ function render(ui: React.ReactElement, overrides: Record<string, unknown>) {
         </QueryClientProvider>
     );
 }
+
+test('the Screen & input heading offers lock details only for a reported delay', () => {
+    const label = 'aria-label="Lock Screen details"';
+    expect(render(<Access />, { computerUseEnabled: true })).not.toContain(label);
+    for (const passwordDelaySeconds of [0, 300]) {
+        const reportedInventory = {
+            name: 'Studio Mac',
+            runtimes: [],
+            computerUse: { ...readiness('granted'), passwordDelaySeconds },
+        };
+        expect(render(<Access />, { computerUseEnabled: true, reportedInventory })).toContain(
+            label
+        );
+        expect(render(<Access />, { computerUseEnabled: false, reportedInventory })).toContain(
+            label
+        );
+    }
+});

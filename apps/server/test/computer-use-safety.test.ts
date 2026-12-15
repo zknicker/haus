@@ -56,7 +56,7 @@ test('a locked screen the Computer reports reads as a refusal that names who can
     });
     expect((await answerFor('toolu_locked')).output).toEqual({
         kind: 'text',
-        text: "Studio's screen is locked; no computer use runs on a locked Mac. Ask @ada to unlock it. Ask once in plain text where you're working, link that page, and ask them to reply when it’s done. Then stop. When they reply, try again.",
+        text: "Studio's screen is locked. Ending Screen Sharing can lock it again. Ask @ada to unlock it. Ask once in plain text where you're working, link that page, and ask them to reply when it’s done. Then stop. When they reply, try again.",
     });
     expect(await ledger('run_locked')).toEqual([
         { outcome: 'failed', refusal: 'locked', state: 'finished' },
@@ -96,6 +96,12 @@ test('Stop while the Computer is away means the reconnect never sends the comman
     const invoke = await computer.next(frameOfType('invoke', { runId: 'run_resend_stop' }));
     computer.close();
     await computer.closed;
+    expect(
+        await setup.owner.trpc.computer.watchPermission.mutate({
+            ...device,
+            permission: 'accessibility',
+        })
+    ).toEqual({ sent: false });
 
     expect(await member.trpc.computer.stopDesktopInput.mutate(device)).toEqual({ stopped: 1 });
     computer = await connectComputer(setup.harness, setup.computerCredential);
@@ -142,3 +148,18 @@ async function ledger(runId: string) {
         where run_id = ${runId} order by requested_at
     `;
 }
+
+test('only a steward can request a permission check on the attached Computer', async () => {
+    const input = {
+        computerId: setup.computerId,
+        serverId: setup.serverId,
+        permission: 'screenRecording' as const,
+    };
+    await expect(member.trpc.computer.watchPermission.mutate(input)).rejects.toThrow(
+        'Only the person'
+    );
+    expect(await setup.owner.trpc.computer.watchPermission.mutate(input)).toEqual({ sent: true });
+    expect(await computer.next(frameOfType('watch-permission'))).toMatchObject({
+        permission: 'screenRecording',
+    });
+});

@@ -35,7 +35,7 @@ export function ComputerReposSection({
     const picks = useFolderPicking(serverId, computerId);
     const [linking, setLinking] = useState(false);
 
-    if (!computer) {
+    if (!computer || repos.isPending) {
         return null;
     }
     const deviceName = computerLabel(computer);

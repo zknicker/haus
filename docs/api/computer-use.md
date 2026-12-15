@@ -71,3 +71,13 @@ is the spec's [refusal shape](../../specs/computer-use.md#refusals). A `desktop`
 session holds that Computer's desktop lease is refused `desktop-busy` the same way, naming the
 holder ([Tasks](../../specs/tasks.md#long-work-and-the-desktop)). Only `desktop` invocations get
 those causes; other kinds are refused only `not-found`, `no-access`, or `offline`.
+
+The optional `computerUse.passwordDelaySeconds` reports the password delay after sleep or screen saver activation. Zero means immediate. An absent value means disabled, unknown, or unreported.
+
+## Permission setup
+
+A Device steward can call `computer.watchPermission` with `serverId`, `computerId` and
+`permission` (accessibility or screenRecording). The Server sends a `watch-permission` frame
+only while computer use is enabled. The result `sent` is false for disabled or offline Devices.
+A sent request carries no permission verdict. Changes arrive through the normal Computer report
+and `computer.onUpdated`.

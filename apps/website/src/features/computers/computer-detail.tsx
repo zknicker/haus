@@ -1,5 +1,4 @@
 import { Chip } from '@heroui/react';
-import { useState } from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
 import { ProfileFact, ProfileFacts } from '../../components/ui/profile-facts.tsx';
 import { useComputers } from '../../hooks/servers/use-computers.ts';
@@ -14,9 +13,6 @@ import { ComputerReposSection } from './computer-repos-section.tsx';
 import { ComputerRuntimeIssues } from './computer-runtime-issues.tsx';
 import { ComputerToolsSection } from './computer-tools-section.tsx';
 import type { ComputerUpdatePreviewState } from './computer-update-preview.tsx';
-import type { ComputerUsePermission } from './computer-use-model.ts';
-import { ComputerUsePermissions } from './computer-use-permissions.tsx';
-import { ComputerUseWarning } from './computer-use-warning.tsx';
 import {
     computerHealthColor,
     computerHealthLabel,
@@ -40,16 +36,13 @@ export function ComputerDetail({
 }) {
     const computers = useComputers(serverId);
     const computer = computers.data?.find((candidate) => candidate.id === computerId);
-    const [setupId, setSetupId] = useState<ComputerUsePermission['id'] | null>(null);
 
     if (!computer) {
         return null;
     }
 
-    const online = computer.health !== 'offline';
-
     return (
-        <SettingsPageColumn>
+        <SettingsPageColumn className="gap-5">
             <SettingsPageHeader
                 aside={
                     <ProfileFacts>
@@ -62,7 +55,7 @@ export function ComputerDetail({
                         ) : null}
                         <ProfileFact
                             className="tabular-nums"
-                            label={online ? 'Connected' : 'Last connected'}
+                            label={computer.health !== 'offline' ? 'Connected' : 'Last connected'}
                             value={
                                 computer.lastConnectedAt
                                     ? formatTimestamp(computer.lastConnectedAt)
@@ -94,12 +87,6 @@ export function ComputerDetail({
                 title={computerLabel(computer)}
             />
 
-            {computer.computerUseEnabled ? (
-                <ComputerUseWarning
-                    onFix={setSetupId}
-                    readiness={computer.reportedInventory?.computerUse}
-                />
-            ) : null}
             <ComputerDiskWarning computerId={computerId} serverId={serverId} />
             <ComputerRuntimeIssues computerId={computerId} serverId={serverId} />
             <ComputerUpdates
@@ -107,19 +94,10 @@ export function ComputerDetail({
                 previewState={updatePreview}
                 serverId={serverId}
             />
-            {computer.computerUseEnabled ? (
-                <ComputerUsePermissions
-                    computerId={computerId}
-                    deviceName={computerLabel(computer)}
-                    onOpenChange={setSetupId}
-                    openId={setupId}
-                    readiness={computer.reportedInventory?.computerUse}
-                    serverId={serverId}
-                />
-            ) : null}
-            <ComputerAccessSection computerId={computerId} serverId={serverId} />
-            <ComputerReposSection computerId={computerId} serverId={serverId} />
+
+            <ComputerAccessSection key={computerId} computerId={computerId} serverId={serverId} />
             <ComputerToolsSection computerId={computerId} serverId={serverId} />
+            <ComputerReposSection computerId={computerId} serverId={serverId} />
             <ComputerAgents computerId={computerId} serverId={serverId} />
             <ComputerDiagnostics
                 computerId={computerId}

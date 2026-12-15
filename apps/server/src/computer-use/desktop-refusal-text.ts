@@ -45,7 +45,7 @@ function reasonText(facts: DesktopRefusalFacts) {
         case 'not-ready':
             return notReadyText(facts, person, page);
         case 'locked':
-            return `${device}'s screen is locked; no computer use runs on a locked Mac. Ask ${person} to unlock it.`;
+            return `${device}'s screen is locked. Ending Screen Sharing can lock it again. Ask ${person} to unlock it.`;
         case 'no-session':
             return `Nobody is logged in to ${device}'s screen, so computer use can't run. Ask ${person} to log in on that Mac.`;
         case 'switched-out':
