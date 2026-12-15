@@ -2,8 +2,15 @@ import { expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ConnectionChipsSection } from './connection-chips-section.tsx';
 
-test('RankWrangler says it adds product chips, beside an inert sample product chip', () => {
-    const markup = renderToStaticMarkup(<ConnectionChipsSection preset="rankwrangler" />);
+const suite = {
+    connected: true,
+    preset: 'merchbase' as const,
+    tools: ['rankwrangler_product'],
+    url: 'https://mcp.merchbase.co/mcp',
+};
+
+test('MerchBase says it adds product chips, beside an inert sample product chip', () => {
+    const markup = renderToStaticMarkup(<ConnectionChipsSection connection={suite} />);
 
     expect(markup).toContain('In chat');
     expect(markup).toContain('Product chips');
@@ -16,6 +23,10 @@ test('RankWrangler says it adds product chips, beside an inert sample product ch
 });
 
 test('a connection that adds no chips has no In chat section', () => {
-    expect(renderToStaticMarkup(<ConnectionChipsSection preset="github" />)).toBe('');
-    expect(renderToStaticMarkup(<ConnectionChipsSection preset={null} />)).toBe('');
+    expect(
+        renderToStaticMarkup(<ConnectionChipsSection connection={{ ...suite, tools: [] }} />)
+    ).toBe('');
+    expect(
+        renderToStaticMarkup(<ConnectionChipsSection connection={{ ...suite, connected: false }} />)
+    ).toBe('');
 });

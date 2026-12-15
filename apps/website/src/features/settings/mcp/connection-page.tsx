@@ -92,7 +92,7 @@ export function ConnectionPage({
                     signingIn={signIn.starting}
                     usesToken={tokenPreset !== null}
                 />
-                <ConnectionChipsSection preset={connection.preset} />
+                <ConnectionChipsSection connection={record} />
                 <McpProjectAccessSection connection={connection} serverId={serverId} />
                 <McpToolsSection
                     connection={connection}

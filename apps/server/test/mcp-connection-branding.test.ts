@@ -52,20 +52,25 @@ afterAll(async () => {
     await harness?.close();
 });
 
-test.each(['merchbase-atlas', 'merchbase-fulfillment'] as const)(
-    '%s keeps its Recommended branding through account lifecycle and legacy reads',
-    async (preset) => {
+test.each([
+    ['merchbase-atlas', undefined, 1],
+    ['merchbase-fulfillment', undefined, 1],
+    ['cloudflare', icon, 0],
+    ['kittl', icon, 0],
+] as const)(
+    '%s keeps its branding through account lifecycle and legacy reads',
+    async (preset, catalogIcon, newLookups) => {
         const catalog = await resolveMcpPresetIcons(resolveIcon);
         const recommended = catalog.find((entry) => entry.preset === preset)?.icon;
-        expect(recommended).toEqual(icon);
+        expect(recommended).toEqual(catalogIcon);
         const beforeAdd = resolutions;
         const added = await createMcpPresetAccount(database.db, runtime, resolveIcon, member, {
             name: preset,
             preset,
             serverId,
         });
-        expect(added).toMatchObject({ connected: false, icon: recommended, grants: [], tools: [] });
-        expect(resolutions).toBe(beforeAdd);
+        expect(added).toMatchObject({ connected: false, icon, grants: [], tools: [] });
+        expect(resolutions).toBe(beforeAdd + newLookups);
         const input = { connectionId: added.id, serverId };
         expect(await owner.trpc.mcp.list.query({ serverId })).toContainEqual(added);
 
@@ -76,15 +81,15 @@ test.each(['merchbase-atlas', 'merchbase-fulfillment'] as const)(
             member,
             input
         );
-        expect(connected).toMatchObject({ connected: true, icon: recommended });
+        expect(connected).toMatchObject({ connected: true, icon });
         const disconnected = await disconnectMcpConnection(database.db, runtime, member, input);
         expect(disconnected).toMatchObject({
             connected: false,
             accountLabel: null,
-            icon: recommended,
+            icon,
         });
         expect(await owner.trpc.mcp.list.query({ serverId })).toContainEqual(
-            expect.objectContaining({ id: added.id, icon: recommended, connected: false })
+            expect.objectContaining({ id: added.id, icon, connected: false })
         );
 
         const refreshed = await refreshMcpConnection(
@@ -94,7 +99,7 @@ test.each(['merchbase-atlas', 'merchbase-fulfillment'] as const)(
             member,
             input
         );
-        expect(refreshed.icon).toEqual(recommended);
+        expect(refreshed.icon).toEqual(icon);
 
         await harness.sql`update mcp_connections set icon = null, connected = false where id = ${added.id}`;
         const updates = mcpUpdatedTopic.subscribe();
@@ -103,7 +108,7 @@ test.each(['merchbase-atlas', 'merchbase-fulfillment'] as const)(
         expect((await announced).value?.event).toEqual({ serverId });
         await updates.return(undefined);
         expect(await listMcpConnections(database.db, member, serverId)).toContainEqual(
-            expect.objectContaining({ id: added.id, icon: recommended, connected: false })
+            expect.objectContaining({ id: added.id, icon, connected: false })
         );
         await owner.trpc.mcp.delete.mutate(input);
     }

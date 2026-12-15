@@ -107,7 +107,7 @@ attachments are not part of this typed-link contract.
 The Amazon prototype recognizes bare uppercase ASINs and US Amazon product URLs
 in rendered prose without rewriting stored Markdown. This presentation-only
 exception needs no typed target migration: the ASIN plus US marketplace defines
-the identity. RankWrangler connection state gates enrichment, Server membership
+the identity. Access to `rankwrangler_product` through MerchBase or direct RankWrangler gates enrichment, Server membership
 authorizes preview reads, and Agent MCP grants independently govern tool use.
 See [Rich References](../docs/features/rich-references.md#amazon-prototype).
 

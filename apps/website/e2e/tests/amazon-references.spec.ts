@@ -15,8 +15,8 @@ test('Amazon chips resolve prose and links, preview on focus, and turn back into
     assertOpaqueId(chatId);
     const connection = await client.mcp.addPresetAccount.mutate({
         serverId: server.id,
-        preset: 'rankwrangler',
-        name: 'RankWrangler',
+        preset: 'merchbase',
+        name: 'MerchBase',
     });
     assertOpaqueId(connection.id);
     runPsql(

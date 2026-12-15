@@ -44,7 +44,7 @@ afterEach(async () => {
 
 describe('configured OAuth clients', () => {
     test.each([
-        ['merchbase', 'https://app.merchbase.co/mcp'],
+        ['merchbase', 'https://mcp.merchbase.co/mcp'],
         ['rankwrangler', 'https://rankwrangler.merchbase.co/mcp'],
         ['merchbase-atlas', 'https://atlas.merchbase.co/mcp'],
         ['handmade', 'https://handmade.merchbase.co/mcp'],

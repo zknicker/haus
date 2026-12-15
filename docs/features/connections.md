@@ -27,7 +27,7 @@ The page follows Raft's flow: list MCP servers, add a remote endpoint, choose no
 OAuth, complete authentication in a browser window, and inspect the connected identity and
 discovered tools. There is no Computer picker and no local or stdio transport.
 
-RankWrangler, Google Calendar, Handmade, MerchBase, MerchBase Atlas, MerchBase Fulfillment, Trademark Terminal, Cloudflare, Factory, Kittl, X, CoinGecko, and Skool are presets for endpoint and auth defaults.
+Google Calendar, MerchBase, Cloudflare, Kittl, X, CoinGecko, and Skool are presets for endpoint and auth defaults.
 They remain ordinary MCP connections. CoinGecko connects to its free remote endpoint immediately
 without an account or API key, subject to shared upstream rate limits. Agent access still requires
 an explicit grant. GitHub is the one built-in connection
@@ -56,7 +56,7 @@ header's **+**), and **Manage access on GitHub** and **Unlink** in its `···` 
 `github` Triggers ([GitHub Triggers](../../specs/github-triggers.md)); unlinking one pauses
 its Triggers and tells their Agents, and it stays installed on GitHub. X takes a token instead of a sign-in: pressing **+** asks
 for an app-only Bearer token from the owner's X developer app, which lets Agents search and read
-public posts on that app's credits. Factory also takes a token: the named agent's `fa_` credential from Factory Settings → Agents. It connects to
+public posts on that app's credits. Existing standalone Factory connections use the named agent's `fa_` credential from Factory Settings → Agents. It connects to
 `https://factory-agent.merchbase.co/mcp` and keeps that agent's Factory permissions. Skool opens an isolated browser tab in the Haus desktop app.
 Sign in directly to Skool; Haus captures the resulting session and provisions the hosted connection
 without showing internal tokens. Haus Server starts and supervises the bundled Skool connector; no separate service setup is required. Web users receive a desktop-required notice. After setup the
@@ -69,26 +69,17 @@ account can be added deliberately from the connection's page with **Add another 
 sign-in preset (MerchBase) one press opens the provider's sign-in tab, adds the account,
 and moves to its page, which shows it connecting until the sign-in finishes; the row shows a spinner
 and ignores further presses meanwhile, and a failed or untrusted sign-in leaves the new account on
-its page as **Sign in required**. Factory and X open the token form instead. Deleting the last account makes the
+its page as **Sign in required**. X opens the token form instead. Deleting the last account makes the
 preset available in Explore connections again; when every preset has been added the dialog says so.
 
-MerchBase Atlas connects to `https://atlas.merchbase.co/mcp` through Cloudflare Access
-OAuth. It exposes artwork search, asset management, and design exports. Adding it requires
-sign-in and does not grant Agent access.
+MerchBase connects to `https://mcp.merchbase.co/mcp` with one OAuth sign-in. It can
+provide RankWrangler, Atlas, Handmade, Fulfillment, Trademark Terminal, Factory, and
+MerchBase tools. The tools available depend on the account and its selection.
+When the connection offers `rankwrangler_product`, Amazon links and ASINs get previews
+in chat. Agents still need explicit grants to call tools.
 
-Handmade connects to `https://handmade.merchbase.co/mcp` through Cloudflare Access OAuth.
-It exposes Etsy listing management, order lookup, and product mockup tools. Etsy shop linking
-remains in Handmade; existing shops must reconnect there to authorize order reads. Adding the
-connection requires sign-in and does not grant Agent access.
-
-MerchBase Fulfillment connects to `https://fulfillment.merchbase.co/mcp/printful` through
-Cloudflare Access OAuth. It exposes Printful order review and fulfillment tools. Linking a Printful
-store happens through those tools after sign-in; adding the preset does not link a store or enable
-Agent access.
-
-Trademark Terminal connects to `https://tmterminal.merchbase.co/mcp` through Cloudflare Access
-OAuth. It exposes trademark search, exact serial or registration lookup, and listing text
-screening. Adding it requires sign-in and does not grant Agent access.
+Existing standalone accounts keep their endpoints, credentials, and grants. You can
+add MerchBase alongside them and choose which Agents get access before removing old accounts.
 
 Cloudflare connects to its [official MCP](https://github.com/cloudflare/mcp) at
 `https://mcp.cloudflare.com/mcp` through OAuth, with permissions selected during authorization.
@@ -149,7 +140,7 @@ an Agent writes into its execution runtime's own config are ignored (see
 
 A custom connection shows the MCP server's own icon when one can be resolved, and a tinted
 monogram otherwise. Haus Server resolves and stores the image during discovery, so the settings
-page makes no third-party image requests. Legacy curated presets show bundled marks. Handmade, Cloudflare, MerchBase Atlas, and Fulfillment use their service-owned
+page makes no third-party image requests. MerchBase ships a bundled mark that appears before sign-in. Handmade, Cloudflare, MerchBase Atlas, and Fulfillment use their service-owned
 MCP icon metadata or favicon. Presets share one branding lookup across Explore connections and Connected,
 preferring homepage icon links before legacy favicons. Adding, signing in, or disconnecting an
 account does not discard its service branding. Icons are stored when a connection is added,

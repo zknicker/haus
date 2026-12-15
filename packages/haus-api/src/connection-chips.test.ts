@@ -4,7 +4,6 @@ import {
     availableChipKinds,
     type ChipSourceConnection,
     chipConnection,
-    presetChips,
 } from './connection-chips.ts';
 
 const rankWrangler = {
@@ -39,8 +38,14 @@ test('the chip connection is the first one that provides it', () => {
     expect(chipConnection('amazon-product', [signedOut])).toBeUndefined();
 });
 
-test('a preset page lists only its own chips', () => {
-    expect(presetChips('rankwrangler').map((chip) => chip.title)).toEqual(['Product chips']);
-    expect(presetChips('github')).toEqual([]);
-    expect(presetChips(null)).toEqual([]);
+test('only connected MerchBase accounts with RankWrangler product access provide chips', () => {
+    const suite = {
+        ...rankWrangler,
+        preset: 'merchbase',
+        url: 'https://mcp.merchbase.co/mcp',
+    } satisfies ChipSourceConnection;
+    expect(availableChipKinds([suite])).toEqual(['amazon-product']);
+    expect(availableChipKinds([{ ...suite, tools: ['rankwrangler_search'] }])).toEqual([]);
+    expect(availableChipKinds([{ ...suite, connected: false }])).toEqual([]);
+    expect(availableChipKinds([{ ...suite, url: 'https://app.merchbase.co/mcp' }])).toEqual([]);
 });

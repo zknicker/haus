@@ -1,12 +1,12 @@
-import { type McpPreset, presetChips } from '@haus/api';
+import { type ChipSourceConnection, connectionChips } from '@haus/api';
 import { ItemCard, ItemCardGroup } from '@heroui-pro/react';
 import { Separator } from '@heroui/react';
 import { Fragment } from 'react';
 import { connectionChipViews } from '../../mentions/connection-chip-views.tsx';
 import { ConnectionSection } from './connection-section.tsx';
 
-export function ConnectionChipsSection({ preset }: { preset: McpPreset | null }) {
-    const chips = presetChips(preset);
+export function ConnectionChipsSection({ connection }: { connection: ChipSourceConnection }) {
+    const chips = connectionChips.filter((chip) => chip.provides(connection));
     if (chips.length === 0) {
         return null;
     }

@@ -1,6 +1,6 @@
 import * as z from 'zod';
-import { rankWranglerMcpUrl } from './amazon-products.ts';
-import type { McpConnection, McpPreset } from './mcp.ts';
+import { merchBaseMcpUrl, rankWranglerMcpUrl } from './amazon-products.ts';
+import type { McpConnection } from './mcp.ts';
 
 /** Every chat chip a connection can add. */
 export const connectionChipKindSchema = z.enum(['amazon-product']);
@@ -12,12 +12,10 @@ export type ChipSourceConnection = Pick<McpConnection, 'connected' | 'preset' | 
 /**
  * A chip a connection adds to chat. `provides` is the one check the App's
  * chip gate, the Server's chip reads, and the Agent's start facts share.
- * `preset` names the connection whose settings page describes the chip.
  */
 export interface ConnectionChip {
     description: string;
     kind: ConnectionChipKind;
-    preset: McpPreset;
     provides: (connection: ChipSourceConnection) => boolean;
     title: string;
 }
@@ -27,10 +25,9 @@ export const rankWranglerProductTool = 'rankwrangler_product';
 const chipsByKind: Record<ConnectionChipKind, Omit<ConnectionChip, 'kind'>> = {
     'amazon-product': {
         description: 'Amazon ASINs and product links in chat become product chips with a preview.',
-        preset: 'rankwrangler',
         provides: (connection) =>
             connection.connected &&
-            connection.url === rankWranglerMcpUrl &&
+            (connection.url === merchBaseMcpUrl || connection.url === rankWranglerMcpUrl) &&
             connection.tools.includes(rankWranglerProductTool),
         title: 'Product chips',
     },
@@ -53,9 +50,4 @@ export function availableChipKinds(connections: readonly ChipSourceConnection[])
     return connectionChipKindSchema.options.filter(
         (kind) => chipConnection(kind, connections) !== undefined
     );
-}
-
-/** The chips a preset's connection adds, for its settings page. */
-export function presetChips(preset: McpPreset | null) {
-    return connectionChips.filter((chip) => chip.preset === preset);
 }

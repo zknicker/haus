@@ -18,8 +18,9 @@ test('product cache shares lookups and rechecks connection state before serving 
     );
     let reads = 0;
     const unknownAsin = 'B000000000';
-    const upstream = makeClient('RankWrangler', {
+    const upstream = makeClient('MerchBase', {
         call: async (args) => {
+            expect(args.name).toBe('rankwrangler_product');
             const request = args.arguments as Record<string, unknown>;
             expect(request).toMatchObject({
                 operation: 'get',
@@ -64,8 +65,8 @@ test('product cache shares lookups and rechecks connection state before serving 
         });
         const account = await client.trpc.mcp.addPresetAccount.mutate({
             serverId: server.id,
-            preset: 'rankwrangler',
-            name: 'RankWrangler',
+            preset: 'merchbase',
+            name: 'MerchBase',
         });
         const member = await findUserById(db.db, harness.humans.userIdForSubject('product-cache'));
         const input = {

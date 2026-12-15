@@ -20,7 +20,7 @@ function row(overrides: Partial<typeof mcpConnectionsTable.$inferSelect>) {
         serverId: 'server_1',
         summary: null,
         tools: [],
-        url: 'https://app.merchbase.co/mcp',
+        url: 'https://mcp.merchbase.co/mcp',
         ...overrides,
     } satisfies typeof mcpConnectionsTable.$inferSelect;
 }
@@ -68,31 +68,16 @@ describe('preset icon fallback', () => {
             expect(input.preferPageIcon).toBe(true);
             return resolvedIcon;
         });
-        expect(urls).toEqual([
-            'https://mcp.cloudflare.com/mcp',
-            'https://mcp.kittl.com/mcp',
-            'https://handmade.merchbase.co/mcp',
-            'https://atlas.merchbase.co/mcp',
-            'https://fulfillment.merchbase.co/mcp/printful',
-            'https://tmterminal.merchbase.co/mcp',
-            'https://factory-agent.merchbase.co/mcp',
-        ]);
-        expect(catalog.find((entry) => entry.preset === 'merchbase-atlas')?.icon).toEqual(
-            resolvedIcon
+        expect(urls).toEqual(['https://mcp.cloudflare.com/mcp', 'https://mcp.kittl.com/mcp']);
+        expect(catalog.find(({ preset }) => preset === 'merchbase')?.icon).toEqual(
+            mcpPresetIcons.merchbase
         );
-        expect(catalog.find((entry) => entry.preset === 'handmade')?.icon).toEqual(resolvedIcon);
-        expect(catalog.find((entry) => entry.preset === 'merchbase-fulfillment')?.icon).toEqual(
-            resolvedIcon
-        );
+        expect(catalog.some(({ preset }) => preset === 'rankwrangler')).toBe(false);
         const unavailable = await resolveMcpPresetIcons(async () => null);
-        for (const preset of ['cloudflare', 'tmterminal', 'factory', 'kittl'] as const) {
+        for (const preset of ['cloudflare', 'kittl'] as const) {
             expect(catalog.find((entry) => entry.preset === preset)?.icon).toEqual(resolvedIcon);
             expect(unavailable.find((entry) => entry.preset === preset)?.icon).toBeNull();
         }
-        expect(unavailable.find((entry) => entry.preset === 'merchbase-atlas')?.icon).toBeNull();
-        expect(
-            unavailable.find((entry) => entry.preset === 'merchbase-fulfillment')?.icon
-        ).toBeNull();
     });
     test('a preset with no resolved icon reports its bundled mark', () => {
         const shaped = shapeMcpConnection(row({ preset: 'merchbase' }));

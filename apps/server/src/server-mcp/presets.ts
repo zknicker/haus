@@ -6,7 +6,8 @@ import {
     type McpKeylessPreset,
     type McpOAuthPreset,
     type McpPresetAccountCreate,
-    mcpPresetSchema,
+    connectionPresets,
+    merchBaseMcpUrl,
     rankWranglerMcpUrl,
 } from '@haus/api';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -61,7 +62,7 @@ const oauthPresets: Record<
     merchbase: {
         auth: { kind: 'oauth', scopes: [] },
         name: 'MerchBase',
-        url: 'https://app.merchbase.co/mcp',
+        url: merchBaseMcpUrl,
     },
     handmade: {
         auth: { kind: 'oauth', scopes: [] },
@@ -112,17 +113,20 @@ export async function resolveMcpPresetIcons(resolveIcon: McpIconResolver) {
         ...keylessPresets,
     };
     return await Promise.all(
-        Object.entries(presets).map(async ([id, preset]) => {
-            const presetId = mcpPresetSchema.parse(id);
-            return {
-                icon: await resolveMcpConnectionIcon(resolveIcon, {
-                    icon: null,
+        connectionPresets
+            .map(({ id }) => id)
+            .filter((id) => id !== 'skool')
+            .map(async (presetId) => {
+                const preset = presets[presetId];
+                return {
+                    icon: await resolveMcpConnectionIcon(resolveIcon, {
+                        icon: null,
+                        preset: presetId,
+                        url: preset.url,
+                    }),
                     preset: presetId,
-                    url: preset.url,
-                }),
-                preset: presetId,
-            };
-        })
+                };
+            })
     );
 }
 

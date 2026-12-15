@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+export const merchBaseMcpUrl = 'https://mcp.merchbase.co/mcp';
 export const rankWranglerMcpUrl = 'https://rankwrangler.merchbase.co/mcp';
 export const amazonProductIdentitySchema = z.object({
     asin: z.string().regex(/^B(?=[A-Z0-9]*\d)[A-Z0-9]{9}$/u),

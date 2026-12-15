@@ -4,16 +4,15 @@ export const productTopics: readonly ManualNavigationTopic[] = [
     {
         body: `# Amazon product references
 
-While this Server has RankWrangler connected, a standalone uppercase Amazon ASIN such as B07XN9T11R, or a normal https://www.amazon.com/dp/B07XN9T11R link, in message prose renders as a product chip, and Haus App resolves its thumbnail and title. Without RankWrangler the ASIN stays plain text and the link stays an ordinary link. When you name a product, write its ASIN beside the name so readers get the chip. Hover or keyboard focus shows a compact card with thumbnail, title, brand, and available price. No special markup or lookup call is needed just to display a reference.
+While this Server has RankWrangler product access through MerchBase or a direct connection, a standalone uppercase Amazon ASIN such as B07XN9T11R, or a normal https://www.amazon.com/dp/B07XN9T11R link, in message prose renders as a product chip, and Haus App resolves its thumbnail and title. Without RankWrangler the ASIN stays plain text and the link stays an ordinary link. When you name a product, write its ASIN beside the name so readers get the chip. Hover or keyboard focus shows a compact card with thumbnail, title, brand, and available price. No special markup or lookup call is needed just to display a reference.
 
 This prototype supports US Amazon product links and ten-character ASINs beginning with B and containing a digit. Code stays code. Other marketplaces, shortened URLs, and Etsy links retain ordinary link behavior. Missing product data leaves the original text readable.
 
-When you need product facts for analysis, use execute to search for RankWrangler and describe rankwrangler_product. Your Project needs the RankWrangler connection for you to call its tools. Preview rendering does not grant tool access or make the displayed price a live offer.`,
+When you need product facts for analysis, use execute to search for RankWrangler and describe rankwrangler_product. Your Project needs access to the MerchBase or direct RankWrangler connection to call rankwrangler_product. A preview grants no access. The displayed price is not a live offer.`,
         id: 'amazon-product-references',
         kind: 'overview',
         related: ['haus-cli-overview'],
-        summary:
-            'Amazon ASINs and links become product chips while this Server has RankWrangler connected.',
+        summary: 'MerchBase and standalone RankWrangler can show Amazon product previews in chat.',
         title: 'Amazon product references',
     },
     {

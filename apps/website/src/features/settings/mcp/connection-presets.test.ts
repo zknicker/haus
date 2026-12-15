@@ -2,20 +2,32 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { recommendedPresets } from './connection-presets.ts';
 
-test('Factory is recommended until the Server has a Factory account', () => {
-    const factory = (connections: { preset: 'factory' | 'x' | null }[]) =>
-        recommendedPresets(connections).find((preset) => preset.id === 'factory');
-
-    assert.deepEqual(factory([]), {
-        description: 'Claim requests, run design routines, and review designs in Factory.',
-        id: 'factory',
-        name: 'Factory',
-    });
-    assert.equal(factory([{ preset: 'x' }, { preset: null }])?.name, 'Factory');
-    assert.equal(factory([{ preset: 'factory' }]), undefined);
+test('one MerchBase recommendation remains available alongside legacy accounts', () => {
+    const retired = [
+        'rankwrangler',
+        'merchbase-atlas',
+        'handmade',
+        'merchbase-fulfillment',
+        'tmterminal',
+        'factory',
+    ];
+    const legacy = recommendedPresets([
+        { preset: 'merchbase', url: 'https://app.merchbase.co/mcp' },
+    ]);
     assert.equal(
-        recommendedPresets([{ preset: 'factory' }]).some((preset) => preset.id === 'x'),
-        true
+        legacy.some(({ id }) => retired.includes(id)),
+        false
+    );
+    assert.deepEqual(
+        legacy.filter(({ id }) => id === 'merchbase').map(({ name }) => name),
+        ['MerchBase']
+    );
+    const installed = recommendedPresets([
+        { preset: 'merchbase', url: 'https://mcp.merchbase.co/mcp' },
+    ]);
+    assert.equal(
+        installed.some(({ id }) => id === 'merchbase'),
+        false
     );
 });
 
@@ -36,7 +48,9 @@ test('Kittl is recommended until the Server has a Kittl account', () => {
         }
     );
     assert.equal(
-        recommendedPresets([{ preset: 'kittl' }]).some((preset) => preset.id === 'kittl'),
+        recommendedPresets([{ preset: 'kittl', url: 'https://mcp.kittl.com/mcp' }]).some(
+            (preset) => preset.id === 'kittl'
+        ),
         false
     );
 });

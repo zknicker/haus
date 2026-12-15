@@ -30,7 +30,7 @@ afterAll(async () => {
     await cluster?.stop();
 });
 
-test('a start carries product chips only while the Server has RankWrangler connected', async () => {
+test('a start carries product chips only while the Server has MerchBase connected', async () => {
     expect(await startChips({ connected: true, tools: ['rankwrangler_product'] })).toEqual([
         'amazon-product',
     ]);
@@ -46,10 +46,10 @@ async function startChips(rankWrangler: { connected: boolean; tools: string[] } 
             auth: 'oauth',
             headerNames: [],
             id: `mcp_${randomBytes(8).toString('hex')}`,
-            name: 'RankWrangler',
-            preset: 'rankwrangler',
+            name: 'MerchBase',
+            preset: 'merchbase',
             serverId: seed.serverId,
-            url: 'https://rankwrangler.merchbase.co/mcp',
+            url: 'https://mcp.merchbase.co/mcp',
         });
     }
     const runner = new RecordingRunner();

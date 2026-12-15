@@ -20,7 +20,7 @@ read_when:
   hop. `HAUS_MCP_ALLOW_PRIVATE_NETWORKS` is an operator-only env var that lifts this for
   self-hosted or local-dev Servers.
 - Haus does not support local or stdio MCP connections.
-- GitHub, Google Calendar, MerchBase, MerchBase Atlas, MerchBase Fulfillment, Trademark Terminal, RankWrangler, Factory, Kittl, X, and CoinGecko presets populate immutable URL and auth
+- GitHub, Google Calendar, MerchBase, Cloudflare, Kittl, X, and CoinGecko presets populate immutable URL and auth
   defaults, then use the same storage, discovery, OAuth, grant, and invocation path as custom
   connections.
 - CoinGecko uses `https://mcp.api.coingecko.com/sse` with no authentication. Adding it
@@ -108,17 +108,15 @@ connection state before reading the account-scoped cache.
   with the haus.chat callback. It sends no scope, because a GitHub App has permissions instead,
   and issues expiring user tokens that Server refreshes with the client secret. GitHub is the one
   built-in connection: beyond this MCP path it binds App installations and feeds `github`
-  Triggers ([GitHub App connection](github-app-connection.md)). MerchBase, MerchBase Atlas, and MerchBase Fulfillment use Cloudflare Access OAuth dynamic client registration.
-  Atlas uses `https://atlas.merchbase.co/mcp` with `openid profile email` scopes.
-  Fulfillment uses `https://fulfillment.merchbase.co/mcp/printful` with the identity scopes
-  `openid profile email`; Printful store linking is a separate upstream tool flow.
+  Triggers ([GitHub App connection](github-app-connection.md)).
+- MerchBase uses `https://mcp.merchbase.co/mcp` with Cloudflare Access OAuth dynamic client registration
+  and no preset scopes. Existing standalone connections retain their stored URLs and grants.
+  Printful store linking remains a separate upstream tool flow.
 - X's hosted MCP (`https://api.x.com/mcp`) offers no OAuth discovery. Its preset uses an app-only
   Bearer token from the owner's X developer app: read-only, billed to that app's credits. Haus
   ships no X app or credentials of its own.
-- Factory (`https://factory.merchbase.co/mcp`) issues no keys. Under MerchBase Auth, each caller
-  authenticates with the owner's Merchbase API Key, created in the Account Center at
-  `https://merchbase.co/account/api-keys` and sent as `Authorization: Bearer <key>` over
-  Streamable HTTP. Factory records the agent under that key; Haus stores only the header.
+- Existing standalone Factory accounts use their named agent token at
+  `https://factory-agent.merchbase.co/mcp`.
 - Public reads expose header names, never values.
 
 ## Operations

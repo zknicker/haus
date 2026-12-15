@@ -46,7 +46,7 @@ in an older note still requires checking against the current directory.
 
 ### Connection chips
 
-Some chips belong to a connection: Amazon product chips belong to RankWrangler.
+Some chips belong to a connection: Amazon product chips use RankWrangler through MerchBase or an existing direct connection.
 `packages/haus-api/src/connection-chips.ts` declares each one with the single check for whether a connection provides it;
 the App's chip gate, the Server's chip reads, and the Agent's start facts all use
 that check. A chip renders only while the Server has a connection that provides
@@ -64,7 +64,7 @@ its name. A connection change reaches an Agent at its next start.
 
 ### Amazon prototype
 
-While the Server has RankWrangler connected (signed in, with its
+While the Server has MerchBase or standalone RankWrangler connected (signed in, with the
 `rankwrangler_product` tool), Haus App renders US Amazon product links and
 standalone uppercase ASINs as product chips as soon as the text matches. The chip
 links to Amazon with the ASIN as its label and a product placeholder mark, and

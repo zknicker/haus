@@ -54,6 +54,11 @@ custom connections (`preset: null`) without changing their configuration, secret
 `linear` is not an accepted preset either; a Server migration deleted saved Linear connections
 together with their grants and Triggers.
 
+The `merchbase` preset uses `https://mcp.merchbase.co/mcp` with OAuth discovery and no preset scopes.
+The catalog offers this single entry with its bundled icon. Existing connections keep their
+stored URLs and grants, including the original `https://app.merchbase.co/mcp` accounts.
+The Server still recognizes the following standalone presets for compatibility.
+
 `merchbase-atlas` creates an OAuth connection to `https://atlas.merchbase.co/mcp`
 with Cloudflare Managed OAuth discovery and no preset scopes. It needs no
 configured Server client or static token.
