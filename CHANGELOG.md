@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.24.2 - 2026-12-15
+
+- Task icons change shape as work progresses. The grid pulses outward while a Task works, shows two bars while it waits, leaves the center open when idle and forms an X on failure. With reduced motion, each shape stays still.
+- Chat messages fade out above the composer when you open a web page beside the conversation.
+- Desktop sign-in now ends on a page with an Open Haus link. Click it to return to the app and finish signing in.
+
 ## v31.24.1 - 2026-12-14
 
 - Parallel Tasks, compact links in chat and Issue handoffs ship with this release. The signing step stopped 31.24.0 before publication.
