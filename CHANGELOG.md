@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.25.0 - 2026-12-15
+
+- Computer use now guides you through permissions beside System Settings. For a remote Mac, Haus shows the steps to follow on that Mac. If the screen locks, Haus tells you to unlock it.
+- Captains sharing Chrome return to their own tabs. If a tab disappears, Haus asks the Captain to open a new one.
+- Captains can list skills and read their instructions again.
+- Questions from Captains show choices in chat and keep your full reply visible.
+
 ## v31.24.2 - 2026-12-15
 
 - Task icons change shape as work progresses. The grid pulses outward while a Task works, shows two bars while it waits, leaves the center open when idle and forms an X on failure. With reduced motion, each shape stays still.
