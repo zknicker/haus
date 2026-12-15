@@ -31,6 +31,7 @@ import { registerAgentPullRequestAttachRoute } from './pull-request-attach-route
 import { registerAgentReactionRoutes } from './reaction-routes.ts';
 import { registerAgentReminderRoutes } from './reminder-routes.ts';
 import { registerAgentRepoRoutes } from './repo-routes.ts';
+import { registerSkillRoutes } from './skill-routes.ts';
 import { registerAgentTaskRoutes } from './task-routes.ts';
 import { registerAgentTriggerRoutes } from './trigger-routes.ts';
 
@@ -120,6 +121,7 @@ export function registerAgentApiRoutes(
         postCommitWork: options.postCommitWork,
     });
     registerAgentManagedSkillRoutes(app, options.db);
+    registerSkillRoutes(app, options.db, options.storage);
     registerAgentManualRoutes(app, options.db);
     registerAgentMcpRoutes(app, { db: options.db, runtime: options.mcpRuntime });
     registerAgentReactionRoutes(app, options.db);

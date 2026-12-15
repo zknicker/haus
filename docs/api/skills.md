@@ -12,14 +12,11 @@ The scoped Agent API exposes the calling Agent's canonical library:
 
 - `GET /api/agent/skills`
 - `GET /api/agent/skills/:skillId`
-- `POST /api/agent/skills/create`
-- `POST /api/agent/skills/patch`
-- `POST /api/agent/skills/write-file`
-- `DELETE /api/agent/skills/:skillId`
 
-Every route is bound to the authenticated Agent id. Paths are validated inside
-that Agent's skill directory. The API cannot read or mutate another Agent's
-library or a host import source.
+The Server resolves the authenticated runner's Agent and reads current Drive revisions under
+`agents/<handle>/skills/`. List returns summaries from SKILL.md. View returns its text and SHA-256
+plus relative support file paths and hashes. The CLI's create, patch, write-file and delete
+commands have no corresponding Server routes yet.
 
 ## Computer report
 
