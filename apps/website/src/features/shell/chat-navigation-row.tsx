@@ -11,7 +11,7 @@ import { serverChatRoute } from '../servers/server-routes.ts';
 import { ChatNavigationContextMenu } from './chat-navigation-context-menu.tsx';
 import { chatNavigationName } from './chat-navigation-name.ts';
 import { ProjectRowHoverCard } from './project-row-hover-card.tsx';
-import { RowActivityTime } from './row-activity-time.tsx';
+import { RowStatus } from './row-status.tsx';
 
 export const ChatNavigationRow = React.memo(function ChatNavigationRow({
     ariaDescribedBy,
@@ -106,7 +106,7 @@ export function ChatNavigationRowContent({
                 >
                     {name}
                 </Sidebar.MenuLabel>
-                <RowActivityTime value={chat.lastActivityAt} />
+                <RowStatus unreadCount={chat.unreadCount} />
             </Sidebar.MenuItemContent>
         </>
     );

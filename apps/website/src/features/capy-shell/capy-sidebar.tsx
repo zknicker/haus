@@ -1,4 +1,5 @@
 import { Sidebar } from '@heroui-pro/react';
+import * as React from 'react';
 import { useLocation } from 'react-router-dom';
 import {
     resolveSelectedCaptainId,
@@ -9,7 +10,7 @@ import { ShellSidebarPageContent } from '../shell/shell-sidebar.tsx';
 import { CaptainSection } from './captain-section.tsx';
 import { CapySection } from './capy-section.tsx';
 import { OpenTaskNavigationRow, PersonNavigationRow } from './capy-sidebar-rows.tsx';
-import type { CapySidebarSection } from './sidebar-layout.ts';
+import type { CapySidebarSection, OpenTaskSlot } from './sidebar-layout.ts';
 import { SidebarProjects } from './sidebar-projects.tsx';
 import { useCapySidebarSections } from './use-capy-sidebar.ts';
 import { useUnreadRowWalk } from './use-unread-row-walk.ts';
@@ -84,19 +85,13 @@ function CapySidebarSectionView({
             );
         case 'open-tasks':
             return (
-                <CapySection label="Tasks">
-                    <Sidebar.Menu aria-label="Tasks">
-                        {section.tasks.map((task) => (
-                            <OpenTaskNavigationRow
-                                isCurrent={selection.pathname === taskRoute(slug, task.shortId)}
-                                key={task.taskId}
-                                serverId={serverId}
-                                slug={slug}
-                                taskId={task.taskId}
-                            />
-                        ))}
-                    </Sidebar.Menu>
-                </CapySection>
+                <TaskSection
+                    key={serverId}
+                    pathname={selection.pathname}
+                    serverId={serverId}
+                    slug={slug}
+                    tasks={section.tasks}
+                />
             );
         case 'people':
             return (
@@ -120,4 +115,63 @@ function CapySidebarSectionView({
 function UnreadRowWalkKeys(props: Parameters<typeof useUnreadRowWalk>[0]) {
     useUnreadRowWalk(props);
     return null;
+}
+
+function TaskSection({
+    pathname,
+    serverId,
+    slug,
+    tasks,
+}: {
+    pathname: string;
+    serverId: string;
+    slug: string;
+    tasks: readonly OpenTaskSlot[];
+}) {
+    const [folded, setFolded] = React.useState<ReadonlySet<string>>(new Set());
+    const toggle = React.useCallback((id: string) => {
+        setFolded((current) => {
+            const next = new Set(current);
+            if (next.has(id)) {
+                next.delete(id);
+            } else {
+                next.add(id);
+            }
+            return next;
+        });
+    }, []);
+    const visible = React.useMemo(() => {
+        const rows = [];
+        for (let index = 0; index < tasks.length; index++) {
+            const task = tasks[index];
+            if (!task) {
+                continue;
+            }
+            const skip = folded.has(task.taskId) ? (task.descendants ?? 0) : 0;
+            rows.push({
+                task,
+                hidden: skip ? tasks.slice(index + 1, index + 1 + skip) : undefined,
+            });
+            index += skip;
+        }
+        return rows;
+    }, [tasks, folded]);
+
+    return (
+        <CapySection label="Tasks">
+            <Sidebar.Menu aria-label="Tasks">
+                {visible.map(({ task, hidden }) => (
+                    <OpenTaskNavigationRow
+                        hiddenTasks={hidden}
+                        isCurrent={pathname === taskRoute(slug, task.shortId)}
+                        key={task.taskId}
+                        onToggle={toggle}
+                        serverId={serverId}
+                        slug={slug}
+                        slot={task}
+                    />
+                ))}
+            </Sidebar.Menu>
+        </CapySection>
+    );
 }

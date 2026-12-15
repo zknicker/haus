@@ -24,6 +24,7 @@ const task = (id: string, shortId: string, createdAt: string, chatId: string | n
     ({
         activity: 'idle',
         archivedAt: null,
+        captainId: null,
         chatId,
         createdAt,
         id,
@@ -161,7 +162,7 @@ test('open Tasks sort newest first, whoever they mention', () => {
     ).toEqual({ unreadCount: 2 });
 });
 
-test("an active Task row is one line: title, unread, and its chat's last activity", () => {
+test('an active Task row carries its title, activity and unread count', () => {
     expect(
         openTaskRow({
             task: task('t2', 'eng00002', '2026-11-18T12:00:00Z', 'c2'),
@@ -169,9 +170,8 @@ test("an active Task row is one line: title, unread, and its chat's last activit
         })
     ).toEqual({
         activity: 'idle',
-        archivedAt: null,
+        captainId: null,
         chatId: 'c2',
-        lastActivityAt: '2026-11-18T12:30:00.000Z',
         shortId: 'eng00002',
         taskId: 't2',
         title: 'Title eng00002',
@@ -179,11 +179,27 @@ test("an active Task row is one line: title, unread, and its chat's last activit
     });
 });
 
-test('a Task with no chat activity yet dates from its creation', () => {
-    expect(
-        openTaskRow({
-            task: task('t1', 'eng00001', '2026-11-18T12:00:00Z'),
-            unread: taskUnread(undefined),
-        }).lastActivityAt
-    ).toBe('2026-11-18T12:00:00Z');
+test('active subtasks stay beside their parent and become roots when it archives', () => {
+    const root = task('a', 'ord00001', '2026-12-01');
+    const other = task('b', 'ord00002', '2026-12-02');
+    const under = (id: string, day: string, parent: Task) => ({
+        ...task(id, id, day),
+        parentTask: {
+            id: parent.id,
+            title: parent.title,
+            shortId: parent.shortId,
+            originSequence: null,
+        },
+    });
+    const first = under('c', '2026-12-03', root);
+    const second = under('d', '2026-12-04', root);
+    const nested = under('e', '2026-12-05', second);
+    const tasks = [first, second, nested, other];
+    const rows = sortedOpenTaskSlots([...tasks, root]);
+    expect(rows.map((row) => row.taskId)).toEqual(['b', 'a', 'd', 'e', 'c']);
+    expect(rows.map((row) => row.descendants ?? 0)).toEqual([0, 3, 1, 0, 0]);
+    expect(rows.map((row) => row.rails ?? [])).toEqual([[], [], [true], [true, false], [false]]);
+    const promoted = sortedOpenTaskSlots([...tasks, { ...root, archivedAt: '2026-12-06' }]);
+    expect(promoted.map((row) => row.taskId)).toEqual(['d', 'e', 'c', 'b']);
+    expect(promoted.map((row) => row.rails ?? [])).toEqual([[], [false], [], []]);
 });

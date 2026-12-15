@@ -13,9 +13,8 @@ export interface CaptainRow {
 
 export interface OpenTaskRow {
     activity: Task['activity'];
-    archivedAt: Task['archivedAt'];
+    captainId: string | null;
     chatId: string | null;
-    lastActivityAt: string | null;
     shortId: string;
     taskId: string;
     title: string;
@@ -61,24 +60,13 @@ export function openTaskRow({
     task,
     unread,
 }: {
-    task: Pick<
-        Task,
-        | 'activity'
-        | 'archivedAt'
-        | 'chatId'
-        | 'createdAt'
-        | 'id'
-        | 'lastActivityAt'
-        | 'shortId'
-        | 'title'
-    >;
+    task: Pick<Task, 'activity' | 'captainId' | 'chatId' | 'id' | 'shortId' | 'title'>;
     unread: TaskUnread;
 }) {
     return {
         activity: task.activity,
-        archivedAt: task.archivedAt,
+        captainId: task.captainId,
         chatId: task.chatId,
-        lastActivityAt: task.lastActivityAt ?? task.createdAt,
         shortId: task.shortId,
         taskId: task.id,
         title: task.title,

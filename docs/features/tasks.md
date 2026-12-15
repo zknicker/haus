@@ -110,10 +110,15 @@ the Task page.
 ## Sidebar
 
 The sidebar lists every active Task on the Server. A Task leaves the sidebar as soon as it is
-archived. The leading 3×3 grid shows activity. Working pulses from the center out, Waiting
-shows two columns, Idle leaves the center open and Failed forms an X. With reduced motion,
-the marks are static. The row ends in its last activity time. Hovering it offers Archive and the row's menu, and resting on it opens
-the Task's hover card ([Capy shell](capy-shell.md)).
+archived. Titles start at the left edge. Active subtasks appear under their parent, expanded
+by default. If the parent is archived, its active children move to the top level.
+Use the cyan route button to fold or expand a branch. A folded branch shows the unread total
+across the parent and its hidden descendants. With no unread messages it shows a working
+face if any of them are working, otherwise the route and a count of hidden Tasks.
+
+An unread count replaces the 16px working face until read. Other activity states stay in the
+Task hover card and the Tasks page. Hover a leaf row for Archive and the menu, or right-click
+any title for the same menu ([Capy shell](capy-shell.md)).
 
 ## The Tasks page
 

@@ -1,5 +1,5 @@
 import { ContextMenu } from '@heroui-pro/react';
-import { Label } from '@heroui/react';
+import { Dropdown, Label, Separator } from '@heroui/react';
 import { ArrowUpRight01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import type * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
@@ -8,6 +8,7 @@ import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
 import { DmContextMenuItems } from '../servers/chat/chat-context-menu-items.tsx';
 import { useDmActions } from '../servers/chat/use-dm-actions.ts';
 import { RowTabItems, runRowTabItem, useRowTabOpeners } from './open-in-new-tab-item.tsx';
+import { RowMoreActions } from './row-more-actions.tsx';
 
 export function DmNavigationContextMenu({
     agentId,
@@ -40,28 +41,42 @@ export function DmNavigationContextMenu({
         }
     };
 
+    const items = (
+        <>
+            <ContextMenu.Item id="open" textValue={`Open ${chatName}`}>
+                <Icon aria-hidden="true" icon={ArrowUpRight01Icon} size={16} />
+                <Label>Open chat</Label>
+            </ContextMenu.Item>
+            {tabOpeners ? <RowTabItems /> : null}
+            {moveMenu}
+            {peer === 'agent' || actions.filesAvailable ? <Separator /> : null}
+            <DmContextMenuItems
+                files={actions.filesAvailable}
+                hasAgent={agentId !== null}
+                hasChat={Boolean(chatId)}
+                peer={peer}
+            />
+        </>
+    );
+
     return (
-        <ContextMenu>
-            <ContextMenu.Trigger className="flex min-w-0 flex-1 items-center gap-3">
-                {children}
-            </ContextMenu.Trigger>
-            <ContextMenu.Popover>
-                <ContextMenu.Menu onAction={onAction}>
-                    <ContextMenu.Item id="open" textValue={`Open ${chatName}`}>
-                        <Icon aria-hidden="true" icon={ArrowUpRight01Icon} size={16} />
-                        <Label>Open chat</Label>
-                    </ContextMenu.Item>
-                    {tabOpeners ? <RowTabItems /> : null}
-                    {moveMenu}
-                    {peer === 'agent' || actions.filesAvailable ? <ContextMenu.Separator /> : null}
-                    <DmContextMenuItems
-                        files={actions.filesAvailable}
-                        hasAgent={agentId !== null}
-                        hasChat={Boolean(chatId)}
-                        peer={peer}
-                    />
-                </ContextMenu.Menu>
-            </ContextMenu.Popover>
-        </ContextMenu>
+        <>
+            <ContextMenu>
+                <ContextMenu.Trigger className="flex min-w-0 flex-1 items-center gap-3">
+                    {children}
+                </ContextMenu.Trigger>
+                <ContextMenu.Popover>
+                    <ContextMenu.Menu onAction={onAction}>{items}</ContextMenu.Menu>
+                </ContextMenu.Popover>
+            </ContextMenu>
+            <RowMoreActions
+                label={chatName}
+                menu={
+                    <Dropdown.Menu aria-label={`${chatName} actions`} onAction={onAction}>
+                        {items}
+                    </Dropdown.Menu>
+                }
+            />
+        </>
     );
 }

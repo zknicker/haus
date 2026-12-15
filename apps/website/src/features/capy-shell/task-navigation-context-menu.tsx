@@ -12,12 +12,14 @@ import { TaskMenuSections } from '../tasks/task-menu-sections.tsx';
 
 export function TaskNavigationContextMenu({
     children,
+    disclosure,
     href,
     serverId,
     taskId,
     title,
 }: {
     children: React.ReactNode;
+    disclosure?: React.ReactNode;
     href: string;
     serverId: string;
     taskId: string;
@@ -38,19 +40,21 @@ export function TaskNavigationContextMenu({
                     />
                 </ContextMenu.Popover>
             </ContextMenu>
-            <RowMoreActions
-                label={title}
-                menu={
-                    <TaskRowMenu
-                        href={href}
-                        serverId={serverId}
-                        taskId={taskId}
-                        variant="dropdown"
-                    />
-                }
-            >
-                <ArchiveTaskAction serverId={serverId} taskId={taskId} title={title} />
-            </RowMoreActions>
+            {disclosure ?? (
+                <RowMoreActions
+                    label={title}
+                    menu={
+                        <TaskRowMenu
+                            href={href}
+                            serverId={serverId}
+                            taskId={taskId}
+                            variant="dropdown"
+                        />
+                    }
+                >
+                    <ArchiveTaskAction serverId={serverId} taskId={taskId} title={title} />
+                </RowMoreActions>
+            )}
         </>
     );
 }

@@ -8,11 +8,13 @@ import { usePressNavigationWith } from '../../hooks/shell/use-press-navigation.t
 import { cn } from '../../lib/utils.ts';
 import { serverChatRoute, taskRoute } from '../servers/server-routes.ts';
 import { DmNavigationContextMenu } from '../shell/dm-navigation-context-menu.tsx';
-import { RowActivityTime } from '../shell/row-activity-time.tsx';
-import { TaskActivityGlyph } from '../tasks/task-activity-glyph.tsx';
+import { RowStatus } from '../shell/row-status.tsx';
+import type { OpenTaskSlot } from './sidebar-layout.ts';
+import { TaskDisclosure, TaskRails } from './task-branch.tsx';
 import { TaskNavigationContextMenu } from './task-navigation-context-menu.tsx';
 import { TaskRowHoverCard } from './task-row-hover-card.tsx';
 import { useOpenTaskRow, usePersonRow } from './use-capy-sidebar-rows.ts';
+import { WorkingBuddy } from './working-buddy.tsx';
 
 interface RowProps {
     isCurrent: boolean;
@@ -24,14 +26,25 @@ export const OpenTaskNavigationRow = React.memo(function OpenTaskNavigationRow({
     isCurrent,
     serverId,
     slug,
-    taskId,
-}: RowProps & { taskId: string }) {
-    const row = useOpenTaskRow(serverId, taskId);
+    hiddenTasks,
+    slot,
+    onToggle,
+}: RowProps & {
+    hiddenTasks: readonly OpenTaskSlot[] | undefined;
+    slot: OpenTaskSlot;
+    onToggle: (id: string) => void;
+}) {
+    const { taskId } = slot;
+    const row = useOpenTaskRow(serverId, taskId, hiddenTasks);
     const href = row ? taskRoute(slug, row.shortId) : '';
     const { preload, rowRef } = useRowNavigation(serverId, row?.chatId ?? undefined, href);
     if (!row) {
         return null;
     }
+    const buddy =
+        row.activity === 'working' ? (
+            <WorkingBuddy captainId={row.captainId} rowId={taskId} serverId={serverId} />
+        ) : null;
     return (
         <Sidebar.MenuItem
             href={href}
@@ -42,25 +55,38 @@ export const OpenTaskNavigationRow = React.memo(function OpenTaskNavigationRow({
             textValue={row.title}
         >
             <TaskNavigationContextMenu
+                disclosure={
+                    slot.descendants ? (
+                        <TaskDisclosure
+                            count={slot.descendants}
+                            expanded={!hiddenTasks}
+                            onToggle={() => onToggle(taskId)}
+                            title={row.title}
+                            unreadCount={row.unreadCount}
+                        >
+                            {buddy}
+                        </TaskDisclosure>
+                    ) : null
+                }
                 href={href}
                 serverId={serverId}
                 taskId={taskId}
                 title={row.title}
             >
                 <TaskRowHoverCard serverId={serverId} taskId={taskId} title={row.title}>
-                    <Sidebar.MenuIcon>
-                        <TaskActivityGlyph task={row} />
-                    </Sidebar.MenuIcon>
                     <Sidebar.MenuItemContent>
+                        {slot.rails ? <TaskRails rails={slot.rails} /> : null}
                         <Sidebar.MenuLabel
                             className={cn(
-                                'ms-[2px]',
+                                slot.rails && 'subtask-label',
                                 row.unreadCount > 0 && 'text-foreground font-semibold'
                             )}
                         >
                             {row.title}
                         </Sidebar.MenuLabel>
-                        <RowActivityTime value={row.lastActivityAt} />
+                        {slot.descendants ? null : (
+                            <RowStatus unreadCount={row.unreadCount}>{buddy}</RowStatus>
+                        )}
                     </Sidebar.MenuItemContent>
                 </TaskRowHoverCard>
             </TaskNavigationContextMenu>
@@ -108,6 +134,7 @@ export const PersonNavigationRow = React.memo(function PersonNavigationRow({
                     >
                         {row.name}
                     </Sidebar.MenuLabel>
+                    <RowStatus unreadCount={row.unreadCount} />
                 </Sidebar.MenuItemContent>
             </DmNavigationContextMenu>
         </Sidebar.MenuItem>

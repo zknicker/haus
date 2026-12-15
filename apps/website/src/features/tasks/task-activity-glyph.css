@@ -5,87 +5,57 @@
     }
 
     .task-activity-mark {
-        display: grid;
-        grid-template: repeat(3, 1fr) / repeat(3, 1fr);
         flex: none;
-        width: 15px;
-        height: 15px;
-        gap: 9%;
-        color: var(--muted);
+        width: var(--activity-mark-size);
+        height: var(--activity-mark-size);
+        color: var(--task-idle);
     }
 
-    .task-activity-mark > span {
-        border-radius: 40%;
+    .task-activity-mark circle {
+        stroke-dasharray: 10 0;
     }
 
-    /* Pulse on a separate layer so ending the wave cannot cancel a cell's fade. */
-    .task-activity-mark > span::before {
-        content: "";
-        display: block;
-        height: 100%;
-        border-radius: inherit;
-        background: currentColor;
+    .task-activity-mark[data-activity="waiting"] circle {
+        stroke-dasharray: 5.8 4.2;
+        stroke-dashoffset: 2.9;
     }
 
     .task-activity-mark[data-activity="working"] {
         color: var(--task-working);
     }
 
-    .task-activity-mark[data-activity="waiting"] {
-        color: var(--warning);
-    }
-
     .task-activity-mark[data-activity="failed"] {
-        color: var(--danger);
+        color: var(--task-failed);
     }
 
+    .task-activity-mark[data-activity="waiting"],
     .task-activity-glyph[data-archived] .task-activity-mark {
         color: var(--muted);
     }
 
-    .task-activity-mark[data-activity="waiting"] > :nth-child(3n + 2),
-    .task-activity-mark[data-activity="idle"] > :nth-child(5),
-    .task-activity-mark[data-activity="failed"] > :nth-child(even) {
+    .task-activity-mark > path {
+        transform-origin: center;
         opacity: 0;
-        scale: 0;
+        scale: 0.6;
+    }
+
+    .task-activity-mark[data-activity="working"] .task-activity-mark__sector,
+    .task-activity-mark[data-activity="failed"] .task-activity-mark__cross {
+        opacity: 1;
+        scale: 1;
     }
 
     @media (prefers-reduced-motion: no-preference) {
         .task-activity-mark {
-            transition: color 220ms ease-out;
+            transition: color 180ms ease-out;
         }
 
-        .task-activity-mark > span {
-            transition: scale 240ms cubic-bezier(0.2, 0.8, 0.25, 1), opacity 180ms ease-out;
+        .task-activity-mark circle {
+            transition: stroke-dasharray 180ms ease-out, stroke-dashoffset 180ms ease-out;
         }
 
-        .task-activity-mark > :nth-child(5) {
-            transition-delay: 35ms;
-        }
-
-        .task-activity-mark[data-activity="working"] > span::before {
-            animation: task-echo 3.4s cubic-bezier(0.42, 0, 0.32, 1) 714ms infinite;
-        }
-
-        .task-activity-mark[data-activity="working"] > :nth-child(even)::before {
-            animation-delay: 357ms;
-        }
-
-        .task-activity-mark[data-activity="working"] > :nth-child(5)::before {
-            animation-delay: 0s;
-        }
-
-        .task-activity-glyph[data-archived] .task-activity-mark > span::before {
-            animation: none;
-        }
-    }
-
-    @keyframes task-echo {
-        0%, 2%, 41%, 100% {
-            opacity: 1;
-        }
-        16% {
-            opacity: 0.53;
+        .task-activity-mark > path {
+            transition: opacity 140ms ease-out, scale 180ms ease-out;
         }
     }
 }

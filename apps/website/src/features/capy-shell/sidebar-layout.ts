@@ -1,6 +1,8 @@
 import type { Chat, Task } from '@haus/api';
 
 export interface OpenTaskSlot {
+    rails?: readonly boolean[];
+    descendants?: number;
     chatId: string | null;
     shortId: string;
     taskId: string;
@@ -81,12 +83,44 @@ export function agentDmChatIds(chats: readonly Chat[]) {
 }
 
 export function sortedOpenTaskSlots(tasks: readonly Task[]) {
-    return tasks
+    const ordered = tasks
         .filter((task) => task.archivedAt === null)
         .sort(
             (a, b) =>
                 Date.parse(b.createdAt) - Date.parse(a.createdAt) ||
                 a.shortId.localeCompare(b.shortId)
-        )
-        .map((task) => ({ chatId: task.chatId, shortId: task.shortId, taskId: task.id }));
+        );
+    const active = new Set(ordered.map((task) => task.id));
+    const groups = new Map<string | null, Task[]>();
+    for (const task of ordered) {
+        const parent = task.parentTask?.id;
+        const key = parent && active.has(parent) ? parent : null;
+        const siblings = groups.get(key) ?? [];
+        siblings.push(task);
+        groups.set(key, siblings);
+    }
+
+    const slots: OpenTaskSlot[] = [];
+    function append(parent: string | null, rails: readonly boolean[]) {
+        const siblings = groups.get(parent) ?? [];
+        for (const [index, task] of siblings.entries()) {
+            const branch = parent === null ? [] : [...rails, index < siblings.length - 1];
+            const slot: OpenTaskSlot = {
+                chatId: task.chatId,
+                shortId: task.shortId,
+                taskId: task.id,
+            };
+            if (branch.length) {
+                slot.rails = branch;
+            }
+            slots.push(slot);
+            if (groups.has(task.id)) {
+                const start = slots.length;
+                append(task.id, branch);
+                slot.descendants = slots.length - start;
+            }
+        }
+    }
+    append(null, []);
+    return slots;
 }

@@ -1076,22 +1076,19 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   Project's `sidebar` `ChannelIconBox`, a person's avatar) instead of HeroUI's spacing-scaled
   `size-5`, so marks, section labels and Captain tiles share one left edge. The old shell keeps
   the stock slot.
-- **Task activity:** Echo keeps nine rounded squares in a fixed grid. Working uses
-  `--task-working` and a center-out opacity wave. Waiting shows two amber columns, Idle an
-  empty center and Failed a red X. Only the changing squares shrink or grow. Archived tasks
-  retain the last pattern in muted ink. Reduced motion disables the wave and transitions.
-- **Sidebar row ends (Capy shell):** A Task row leads with a 20px activity grid in the same
-  24px mark box as a Project's icon, so titles start on one
-  x down the sidebar. A Project or Task row ends in its last activity, compact and muted
-  (`RowActivityTime`, a `Sidebar.MenuChip`: "16m", "1w"), and in nothing when it has had none;
-  no column is reserved. On hover, keyboard focus or the current row, Sidebar's own
-  `Sidebar.MenuActions` take that place: a Task's Archive, then `…` opening the row's right-click
-  menu (`RowMoreActions`). A long name fades out over its last 1.5rem (`.sidebar__menu-label-text`
-  mask in the theme layer), never an ellipsis. Resting on a Project or Task row for the entity
-  hover delay opens its hover card past the sidebar's edge, as a Captain tile's does
-  (`SidebarHoverCard`). A working Captain row ends in the `LoadingMark`. Unread is the row's
-  semibold name, never a dot. Never mark a row's icon or avatar with status; the only status on
-  an avatar is a pinned Captain tile's count bubble (`Badge` `md`) and presence dot.
+- **Task activity:** A 16px ring shows an amber sector for Working, a dashed outline for
+  Waiting, an empty outline for Idle and a red cross for Failed. Archived Tasks keep their
+  last shape in muted ink. Only state changes animate. Reduced motion skips transitions.
+- **Sidebar row ends (Capy shell)**. Task titles start at the section's left edge and fade over
+  their final 1.5rem. Reserve 36px at the other edge for a centered 16px mark. Unread conversations
+  use a semibold title and an accent count up to `99+` with the full count accessible. A working
+  Captain or Task shows a round face in the Captain's color. The face spins into place, glances and
+  blinks while working, then closes its eyes and shrinks away. With reduced motion, swap marks
+  immediately and keep eyes still. Leave quiet rows empty and omit timestamps.
+  Hover or keyboard focus reveals `…` on the same axis, with Archive to its left for a Task.
+  A parent Task instead has a cyan route button there, with its active subtasks expanded beneath
+  angled branches. A count or working face takes precedence until the button is hovered or focused.
+  Right-click the title for the Task menu.
 - **Pinned Captain tiles (Capy shell):** Capy's sidebar tiles (`.captain-tiles`, `.captain-tile`
   in `default-theme.css`): a 48px `EntityAvatar` (radius from `identityMarkRadius`, ×3) with the
   unread count badge and presence dot, and the name centred 2px below it. Tiles wrap in a
@@ -1493,7 +1490,7 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   from the origin bubble. Use the activity mark, title, unread dot and chevron without a group
   heading or inline conversation. Hover and keyboard focus reveal the Task short id, activity,
   full title, model badge and most recent available worker reply on the shared glass surface.
-  The sidebar lists open Tasks only, at channel-row density with the activity grid as the leading mark (see **Sidebar row ends**).
+  The sidebar lists open Tasks only, at channel-row density with one shared slot at the right (see **Sidebar row ends**).
 - **Claims in Chat:** A claim states itself as a chip beneath its
   message and nowhere else; a claim an Agent made for itself states nothing there at all unless
   the reader has turned **Show claims in chat** on.

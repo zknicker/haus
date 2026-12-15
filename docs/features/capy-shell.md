@@ -36,7 +36,7 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
   of their own; the Captains label shows a "…" on hover holding New folder. On the web the Haus mark (opens Home) rides the titlebar strip above the header.
   - The rail's Inbox link opens `/s/<slug>/inbox`, the open Decisions addressed to you, oldest
     first (ADR 0066). It is a real link (a modified or middle click opens a tab), reads as the
-    current page there, and carries an accent badge with your open Decision count while you have any.
+    current page there, and carries a neutral badge with your open Decision count while you have any.
     On the page, 1–4 answer the selected Decision and J/K move between them, only while the Inbox
     is shown in the pane you are using. A Decision notification opens the Inbox on that Decision
     (`?d=<decisionId>`).
@@ -44,8 +44,8 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
     shows on hover. Clicking a label folds its section, and a folded section keeps its caret. The
     section labels and the row icons share one left edge. Projects have no header.
   - Every Captain is a compact row: a 24px avatar filling the row's mark box, the name (semibold
-    while its DM is unread), and the working dots while the Captain works, with no age beside
-    them. Resting the pointer on a row for 400ms opens the Agent hover card past the sidebar's
+    while its DM is unread), and a small animated face while the Captain works. Resting the
+    pointer on a row for 400ms opens the Agent hover card past the sidebar's
     trailing edge (`captain-row-hover-card.tsx`).
   - Captain rows reorder exactly as Project rows do: drag, or from the keyboard (Space picks a
     row up, the arrows move it, Space drops, Escape cancels), with the same screen reader
@@ -70,26 +70,22 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
     Attachments on desktop), and People rows carry the same menu.
   - #all is the team room (ADR 0059): the sidebar's first row, outside the drag order, never a
     Project, and never a choice in Home's Project picker.
-  - A Project row is its mark, its name and its last activity (the chat's `lastActivityAt`). An
-    unread Project's name is semibold; no dot marks it. Projects reorder by drag or from the
-    keyboard, as Captains do (`sidebar-projects.tsx`).
-  - A Task row leads with its [activity grid](tasks.md#sidebar) in the same
-    24px mark box as a Project's icon, so the two sections' titles start on one edge. It ends in
-    its last activity: the Task's `lastActivityAt`, when its chat last had a message. An unread
-    Task's title is semibold. Active Tasks sort newest first; nothing moves a row ahead of that
-    (ADR 0066).
-  - Last activity is compact and muted, as in Capy ("16m", "1w"); a row with none shows
-    nothing, and no trailing column is reserved. A long name fades out at its end instead of
-    ending in an ellipsis.
-  - Hovering a Project or Task row, focusing it from the keyboard, or opening it puts Sidebar's
-    row actions where the time was: `…` opens the same menu as right-click, and a Task row adds
-    Archive before it. Resting the pointer on the row for 400ms opens its hover card past the
+  - A Project row shows its mark and name. Unread Projects have a semibold name and a count.
+    Projects reorder by drag or from the keyboard, as Captains do (`sidebar-projects.tsx`).
+  - Active Tasks sort newest first within each level. [Subtasks](tasks.md#sidebar) start
+    expanded under their parent. The cyan route button folds or expands the branch.
+  - The last column shows the unread message count for each conversation, up to `99+`.
+    The full count stays available to assistive technology. Working Captains and Tasks
+    show a 16px face when read. Quiet conversations show no time or status mark.
+  - Hovering a row or focusing it from the keyboard reveals `…` in the same position.
+    It opens the same menu as right-click. A Task adds Archive before the menu.
+    On parent Tasks the end slot stays a disclosure button. Right-click for the menu.
+    Resting the pointer on a Project or Task for 400ms opens its hover card past the
     sidebar's edge, like a Captain row's: a Task's title, short id, Project, Machine and model; a
     Project's name, last activity and members (`features/shell/sidebar-hover-card.tsx`).
   - Right-clicking a Task row opens it, opens it in a new tab on desktop, and offers the Tasks
     page's State (active or archived) and Copy reference sections
     (`features/tasks/task-menu-sections.tsx`).
-  - Unread is the row's semibold name, never a mark. Nothing marks a row's icon or avatar.
   - People lists person-to-person DMs and appears only when you have any.
   - Alt+Down and Alt+Up open the next or previous row with unread messages, in sidebar order
     across the team room, Projects, Captains (in their saved order), open Tasks and People,
@@ -147,7 +143,7 @@ projects its own entry through `features/capy-shell/sidebar-model.ts` from a nar
 | --- | --- |
 | Captains, their working state, DM unread | Live (`agent.list`, `chat.list`) |
 | Projects and their unread counts | Live (channels in `chat.list`) |
-| Active Tasks | Live (`task.listActive`) |
+| Active Tasks and their unread counts | Live (`task.listActive`, `chat.unreadPreviews`) |
 | People | Live (person DMs in `chat.list`, names from `member.list`) |
 
 ## Home's send path

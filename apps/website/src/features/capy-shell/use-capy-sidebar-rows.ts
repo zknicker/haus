@@ -4,6 +4,7 @@ import * as React from 'react';
 import { useAgentDmEntry, useChatListSelection } from '../../hooks/servers/use-chats.ts';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
+import type { OpenTaskSlot } from './sidebar-layout.ts';
 import { captainRow, openTaskRow, personRow, taskUnread } from './sidebar-model.ts';
 
 export function useCaptainRow(serverId: string, agentId: string) {
@@ -44,24 +45,34 @@ export function usePersonRow(serverId: string, chatId: string) {
     return chat ? personRow(chat, member) : undefined;
 }
 
-export function useOpenTaskRow(serverId: string, taskId: string) {
+export function useOpenTaskRow(serverId: string, taskId: string, hidden?: readonly OpenTaskSlot[]) {
+    const hiddenIds = React.useMemo(
+        () => hidden && new Set(hidden.map((item) => item.taskId)),
+        [hidden]
+    );
+    const hiddenChats = React.useMemo(
+        () => hidden && new Set(hidden.map((item) => item.chatId)),
+        [hidden]
+    );
     const selectTask = React.useCallback(
         (tasks: Task[]) => {
             const task = tasks.find((entry) => entry.id === taskId);
+            const running =
+                hiddenIds && task?.activity !== 'working'
+                    ? tasks.find((entry) => hiddenIds.has(entry.id) && entry.activity === 'working')
+                    : undefined;
             return task
                 ? {
-                      activity: task.activity,
-                      archivedAt: task.archivedAt,
+                      activity: running?.activity ?? task.activity,
+                      captainId: (running ?? task).captainId,
                       chatId: task.chatId,
-                      createdAt: task.createdAt,
                       id: task.id,
-                      lastActivityAt: task.lastActivityAt,
                       shortId: task.shortId,
                       title: task.title,
                   }
                 : undefined;
         },
-        [taskId]
+        [taskId, hiddenIds]
     );
     const task = hausTrpc.task.listActive.useQuery(
         { serverId },
@@ -69,9 +80,16 @@ export function useOpenTaskRow(serverId: string, taskId: string) {
     ).data;
     const chatId = task?.chatId ?? null;
     const selectUnread = React.useCallback(
-        (list: ChatUnreadPreviewList) =>
-            taskUnread(list.previews.find((preview) => preview.chatId === chatId)),
-        [chatId]
+        (list: ChatUnreadPreviewList) => ({
+            unreadCount: list.previews.reduce(
+                (total, preview) =>
+                    preview.chatId === chatId || hiddenChats?.has(preview.chatId)
+                        ? total + taskUnread(preview).unreadCount
+                        : total,
+                0
+            ),
+        }),
+        [chatId, hiddenChats]
     );
     const unread = hausTrpc.chat.unreadPreviews.useQuery(
         { serverId },

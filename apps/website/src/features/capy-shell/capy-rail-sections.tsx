@@ -133,7 +133,7 @@ function RailLink({
         <Badge.Anchor>
             {link}
             {badge > 0 ? (
-                <Badge className="tabular-nums" color="accent" size="sm">
+                <Badge className="tabular-nums" color="default" size="sm" variant="soft">
                     {badge}
                 </Badge>
             ) : null}

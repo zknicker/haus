@@ -49,16 +49,46 @@ test('two child Tasks appear live under the same request and link back to that h
     const card = (title: string) => origin.getByRole('button', { name: new RegExp(title, 'u') });
     await expect(origin.getByRole('group', { name: 'Started 2 subtasks' })).toBeVisible();
     await expect(card(fix)).toBeVisible();
+    const sidebar = page.getByRole('treegrid', { name: 'Tasks', exact: true });
+    const branch = sidebar.getByRole('button', {
+        name: /2 subtasks for Fix duplicate order imports/u,
+    });
+    await expect(sidebar.getByText(fix, { exact: true })).toBeVisible();
+    await expect(branch).toHaveAttribute('aria-expanded', 'true');
+    await branch.click();
+    await expect(sidebar.getByText(fix, { exact: true })).toHaveCount(0);
+    await expect(sidebar.getByText(tests, { exact: true })).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`${url(task.shortId)}$`, 'u'));
+    await expect(branch).toHaveAttribute('aria-expanded', 'false');
+    await branch.press('Enter');
+    await expect(sidebar.getByText(tests, { exact: true })).toBeVisible();
     await expect(card(tests)).toBeVisible();
     await expect(card(fix)).toContainText('Working');
     await expect(card(tests)).not.toContainText('task:');
     await expect(card(fix)).not.toContainText(brief);
-    const worker = await machine.asTask(
-        await client.task.get.query({ serverId: server.id, shortId: a.shortId })
-    );
+    const childTask = await client.task.get.query({ serverId: server.id, shortId: a.shortId });
+    await client.task.setFollow.mutate({
+        serverId: server.id,
+        taskId: childTask.id,
+        followed: true,
+    });
+    const worker = await machine.asTask(childTask);
     const finding = 'Reproduced with two concurrent deliveries.';
     await worker.send(finding, 'first-finding');
     await expect(card(fix)).toHaveAccessibleName(/new$/u);
+    const childRow = sidebar.getByRole('row', { name: new RegExp(fix, 'u') });
+    const unread = childRow.getByRole('img', { name: /unread/u });
+    await expect(unread).toBeVisible();
+    await expect(unread).toHaveAccessibleName('2 unread');
+    await expect(
+        sidebar
+            .getByRole('row', { name: new RegExp(tests, 'u') })
+            .getByRole('img', { name: '1 unread' })
+    ).toBeVisible();
+    await branch.click();
+    await expect(branch).toHaveAccessibleName(/3 unread$/u);
+    await branch.click();
+    await expect(unread).toBeVisible();
     await origin.getByText(prompt, { exact: true }).hover();
     await card(fix).hover();
     const preview = page.getByRole('tooltip').filter({ hasText: finding });
@@ -70,6 +100,8 @@ test('two child Tasks appear live under the same request and link back to that h
     await card(fix).click();
     await expect(page).toHaveURL(new RegExp(`${url(a.shortId)}$`, 'u'));
     await expect(page.getByText(brief, { exact: true })).toBeVisible();
+    await expect(unread).toHaveCount(0);
+    await expect(childRow.getByRole('img', { name: 'Working' })).toBeVisible();
     await client.chat.send.mutate({
         chatId: task.chatId ?? '',
         serverId: server.id,

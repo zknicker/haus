@@ -19,12 +19,29 @@ export function TaskActivityGlyph({ task }: { task: Pick<Task, 'activity' | 'arc
 
 export function TaskActivityMark({ activity }: { activity: TaskActivity }) {
     return (
-        <span aria-hidden="true" className="task-activity-mark" data-activity={activity}>
-            {cells.map((cell) => (
-                <span key={cell} />
-            ))}
-        </span>
+        <svg
+            aria-hidden="true"
+            className="task-activity-mark"
+            data-activity={activity}
+            fill="none"
+            height="16"
+            stroke="currentColor"
+            viewBox="0 0 16 16"
+            width="16"
+        >
+            <circle cx="8" cy="8" pathLength="100" r="7.1" strokeWidth="1.8" />
+            <path
+                className="task-activity-mark__sector"
+                d="M8 8V3a5 5 0 0 1 5 5Z"
+                fill="currentColor"
+                stroke="none"
+            />
+            <path
+                className="task-activity-mark__cross"
+                d="m5.9 5.9 4.2 4.2m0-4.2-4.2 4.2"
+                strokeLinecap="round"
+                strokeWidth="1.55"
+            />
+        </svg>
     );
 }
-
-const cells = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;

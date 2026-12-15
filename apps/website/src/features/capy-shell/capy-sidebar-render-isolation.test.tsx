@@ -102,6 +102,7 @@ test('an unread count in one Project renders that Project’s row and nothing el
     });
 
     // WARNING: React Aria 1.23's Tree re-renders sibling rows; assert one row total once upstream stops.
+    expect(harness.container.textContent).toContain('cht_b1');
     expect(census.count('SortableProjectRow', 'cht_b')).toBe(1);
     expect(census.count('CapySidebar')).toBe(0);
     expect(census.count('CaptainNavigationRow')).toBe(0);
@@ -110,7 +111,7 @@ test('an unread count in one Project renders that Project’s row and nothing el
     await harness.unmount();
 });
 
-test('a message that moves only activity renders that Project’s row and nothing else', async () => {
+test('a change to a Project timestamp alone leaves the sidebar untouched', async () => {
     const harness = await mountCapySidebar();
     const census = await harness.change(() => {
         harness.setChats([
@@ -124,7 +125,7 @@ test('a message that moves only activity renders that Project’s row and nothin
         ]);
     });
 
-    expect(census.count('SortableProjectRow', 'cht_a')).toBe(1);
+    expect(census.count('SortableProjectRow', 'cht_a')).toBe(0);
     expect(census.count('CaptainNavigationRow')).toBe(0);
     expect(census.count('CapySidebar')).toBe(0);
     expect(census.count('OpenTaskNavigationRow')).toBe(0);
@@ -139,6 +140,7 @@ test('an unread count in a Captain DM renders only that Captain’s row', async 
     });
 
     // WARNING: React Aria 1.23's Tree re-renders sibling rows; assert one row total once upstream stops.
+    expect(harness.container.textContent).toContain('Blippy2');
     expect(census.count('CaptainNavigationRow', 'agt_blippy')).toBe(1);
     expect(census.count('CaptainSection')).toBe(0);
     expect(census.count('SortableProjectRow')).toBe(0);
@@ -175,6 +177,7 @@ test('a Task changing activity updates its row without rebuilding the sidebar', 
             harness.utils.task.listActive.setData({ serverId }, [{ ...openTask, activity }]);
         });
         expect(census.count('OpenTaskNavigationRow', openTask.id)).toBe(1);
+        expect(census.count('WorkingBuddy')).toBe(activity === 'working' ? 1 : 0);
         expect(census.count('CapySidebar')).toBe(0);
     }
     await harness.unmount();
@@ -187,7 +190,7 @@ test('an unread message in a Task renders only that Task’s row', async () => {
             previews: [
                 {
                     chatId: 'cht_task',
-                    earlierUnreadCount: 0,
+                    earlierUnreadCount: 103,
                     messages: [{ content: '[@Viewer](user://usr_viewer) ok?' }],
                     task: null,
                 },
@@ -195,6 +198,7 @@ test('an unread message in a Task renders only that Task’s row', async () => {
         } as never);
     });
 
+    expect(harness.container.textContent).toContain('Composer fonts99+');
     expect(census.count('OpenTaskNavigationRow', 'tsk_1')).toBe(1);
     expect(census.count('SortableProjectRow')).toBe(0);
     expect(census.count('CaptainNavigationRow')).toBe(0);
