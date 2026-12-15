@@ -57,9 +57,14 @@ allowing all page and interaction commands (`open`, `snapshot`, `read`, `click`,
 
 On an Agent's first mutating/reading command against a connection, Computer automatically isolates
 it onto its own labeled tab (`haus-<hash8>`): a cold `open <url>` runs as
-`tab new --label haus-<hash8> <url>`, and any other cold command opens a labeled tab first so it
-never hijacks Chrome's active tab from another Agent. Archiving a Task or resetting an Agent closes
-its owned tab best-effort. The tool resolves the current connection each time and rejects queued
+`tab new --label haus-<hash8> <url>`, and any other cold command opens a labeled tab first so
+it starts on a fresh page. Each subsequent page command checks the live tab list inside the
+connection queue. If another tab is active, Computer selects the Agent's last selected label.
+Reselecting an already active tab would discard element references. If focus has drifted,
+commands using an element reference require a fresh snapshot first. Missing labels stop the
+command until the Agent opens a new tab or selects another owned tab. Switch and close accept
+only owned labels or their current IDs. Run tab commands outside batches. Archiving a Task or
+resetting an Agent closes its owned tabs best-effort. The tool resolves the current connection each time and rejects queued
 calls whose connection has changed.
 
 ## Saved settings

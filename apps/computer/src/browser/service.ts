@@ -11,7 +11,7 @@ export interface BrowserService {
     connection: AgentRuntimeBrowserConnection;
     contract: BrowserTarget;
     observer: ExistingBrowserConnection;
-    ownedTabs: Set<string>;
+    ownedTabs: Map<string, readonly string[]>;
     root: string;
 }
 
@@ -74,7 +74,7 @@ export class BrowserServiceCoordinator {
                             contract,
                             commandQueue: new BrowserCommandQueue(),
                             observer: new ExistingBrowserConnection(contract, application.version),
-                            ownedTabs: new Set<string>(),
+                            ownedTabs: new Map<string, readonly string[]>(),
                         };
                         return this.active;
                     },

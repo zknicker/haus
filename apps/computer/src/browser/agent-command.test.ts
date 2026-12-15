@@ -1,9 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import {
-    agentBrowserIdentity,
-    planBrowserInvocation,
-    validateBrowserCommand,
-} from './agent-command.ts';
+import { agentBrowserIdentity } from './agent-command.ts';
+import { planBrowserInvocation, validateBrowserCommand } from './tab-plan.ts';
 
 const identity = agentBrowserIdentity('/srv/browser', 'agt_123');
 
@@ -51,71 +48,73 @@ describe('validateBrowserCommand', () => {
 });
 
 describe('planBrowserInvocation', () => {
-    test('turns a cold simple open into an atomic labeled tab new', () => {
-        expect(planBrowserInvocation(['open', 'https://example.com'], identity, false)).toEqual({
-            nextOwnedTab: true,
-            preambleArgs: null,
-            runArgs: ['tab', 'new', '--label', identity.label, 'https://example.com'],
-        });
-    });
-
-    test('prepends a labeled tab new before other cold commands so Chrome active tab is never hijacked', () => {
-        expect(planBrowserInvocation(['snapshot', '-i'], identity, false)).toEqual({
-            nextOwnedTab: true,
-            preambleArgs: ['tab', 'new', '--label', identity.label],
-            runArgs: ['snapshot', '-i'],
-        });
-    });
-
-    test('labels a cold tab new automatically unless the caller already passed --label', () => {
+    const tabs = [identity.label, 'work'];
+    const live = [
+        { active: false, label: 'work', tabId: 't1' },
+        { active: true, label: null, tabId: 't2' },
+    ];
+    test('keeps live element references, rejects missing targets and resolves owned ids', () => {
         expect(
-            planBrowserInvocation(['tab', 'new', 'https://example.com'], identity, false)
-        ).toEqual({
-            nextOwnedTab: true,
-            preambleArgs: null,
-            runArgs: ['tab', 'new', '--label', identity.label, 'https://example.com'],
-        });
+            planBrowserInvocation(['click', '@e1'], identity, tabs, [
+                { active: true, label: 'work', tabId: 't1' },
+            ]).preambleArgs
+        ).toBeNull();
+        expect(() => planBrowserInvocation(['click', '@e1'], identity, tabs, [])).toThrow('gone');
+        expect(planBrowserInvocation(['tab', 't1'], identity, tabs, live).runArgs).toEqual([
+            'tab',
+            'work',
+        ]);
+        expect(() => planBrowserInvocation(['click', '@e1'], identity, tabs, live)).toThrow(
+            'fresh snapshot'
+        );
+        expect(() => planBrowserInvocation(['tab', 't2'], identity, tabs, live)).toThrow();
+    });
+    test('pins each page operation even after another session takes focus', () => {
+        for (const args of [
+            ['snapshot'],
+            ['click', '#save'],
+            ['open', 'about:blank'],
+            ['batch', 'read'],
+        ]) {
+            expect(planBrowserInvocation(args, identity, tabs, live).preambleArgs).toEqual([
+                'tab',
+                'work',
+            ]);
+        }
+    });
+    test('creates a labelled tab before a cold command', () => {
+        expect(planBrowserInvocation(['snapshot'], identity, [], []).preambleArgs).toEqual([
+            'tab',
+            'new',
+            '--label',
+            identity.label,
+        ]);
+        expect(planBrowserInvocation(['open', 'about:blank'], identity, [], []).runArgs).toEqual([
+            'tab',
+            'new',
+            '--label',
+            identity.label,
+            'about:blank',
+        ]);
+        expect(planBrowserInvocation(['tab', 'list'], identity, [], []).nextTabs).toEqual([]);
+    });
+    test('remembers custom labels and only closes or switches owned tabs', () => {
         expect(
-            planBrowserInvocation(
-                ['tab', 'new', '--label', 'custom', 'https://example.com'],
-                identity,
-                false
-            )
-        ).toEqual({
-            nextOwnedTab: true,
-            preambleArgs: null,
-            runArgs: ['tab', 'new', '--label', 'custom', 'https://example.com'],
+            planBrowserInvocation(['tab', 'new', '--label', 'work'], identity, [], []).nextTabs
+        ).toEqual(['work']);
+        expect(
+            planBrowserInvocation(['tab', identity.label], identity, tabs, live).nextTabs
+        ).toEqual(['work', identity.label]);
+        expect(planBrowserInvocation(['tab', 'close'], identity, tabs, live)).toMatchObject({
+            runArgs: ['tab', 'close', 'work'],
+            nextTabs: [identity.label],
         });
-    });
-
-    test('leaves read-only tab list untouched without creating a blank tab', () => {
-        expect(planBrowserInvocation(['tab', 'list'], identity, false)).toEqual({
-            nextOwnedTab: false,
-            preambleArgs: null,
-            runArgs: ['tab', 'list'],
-        });
-        expect(planBrowserInvocation(['tab'], identity, true)).toEqual({
-            nextOwnedTab: true,
-            preambleArgs: null,
-            runArgs: ['tab'],
-        });
-    });
-
-    test('runs commands directly once the session owns its tab and clears ownership when closing it', () => {
-        expect(planBrowserInvocation(['read'], identity, true)).toEqual({
-            nextOwnedTab: true,
-            preambleArgs: null,
-            runArgs: ['read'],
-        });
-        expect(planBrowserInvocation(['tab', 'close', identity.label], identity, true)).toEqual({
-            nextOwnedTab: false,
-            preambleArgs: null,
-            runArgs: ['tab', 'close', identity.label],
-        });
-        expect(planBrowserInvocation(['tab', 'close', 'other-tab'], identity, true)).toEqual({
-            nextOwnedTab: true,
-            preambleArgs: null,
-            runArgs: ['tab', 'close', 'other-tab'],
-        });
+        for (const args of [
+            ['tab', 'foreign'],
+            ['tab', 'close', 'foreign'],
+            ['batch', 'tab t4', 'click @e1'],
+        ]) {
+            expect(() => planBrowserInvocation(args, identity, tabs, live)).toThrow();
+        }
     });
 });
