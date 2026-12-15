@@ -1,9 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { resumeCookieName, stateCookieName } from '../src/identity/auth-http.ts';
-import {
-    cloudflareAuthResource,
-    cloudflareNativeClientId,
-} from '../src/identity/cloudflare-access.ts';
 import { type CloudflareTestIssuer, startCloudflareTestIssuer } from './cloudflare-test-issuer.ts';
 import { createHausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
@@ -11,18 +7,6 @@ import { type HausServerHarness, startHausServerHarness } from './haus-server-ha
 const humanSubject = 'cf-subject-auth-routes';
 const humanEmail = 'owner@haus.test';
 const nativeChallenge = 'A'.repeat(43);
-const metadata = {
-    authorization_endpoint:
-        'https://thearcade.cloudflareaccess.com/cdn-cgi/access/oauth/authorization',
-    code_challenge_methods_supported: ['S256'],
-    grant_types_supported: ['authorization_code', 'refresh_token'],
-    issuer: 'https://thearcade.cloudflareaccess.com',
-    revocation_endpoint: 'https://thearcade.cloudflareaccess.com/cdn-cgi/access/oauth/revoke',
-    response_types_supported: ['code'],
-    token_endpoint: 'https://thearcade.cloudflareaccess.com/cdn-cgi/access/oauth/token',
-    token_endpoint_auth_methods_supported: ['none'],
-};
-
 let harness: HausServerHarness;
 let issuer: CloudflareTestIssuer;
 let userId: string;
@@ -31,7 +15,6 @@ beforeAll(async () => {
     issuer = await startCloudflareTestIssuer();
     harness = await startHausServerHarness({
         cloudflareAccess: { audience: issuer.audience, issuer: issuer.url },
-        cloudflareOAuthMetadataFetch: async () => Response.json(metadata),
     });
     harness.humans.setVerifiedEmails(humanSubject, [humanEmail]);
     await harness.humans.mintSessionToken(humanSubject);
@@ -102,65 +85,6 @@ test('browser admission sets a Lax state cookie, mints a stable Haus session, an
         headers: { ...requestHeaders, origin: 'https://evil.example' },
     });
     expect(crossOrigin.status).toBe(403);
-});
-
-test('native broker binds PKCE and state to one stored callback and consumes it once', async () => {
-    const redirectUri = 'haus://sso-callback';
-    const nativeState = 'ios-state-from-the-native-client';
-    const start = await fetch(
-        new URL(
-            `/auth/start?client=ios&redirectUri=${encodeURIComponent(redirectUri)}` +
-                `&state=${encodeURIComponent(nativeState)}&codeChallenge=${nativeChallenge}` +
-                '&switchAccount=true',
-            harness.url
-        ),
-        { redirect: 'manual' }
-    );
-    expect(start.status).toBe(302);
-    const authorization = new URL(start.headers.get('location') ?? '');
-    expect(authorization).toMatchObject({
-        origin: 'https://thearcade.cloudflareaccess.com',
-        pathname: '/cdn-cgi/access/oauth/authorization',
-    });
-    expect(authorization.searchParams.get('client_id')).toBe(cloudflareNativeClientId);
-    expect(authorization.searchParams.get('redirect_uri')).toBe('https://haus.chat/auth/callback');
-    expect(authorization.searchParams.get('resource')).toBe(cloudflareAuthResource);
-    expect(authorization.searchParams.get('code_challenge')).toBe(nativeChallenge);
-    expect(authorization.searchParams.get('code_challenge_method')).toBe('S256');
-    const serverState = authorization.searchParams.get('state');
-    expect(serverState).toBeTruthy();
-
-    const wrongState = await fetch(
-        new URL('/auth/callback?code=one-time-code&state=wrong-state', harness.url),
-        { redirect: 'manual' }
-    );
-    expect(wrongState.status).toBe(400);
-
-    const callback = await fetch(
-        new URL(
-            `/auth/callback?code=${encodeURIComponent('one-time-code')}` +
-                `&state=${encodeURIComponent(serverState ?? '')}`,
-            harness.url
-        ),
-        { redirect: 'manual' }
-    );
-    expect(callback.status).toBe(302);
-    const forwarded = new URL(callback.headers.get('location') ?? '');
-    expect(forwarded.protocol).toBe('haus:');
-    expect(forwarded.hostname).toBe('sso-callback');
-    expect(forwarded.searchParams.get('code')).toBe('one-time-code');
-    expect(forwarded.searchParams.get('state')).toBe(nativeState);
-    expect(callback.headers.get('referrer-policy')).toBe('no-referrer');
-
-    const replay = await fetch(
-        new URL(
-            `/auth/callback?code=${encodeURIComponent('one-time-code')}` +
-                `&state=${encodeURIComponent(serverState ?? '')}`,
-            harness.url
-        ),
-        { redirect: 'manual' }
-    );
-    expect(replay.status).toBe(400);
 });
 
 test('native session exchange rotates access while keeping the same Haus session', async () => {

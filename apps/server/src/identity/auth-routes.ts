@@ -192,6 +192,7 @@ export function registerAuthRoutes(app: FastifyInstance, dependencies: AuthRoute
                 )
             )
             .returning({
+                client: nativeAuthIntentsTable.client,
                 nativeRedirectUri: nativeAuthIntentsTable.nativeRedirectUri,
                 nativeState: nativeAuthIntentsTable.nativeState,
             });
@@ -216,6 +217,23 @@ export function registerAuthRoutes(app: FastifyInstance, dependencies: AuthRoute
         destination.searchParams.set('state', intent.nativeState);
         reply.header('cache-control', 'no-store');
         reply.header('referrer-policy', 'no-referrer');
+        if (intent.client === 'desktop' && intent.nativeRedirectUri === 'haus://sso-callback') {
+            const href = destination.href.replaceAll('&', '&amp;');
+            return reply
+                .header(
+                    'content-security-policy',
+                    "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+                )
+                .header('x-content-type-options', 'nosniff')
+                .type('text/html; charset=utf-8').send(`<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>Return to Haus</title>
+<h1>Return to Haus</h1>
+<p><a href="${href}">Open Haus</a> to finish signing in. You can then close this tab.</p>
+</html>`);
+        }
         return reply.code(302).redirect(destination.toString());
     });
 }

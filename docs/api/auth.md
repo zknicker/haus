@@ -63,7 +63,9 @@ Native callers may also send `switchAccount=true`; it does not change the
 stored callback or PKCE binding. The Server stores the intent and redirects to
 Cloudflare's Managed OAuth authorization endpoint. `/auth/callback` consumes the server state once and
 forwards only the authorization code and the originally stored native state to
-the exact stored callback.
+the exact stored callback. For packaged desktop sign-in the HTTPS response presents an
+Open Haus link so the browser ends the form redirect before opening the custom scheme.
+iOS and development loopback callbacks retain the direct redirect.
 
 The native client exchanges the code directly with Cloudflare using the
 original verifier and broker callback URI. It keeps Cloudflare access and
