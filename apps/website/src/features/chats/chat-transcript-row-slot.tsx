@@ -40,6 +40,9 @@ export const TranscriptRowSlot = React.memo(function TranscriptRowSlot({
     return (
         <MessageScrollerItem
             className="[overflow-clip-margin:2rem]"
+            data-answers-previous={
+                (rendered && row.kind === 'entry' && row.answersPrevious) || undefined
+            }
             data-transcript-placeholder={rendered ? undefined : row.id}
             messageId={rendered && row.kind === 'entry' ? row.id : undefined}
             ref={rendered ? undefined : observe}

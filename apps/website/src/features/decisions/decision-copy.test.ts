@@ -1,12 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { Decision } from '@haus/api';
 import { decisionAnswerFailure } from '../../hooks/decisions/use-answer-decision.ts';
-import {
-    closedDecisionOutcome,
-    closedDecisionText,
-    decisionDueText,
-    decisionSourceText,
-} from './decision-copy.ts';
+import { closedDecisionText, decisionDueText, decisionSourceText } from './decision-copy.ts';
 
 const base: Omit<Extract<Decision, { status: 'open' }>, 'status'> = {
     addresseeUserId: 'usr_zach',
@@ -25,25 +20,21 @@ const closedAt = '2026-12-02T11:00:00.000Z';
 const names = { addressee: 'Zach', asker: 'Blippy' };
 
 describe('closedDecisionText', () => {
-    test('names the chosen option, or the free answer when no option was chosen', () => {
-        const answered = {
-            ...base,
-            answerMessageId: 'msg_2',
-            closedAt,
-            status: 'answered',
-        } as const;
-        expect(closedDecisionText({ ...answered, answerOptionIndex: 1 }, names)).toBe(
-            'Zach answered: Show me first'
-        );
-        expect(
-            closedDecisionText(
-                { ...answered, answerOptionIndex: null },
-                { ...names, freeAnswer: 'Ask Tiny' }
-            )
-        ).toBe('Zach answered: Ask Tiny');
-        expect(closedDecisionText({ ...answered, answerOptionIndex: null }, names)).toBe(
-            'Zach answered'
-        );
+    test('identifies the person without echoing the answer posted in chat', () => {
+        for (const answerOptionIndex of [1, null]) {
+            expect(
+                closedDecisionText(
+                    {
+                        ...base,
+                        answerMessageId: 'msg_2',
+                        answerOptionIndex,
+                        closedAt,
+                        status: 'answered',
+                    },
+                    names
+                )
+            ).toBe('Answered by Zach');
+        }
     });
 
     test('names each way a Decision closes without an answer', () => {
@@ -55,35 +46,6 @@ describe('closedDecisionText', () => {
         expect(closed('addressee_left')).toBe('Closed: Zach left');
         expect(closed('asker_retired')).toBe('Closed: Blippy was retired');
         expect(closed('source_closed')).toBe('Closed: the chat was archived');
-    });
-});
-
-describe('closedDecisionOutcome', () => {
-    test('splits the answer from who settled the Decision', () => {
-        const answered = {
-            ...base,
-            answerMessageId: 'msg_2',
-            closedAt,
-            status: 'answered',
-        } as const;
-        expect(closedDecisionOutcome({ ...answered, answerOptionIndex: 1 }, names)).toEqual({
-            answer: 'Show me first',
-            byline: 'Answered by Zach',
-        });
-        expect(closedDecisionOutcome({ ...answered, answerOptionIndex: null }, names)).toEqual({
-            answer: null,
-            byline: 'Answered by Zach',
-        });
-        expect(closedDecisionOutcome({ ...base, closedAt, status: 'withdrawn' }, names)).toEqual({
-            answer: null,
-            byline: 'Withdrawn by Blippy',
-        });
-        expect(
-            closedDecisionOutcome(
-                { ...base, closeReason: 'source_closed', closedAt, status: 'closed' },
-                names
-            )
-        ).toEqual({ answer: null, byline: 'Closed: the chat was archived' });
     });
 });
 

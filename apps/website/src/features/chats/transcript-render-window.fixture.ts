@@ -89,6 +89,7 @@ export function turn(id: string, messageIds: string[]) {
     } as TranscriptEntry;
     return {
         entry,
+        answersPrevious: false,
         followsAuthor: false,
         sharesQuote: false,
         id,

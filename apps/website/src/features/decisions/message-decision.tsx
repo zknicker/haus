@@ -1,17 +1,12 @@
 import type { Decision } from '@haus/api';
+import { Button } from '@heroui/react';
 import * as React from 'react';
 import { useAnswerDecision } from '../../hooks/decisions/use-answer-decision.ts';
 import { useAgentMark } from '../../hooks/members/use-agents.ts';
-import { useChatMessage } from '../../hooks/servers/use-chat-message.ts';
 import { useHumanDirectory } from '../../hooks/servers/use-human-directory.ts';
 import { OpenDecisionChatCard } from './decision-chat-card.tsx';
-import {
-    type ClosedDecision,
-    closedDecisionOutcome,
-    closedDecisionText,
-    decisionAnswerFailureCopy,
-} from './decision-copy.ts';
-import { DecisionOptionList, DecisionOptionSummary } from './decision-options.tsx';
+import { decisionAnswerFailureCopy } from './decision-copy.ts';
+import { DecisionButtons, DecisionOptionSummary } from './decision-options.tsx';
 import { DecisionTextAnswer } from './decision-text-answer.tsx';
 import { ResolvedDecision } from './resolved-decision.tsx';
 
@@ -29,56 +24,39 @@ export function MessageDecision({
     const humans = useHumanDirectory(serverId);
     const askerMark = useAgentMark(serverId, decision.askerAgentId);
     const addressee = humans.name(decision.addresseeUserId);
-    const asker = {
-        avatarUrl: askerMark?.avatarUrl ?? null,
-        name: askerMark?.displayName ?? 'Captain',
-    };
+    const asker = askerMark?.displayName ?? 'Captain';
     if (decision.status !== 'open') {
-        return (
-            <ClosedMessageDecision
-                addressee={addressee}
-                asker={asker.name}
-                decision={decision}
-                serverId={serverId}
-            />
-        );
+        return <ResolvedDecision addressee={addressee} asker={asker} decision={decision} />;
     }
-    return viewerUserId === decision.addresseeUserId ? (
-        <AddresseeDecision
-            addressee={addressee}
-            asker={asker}
-            decision={decision}
-            media={media}
-            serverId={serverId}
-        />
-    ) : (
-        <OpenDecisionChatCard
-            addressee={addressee}
-            asker={asker}
-            decision={decision}
-            feedback={null}
-            isAddressee={false}
-            media={media}
-        >
-            <DecisionOptionSummary
-                options={decision.options}
-                recommendedIndex={decision.recommendedIndex}
-            />
+    return (
+        <OpenDecisionChatCard addressee={addressee} decision={decision} media={media}>
+            {viewerUserId === decision.addresseeUserId ? (
+                <AddresseeDecision
+                    asker={asker}
+                    decision={decision}
+                    key={decision.id}
+                    serverId={serverId}
+                />
+            ) : (
+                <>
+                    <DecisionOptionSummary
+                        options={decision.options}
+                        recommendedIndex={decision.recommendedIndex}
+                    />
+                    <p className="text-muted text-sm">Waiting for {addressee}</p>
+                </>
+            )}
         </OpenDecisionChatCard>
     );
 }
 
 function AddresseeDecision({
-    addressee,
     asker,
     decision,
-    media,
     serverId,
 }: {
-    addressee: string;
-    asker: { avatarUrl: string | null; name: string };
-    decision: Decision;
-    media: React.ReactNode;
+    asker: string;
+    decision: Extract<Decision, { status: 'open' }>;
     serverId: string;
 }) {
     const { answer, isPending } = useAnswerDecision(serverId);
@@ -95,57 +73,45 @@ function AddresseeDecision({
             }
         });
     };
+    const busy = isPending || sent;
     return (
-        <OpenDecisionChatCard
-            addressee={addressee}
-            asker={asker}
-            decision={decision}
-            feedback={feedback}
-            isAddressee
-            media={media}
-        >
-            <DecisionOptionList
-                isDisabled={isPending || sent}
-                onAnswer={(optionIndex) => send({ kind: 'option', optionIndex })}
-                onSomethingElse={() => setWriting(true)}
-                options={decision.options}
-                recommendedIndex={decision.recommendedIndex}
-            />
+        <>
             {writing ? (
-                <DecisionTextAnswer
-                    isPending={isPending || sent}
-                    onSend={(text) => send({ kind: 'text', text })}
-                    placeholder={`Answer ${asker.name}`}
+                <div className="flex min-w-0 flex-col items-start gap-1">
+                    <DecisionTextAnswer
+                        isPending={busy}
+                        onSend={(text) => send({ kind: 'text', text })}
+                        placeholder={`Reply to ${asker}`}
+                    />
+                    <Button
+                        isDisabled={busy}
+                        onPress={() => {
+                            setWriting(false);
+                            setFeedback(null);
+                        }}
+                        size="sm"
+                        variant="ghost"
+                    >
+                        Cancel
+                    </Button>
+                </div>
+            ) : (
+                <DecisionButtons
+                    isDisabled={busy}
+                    onAnswer={(optionIndex) => send({ kind: 'option', optionIndex })}
+                    onWrite={() => {
+                        setWriting(true);
+                        setFeedback(null);
+                    }}
+                    options={decision.options}
+                    recommendedIndex={decision.recommendedIndex}
                 />
+            )}
+            {feedback ? (
+                <p className="text-danger text-sm" role="alert">
+                    {feedback}
+                </p>
             ) : null}
-        </OpenDecisionChatCard>
-    );
-}
-
-function ClosedMessageDecision({
-    addressee,
-    asker,
-    decision,
-    serverId,
-}: {
-    addressee: string;
-    asker: string;
-    decision: ClosedDecision;
-    serverId: string;
-}) {
-    const freeAnswerId =
-        decision.status === 'answered' && decision.answerOptionIndex === null
-            ? decision.answerMessageId
-            : null;
-    const freeAnswer = useChatMessage(serverId, decision.chatId, freeAnswerId ?? '', {
-        enabled: freeAnswerId !== null,
-    })?.message?.content;
-    const names = { addressee, asker, freeAnswer };
-    return (
-        <ResolvedDecision
-            {...closedDecisionOutcome(decision, names)}
-            decision={decision}
-            label={`Decision: ${closedDecisionText(decision, names)}`}
-        />
+        </>
     );
 }

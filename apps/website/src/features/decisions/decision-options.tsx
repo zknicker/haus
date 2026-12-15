@@ -1,44 +1,43 @@
-import { Kbd, Label, ListBox } from '@heroui/react';
+import { Button, Kbd, Label } from '@heroui/react';
+import { Edit02Icon } from '@hugeicons-pro/core-stroke-rounded';
+import { Icon } from '../../components/ui/icon.tsx';
 import { optionKey } from './decision-copy.ts';
-
-const somethingElse = 'something-else';
 
 interface DecisionOptionsProps {
     options: readonly string[];
     recommendedIndex: number;
 }
 
-export function DecisionOptionList({
-    isDisabled = false,
+export function DecisionButtons({
+    isDisabled,
     onAnswer,
-    onSomethingElse,
+    onWrite,
     options,
     recommendedIndex,
 }: DecisionOptionsProps & {
-    isDisabled?: boolean;
+    isDisabled: boolean;
     onAnswer: (optionIndex: number) => void;
-    onSomethingElse: () => void;
+    onWrite: () => void;
 }) {
     return (
-        <ListBox
-            aria-label="Options"
-            disabledKeys={isDisabled ? [...options.keys(), somethingElse] : undefined}
-            onAction={(key) => (key === somethingElse ? onSomethingElse() : onAnswer(Number(key)))}
-            selectionMode="none"
-        >
+        <div className="decision-buttons flex min-w-0 flex-wrap gap-1.5">
             {options.map((option, index) => (
-                <ListBox.Item id={index} key={option} textValue={option}>
-                    <OptionRow
-                        index={index}
-                        label={option}
-                        recommended={index === recommendedIndex}
-                    />
-                </ListBox.Item>
+                <Button
+                    aria-label={index === recommendedIndex ? `${option} (recommended)` : option}
+                    isDisabled={isDisabled}
+                    key={option}
+                    onPress={() => onAnswer(index)}
+                    size="sm"
+                    variant={index === recommendedIndex ? 'secondary' : 'tertiary'}
+                >
+                    <span>{option}</span>
+                </Button>
             ))}
-            <ListBox.Item id={somethingElse} textValue="Something else">
-                <OptionRow index={options.length} label="Something else" muted />
-            </ListBox.Item>
-        </ListBox>
+            <Button isDisabled={isDisabled} onPress={onWrite} size="sm" variant="tertiary">
+                Write a reply
+                <Icon aria-hidden="true" icon={Edit02Icon} size={14} />
+            </Button>
+        </div>
     );
 }
 
@@ -61,12 +60,10 @@ export function DecisionOptionSummary({ options, recommendedIndex }: DecisionOpt
 function OptionRow({
     index,
     label,
-    muted = false,
     recommended = false,
 }: {
     index: number;
     label: string;
-    muted?: boolean;
     recommended?: boolean;
 }) {
     return (
@@ -74,7 +71,7 @@ function OptionRow({
             <Kbd aria-hidden="true" variant={recommended ? 'default' : 'light'}>
                 <Kbd.Content>{optionKey(index)}</Kbd.Content>
             </Kbd>
-            <Label className={muted ? 'text-muted' : undefined}>{label}</Label>
+            <Label>{label}</Label>
         </>
     );
 }

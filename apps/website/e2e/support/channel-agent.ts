@@ -92,6 +92,33 @@ async function chatRunner(
         });
 
     return {
+        ask: async (input: {
+            addresseeHandle: string;
+            question: string;
+            evidence: string;
+            nonce: string;
+            options: string[];
+            recommendedIndex: number;
+        }) => {
+            const history = await fetch(
+                `${hausOrigin()}/api/agent/history?target=${encodeURIComponent(defaultTarget)}`,
+                {
+                    headers: { authorization: `Bearer ${runnerToken}` },
+                }
+            );
+            if (!history.ok) {
+                throw new Error(`Decision fixture cannot read chat (${history.status})`);
+            }
+            const response = await agentPost('/api/agent/decisions', {
+                ...input,
+                target: defaultTarget,
+            });
+            if (!response.ok) {
+                throw new Error(
+                    `Decision fixture failed (${response.status}): ${await response.text()}`
+                );
+            }
+        },
         send: async (content: string, nonce: string, target = defaultTarget) => {
             const post = async () => {
                 const response = await agentPost('/api/agent/messages/send', {

@@ -114,6 +114,7 @@ export function projectChatMessageLayout(layout: ChatMessageLayout, attachedWork
             content: '',
             hausAgentId: agentId,
             id: layout.id,
+            body: layout.body.kind === 'decision-reply' ? layout.body : undefined,
             reply: layout.reply,
             sender: messageSender(layout),
             senderType: messageSenderType(layout),

@@ -61,6 +61,7 @@ export function UserTurn({
                     continues && transcriptTurnGeometry.followUp
                 )}
                 data-bubble-tone={self ? 'self' : 'peer'}
+                data-continues={continues}
                 data-side="end"
                 onMouseLeave={inlineReplyHover.clear}
                 style={turnTintStyle(ownerAgentColor(context))}

@@ -1539,6 +1539,27 @@
         overflow-wrap: anywhere;
     }
 
+    [data-slot="message-scroller-item"]:has(+ [data-slot="message-scroller-item"] > [data-continues="true"])
+        [data-slot="context-menu-trigger"]:last-child,
+    .chat-transcript-turn [data-slot="context-menu-trigger"]:has(+ [data-slot="context-menu-trigger"]) {
+        --bubble-tail-radius: calc(var(--transcript-bubble-radius) / 3);
+    }
+
+    .chat-transcript-turn[data-continues="true"] [data-slot="context-menu-trigger"]:first-child,
+    .chat-transcript-turn [data-slot="context-menu-trigger"] + [data-slot="context-menu-trigger"] {
+        --bubble-head-radius: calc(var(--transcript-bubble-radius) / 3);
+    }
+
+    .chat-transcript-turn[data-side="start"] .transcript-bubble {
+        border-start-start-radius: var(--bubble-head-radius, var(--transcript-bubble-radius));
+        border-end-start-radius: var(--bubble-tail-radius, var(--transcript-bubble-radius));
+    }
+
+    .chat-transcript-turn[data-side="end"] .transcript-bubble {
+        border-start-end-radius: var(--bubble-head-radius, var(--transcript-bubble-radius));
+        border-end-end-radius: var(--bubble-tail-radius, var(--transcript-bubble-radius));
+    }
+
     .task-branch {
         position: relative;
         padding-inline-start: calc(var(--spacing) * 6);
@@ -5491,10 +5512,6 @@
         box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 22%, transparent);
     }
 
-    /*
-     * A Decision card, in a chat and in the Inbox, leads with its question one
-     * step above body text and bold, so both surfaces read as the same object.
-     */
     .decision-card .card__title {
         font-size: var(--text-base);
         line-height: var(--text-base--line-height);
@@ -5505,26 +5522,38 @@
         gap: calc(var(--spacing) * 1);
     }
 
-    /*
-     * A Decision in a chat draws its own surface, so the bubble around it draws
-     * none, and it fills the in-chat card column whatever its text says.
-     */
-    .transcript-bubble-row:has(.decision-surface) {
-        grid-template-columns: min(var(--chat-card-width), 100%) minmax(0, 1fr);
+    .decision-outcome {
+        display: flex;
     }
 
-    .chat-transcript-turn[data-bubble-tone] .transcript-bubble:has(.decision-surface) {
-        padding: 0;
-        border-radius: 0;
-        background: transparent;
+    [data-slot="message-scroller-item"]:has(+ [data-answers-previous]) .decision-outcome,
+    [data-slot="message-scroller-item"]:not([data-transcript-placeholder]) + [data-answers-previous] .transcript-reply-quote__parent {
+        display: none;
     }
 
-    /* The card opens below its surface's top inset, so the avatar drops with it. */
-    .transcript-bubble-row:has(.decision-surface) .transcript-bubble-row__avatar {
-        top: calc(
-            var(--spacing) * 1.5 + var(--transcript-bubble-padding-block) +
-                var(--transcript-bubble-line-height) / 2
-        );
+    [data-answers-previous] .transcript-reply-quote + .chat-message--user {
+        margin-top: 0;
+    }
+
+    .decision-buttons > .button {
+        --button-bg: var(--surface);
+        --button-bg-hover: var(--default-hover);
+        --button-fg: var(--accent);
+        min-width: 0;
+        max-width: 100%;
+        height: auto;
+        min-height: var(--button-height-sm);
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-align: start;
+    }
+
+    :where(.dark, [data-theme="dark"]) .decision-buttons > .button {
+        --button-bg: var(--surface-tertiary);
+    }
+
+    .decision-buttons > .button--secondary {
+        --button-bg: var(--accent-soft);
     }
 
     .decision-card > .card__content {

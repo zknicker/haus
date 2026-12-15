@@ -17,45 +17,15 @@ export const decisionAnswerFailureCopy: Record<DecisionAnswerFailure, string> = 
 
 export function closedDecisionText(
     decision: ClosedDecision,
-    names: { addressee: string; asker: string; freeAnswer?: string }
+    names: { addressee: string; asker: string }
 ) {
     switch (decision.status) {
-        case 'answered': {
-            const answer =
-                decision.answerOptionIndex === null
-                    ? names.freeAnswer
-                    : decision.options[decision.answerOptionIndex];
-            return answer
-                ? `${names.addressee} answered: ${answer}`
-                : `${names.addressee} answered`;
-        }
+        case 'answered':
+            return `Answered by ${names.addressee}`;
         case 'withdrawn':
             return `Withdrawn by ${names.asker}`;
         case 'closed':
             return `Closed: ${closeReasonText(decision.closeReason, names)}`;
-    }
-}
-
-export function closedDecisionOutcome(
-    decision: ClosedDecision,
-    names: { addressee: string; asker: string; freeAnswer?: string }
-) {
-    switch (decision.status) {
-        case 'answered':
-            return {
-                answer:
-                    (decision.answerOptionIndex === null
-                        ? names.freeAnswer
-                        : decision.options[decision.answerOptionIndex]) ?? null,
-                byline: `Answered by ${names.addressee}`,
-            };
-        case 'withdrawn':
-            return { answer: null, byline: `Withdrawn by ${names.asker}` };
-        case 'closed':
-            return {
-                answer: null,
-                byline: `Closed: ${closeReasonText(decision.closeReason, names)}`,
-            };
     }
 }
 

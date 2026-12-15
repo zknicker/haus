@@ -1019,7 +1019,10 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   right-click menu work on prose as on a bubble.
 - **Chat transcript rhythm:** A new author opens a turn ×6 (about 22px) below the last one; a
   follow-up from the same author within five minutes (`followsAuthor`) stacks ×1 (4px) under the
-  previous bubble with no repeated name or avatar. Inside a bubble, list items step `--spacing` ×1 and paragraphs ×2.
+  previous bubble with no repeated name or avatar. Only the facing corners on the author’s
+  side tighten to one third of the usual bubble radius. Open Decisions use that same bubble
+  with small, wrapping buttons for the recipient. The answer is the person’s inline reply.
+  Inside a bubble, list items step `--spacing` ×1 and paragraphs ×2.
   Name and context line each sit ×1 above the bubble.
 - **Turn hover actions:** One small pill per turn, shown on hover, on the overlay surface
   (`bg-overlay`, hairline, overlay shadow) just above the hovered bubble's top-right corner (else

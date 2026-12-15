@@ -22,6 +22,7 @@ export function areTranscriptRenderRowsEqual(
     }
 
     return (
+        previous.answersPrevious === next.answersPrevious &&
         previous.followsAuthor === next.followsAuthor &&
         previous.sharesQuote === next.sharesQuote &&
         previous.sessionNotice === next.sessionNotice &&

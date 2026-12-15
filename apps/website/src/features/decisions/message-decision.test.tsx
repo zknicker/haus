@@ -5,7 +5,6 @@ import { getQueryKey } from '@trpc/react-query';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { renderWithTrpc } from '../../test-support/trpc-test-provider.tsx';
 import { MessageDecision } from './message-decision.tsx';
-import { ResolvedDecision } from './resolved-decision.tsx';
 
 const serverId = 'srv_1';
 const zach = 'usr_zach';
@@ -47,20 +46,19 @@ function render(decision: Decision, viewerUserId: string) {
 }
 
 describe('MessageDecision', () => {
-    test('the addressee gets option rows and Something else', () => {
+    test('the addressee can choose a recommendation or write a reply', () => {
         const html = render(open, zach);
-        expect(html).toContain('Join Etsy Cyber Specials before midnight?');
-        expect(html).toContain('role="listbox"');
-        expect(html).toContain('Top two only');
-        expect(html).toContain('Something else');
-        expect(html).toContain('For Zach');
-        expect(html).toContain('Waiting for your answer');
+        expect(html).toContain(open.question);
+        expect(html).toContain(open.evidence);
+        expect(html).toContain('Top two only (recommended)');
+        expect(html).toContain('Write a reply');
+        expect(html).toContain('Decision for Zach');
     });
 
     test('anyone else reads it without a way to answer', () => {
         const html = render(open, ada);
-        expect(html).not.toContain('role="listbox"');
-        expect(html).not.toContain('Something else');
+        expect(html).not.toContain('<button');
+        expect(html).not.toContain('Write a reply');
         expect(html).toContain('Enroll all five');
         expect(html).toContain('Waiting for Zach');
     });
@@ -72,7 +70,7 @@ describe('MessageDecision', () => {
         expect(keys).toEqual(['1', '2', '3']);
     });
 
-    test('an answered Decision collapses to its chosen option', () => {
+    test('an answered question leaves the actual answer to the reply', () => {
         const html = render(
             {
                 ...open,
@@ -83,7 +81,9 @@ describe('MessageDecision', () => {
             },
             ada
         );
-        expect(html).toContain('Zach answered: Enroll all five');
+        expect(html).toContain('Answered by Zach');
+        expect(html).not.toContain('Enroll all five');
+        expect(html).not.toContain('Write a reply');
         expect(html).not.toContain('Top two only');
     });
 
@@ -95,31 +95,6 @@ describe('MessageDecision', () => {
         expect(
             render({ ...open, closeReason: 'addressee_left', closedAt, status: 'closed' }, ada)
         ).toContain('Closed: Zach left');
-    });
-});
-
-describe('ResolvedDecision', () => {
-    const answered: Decision = {
-        ...open,
-        answerMessageId: 'msg_answer',
-        answerOptionIndex: 1,
-        closedAt: '2026-12-02T10:06:00.000Z',
-        status: 'answered',
-    };
-    const props = {
-        answer: 'Top two only',
-        byline: 'Answered by Zach',
-        decision: answered,
-        label: 'Decision: Zach answered: Top two only',
-    } as const;
-
-    test('reads as a message: the question, the answer, and who answered, no card', () => {
-        const html = renderWithTrpc(<ResolvedDecision {...props} />);
-        expect(html).toContain('Join Etsy Cyber Specials before midnight?');
-        expect(html).toContain('Top two only · Answered by Zach');
-        expect(html).not.toContain('Enroll all five');
-        expect(html).not.toContain('decision-surface');
-        expect(html).not.toContain('decision-card');
     });
 });
 

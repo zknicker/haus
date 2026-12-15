@@ -4,7 +4,6 @@ import { useParams } from 'react-router-dom';
 import { useOpenCaptain } from '../../../hooks/agents/use-open-captain.ts';
 import { useAgentAppearances } from '../../../hooks/members/use-agents.ts';
 import { readChatMessageEntity } from '../../../hooks/servers/chat-message-entities.ts';
-import type { ChatMessageLayout } from '../../../hooks/servers/chat-message-layout.ts';
 import { useAttachedWorkIds } from '../../../hooks/servers/use-attached-work-ids.ts';
 import { useAttachmentDownload } from '../../../hooks/servers/use-attachment-download.ts';
 import { useChatMessageReaction } from '../../../hooks/servers/use-chat-message-reaction.ts';
@@ -68,13 +67,9 @@ export function useChatTranscript({
         [mutateReaction, serverId, viewerUserId]
     );
     const onToggleReaction = viewerUserId && messageActions === 'full' ? toggleReaction : undefined;
-    const transcriptEntries = React.useMemo(
-        () => messageList.filter((message) => !isOptionAnswer(message)),
-        [messageList]
-    );
     const projectedRows = useTranscriptSkeletonRows({
         attachedWork: useAttachedWorkIds(messageList),
-        entries: transcriptEntries,
+        entries: messageList,
     });
     const projectMessageEntity = useChatMessageEntityProjector(agentList);
     const pendingRows = React.useMemo(
@@ -244,8 +239,4 @@ function useLatestRef<T>(value: T) {
     ref.current = value;
 
     return ref;
-}
-
-function isOptionAnswer(message: ChatMessageLayout) {
-    return message.body?.kind === 'decision-reply' && message.body.reply.optionIndex !== null;
 }

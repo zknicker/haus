@@ -108,6 +108,7 @@ export function AgentTurn({
                         continues && transcriptTurnGeometry.followUp
                     )}
                     data-bubble-tone={look.tone}
+                    data-continues={continues}
                     data-side="start"
                     onMouseLeave={inlineReplyHover.clear}
                     style={turnTintStyle(profile?.color)}

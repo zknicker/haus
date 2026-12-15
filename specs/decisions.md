@@ -113,9 +113,8 @@ Create (`decisions/create-decision.ts`) resolves the target like `haus message s
 writes the `decision` Message and its row in one transaction through `sendAgentMessage`'s typed
 body. Message `content` is the Server-composed fallback: the addressee's `[@handle](user://…)`
 mention and the bold question, then the evidence, then options as a numbered list (`1. …` to
-`4. …`) with ` (recommended)` after the recommended one. Options are numbered from 1 everywhere:
-this fallback, the web and iPhone cards and their 1–4 keys, `--recommend`, and the history
-suffix. The mention is what notifies the addressee and marks
+`4. …`) with ` (recommended)` after the recommended one. The fallback, Inbox shortcuts, iPhone cards, `--recommend` and the history
+suffix number options from 1. Chat buttons display the option text and send its original index. The mention is what notifies the addressee and marks
 the Chat unread for them (`mention`). After commit it publishes `message.created` and
 `decision.changed` (`opened`) and wakes recipients as a send does. Image attachments (at most four)
 ride on the Decision Message. The request is idempotent by `nonce` in the target Chat: the same

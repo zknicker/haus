@@ -1,59 +1,42 @@
 import type { Decision } from '@haus/api';
-import { Card } from '@heroui/react';
-import type * as React from 'react';
-import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
-import { cn } from '../../lib/utils.ts';
+import type { ReactNode } from 'react';
 import { decisionDueText } from './decision-copy.ts';
 
 export function OpenDecisionChatCard({
     addressee,
-    asker,
     children,
     decision,
-    feedback,
-    isAddressee,
     media,
 }: {
     addressee: string;
-    asker: { avatarUrl: string | null; name: string };
-    children: React.ReactNode;
-    decision: Decision;
-    feedback: string | null;
-    isAddressee: boolean;
-    media: React.ReactNode;
+    children: ReactNode;
+    decision: Extract<Decision, { status: 'open' }>;
+    media: ReactNode;
 }) {
     const due = decisionDueText(decision.dueAt);
     return (
-        <div className="decision-surface flex w-full flex-col gap-2 pt-1.5">
-            <Card aria-label={`Decision for ${addressee}`} className="decision-card">
-                <Card.Header>
-                    <Card.Title>{decision.question}</Card.Title>
-                    <Card.Description data-selectable-text="">{decision.evidence}</Card.Description>
-                </Card.Header>
-                <Card.Content>
-                    {media}
-                    {children}
-                </Card.Content>
-                <Card.Footer>
-                    <p className="text-muted flex gap-1.5 text-xs">
-                        <span>For {addressee}</span>
-                        {due ? (
-                            <>
-                                <span aria-hidden="true">·</span>
-                                <span className={cn(due.past && 'text-danger')}>{due.text}</span>
-                            </>
-                        ) : null}
+        <div
+            aria-label={`Decision for ${addressee}`}
+            className="flex min-w-0 flex-col gap-2"
+            role="group"
+        >
+            <div className="flex flex-col gap-1">
+                <p className="font-medium" data-selectable-text="">
+                    {decision.question}
+                </p>
+                {decision.evidence ? (
+                    <p className="text-muted text-sm whitespace-pre-wrap" data-selectable-text="">
+                        {decision.evidence}
                     </p>
-                </Card.Footer>
-            </Card>
-            <p className="text-muted flex items-center gap-2 ps-1 text-sm" role="status">
-                {feedback ?? (
-                    <>
-                        <EntityAvatar name={asker.name} size={18} src={asker.avatarUrl} />
-                        {isAddressee ? 'Waiting for your answer' : `Waiting for ${addressee}`}
-                    </>
-                )}
-            </p>
+                ) : null}
+                {due ? (
+                    <p className={due.past ? 'text-danger text-xs' : 'text-muted text-xs'}>
+                        {due.text}
+                    </p>
+                ) : null}
+            </div>
+            {media}
+            {children}
         </div>
     );
 }

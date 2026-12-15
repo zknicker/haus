@@ -20,23 +20,17 @@ The contract is [specs/decisions.md](../../specs/decisions.md); the reasoning is
 
 ## The card
 
-A Decision shows in the chat as a card: the question, the evidence, any images the Agent attached
-(a chart, a mockup), the options numbered 1 to 4 with the recommended one marked, and an optional
-due label. Everyone in the chat sees the card and how it was settled. Only the person it names can
-answer.
-
-| You are | You see |
-| --- | --- |
-| The person it asks | Options you can pick, and **Something else** to write your own answer |
-| Anyone else in the chat | The same card, read-only, "Waiting for Ada" |
+In desktop and web chats the question appears in the Agent’s message with its evidence,
+attachments and any due label. Only the named recipient can answer. Short choices sit side by
+side and longer choices wrap. The recommended choice has a tinted background. Other people see
+the options and who the Agent is waiting for.
 
 ## Answering
 
-Pick an option, or choose **Something else** and write your answer. "Ask Tiny" or "not mine" is a
-fine answer. Your answer posts as an inline reply to the Decision and the Agent wakes to act on
-it. In the chat, the answered Decision becomes an ordinary message bubble: the question, then one
-line with the answer and who gave it. A picked option shows only there; a written answer also
-stays in the chat as your reply.
+Choose an option or use **Write a reply** to type your own answer. Cancel returns to the choices.
+The answer posts once as your inline reply and wakes the Agent. An adjacent reply skips the repeated question.
+When other messages intervene, the question names who answered and the reply quotes the question.
+An answer can ask for changes or clarification.
 
 A Decision takes one answer. There is no Undo and no editing: if you change your mind, say so in
 the chat like any message. A plain message in the chat never answers a Decision, even one that
