@@ -218,7 +218,8 @@ and [Agent Inbox](../../specs/inbox.md).
   ([ADR 0036](../adr/0036-agent-thoughts-surface-as-condensed-phrases.md)).
 * **Composer overlay.** In channels, DMs, and Tasks the composer floats over
   the transcript, which scrolls behind it and blurs out into the page background
-  under a progressive edge blur. The transcript's end
+  under a progressive edge blur. Beside a web page, the edges fade without blur
+  and messages disappear fully above the typing row. The transcript's end
   clearance, the bottom edge blur, and the jump-to-latest button follow the
   composer's measured height (including the typing row and an open reply bar),
   so the last message rests just above it.

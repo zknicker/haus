@@ -114,3 +114,34 @@ test('desktop browser ignores unrelated DOM updates and still covers overlapping
         )
         .toBe(1);
 });
+
+test('a transcript cannot show through the typing strip beside a web page', async ({ page }) => {
+    await installDesktopBrowserStub(page);
+    const { client, server } = await createTestServer(page, {
+        displayName: 'Browser and chat',
+        slug: 'browser-chat',
+    });
+    const chatId = server.channels.find((chat) => chat.name === 'all')?.id;
+    assertOpaqueId(chatId);
+    await client.chat.send.mutate({
+        chatId,
+        serverId: server.id,
+        nonce: 'browser-chat-link',
+        content: '[Example](https://example.com)',
+    });
+    await openChannel(page, 'all');
+    await page.getByRole('link', { name: 'Open Example', exact: true }).click();
+    await expect(page.getByRole('region', { name: 'Browser: example.com' })).toBeVisible();
+
+    const viewport = page.locator('[data-slot="message-scroller-viewport"]');
+    const strip = page.locator('[data-slot="chat-typing"]');
+    const captureOver = async (color: string) => {
+        await viewport.evaluate((node, value) => {
+            node.style.backgroundColor = value;
+        }, color);
+        return strip.screenshot({ animations: 'disabled' });
+    };
+    const dark = await captureOver('black');
+    const light = await captureOver('white');
+    expect(dark.equals(light)).toBe(true);
+});

@@ -791,20 +791,18 @@ dissolve into the content plane, modelled on the Codex room view.
 `MessageScroller` (`components/chats/message-scroller.tsx`) renders two inert,
 `aria-hidden` `.transcript-edge-blur` bands over its viewport,
 `data-side="top"` and `data-side="bottom"`, so the chat, DM, and Task
-transcripts all get them; the theme layer owns the look. After Skiper UI's
-progressive blur, each band is ONE element carrying three things together:
-`backdrop-filter: blur(var(--edge-blur))`, a mask fading it out from
-`--edge-blur-stop` toward the content, and a wash of `--color-background` to
-clear. The base rule sets `--edge-blur: 2.5px` and `--edge-blur-stop: 10%`, so
-the blur is soft and full strength only right at the edge.
+transcripts all get them; the theme layer owns the look. Each band normally
+combines a 1px backdrop blur with a masked wash of `--color-background`. The
+wash fades over `4rem`. At the bottom it stays solid up to `3rem` below the
+top of the measured footer, then fades toward the transcript.
 
-The top band is `4rem` tall. The bottom band sits behind the floating composer
-and covers `--chat-footer-height` (published by `ChatFooterSurface`) plus
-`1.5rem`, never less than `4rem`. It replaces the old viewport mask and composer
-veil. It stacks above the rows (`z-index: 1`) and below the jump-to-latest
-button and `.chat-footer-dock`, so the composer stays crisp and interactive. The
-viewport's bottom padding (`chatFooterClearanceClassName`) still lets the last
-message scroll clear of the composer.
+When a desktop pane shows a web page, both edges use a plain gradient so
+scrolling the native page needs no backdrop sampling in the chat. The bottom
+stays solid for the full `--chat-footer-height` published by `ChatFooterSurface`,
+including the typing row and reply bar. Forced colors retain the masked wash
+without the blur. The bands stack above the rows and below the jump-to-latest
+button and `.chat-footer-dock`. The viewport’s bottom padding
+(`chatFooterClearanceClassName`) lets the last message scroll clear of the composer.
 
 The floating composer hugs the window like OpenBot's. `.chat-composer-dock` (the
 theme layer) insets every Channel, DM, Captain and Task composer by the sidebar
