@@ -192,6 +192,7 @@ test('the initial role renders only when set', () => {
 function renderPrompt(overrides: Partial<AgentPromptRenderInput> = {}) {
     return renderAgentInstructions({
         agentId: 'agt_prompt_test',
+        agentDisplayName: 'Wren',
         agentName: 'Wren',
         homeTimezone: 'UTC',
         initialRole: null,
@@ -201,3 +202,12 @@ function renderPrompt(overrides: Partial<AgentPromptRenderInput> = {}) {
         ...overrides,
     });
 }
+
+test('renaming a Captain changes its self-introduction without moving mentions or Drive', () => {
+    const before = renderPrompt({ agentDisplayName: 'Beacon', agentName: 'beacon' });
+    const after = renderPrompt({ agentDisplayName: 'Rally', agentName: 'beacon' });
+    expect(after.startsWith('You are "Rally",')).toBe(true);
+    expect(after).toBe(before.replace('You are "Beacon"', 'You are "Rally"'));
+    expect(after).toContain('Your @mention handle is `@beacon`.');
+    expect(after).toContain('drive/agents/beacon/');
+});

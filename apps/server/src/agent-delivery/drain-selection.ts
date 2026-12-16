@@ -25,6 +25,7 @@ export async function startFrame(
         AgentDispatchConfig,
         | 'agentConversationStyle'
         | 'agentDescription'
+        | 'agentDisplayName'
         | 'agentName'
         | 'agentSignatureEmoji'
         | 'connectionChips'

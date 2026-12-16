@@ -103,6 +103,7 @@ test('a person is the audience in plain words, and the work speaks through whoev
 function render(overrides: Partial<AgentPromptRenderInput>) {
     return renderAgentInstructions({
         agentId: 'agt_prompt_test',
+        agentDisplayName: 'Orbit',
         agentName: 'Orbit',
         homeTimezone: 'UTC',
         initialRole: null,

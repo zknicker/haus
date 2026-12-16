@@ -157,7 +157,11 @@ export interface AgentConfigureRequest {
 export function startPromptFacts(
     config: Pick<
         AgentDispatchConfig,
-        'agentConversationStyle' | 'agentDescription' | 'agentSignatureEmoji' | 'connectionChips'
+        | 'agentConversationStyle'
+        | 'agentDescription'
+        | 'agentDisplayName'
+        | 'agentSignatureEmoji'
+        | 'connectionChips'
     >
 ) {
     return {
@@ -165,11 +169,13 @@ export function startPromptFacts(
         ...(config.agentConversationStyle
             ? { agentConversationStyle: config.agentConversationStyle }
             : {}),
+        agentDisplayName: config.agentDisplayName,
         agentSignatureEmoji: config.agentSignatureEmoji,
         connectionChips: config.connectionChips,
     } satisfies {
         agentConversationStyle?: string;
         agentDescription?: string;
+        agentDisplayName: string;
         agentSignatureEmoji: string | null;
         connectionChips: ConnectionChipKind[];
     };

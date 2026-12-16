@@ -152,6 +152,7 @@ function tidyStart(runId: string) {
         sessionResetKind: 'session',
         start: {
             agentId: 'agt_1',
+            agentDisplayName: 'Blippy',
             agentName: 'blippy',
             chatId: null,
             drainItemIds: [],

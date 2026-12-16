@@ -43,6 +43,7 @@ test('Issue items are chatless, and their run carries nothing but its attention'
     );
     const start = {
         agentId: 'agt_zero',
+        agentDisplayName: 'Zero',
         agentName: 'zero',
         chatId: null,
         inboxDelivery: 'concrete',

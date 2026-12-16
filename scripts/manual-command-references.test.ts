@@ -15,6 +15,7 @@ test('Manual and prompt guidance reference registered Haus subcommands and flags
         ...manualTopics.map((topic) => topic.body),
         renderAgentInstructions({
             agentId: 'test',
+            agentDisplayName: 'Test',
             agentName: 'Test',
             homeTimezone: 'UTC',
             initialRole: null,

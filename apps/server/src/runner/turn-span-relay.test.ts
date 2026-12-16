@@ -28,6 +28,7 @@ function runnerStart(runId: string, dispatch: { spanId: string; traceId: string 
         sessionResetKind: 'session',
         start: {
             agentId: 'agt_1',
+            agentDisplayName: 'Blippy',
             agentName: 'blippy',
             chatId: 'chat_1',
             drainItemIds: [],

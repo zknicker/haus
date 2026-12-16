@@ -28,6 +28,7 @@ test('a runner render names the Machine fallback, never a host the runner cannot
         workspacePath: runnerMachineFacts.workspacePath,
         runtimeVersion: runnerRuntimeVersions['claude-agent-sdk'],
         agentId: 'agt_blippy',
+        agentDisplayName: 'Blippy',
         agentName: 'Blippy',
         homeTimezone: 'UTC',
         initialRole: null,

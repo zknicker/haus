@@ -22,6 +22,7 @@ import { workspaceMemorySection } from './workspace-memory-instructions.ts';
 export const agentWorkDirectoryName = 'workbench';
 
 export interface AgentPromptRenderInput {
+    agentDisplayName: string;
     agentId: string;
     agentName: string;
     /** Chips the Server's connections add to chat; absent renders none. */
@@ -69,7 +70,7 @@ export function renderAgentInstructions(input: AgentPromptRenderInput) {
 }
 
 function identitySection(input: AgentPromptRenderInput) {
-    return `You are "${input.agentName}", an agent in Haus, a collaborative platform where people and agents work together across computers.`;
+    return `You are ${JSON.stringify(input.agentDisplayName)}, an agent in Haus, a collaborative platform where people and agents work together across computers.`;
 }
 
 function whoYouAreSection(initialRole: string | null) {

@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { type AgentStartCommand, agentStartCommandSchema } from '@haus/api';
+import { composeInstructions } from './instructions.ts';
 import { composeTurnInput } from './turn-input.ts';
 
 const chatId = '0196f0c4-7c2e-7a4b-9d3e-2f1a6b8c9d01';
@@ -18,6 +19,7 @@ const message = (id: string, sequence: number, senderHandle: string, content: st
 function start(overrides: Partial<AgentStartCommand>) {
     return agentStartCommandSchema.parse({
         agentId: '0196f0c4-7c2e-7a4b-9d3e-2f1a6b8c9d02',
+        agentDisplayName: 'Blippy',
         agentName: 'blippy',
         chatId,
         inboxDelivery: 'concrete',
@@ -226,4 +228,14 @@ test('an Issue assignment teaches crew to a Captain and not to a Task, which can
     expect(as('captain')).toMatch(crew);
     expect(as('task')).not.toMatch(crew);
     expect(as(null)).not.toMatch(crew);
+});
+
+test('a new turn in the same session uses the latest profile name with the same routing', () => {
+    const previous = start({ agentDisplayName: 'Taurus', agentName: 'taurus' });
+    const renamed = { ...previous, agentDisplayName: 'George' };
+    const render = (frame: AgentStartCommand) =>
+        composeInstructions(frame, [], 'claude-agent-sdk').instructions;
+    expect(render(renamed)).toBe(render(previous).replace('You are "Taurus"', 'You are "George"'));
+    expect(render(renamed)).toContain('You are "George"');
+    expect(render(renamed)).toContain(`- Agent: @taurus (${previous.agentId})`);
 });

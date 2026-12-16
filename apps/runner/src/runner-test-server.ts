@@ -243,6 +243,7 @@ export function serverStandIn(routes: StandInRoutes = {}) {
 function startCommand() {
     return {
         agentId: 'agt_1',
+        agentDisplayName: 'Blippy',
         agentName: 'blippy',
         chatId: 'chat_1',
         drainItemIds: [],

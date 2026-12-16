@@ -45,6 +45,7 @@ function renderCaptainInstructions(start: AgentStartCommand, harness: HarnessId)
         workspacePath: runnerMachineFacts.workspacePath,
         runtimeVersion: runnerRuntimeVersions[harness],
         agentId: start.agentId,
+        agentDisplayName: start.agentDisplayName,
         agentName: start.agentName,
         connectionChips: start.connectionChips,
         conversationStyle: start.agentConversationStyle ?? null,

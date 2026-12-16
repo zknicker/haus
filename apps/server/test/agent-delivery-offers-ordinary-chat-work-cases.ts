@@ -37,6 +37,7 @@ export function registerOffersOrdinaryChatWorkCases() {
 
         const starts = runner.starts();
         expect(starts).toHaveLength(1);
+        expect(starts[0]?.agentDisplayName).toBe('Ada');
         expect(starts[0]?.agentName).toBe(seed.agentHandle);
         expect(starts[0]?.homeTimezone).toBe('UTC');
         expect(starts[0]?.inbox.map((item) => item.content)).toEqual(['hello there']);

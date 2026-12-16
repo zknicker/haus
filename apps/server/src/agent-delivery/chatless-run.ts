@@ -23,6 +23,7 @@ type ChatlessFrameConfig = Pick<
     AgentDispatchConfig,
     | 'agentConversationStyle'
     | 'agentDescription'
+    | 'agentDisplayName'
     | 'agentName'
     | 'agentSignatureEmoji'
     | 'connectionChips'

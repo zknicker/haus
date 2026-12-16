@@ -3,6 +3,7 @@ import { renderAgentInstructions } from './managed-instructions.ts';
 
 const prompt = renderAgentInstructions({
     agentId: 'agt_efficiency',
+    agentDisplayName: 'Marlow',
     agentName: 'Marlow',
     homeTimezone: 'America/New_York',
     initialRole: null,
