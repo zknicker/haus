@@ -58,7 +58,11 @@ extension HausStore {
         // Each model refreshes only what this client already holds: an event
         // must not start a Server-wide read nobody has opened.
         await withTaskGroup(of: Void.self) { group in
-            if readsChatList { group.addTask { await self.refreshChatList(serverID: serverID) } }
+            if readsChatList {
+                group.addTask { await self.refreshChatList(serverID: serverID) }
+            } else if effects.reloadsUnreadTasks {
+                group.addTask { await self.refreshIconBadge() }
+            }
             group.addTask { await self.tasks.apply(effects) }
             group.addTask { await self.applyTaskPlaceEffects(effects) }
             if effects.decisionAddresseeIDs.contains(viewer.id) {

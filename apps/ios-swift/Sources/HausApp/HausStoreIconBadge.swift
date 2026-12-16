@@ -2,13 +2,8 @@ import Foundation
 import HausModels
 import OSLog
 
-/// The app icon badge is the Server's number, not this client's: push sets
-/// reads that same count (`chat.unreadChatCount`) rather than counting only
-/// the active Server's Chat list. The sidebar's Inbox dot stays per Server.
-///
-/// It refreshes wherever the Chat list does — a Server load, a snapshot
-/// refresh on foreground or reconnect, and every `reloadChats` that events,
-/// reads, and Mark read drive — so the badge moves with the list.
+/// The icon and push notifications share the cross-Server unread count.
+/// Task events can change that count without reloading the Chat list.
 extension HausStore {
     /// Reads the cross-Server unread-Chat count. A failed read keeps the
     /// previous badge and is logged; a stale badge is honest, a cleared one

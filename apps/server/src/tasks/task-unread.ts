@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { listedChats } from '../chats/chat-unread.ts';
-import { chatMessagesTable, chatsTable } from '../postgres/schema.ts';
+import { chatMessagesTable, chatsTable, tasksTable } from '../postgres/schema.ts';
 
 export function taskUnreadCount(userId: string) {
     return sql<number>`(select count(*)::integer ${countedMessages(userId)})`;
@@ -44,6 +44,12 @@ function countedMessages(userId: string) {
             and follow.user_id = ${userId}
         where reply.server_id = ${chatsTable.serverId}
             and reply.chat_id = ${chatsTable.id}
+            and exists (
+                select 1 from ${tasksTable}
+                where ${tasksTable.serverId} = ${chatsTable.serverId}
+                    and ${tasksTable.chatId} = ${chatsTable.id}
+                    and ${tasksTable.archivedAt} is null
+            )
             and (reply.author_user_id is null or reply.author_user_id <> ${userId})
             and reply.sequence > coalesce(task_read.sequence, 0)
             and (

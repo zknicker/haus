@@ -65,6 +65,13 @@ test('the badge count equals unread chat.list rows plus unread Tasks, across Ser
     await owner.trpc.task.setFollow.mutate({ followed: true, serverId, taskId: followTask.id });
     count = await expectStep(servers, count, 1);
 
+    const task = { serverId, taskId: followTask.id };
+    await owner.trpc.task.archive.mutate({ ...task, expectedVersion: 1 });
+    count = await expectStep(servers, count, -1);
+    expect((await owner.trpc.task.get.query(task)).unreadCount).toBe(0);
+    await owner.trpc.task.unarchive.mutate({ ...task, expectedVersion: 2 });
+    count = await expectStep(servers, count, 1);
+
     await owner.trpc.chat.markRead.mutate({
         chatId: followTask.chatId,
         sequence: quiet.message.sequence,

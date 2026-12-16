@@ -33,7 +33,7 @@ Haus Server owns the device registrations and the APNs connection; the iPhone on
 - Payload: `aps.alert.title` (author, plus ` in #channel` outside a DM), `aps.alert.body` (plain
   preview, mentions as display names, at most 180 characters), `aps.sound: "default"`,
   `aps.thread-id` (APNs' grouping key) = conversation Chat id, `aps.badge` = unread Chats plus
-  followed unread Tasks across every Server, and the tap-routing keys `serverId`, `chatId`,
+  active unread Tasks across every Server, and the tap-routing keys `serverId`, `chatId`,
   `conversationChatId`, `messageId`, and `taskId` and `taskShortId` (non-null exactly when the message
   is in a Task's own Chat, so a tap opens the Task). For Communication Notifications (sender avatar banners) it also carries
   `aps.mutable-content: 1`, `sender` (`id`, `kind` `agent` | `human`, `name` cut to 80 characters,
@@ -71,7 +71,7 @@ queue and holds no send slot. Like the rest of the queue it is lost on restart, 
 it out before sending. Sends run off the send path and never fail it, at most four messages at a
 time (a backlog past 1,000, counting messages still waiting, drops new pushes). The badge is the human's
 unread Inbox rows across every Server they belong to — each Server's `chat.list` Chats with an
-`unreadCount` above zero plus its followed Tasks with unread messages, counted by
+`unreadCount` above zero plus its active unread Tasks, counted by
 `countUnreadInboxRows` (`apps/server/src/chats/unread-chat-count.ts`) from the same predicates
 those lists use.
 The iPhone app badges its icon from the same count through `chat.unreadChatCount`.

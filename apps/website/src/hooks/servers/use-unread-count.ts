@@ -30,5 +30,5 @@ export function countFollowedTaskPreviews({
 }: {
     previews: readonly Pick<ChatUnreadPreview, 'task'>[];
 }) {
-    return previews.filter((preview) => preview.task?.archivedAt === null).length;
+    return previews.filter((preview) => preview.task !== null).length;
 }

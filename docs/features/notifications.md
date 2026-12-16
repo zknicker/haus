@@ -41,7 +41,7 @@ stops the next notification; only a message already read is not notified.
   push waits about 4 seconds and is skipped if the human has read the message by then anywhere —
   typically a focused App window that has the conversation open. The
   title is the author, plus ` in #channel` outside a DM; the body is a plain-text preview cut to
-  180 characters; the badge is the human's unread Chats and followed Tasks across every Server. The app sets its icon from the same Server count
+  180 characters; the badge is the human's unread Chats and active unread Tasks across every Server. The app sets its icon from the same Server count
   (`chat.unreadChatCount`), so a badge never shrinks when the app opens. Pushes group by conversation and collapse by message id, and a
   tap opens the conversation. The human's own messages, Chats they cannot see, and
   archived Chats never push. The Server sends only when an APNs key is configured; see

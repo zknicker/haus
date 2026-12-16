@@ -5,7 +5,7 @@ test('the dock badge counts each Chat with unread messages once', () => {
     expect(countUnreadChats([{ unreadCount: 0 }, { unreadCount: 3 }, { unreadCount: 1 }])).toBe(2);
 });
 
-test('the dock badge excludes archived Tasks and plain Chat previews', () => {
+test('the dock badge counts Task previews without double counting Chats', () => {
     const task = {
         archivedAt: null,
         projectId: 'cht_lit',
@@ -13,8 +13,6 @@ test('the dock badge excludes archived Tasks and plain Chat previews', () => {
         taskId: 'tsk_1',
         title: 'Review',
     };
-    const archived = { ...task, archivedAt: '2026-12-16T12:00:00Z' };
-    const previews = [{ task: null }, { task: archived }];
-    expect(countFollowedTaskPreviews({ previews })).toBe(0);
-    expect(countFollowedTaskPreviews({ previews: [...previews, { task }] })).toBe(1);
+    const previews = [{ task: null }, { task }];
+    expect(countFollowedTaskPreviews({ previews })).toBe(1);
 });

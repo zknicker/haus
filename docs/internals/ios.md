@@ -1245,7 +1245,7 @@ a title, an 8-character short id, active or archived (`archivedAt`), and an acti
 priority, labels, assignee, due day, or key; those are an Issue's, and the phone has no Issue screen.
 The phone holds Tasks apart from Chat state: `TasksModel` is its own observable on the Store,
 holding each opened Task's `task.get` (`TaskDetail`), the active Tasks (`task.listActive`), the Tasks
-tab's `task.list` (active or archived), the Projects, and the followed unread Tasks. Every snapshot
+tab's `task.list` (active or archived), the Projects, and the active unread Tasks. Every snapshot
 stays nil until its first read, so "nothing here" is never "not yet known", and a durable event
 refreshes only what is held. `HausUI/Tasks` and `HausUI/TasksTab` own the screens;
 `TaskChatAdapters.swift`, `TaskListAdapters.swift`, and `TaskPresentationAdapters.swift` are the
@@ -1344,7 +1344,7 @@ A library link to a Drive file opens that file's Drive route once its metadata i
 because Drive shows the newest revision.
 
 Home is the cold-start tab and stands on Server-wide, Store-owned reads (`HausStoreInbox`): the
-Chat list's unread Chats, the followed unread Tasks (`chat.unreadPreviews`' rows that name a Task),
+Chat list's unread Chats, the active unread Tasks (`chat.unreadPreviews`' rows that name a Task),
 and the active Tasks (`task.listActive`). Each stays nil until its first load, so "nothing
 unread" is never confused with "not yet known". Captain rows open each Captain's shared chat
 (`kind: captain`, read from `chat.list`; the row's unread dot is that chat's). The Projects, Tasks
@@ -1501,7 +1501,7 @@ loaded list for a new message, a `chat.message` read per changed annotation, one
 read. Task events coalesce the same way against `TasksModel` (`TasksModel.apply`,
 `applyTaskPlaceEffects`): only a held Task detail or Task list reads (a Task agent's run starting or
 settling is a `task.updated`, so a held activity stays current), a changed Task's held origin preview
-re-reads through `chat.message`, and the followed unread Tasks read again once held.
+re-reads through `chat.message`, and the active unread Tasks read again once held.
 
 Recovery is anchored to the subscription start (`RealtimeReconciliation`). A read that finished
 before a stream subscribed can miss a commit whose event fired before the subscription existed, so
