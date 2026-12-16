@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.28.0 - 2026-12-16
+
+- Work opens your Issues on a board. Switch to List or open a card to see linked Task conversations, pending reviews and failed deployments. Decisions stay in Inbox.
+- Complete and archive an idle Task and mark its assigned Issue Done in one step. Finished Tasks can also leave the sidebar automatically. A follow-up brings the conversation back.
+- Choose how long idle Tasks stay in the sidebar under Preferences → Chat. Find tasks still shows hidden conversations.
+- Issue codes in chat open the Issue. Reactions leave the Task link attached to its message, even on short replies.
+- Haus Agent 18.16.0 moves an Issue to In progress when a Captain starts a Task from it. Quick questions can still go straight to a Task.
+- Drive’s **+** menu brings file creation and uploads together. On Work, use **+** to create an Issue.
+
 ## v31.27.0 - 2026-12-16
 
 - Change a Captain’s name or @handle from their profile on desktop or iPhone. Review the change before saving. The Captain announces it in #all. Changing a handle moves the Captain’s Drive folder and frees the old handle.
