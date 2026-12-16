@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.26.0 - 2026-12-15
+
+- The sidebar shows unread counts beside channels, Captains and Tasks. A little face appears while a Captain or Task is working. Idle rows stay quiet.
+- Subtasks open beneath their parent in the sidebar. Collapse the group to see the combined unread count.
+- Connections now offers one MerchBase option. Amazon product previews work through MerchBase or an existing RankWrangler connection with product access.
+
 ## v31.25.0 - 2026-12-15
 
 - Computer use now guides you through permissions beside System Settings. For a remote Mac, Haus shows the steps to follow on that Mac. If the screen locks, Haus tells you to unlock it.
