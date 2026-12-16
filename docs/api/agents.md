@@ -41,6 +41,14 @@ change in `#all` and ask peers to refresh their notes. The Captain sends the cha
 message when available. Reverting is another change and requires an available handle
 if it changes. Description-only and unchanged saves queue nothing.
 
+The renamed Captain checks working files, active reminders and scripts, and asks
+peers to do the same. A queued request or an announcement alone does not prove
+the checks passed. Verify the current directory by Agent ID, then compare active
+rules, memory, notes, reminder bodies and script paths with the old handle and
+`agents/<old-handle>/`. Check shared project rules too. Preserve historical
+messages and distinguish stable `agent://` links from literal routing instructions.
+Report unresolved references to the owner before reassigning a freed handle.
+
 The App uses the Server `agent` tRPC router for Agent reads and mutations. Server validates that
 runtime and model references came from the assigned Computer's reported inventory. Changes can be
 recorded while Computer is offline and are applied after reconnect; Computer reports degraded state
