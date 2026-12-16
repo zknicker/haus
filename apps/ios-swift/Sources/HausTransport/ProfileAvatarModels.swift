@@ -1,3 +1,4 @@
+import HausModels
 import Foundation
 
 /// Input for `member.syncIdentity`.
@@ -77,12 +78,14 @@ public struct UpdateHumanProfileInput: Codable, Equatable, Sendable {
 }
 /// Input for `agent.updateProfile`.
 public struct UpdateAgentProfileInput: Codable, Equatable, Sendable {
+    public let handleChange: CaptainHandleChange?
     public let agentID: String
     public let description: String?
     public let displayName: String
     public let serverID: String
 
-    public init(agentID: String, description: String?, displayName: String, serverID: String) {
+    public init(agentID: String, description: String?, displayName: String, handleChange: CaptainHandleChange? = nil, serverID: String) {
+        self.handleChange = handleChange
         self.agentID = agentID
         self.description = description
         self.displayName = displayName
@@ -92,12 +95,13 @@ public struct UpdateAgentProfileInput: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case agentID = "agentId"
         case description
-        case displayName
+        case displayName, handleChange
         case serverID = "serverId"
     }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        handleChange = try container.decodeIfPresent(CaptainHandleChange.self, forKey: .handleChange)
         agentID = try container.decode(String.self, forKey: .agentID)
         description = try container.decodeIfPresent(String.self, forKey: .description)
         displayName = try container.decode(String.self, forKey: .displayName)
@@ -106,6 +110,7 @@ public struct UpdateAgentProfileInput: Codable, Equatable, Sendable {
 
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(handleChange, forKey: .handleChange)
         try container.encode(agentID, forKey: .agentID)
         try container.encode(description, forKey: .description)
         try container.encode(displayName, forKey: .displayName)

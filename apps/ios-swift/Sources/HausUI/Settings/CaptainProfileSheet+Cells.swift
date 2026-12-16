@@ -45,34 +45,7 @@ extension CaptainProfileForm {
     }
 
     private var colorCell: some View {
-        CellRow("Color") {
-            Menu {
-                Picker("Color", selection: colorSelection) {
-                    Text("Automatic").tag(String?.none)
-                    ForEach(agentColorPresets, id: \.hex) { preset in
-                        Label {
-                            Text(preset.label)
-                        } icon: {
-                            Image(systemName: "circle.fill")
-                                .symbolRenderingMode(.palette)
-                                .foregroundStyle(AgentTint(hex: preset.hex).color)
-                        }
-                        .tag(String?.some(preset.hex))
-                    }
-                }
-                .pickerStyle(.inline)
-            } label: {
-                CellTriggerLabel(profile.colorLabel, indicator: .menu) {
-                    Circle()
-                        .fill(AgentTint(hex: profile.resolvedColor).color)
-                        .frame(width: 10, height: 10)
-                }
-            }
-            .menuStyle(.button)
-            .buttonStyle(.cellTrigger)
-            .menuIndicator(.hidden)
-            .disabled(isApplying)
-        }
+        CaptainColorCell(profile: profile, draft: $colorDraft)
     }
 
     private var projectCell: some View {
@@ -126,10 +99,6 @@ extension CaptainProfileForm {
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
         }
-    }
-
-    private var colorSelection: Binding<String?> {
-        Binding(get: { profile.chosenColor }, set: { next in apply { try await actions.setColor(next) } })
     }
 
     private var projectSelection: Binding<String?> {

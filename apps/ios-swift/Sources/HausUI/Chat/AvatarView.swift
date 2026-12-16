@@ -1,6 +1,13 @@
 import SwiftUI
 
+public extension EnvironmentValues {
+    @Entry var captainAvatarColors: [URL: Color] = [:]
+    @Entry var captainAvatarOverride: Color?
+}
+
 public struct AvatarView: View {
+    @Environment(\.captainAvatarColors) private var colors
+    @Environment(\.captainAvatarOverride) private var previewColor
     private let name: String
     private let explicitInitials: String?
     private let url: URL?
@@ -32,6 +39,7 @@ public struct AvatarView: View {
                     platformImage(image)
                         .resizable()
                         .scaledToFill()
+                        .background(previewColor ?? url.flatMap { colors[$0] } ?? .clear)
                 } else {
                     Circle()
                         .fill(Color.secondary.opacity(0.1))

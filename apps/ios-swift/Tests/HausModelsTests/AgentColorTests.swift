@@ -24,6 +24,19 @@ struct AgentColorTests {
         #expect(derivedAgentColor(id: id) == hex)
     }
 
+    @Test func confirmOnlyRealRenames() {
+        func edit(_ name: String, _ handle: String) -> CaptainRename {
+            CaptainRename(previousName: "Beacon", previousHandle: "beacon", name: name, handle: handle)
+        }
+        #expect(!edit(" Beacon ", "@BEACON").changed)
+        #expect(edit("Rally", "beacon").changed)
+        #expect(edit("Rally", "beacon").handleChange == nil)
+        #expect(edit("Beacon", "rally").message.contains("#all"))
+        #expect(!edit("Rally", "all").valid)
+        #expect(!edit("Rally", "a/b").valid)
+        #expect(edit("Rally", "@rally").valid)
+    }
+
     @Test("The chosen colour wins, then the avatar colour, then the id hash")
     func resolutionOrder() {
         #expect(resolveAgentColor(color: "#ea580c", avatarColor: "#0d9488", id: "agt_blippy") == "#ea580c")
@@ -31,9 +44,10 @@ struct AgentColorTests {
         #expect(resolveAgentColor(color: nil, avatarColor: nil, id: "agt_blippy") == derivedAgentColor(id: "agt_blippy"))
     }
 
-    @Test("A colour this build does not know falls through to the next rule")
-    func unknownPreset() {
-        #expect(resolveAgentColor(color: "#123456", avatarColor: "#0D9488", id: "agt_blippy") == "#0d9488")
+    @Test("Custom RGB overrides the palette and malformed colors fall through")
+    func customColor() {
+        #expect(resolveAgentColor(color: "#ABC123", avatarColor: "#0D9488", id: "agt_blippy") == "#abc123")
+        #expect(resolveAgentColor(color: "#zzzzzz", avatarColor: "#0D9488", id: "agt_blippy") == "#0d9488")
     }
 
     @Test("Every preset is reachable from some id")

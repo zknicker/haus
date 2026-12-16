@@ -4,7 +4,7 @@ import SwiftUI
 /// The one Captain profile (desktop `captain-profile-modal.tsx`): a large
 /// sheet titled "Captain" with the photo and name on top, then a flat list of
 /// cells whose values are their triggers. Name, Description, Conversation
-/// style and Signature emoji wait for Save; Color, Project, Machine and Model
+/// style, color and Signature emoji wait for Save. Project, Machine and Model
 /// apply as they change. Every entry point opens it through
 /// `openCaptainProfile`.
 public struct CaptainProfileSheet: View {
@@ -70,6 +70,10 @@ struct CaptainProfileForm: View {
     @Environment(\.captainStop) var captainStop
     @State var path: [CaptainProfileRoute] = []
     @State var name: String
+    @State var handle: String
+    @State private var confirmingRename = false
+    @State var colorDraft: String??
+    @State private var originalHandle: String
     @State var description: String
     @State var voice: AgentConversationStyle?
     @State var style: String?
@@ -95,14 +99,26 @@ struct CaptainProfileForm: View {
         self.automations = automations
         self.viewerZone = viewerZone
         self.stoppedClaims = stoppedClaims
+        _originalHandle = State(initialValue: profile.agent.handle)
+        _handle = State(initialValue: "@" + profile.agent.handle)
         _name = State(initialValue: profile.agent.displayName)
         _description = State(initialValue: profile.agent.description)
+    }
+
+    var previewHex: String {
+        (colorDraft ?? profile.chosenColor) ?? profile.automaticColor
     }
 
     var agent: SettingsAgent { profile.agent }
 
     var body: some View {
         confirmations(stack)
+            .alert("Rename Captain?", isPresented: $confirmingRename) {
+                Button("Cancel", role: .cancel) {}
+                Button("Rename") { Task { await save() } }
+            } message: {
+                Text(rename.message)
+            }
             .interactiveDismissDisabled(hasChanges)
             .loadsStoppedClaims(agentID: agent.id, actions: stoppedClaims, into: $stoppedClaimsState)
             .task(id: agent.id) { await loadOwnerReads() }
@@ -115,11 +131,18 @@ struct CaptainProfileForm: View {
                     agent: agent,
                     canEdit: profile.canEdit,
                     name: $name,
+                    handle: $handle,
                     saveAvatar: actions.saveAvatar,
                     generateAvatar: actions.generateAvatar
                 )
+                .environment(\.captainAvatarOverride, AgentTint(hex: previewHex).color)
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
+
+                if profile.canEdit, !rename.valid {
+                    Text("Use a name up to 80 characters and an available handle of 2–31 letters, numbers or hyphens.")
+                        .hausFont(.metadata)
+                }
 
                 if let wakePause = profile.wakePause {
                     AgentWakePauseNotice(pause: wakePause)
@@ -169,7 +192,8 @@ struct CaptainProfileForm: View {
             ToolbarItemGroup(placement: .primaryAction) {
                 actionsMenu
                 Button {
-                    Task { await save() }
+                    if rename.changed { confirmingRename = true }
+                    else { Task { await save() } }
                 } label: {
                     if isSaving { ProgressView() } else { Text("Save") }
                 }
@@ -178,8 +202,12 @@ struct CaptainProfileForm: View {
         }
     }
 
+    var rename: CaptainRename {
+        CaptainRename(previousName: agent.displayName, previousHandle: originalHandle, name: name, handle: handle)
+    }
+
     var identityChanged: Bool {
-        name != agent.displayName || description != agent.description
+        rename.changed || description != agent.description
     }
 
     var voiceChanged: Bool {
@@ -189,12 +217,12 @@ struct CaptainProfileForm: View {
         return styleChanged || emojiChanged
     }
 
-    var hasChanges: Bool { identityChanged || voiceChanged }
+    var hasChanges: Bool { identityChanged || voiceChanged || (colorDraft ?? profile.chosenColor) != profile.chosenColor }
 
     private var canSave: Bool {
         profile.canEdit
             && hasChanges
-            && !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && rename.valid
             && description.trimmingCharacters(in: .whitespacesAndNewlines).count <= CaptainTextLimit.description
             && (style ?? "").trimmingCharacters(in: .whitespacesAndNewlines).count <= CaptainTextLimit.conversationStyle
             && !isSaving
@@ -207,7 +235,12 @@ struct CaptainProfileForm: View {
         defer { isSaving = false }
         do {
             if identityChanged {
-                try await actions.saveIdentity(name.trimmingCharacters(in: .whitespacesAndNewlines), description)
+                let draft = rename
+                try await actions.saveIdentity(draft.name, description, draft.handleChange)
+                originalHandle = draft.handle
+            }
+            if let colorDraft, colorDraft != profile.chosenColor {
+                try await actions.setColor(colorDraft)
             }
             if voiceChanged, let voice {
                 let styleChange: String?? = style.flatMap { $0 == (voice.conversationStyle ?? "") ? nil : .some($0.nilIfBlank) }

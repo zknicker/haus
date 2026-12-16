@@ -1,8 +1,18 @@
 import Foundation
+import HausModels
 import XCTest
 @testable import HausTransport
 
 final class ProfileAvatarModelsTests: XCTestCase {
+    func testHandleChangeUsesTheOriginalHandleAndOmitsUnchangedHandles() throws {
+        let rename = CaptainRename(previousName: "Rally", previousHandle: "beacon", name: " Rally ", handle: "@Rally")
+        let input = UpdateAgentProfileInput(agentID: "a1", description: nil, displayName: rename.name, handleChange: rename.handleChange, serverID: "s1")
+        let fields = try jsonObject(input)
+        XCTAssertEqual(fields["handleChange"] as? [String: String], ["from": "beacon", "to": "rally"])
+        let ordinary = UpdateAgentProfileInput(agentID: "a1", description: nil, displayName: "Rally", serverID: "s1")
+        XCTAssertNil(try jsonObject(ordinary)["handleChange"])
+    }
+
     func testHumanIdentitySyncEncodesNullableNameAndServerID() throws {
         let input = SyncHumanIdentityInput(name: nil, serverID: "srv_123")
         let object = try jsonObject(input)

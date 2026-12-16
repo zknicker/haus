@@ -6,7 +6,8 @@ import HausModels
 public struct CaptainProfilePresentation: Hashable, Sendable {
     public let agent: SettingsAgent
     public let canEdit: Bool
-    /// The preset an Owner or Admin chose; nil when the colour is derived.
+    /// The color an Owner or Admin chose; nil when the colour is derived.
+    public let automaticColor: String
     public let chosenColor: String?
     /// What the Captain wears now: the choice, the avatar's, or the hashed one.
     public let resolvedColor: String
@@ -22,6 +23,7 @@ public struct CaptainProfilePresentation: Hashable, Sendable {
         agent: SettingsAgent,
         canEdit: Bool,
         chosenColor: String?,
+        automaticColor: String? = nil,
         resolvedColor: String,
         home: CaptainProfileChoice?,
         projects: [CaptainProfileChoice],
@@ -32,6 +34,7 @@ public struct CaptainProfilePresentation: Hashable, Sendable {
     ) {
         self.agent = agent
         self.canEdit = canEdit
+        self.automaticColor = automaticColor ?? resolvedColor
         self.chosenColor = chosenColor
         self.resolvedColor = resolvedColor
         self.home = home
@@ -42,10 +45,10 @@ public struct CaptainProfilePresentation: Hashable, Sendable {
         self.wakePause = wakePause
     }
 
-    /// The preset named for the colour it wears, `Automatic` when derived.
+    /// The preset name or custom hex value, `Automatic` when derived.
     public var colorLabel: String {
         guard chosenColor != nil else { return "Automatic" }
-        return agentColorPresets.first { $0.hex == resolvedColor }?.label ?? "Automatic"
+        return agentColorPresets.first { $0.hex == resolvedColor }?.label ?? resolvedColor.uppercased()
     }
 
     /// `Opus 4 · Medium`, as desktop's Model cell reads.
@@ -106,7 +109,7 @@ enum CaptainMachineCopy {
 
 /// The profile's writes, each bound to the one Captain the sheet shows.
 public struct CaptainProfileActions: Sendable {
-    public let saveIdentity: @MainActor @Sendable (_ name: String, _ description: String) async throws -> Void
+    public let saveIdentity: @MainActor @Sendable (_ name: String, _ description: String, _ change: CaptainHandleChange?) async throws -> Void
     public let loadVoice: @MainActor @Sendable () async throws -> AgentConversationStyle
     public let saveVoice: @MainActor @Sendable (_ style: String??, _ emoji: String??) async throws -> AgentConversationStyle
     public let setColor: @MainActor @Sendable (String?) async throws -> Void
@@ -121,7 +124,7 @@ public struct CaptainProfileActions: Sendable {
     public let delete: @MainActor @Sendable () async throws -> Void
 
     public init(
-        saveIdentity: @escaping @MainActor @Sendable (String, String) async throws -> Void,
+        saveIdentity: @escaping @MainActor @Sendable (String, String, CaptainHandleChange?) async throws -> Void,
         loadVoice: @escaping @MainActor @Sendable () async throws -> AgentConversationStyle,
         saveVoice: @escaping @MainActor @Sendable (String??, String??) async throws -> AgentConversationStyle,
         setColor: @escaping @MainActor @Sendable (String?) async throws -> Void,

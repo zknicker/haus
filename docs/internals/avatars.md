@@ -145,3 +145,12 @@ avatar color and then the stable preset for that Agent. The shared image layer
 uses a palette keyed by hosted avatar URL. Each upload has its own URL, so
 human portraits, initials and failed-image fallbacks keep their usual styling.
 Changing the color updates the background without replacing the stored image.
+
+## Captain colors on iPhone and web
+
+Both clients preserve the selected six-digit sRGB value for transparent avatar
+backgrounds. Automatic falls back to the avatar palette, then the Agent ID hash.
+The iPhone profile stages the native color picker with the other edits until Save.
+The transcript derives a separate name color for light and dark backgrounds.
+The 4.5:1 text contrast target applies to the built-in canvases. A custom theme
+can change the canvas beyond those bounds.

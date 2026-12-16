@@ -17,6 +17,7 @@ extension HausStore {
             agent: settings,
             canEdit: canManageServer,
             chosenColor: agent.color?.lowercased(),
+            automaticColor: resolveAgentColor(color: nil, avatarColor: agent.avatarColor, id: agent.id),
             resolvedColor: agent.resolvedColor,
             home: held.first { $0.homeAgentIDs.contains(agentID) }.map(Self.choice),
             projects: held.filter { !$0.archived }.map(Self.choice),
@@ -35,8 +36,8 @@ extension HausStore {
 
     func captainProfileActions(agentID: String) -> CaptainProfileActions {
         CaptainProfileActions(
-            saveIdentity: { [self] name, description in
-                _ = try await saveAgentProfile(agentID: agentID, displayName: name, description: description)
+            saveIdentity: { [self] name, description, change in
+                _ = try await saveAgentProfile(agentID: agentID, handleChange: change, displayName: name, description: description)
             },
             loadVoice: { [self] in
                 try await client.call(AgentProcedures.conversationStyle, try target(agentID))

@@ -14,9 +14,9 @@ public struct AgentColorPreset: Hashable, Sendable {
 /// The colour an Agent shows, in the App's order
 /// (`apps/website/src/features/agents/agent-color.ts`): the chosen `color`,
 /// then the `avatarColor` the Server derived from its avatar, then a preset
-/// hashed from the id. Always one of the presets' `#rrggbb` values.
+/// hashed from the id. Custom colors use the same six-digit sRGB format.
 public func resolveAgentColor(color: String?, avatarColor: String?, id: String) -> String {
-    color.flatMap(presetHex) ?? avatarColor.flatMap(presetHex) ?? derivedAgentColor(id: id)
+    color.flatMap(captainHex) ?? avatarColor.flatMap(presetHex) ?? derivedAgentColor(id: id)
 }
 
 /// The preset an Agent with no chosen or avatar colour wears: FNV-1a over the
@@ -39,8 +39,11 @@ func agentColorHash(_ id: String) -> UInt32 {
     }
 }
 
-/// A wire colour this build knows. A newer Server's preset reads as absent,
-/// so the next rule decides rather than an unknown value drawing.
+public func captainHex(_ value: String) -> String? {
+    guard value.utf8.count == 7, value.first == "#", value.dropFirst().allSatisfy({ $0.isASCII && $0.isHexDigit }) else { return nil }
+    return value.lowercased()
+}
+
 private func presetHex(_ value: String) -> String? {
     let hex = value.lowercased()
     return agentColorPresets.contains { $0.hex == hex } ? hex : nil

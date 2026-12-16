@@ -26,7 +26,7 @@ extension CaptainProfilePresentation {
 
 extension CaptainProfileActions {
     static let preview = CaptainProfileActions(
-        saveIdentity: { _, _ in },
+        saveIdentity: { _, _, _ in },
         loadVoice: { AgentConversationStyle(conversationStyle: nil, signatureEmoji: nil) },
         saveVoice: { _, _ in AgentConversationStyle(conversationStyle: nil, signatureEmoji: nil) },
         setColor: { _ in },

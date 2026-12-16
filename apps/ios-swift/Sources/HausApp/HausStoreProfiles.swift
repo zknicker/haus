@@ -92,6 +92,7 @@ extension HausStore {
 
     func saveAgentProfile(
         agentID: String,
+        handleChange: CaptainHandleChange? = nil,
         displayName: String,
         description: String
     ) async throws -> SettingsAgent {
@@ -104,6 +105,7 @@ extension HausStore {
                 agentID: agentID,
                 description: description.nilIfBlank,
                 displayName: displayName.trimmingCharacters(in: .whitespacesAndNewlines),
+                handleChange: handleChange,
                 serverID: serverID
             )
         )

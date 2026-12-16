@@ -100,6 +100,11 @@ struct AuthenticatedHausView: View {
     private var loadedShell: some View {
         tabShell
             .environment(\.chatPeek, store.chatPeekSource)
+            .environment(\.captainAvatarColors, store.agents.reduce(into: [URL: Color]()) { colors, agent in
+                if let url = store.resolvedAvatarURL(agent.avatarURL) {
+                    colors[url] = AgentTint(hex: agent.resolvedColor).color
+                }
+            })
             .onChange(of: store.activeServer?.id, initial: true) { _, serverID in
                 router.adopt(serverID: serverID)
             }

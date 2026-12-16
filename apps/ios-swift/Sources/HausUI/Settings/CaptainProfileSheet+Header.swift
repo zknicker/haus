@@ -9,6 +9,7 @@ struct CaptainProfileHeader: View {
     let agent: SettingsAgent
     let canEdit: Bool
     @Binding var name: String
+    @Binding var handle: String
     let saveAvatar: @MainActor @Sendable (AvatarImagePayload) async throws -> Void
     let generateAvatar: @MainActor @Sendable (String) async throws -> AvatarImagePayload
 
@@ -44,7 +45,16 @@ struct CaptainProfileHeader: View {
                     .submitLabel(.done)
                     .disabled(!canEdit)
                     .accessibilityLabel("Name")
-                Text("@\(agent.handle)")
+                TextField("Handle", text: $handle)
+                    .textFieldStyle(.plain)
+                    .multilineTextAlignment(.center)
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    .keyboardType(.asciiCapable)
+                    #endif
+                    .disabled(!canEdit)
+                    .accessibilityLabel("Handle")
                     .hausFont(.chrome)
                     .foregroundStyle(HausPlatformColor.mutedInk)
             }

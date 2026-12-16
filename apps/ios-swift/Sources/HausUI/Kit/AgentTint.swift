@@ -2,9 +2,9 @@ import SwiftUI
 
 /// An Agent's resolved colour (`resolveAgentColor`), as HausUI draws it: the
 /// name ink above its bubbles and the tint of a person's bubbles in its chat.
-/// The same value in both schemes; each preset clears 3:1 on either ground.
+/// Avatar and bubble fills stay exact. TranscriptTint adjusts the name ink.
 public struct AgentTint: Hashable, Sendable {
-    /// `#rrggbb`, one of `agentColorPresets`.
+    /// `#rrggbb`, chosen or automatic.
     public let hex: String
 
     public init(hex: String) {
