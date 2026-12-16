@@ -153,6 +153,7 @@ function runnerStart(runId: string) {
         sessionResetKind: 'session' as const,
         start: {
             agentId: 'agt_1',
+            agentDisplayName: 'Blippy',
             agentName: 'blippy',
             chatId: 'chat_1',
             drainItemIds: [],
