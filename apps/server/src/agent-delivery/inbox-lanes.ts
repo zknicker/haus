@@ -5,6 +5,7 @@ export const concreteInboxSources = [
     'trigger',
     'trigger_problem',
     'image_generation_failed',
+    'agent_rename',
     'delivery_problem',
     'reminder',
     'claim_assignment',
@@ -26,6 +27,7 @@ export const bodilessInboxSources = [
     'pull_request',
     'trigger_problem',
     'image_generation_failed',
+    'agent_rename',
     'delivery_problem',
     ...chatlessInboxSources,
 ] as const;

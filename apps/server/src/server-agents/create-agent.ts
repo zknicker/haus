@@ -3,13 +3,14 @@ import { and, eq } from 'drizzle-orm';
 import { enqueueAgentGreeting } from '../agent-delivery/greeting.ts';
 import { type AvatarBytes, createAvatarId, readAvatarBytes } from '../avatars/avatar-bytes.ts';
 import { avatarColorFor } from '../avatars/avatar-color.ts';
+import { requireAllChannelId } from '../chats/all-channel-id.ts';
 import { createCaptainChat } from '../chats/captain-chat.ts';
 import { prepareLifecycleEvent } from '../chats/lifecycle-events.ts';
 import { archiveRetiredAgentFolder } from '../drive/agent-folder.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { violatesConstraint } from '../postgres/constraint-violation.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
-import { agentsTable, avatarsTable, chatsTable, computersTable } from '../postgres/schema.ts';
+import { agentsTable, avatarsTable, computersTable } from '../postgres/schema.ts';
 import {
     homeChangeEvents,
     openAgentHomeReads,
@@ -253,16 +254,4 @@ async function requireMachineConsent(
             'Only the person who attached that Computer can create an Agent on it, unless it is Shared.'
         );
     }
-}
-
-async function requireAllChannelId(db: Pick<HausDatabase, 'select'>, serverId: string) {
-    const [channel] = await db
-        .select({ id: chatsTable.id })
-        .from(chatsTable)
-        .where(and(eq(chatsTable.serverId, serverId), eq(chatsTable.isAll, true)))
-        .limit(1);
-    if (!channel) {
-        throw new Error(`Server ${serverId} has no #all channel for the greeting.`);
-    }
-    return channel.id;
 }

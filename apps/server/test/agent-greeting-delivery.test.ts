@@ -3,9 +3,15 @@ import type { AgentTurnSummary } from '@haus/api';
 import { and, eq } from 'drizzle-orm';
 import type { AgentDelivery } from '../src/agent-delivery/delivery.ts';
 import { enqueueAgentGreeting, greetingDedupeKey } from '../src/agent-delivery/greeting.ts';
+import { enqueueRenameAnnouncement } from '../src/agent-delivery/rename-announcement.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
-import { agentDeliveryTable, agentInboxTable, chatMessagesTable } from '../src/postgres/schema.ts';
+import {
+    agentDeliveryTable,
+    agentInboxTable,
+    chatsTable,
+    chatMessagesTable,
+} from '../src/postgres/schema.ts';
 import { testAgentHome } from './agent-home.ts';
 import { deliverHuman, offlineDelivery, type Seed, seedAgent } from './agent-inbox-harness.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
@@ -194,6 +200,31 @@ async function postAsAgent(seed: Seed, chatId: string, runId: string) {
         sessionGeneration: 1,
     });
 }
+
+test('a rename wakes the Captain with the request after reconnecting', async () => {
+    const seed = await seedAgent(connection.db);
+    const { serverId, agentId, agentHandle } = seed;
+    const chatId = createOpaqueId('cht');
+    await connection.db
+        .insert(chatsTable)
+        .values({ id: chatId, serverId, kind: 'channel', name: 'all', isAll: true });
+    const { wake } = offlineDelivery(connection.db, seed);
+    await enqueueRenameAnnouncement(
+        connection.db,
+        { displayName: 'Previous', handle: agentHandle },
+        { id: agentId, serverId, displayName: 'Ada', handle: agentHandle }
+    );
+    const start = await wake();
+    expect(start?.inbox).toHaveLength(1);
+    expect(start?.inbox[0]).toMatchObject({
+        chatId,
+        senderHandle: 'haus',
+        senderType: 'system',
+        target: '#all',
+    });
+    expect(start?.inbox[0]?.content).toContain('Previous');
+    expect(start?.inbox[0]?.content).toContain('Ada');
+});
 
 async function greet(seed: Seed) {
     const [existing] = await greetingRows(seed);

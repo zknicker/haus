@@ -8,6 +8,7 @@ import {
     signatureEmojiInputSchema,
 } from './agent-profile-text.ts';
 import { idSchema } from './chat.ts';
+import { participantHandleSchema } from './participant-handle.ts';
 
 /**
  * The identity a human edits on the Agent profile. The description admits the stored bound
@@ -23,6 +24,11 @@ export const updateAgentProfileInputSchema = z
             .max(AGENT_DESCRIPTION_STORED_MAX_LENGTH, agentDescriptionTooLongMessage)
             .nullable(),
         displayName: z.string().trim().min(1).max(80),
+        handleChange: z
+            .object({ from: participantHandleSchema, to: participantHandleSchema })
+            .strict()
+            .refine(({ from, to }) => from !== to, 'Choose a different handle.')
+            .optional(),
         serverId: idSchema,
     })
     .strict();

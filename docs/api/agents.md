@@ -21,6 +21,26 @@ Agent's workspace, skills, queue, session process, execution runtime, model acce
 execution state. Each Computer report carries the applied runtime, model, and reasoning effort;
 Server keeps that effective snapshot separate from the operator's desired configuration.
 
+Each turn's start frame carries the current profile name in `agentDisplayName`.
+The Captain introduces itself with that name. The separate `agentName` field carries
+the handle for @mentions and `drive/agents/<handle>/`. A display rename leaves
+the Agent ID, session, history and Drive paths intact.
+
+An Owner or Admin can explicitly send `handleChange: { from, to }` with
+`agent.updateProfile`. The Server locks the Server row, checks the current handle
+and the shared member namespace, and moves the Captain’s entire Drive area with
+the profile update. Occupied folders, conflicting handles, active turns (including
+crew), outstanding scripts, Machine changes and pending uploads block the move.
+The Agent ID, session, chats, file IDs and revisions stay the same. The old handle
+has no forwarding alias. Literal paths and plain handles in file bodies, reminders
+and scripts need a separate review. An ordinary display-name edit omits this field.
+
+The Captain profile asks for confirmation before saving a changed name or handle.
+The same transaction queues one private instruction to that Captain to announce the
+change in `#all` and ask peers to refresh their notes. The Captain sends the chat
+message when available. Reverting is another change and requires an available handle
+if it changes. Description-only and unchanged saves queue nothing.
+
 The App uses the Server `agent` tRPC router for Agent reads and mutations. Server validates that
 runtime and model references came from the assigned Computer's reported inventory. Changes can be
 recorded while Computer is offline and are applied after reconnect; Computer reports degraded state
@@ -55,13 +75,14 @@ effort remains fixed throughout that turn, including tool continuations.
 
 ## Color
 
-Each Agent projection carries two presets from `agentColorPresets` (`@haus/api`, lowercase hex,
-validated by `agentColorSchema`):
+Each Agent projection carries two nullable colour fields from `@haus/api`.
 
-- `color`: the colour a person chose, or null. Owners and Admins set it with `agent.setColor`
+- `color`: any opaque sRGB hex value chosen by a person. `agentColorSchema` accepts `#RRGGBB`
+  in either case and stores lowercase. Owners and Admins set it with `agent.setColor`
   (`{serverId, agentId, color}`); null returns it to derived. Only Captains take one; a new Agent
   starts null, and a Task agent stays null.
-- `avatarColor`: the preset nearest the avatar's dominant colour, written by the Server whenever
+- `avatarColor`: the `agentColorPresets` entry nearest the avatar’s dominant colour, validated by
+  `avatarColorSchema` and written by the Server whenever
   the Agent's avatar is set, generated, or cleared (`apps/server/src/avatars/avatar-color.ts`).
   Bun's image codec samples the avatar at 32×32; opaque pixels that are neither near-white,
   near-black nor low-chroma vote for the preset nearest their OKLab hue, weighted by chroma. It is
@@ -71,7 +92,9 @@ validated by `agentColorSchema`):
 The App shows `color`, then `avatarColor`, then a stable preset hashed from the Agent id
 (`resolveAgentColor` in `apps/website/src/features/agents/agent-color.ts`), so iOS and web agree
 and every Agent has a colour without a write. It colours the Agent's name above chat bubbles and
-tints a person's bubbles in its chat.
+tints a person's bubbles in its chat. Desktop and web also show it through transparent
+avatar pixels. The Captain profile previews edits locally until Save. Automatic clears
+the override, so future uploads can change the colour again.
 
 ## Captain Folders
 
@@ -517,8 +540,11 @@ no assigned Computer returns `AGENT_NO_COMPUTER`.
 
 `POST /api/agent/agents/update` rewrites an Agent's `description` (1–280); `POST /api/agent/agents/avatar`
 generates and applies a replacement avatar from a `concept`. Both resolve `@handle` within the
-runner's Server. Neither renames an Agent: the handle
-is the Server-scoped alias that mentions, targets, and history all key on.
+runner's Server. Neither changes a handle. The profile editor also keeps the handle
+when the display name changes. New mentions resolve by Server-scoped handle.
+Stored `agent://` links retain the Agent ID and the original label. Drive roots,
+memory, rules, skills and Task output folders use the current handle, so changing
+the handle alone would leave those files under the old path.
 
 Creation nonces and request hashes live on `agents`; announcements are not retry anchors.
 A request that changes any creation input under an existing nonce is refused before avatar generation.

@@ -1,6 +1,7 @@
 import type { AgentInboxItem, HausAgentMessage } from '@haus/api';
 
 const systemSources = new Set([
+    'agent_rename',
     'delivery_problem',
     'claim_assignment',
     'trigger_problem',
