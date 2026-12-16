@@ -3,7 +3,7 @@ import { getManualTopic, manualTopics } from './index.ts';
 
 test('the tasks topic says a Task is crew with its own chat (ADR 0062)', () => {
     const body = getManualTopic('tasks')?.body ?? '';
-    expect(body).toContain('A Task is your crew: a fresh agent session with its own chat');
+    expect(body).toContain('A standalone Task needs no Issue.');
     expect(body).not.toContain('When to start one');
     expect(body).toContain('A Task does not mark work as yours; claim the request first');
     expect(body).toContain('It is unread only for its followers');
@@ -97,7 +97,7 @@ test('the issues topic teaches the queue, claiming, and explicit state edits (AD
         '`haus issue list` shows the open Issues assigned to you, by priority then age, the order the people who set them want.'
     );
     expect(topic?.body).toContain('--assignee me --expect-assignee none');
-    expect(topic?.body).toContain('Only an edit moves an Issue');
+    expect(topic?.body).toContain('Starting a Task with `--issue` moves it to `in_progress`');
     expect(topic?.body).toContain('ISSUE_ASSIGNEE_ARCHIVED');
     expect(topic?.body).not.toContain('You are woken');
     expect(getManualTopic('inbox')?.body).toContain(

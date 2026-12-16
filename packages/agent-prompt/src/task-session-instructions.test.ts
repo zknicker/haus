@@ -114,9 +114,7 @@ test('a Task working an Issue carries its code, title and description, and its t
     expect(prompt).toContain(
         'These Issues describe your work. Your chat adds any further instructions.'
     );
-    expect(prompt).toContain(
-        "Only `haus issue update <code> --state <state>` changes an Issue's state"
-    );
+    expect(prompt).toContain('Starting a Task with `--issue` moves that Issue to `in_progress`');
     expect(prompt).toContain('### GEN-12: Rotate it\n\nThe key leaked.');
     expect(prompt).toContain(
         'worktree of any repo `haus repo list` names, made with `haus repo checkout <owner/name>`, on the branch `haus/k3mq7xta-<slug>`'

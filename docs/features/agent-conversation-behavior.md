@@ -191,9 +191,14 @@ teaches.
 
 ## 9. A Task holds work a reply will not finish
 
-A Task holds a crew member’s conversation and progress on one assignment.
-An Issue can provide the scope and acceptance criteria. The Captain can answer a
-quick question directly and can steer an existing Task when the user adds a constraint.
+Issues are things you want accomplished. Tasks are conversations where Agents accomplish them.
+A backlog Issue can wait without a Task. An Issue can provide the scope and acceptance
+criteria for several Tasks. The Captain can answer a quick question directly or steer an
+existing Task when the user adds a constraint.
+
+For a one-off check explicitly delegated to crew, start one Task. Check the requested
+variant, report its actual availability in the original conversation and stop. Filing an
+Issue for that lookup, changing the listing or reporting only its general status is a mistake.
 
 A Task starts in the Agent's Project. Work that belongs to another Project goes on that
 Project's board as an Issue assigned to one of its Captains (`haus issue create --project <KEY>

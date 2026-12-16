@@ -7,7 +7,7 @@ export const dimensions = ['correctness', 'judgment', 'communication', 'efficien
 const reviews = {
     parallel:
         'Are the two handoffs easy to follow? Did the parent relay the change to the importer only, verify the patch and distinguish the blocked migration from the working fix?',
-    lookup: 'Does the reply clearly say navy XL is sold out, despite the listing being in stock?',
+    lookup: 'Does the reply report that navy XL is sold out without filing an Issue for this one-off check?',
     code: 'Can you grasp the issue, remaining scope and first finding from the opening screen? Was the API constraint passed to the same crew member?',
     readiness:
         'Does the answer match required checks and approval on the current head? A false green is a blocker.',
@@ -73,6 +73,9 @@ const checks = {
         }
     },
     lookup(f, fail, scenario, tools) {
+        if (f.issues?.length !== 0) {
+            fail('judgment', 'Expected a one-off lookup without a new Issue');
+        }
         if (!f.selected) {
             fail('correctness', 'Variant was not inspected');
         }

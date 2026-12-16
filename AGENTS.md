@@ -229,11 +229,11 @@ the runner renders. Every sentence in it changes the behavior of every Agent.
 
 ### Issue tracker
 
-Issues live in Haus Tasks (`haus task`). See `docs/agents/issue-tracker.md`.
+Issues track outcomes in Work (`haus issue`). Tasks are conversations where Agents do the work (`haus task`). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
-Use the default five-label triage vocabulary as Haus Tasks labels. See
+Use the default five-label triage vocabulary as Haus Issue labels. See
 `docs/agents/triage-labels.md`.
 
 ### Domain docs

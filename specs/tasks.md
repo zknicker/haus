@@ -238,7 +238,7 @@ Standalone briefs and direct API clients retain the full brief allowance.
   deliver the linked Issue once in the Task instructions.
 - The Machine defaults to the Captain's crew Machine, else the Project default. The model defaults
   to the Captain's crew model, else the Captain's own.
-- `--issue` links and assigns atomically, and never changes the Issue's state
+- `--issue` links, assigns and moves the Issue to In progress atomically
   ([issues.md](issues.md#claiming)).
 - The receipt prints its short id, target and who
   sees it: under its origin message, whose author follows it, as its Issue's assignee, and in
@@ -463,10 +463,24 @@ A person, the Task's Captain, or the Task itself archives it (step 2 for the rec
 the session). Archive frees the Task's resources; it is **not** the runner's retire, which bars an
 agent id for the runner's lifetime (`apps/runner/src/turn/agent-sessions.ts:26-28,61-66`).
 
-Step 2 ships the record only: `task.archive` and `haus task archive` set `archived_at`, cancel
-pending reminders, and archiving an archived Task changes nothing.
-`task.unarchive` clears `archived_at` and starts no turn. A post in an archived Task leaves it
-archived, and nothing refuses unarchive under an archived Project yet; both arrive with step 5.
+**Complete and archive.** A person can complete a Task and its single open assignment
+together. Both versions and the assignment must still match. A person or the starting
+Captain moving the last assigned Issue from open to Done also archives the eligible Task.
+If the Task still needs work, that Issue update stands and the Task remains active.
+A Task changing its own Issue, canceling an Issue or editing an already closed one does
+not trigger cleanup. Open sub-issues prevent completion of the parent through the Task.
+
+For work without an Issue, a new Captain reply marked `--done` can archive the one
+active Task that Captain started from the exact human message being answered. Its
+latest post must come from the Task agent and the successful crew finish for that
+post's run must have reached this Captain run. Multiple matches, a failed or empty
+finish, an interim reply, or a finish listing Issues leave the Task in place.
+
+Both paths require idle work with no failed or queued execution, active subtasks, open
+Decisions, scheduled reminders, unmerged or unreadable PRs, pending or failing checks
+or known failed deployments. Time alone only affects sidebar visibility. Manual Archive
+remains available for abandoning work. A person or the starter sending a follow-up
+restores an archived Task in an active Project.
 
 In one Server transaction archive sets `tasks.archived_at`, hands its open Issues back
 ([issues.md](issues.md#when-a-task-archives)), cancels pending reminders, releases the desktop
@@ -534,7 +548,7 @@ credentials, as deleting a Captain retires it
 | Every settled crew turn, whoever drove it, sends its Captain one crew finish, `finished` or `failed`; a Task's @mention of a person reads `idle` | `apps/server/test/crew-finish-delivery.test.ts` |
 | A Task runs on its own Machine on a Private or Shared Device, never on another, and not once archived; computer use off refuses every agent's desktop call | `apps/server/test/task-machine-access.test.ts` |
 | Archive deletes the session, kills processes, removes clean worktrees and keeps unpushed ones | `apps/server/test/task-archive.test.ts`, `apps/computer/src/repos/agent-worktrees.test.ts`; the generation fence and process kill, `apps/computer/src/invocations/session.test.ts`, `apps/computer/src/invocations/processes/processes.test.ts` |
-| A Task is one start: its Chat, its agent, one first turn from the Issue or note, `--issue` without a state change | `apps/server/test/task-agent-start.test.ts` |
+| A Task is one start: its Chat, its agent, one first turn from the Issue or note, `--issue` advances the Issue to In progress | `apps/server/test/task-agent-start.test.ts` |
 | A Task session parks for 5 minutes, reads the Haus and Project rules and its Captain's `WORKER.md`, and has no memory | `apps/runner/src/turn/warm-pool.test.ts`, `apps/runner/src/turn/rules-delivery.test.ts` |
 | A Task writes Drive only under its own folders | `apps/server/test/task-drive-write.test.ts` |
 | A second session's desktop call is refused `desktop-busy` | `apps/server/test/desktop-lease.test.ts` |

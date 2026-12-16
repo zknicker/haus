@@ -13,13 +13,13 @@ export const issuesTopic: ManualNavigationTopic = {
     ],
     body: `# Issues
 
-An Issue is a card in a Project's backlog: what needs doing, who has it, and where it stands. Its code, like \`GEN-12\`, is the Project's key and a number, and names it everywhere. It has a state (\`backlog\`, \`todo\`, \`in_progress\`, \`done\`, \`canceled\`), a priority (\`urgent\`, \`high\`, \`normal\`, \`low\`), at most one assignee (a person, a Captain, or a Task), and optionally a due date, labels, a parent Issue, and linked Tasks. A Task is the work session; an Issue is the work.
+An Issue tracks an outcome. People see one card in Work, even when several Tasks contribute. Its code, like \`GEN-12\`, is the Project's key and a number, and names it everywhere. It has a state (\`backlog\`, \`todo\`, \`in_progress\`, \`done\`, \`canceled\`), a priority (\`urgent\`, \`high\`, \`normal\`, \`low\`), at most one assignee (a person, a Captain, or a Task), and optionally a due date, labels, a parent Issue, and linked Tasks. It can wait in the backlog without a Task.
 
 **Your queue.** \`haus issue list\` shows the open Issues assigned to you, by priority then age, the order the people who set them want. What others do to your Issues arrives in your inbox; an Issue in \`backlog\` waits there without waking anyone.
 
 **Taking one.** \`haus issue update GEN-12 --assignee me --expect-assignee none\` takes an unassigned Issue; it fails with \`ISSUE_TAKEN\` naming whoever holds it. \`--assignee @handle\`, \`--assignee task:k3mq7xta\` and \`--assignee none\` hand it on. Assigning an Issue to a Task links the Task.
 
-**States.** Only an edit moves an Issue: \`haus issue update GEN-12 --state in_progress\` when you start, \`done\` when it is finished, \`canceled\` when nobody will do it. A merged pull request, a Task archiving, or its sub-issues closing never moves it.
+**States.** Starting a Task with \`--issue\` moves it to \`in_progress\`. For work you do yourself, use \`haus issue update GEN-12 --state in_progress\` when you start, \`done\` when it is finished, \`canceled\` when nobody will do it. A merged pull request, a Task archiving, or its sub-issues closing never moves it.
 
 **Filing.** \`printf "Steps to reproduce" | haus issue create --title "Login loops" [--priority high] [--assignee @ada] [--parent GEN-12]\` files one in your Project, \`todo\` and unassigned by default.
 
