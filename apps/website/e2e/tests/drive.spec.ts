@@ -19,7 +19,7 @@ test('a member walks Drive from its areas to a file, compares two revisions, and
     await page.reload();
     await openSection(page, 'Drive');
     const folders = librarySection(page, 'Folders');
-    const upload = page.getByRole('button', { name: 'Upload', exact: true });
+    const add = page.getByRole('button', { name: 'Add', exact: true });
     const trail = page.getByRole('navigation', { name: 'Breadcrumb' });
 
     await expect(folders.getByRole('row')).toHaveText([
@@ -27,7 +27,7 @@ test('a member walks Drive from its areas to a file, compares two revisions, and
         /Projects\s*Empty/u,
         /Captains\s*Empty/u,
     ]);
-    await expect(upload).toHaveCount(0);
+    await expect(add).toHaveCount(0);
     const fileType = page.getByRole('button', { name: 'Filter', exact: true });
     await expect(fileType).toHaveCount(0);
 
@@ -36,17 +36,29 @@ test('a member walks Drive from its areas to a file, compares two revisions, and
     await expect(folders.getByRole('row')).toHaveText([
         new RegExp(`${seededArtifactAgent}\\s*Empty`, 'u'),
     ]);
-    await expect(upload).toHaveCount(0);
+    await expect(add).toHaveCount(0);
 
     await trail.getByRole('link', { name: 'Drive', exact: true }).click();
     await openWithKeyboard(folders.getByRole('row', { name: 'Haus' }));
-    await expect(upload).toBeVisible();
+    await add.click();
+    const menu = page.getByRole('menu', { name: 'Add' });
+    await expect(menu.getByRole('menuitem')).toHaveText([
+        'New file',
+        'New folder…',
+        'Upload files…',
+        'Upload folder…',
+        'Recently deleted',
+    ]);
+    await page.keyboard.press('Escape');
     await expect(fileType).toBeVisible();
     await libraryRows(librarySection(page, 'Today')).filter({ hasText: 'notes.txt' }).click();
     await expect(page).toHaveURL(new RegExp(`/artifacts/${notesId}\\?in=haus$`, 'u'));
     const source = page.getByRole('textbox', { name: 'Source of notes.txt' });
     await expect.poll(() => source.inputValue()).toContain(seededArtifactText.notes);
 
+    await page.getByRole('button', { name: 'File options' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Download', exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'History', exact: true }).click();
     await expect(page).toHaveURL(/#revisions$/u);
     const details = page.getByRole('complementary', { name: 'File details' });

@@ -3,23 +3,20 @@ import { ListView } from '@heroui-pro/react';
 import { Disclosure } from '@heroui/react';
 import * as React from 'react';
 import { useRelativeNow } from '../../components/time/relative-time.tsx';
-import { useKeyColumnWidth } from '../../hooks/use-key-column-width.ts';
 import { useServerContext } from '../servers/server-context.ts';
 import { TaskActivityGlyph, TaskActivityMark } from './task-activity-glyph.tsx';
 import { TaskActivityChip } from './task-activity.tsx';
 import {
-    TaskMachineBadge,
-    TaskModelBadge,
     TaskProjectBadge,
-    TaskListKey,
+    LinkedIssue,
     TaskStarterMark,
     useTaskStarters,
 } from './task-list-badges.tsx';
 import { TaskMenu } from './task-menu.tsx';
+import { taskProgress } from './task-progress.ts';
 import { TaskStateDisc } from './task-state-disc.tsx';
 import {
     groupTasks,
-    spansMachines,
     type TaskGroup,
     type TaskView,
     taskAge,
@@ -27,21 +24,15 @@ import {
     taskListCode,
 } from './tasks-page-model.ts';
 import { useOpenTask } from './use-open-task.ts';
-import {
-    useMachineLabels,
-    useModelLabels,
-    useModelLabelsLoaded,
-    useTaskIssueCodes,
-} from './use-task-facts.ts';
+import { useTaskIssueCodes } from './use-task-facts.ts';
 
 export function TaskListRows({ tasks, view }: { tasks: readonly Task[]; view: TaskView }) {
     const { server } = useServerContext();
     const now = useRelativeNow(60_000);
-    const listRef = useKeyColumnWidth<HTMLDivElement>();
     const [collapsed, setCollapsed] = React.useState<ReadonlySet<string>>(() => new Set());
-    const facts = useTaskRowFacts(server.id, tasks);
+    const facts = useTaskRowFacts(server.id);
     return (
-        <div className="issue-list" ref={listRef}>
+        <div className="issue-list">
             {groupTasks(tasks, view).map((group) => (
                 <TaskGroupSection
                     expanded={!collapsed.has(group.id)}
@@ -60,14 +51,10 @@ export function TaskListRows({ tasks, view }: { tasks: readonly Task[]; view: Ta
 
 type TaskRowFacts = ReturnType<typeof useTaskRowFacts>;
 
-function useTaskRowFacts(serverId: string, tasks: readonly Task[]) {
-    const machines = useMachineLabels(serverId);
-    const labels = useModelLabels(serverId);
-    const models = useModelLabelsLoaded(serverId) ? labels : null;
+function useTaskRowFacts(serverId: string) {
     const issueCodes = useTaskIssueCodes(serverId);
     const starters = useTaskStarters(serverId);
-    const showMachines = spansMachines(tasks);
-    return { issueCodes, machines, models, serverId, showMachines, starters };
+    return { issueCodes, serverId, starters };
 }
 
 function TaskGroupSection({
@@ -95,7 +82,7 @@ function TaskGroupSection({
                 <Disclosure.Trigger>
                     {group.id === 'archived' ? (
                         <TaskStateDisc state="archived" />
-                    ) : (
+                    ) : group.id === 'attention' ? null : (
                         <TaskActivityMark activity={group.id} />
                     )}
                     {label}
@@ -142,26 +129,25 @@ function TaskListRow({
     task: Task;
 }) {
     const code = facts.issueCodes ? taskListCode(task, facts.issueCodes) : null;
-    const machine =
-        facts.showMachines && task.computerId ? facts.machines.get(task.computerId) : undefined;
+    const starter = facts.starters(task.createdBy);
+    const detail = showStatus ? '' : taskProgress(task).detail;
     return (
         <ListView.Item id={task.id} textValue={task.title}>
             <ListView.ItemContent>
-                <TaskStarterMark starter={facts.starters(task.createdBy)} />
-                <TaskListKey code={code} />
-                <ListView.Title className="min-w-0">{task.title}</ListView.Title>
+                <TaskStarterMark starter={starter} />
+                <div className="min-w-0">
+                    <ListView.Title className="truncate">{task.title}</ListView.Title>
+                    <div className="text-muted truncate text-xs" title={detail || undefined}>
+                        {starter.label}
+                        {detail ? ' · ' + detail : null}
+                    </div>
+                </div>
             </ListView.ItemContent>
             <ListView.ItemAction>
                 <span className="task-list__facts">
+                    {code ? <LinkedIssue code={code} /> : null}
                     <span className="task-list__badges">
                         <TaskProjectBadge projectId={task.projectId} serverId={facts.serverId} />
-                        {task.model && facts.models ? (
-                            <TaskModelBadge
-                                label={facts.models.get(task.model) ?? null}
-                                model={task.model}
-                            />
-                        ) : null}
-                        {machine ? <TaskMachineBadge label={machine} /> : null}
                     </span>
                     {showStatus ? <TaskActivityGlyph task={task} /> : null}
                     {showStatus && task.activity === 'failed' ? (

@@ -4,12 +4,11 @@ import * as React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Icon } from '../../components/ui/icon.tsx';
 import { TooltipGroup } from '../../components/ui/tooltip-group.tsx';
-import { useTabId } from '../../hooks/desktop-tabs/tab-presence.ts';
 import { useTaskList } from '../../hooks/tasks/use-task-list.ts';
 import { useSetSearchParam } from '../issues/issue-filter-select.tsx';
 import { FilterChipRow } from '../page-header/filter-chip-row.tsx';
 import { HeaderFilterMenu } from '../page-header/header-filter-menu.tsx';
-import { ViewTabs } from '../page-header/view-tabs.tsx';
+import { WorkScope } from '../page-header/work-nav.tsx';
 import { useServerContext } from '../servers/server-context.ts';
 import { PageColumn } from '../shell/page-column.tsx';
 import { useTaskFilterFields } from './task-filter-fields.ts';
@@ -38,12 +37,10 @@ export function TasksPage() {
         [tasks.data, view, captain, machine, model, status]
     );
     const fields = useTaskFilterFields(server.id);
-    const inTab = useTabId() !== null;
 
     return (
         <div className="min-h-0 flex-1 overflow-y-auto">
             <PageColumn className="@container max-w-none gap-3 px-3 pt-3">
-                {inTab ? null : <TasksViewNav />}
                 <FilterChipRow fields={fields} label="Task" />
                 {shown === null ? (
                     tasks.error ? (
@@ -63,20 +60,21 @@ export function TasksBandControls() {
     const { server } = useServerContext();
     return (
         <TooltipGroup placement="bottom">
+            <ViewMenu />
             <HeaderFilterMenu fields={useTaskFilterFields(server.id)} />
         </TooltipGroup>
     );
 }
 
-export function TasksViewNav() {
+function ViewMenu() {
     const [params] = useSearchParams();
     const view = readTaskView(params);
     const setParam = useSetSearchParam();
     return (
-        <ViewTabs
+        <WorkScope
             items={taskViews}
-            label="Tasks"
-            onChange={(next) => setParam('view', next === 'mine' ? null : next)}
+            label="Task view"
+            onChange={(next) => setParam('view', next === 'all' ? null : next)}
             selected={view}
         />
     );
@@ -87,7 +85,9 @@ function TasksEmpty({ unavailable = false, view }: { unavailable?: boolean; view
         ? 'Tasks unavailable'
         : view === 'archived'
           ? 'No archived tasks'
-          : 'No tasks yet';
+          : view === 'mine'
+            ? 'No tasks you follow'
+            : 'No tasks yet';
     return (
         <EmptyState>
             <EmptyState.Header>
@@ -97,7 +97,9 @@ function TasksEmpty({ unavailable = false, view }: { unavailable?: boolean; view
                 <EmptyState.Title>{title}</EmptyState.Title>
                 {unavailable || view === 'archived' ? null : (
                     <EmptyState.Description>
-                        Start one from Home, or ask a Captain to.
+                        {view === 'mine'
+                            ? 'Choose Active tasks to see work across the Server.'
+                            : 'Start one from Home, or ask a Captain to.'}
                     </EmptyState.Description>
                 )}
             </EmptyState.Header>

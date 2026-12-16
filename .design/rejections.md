@@ -1,3 +1,17 @@
+# Page toolbars
+
+An icon-only button and a button with a label or count used different glyph sizes and colors.
+Keep action icons consistent when a count appears. In Drive, a separate Upload menu duplicated
+the **+** menu and put Recently deleted under Upload.
+
+# Work header
+
+Board and List tabs beside the breadcrumb make layout choices look like destinations.
+Keep view controls on the right. Separate scope, layout and overflow buttons made five
+similar controls compete for attention. Combine those choices in one view menu.
+The secondary **+** blended into the Work toolbar even with a darker icon.
+Use the primary **+** for New issue.
+
 # Chat Decisions
 
 A green check beside a clipped answer can make a request for revisions look like approval.

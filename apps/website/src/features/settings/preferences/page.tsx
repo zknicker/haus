@@ -9,6 +9,7 @@ import { useHausUpdate } from '../../updates/use-haus-update.ts';
 import { SettingsPageColumn } from '../layout/settings-page-column.tsx';
 import { SettingsPageHeader } from '../layout/settings-page-header.tsx';
 import { OpenLinksInRow } from './links-section.tsx';
+import { SidebarIdleRow } from './sidebar-idle-row.tsx';
 import { TaskDeliveryRow } from './task-delivery-row.tsx';
 
 export function PreferencesSettings() {
@@ -17,6 +18,7 @@ export function PreferencesSettings() {
     const openLinksIn = useOpenLinksIn();
     const chatRows = [
         { id: 'claims', row: <ShowClaimsRow /> },
+        { id: 'sidebar-idle', row: <SidebarIdleRow /> },
         { id: 'task-delivery', row: <TaskDeliveryRow /> },
         desktop ? { id: 'links', row: <OpenLinksInRow value={openLinksIn} /> } : null,
     ].filter((entry) => entry !== null);

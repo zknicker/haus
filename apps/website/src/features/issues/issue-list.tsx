@@ -5,6 +5,7 @@ import * as React from 'react';
 import { useRelativeNow } from '../../components/time/relative-time.tsx';
 import { useKeyColumnWidth } from '../../hooks/use-key-column-width.ts';
 import { taskAge } from '../tasks/tasks-page-model.ts';
+import { useInspectIssue } from './issue-drawer.tsx';
 import {
     IssueAssigneeMark,
     IssueDueDate,
@@ -13,9 +14,9 @@ import {
 } from './issue-facts.tsx';
 import { IssuePriorityMark, IssueStateDisc, IssueStateMark } from './issue-glyphs.tsx';
 import { IssueMenu } from './issue-menu.tsx';
+import { IssueProgress, LinkedTaskCount } from './issue-progress.tsx';
 import { issueStateLabels } from './issue-state.ts';
 import { groupIssuesByState, type IssueStateGroup } from './issues-page-model.ts';
-import { useOpenIssue } from './use-open-issue.ts';
 
 export function IssueList({ issues }: { issues: readonly Issue[] }) {
     const now = useRelativeNow(60_000);
@@ -49,7 +50,7 @@ function IssueStateSection({
     now: number;
     onExpandedChange: (expanded: boolean) => void;
 }) {
-    const openIssue = useOpenIssue();
+    const openIssue = useInspectIssue();
     const label = issueStateLabels[group.state];
     return (
         <Disclosure
@@ -93,6 +94,7 @@ function IssueRow({ issue, now }: { issue: Issue; now: number }) {
                 <IssueStateMark state={issue.state.id} />
                 <span className="task-list__key">{issue.code}</span>
                 <ListView.Title className="min-w-0">{issue.title}</ListView.Title>
+                <IssueProgress issue={issue} />
                 <IssueSubProgress issue={issue} />
                 <span className="task-list__labels">
                     <IssueLabelChips labelIds={issue.labelIds} />
@@ -100,6 +102,7 @@ function IssueRow({ issue, now }: { issue: Issue; now: number }) {
             </ListView.ItemContent>
             <ListView.ItemAction>
                 <span className="task-list__facts">
+                    <LinkedTaskCount count={issue.taskIds.length} />
                     <IssueDueDate issue={issue} />
                     <IssuePriorityMark priority={issue.priority} />
                     <IssueAssigneeMark assignee={issue.assignee} />

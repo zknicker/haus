@@ -23,8 +23,8 @@ test('the window band drags from every empty spot and only its controls opt out'
 
     await expectDragContract(page, 'one pane');
 
-    await sectionLink(page, 'Tasks').click({ modifiers: ['Meta'] });
-    await moveTabToRightPane(page, 'Tasks');
+    await sectionLink(page, 'Work').click({ modifiers: ['Meta'] });
+    await moveTabToRightPane(page, 'Work');
     await expectDragContract(page, 'two panes');
 });
 
@@ -48,6 +48,13 @@ function readBandRegions() {
     const region = (element: Element) =>
         getComputedStyle(element).getPropertyValue('-webkit-app-region').trim() ||
         getComputedStyle(element).getPropertyValue('app-region').trim();
+    const regionRoot = (element: Element) => {
+        const value = region(element);
+        if (element.matches('[data-window-drag-region]') || element.matches(control)) {
+            return value;
+        }
+        return element.parentElement && region(element.parentElement) === value ? '' : value;
+    };
     const name = (element: Element) =>
         `${element.tagName.toLowerCase()}.${String(element.getAttribute('class') ?? '')
             .split(/\s+/u)
@@ -71,9 +78,9 @@ function readBandRegions() {
             continue;
         }
         const value = region(element);
-        if (value === 'drag') {
+        if (regionRoot(element) === 'drag') {
             dragBoxes.push(element === band ? 'shell-window-band' : name(element));
-        } else if (value === 'no-drag') {
+        } else if (regionRoot(element) === 'no-drag') {
             noDragBoxes.push(box);
             if (!element.matches(control)) {
                 noDragNonControls.push(name(element));
@@ -99,7 +106,7 @@ function readBandRegions() {
             }
             emptyPoints += 1;
             const firstRegion = stack.find((element) => {
-                const value = region(element);
+                const value = regionRoot(element);
                 return value === 'drag' || value === 'no-drag';
             });
             if (firstRegion !== band || region(band) !== 'drag') {

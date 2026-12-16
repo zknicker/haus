@@ -1,3 +1,4 @@
+import type { IssueState } from '@haus/api';
 import { Button, Form, Input, Label, Modal, TextArea, TextField } from '@heroui/react';
 import * as React from 'react';
 import { useCreateIssue } from '../../hooks/issues/use-issue-mutations.ts';
@@ -6,11 +7,13 @@ import { SettingsRowError } from '../settings/layout/settings-text.tsx';
 
 export function NewIssueDialog({
     initialProjectId,
+    initialState,
     onClose,
     onCreated,
     open,
     serverId,
 }: {
+    initialState?: IssueState;
     initialProjectId: null | string;
     onClose: () => void;
     onCreated: (code: string) => void;
@@ -29,6 +32,7 @@ export function NewIssueDialog({
                     {open ? (
                         <NewIssueForm
                             initialProjectId={initialProjectId}
+                            initialState={initialState}
                             onCreated={onCreated}
                             serverId={serverId}
                         />
@@ -41,9 +45,11 @@ export function NewIssueDialog({
 
 function NewIssueForm({
     initialProjectId,
+    initialState,
     onCreated,
     serverId,
 }: {
+    initialState?: IssueState;
     initialProjectId: null | string;
     onCreated: (code: string) => void;
     serverId: string;
@@ -63,6 +69,7 @@ function NewIssueForm({
         create.mutate(
             {
                 description: description.trim(),
+                state: initialState,
                 projectId,
                 serverId,
                 title: title.trim(),

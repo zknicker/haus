@@ -1,10 +1,11 @@
 import type { Task } from '@haus/api';
 import type { TaskListFilters } from '../../hooks/tasks/use-task-list.ts';
+import { taskProgress } from './task-progress.ts';
 
 export const taskViews = [
-    { id: 'mine', label: 'My tasks' },
-    { id: 'all', label: 'All tasks' },
-    { id: 'archived', label: 'Archived' },
+    { id: 'all', label: 'Active tasks' },
+    { id: 'mine', label: 'Following' },
+    { id: 'archived', label: 'Archived tasks' },
 ] as const;
 
 export type TaskView = (typeof taskViews)[number]['id'];
@@ -12,7 +13,7 @@ export type TaskView = (typeof taskViews)[number]['id'];
 export function readTaskView(params: URLSearchParams) {
     const view = params.get('view');
     return (
-        taskViews.some((entry) => entry.id === view) ? (view as TaskView) : 'mine'
+        taskViews.some((entry) => entry.id === view) ? (view as TaskView) : 'all'
     ) satisfies TaskView;
 }
 
@@ -61,13 +62,13 @@ export function tasksForView(tasks: readonly Task[], view: TaskView) {
     return orderTasksForPage(view === 'mine' ? tasks.filter((task) => task.followed) : tasks);
 }
 
-export const taskGroupOrder = ['working', 'waiting', 'idle', 'failed'] as const;
+export const taskGroupOrder = ['attention', 'working', 'waiting', 'idle'] as const;
 
 export type TaskGroupId = (typeof taskGroupOrder)[number] | 'archived';
 
 export const taskGroupLabels: Record<TaskGroupId, string> = {
     archived: 'Archived',
-    failed: 'Failed',
+    attention: 'Needs attention',
     idle: 'Idle',
     waiting: 'Waiting',
     working: 'Working',
@@ -83,21 +84,27 @@ export function groupTasks(tasks: readonly Task[], view: TaskView) {
         const archived: TaskGroup[] = tasks.length > 0 ? [{ id: 'archived', tasks }] : [];
         return archived;
     }
+    const grouped = new Map<TaskGroupId, Task[]>();
+    for (const task of tasks) {
+        const { group } = taskProgress(task);
+        const entries = grouped.get(group) ?? [];
+        entries.push(task);
+        grouped.set(group, entries);
+    }
     return taskGroupOrder
         .map((id) => {
-            const group: TaskGroup = { id, tasks: tasks.filter((task) => taskStatus(task) === id) };
+            const group: TaskGroup = { id, tasks: grouped.get(id) ?? [] };
             return group;
         })
         .filter((group) => group.tasks.length > 0);
 }
 
 export function taskListCode(
-    task: Pick<Task, 'id' | 'shortId'>,
+    task: Pick<Task, 'id'>,
     issueCodes: ReadonlyMap<string, readonly string[]>
 ) {
     const [first, ...more] = issueCodes.get(task.id) ?? [];
-    const code = { all: first ? [first, ...more] : [], label: first ?? task.shortId, more };
-    return code;
+    return first ? { label: first, more } : null;
 }
 
 export function spansMachines(tasks: readonly Pick<Task, 'computerId'>[]) {

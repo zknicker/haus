@@ -45,8 +45,8 @@ test('a Server member opens the shared library and reloads its stable address', 
     await page.reload();
     await expect(page.getByRole('heading', { name: 'No files yet' })).toBeVisible();
 
-    await openSection(page, 'Tasks');
-    await expect(page).toHaveURL(new RegExp(`/s/${slug}/tasks$`, 'u'));
+    await openSection(page, 'Work');
+    await expect(page).toHaveURL(new RegExp(`/s/${slug}/issues$`, 'u'));
     await openSection(page, 'Drive');
     await expect(folders.getByRole('row')).toHaveText(driveRootTiles);
 });
@@ -193,16 +193,16 @@ test('members upload files and folders into the open folder, replace, and rename
     writeFileSync(join(folder, 'tools', 'data', 'rules.json'), '{"rules": []}\n');
     writeFileSync(join(folder, 'tools', '.DS_Store'), 'noise');
     const folderPick = page.waitForEvent('filechooser');
-    await page.getByRole('button', { name: 'Upload', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Folder…', exact: true }).click();
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Upload folder…', exact: true }).click();
     await (await folderPick).setFiles(join(folder, 'tools'));
     await expect(page.getByText('Uploaded 2 files')).toBeVisible();
     const folders = librarySection(page, 'Folders');
     await expect(folders.getByRole('row')).toHaveText([/tools\s*2 files/u]);
 
     const filesPick = page.waitForEvent('filechooser');
-    await page.getByRole('button', { name: 'Upload', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Files…', exact: true }).click();
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Upload files…', exact: true }).click();
     await (
         await filesPick
     ).setFiles([

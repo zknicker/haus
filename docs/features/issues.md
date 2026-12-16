@@ -1,28 +1,45 @@
 ---
-summary: Issues in the App — the Issues page with Capy's For you, Assigned to me, Created by me, Mentioned and All tabs, Project, assignee and label filters, a list grouped by status and a board by status with drag to move; the Issue page with its property chips, linked Tasks, description, sub-issues, activity and comment box.
+summary: Issues in the App — the Issues page with Following, Assigned to me, Created by me, Mentioned and All issues views, Project, assignee and label filters, a list grouped by status and a board by status with drag to move; the Issue page with its property chips, linked Tasks, description, sub-issues, activity and comment box.
 read_when:
-  - changing the Issues page, its tabs, filters, list or board
+  - changing the Issues page, its views, filters, list or board
   - changing the Issue page, its property chips, sub-issues, linked Tasks, activity or comment box
   - changing how the App reads or refreshes Issues
 ---
 
 # Issues
 
-An Issue is the backlog card ([specs/issues.md](../../specs/issues.md)). The App shows Issues at
-`/s/:slug/issues` and each one at `/s/:slug/issues/<code>`. Issues sit in the icon rail
-beside Tasks, in Cmd+K, and as their own desktop tab section.
+An Issue is something you want accomplished. A Task is a conversation where an Agent
+does the work. A backlog Issue can wait without a Task. Several Tasks can contribute to
+one Issue, and a quick investigation can stand alone.
+
+Work opens the Issue board at `/s/:slug/issues`. Open **All issues** at the top right
+to choose which Issues to show and switch between Board and List. The button shows your
+selection and the current layout icon. Owners and admins can also manage labels here.
+Use the funnel to filter results or the top-right **+** (New issue) to add a card. Both layouts share the
+same Issues and filters. Cards show the linked Task count beside the Issue code.
+Select a card or row to inspect it in a drawer without losing the current filters. The bell in
+the drawer or Issue page toggles your subscription. Use the **+** in a column
+to create an Issue in that status. Inbox holds decisions. Work shows progress such as a
+pending review or a failed deployment.
+
+A known Issue code in chat appears as a tag that opens `/s/:slug/issues/<code>`.
+Mentioning a code in a message does not link its Tasks to the Issue.
+
+Starting a Task with `--issue` moves its Issue to In progress. Linking a Task manually leaves status alone.
+Marking the last assigned Issue Done can [archive its idle Task](tasks.md#completing-work).
+A Task may also link to Issues it does not own. Completing the Task leaves those alone.
 
 ## The Issues page
 
-- **Tabs**, as in Capy: For you (Issues you subscribe to), Assigned to me, Created by me,
-  Mentioned (your `@handle` in the description or a comment), and All. For you and Mentioned are
+- **Issue view menu**: Following (Issues you subscribe to), Assigned to me, Created by me,
+  Mentioned (your `@handle` in the description or a comment), and All issues (default). Following and Mentioned are
   `issue.list`'s `reader` lens; the others are its `assignee` and `creator` filters.
-- **Filters**: Project and assignee narrow the read; label filters the rows. Tab, filters and
-  layout live in the URL (`?view=`, `?project=`, `?assignee=`, `?label=`, `?layout=board`).
-- **List**: one collapsible group per status (In progress, Todo, Backlog, Done, Canceled) with its
-  count. A row shows the status, code, title, sub-issue progress ("3/6"), labels, due date,
+- **Filters**: Project and assignee narrow the read; label filters the rows. View, filters and
+  layout live in the URL (`?view=`, `?project=`, `?assignee=`, `?label=`, `?layout=list`).
+- **List**: Done and Canceled are hidden unless selected in Status. One collapsible group per status (In progress, Todo, Backlog, Done, Canceled) with its
+  count. A row shows the status, code, title, sub-issue progress ("3/6"), labels, linked Task count, due date,
   priority, assignee and age, and its menu changes the status or copies the code or link.
-- **Board**: one HeroUI Pro `Kanban` column per status. Dragging a card, or its keyboard drag
+- **Board**: one HeroUI Pro `Kanban` column per status. Canceled appears when populated. Dragging a card, or its keyboard drag
   handle, to another column sets that status with `issue.update`; the card moves at once and
   settles to the Server's answer, or springs back on a refusal.
 - **New issue** files one in a Project; Owners and Admins manage the label catalog from the band's

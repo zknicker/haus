@@ -217,16 +217,20 @@ function FilePathRow({
                 label="History"
                 onChange={() => info.toggle('revisions')}
             />
-            {text === null ? null : <ArtifactCopyButton text={text} />}
-            <ArtifactDownloadButton artifact={artifact} />
+            {text === null ? (
+                <ArtifactDownloadButton artifact={artifact} />
+            ) : (
+                <ArtifactCopyButton text={text} />
+            )}
             {save}
-            <span className="contents @3xl/viewer:hidden">{view.addMenu}</span>
             <ArtifactFileOptions
                 artifact={artifact}
+                quickAction={text === null ? 'download' : 'copy'}
                 canDiscard={dirty && onDiscard !== undefined}
                 onOption={(id) => (id === 'details' ? info.open('details') : onDiscard?.())}
                 publicLink={publicLink}
             />
+            {view.addMenu}
         </ArtifactPathRow>
     );
 }

@@ -37,13 +37,13 @@ export function TaskLabelsDialog({
                 <Modal.Dialog>
                     <Modal.CloseTrigger />
                     <Modal.Header>
-                        <Modal.Heading>Task labels</Modal.Heading>
+                        <Modal.Heading>Issue labels</Modal.Heading>
                     </Modal.Header>
                     <Modal.Body>
                         <div className="grid gap-4">
                             <Form className="flex items-end gap-2" onSubmit={createLabel}>
                                 <TextField
-                                    aria-label="New task label"
+                                    aria-label="New issue label"
                                     className="flex-1"
                                     onChange={setName}
                                     value={name}
@@ -62,7 +62,7 @@ export function TaskLabelsDialog({
                             <SettingsRowError>{create.error?.message}</SettingsRowError>
                             {labels.length === 0 ? (
                                 <p className="text-muted py-4 text-center text-sm">
-                                    No task labels yet.
+                                    No issue labels yet.
                                 </p>
                             ) : (
                                 <ul className="grid max-h-72 gap-1 overflow-y-auto">

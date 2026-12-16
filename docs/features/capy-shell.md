@@ -15,12 +15,10 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
 ## The shell
 
 - **Icon rail.** A narrow column left of the sidebar, as in OpenBot (`ShellRail`,
-  `features/shell/shell-rail.tsx`). At the top, icon-only with a tooltip each: Inbox, Issues,
-  Tasks, Drive, and Activity (`capy-rail-sections.tsx`). Drive opens the Files route
-  (`/s/<slug>/artifacts`). All five are real links: a modified or middle click opens a tab, hover warms
-  the route, and the open one is the current page, wearing the sidebar row's fill. Each has a
-  shortcut its tooltip shows, also listed in Settings > Shortcuts and on its command-menu entry:
-  ⌥⌘1 Inbox, ⌥⌘2 Issues, ⌥⌘3 Tasks, ⌥⌘4 Drive, ⌥⌘5 Activity (Ctrl+Alt
+  `features/shell/shell-rail.tsx`). At the top, icon-only with a tooltip each: Inbox, Work (Issue board and list), Drive, and Activity (`capy-rail-sections.tsx`). Drive opens the Files route
+  (`/s/<slug>/artifacts`). All four are real links: a modified or middle click opens a tab, hover warms
+  the route, and the open one is the current page, wearing the sidebar row's fill. The direct keyboard shortcuts still reach each view:
+  ⌥⌘1 Inbox, ⌥⌘2 Work, ⌥⌘3 Find tasks, ⌥⌘4 Drive, ⌥⌘5 Activity (Ctrl+Alt
   off the Mac; `features/shortcuts/rail-shortcuts.ts`). ⌘1–9 stay with desktop tabs. On the
   desktop they work while the App has focus, not while a web page in a tab does. The sections sit
   at the rail's vertical center; at the bottom is your avatar menu (Settings, ⌘, on the desktop;
@@ -72,7 +70,7 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
     Project, and never a choice in Home's Project picker.
   - A Project row shows its mark and name. Unread Projects have a semibold name and a count.
     Projects reorder by drag or from the keyboard, as Captains do (`sidebar-projects.tsx`).
-  - Active Tasks sort newest first within each level. [Subtasks](tasks.md#sidebar) start
+  - Active Tasks visible under the local idle preference sort newest first within each level. [Subtasks](tasks.md#sidebar) start
     expanded under their parent. The cyan route button folds or expands the branch.
   - The last column shows the unread message count for each conversation, up to `99+`.
     The full count stays available to assistive technology. Working Captains and Tasks

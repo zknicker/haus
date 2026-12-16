@@ -1,7 +1,12 @@
 import type { Issue, IssueState } from '@haus/api';
 import { Kanban } from '@heroui-pro/react';
+import { Button } from '@heroui/react';
+import { Add01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { type DropItem, isTextDropItem, useDragAndDrop } from 'react-aria-components';
+import { useSearchParams } from 'react-router-dom';
+import { Icon } from '../../components/ui/icon.tsx';
+import { useServerContext } from '../servers/server-context.ts';
 import {
     type IssueMove,
     type IssueMoves,
@@ -9,6 +14,7 @@ import {
     startMove,
     withMoves,
 } from './issue-board-moves.ts';
+import { useInspectIssue } from './issue-drawer.tsx';
 import {
     IssueAssigneeMark,
     IssueDueDate,
@@ -16,10 +22,11 @@ import {
     IssueSubProgress,
 } from './issue-facts.tsx';
 import { IssuePriorityMark, IssueStateDisc } from './issue-glyphs.tsx';
+import { IssueProgress, LinkedTaskCount } from './issue-progress.tsx';
 import { issueStateLabels } from './issue-state.ts';
 import { issueBoardColumns, type IssueStateGroup } from './issues-page-model.ts';
+import { NewIssueDialog } from './new-issue-dialog.tsx';
 import { useIssuePatch } from './use-issue-patch.ts';
-import { useOpenIssue } from './use-open-issue.ts';
 
 const issueDragType = 'application/x-haus-issue-id';
 
@@ -58,7 +65,7 @@ function IssueBoardColumn({
     column: IssueStateGroup;
     onMove: (issueId: string, state: IssueState) => void;
 }) {
-    const openIssue = useOpenIssue();
+    const openIssue = useInspectIssue();
     const label = issueStateLabels[column.state];
     const drop = async (items: readonly DropItem[]) => {
         for (const id of await droppedIssueIds(items)) {
@@ -80,6 +87,9 @@ function IssueBoardColumn({
                 </Kanban.ColumnIndicator>
                 <Kanban.ColumnTitle>{label}</Kanban.ColumnTitle>
                 <Kanban.ColumnCount>{column.issues.length}</Kanban.ColumnCount>
+                <Kanban.ColumnActions>
+                    <AddToColumn state={column.state} />
+                </Kanban.ColumnActions>
             </Kanban.ColumnHeader>
             <Kanban.ColumnBody>
                 <Kanban.CardList
@@ -101,22 +111,64 @@ function IssueBoardColumn({
     );
 }
 
+function AddToColumn({ state }: { state: IssueState }) {
+    const [open, setOpen] = React.useState(false);
+    const [params] = useSearchParams();
+    const { server } = useServerContext();
+    const inspect = useInspectIssue();
+    return (
+        <>
+            <Button
+                isIconOnly
+                aria-label={'New issue in ' + issueStateLabels[state]}
+                variant="ghost"
+                size="sm"
+                onPress={() => setOpen(true)}
+            >
+                <Icon icon={Add01Icon} aria-hidden size={16} />
+            </Button>
+            {open ? (
+                <NewIssueDialog
+                    initialProjectId={params.get('project')}
+                    initialState={state}
+                    open
+                    serverId={server.id}
+                    onClose={() => setOpen(false)}
+                    onCreated={(code) => {
+                        setOpen(false);
+                        inspect({ code });
+                    }}
+                />
+            ) : null}
+        </>
+    );
+}
+
 function IssueCard({ issue }: { issue: Issue }) {
     return (
         <Kanban.Card id={issue.id} textValue={`${issue.code} ${issue.title}`}>
             <Kanban.DragHandle aria-label={`Move ${issue.code}`} />
             <span className="flex items-center justify-between gap-2">
-                <span className="text-muted text-xs tabular-nums">{issue.code}</span>
-                <IssuePriorityMark priority={issue.priority} />
-            </span>
-            <span className="leading-snug">{issue.title}</span>
-            <span className="flex items-center justify-between gap-2">
-                <span className="flex min-w-0 items-center gap-1.5">
-                    <IssueSubProgress issue={issue} />
-                    <IssueDueDate issue={issue} />
-                    <IssueLabelChips labelIds={issue.labelIds} />
+                <span className="text-muted flex items-center gap-1.5 text-xs tabular-nums">
+                    {issue.code}
+                    {issue.taskIds.length > 0 ? (
+                        <>
+                            <span aria-hidden="true">·</span>
+                            <LinkedTaskCount count={issue.taskIds.length} />
+                        </>
+                    ) : null}
                 </span>
                 <IssueAssigneeMark assignee={issue.assignee} />
+            </span>
+            <span className="text-sm leading-snug font-medium">{issue.title}</span>
+            <IssueProgress issue={issue} />
+            <span className="flex min-w-0 flex-wrap items-center gap-1.5 empty:hidden">
+                {issue.priority === 'normal' ? null : (
+                    <IssuePriorityMark priority={issue.priority} />
+                )}
+                <IssueSubProgress issue={issue} />
+                <IssueDueDate issue={issue} />
+                <IssueLabelChips labelIds={issue.labelIds} />
             </span>
         </Kanban.Card>
     );

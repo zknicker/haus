@@ -57,8 +57,8 @@ test('web links open browser tabs on the right, and the sidebar keeps to the lef
     await expect(left.nth(1)).toContainText('www.amazon.com');
     await expect(left.nth(0)).toHaveAttribute('data-active', 'true');
 
-    await openSection(page, 'Tasks');
-    await expect(left.nth(0)).toContainText('Tasks');
+    await openSection(page, 'Work');
+    await expect(left.nth(0)).toContainText('Work');
     await expect(right).toHaveCount(2);
     await right.nth(0).click();
     await expect(address).toHaveValue('example.com/docs');

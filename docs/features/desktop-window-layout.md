@@ -29,8 +29,8 @@ segment, just short of the sidebar's edge, and keeps that spot whether the sideb
 hidden: it only opens and closes the sidebar, and nothing else on the band moves. The rail stays
 when the sidebar is hidden. The title bar is window chrome only: the tab rows end with the chat's
 or Task's agent panel toggle, which holds the row's end whether the panel is open or closed; the
-panel carries none of its own. A page's own views and controls (Issues' view tabs and New issue, a
-Task's status, Follow and menu, Drive's search and view) sit in its page header row at the top of
+panel carries none of its own. A page's own controls (the Work view picker, Filter and New issue, a
+Task's follow bell and menu, Drive's search and view) sit in its page header row at the top of
 its content, the sidebar header row's height so the two share a midline. The tab names the page,
 so the web's breadcrumb is dropped, except a trail a page climbs its own hierarchy with (Drive's
 folders), which always leads that row from the section down: "Drive" at the root, "Drive ›

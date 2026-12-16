@@ -4,11 +4,13 @@ import {
     Archive02Icon,
     ArrowTurnBackwardIcon,
     ArrowUpRight01Icon,
+    CheckmarkCircle02Icon,
     Copy01Icon,
     CopyLinkIcon,
     PencilEdit02Icon,
 } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../components/ui/icon.tsx';
+import { useCompleteTask } from '../../hooks/tasks/use-complete-task.ts';
 import { useSetTaskArchived } from '../../hooks/tasks/use-set-task-archived.ts';
 import { copyTaskId, copyTaskReference } from './copy-task-reference.ts';
 
@@ -21,6 +23,7 @@ export function TaskMenuSections({
     onRename?: () => void;
     task: Task;
 }) {
+    const complete = useCompleteTask(task);
     const archive = useSetTaskArchived();
     const archived = task.archivedAt !== null;
 
@@ -58,6 +61,17 @@ export function TaskMenuSections({
             </Dropdown.Section>
             <Separator />
             <Dropdown.Section>
+                {!archived && complete && task.chatId && task.activity === 'idle' ? (
+                    <Dropdown.Item
+                        id="complete"
+                        isDisabled={complete.pending}
+                        onAction={complete.submit}
+                        textValue={complete.label}
+                    >
+                        <Icon aria-hidden="true" icon={CheckmarkCircle02Icon} size={16} />
+                        <Label>{complete.label}</Label>
+                    </Dropdown.Item>
+                ) : null}
                 <Dropdown.Item
                     id={archived ? 'restore' : 'archive'}
                     isDisabled={task.chatId === null}

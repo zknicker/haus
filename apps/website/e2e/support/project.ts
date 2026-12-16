@@ -22,7 +22,7 @@ type CreateAgentRequest = Parameters<
     ReturnType<typeof createClient>['agent']['create']['mutate']
 >[0];
 
-const captainsProject = { key: 'CAP', name: 'captains' };
+const captainsProject = { color: 'sky', icon: 'Telescope01Icon', key: 'CAP', name: 'captains' };
 
 export async function createHomedAgent(
     client: ReturnType<typeof createClient>,

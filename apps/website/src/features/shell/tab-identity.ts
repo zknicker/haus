@@ -223,7 +223,7 @@ const sectionLabels: Record<AppSection, string> = {
     activity: 'Activity',
     agent: 'Captain',
     chat: 'Chat',
-    issues: 'Issues',
+    issues: 'Work',
     search: 'Search',
     settings: 'Settings',
     tasks: 'Tasks',

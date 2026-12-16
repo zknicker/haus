@@ -69,6 +69,7 @@ export function DriveWorkspace({
             created.folder.reset();
             setFolderParent(target);
         },
+        uploading: upload.isPending,
         uploadFiles: upload.openFiles,
         uploadFolder: upload.openFolder,
     };
@@ -80,7 +81,6 @@ export function DriveWorkspace({
         <div className="drive-workspace @container/viewer flex min-h-0 flex-1">
             {place ? (
                 <DriveTree
-                    actions={addMenu}
                     className="hidden w-56 shrink-0 @3xl/viewer:flex"
                     key={artifactPathKey(place.root)}
                     label={driveFolderLabel(place.root, agentName)}
@@ -112,7 +112,6 @@ export function DriveWorkspace({
                                 ? undefined
                                 : {
                                       add,
-                                      addMenu,
                                       creating: created.file.isPending,
                                       root: workspaceRoot,
                                       upload,

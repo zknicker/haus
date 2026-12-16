@@ -1,4 +1,5 @@
 import type { Chat } from '@haus/api';
+import * as React from 'react';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { canRunAgentActions } from '../../members/agent-profile/agent-actions-model.ts';
 import { ArchivedChannelBar } from './archived-channel-bar.tsx';
@@ -7,7 +8,7 @@ import type { ChatInlineReplyTarget } from './chat-inline-reply.tsx';
 import { ChatTypingIndicator } from './chat-typing-indicator.tsx';
 import { StoppedAgentDmNotice } from './stopped-agent-dm-notice.tsx';
 
-export function ChatViewFooter({
+export const ChatViewFooter = React.memo(function ChatViewFooter({
     chat,
     chatName,
     ensureDmError,
@@ -64,4 +65,4 @@ export function ChatViewFooter({
             )}
         </>
     );
-}
+});

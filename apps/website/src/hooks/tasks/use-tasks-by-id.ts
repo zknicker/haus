@@ -1,4 +1,4 @@
-import type { Task } from '@haus/api';
+import type { TaskListItem } from '@haus/api';
 import * as React from 'react';
 import { useTaskList } from './use-task-list.ts';
 
@@ -7,7 +7,7 @@ export function useTasksById(serverId: string, { enabled = true }: { enabled?: b
     const archived = useTaskList(serverId, { archived: true }, { enabled }).data;
     return React.useMemo(
         () =>
-            new Map<string, Task>(
+            new Map<string, TaskListItem>(
                 [...(active ?? []), ...(archived ?? [])].map((task) => [task.id, task])
             ),
         [active, archived]

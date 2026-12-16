@@ -32,7 +32,6 @@ export type DriveTreeOpen =
     | { kind: 'folder'; path: string };
 
 export function DriveTree({
-    actions,
     className,
     label,
     onOpenFile,
@@ -41,7 +40,6 @@ export function DriveTree({
     root,
     serverId,
 }: {
-    actions?: React.ReactNode;
     className?: string;
     label: string;
     onOpenFile: (file: { artifactId: string; path: string }) => void;
@@ -82,7 +80,6 @@ export function DriveTree({
                 <h2 className="min-w-0 flex-1 truncate text-sm font-medium">
                     {driveAreaFilesLabel}
                 </h2>
-                {actions}
                 {folders.length > 0 ? (
                     <PathIconButton
                         icon={anyOpen ? ListCollapseIcon : ExpandParagraphIcon}

@@ -28,7 +28,7 @@ export function useTaskFilterFields(serverId: string) {
                 label: 'Model',
                 options: [...models].map(([value, label]) => ({ label, value })),
             },
-            { id: 'status', label: 'Status', options: taskStatusFilters },
+            { id: 'status', label: 'Agent activity', options: taskStatusFilters },
         ];
         return fields;
     }, [captains, machines, models]);

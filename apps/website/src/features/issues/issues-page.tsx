@@ -3,16 +3,15 @@ import { Alert02Icon, TaskDone01Icon } from '@hugeicons-pro/core-stroke-rounded'
 import * as React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Icon } from '../../components/ui/icon.tsx';
-import { useTabId } from '../../hooks/desktop-tabs/tab-presence.ts';
 import { useIssueList } from '../../hooks/issues/use-issue-list.ts';
 import { useMembers } from '../../hooks/servers/use-members.ts';
 import { FilterChipRow } from '../page-header/filter-chip-row.tsx';
-import { ViewTabs } from '../page-header/view-tabs.tsx';
 import { useServerContext } from '../servers/server-context.ts';
 import { PageColumn } from '../shell/page-column.tsx';
 import { IssueBoard } from './issue-board.tsx';
+import { IssueDrawer } from './issue-drawer.tsx';
 import { useIssueFilterFields } from './issue-filter-fields.ts';
-import { ClearFiltersButton, useSetSearchParam } from './issue-filter-select.tsx';
+import { ClearFiltersButton } from './issue-filter-select.tsx';
 import { IssueList } from './issue-list.tsx';
 import {
     filterIssues,
@@ -20,7 +19,6 @@ import {
     issueFilterNames,
     issueListInput,
     type IssuesPageFilters,
-    issueViews,
     readIssuesPageFilters,
 } from './issues-page-model.ts';
 
@@ -31,11 +29,9 @@ export function IssuesPage() {
     const [params] = useSearchParams();
     const filters = readIssuesPageFilters(params);
     const viewerUserId = useMembers(server.id).data?.viewerUserId ?? null;
-    const inTab = useTabId() !== null;
     return (
         <div className="min-h-0 flex-1 overflow-y-auto">
-            <PageColumn className="@container max-w-none gap-3 px-3 pt-3">
-                {inTab ? null : <IssuesViewNav />}
+            <PageColumn className="@container max-w-none gap-2 px-3 pt-1">
                 <IssueFilters view={filters.view} />
                 {viewerUserId ? (
                     <IssuesBody
@@ -45,6 +41,7 @@ export function IssuesPage() {
                     />
                 ) : null}
             </PageColumn>
+            <IssueDrawer />
         </div>
     );
 }
@@ -52,20 +49,6 @@ export function IssuesPage() {
 function IssueFilters({ view }: { view: IssuesPageFilters['view'] }) {
     const { server } = useServerContext();
     return <FilterChipRow fields={useIssueFilterFields(server.id, view)} label="Issue" />;
-}
-
-export function IssuesViewNav() {
-    const [params] = useSearchParams();
-    const { view } = readIssuesPageFilters(params);
-    const setParam = useSetSearchParam();
-    return (
-        <ViewTabs
-            items={issueViews}
-            label="Issues"
-            onChange={(next) => setParam('view', next === 'for-you' ? null : next)}
-            selected={view}
-        />
-    );
 }
 
 function IssuesBody({
@@ -78,10 +61,10 @@ function IssuesBody({
     viewerUserId: string;
 }) {
     const list = useIssueList(serverId, issueListInput(filters, viewerUserId));
-    const { label, priority, status } = filters;
+    const { label, priority, status, layout } = filters;
     const issues = React.useMemo(
-        () => (list.data ? filterIssues(list.data, { label, priority, status }) : null),
-        [list.data, label, priority, status]
+        () => (list.data ? filterIssues(list.data, { label, priority, status, layout }) : null),
+        [list.data, label, priority, status, layout]
     );
     if (issues === null) {
         return list.error ? <IssuesEmpty filtered={false} unavailable /> : null;

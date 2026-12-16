@@ -30,10 +30,11 @@ test('a Task is active or archived, and nothing else passes for a state', () => 
 });
 
 test('the view tab reads back from the URL into the task.list input', () => {
-    expect(readTaskView(new URLSearchParams())).toBe('mine');
+    expect(readTaskView(new URLSearchParams())).toBe('all');
+    expect(readTaskView(new URLSearchParams('view=mine'))).toBe('mine');
     expect(readTaskView(new URLSearchParams('view=all'))).toBe('all');
     expect(readTaskView(new URLSearchParams('view=archived'))).toBe('archived');
-    expect(readTaskView(new URLSearchParams('view=done'))).toBe('mine');
+    expect(readTaskView(new URLSearchParams('view=done'))).toBe('all');
     expect(taskListFilters('archived')).toEqual({ archived: true });
     expect(taskListFilters('mine')).toEqual({});
     expect(taskListFilters('all')).toEqual({});
@@ -96,9 +97,9 @@ test('active views group by activity in a fixed order and drop empty groups', ()
         group.tasks.map((entry) => entry.id),
     ]);
     expect(groups).toEqual([
+        ['attention', ['b']],
         ['working', ['d']],
         ['idle', ['a', 'c', 'e']],
-        ['failed', ['b']],
     ]);
     expect(groupTasks([], 'mine')).toEqual([]);
 });
@@ -112,26 +113,20 @@ test('Archived is one group whatever the activity, and absent when empty', () =>
     expect(groupTasks([], 'archived')).toEqual([]);
 });
 
-test('a row shows its first linked Issue code and counts the rest, else its own short id', () => {
+test('only linked Tasks show an Issue reference, with a count for additional Issues', () => {
     const codes = new Map([
         ['tsk_a', ['GEN-1', 'GEN-7', 'GEN-9']],
         ['tsk_c', ['GEN-4']],
     ]);
-    expect(taskListCode({ id: 'tsk_a', shortId: 'k3mq7xta' }, codes)).toEqual({
-        all: ['GEN-1', 'GEN-7', 'GEN-9'],
+    expect(taskListCode({ id: 'tsk_a' }, codes)).toEqual({
         label: 'GEN-1',
         more: ['GEN-7', 'GEN-9'],
     });
-    expect(taskListCode({ id: 'tsk_c', shortId: 'm2xq8bta' }, codes)).toEqual({
-        all: ['GEN-4'],
+    expect(taskListCode({ id: 'tsk_c' }, codes)).toEqual({
         label: 'GEN-4',
         more: [],
     });
-    expect(taskListCode({ id: 'tsk_b', shortId: 'p9vz2b4c' }, codes)).toEqual({
-        all: [],
-        label: 'p9vz2b4c',
-        more: [],
-    });
+    expect(taskListCode({ id: 'tsk_b' }, codes)).toBeNull();
 });
 
 test('a Machine badge is worth showing only when the rows span Machines', () => {

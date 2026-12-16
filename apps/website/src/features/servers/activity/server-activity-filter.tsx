@@ -49,7 +49,12 @@ export function ActivityAgentFilter({
         <Dropdown>
             <Button aria-label={`Filter by Captain: ${label}`} size="sm" variant="ghost">
                 {label}
-                <Icon aria-hidden="true" icon={ArrowDown01Icon} size={16} />
+                <Icon
+                    aria-hidden="true"
+                    data-slot="toolbar-indicator"
+                    icon={ArrowDown01Icon}
+                    size={14}
+                />
             </Button>
             <Dropdown.Popover placement="bottom end">
                 <Dropdown.Menu

@@ -194,8 +194,8 @@ describe('Server command groups', () => {
         expect(navigation()).toEqual([
             'Search',
             'Home',
-            'Issues',
-            'Tasks',
+            'Work · Issues',
+            'Find tasks',
             'Drive',
             'Activity',
             'Members',
@@ -205,7 +205,7 @@ describe('Server command groups', () => {
             .find((group) => group.id === 'navigation')
             ?.commands.filter((command) => command.shortcut)
             .map((command) => command.title);
-        expect(shortcuts).toEqual(['Issues', 'Tasks', 'Drive', 'Activity']);
+        expect(shortcuts).toEqual(['Work · Issues', 'Find tasks', 'Drive', 'Activity']);
         buildCommandGroups(context)
             .find((group) => group.id === 'navigation')
             ?.commands.find((command) => command.title === 'Home')

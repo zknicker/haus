@@ -16,7 +16,7 @@ export function ArtifactLibraryControls({
     search,
     serverId,
     showView,
-    uploadMenu,
+    addMenu,
 }: {
     creator: ArtifactCreator | null;
     fileFilters: boolean;
@@ -27,7 +27,7 @@ export function ArtifactLibraryControls({
     search: { label: string; onChange: (value: string) => void; value: string } | null;
     serverId: string;
     showView: boolean;
-    uploadMenu: ReactNode;
+    addMenu: ReactNode;
 }) {
     const filtering = fileFilters || activeFilterCount(kind, creator) > 0;
     return (
@@ -57,7 +57,7 @@ export function ArtifactLibraryControls({
                 />
             ) : null}
             {showView ? <ArtifactDisplayMenu /> : null}
-            {uploadMenu}
+            {addMenu}
         </TooltipGroup>
     );
 }

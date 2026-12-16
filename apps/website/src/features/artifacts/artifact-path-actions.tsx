@@ -134,11 +134,13 @@ export type FileOptionId = 'details' | 'discard-changes';
 export function ArtifactFileOptions({
     artifact,
     canDiscard,
+    quickAction,
     onOption,
     publicLink,
 }: {
     artifact: ArtifactRecord;
     canDiscard: boolean;
+    quickAction: 'copy' | 'download';
     onOption: (id: FileOptionId) => void;
     publicLink: ArtifactPublicLink | null;
 }) {
@@ -153,7 +155,7 @@ export function ArtifactFileOptions({
         });
     }
     for (const item of actions.fileActions(artifact, publicLink)) {
-        if (item.id === 'download') {
+        if (item.id === 'download' && quickAction === 'download') {
             continue;
         }
         items.push(item);
