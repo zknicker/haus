@@ -82,8 +82,13 @@ colored rim, the azure core that lights the body from behind the eyes, and the w
 pools opaque white along the right and lower-right silhouette so the tile reads as thick glass lit
 from the left — so tune the icon there; the sidebar mark never reads that profile. The App release job runs on the Mac mini
 self-hosted runner (`[self-hosted, haus]`) with Xcode 27.2 pinned through `DEVELOPER_DIR`, because older
-Xcode versions cannot compile the current Icon Composer 2 source. The Computer job runs on
-`macos-15`, which cannot, so `Haus Computer.app` uses the committed
+Xcode versions cannot compile the current Icon Composer 2 source. Computer and Server publish on
+the same Apple Silicon runner with the same Xcode pin. Both jobs use the Homebrew GitHub CLI
+at `/opt/homebrew/opt/gh/bin` with temporary configuration. Server verifies the arm64
+`uv` archive against its pinned SHA-256 and extracts it into the job's temporary directory
+to package Python connectors. The runner handles one job at a time.
+
+`Haus Computer.app` uses the committed
 `apps/computer/assets/AppIcon.icns`: after `node scripts/build-macos-app-icon.mjs`, copy
 `apps/website/electron/icons/AppIcon.icns` over it and commit it with the icon change.
 `assets/halloween-icon.icon` is the Halloween theme's pumpkin tile, rendered by

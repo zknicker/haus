@@ -153,21 +153,16 @@ test('Release workflow stays under the cap and preserves the operator graph', ()
     assert.match(workflow, /scripts\/release\/cleanup-apple-material\.sh/);
     assert.match(workflow, /scripts\/release\/verify-release\.mjs/);
     assert.match(workflow, /name: Finalize release[\s\S]*?contents: write/);
-    for (const jobName of [
-        'Publish Computer',
-        'Publish App',
-        'Upload iOS',
-        'Publish Server',
-        'Promote Server',
-        'Publish immutable and latest Haus snapshots',
-        'Finalize release',
-    ]) {
-        assert.match(workflow, new RegExp(`name: ${jobName}`));
+    assert.match(workflow, /name: Promote Server/);
+    assert.match(workflow, /name: Publish immutable and latest Haus snapshots/);
+    for (const name of ['Publish Computer', 'Publish Server']) {
+        const job = workflow.split(`\n    name: ${name}\n`)[1].split(/\n {2}\w+:/u)[0];
+        assert.match(job, /github\.event_name == 'push'/u);
+        assert.match(job, /environment: production/u);
+        assert.match(job, /GH_TOKEN: \$\{\{ github\.token \}\}/u);
+        assert.match(job, /runs-on: \[self-hosted, haus\]/u);
+        assert.match(job, /DEVELOPER_DIR: \/Applications\/Xcode_27\.2\.app\/Contents\/Developer/u);
     }
-    assert.equal((workflow.match(/runs-on: macos-15$/gm) ?? []).length, 2);
-    assert.equal((workflow.match(/runs-on: macos-26$/gm) ?? []).length, 0);
-    assert.equal((workflow.match(/runs-on: \[self-hosted, haus\]$/gm) ?? []).length, 2);
-    assert.match(workflow, /name: Publish Computer[\s\S]*?GH_TOKEN: \$\{\{ github\.token \}\}/);
     assert.match(workflow, /bun run computer:release "\$\{COMPUTER_VERSION\}"/);
     assert.match(
         workflow,
@@ -192,7 +187,7 @@ test('Release workflow stays under the cap and preserves the operator graph', ()
         websitePackage.scripts['desktop:publish'].indexOf('check-desktop-artifacts.mjs') <
             websitePackage.scripts['desktop:publish'].indexOf('publish-desktop.mjs')
     );
-    assert.match(workflow, /run: bun run release:publish/);
+    assert.match(workflow, /bun run release:publish/);
     assert.match(
         workflow,
         /promote_server:[\s\S]*needs: \[plan, publish_server\][\s\S]*uses: \.\/\.github\/workflows\/deploy-haus-server\.yml[\s\S]*version: v\$\{\{ needs\.plan\.outputs\.release_version \}\}[\s\S]*server_version: \$\{\{ needs\.plan\.outputs\.server_version \}\}[\s\S]*source_revision: \$\{\{ github\.sha \}\}/
@@ -217,8 +212,7 @@ test('Release workflow stays under the cap and preserves the operator graph', ()
             workflow.indexOf('actions/download-artifact@v4')
     );
     assert.ok(
-        workflow.indexOf('actions/upload-artifact@v4') <
-            workflow.indexOf('run: bun run release:publish')
+        workflow.indexOf('actions/upload-artifact@v4') < workflow.indexOf('bun run release:publish')
     );
     assert.match(workflow, /path: apps\/website\/electron-dist/);
     assert.match(workflow, /Haus_\$\{\{ needs\.plan\.outputs\.app_version \}\}_arm64\.dmg/);

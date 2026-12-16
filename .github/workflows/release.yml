@@ -64,7 +64,9 @@ jobs:
       needs.plan.outputs.publish_computer == 'true'
     # The production token is a `production` Environment secret (main only).
     environment: production
-    runs-on: macos-15
+    runs-on: [self-hosted, haus]
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     timeout-minutes: 60
     permissions:
       contents: write
@@ -93,7 +95,8 @@ jobs:
           COMPUTER_VERSION: ${{ needs.plan.outputs.computer_version }}
           GH_TOKEN: ${{ github.token }}
           RELEASE_AGENT_TOOLING_OP_TOKEN: ${{ secrets.GH_RELEASE_AGENT_TOOLING_OP_TOKEN }}
-        run: bun run computer:release "${COMPUTER_VERSION}"
+          GH_CONFIG_DIR: ${{ runner.temp }}/haus-gh
+        run: PATH="/opt/homebrew/opt/gh/bin:$PATH" bun run computer:release "${COMPUTER_VERSION}"
       - name: Clean up Apple material
         if: ${{ always() }}
         run: bash scripts/release/cleanup-apple-material.sh
@@ -218,7 +221,9 @@ jobs:
       (needs.publish_app.result == 'success' || needs.plan.outputs.publish_app == 'false')
     # The production token is a `production` Environment secret (main only).
     environment: production
-    runs-on: macos-15
+    runs-on: [self-hosted, haus]
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     timeout-minutes: 60
     permissions:
       contents: write
@@ -238,12 +243,24 @@ jobs:
         with:
           ci-op-token: ${{ secrets.GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN }}
       - name: Set up frozen Python connector builder
-        run: brew install uv
+        env:
+          UV_VERSION: '0.13.15'
+          UV_SHA256: fd5de59c5e2bb987ee79ecfc4176973a0ad0befa8a8833e2dbf09a17678a6c21
+        run: |
+          set -euo pipefail
+          archive="${RUNNER_TEMP}/uv.tar.gz"
+          curl -fsSL -o "${archive}" \
+            "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-aarch64-apple-darwin.tar.gz"
+          echo "${UV_SHA256}  ${archive}" | shasum -a 256 -c -
+          tar -xzf "${archive}" -C "${RUNNER_TEMP}" uv-aarch64-apple-darwin/uv
+          echo "${RUNNER_TEMP}/uv-aarch64-apple-darwin" >> "${GITHUB_PATH}"
+          "${RUNNER_TEMP}/uv-aarch64-apple-darwin/uv" --version
       - name: Publish Server
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_AGENT_TOOLING_OP_TOKEN: ${{ secrets.GH_RELEASE_AGENT_TOOLING_OP_TOKEN }}
-        run: bun run release:publish
+          GH_CONFIG_DIR: ${{ runner.temp }}/haus-gh
+        run: PATH="/opt/homebrew/opt/gh/bin:$PATH" bun run release:publish
   promote_server:
     name: Promote Server
     needs: [plan, publish_server]
