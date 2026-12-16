@@ -7282,6 +7282,15 @@
         outline-offset: var(--focus-ring-offset);
     }
 
+    /* Value triggers hang flush with the scrollable dialog body's edge. */
+    .cell-row
+        :is(.cell-row__trigger, .inline-select__trigger, .color-picker__trigger):is(
+            [data-focus-visible],
+            :focus-visible
+        ) {
+        outline-offset: var(--focus-ring-inset);
+    }
+
     /*
      * An overlay's container is not a control. React Aria focuses the dialog
      * itself on open (`tabIndex=-1`), and Chromium counts that programmatic
