@@ -1,9 +1,31 @@
 /*
  * Sticker reactions: layout and motion HeroUI cannot express. The pile sits
- * on its own row under the message body (see reaction-pile.tsx); its stickers,
+ * beside a Task branch or under the message body. Its stickers,
  * stamp, and landing burst are product behavior. The "+N" is a stock HeroUI
  * Chip; the tooltips are stock Tooltip.
  */
+
+.task-message-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    column-gap: 8px;
+}
+
+.task-message-footer [data-slot="task-origin-previews"] {
+    width: fit-content;
+    max-width: 100%;
+}
+
+/* Reserve the expanded sticker width so hovering never covers a Task link. */
+.task-message-footer .reaction-row {
+    width: var(--fan-width);
+    max-width: 100%;
+}
+
+.chat-transcript-turn[data-side="end"] .task-message-footer {
+    flex-direction: row-reverse;
+}
 
 .reaction-row {
     /* The pile's own fanned-width fallback measures the text column with cqw. */

@@ -3,10 +3,12 @@ import * as React from 'react';
 import { MarkdownLink } from '../chats/chat-inline-markdown-link.tsx';
 import { useSharedArtifactTarget } from '../chats/shared-artifact-scope.tsx';
 import { connectionChipLink } from './connection-chip-views.tsx';
+import { IssueReference } from './issue-reference.tsx';
 import type { Mention, ReferenceActivation } from './mention-types.ts';
 import { ReferenceChip } from './reference-chip.tsx';
 
 export type PreparedLink =
+    | { kind: 'issue'; code: string }
     | { href: string; kind: 'resource' }
     | { kind: 'reference'; reference: Mention };
 
@@ -56,6 +58,9 @@ function ReferenceLink({
     const prepared = href ? links.get(href) : undefined;
     const sharedArtifact = useSharedArtifactTarget(href);
 
+    if (prepared?.kind === 'issue') {
+        return serverId ? <IssueReference code={prepared.code} serverId={serverId} /> : children;
+    }
     if (prepared?.kind === 'reference') {
         const reference = prepared.reference;
         return (

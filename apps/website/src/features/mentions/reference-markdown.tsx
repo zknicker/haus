@@ -1,4 +1,4 @@
-import { readMarkdownSpans } from '@haus/api';
+import { parseIssueCode, readMarkdownSpans } from '@haus/api';
 import { Markdown } from '@heroui-pro/react/markdown';
 import * as React from 'react';
 import { MarkdownCodeBlock } from '../../components/code/markdown-code-block.tsx';
@@ -88,8 +88,10 @@ interface MarkdownReferenceEdit {
 export function prepareMarkdownReferences(content: string, suppliedMentions?: readonly Mention[]) {
     const mentions = suppliedMentions ?? readMentionsFromMarkdown(content);
     const links = new Map<string, PreparedLink>();
+    const spans = readMarkdownSpans(content);
     const edits: MarkdownReferenceEdit[] = [
-        ...linkEdits(content, mentions),
+        ...linkEdits(content, mentions, spans.links),
+        ...issueEdits(content, spans),
         ...bareMentionEdits(content, mentions),
     ].sort((left, right) => left.start - right.start);
     let cursor = 0;
@@ -110,9 +112,34 @@ export function prepareMarkdownReferences(content: string, suppliedMentions?: re
     return { content: preparedContent, links };
 }
 
-function linkEdits(content: string, mentions: readonly Mention[]) {
+function issueEdits(content: string, spans: ReturnType<typeof readMarkdownSpans>) {
+    const edits: MarkdownReferenceEdit[] = [];
+    for (const match of content.matchAll(/(?<![\w/@#=?-])[A-Z][A-Z0-9]+-\d+(?![\w/-])/gu)) {
+        const start = match.index;
+        const code = match[0];
+        if (
+            !parseIssueCode(code) ||
+            spans.links.some((link) => link.start <= start && start < link.end) ||
+            spans.code.some((block) => block.start <= start && start < block.end)
+        ) {
+            continue;
+        }
+        edits.push({
+            start,
+            end: start + code.length,
+            link: { kind: 'issue', code },
+            linkText: (token) => '[' + code + '](' + token + ')',
+        });
+    }
+    return edits;
+}
+function linkEdits(
+    content: string,
+    mentions: readonly Mention[],
+    links: ReturnType<typeof readMarkdownSpans>['links']
+) {
     const mentionsByStart = new Map(mentions.map((mention) => [mention.start, mention]));
-    return readMarkdownSpans(content).links.flatMap(({ end, labelEnd, start, url }) => {
+    return links.flatMap(({ end, labelEnd, start, url }) => {
         const reference = mentionsByStart.get(start);
         const resource = parseHausResourceLink(url) || isDriveCitationHref(url);
         if (!(reference || resource)) {
