@@ -23,7 +23,7 @@ test('Agents sit at the start edge and the viewer at the end edge, each in a bub
     );
     expect(userTurn).toContain('data-slot="chat-message-user"');
     expect(userTurn).not.toContain('>Zach<');
-    expect(agentTurn).toContain('style="--transcript-tint:#14b8a6"');
+    expect(agentTurn).toContain('style="--transcript-tint:#14b8a6;--captain-ink:light-dark(');
     expect(agentTurn).toMatch(/transcript-turn-name[^>]*>Tiny</);
     expect(agentTurn).toMatch(
         /class="transcript-bubble-row"><div class="transcript-bubble-row__avatar">/

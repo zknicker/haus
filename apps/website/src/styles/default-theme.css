@@ -1708,8 +1708,7 @@
     /*
      * Transcript turns. The turn root carries `--transcript-tint` inline (an
      * Agent's colour; unset falls back to the accent) and every fill derives
-     * here, so light and dark both hold. An Agent's name mixes its colour
-     * toward the ink; another person's name stays muted.
+     * here, so light and dark both hold. Captain names use contrast-adjusted ink; another person's name stays muted.
      */
     .chat-transcript-turn {
         --transcript-tint-resolved: var(--transcript-tint, var(--accent));
@@ -1723,11 +1722,7 @@
     }
 
     .chat-transcript-turn[data-side="start"] .transcript-turn-name {
-        color: color-mix(
-            in oklab,
-            var(--transcript-tint-resolved) var(--transcript-name-ink),
-            var(--foreground)
-        );
+        color: var(--captain-ink, var(--foreground));
     }
 
     .chat-transcript-turn[data-side="end"] .transcript-turn-name {

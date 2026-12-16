@@ -9,8 +9,8 @@ enum TranscriptTint {
     static func nameInk(_ tint: AgentTint?) -> HausTone {
         let base = swatch(tint)
         return HausTone(
-            dark: base.mixed(with: HausTone.ink.dark, by: HausDesignTokens.transcriptNameInk),
-            light: base.mixed(with: HausTone.ink.light, by: HausDesignTokens.transcriptNameInk)
+            dark: base.readable(on: HausTone.canvas.dark, toward: HausTone.ink.dark),
+            light: base.readable(on: HausTone.canvas.light, toward: HausTone.ink.light)
         )
     }
 
@@ -61,6 +61,26 @@ extension HausSwatch {
         return mix.swatch(opacity: opacity * fraction + other.opacity * (1 - fraction))
     }
 
+    func contrast(with other: HausSwatch) -> Double {
+        let a = luminance
+        let b = other.luminance
+        return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+    }
+
+    private var luminance: Double {
+        0.2126 * OKLab.linear(red) + 0.7152 * OKLab.linear(green) + 0.0722 * OKLab.linear(blue)
+    }
+
+    func readable(on canvas: HausSwatch, toward ink: HausSwatch) -> HausSwatch {
+        var fraction = HausDesignTokens.transcriptNameInk
+        while fraction > 0 {
+            let result = mixed(with: ink, by: fraction)
+            if result.contrast(with: canvas) >= 4.5 { return result }
+            fraction -= 0.05
+        }
+        return ink
+    }
+
     var oklabLightness: Double {
         OKLab(self).l
     }
@@ -99,7 +119,7 @@ private struct OKLab {
         return HausSwatch(r << 16 | g << 8 | bl, opacity: opacity)
     }
 
-    private static func linear(_ value: Double) -> Double {
+    static func linear(_ value: Double) -> Double {
         value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
     }
 

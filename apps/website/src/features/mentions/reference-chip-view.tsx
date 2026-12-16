@@ -4,6 +4,7 @@ import { getChannelColorStyle } from '../../components/chats/channel-color-optio
 import { CursorHoverCard } from '../../components/ui/cursor-hover-card.tsx';
 import { opensPlaceAttribute } from '../../hooks/desktop-tabs/tab-open-gesture.ts';
 import { cn } from '../../lib/utils.ts';
+import { captainInk } from '../agents/captain-ink.ts';
 import { getMentionAppearance, MentionAppearanceIcon } from './mention-appearance.tsx';
 import { getMentionChipColor } from './mention-chip-color.ts';
 import { getMentionDisplayLabel } from './mention-display-label.ts';
@@ -109,7 +110,13 @@ function referenceChipStyle(
     }
     const style: React.CSSProperties & { '--chip-fg'?: string } = {
         ...channelStyle,
-        ...(brandForeground ? { '--chip-fg': brandForeground } : {}),
+        ...(brandForeground
+            ? {
+                  '--chip-fg': appearance.agentAvatar
+                      ? captainInk(brandForeground)
+                      : brandForeground,
+              }
+            : {}),
     };
     return style;
 }

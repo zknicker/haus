@@ -997,8 +997,8 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   edge: a 30px avatar with no presence dot, 12px from the bubble and centred on the first line of the
   turn's first bubble (level with the opening line of a tall one), and its name above the bubble in `sm` weight 500, in line
   with the bubble's text (indented by the bubble's inline padding), in the
-  Agent's colour lifted toward the ink (`--transcript-name-ink`, 82%: toward white in dark,
-  black in light). A person's turn sits at the end
+  Agent’s color adjusted toward black or white for readable text on each canvas. Avatar
+  backgrounds and bubble fills keep the original color. A person's turn sits at the end
   edge with no avatar; the viewer's own bubbles carry no name, another person's carry their name
   in muted `sm`, in line with the bubble's text on that side. Each message is a stock `ChatMessage.Bubble` at `--transcript-bubble-radius` (a capsule at one line)
   and `--transcript-bubble-padding-*` that hugs its text up to `--transcript-bubble-max-width`

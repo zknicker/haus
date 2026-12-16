@@ -25,7 +25,7 @@ import type {
     TranscriptActorProfile,
     TranscriptMessageRow,
 } from './transcript-contract.ts';
-import { turnTintStyle } from './transcript-turn-tint.ts';
+import { agentTurnTintStyle } from './transcript-turn-tint.ts';
 import { TurnActionsSlotProvider } from './turn-action-island.tsx';
 import { TurnActions } from './turn-actions.tsx';
 import { TurnAvatarSlotProvider } from './turn-avatar-slot.tsx';
@@ -111,7 +111,7 @@ export function AgentTurn({
                     data-continues={continues}
                     data-side="start"
                     onMouseLeave={inlineReplyHover.clear}
-                    style={turnTintStyle(profile?.color)}
+                    style={agentTurnTintStyle(profile?.color)}
                 >
                     {look.showName ? (
                         <AgentName

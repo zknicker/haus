@@ -41,6 +41,15 @@ struct TranscriptBubbleTests {
         #expect(abs(peer.light.oklabLightness - neutral.light.oklabLightness) < 0.1)
     }
 
+    @Test(arguments: ["#ffffff", "#000000", "#ffcb38", "#00ffff", "#251049", "#888888"])
+    func captainInkContrastsWithoutChangingFills(hex: String) {
+        let tint = AgentTint(hex: hex)
+        let ink = TranscriptTint.nameInk(tint)
+        #expect(ink.light.contrast(with: HausTone.canvas.light) >= 4.5)
+        #expect(ink.dark.contrast(with: HausTone.canvas.dark) >= 4.5)
+        #expect(TranscriptTint.selfFill(tint) == tint.tone)
+    }
+
     @Test func aCaptainsNameLeansTowardTheInk() {
         let ink = TranscriptTint.nameInk(AgentTint(hex: "#3E63DD"))
 
