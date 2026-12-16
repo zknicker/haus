@@ -1,4 +1,4 @@
-import type { AgentColor, AvatarTarget, ClearAvatarInput, SetAvatarInput } from '@haus/api';
+import type { AvatarColor, AvatarTarget, ClearAvatarInput, SetAvatarInput } from '@haus/api';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, avatarsTable, usersTable } from '../postgres/schema.ts';
@@ -79,7 +79,7 @@ async function authorizeAvatarWrite(
 export async function assignAvatar(
     tx: AvatarWriter,
     owner: AvatarOwner,
-    avatar: { color: AgentColor | null; id: string } | null
+    avatar: { color: AvatarColor | null; id: string } | null
 ) {
     const previousAvatarId =
         owner.kind === 'agent'
@@ -94,7 +94,7 @@ export async function assignAvatar(
 async function assignAgentAvatar(
     tx: AvatarWriter,
     owner: AvatarOwner,
-    avatar: { color: AgentColor | null; id: string } | null
+    avatar: { color: AvatarColor | null; id: string } | null
 ) {
     const scope = and(eq(agentsTable.serverId, owner.serverId), eq(agentsTable.id, owner.id));
     const [agent] = await tx

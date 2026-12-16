@@ -1,4 +1,4 @@
-import { type AgentColor, agentColorPresets } from '@haus/api';
+import { type AvatarColor, agentColorPresets } from '@haus/api';
 import { AvatarRejectedError } from './avatar-errors.ts';
 import { sampleAvatarPixels } from './avatar-pixels.ts';
 
@@ -20,7 +20,7 @@ export async function avatarColorFor(source: Uint8Array) {
 }
 
 function dominantPreset(pixels: Uint8Array) {
-    const votes = new Map<AgentColor, number>();
+    const votes = new Map<AvatarColor, number>();
     let opaque = 0;
     let weight = 0;
     for (let index = 0; index + 3 < pixels.length; index += 4) {

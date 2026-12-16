@@ -1,0 +1,2 @@
+ALTER TABLE "agents" DROP CONSTRAINT "agents_color";--> statement-breakpoint
+ALTER TABLE "agents" ADD CONSTRAINT "agents_color" CHECK ("agents"."color" is null or ("agents"."kind" = 'captain' and "agents"."color" ~ '^#[0-9a-f]{6}$'));

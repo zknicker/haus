@@ -1,4 +1,9 @@
-import { type AgentColor, type AgentReasoningEffort, agentColorPresets } from '@haus/api';
+import {
+    type AgentColor,
+    type AvatarColor,
+    type AgentReasoningEffort,
+    agentColorPresets,
+} from '@haus/api';
 import { type BuildExtraConfigColumns, sql } from 'drizzle-orm';
 import {
     boolean,
@@ -22,7 +27,7 @@ import { serversTable } from './servers.ts';
 const presetList = agentColorPresets.map((preset) => `'${preset.color}'`).join(', ');
 
 export const agentColumns = {
-    avatarColor: text('avatar_color').$type<AgentColor>(),
+    avatarColor: text('avatar_color').$type<AvatarColor>(),
     avatarId: text('avatar_id').references(() => avatarsTable.id, { onDelete: 'set null' }),
     brief: text('brief'),
     color: text('color').$type<AgentColor>(),
@@ -128,7 +133,7 @@ export function agentConstraints(table: AgentConfigColumns) {
         check('agents_kind', sql`${table.kind} in ('captain', 'task')`),
         check(
             'agents_color',
-            sql`${table.color} is null or (${table.kind} = 'captain' and ${table.color} in (${sql.raw(presetList)}))`
+            sql`${table.color} is null or (${table.kind} = 'captain' and ${table.color} ~ '^#[0-9a-f]{6}$')`
         ),
         check(
             'agents_avatar_color',

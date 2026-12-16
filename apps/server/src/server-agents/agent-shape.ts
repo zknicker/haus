@@ -2,6 +2,7 @@ import {
     type Agent,
     type AgentAvailability,
     type AgentColor,
+    type AvatarColor,
     type AgentReasoningEffort,
     type AgentStatus,
     type HausAgentStatus,
@@ -20,7 +21,7 @@ export interface ConfiguredAgentRow extends Pick<
     | 'retryAfter'
 > {
     activeRunId: string | null;
-    avatarColor: AgentColor | null;
+    avatarColor: AvatarColor | null;
     avatarId: string | null;
     color: AgentColor | null;
     computerHealth: 'degraded' | 'healthy' | 'offline' | 'update-required';

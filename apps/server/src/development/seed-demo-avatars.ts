@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { AgentColor } from '@haus/api';
+import type { AvatarColor } from '@haus/api';
 import type { AvatarMediaType } from '@haus/api/avatar';
 import { createAvatarId } from '../avatars/avatar-bytes.ts';
 import { avatarColorFor } from '../avatars/avatar-color.ts';
@@ -10,7 +10,7 @@ import ownerAvatarPath from './seed-avatars/owner.jpg' with { type: 'file' };
 import tinyAvatarPath from './seed-avatars/tiny.png' with { type: 'file' };
 
 export interface SeededAvatar {
-    color: AgentColor | null;
+    color: AvatarColor | null;
     id: string;
 }
 

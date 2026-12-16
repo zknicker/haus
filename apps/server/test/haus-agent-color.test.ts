@@ -23,7 +23,7 @@ afterAll(() => {
 function setColor(color: string | null, client = fixture.owner) {
     return client.trpc.agent.setColor.mutate({
         agentId: fixture.orbitAgentId,
-        color: color as never,
+        color,
         serverId: fixture.serverId,
     });
 }
@@ -45,9 +45,17 @@ test('a Captain starts derived, takes a preset, and returns to derived', async (
     expect(await listedColor()).toBeNull();
 });
 
-test('a colour outside the presets is refused at the boundary', async () => {
-    await expect(setColor('#123456')).rejects.toThrow();
-    await expect(setColor('#2563EB')).rejects.toThrow();
+test('custom colours round trip as lowercase hex and can return to automatic', async () => {
+    expect((await setColor('#FFCB38')).color).toBe('#ffcb38');
+    expect(await listedColor()).toBe('#ffcb38');
+    await setColor(null);
+    expect(await listedColor()).toBeNull();
+});
+
+test('invalid and transparent colours are refused at the boundary', async () => {
+    for (const color of ['red', '#fff', '#123456ff', '#gggggg', '123456']) {
+        await expect(setColor(color)).rejects.toThrow();
+    }
     expect(await listedColor()).toBeNull();
 });
 
@@ -56,12 +64,12 @@ test('only a Server Owner or Admin sets the colour', async () => {
     expect(await listedColor()).toBeNull();
 });
 
-test('the columns refuse a value outside the presets', async () => {
+test('stored choices require canonical hex and automatic colours require presets', async () => {
     // WARNING: a bare Bun SQL query passed to `expect().rejects` is never started and spins forever.
     const run = async (query: PromiseLike<unknown>) => await query;
     const id = fixture.orbitAgentId;
     await expect(
-        run(fixture.harness.sql`update agents set color = '#123456' where id = ${id}`)
+        run(fixture.harness.sql`update agents set color = '#FFCB38' where id = ${id}`)
     ).rejects.toThrow(/agents_color/u);
     await expect(
         run(fixture.harness.sql`update agents set avatar_color = '#123456' where id = ${id}`)

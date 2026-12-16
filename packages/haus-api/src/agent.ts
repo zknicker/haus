@@ -7,7 +7,7 @@ export * from './haus-agent-state.ts';
 
 import * as z from 'zod';
 import { agentTurnActivitySummarySchema } from './agent-activity.ts';
-import { agentColorSchema } from './agent-color.ts';
+import { agentColorSchema, avatarColorSchema } from './agent-color.ts';
 import { agentReasoningEffortSchema } from './agent-execution.ts';
 import { agentWakePauseSchema } from './agent-turn-failure.ts';
 import { workspacePathSchema } from './agent-workspace-files.ts';
@@ -35,7 +35,7 @@ export type AgentAvailability = z.infer<typeof agentAvailabilitySchema>;
 export const agentSchema = z
     .object({
         availability: agentAvailabilitySchema,
-        avatarColor: agentColorSchema.nullable().default(null),
+        avatarColor: avatarColorSchema.nullable().default(null),
         avatarUrl: z.string().nullable(),
         /**
          * Background sub-agents running past the turn that started them; the Agent itself may be

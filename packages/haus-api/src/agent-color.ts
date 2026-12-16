@@ -15,14 +15,15 @@ const agentColorsByLabel = {
     Green: '#16a34a',
 } as const;
 
-/**
- * The colours an Agent may wear: its name above chat bubbles and the tint of a person's bubbles in
- * its chat. Mid-tone values, so each clears 3:1 against both the light and the dark page. On the
- * `Agent` shape, `color` is the chosen preset and `avatarColor` the preset nearest the avatar's
- * dominant colour (null without an avatar or for a near-grey one). The App shows `color`, then
- * `avatarColor`, then a stable preset hashed from the id.
- */
-export const agentColorSchema = z.enum(agentColorsByLabel);
+/** Automatic avatar colours stay on the stable palette. */
+export const avatarColorSchema = z.enum(agentColorsByLabel);
+export type AvatarColor = z.infer<typeof avatarColorSchema>;
+
+/** The same opaque sRGB colour drives the avatar, name and chat tint. */
+export const agentColorSchema = z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/u)
+    .toLowerCase();
 
 export type AgentColor = z.infer<typeof agentColorSchema>;
 

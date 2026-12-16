@@ -136,3 +136,12 @@ dataUrl, mediaType }` — one canvas encode serving both the hosted upload and t
 local data URL. `AvatarPicker` wraps that in a stock HeroUI `Button` +
 `Tooltip` around `EntityAvatar`, and reports failures through `onError` so each
 caller presents them in its own idiom.
+
+## Transparent portraits
+
+The App preserves PNG transparency during upload. Within the Server shell, each
+Agent image sits on the Agent’s chosen color, falling back to the extracted
+avatar color and then the stable preset for that Agent. The shared image layer
+uses a palette keyed by hosted avatar URL. Each upload has its own URL, so
+human portraits, initials and failed-image fallbacks keep their usual styling.
+Changing the color updates the background without replacing the stored image.
