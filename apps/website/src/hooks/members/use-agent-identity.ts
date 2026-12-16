@@ -4,6 +4,7 @@ import { refreshAgent } from './agent-refresh.ts';
 export interface AgentIdentityDraft {
     description: string;
     displayName: string;
+    handleChange?: { from: string; to: string };
 }
 
 export function useAgentIdentity(serverId: string, agentId: string) {
@@ -19,6 +20,7 @@ export function useAgentIdentity(serverId: string, agentId: string) {
                 agentId,
                 description: identity.description.trim() || null,
                 displayName: identity.displayName.trim(),
+                handleChange: identity.handleChange,
                 serverId,
             }),
     };

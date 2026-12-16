@@ -35,11 +35,25 @@ export const EntityAvatar = React.memo(function EntityAvatar({
                     : undefined
             }
         >
-            {src ? <Avatar.Image alt={`${name} avatar`} src={src} /> : null}
+            {src ? <EntityAvatarImage name={name} src={src} /> : null}
             <Avatar.Fallback>{getEntityInitials(name)}</Avatar.Fallback>
         </Avatar>
     );
 });
+
+export const AvatarBackgrounds = React.createContext<Readonly<Record<string, string>>>({});
+
+export function EntityAvatarImage({ name, src }: { name: string; src: string }) {
+    const colors = React.use(AvatarBackgrounds);
+    const backgroundColor = Object.hasOwn(colors, src) ? colors[src] : undefined;
+    return (
+        <Avatar.Image
+            alt={`${name} avatar`}
+            src={src}
+            style={backgroundColor ? { backgroundColor } : undefined}
+        />
+    );
+}
 
 export function identityMarkRadius(size: number) {
     return `calc(var(--radius) * ${size / 16})`;

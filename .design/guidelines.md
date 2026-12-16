@@ -250,6 +250,17 @@ components:
 # Haus
 
 ## Colors
+
+The Captain handle is a muted inline field under the display name. Show the new
+Drive folder and the loss of the old handle while an explicit rename is pending.
+
+Captain profiles use a HeroUI `ColorPicker` inside a static `CellRow`. Only the
+hex value and swatch open the picker and receive keyboard focus. The profile portrait
+previews the draft. Place the 2:1 color area and hue slider above
+a compact monospace hex field and a muted ghost Reset button of equal height.
+Reset returns to automatic color and stays disabled while automatic is selected. Finish with
+two rows of seven square swatches. On narrow
+windows the picker opens vertically so the controls stay within the viewport.
 Use semantic HeroUI tokens and Tailwind utilities in product code. The raw values below are resolved color values for each mode; component code should still use the same token name and let CSS resolve light or dark mode.
 
 ### The light gray ramp
@@ -863,7 +874,7 @@ one radius drifts the moment the token moves.
 | Prompt composer shell | Collapsed: half the row height; expanded: `×5` | Compact PromptInput is a true round capsule so its circular actions nest concentrically. Text expands the shell only while it needs more than one line at the stable compact width, so deleting the wrap shrinks it without letting the wider expanded layout reverse the measurement. Attachments force expansion. Shell height, radius, editor text and actions move as one critically damped spring (`--composer-layout-*`, visual duration 0.15s, no bounce) into the global ×5 squircle tier; FLIP translates keep the text, native caret and actions continuous across the layout handoff, the switch lands before the wrapped line paints, and a reversal starts from the on-screen frame. Reduced motion keeps the geometry change instant. |
 | Items and chips | `×2` | `menu-item`, `list-box-item`, Chip, Avatar `sm`. Pro ships two parts below this tier and the theme lifts both: `ItemCard.Icon`'s 36px box (`×1` → `×2.25`, the identity-mark curve `×(box/16)` for that box) and `FileTree` item rows (`×1` → `×2`). |
 | Small adornments | `×1.5` and below | Tooltip (`×1.5` — *not* the shell tier), CloseButton, Tag, Switch; Kbd and Radio `×1`, Checkbox `×0.75`, Skeleton `×0.5`. |
-| Fields | `--field-radius` = `--control-radius`; text areas `--field-radius-multiline` (`×3`); OTP slots `×1.5` | Every input-family control via `rounded-field`. Retune a family by scoping `--field-radius` on its root (`.textarea`, `.input-otp`), not by overriding call sites. |
+| Fields | `--field-radius` = `--control-radius`; text areas `--field-radius-multiline` (`×3`); OTP slots and the Captain picker’s hex field `×1.5` | Every input-family control via `rounded-field`. Retune a family by scoping `--field-radius` on its root (`.textarea`, `.input-otp`), not by overriding call sites. |
 
 Sidebar rows, tab rows, menu and list-box items, list rows, cards, popovers, and dialogs stay on
 the scale. Only fields and opted-in round actions are capsules.

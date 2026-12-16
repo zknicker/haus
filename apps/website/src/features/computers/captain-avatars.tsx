@@ -1,5 +1,5 @@
 import { Avatar, AvatarGroup, Tooltip } from '@heroui/react';
-import { getEntityInitials } from '../../components/ui/entity-avatar.tsx';
+import { EntityAvatarImage, getEntityInitials } from '../../components/ui/entity-avatar.tsx';
 
 export interface AvatarCaptain {
     avatarUrl: string | null;
@@ -24,10 +24,7 @@ export function CaptainAvatars({ captains }: { captains: readonly AvatarCaptain[
                         tabIndex={-1}
                     >
                         {captain.avatarUrl ? (
-                            <Avatar.Image
-                                alt={`${captain.displayName} avatar`}
-                                src={captain.avatarUrl}
-                            />
+                            <EntityAvatarImage name={captain.displayName} src={captain.avatarUrl} />
                         ) : null}
                         <Avatar.Fallback>{getEntityInitials(captain.displayName)}</Avatar.Fallback>
                     </Tooltip.Trigger>

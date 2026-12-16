@@ -31,6 +31,6 @@ export function useAgentColor(serverId: string, agentId: string) {
 
     return {
         ...mutation,
-        setColor: (color: AgentColor | null) => mutation.mutate({ agentId, color, serverId }),
+        setColor: (color: AgentColor | null) => mutation.mutateAsync({ agentId, color, serverId }),
     };
 }

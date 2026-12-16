@@ -2941,6 +2941,46 @@
         min-block-size: var(--button-height-sm);
     }
 
+    .color-picker__popover:has(.color-swatch-picker) {
+        min-inline-size: 0;
+        inline-size: min(calc(var(--spacing) * 56), 90vw);
+        gap: calc(var(--spacing) * 2);
+
+        .color-area {
+            inline-size: 100%;
+            aspect-ratio: 2 / 1;
+        }
+
+        .color-slider__track {
+            block-size: calc(var(--spacing) * 4);
+        }
+
+        .color-field {
+            --field-radius: calc(var(--radius) * 1.5);
+        }
+
+        .color-input-group {
+            block-size: var(--button-height-sm);
+        }
+
+        .color-input-group__input {
+            min-inline-size: 0;
+            font-family: var(--font-mono);
+            font-size: var(--text-xs);
+        }
+
+        .button--ghost:not(:hover, [data-hovered], [data-focus-visible]) {
+            color: var(--muted);
+        }
+
+        .color-swatch-picker {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: var(--spacing);
+            justify-items: center;
+        }
+    }
+
     /*
      * Cell rows (`components/ui/cell-row.tsx`), after Capy's profile lists.
      * The row is static: its label is plain text on the start edge and only
@@ -2984,6 +3024,7 @@
         white-space: nowrap;
     }
 
+    .cell-row .color-picker__trigger,
     .cell-row .cell-row__trigger,
     .cell-row.inline-select .inline-select__trigger {
         display: inline-flex;
@@ -3006,7 +3047,7 @@
     }
 
     .cell-row
-        :is(.cell-row__trigger, .inline-select__trigger):is(
+        :is(.cell-row__trigger, .inline-select__trigger, .color-picker__trigger):is(
             :hover,
             [data-hovered='true'],
             [data-pressed='true'],
@@ -3116,6 +3157,14 @@
         background-color: transparent;
         box-shadow: none;
         caret-color: var(--foreground);
+    }
+
+    .heading-field--handle .input {
+        color: var(--muted);
+        font-size: var(--text-sm);
+        font-weight: 400;
+        line-height: var(--text-sm--line-height);
+        min-width: 1ch;
     }
 
     /*

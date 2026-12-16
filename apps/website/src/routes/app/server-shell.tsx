@@ -3,6 +3,7 @@ import { AppLayout } from '@heroui-pro/react';
 import * as React from 'react';
 import { useLocation } from 'react-router-dom';
 import { AppShell, AppShellDragRegion } from '../../components/ui/app-shell.tsx';
+import { AgentAvatarTheme } from '../../features/agents/agent-avatar-theme.tsx';
 import { CapyAccountMenu } from '../../features/capy-shell/capy-account-menu.tsx';
 import { CapyRailSections } from '../../features/capy-shell/capy-rail-sections.tsx';
 import { CapySidebarHeader } from '../../features/capy-shell/capy-sidebar-header.tsx';
@@ -41,15 +42,21 @@ import {
     resolveSidebarPage,
 } from './server-route-state.ts';
 
-export function ServerShell({
-    main,
-    server,
-    topbarInWindow,
-}: {
+interface ServerShellProps {
     main: React.ReactNode;
     server: ServerDetail;
     topbarInWindow: boolean;
-}) {
+}
+
+export function ServerShell(props: ServerShellProps) {
+    return (
+        <AgentAvatarTheme serverId={props.server.id}>
+            <ServerChrome {...props} />
+        </AgentAvatarTheme>
+    );
+}
+
+function ServerChrome({ main, server, topbarInWindow }: ServerShellProps) {
     const { slug } = server;
     const location = useLocation();
     const navigate = useStableNavigate();

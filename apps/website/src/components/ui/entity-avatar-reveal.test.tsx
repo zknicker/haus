@@ -19,7 +19,7 @@ scope.Image = class {
     removeEventListener() {}
 };
 
-const { EntityAvatar } = await import('./entity-avatar.tsx');
+const { AvatarBackgrounds, EntityAvatar } = await import('./entity-avatar.tsx');
 const { createRoot } = await import('react-dom/client');
 const { act } = React;
 
@@ -50,6 +50,30 @@ if (await imagesLoadHere()) {
         await act(() => root.unmount());
     });
 
+    test('only the matching image follows changes to the agent color', async () => {
+        const container = document.createElement('div');
+        const root = createRoot(container);
+        const show = (color: string) =>
+            act(() =>
+                root.render(
+                    <AvatarBackgrounds value={{ '/agent.png': color }}>
+                        <EntityAvatar name="Blippy" src="/agent.png" />
+                        <EntityAvatar name="Ada" src="/human.png" />
+                    </AvatarBackgrounds>
+                )
+            );
+        await show('red');
+        const images = Array.from(
+            container.childNodes,
+            (node) => node.firstChild as HTMLImageElement
+        );
+        expect(images[0]?.style.backgroundColor).toBe('red');
+        await show('blue');
+        expect(images[0]?.style.backgroundColor).toBe('blue');
+        expect(images[1]?.style.backgroundColor).toBeFalsy();
+        await act(() => root.unmount());
+    });
+
     test('an avatar whose image goes away shows its initials', async () => {
         const container = document.createElement('div');
         const root = createRoot(container);
@@ -65,7 +89,7 @@ if (await imagesLoadHere()) {
         const run = Bun.spawnSync([process.execPath, 'test', import.meta.path], {
             env: { ...process.env, HAUS_AVATAR_REVEAL_ISOLATED: '1' },
         });
-        expect(run.stderr.toString()).toContain(' 2 pass');
+        expect(run.stderr.toString()).toContain(' 3 pass');
         expect(run.exitCode).toBe(0);
     });
 }
