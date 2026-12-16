@@ -32,6 +32,8 @@ stops the next notification; only a message already read is not notified.
 - Permission is requested only from the notifications toggle in Settings → Notifications, never on
   page load. Its Test notification row shows one on demand once the toggle is on.
   With the toggle off or permission denied, nothing is shown.
+- The macOS Dock badge counts each unread Chat and active unread Task once on the selected Server.
+  Archived Tasks keep their read state and stay out of the sidebar and Dock count.
 - **macOS** keeps the app running when its last window closes: closing hides the window, and
   Cmd+Q or the menu's Quit quits. Notifications therefore keep arriving with no window open.
 - **iPhone** gets an APNs alert, even while Haus is closed, for every message the rule names: one

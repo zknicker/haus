@@ -1,25 +1,20 @@
 import { expect, test } from 'bun:test';
-import type { ChatUnreadPreview } from '@haus/api';
 import { countFollowedTaskPreviews, countUnreadChats } from './use-unread-count.ts';
 
 test('the dock badge counts each Chat with unread messages once', () => {
     expect(countUnreadChats([{ unreadCount: 0 }, { unreadCount: 3 }, { unreadCount: 1 }])).toBe(2);
 });
 
-test('the dock badge counts followed Tasks, not plain Chat previews', () => {
-    const previews = [
-        { chatId: 'cht_lit', messages: [], task: null },
-        {
-            chatId: 'cht_task',
-            messages: [],
-            task: {
-                key: 'SEC-1',
-                projectId: 'cht_lit',
-                state: 'open',
-                taskId: 'tsk_1',
-                title: 'T',
-            },
-        },
-    ] as unknown as ChatUnreadPreview[];
-    expect(countFollowedTaskPreviews({ previews })).toBe(1);
+test('the dock badge excludes archived Tasks and plain Chat previews', () => {
+    const task = {
+        archivedAt: null,
+        projectId: 'cht_lit',
+        shortId: 'abc123',
+        taskId: 'tsk_1',
+        title: 'Review',
+    };
+    const archived = { ...task, archivedAt: '2026-12-16T12:00:00Z' };
+    const previews = [{ task: null }, { task: archived }];
+    expect(countFollowedTaskPreviews({ previews })).toBe(0);
+    expect(countFollowedTaskPreviews({ previews: [...previews, { task }] })).toBe(1);
 });

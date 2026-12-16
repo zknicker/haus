@@ -1,4 +1,4 @@
-import type { Chat, ChatUnreadPreviewList } from '@haus/api';
+import type { Chat, ChatUnreadPreview } from '@haus/api';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
 
@@ -25,6 +25,10 @@ export function countUnreadChats(chats: readonly Pick<Chat, 'unreadCount'>[]) {
     return chats.filter((chat) => chat.unreadCount > 0).length;
 }
 
-export function countFollowedTaskPreviews({ previews }: Pick<ChatUnreadPreviewList, 'previews'>) {
-    return previews.filter((preview) => preview.task !== null).length;
+export function countFollowedTaskPreviews({
+    previews,
+}: {
+    previews: readonly Pick<ChatUnreadPreview, 'task'>[];
+}) {
+    return previews.filter((preview) => preview.task?.archivedAt === null).length;
 }
