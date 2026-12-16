@@ -4,6 +4,7 @@ import { and, eq, inArray, lt, sql } from 'drizzle-orm';
 import type { AgentDelivery } from '../agent-delivery/delivery.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { githubTriggerConfigsTable, githubWebhookDeliveriesTable } from '../postgres/schema.ts';
+import { publishRealtime } from '../realtime/topic.ts';
 import type { ServerPostCommitWork } from '../server-post-commit-work.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { recordTriggerFire } from '../triggers/trigger-fire.ts';
@@ -16,6 +17,7 @@ import {
 } from './delivery-routing.ts';
 import { count, field, type Payload, text } from './event-projection/payload.ts';
 import { projectGithubDelivery } from './event-projection/project.ts';
+import { recordDeployment } from './pull-deployments.ts';
 import { markPullRequestReadings } from './pull-request-readings.ts';
 import { githubEnvelopeLines } from './trigger-envelope.ts';
 import { triggerEventName } from './trigger-matching.ts';
@@ -109,10 +111,14 @@ async function ingest(dependencies: GithubIngestDependencies, delivery: GithubDe
         if (route.kind === 'ignored' || route.installation.serverId !== serverId) {
             const ignored = route.kind === 'ignored' ? route.ignored : 'unknown_installation';
             await finish(tx, delivery.guid, { ignored, routed: 0 });
-            return { routed: 0, wakes: [] };
+            return { events: [], routed: 0, wakes: [] };
         }
         const { installation } = route;
         await markPullRequestReadings(tx, { event, now, payload: delivery.payload, serverId });
+        const events =
+            event === 'deployment_status'
+                ? await recordDeployment(tx, serverId, delivery.payload)
+                : [];
         const matched = await matchGithubTriggers(tx, {
             event,
             installation,
@@ -193,8 +199,13 @@ async function ingest(dependencies: GithubIngestDependencies, delivery: GithubDe
                 );
         }
         await finish(tx, delivery.guid, { ignored: null, routed });
-        return { routed, wakes: [...new Map(wakes.map((wake) => [wake.agentId, wake])).values()] };
+        return {
+            events,
+            routed,
+            wakes: [...new Map(wakes.map((wake) => [wake.agentId, wake])).values()],
+        };
     });
+    publishRealtime(committed.events);
     if (committed.wakes.length > 0) {
         void dependencies.postCommitWork.wakeAgents(dependencies.delivery, committed.wakes);
     }

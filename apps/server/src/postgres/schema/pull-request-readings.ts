@@ -10,6 +10,7 @@ import {
     text,
     timestamp,
 } from 'drizzle-orm/pg-core';
+import { bunJsonb } from './bun-jsonb.ts';
 import { serversTable } from './servers.ts';
 
 export const pullRequestReadingsTable = pgTable(
@@ -19,7 +20,12 @@ export const pullRequestReadingsTable = pgTable(
         changedFiles: integer('changed_files').notNull(),
         checks: text('checks').notNull().default('unknown').$type<PullRequestReading['checks']>(),
         deletions: integer('deletions').notNull(),
+        deployments: bunJsonb('deployments')
+            .$type<Record<string, { sha: string; id: number; failed: boolean }>>()
+            .notNull()
+            .default({}),
         headSha: text('head_sha'),
+        mergeSha: text('merge_sha'),
         number: integer('number').notNull(),
         observedAt: timestamp('observed_at', { withTimezone: true }).notNull(),
         refreshRequestedAt: timestamp('refresh_requested_at', { withTimezone: true }),

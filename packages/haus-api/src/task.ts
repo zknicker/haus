@@ -162,7 +162,21 @@ export type TaskMention = z.infer<typeof taskMentionSchema>;
 export type TaskReminderRef = z.infer<typeof taskReminderRefSchema>;
 export type TaskDetail = z.infer<typeof taskDetailSchema>;
 
-export const taskListSchema = z.array(taskSchema);
+const taskPullStatusSchema = pullRequestReadingSchema
+    .pick({
+        checks: true,
+        number: true,
+        repository: true,
+        review: true,
+        state: true,
+    })
+    .extend({ deploymentFailed: z.boolean().optional() });
+export const taskListSchema = z.array(
+    taskSchema.extend({
+        pullStatuses: z.array(taskPullStatusSchema).optional(),
+    })
+);
+export type TaskListItem = z.infer<typeof taskListSchema>[number];
 
 export const taskMutationResultSchema = z.object({ task: taskSchema }).strict();
 

@@ -106,7 +106,7 @@ export async function restoreLockedTask(tx: Tx, current: LockedTask) {
     return result;
 }
 
-async function lockForArchive(tx: Tx, actor: TaskActor, input: TaskArchiveInput) {
+export async function lockForArchive(tx: Tx, actor: TaskActor, input: TaskArchiveInput) {
     await lockServerRow(tx, input.serverId);
     await requireTaskActor(tx, input.serverId, actor);
     const current = await lockTask(tx, input.serverId, input.taskId);

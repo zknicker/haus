@@ -1,5 +1,6 @@
 import { createRouter } from '../trpc.ts';
 import { archiveTaskProcedure } from './archive.ts';
+import { completeTaskProcedure } from './complete.ts';
 import { createTaskProcedure } from './create.ts';
 import { getTaskProcedure } from './get.ts';
 import { listActiveTasksProcedure } from './list-active.ts';
@@ -14,6 +15,7 @@ import { updateTaskProcedure } from './update.ts';
 
 export const taskRouter = createRouter({
     archive: archiveTaskProcedure,
+    complete: completeTaskProcedure,
     create: createTaskProcedure,
     get: getTaskProcedure,
     list: listTasksProcedure,

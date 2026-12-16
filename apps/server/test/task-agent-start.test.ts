@@ -178,7 +178,7 @@ describe('a Captain starts crew', () => {
         ).toMatchObject({ messageId: asked.message.id });
     });
 
-    test('--issue links and assigns an open Issue without changing its state', async () => {
+    test('--issue links and assigns an open Issue and moves it into progress', async () => {
         const filed = await call(orbit, '/api/agent/issues/create', {
             title: 'Patch the login bug',
         });
@@ -192,7 +192,7 @@ describe('a Captain starts crew', () => {
         const [issue] = (await fixture.harness.sql`
             select state, assignee_task_id from issues where title = 'Patch the login bug'
         `) as { assignee_task_id: string; state: string }[];
-        expect(issue).toEqual({ assignee_task_id: task.id, state: 'todo' });
+        expect(issue).toEqual({ assignee_task_id: task.id, state: 'in_progress' });
         expect(
             await fixture.harness
                 .sql`select task_id from issue_task_links where task_id = ${task.id}`
@@ -277,5 +277,5 @@ test('a parked Issue requires an explicit note and a refused start leaves no Tas
     const task = await startedTask({ issue, brief: 'Estimate the effort only.' });
     expect(
         await fixture.harness.sql`select state, assignee_task_id from issues where title = ${title}`
-    ).toEqual([{ state: 'backlog', assignee_task_id: task.id }]);
+    ).toEqual([{ state: 'in_progress', assignee_task_id: task.id }]);
 });

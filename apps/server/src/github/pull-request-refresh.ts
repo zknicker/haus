@@ -168,6 +168,7 @@ function readingChanged(row: ReadingRow, facts: GithubPullRequestFacts) {
         row.checks !== facts.checks ||
         row.deletions !== facts.deletions ||
         row.headSha !== facts.headSha ||
+        row.mergeSha !== facts.mergeSha ||
         row.review !== facts.review ||
         row.settledAt?.getTime() !== facts.settledAt?.getTime() ||
         row.state !== facts.state ||

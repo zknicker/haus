@@ -116,6 +116,7 @@ export function registerAgentApiRoutes(
     });
     registerAgentInboxRoutes(app, options);
     registerAgentIssueRoutes(app, {
+        taskSessions: options.taskSessions,
         agentDelivery: options.agentDelivery,
         db: options.db,
         postCommitWork: options.postCommitWork,
