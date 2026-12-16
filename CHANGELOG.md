@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.27.0 - 2026-12-16
+
+- Change a Captain’s name or @handle from their profile on desktop or iPhone. Review the change before saving. The Captain announces it in #all. Changing a handle moves the Captain’s Drive folder and frees the old handle.
+- Pick any color for a Captain and preview it behind their avatar. Names stay readable in light and dark mode.
+- Archived Tasks no longer count toward the Dock badge. The iPhone badge refreshes when Tasks change.
+
 ## v31.26.0 - 2026-12-15
 
 - The sidebar shows unread counts beside channels, Captains and Tasks. A little face appears while a Captain or Task is working. Idle rows stay quiet.
