@@ -1,5 +1,16 @@
 import { Button, Dropdown, Header, Label, Separator } from '@heroui/react';
-import { ArrowDown01Icon, KanbanIcon, ListViewIcon } from '@hugeicons-pro/core-stroke-rounded';
+import {
+    ArrowDown01Icon,
+    AtIcon,
+    EyeIcon,
+    KanbanIcon,
+    LabelIcon,
+    ListViewIcon,
+    Notification02Icon,
+    PencilEdit02Icon,
+    Task01Icon,
+    UserCheck01Icon,
+} from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Icon } from '../../components/ui/icon.tsx';
@@ -46,6 +57,14 @@ export function IssuesBandControls() {
         </>
     );
 }
+
+const viewIcons = {
+    all: Task01Icon,
+    assigned: UserCheck01Icon,
+    created: PencilEdit02Icon,
+    'for-you': Notification02Icon,
+    mentioned: AtIcon,
+};
 
 const layouts = {
     board: { icon: KanbanIcon, label: 'Board' },
@@ -98,6 +117,7 @@ function IssueViewMenu({
                             <Header>Issues</Header>
                             {issueViews.map(({ id, label }) => (
                                 <Dropdown.Item id={id} key={id} textValue={label}>
+                                    <Icon icon={viewIcons[id]} size={16} />
                                     <Label>{label}</Label>
                                     <Dropdown.ItemIndicator />
                                 </Dropdown.Item>
@@ -115,8 +135,9 @@ function IssueViewMenu({
                             selectionMode="single"
                         >
                             <Header>Display</Header>
-                            {Object.entries(layouts).map(([id, { label }]) => (
+                            {Object.entries(layouts).map(([id, { icon, label }]) => (
                                 <Dropdown.Item id={id} key={id} textValue={label}>
+                                    <Icon icon={icon} size={16} />
                                     <Label>{label}</Label>
                                     <Dropdown.ItemIndicator />
                                 </Dropdown.Item>
@@ -134,6 +155,7 @@ function IssueViewMenu({
                             selectionMode="multiple"
                         >
                             <Dropdown.Item id="closed" textValue="Show completed">
+                                <Icon icon={EyeIcon} size={16} />
                                 <Label>Show completed</Label>
                                 <Dropdown.ItemIndicator />
                             </Dropdown.Item>
@@ -146,8 +168,8 @@ function IssueViewMenu({
                                     onAction={() => setLabelsOpen(true)}
                                     textValue="Manage labels…"
                                 >
+                                    <Icon icon={LabelIcon} size={16} />
                                     <Label>Manage labels…</Label>
-                                    <Dropdown.ItemIndicator />
                                 </Dropdown.Item>
                             </>
                         ) : null}

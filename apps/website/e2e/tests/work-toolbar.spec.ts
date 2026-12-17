@@ -30,7 +30,7 @@ test('Show completed hides closed columns and keeps the view on reload', async (
     await expect(completed).toBeChecked();
     const menu = page.getByRole('menu', { name: 'Issue view' });
     await menu.screenshot({ animations: 'disabled', path: testInfo.outputPath('view-menu.png') });
-    await completed.click();
+    await completed.press('Space');
     await expect(done).toHaveCount(0);
     await expect(canceled).toHaveCount(0);
     await expect(page.getByText('Example todo')).toBeVisible();

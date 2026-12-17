@@ -1,6 +1,8 @@
 import type { ArtifactCreator } from '@haus/api';
 import { Dropdown, Label, Separator } from '@heroui/react';
+import { UserGroupIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
+import { Icon } from '../../components/ui/icon.tsx';
 import { useArtifactCreators } from '../../hooks/artifacts/use-artifact-creators.ts';
 import { artifactCreatorOptions, creatorKey } from './artifact-creators.ts';
 import { useArtifactCreatorDirectory } from './use-artifact-creator-directory.ts';
@@ -43,6 +45,7 @@ export function ArtifactCreatorOptions({ creator, onCreatorChange, serverId }: C
             selectionMode="single"
         >
             <Dropdown.Item id={anyoneKey} textValue="Anyone">
+                <Icon icon={UserGroupIcon} size={16} />
                 <Label>Anyone</Label>
                 <Dropdown.ItemIndicator />
             </Dropdown.Item>

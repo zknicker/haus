@@ -1,9 +1,30 @@
 import { Dropdown, Label, Separator } from '@heroui/react';
-import { FilterIcon } from '@hugeicons-pro/core-stroke-rounded';
+import {
+    AiBrain01Icon,
+    Cancel01Icon,
+    ComputerIcon,
+    FilterIcon,
+    Folder01Icon,
+    LabelIcon,
+    Progress02Icon,
+    UserIcon,
+} from '@hugeicons-pro/core-stroke-rounded';
 import { useSearchParams } from 'react-router-dom';
+import { Icon } from '../../components/ui/icon.tsx';
 import { useSetSearchParam } from '../issues/issue-filter-select.tsx';
+import { IssuePriorityIcon } from '../issues/issue-glyphs.tsx';
 import { activeFilters, type FilterField } from './filter-chips.ts';
 import { HeaderMenuButton } from './header-menu-button.tsx';
+
+const fieldIcons = {
+    assignee: UserIcon,
+    captain: UserIcon,
+    label: LabelIcon,
+    machine: ComputerIcon,
+    model: AiBrain01Icon,
+    project: Folder01Icon,
+    status: Progress02Icon,
+};
 
 export function HeaderFilterMenu({ fields }: { fields: readonly FilterField[] }) {
     const [params] = useSearchParams();
@@ -28,6 +49,11 @@ export function HeaderFilterMenu({ fields }: { fields: readonly FilterField[] })
                 {offered.map((field) => (
                     <Dropdown.SubmenuTrigger key={field.id}>
                         <Dropdown.Item id={field.id} textValue={field.label}>
+                            {field.id === 'priority' ? (
+                                <IssuePriorityIcon className="size-[16px]" priority="high" />
+                            ) : (
+                                <Icon icon={fieldIcons[field.id]} size={16} />
+                            )}
                             <Label>{field.label}</Label>
                             <Dropdown.SubmenuIndicator />
                         </Dropdown.Item>
@@ -59,6 +85,7 @@ export function HeaderFilterMenu({ fields }: { fields: readonly FilterField[] })
                     <>
                         {offered.length > 0 ? <Separator /> : null}
                         <Dropdown.Item id="clear" textValue="Clear filters">
+                            <Icon icon={Cancel01Icon} size={16} />
                             <Label>Clear filters</Label>
                         </Dropdown.Item>
                     </>

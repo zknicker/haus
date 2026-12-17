@@ -29,7 +29,7 @@ export function useIssueFilterFields(serverId: string, view: IssueView) {
                 ? []
                 : [
                       {
-                          id: 'assignee',
+                          id: 'assignee' as const,
                           label: 'Assignee',
                           options: [
                               { label: 'Unassigned', value: unassignedKey },

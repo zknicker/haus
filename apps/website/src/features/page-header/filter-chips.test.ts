@@ -5,7 +5,7 @@ const fields = [
     { id: 'project', label: 'Project', options: [{ label: 'Docs', value: 'cht_docs' }] },
     { id: 'status', label: 'Status', options: [{ label: 'In progress', value: 'started' }] },
     { id: 'label', label: 'Label', options: [] },
-];
+] as const;
 
 describe('filter chips', () => {
     test('active filters come from the URL, in field order, with their value labels', () => {

@@ -1,5 +1,10 @@
 import { Dropdown, Header, Label, Separator } from '@heroui/react';
-import { SlidersHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
+import {
+    GridViewIcon,
+    ListViewIcon,
+    SlidersHorizontalIcon,
+} from '@hugeicons-pro/core-stroke-rounded';
+import { Icon } from '../../components/ui/icon.tsx';
 import { HeaderMenuButton } from '../page-header/header-menu-button.tsx';
 import { ArtifactSortSections } from './artifact-sort-menu.tsx';
 import {
@@ -8,9 +13,13 @@ import {
     useArtifactLibraryLayout,
 } from './library-layout.ts';
 
-const libraryLayouts: readonly { id: ArtifactLibraryLayout; label: string }[] = [
-    { id: 'list', label: 'List' },
-    { id: 'grid', label: 'Grid' },
+const libraryLayouts: readonly {
+    icon: typeof GridViewIcon;
+    id: ArtifactLibraryLayout;
+    label: string;
+}[] = [
+    { icon: ListViewIcon, id: 'list', label: 'List' },
+    { icon: GridViewIcon, id: 'grid', label: 'Grid' },
 ];
 
 export function ArtifactDisplayMenu() {
@@ -34,6 +43,7 @@ export function ArtifactDisplayMenu() {
                     <Header>Layout</Header>
                     {libraryLayouts.map((entry) => (
                         <Dropdown.Item id={entry.id} key={entry.id} textValue={entry.label}>
+                            <Icon aria-hidden="true" icon={entry.icon} size={16} />
                             <Label>{entry.label}</Label>
                             <Dropdown.ItemIndicator />
                         </Dropdown.Item>

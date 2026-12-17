@@ -12,9 +12,9 @@ similar controls compete for attention. Combine those choices in one view menu.
 The secondary **+** blended into the Work toolbar even with a darker icon.
 Use the primary **+** for New issue.
 
-Mixing icons and plain labels in the Issue view menu staggered the text and put two symbols
-beside selected layouts. Keep the layout icon on the trigger. Inside the menu, align the
-labels and reserve the leading column for checkmarks.
+Mixing icons and plain labels staggered the text, and leading checks crowded the layout
+icons. Removing all icons made statuses and actions like Clear filters harder to spot.
+Give every row a leading icon and put checks and submenu arrows on the right.
 
 # Chat Decisions
 
