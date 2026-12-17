@@ -1,4 +1,5 @@
 import AppKit
+import HausKit
 import HausModels
 
 @MainActor final class Transcript: NSObject, NSTextViewDelegate {
@@ -98,7 +99,7 @@ import HausModels
                 NSAttributedString(
                     string: body + "\n",
                     attributes: [
-                        .font: NSFont.systemFont(ofSize: 15), .paragraphStyle: paragraph,
+                        .font: NSFont.systemFont(ofSize: KitMetrics.bodySize), .paragraphStyle: paragraph,
                         .foregroundColor: mine ? NSColor.white : NSColor.textColor,
                     ]))
             text.addAttribute(
@@ -135,6 +136,9 @@ private final class BubbleLayout: NSLayoutManager {
             return
         }
         let box = UnsafeBufferPointer(start: rects, count: count).reduce(CGRect.null) { $0.union($1) }
-        NSBezierPath(roundedRect: box.insetBy(dx: -12, dy: -7), xRadius: 15, yRadius: 15).fill()
+        NSBezierPath(
+            roundedRect: box.insetBy(dx: -KitMetrics.bubbleX, dy: -KitMetrics.bubbleY),
+            xRadius: KitMetrics.bubbleRadius, yRadius: KitMetrics.bubbleRadius
+        ).fill()
     }
 }

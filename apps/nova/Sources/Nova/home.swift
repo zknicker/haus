@@ -1,19 +1,19 @@
 import AppKit
 import Display
+import HausKit
 import NovaClient
 
 extension Surface: NSTextViewDelegate {
-    var prompt: NSTextView { promptScroll.documentView as! NSTextView }
-
     func installPrompt() {
         promptScroll.drawsBackground = false
         promptScroll.borderType = .noBorder
         promptScroll.autohidesScrollers = true
-        prompt.drawsBackground = false
-        prompt.isRichText = false
-        prompt.allowsUndo = true
-        prompt.font = .systemFont(ofSize: 15)
-        prompt.textContainer?.lineFragmentPadding = 0
+        prompt.configure()
+        prompt.multiline = true
+        prompt.submit = { [weak self] in self?.client.startTask() }
+        prompt.placeholder = "Start a Task"
+        prompt.font = .systemFont(ofSize: KitMetrics.bodySize)
+        promptScroll.documentView = prompt
         prompt.setAccessibilityLabel("Start a Task")
         prompt.delegate = self
         addSubview(promptScroll)
@@ -24,26 +24,18 @@ extension Surface: NSTextViewDelegate {
         let appearing = promptScroll.isHidden
         promptScroll.isHidden = field == nil
         let home = client.home
-        if prompt.string != home.prompt {
-            prompt.string = home.prompt
-            prompt.undoManager?.removeAllActions(withTarget: prompt)
-        }
+        if !prompt.hasMarkedText() { prompt.replaceContent(home.prompt) }
         guard let field else { return }
         promptScroll.frame = field.bounds
+        prompt.minSize = field.bounds.size
+        prompt.setFrameSize(
+            CGSize(width: field.bounds.width, height: max(field.bounds.height, prompt.bounds.height)))
         if prompt.isEditable == home.submitting { prompt.isEditable = !home.submitting }
         if appearing && !scene.webFocused && commands.isHidden { window?.makeFirstResponder(prompt) }
     }
 
     func textDidChange(_ notification: Notification) {
-        client.home.edit(prompt.string)
-    }
-
-    func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-        guard selector == #selector(NSResponder.insertNewline(_:)),
-            NSApp.currentEvent?.modifierFlags.contains(.shift) != true, !textView.hasMarkedText()
-        else { return false }
-        client.startTask()
-        return true
+        if !prompt.hasMarkedText() { client.home.edit(prompt.string) }
     }
 
     func pickerMenu(_ button: TargetButton) -> NSMenu? {

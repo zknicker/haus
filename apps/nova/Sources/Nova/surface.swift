@@ -11,7 +11,8 @@ import NovaClient
     let divider = Divider()
     let editor = NSTextField()
     let commands = CommandMenu()
-    let promptScroll = NSTextView.scrollableTextView()
+    let promptScroll = NSScrollView()
+    let prompt = KitEditor(frame: .zero)
     private(set) var buttons: [TargetButton] = []
     private(set) var submissions = 0
     private(set) var time: Float = 1.25
@@ -25,7 +26,7 @@ import NovaClient
         isPaused = true
         preferredFramesPerSecond = 30
         delegate = self
-        editor.font = .systemFont(ofSize: 15)
+        editor.font = .systemFont(ofSize: KitMetrics.bodySize)
         editor.drawsBackground = false
         editor.isBordered = false
         editor.usesSingleLineMode = true
@@ -152,6 +153,13 @@ import NovaClient
     }
 
     override var acceptsFirstResponder: Bool { client.sections.current != nil }
+
+    override func mouseDown(with event: NSEvent) {
+        guard commands.isHidden, let item = scene.hit(convert(event.locationInWindow, from: nil)),
+            item.action == .editor || item.action == .prompt
+        else { return super.mouseDown(with: event) }
+        focusComposer()
+    }
 
     override func keyDown(with event: NSEvent) {
         guard client.sections.current != nil else { return super.keyDown(with: event) }

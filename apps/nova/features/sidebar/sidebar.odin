@@ -15,11 +15,7 @@ draw :: proc(c:^ui.Canvas, s:^View, area:ui.Box, rows:[^]Row, action:$A) {
         b := ui.box(area.x+9,y,area.w-19,34)
         row := rows[i]
         active := s.selected == i
-        if active { ui.fill(c,b,.Raised,9) }
-        if s.lifted == i {
-            ui.fill(c,b,.Soft,9)
-            ui.stroke(c,b,.Accent,9)
-        }
+        ui.mark_row(c,b,active,s.lifted == i)
         ui.target(c,b,"Sidebar",action,i)
         if row.kind == .Section || row.kind == .Folder {
             if row.kind == .Folder { ui.symbol(c,{area.x+17,y,22,34},"folder",.Muted,14) }
@@ -38,9 +34,8 @@ draw :: proc(c:^ui.Canvas, s:^View, area:ui.Box, rows:[^]Row, action:$A) {
         badge: f32
         if row.unread > 0 {
             badge = row.unread < 10 ? 20 : row.unread < 100 ? 26 : 34
-            ui.fill(c,{area.x+area.w-18-badge,y+7,badge,20},.Accent,10)
-            ui.value(c,{area.x+area.w-12-badge,y,badge,34},"unread",i,.Caption,.On_Accent)
+            ui.badge(c,{area.x+area.w-18-badge,y+7,badge,20},i,"unread")
         }
-        ui.value(c,{area.x+45,y,area.w-68-badge,34},"row",i,.Label,active ? .Accent : .Text)
+        ui.value(c,{area.x+45,y,area.w-68-badge,34},"row",i,active || row.unread > 0 ? .Label : .Detail,.Text)
     }
 }

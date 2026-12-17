@@ -144,6 +144,38 @@ and an unreliable folder selector. Wait for the tab strip and read visible file 
 The sections show Server reads. They omit issue editing, Decision answers, browsing
 folders and paging back through Activity. Keep those journeys separate.
 
+### Gallery sprint · 2026-12-17 UTC
+
+[Haus Gallery](../../experiments/haus-metal/README.md) now opens on AI chat. Its 54 pages
+cover 195 variants from controls through assembled conversation and workspace views.
+[Strata](../../docs/internals/strata.md#native-controls-and-the-gallery) defines the input
+contract. Nova and Gallery share prompt geometry, the Home text editor, tab controls, split
+limits, row selection, badges and generated Haus design tokens. Demo changes stay local.
+
+- `./gallery.sh verify` traversed both themes, captured 117 images and exercised 1,115
+  individual actions across variants at 1080 × 700 with larger text. This count includes
+  repeated actions. Focused checks exercised marked text, keyboard, menus, pasteboard,
+  drag, modal containment and accessibility actions. `window-check` and the 34 documented
+  example journeys passed offscreen. An attempted click on disabled Done failed as intended.
+- Input review found clipped sends, lost reply and file context, stale menu focus, a cancelled
+  draft returning and ambiguous control names. The host now measures receipts with TextKit,
+  keeps the sent context and restores focus by identity. The driver can address a control
+  and a variant separately.
+- Architecture review found two versions of a tab close control, inconsistent Decision rules
+  and a padding click that reached the editor only in Gallery. Both apps now use Kit hit
+  geometry and tabs. Inbox lists open Decisions for the viewer and removes answered ones.
+  The review also removed a stale Home bridge field and corrected device permissions,
+  unread badges and filters.
+- After `./nova.sh check`, fresh offscreen `chat.all`, `shell.panes`, `shell.home` and
+  `shell.commands` comparisons passed. Review caught that opening a chat can focus the input
+  before the test click. The chat and Home drivers now clear focus, click the padding and
+  require focus to return before typing. The runs compare outcomes. The captures still show different shell geometry and Task
+  details. Bring the gallery's portraits, attachment previews and reply context into the
+  connected transcript in Sprint 3. Gallery stories add no parity inventory credit.
+
+Live VoiceOver speech, physical input methods, native popup presentation and foreground
+focus remain unverified in this sprint. Reserve desktop checks for an attended session.
+
 ### Next workspace proof
 
 Five of 42 workflows now have comparison evidence. The remaining workspace work is

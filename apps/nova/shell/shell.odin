@@ -41,15 +41,12 @@ nova_scene :: proc "c" (s:^Workspace, rows:[^]sidebar.Row, w,h:f32, commands:[^]
         width := w-rail
         if s.pages > 0 {
             s.minimum_width = s.hidden != 0 ? 895 : 1106
-            minimum := min(f32(420),(w-rail-1)/2)
-            x := s.divider > 0 ? s.divider : (w+rail)/2
-            x = clamp(x,rail+minimum,w-minimum-1)
+            x := ui.split(&c,{rail,0,w-rail,h},s.divider,420,Action.Divider)
             width = x-rail
-            ui.fill(&c,{x,0,1,h},.Line)
-            ui.target(&c,{x-4,0,9,h},"Resize panes",Action.Divider)
             draw_tabs(&c,{x+1,0,w-x-1,58},{s.pages,s.page,0,0},true,s.web_focused != 0)
             browser.draw(&c,{x+1,58,w-x-1,h-58},s.browser,Action)
         }
+        ui.fill(&c,{rail,58,width,h-58},.Surface)
         draw_tabs(&c,{rail,0,width,58},s.tabs,false,s.web_focused == 0)
         area := ui.box(rail,58,width,h-58)
         if s.section.route != .None {

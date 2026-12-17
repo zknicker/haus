@@ -92,10 +92,22 @@ import AppKit
         try png.write(to: url)
     }
 
+    static func clickComposerPadding(_ rect: CGRect, in surface: Surface) throws {
+        guard let window = surface.window, window.makeFirstResponder(nil),
+            surface.editor.currentEditor() == nil, window.firstResponder !== surface.prompt
+        else { throw Failure(reason: "Composer still focused before padding click") }
+        let padding = CGPoint(x: rect.midX, y: rect.minY - 5)
+        guard surface.hitTest(surface.convert(padding, to: surface.superview)) === surface,
+            let click = NSEvent.mouseEvent(
+                with: .leftMouseDown, location: surface.convert(padding, to: nil), modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+        else { throw Failure(reason: "Composer padding is unreachable") }
+        surface.mouseDown(with: click)
+    }
+
     static func type(_ text: String, in surface: Surface) throws {
-        guard surface.window?.makeFirstResponder(surface.editor) == true else {
-            throw Failure(reason: "Composer refused focus")
-        }
+        try clickComposerPadding(surface.editor.frame, in: surface)
         guard let field = surface.editor.currentEditor() as? NSTextView else {
             throw Failure(reason: "No field editor for the composer")
         }

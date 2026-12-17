@@ -37,6 +37,10 @@ extension Parity {
         else {
             throw Failure(reason: "Missing effort or prompt focus")
         }
+        try clickComposerPadding(surface.promptScroll.frame, in: surface)
+        guard surface.window?.firstResponder === surface.prompt else {
+            throw Failure(reason: "Home prompt padding did not restore focus")
+        }
         surface.prompt.insertText(prompt, replacementRange: surface.prompt.selectedRange())
         guard surface.prompt.string == prompt else { throw Failure(reason: "Task prompt missing") }
         try capture(surface, to: output.appendingPathComponent("nova-home.png"))

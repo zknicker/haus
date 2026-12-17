@@ -21,20 +21,9 @@ draw_tabs :: proc(c:^ui.Canvas, row:ui.Box, tabs:Tab_Row, web, focused:bool) {
     for i in first..<first+visible {
         tab := ui.box(x+start+f32(i-first)*width,y,width-4,34)
         active := i == tabs.active
-        if active { ui.fill(c,tab,focused ? .Raised : .Surface,10) }
-        if (web || tabs.count > 1) && (tab.w >= 110 || active && tab.w >= 66) {
-            tab.w -= 30
-            close := ui.box(tab.x+tab.w,y,30,34)
-            ui.symbol(c,close,"xmark",.Muted,10)
-            ui.target(c,close,"Close",web ? Action.Close_Page : Action.Close_Tab,i)
-        }
-        mark := tab.w >= 64 ? ui.box(tab.x+10,y,18,34) : tab
-        if web || tab.w < 64 { ui.symbol(c,mark,web ? "globe" : "bubble.left",active && focused ? .Accent : .Muted,13) }
-        if tab.w >= 64 {
-            inset:f32 = web ? 33 : 12
-            ui.value(c,{tab.x+inset,y,tab.w-inset-3,34},web ? "page" : "tab",i,.Label,active ? .Text : .Muted)
-        }
-        ui.target(c,tab,"Tab",web ? Action.Select_Page : Action.Select_Tab,i)
+        closable := (web || tabs.count > 1) && (tab.w >= 110 || active && tab.w >= 66)
+        ui.tab(c,tab,"Tab",web ? "globe" : nil,web ? Action.Select_Page : Action.Select_Tab,
+            web ? Action.Close_Page : Action.Close_Tab,i,active,closable,focused,web ? "page" : "tab")
     }
     if web { return }
     home := ui.box(x+start+width*f32(visible),y,32,34)

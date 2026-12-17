@@ -102,7 +102,6 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         let home = client.home
         state.sending = home.submitting ? 1 : 0
         if client.destination == .home {
-            state.empty = home.prompt.isEmpty ? 1 : 0
             state.enabled = home.canStart ? 1 : 0
             state.notice = home.notice == nil ? 0 : home.failure == nil ? 1 : 2
             state.effort = home.options(.effort).count > 1 ? 1 : 0

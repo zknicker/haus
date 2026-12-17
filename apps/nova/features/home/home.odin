@@ -3,7 +3,7 @@ import "kit:ui"
 
 Picker :: enum i32 { Project, Machine, Model, Effort, Repo, Branch }
 View :: struct {
-    empty, enabled, sending, notice, effort, branch: i32,
+    enabled, sending, notice, effort, branch: i32,
 }
 
 draw :: proc(c:^ui.Canvas, area:ui.Box, s:View, $Action:typeid) {
@@ -11,17 +11,7 @@ draw :: proc(c:^ui.Canvas, area:ui.Box, s:View, $Action:typeid) {
     b := ui.center(area,width,94,-24)
     active := s.sending == 0
     pick(c,Action.Pick,{b.x+10,b.y-40,min(width,176),34},.Project,active)
-    ui.fill(c,b,.Surface,20)
-    ui.stroke(c,b,.Line,20)
-    text := ui.box(b.x+18,b.y+16,b.w-78,61)
-    if s.empty != 0 {
-        ui.label(c,{text.x,text.y-1,text.w,21},"Start a Task",.Body,.Muted)
-    }
-    ui.target(c,text,"Start a Task",Action.Prompt)
-    send := ui.box(b.x+b.w-49,b.y+b.h-49,36,36)
-    ui.fill(c,send,s.enabled != 0 ? .Accent : .Raised,18)
-    ui.symbol(c,send,active ? "arrow.up" : "ellipsis",s.enabled != 0 ? .On_Accent : .Muted,16)
-    if s.enabled != 0 { ui.target(c,send,"Send",Action.Start) }
+    ui.prompt(c,b,"Start a Task",Action.Prompt,Action.Start,0,!active ? .Sending : s.enabled != 0 ? .Ready : .Empty,large=true)
 
     x, y := b.x+10, b.y+b.h+6
     effort := s.effort != 0
