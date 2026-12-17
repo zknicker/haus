@@ -70,3 +70,23 @@ title, URL, load and history changes. Reopening the same URL selects the live pa
 driver checks all chats for accidental draft sends. Keep `browser.tabs` uncovered until
 real website compatibility, permissions, downloads, overlays and keyboard focus are
 tested. Server, Computer and execution routing stay unchanged.
+
+### Sidebar handoff
+
+[`shell.sidebar`](parity/README.md#sidebar-order-and-folders) passed on 2026-12-17 UTC.
+Both clients swapped the first two Projects and Captains with the keyboard, filed
+Blippy, restored the folder after reload or relaunch, then removed it. The Server
+confirmed the viewer and exact Captain ID. Both clients showed the same order with
+`#all` first after the removal. The two Captains can start in either order.
+
+Review traced an incorrect destination when a keyboard preview was canceled. Input now
+resolves the row before restoring the order. Focus follows the chat ID. The journey
+also cancels with Escape and checks focus. Reading a stored order could hide a sorting
+bug, so both clients reveal the loose Captains again through their folder menus.
+A separate 500-point window check moved row 2 to row 16. Escape scrolled back
+and restored focus. Arrow keys reached the offscreen rows, and Return during
+a second move opened the intended chat.
+
+This journey covers keyboard order and folder membership. Pointer drag, task rows,
+person DMs and the rest of the rail remain open. Electron stays on Home here and Nova
+starts in `#all`. The foreground comparison is separate.

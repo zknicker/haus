@@ -22,7 +22,7 @@ interface Journey extends Run {
 }
 
 export function parity(
-    journey: 'chat.all' | 'shell.tabs' | 'shell.panes',
+    journey: 'chat.all' | 'shell.tabs' | 'shell.panes' | 'shell.sidebar',
     compare: (run: Journey) => Promise<object>
 ) {
     test(journey, async ({ baseURL }) => {
@@ -101,7 +101,7 @@ async function withElectron<T>(
 
 export function nova(
     run: Run,
-    step: 'send' | 'read' | 'tabs' | 'panes',
+    step: 'send' | 'read' | 'tabs' | 'panes' | 'sidebar' | 'restore',
     draft: string,
     incoming: string,
     signal: AbortSignal

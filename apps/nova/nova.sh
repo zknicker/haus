@@ -9,9 +9,10 @@ case "$mode" in
   compare)
     case "${2:-}" in
       chat.all) journey='chat\.all$' ;;
+      shell.sidebar) journey='shell\.sidebar$' ;;
       shell.tabs) journey='shell\.tabs$' ;;
       shell.panes) journey='shell\.panes$' ;;
-      *) echo "Available comparisons: chat.all, shell.tabs, shell.panes" >&2; exit 2 ;;
+      *) echo "Available comparisons: chat.all, shell.sidebar, shell.tabs, shell.panes" >&2; exit 2 ;;
     esac ;;
   *) echo "Usage: ./nova.sh [open|check|build|compare <journey>]" >&2; exit 2 ;;
 esac

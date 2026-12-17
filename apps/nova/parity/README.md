@@ -27,6 +27,22 @@ relaunch. Inspect `nova-dark.png` from the live exchange, then `nova.png` and `e
 after recovery. Nova captures composite the Metal scene and native controls. Electron uses
 a renderer screenshot. The earlier `ready` file only signals subscription readiness.
 
+## Sidebar order and folders
+
+Run `apps/nova/nova.sh compare shell.sidebar` to [compare organization](../../website/e2e/nova/sidebar.spec.ts).
+
+1. Press Space, Down, Space on the first Project and the first Captain in each client.
+   Check the new order and that `#all` stays first. Nova also cancels a move with
+   Escape and checks that focus follows the same Project back.
+2. Use Blippy’s menu to create a folder. Check ownership and the exact Captain ID in
+   PostgreSQL. Reload Electron or start Nova in a new process. Verify the saved rows.
+3. Delete the folder and check that the original two Captains appear together in the
+   saved order. Check the empty Server result before starting the next client.
+
+Inspect `*-ordered.png`, `*-restored.png` and the final pair alongside the two JSON
+observations. The check compares the sidebar. Electron opens Home and Nova opens
+`#all`, so their main pages and read positions can differ.
+
 ## Tab history, drafts and unread messages
 
 Run `apps/nova/nova.sh compare shell.tabs` to [compare channel navigation](../../website/e2e/nova/tabs.spec.ts).

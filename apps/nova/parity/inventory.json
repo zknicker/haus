@@ -16,7 +16,7 @@
     {
         "id": "shell.sidebar",
         "sprint": 2,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Reorder Projects and Captains by keyboard, move a Captain into a folder and reopen with #all still first.",
         "reference": "docs/features/capy-shell.md"
     },
