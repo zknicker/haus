@@ -111,8 +111,8 @@ branches that outlived their reason.
    (GEN-12); the Project's key ledger becomes the Issue counter, and numbers are never reused. Its
    states are fixed: Backlog, Todo, In progress, Done, Canceled. It has a priority, one assignee (a
    person, a Captain or a Task), a due date, labels, a parent, comments and an activity timeline,
-   and it links the Tasks and pull requests working on it. Nothing changes its state except an
-   explicit edit, `haus task start --issue` included. Any Captain or Task may create Issues in its
+   and it links the Tasks and pull requests working on it. Starting a Task with
+   `haus task start --issue` sets In progress. A link by itself leaves the state alone. Any Captain or Task may create Issues in its
    own Project.
 
 7. **The woken agent is derived from the assignee.** An active Task assignee wakes that Task. A

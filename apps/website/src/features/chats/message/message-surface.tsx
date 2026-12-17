@@ -36,17 +36,21 @@ export function MessageSurface({
             row={row}
         >
             {children}
-            <ReactionPile row={row} />
+            {row.taskPreviews?.length && context?.turnDetails?.serverId ? (
+                <div className="task-message-footer">
+                    <TaskOriginPreviews
+                        previews={row.taskPreviews}
+                        serverId={context.turnDetails.serverId}
+                    />
+                    <ReactionPile row={row} />
+                </div>
+            ) : (
+                <ReactionPile row={row} />
+            )}
             {claim && claimVisibleInChat(claim.origin, showClaims) ? (
                 <div className={underBubbleRowClassName}>
                     <TranscriptClaimChip row={row} />
                 </div>
-            ) : null}
-            {row.taskPreviews && context?.turnDetails?.serverId ? (
-                <TaskOriginPreviews
-                    previews={row.taskPreviews}
-                    serverId={context.turnDetails.serverId}
-                />
             ) : null}
         </MessageContextMenu>
     );

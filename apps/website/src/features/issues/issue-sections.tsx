@@ -3,6 +3,8 @@ import { ListView } from '@heroui-pro/react';
 import type * as React from 'react';
 import { useTasksById } from '../../hooks/tasks/use-tasks-by-id.ts';
 import { TaskActivityChip } from '../tasks/task-activity.tsx';
+import { TaskStarterMark, useTaskStarters } from '../tasks/task-list-badges.tsx';
+import { taskProgress } from '../tasks/task-progress.ts';
 import { useOpenTask } from '../tasks/use-open-task.ts';
 import { IssueAssigneeMark } from './issue-facts.tsx';
 import { IssueStateMark } from './issue-glyphs.tsx';
@@ -31,12 +33,13 @@ export function IssueSection({
 export function IssueLinkedTasks({ issue }: { issue: Issue }) {
     const tasks = useTasksById(issue.serverId, { enabled: issue.taskIds.length > 0 });
     const openTask = useOpenTask();
+    const starter = useTaskStarters(issue.serverId);
     const linked = issue.taskIds.flatMap((taskId) => tasks.get(taskId) ?? []);
     if (issue.taskIds.length === 0) {
         return null;
     }
     return (
-        <IssueSection title="Tasks">
+        <IssueSection title="Tasks" count={String(issue.taskIds.length)}>
             <ListView
                 aria-label="Linked tasks"
                 className="task-list"
@@ -51,7 +54,13 @@ export function IssueLinkedTasks({ issue }: { issue: Issue }) {
                 {linked.map((task) => (
                     <ListView.Item id={task.id} key={task.id} textValue={task.title}>
                         <ListView.ItemContent>
-                            <ListView.Title className="min-w-0">{task.title}</ListView.Title>
+                            <TaskStarterMark starter={starter(task.createdBy)} />
+                            <span className="flex min-w-0 flex-col">
+                                <ListView.Title className="min-w-0">{task.title}</ListView.Title>
+                                <span className="text-muted text-xs">
+                                    {taskProgress(task).detail}
+                                </span>
+                            </span>
                         </ListView.ItemContent>
                         <ListView.ItemAction>
                             <span className="task-list__facts">

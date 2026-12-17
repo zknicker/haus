@@ -182,24 +182,8 @@
 
 @layer components {
     /*
-     * Band chrome glyphs, sized against the marks beside them.
-     *
-     * A band's identity is 24px boxes — the Server mark, a channel's icon box,
-     * an Agent avatar. HeroUI sizes a Button's glyph from `--spacing`
-     * (`.button--sm svg` → 15px here), which is right for a form row and small
-     * beside a 24px box, so every icon-only action in a band read as the minor
-     * thing in the row. A CSS rule also beats the SVG's own width attribute,
-     * which is why passing `size` to these never moved them.
-     *
-     * They take the chrome glyph (`--chrome-glyph-size`, 18px, in
-     * `--chrome-glyph-ink`), the icon rail's size and ink, so the title bar,
-     * the rail, the sidebar header and a page's header row read as one set
-     * (Zach, 2026-12-06: the band's toggles read larger and brighter than
-     * the rail's). Back and Forward keep their own size (`.shell-history`).
-     *
-     * Icon-only actions only: a button carrying text — the Server switcher, the
-     * channel button — keeps its chevron at the text's rank, and ChannelIconBox
-     * pins its own glyph inline so the box stays 24 with a 16 inside.
+     * Window controls and history use the shell glyph size. Page toolbars
+     * set the foreground and size their leading icons in default-theme.css.
      */
     .app-shell-band .button.button--icon-only svg:not([data-slot='spinner'] svg) {
         width: var(--app-shell-band-icon-size, var(--chrome-glyph-size));
@@ -210,21 +194,17 @@
         --app-shell-band-icon-size: 18px;
     }
 
-    .app-shell-band .button.button--icon-only:not(.shell-history *, .workspace-tab *) {
+    .app-shell-band .button.button--icon-only:not(.shell-history *, .workspace-tab *, [data-header-action='add']) {
         --button-fg: var(--chrome-glyph-ink);
-    }
 
-    .app-shell-band
-        .button.button--icon-only:not(.shell-history *, .workspace-tab *):is(
-            [aria-pressed='true'],
-            [aria-expanded='true']
-        ) {
-        --button-fg: var(--foreground);
-    }
-
-    @media (hover: hover) {
-        .app-shell-band .button.button--icon-only:not(.shell-history *, .workspace-tab *):hover {
+        &:is([aria-pressed='true'], [aria-expanded='true']) {
             --button-fg: var(--foreground);
+        }
+
+        @media (hover: hover) {
+            &:hover {
+                --button-fg: var(--foreground);
+            }
         }
     }
 

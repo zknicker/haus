@@ -74,12 +74,15 @@ export function useIssueActor(serverId: string, actor: IssueActor | null) {
                 label: agent?.displayName ?? `Captain ${actor.agentId.slice(-6)}`,
             } satisfies IssuePerson;
         }
-        case 'task':
+        case 'task': {
+            const task = tasks.get(actor.taskId);
+            const captain = agents.find((candidate) => candidate.id === task?.captainId);
             return {
-                avatarUrl: null,
+                avatarUrl: captain?.avatarUrl ?? null,
                 key,
-                label: tasks.get(actor.taskId)?.title ?? 'Task',
+                label: task?.title ?? 'Task',
             } satisfies IssuePerson;
+        }
     }
 }
 

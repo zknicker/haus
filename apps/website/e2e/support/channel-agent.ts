@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { createHomedAgent } from './project.ts';
 import { assertOpaqueId, createClient, runPsql } from './server.ts';
 
 export async function createChannelAgent(input: {
+    captain?: 'Blippy' | 'Tiny';
     channelName: string;
     databaseUrl: string;
     serverId: string;
@@ -30,11 +32,13 @@ export async function createChannelAgent(input: {
          values ('${agentComputerId}', '${input.serverId}', '${ownerUserId}', '${agentCredentialHash}', '${JSON.stringify(inventory)}'::jsonb, 'healthy')
          on conflict (id) do nothing`
     );
+    const displayName = input.captain ?? 'Orbit';
+    const file = input.captain === 'Tiny' ? 'tiny.png' : 'blippy.png';
     const created = await createHomedAgent(owner, {
+        avatar: demoAvatar(file),
         computerId: agentComputerId,
-        displayName: 'Orbit',
-        handle: 'orbit',
-        homeProjectId: chatId,
+        displayName,
+        handle: displayName.toLowerCase(),
         modelId: 'gpt-5.6-sol',
         runtimeId: 'codex',
         serverId: input.serverId,
@@ -200,4 +204,13 @@ async function mintAgentRunner(agentId: string, chatId: string, credentialHash: 
 
 function hausOrigin() {
     return `http://127.0.0.1:${process.env.HAUS_SERVER_PORT}`;
+}
+
+export function demoAvatar(file: 'blippy.png' | 'tiny.png' | 'owner.jpg') {
+    return {
+        bytesBase64: readFileSync(
+            new URL(`../../../server/src/development/seed-avatars/${file}`, import.meta.url)
+        ).toString('base64'),
+        mediaType: file === 'owner.jpg' ? ('image/jpeg' as const) : ('image/png' as const),
+    };
 }

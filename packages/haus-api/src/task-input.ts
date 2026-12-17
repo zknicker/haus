@@ -32,6 +32,11 @@ export const taskArchiveInputSchema = z
     })
     .strict();
 
+export const taskCompleteInputSchema = taskArchiveInputSchema.extend({
+    issue: z.object({ id: idSchema, version: expectedVersionSchema }).strict().nullable(),
+});
+export type TaskCompleteInput = z.infer<typeof taskCompleteInputSchema>;
+
 /** `task.setFollow`: follow or unfollow a Task by hand. */
 export const taskSetFollowInputSchema = z
     .object({

@@ -2,8 +2,17 @@ import { describe, expect, test } from 'bun:test';
 import type { TaskLink } from '@haus/api';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { humanDirectory } from '../servers/human-identity.ts';
-import { ReferenceMarkdown } from './reference-markdown.tsx';
+import { prepareMarkdownReferences, ReferenceMarkdown } from './reference-markdown.tsx';
 import { type ReferenceDirectory, readReferenceMentions } from './reference-mentions.ts';
+
+test('only a bare Issue code becomes a tag outside links, paths and code', () => {
+    const { links } = prepareMarkdownReferences(
+        'Read OPS-26, `OPS-27`, [OPS-28](https://example.org/OPS-29) or docs/OPS-30.'
+    );
+    expect([...links.values()].filter((link) => link.kind === 'issue')).toEqual([
+        { kind: 'issue', code: 'OPS-26' },
+    ]);
+});
 
 const directory: ReferenceDirectory = {
     agentsById: new Map([['agt_cove', { avatarUrl: null, displayName: 'Cove' }]]),
@@ -53,7 +62,7 @@ describe('a Task description renders like a message', () => {
         expect(markup).toContain('merchbase-fulfillment PR 29 (d66f487)');
     });
 
-    test('a bare code is an Issue and stays text', () => {
+    test('a bare Issue code stays text without a Server', () => {
         const content = 'Blocked on OPS-26.';
         const markup = renderToStaticMarkup(
             <ReferenceMarkdown

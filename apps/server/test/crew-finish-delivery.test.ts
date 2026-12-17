@@ -188,3 +188,51 @@ async function finishesOf(crew: Crew) {
 function ids(crew: Crew) {
     return { agentId: crew.agentId, serverId: fixture.serverId };
 }
+
+test('only the final answer to a unique crew origin in the finish run archives it, and follow-up restores it', async () => {
+    const serverId = fixture.serverId;
+    const origin = await fixture.owner.trpc.chat.send.mutate({
+        serverId,
+        chatId: fixture.channelId,
+        content: 'Review the chart.',
+        nonce: 'chart-request',
+    });
+    const crew = await startCrew('Review the chart.');
+    await fixture.harness
+        .sql`update tasks set origin_chat_id=${fixture.channelId},origin_message_id=${origin.message.id} where id=${crew.id}`;
+    const runId = await takeQueuedTurn(crew);
+    await post(crew, runId, 'Verified the chart.');
+    await connection.db.transaction((tx) =>
+        settleCrewTurn(tx, { ...ids(crew), runId, status: 'completed' })
+    );
+    const send = async (done: boolean) => {
+        const request = {
+            target: '#product',
+            content: 'Chart checked.',
+            done,
+            nonce: createOpaqueId('non'),
+            replyToMessageId: origin.message.id,
+        };
+        const first = await call(orbit, '/api/agent/messages/send', request);
+        const sent =
+            first.body.state === 'held'
+                ? await call(orbit, '/api/agent/messages/send', request)
+                : first;
+        expect(sent.body).toMatchObject({ state: 'sent' });
+    };
+    await send(true);
+    expect((await readTask(crew)).archivedAt).toBeNull();
+    await fixture.harness
+        .sql`update agent_inbox set run_id='run_crew_finish_orbit',state='accepted',accepted_at=now() where agent_id=${fixture.orbitAgentId} and dedupe_key=${'crew-finish:' + crew.id + ':' + runId}`;
+    await send(false);
+    expect((await readTask(crew)).archivedAt).toBeNull();
+    await send(true);
+    expect((await readTask(crew)).archivedAt).not.toBeNull();
+    await fixture.owner.trpc.chat.send.mutate({
+        serverId,
+        chatId: crew.chatId,
+        content: 'Check mobile too.',
+        nonce: 'chart-mobile',
+    });
+    expect((await readTask(crew)).archivedAt).toBeNull();
+});

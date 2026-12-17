@@ -1,0 +1,154 @@
+import AppKit
+
+extension Proof {
+    func drag(_ from: Command, to point: CGPoint) throws {
+        let start = CGPoint(x: from.bounds.midX, y: from.bounds.midY)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseDragged, .leftMouseUp] {
+            let location = view.convert(type == .leftMouseDown ? start : point, to: nil)
+            guard
+                let event = NSEvent.mouseEvent(
+                    with: type, location: location, modifierFlags: [], timestamp: 0,
+                    windowNumber: view.window!.windowNumber, context: nil, eventNumber: 1, clickCount: 1,
+                    pressure: 1)
+            else { throw GalleryError.failed("Drag") }
+            if type == .leftMouseDown {
+                view.mouseDown(with: event)
+            } else if type == .leftMouseDragged {
+                view.mouseDragged(with: event)
+            } else {
+                view.mouseUp(with: event)
+            }
+        }
+    }
+
+    func checkWorkspace() throws {
+        try open("Sidebar")
+        func names() -> [String] { scene.controls.filter { $0.semanticRole == .movable }.map(\.title) }
+        let original = names()
+        let product = try find("product")
+        guard let ax = view.elements[product.id] else { throw GalleryError.failed("Product row") }
+        ax.setAccessibilityFocused(true)
+        try key("@space")
+        try key("@up")
+        guard names().first == "product", scene.focused?.title == "product", view.elements[product.id] === ax
+        else { throw GalleryError.failed("Lost row identity") }
+        try key("@escape")
+        guard names() == original else { throw GalleryError.failed("Cancel reorder") }
+        let end = try find("design").bounds
+        try drag(product, to: CGPoint(x: end.midX, y: end.midY))
+        guard names().last == "product" else { throw GalleryError.failed("Drop") }
+        try choose(find("product"), "Mark as read")
+        guard scene.state.flags & 2 != 0 else { throw GalleryError.failed("Row menu") }
+        try open("Workspace tabs", "Split view")
+        try press("product")
+        try choose(find("product"), "Close tab")
+        guard try find("control:Home").selected != 0, scene.focused?.title == "Home"
+        else { throw GalleryError.failed("Wrong neighbor after close") }
+        try choose(find("Reopen tab"), "product")
+        try press("Home")
+        try press("Close Home")
+        guard try find("product").selected != 0, scene.focused?.title == "product"
+        else { throw GalleryError.failed("Wrong neighbor at right edge") }
+        try choose(find("Reopen tab"), "Home")
+        let divider = try find("Resize panes")
+        let x = divider.bounds.midX + 48
+        try drag(divider, to: CGPoint(x: x, y: divider.bounds.midY))
+        guard let split = view.elements[divider.id], abs(try find("Resize panes").bounds.midX - x) <= 1,
+            split.accessibilityPerformDecrement(), try find("Resize panes").bounds.midX < x
+        else {
+            throw GalleryError.failed("Split drag or AX nudge")
+        }
+        try open("Drive")
+        guard let root = scene.controls.first(where: { $0.semanticRole == .link && $0.title == "Drive" })
+        else { throw GalleryError.failed("Missing root") }
+        try click(root)
+        try press("Haus")
+        try press("Product")
+        try choose(find("Brief.md"), "Quick Look")
+        guard scene.modal else { throw GalleryError.failed("Drive preview") }
+        try key("@escape")
+        guard scene.focused?.title == "Brief.md" else { throw GalleryError.failed("Drive menu return") }
+        try open("Dialogs & sheets")
+        try press("Rename Project")
+        try insert("Discard", editor: view.field.editor)
+        try key("@escape")
+        try press("Rename Project")
+        guard scene.draft.isEmpty, view.field.editor.string.isEmpty else {
+            throw GalleryError.failed("Cancel dialog")
+        }
+        try insert("Roadmap", editor: view.field.editor)
+        try key("@tab")
+        try key("@tab")
+        guard scene.focused?.title == "Save" else { throw GalleryError.failed("Dialog traversal") }
+        try key("@enter")
+        guard !scene.modal, scene.submitted == "Roadmap" else { throw GalleryError.failed("Dialog save") }
+        try open("Search & commands")
+        try press("Search or run a command…")
+        try insert("wor", editor: view.field.editor)
+        try key("@down")
+        try key("@enter")
+        guard scene.focused?.title == "Work", scene.state.selection == 3 else {
+            throw GalleryError.failed("Command")
+        }
+        try key("@escape")
+        guard scene.draft.isEmpty, scene.focused?.action == .edit else { throw GalleryError.failed("Clear search") }
+        try open("Inbox")
+        try key("@2")
+        guard !scene.controls.contains(where: { $0.action == .answer }),
+            scene.items.contains(where: { $0.type == .text && $0.title == "You’re all caught up" })
+        else { throw GalleryError.failed("Closed Decision still in Inbox") }
+        try open("Date & time", "Calendar")
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: scene.date)!
+        view.datePicker.dateValue = tomorrow
+        guard view.datePicker.sendAction(view.datePicker.action, to: view.datePicker.target),
+            Calendar.current.isDate(scene.date, inSameDayAs: tomorrow)
+        else {
+            throw GalleryError.failed("Calendar")
+        }
+        try save("Calendar")
+        try checkColors()
+        try open("Emoji & reactions")
+        for cell in scene.controls.filter({ $0.semanticRole == .gridCell }).prefix(10) { try click(cell) }
+        let more = try find("More reactions")
+        try click(more)
+        guard let picker = scene.accessibleItems.first(where: { $0.type == .card }),
+            abs(picker.bounds.maxX - more.bounds.maxX) < 1
+        else { throw GalleryError.failed("Overflow reactions lost their anchor") }
+        try key("@escape")
+        print("Verified sidebar moves, context actions, tabs and splits, Drive, forms, commands and dates")
+    }
+
+    private func checkColors() throws {
+        try open("Color picker")
+        try press("Choose color")
+        let hue = try find("Hue")
+        let area = try find("Saturation and brightness")
+        try drag(hue, to: CGPoint(x: hue.bounds.minX + hue.bounds.width / 12, y: hue.bounds.midY))
+        try drag(area, to: CGPoint(x: area.bounds.maxX, y: area.bounds.minY))
+        let editor = view.field.editor
+        guard editor.string == "#FF8000",
+            let swatch = view.elements[area.id],
+            swatch.accessibilityCustomActions()?.last?.handler?() == true,
+            scene.state.color.brightness < 1
+        else { throw GalleryError.failed("Color adjustment") }
+        try key("@up")
+        guard editor.string == "#FF8000" else { throw GalleryError.failed("Color keyboard adjustment") }
+        try press("Hex color")
+        editor.selectAll(nil)
+        try insert("#zz", editor: editor)
+        try enter(editor)
+        guard scene.modal, scene.state.colorHex == "#FF8000" else {
+            throw GalleryError.failed("Invalid hex committed")
+        }
+        try key("@escape")
+        guard scene.focused?.title == "Choose color" else { throw GalleryError.failed("Picker focus") }
+        try press("Copy")
+        guard view.clipboard.string(forType: .string) == "#FF8000" else { throw GalleryError.failed("Copy hex") }
+        try press("Choose color")
+        try press("Hex color")
+        editor.selectAll(nil)
+        try insert("123AbC", editor: editor)
+        try enter(editor)
+        guard !scene.modal, scene.state.colorHex == "#123ABC" else { throw GalleryError.failed("Valid hex") }
+    }
+}

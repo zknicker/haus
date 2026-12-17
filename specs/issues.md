@@ -1,5 +1,5 @@
 ---
-summary: The Issues contract (ADR 0062). An Issue is the backlog card of one Project, coded with that Project's key (GEN-12) from the Project's key ledger, with fixed states (Backlog, Todo, In progress, Done, Canceled), Capy's priorities, one assignee (a person, a Captain or a Task), a due date, labels, a parent, linked Tasks and pull requests, comments, subscriptions of people and Agents, and an activity timeline. The woken agent is derived from the assignee, claiming is compare-and-swap with `--expect-assignee`, and state changes only by explicit edits. Covers the record, codes, wakes, `issue_assignment` and `issue_event`, pull request notices, references, the CLI and Agent routes, and what an archived Task hands back.
+summary: The Issues contract (ADR 0062). An Issue is the backlog card of one Project, coded with that Project's key (GEN-12) from the Project's key ledger, with fixed states (Backlog, Todo, In progress, Done, Canceled), Capy's priorities, one assignee (a person, a Captain or a Task), a due date, labels, a parent, linked Tasks and pull requests, comments, subscriptions of people and Agents, and an activity timeline. The woken agent is derived from the assignee, claiming is compare-and-swap with `--expect-assignee`, and starting assigned work sets In progress. Covers the record, codes, wakes, `issue_assignment` and `issue_event`, pull request notices, references, the CLI and Agent routes, and what an archived Task hands back.
 read_when:
   - adding or changing the Issue record, its states, priorities, assignee, due date, labels, parent, or links
   - changing Issue codes, the Project key ledger, or how numbers are allocated
@@ -81,9 +81,9 @@ type Issue = {
 
 ### States
 
-The five states are fixed and ordered. **Nothing moves an Issue between them except an explicit
-edit** by a person or an agent naming the new state: not a merged pull request, not a Task
-starting on it or archiving, not its last sub-issue closing.
+The five states are fixed and ordered. Starting a Task with `--issue` moves the assigned
+Issue to In progress. A manual link, a merge, archival alone and the last sub-issue closing
+leave its state unchanged. A person or Agent can edit the state directly.
 
 | State | Type | Meaning |
 | --- | --- | --- |
@@ -189,13 +189,17 @@ Push and human unread read only the people's rows.
 - `haus task start --issue GEN-12` (step 5) runs, in one transaction: check the Issue is open,
   in the caller's home Project, and assigned to the caller or to nobody, else fail `ISSUE_TAKEN`;
   create the Task; link it; assign the Issue to it; and queue the Task's first turn, which carries
-  the Issue. It **never changes the Issue's state**. It takes no `--expect-assignee` flag, because
+  the Issue. It moves the Issue to `in_progress`. It takes no `--expect-assignee` flag, because
   the expected assignee is always "the caller or nobody". A note queues the first turn as a chat
   message carrying the Issue. Without a note, the `issue_assignment` queues the sole first turn.
-  A backlog Issue stays parked and needs an explicit note to start work. A retry with the same `requestId` returns the same
+  A backlog Issue needs an explicit note to start work. A retry with the same `requestId` returns the same
   Task. Two Captains can never staff the same Issue.
 
 ## When a Task archives
+
+[Task completion](tasks.md#archive) records Done for the named assignment before archive.
+The normal Issue activity and subscriber events apply. Haus skips delivery of the closure
+to the crew it is archiving. Other linked Issues retain their state.
 
 Archiving a Task ([tasks.md](tasks.md#archive)) hands each open Issue assigned to it back to the
 Task's Captain, else to the person who started it, in the archive transaction, with an
@@ -247,24 +251,23 @@ kinds Haus uses: `created`, `state_changed`, `priority_changed`, `assignee_chang
 `title_changed`, `description_edited`, `parent_set`, `sub_issue_added`, `sub_issue_removed`,
 `linked`, `unlinked`, plus Haus's `due_changed` and `labels_changed`. Each row has an actor (an
 `IssueActor`, or null for the Server), `from` and `to` where they apply, and the time. The Issue
-page shows All, Comments, and Agents filters over comments plus events.
+page shows All or Comments over the activity feed.
 
 ## References
 
-- A bare code (`GEN-12`) in a message, comment, or description is a passive link: case-sensitive,
-  word-bounded, ignored inside code, fences, Markdown links and URLs, as the Task scan works today
-  (`apps/server/src/tasks/task-reference-scan.ts:23`). It must match an Issue on the Server.
-- Messages resolve at write time and record `issue_message_links`, the Issue's **Mentioned in**,
-  replacing `task_message_links` (`apps/server/src/tasks/task-reference-links.ts:105`). A
-  reference wakes nobody and posts nothing on the Issue; to reach the assignee, comment on it.
-- `issue://<issueId>` is the rich link the @ picker inserts.
+A known bare code (`GEN-12`) in chat renders as a clickable tag. The App resolves it against
+the Server's Issue list. Code spans, fences and existing Markdown links keep their original
+meaning. A reference wakes nobody, posts nothing on the Issue and leaves Task links untouched.
+To reach the assignee, comment on the Issue.
 
 ## Where Issues show
 
-The App surfaces are step 6 ([docs/features/issues.md](../docs/features/issues.md)): the Issues
-list (For you, Assigned to me, Created by me, Mentioned, All) grouped by state, the board by
-state, the Issue page (code, title, state, priority, assignee, due date, labels, description,
-linked Tasks, sub-issues, activity, and its comment box), and the sidebar. For you is the Issues
+[Work](../docs/features/issues.md) opens on the board. The List groups the same Issues by
+state and hides closed ones by default. A card or row opens a drawer with the Issue’s properties,
+description, linked Tasks, pull requests, sub-issues, activity and comment box. Each Issue
+also has its own page. The sidebar lists Task conversations. Decisions go to Inbox.
+
+The views are Following, Assigned to me, Created by me, Mentioned and All issues. Following shows the Issues
 the reader subscribes to, and Mentioned the ones whose description or a comment carries the
 reader's `@handle`: `issue.list` takes `reader: 'subscribed' | 'mentioned'` for both, and the
 lens matches nothing for an agent. A person's assigned open Issues show in their lists; there is
@@ -303,7 +306,7 @@ to any Issue.
 | Codes are unique per key and never reused, under concurrent allocation | `apps/server/test/issue-codes.test.ts` |
 | The woken agent follows the assignee table, never the actor, and Backlog wakes nobody | `apps/server/test/issue-wakes.test.ts` |
 | `--expect-assignee` refuses a taken Issue with `ISSUE_TAKEN` naming the holder | `apps/server/test/issue-claim.test.ts` |
-| `task start --issue` is atomic, idempotent by request id, and leaves the state unchanged | `apps/server/test/task-start-issue.test.ts` |
+| `task start --issue` is atomic, idempotent by request id, and sets In progress | `apps/server/test/task-agent-start.test.ts` |
 | Archiving a Task hands its open Issues back with an activity row | `apps/server/test/task-archive-issues.test.ts` |
 | Assignments coalesce into one run up to 50, and reassigning retires a queued item | `apps/server/test/issue-assignment-delivery.test.ts` |
 | A pull request shared by several linked Tasks notifies once | `apps/server/test/pull-request-wake.test.ts` |

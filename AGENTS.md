@@ -85,6 +85,11 @@ so `docs:list` routes future agents correctly.
 - Events are live notifications; React Query owns recovery. Each App stream hook owns its tRPC
   subscription and the exact React Query invalidation or cache update.
 
+## Haus Nova
+
+For the native Mac client, shared Haus Kit, gallery and Electron parity work, follow
+[Strata](docs/internals/strata.md). The [Nova sprint plan](apps/nova/PLAN.md) tracks scope and proof.
+
 ## Haus App UI
 
 - React structure, behavior, data flow, or state: before editing, use
@@ -229,11 +234,11 @@ the runner renders. Every sentence in it changes the behavior of every Agent.
 
 ### Issue tracker
 
-Issues live in Haus Tasks (`haus task`). See `docs/agents/issue-tracker.md`.
+Issues track outcomes in Work (`haus issue`). Tasks are conversations where Agents do the work (`haus task`). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
-Use the default five-label triage vocabulary as Haus Tasks labels. See
+Use the default five-label triage vocabulary as Haus Issue labels. See
 `docs/agents/triage-labels.md`.
 
 ### Domain docs

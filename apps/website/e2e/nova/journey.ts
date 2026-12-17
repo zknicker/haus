@@ -1,0 +1,205 @@
+import { execFile } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { _electron, expect, type Page, type ElectronApplication, test } from '@playwright/test';
+import electronPath from 'electron';
+import { createAppTestFixture } from '../support/app-session.ts';
+import { assertOpaqueId, createClient, runPsql } from '../support/server.ts';
+
+const website = fileURLToPath(new URL('../../', import.meta.url));
+const build = join(website, '../nova/.build');
+
+export interface Run {
+    output: string;
+    port: string;
+    foreground: boolean;
+}
+type ElectronStep<T> = (page: Page, app: ElectronApplication) => Promise<T>;
+interface Journey extends Run {
+    electron: <T>(step: ElectronStep<T>) => Promise<T>;
+}
+
+export function parity(
+    journey:
+        | 'gallery.review'
+        | 'chat.all'
+        | 'shell.tabs'
+        | 'shell.panes'
+        | 'shell.sidebar'
+        | 'shell.home'
+        | 'shell.commands',
+    compare: (run: Journey) => Promise<object>
+) {
+    test(journey, async ({ baseURL, headless }) => {
+        const foreground = journey === 'shell.tabs' || journey === 'shell.sidebar';
+        if (foreground && headless) {
+            throw new Error(
+                `Use ./nova.sh compare ${journey} --foreground to opt into desktop input`
+            );
+        }
+        test.setTimeout(150_000);
+        const { HAUS_E2E_RUN_ID: runId, HAUS_SERVER_PORT: port } = process.env;
+        if (
+            !(
+                runId &&
+                port &&
+                baseURL &&
+                process.env.HAUS_DEV_STACK === '1' &&
+                process.env.NODE_ENV === 'test'
+            )
+        ) {
+            throw new Error('Run with the isolated Haus E2E harness and HAUS_DEV_STACK=1');
+        }
+        const output = join(build, 'parity', runId);
+        mkdirSync(join(build, 'parity'), { recursive: true });
+        mkdirSync(output);
+        console.log('Parity evidence', output);
+        const report = (result: object) =>
+            writeFileSync(
+                join(output, 'result.json'),
+                JSON.stringify({ journey, runId, foreground, ...result }, null, 2)
+            );
+        report({ status: 'incomplete' });
+        try {
+            const result = await compare({
+                output,
+                port,
+                foreground,
+                electron: (step) => withElectron(baseURL, runId, output, foreground, step),
+            });
+            report({ status: journey === 'gallery.review' ? 'captured' : 'passed', ...result });
+        } catch (error) {
+            report({ status: 'failed', error: String(error) });
+            throw error;
+        }
+    });
+}
+
+async function withElectron<T>(
+    baseURL: string,
+    runId: string,
+    output: string,
+    foreground: boolean,
+    compare: ElectronStep<T>
+) {
+    const stackId = `nova-${runId}`;
+    const env: Record<string, string> = {};
+    for (const [key, value] of Object.entries(process.env)) {
+        if (value !== undefined && key !== 'HAUS_WEBSITE_PORT') {
+            env[key] = value;
+        }
+    }
+    const app = await _electron.launch({
+        args: [
+            '--disable-http-cache',
+            '--force-color-profile=srgb',
+            foreground ? 'electron/main.cjs' : 'e2e/nova/background.cjs',
+        ],
+        cwd: website,
+        env: { ...env, HAUS_DEV_STACK_ID: stackId, HAUS_ELECTRON_DEV_URL: baseURL },
+        executablePath: String(electronPath),
+    });
+
+    let profile: string | undefined;
+    try {
+        const page = await app.firstWindow();
+        profile = await app.evaluate(({ app }) => app.getPath('userData'));
+        expect(basename(profile)).toBe(stackId);
+        const background = async () => {
+            if (foreground) {
+                return;
+            }
+            const hidden = await app.evaluate(({ BrowserWindow }) =>
+                BrowserWindow.getAllWindows().every(
+                    (win) => !(win.isVisible() || win.isFocused() || win.isFocusable())
+                )
+            );
+            expect(hidden, 'Comparison windows must stay hidden and unfocusable').toBe(true);
+        };
+        await background();
+        await page
+            .getByRole('navigation', { name: 'Tabs', exact: true })
+            .waitFor({ timeout: 60_000 });
+        const checked = await compare(page, app);
+        await background();
+        await page.screenshot({ path: join(output, 'electron.png') });
+        return checked;
+    } catch (error) {
+        const [page] = app.windows();
+        if (page && !page.isClosed()) {
+            await page.screenshot({ path: join(output, 'electron-failed.png') });
+        }
+        throw error;
+    } finally {
+        await app.close();
+        if (profile?.endsWith(`/Haus Dev/${stackId}`)) {
+            await promisify(execFile)('/usr/bin/trash', [profile]);
+        }
+    }
+}
+
+export function nova(
+    run: Run,
+    step: 'send' | 'read' | 'tabs' | 'panes' | 'sidebar' | 'restore' | 'home' | 'commands',
+    draft: string,
+    incoming: string,
+    signal: AbortSignal
+) {
+    return promisify(execFile)(
+        join(
+            build,
+            run.foreground ? 'Haus Nova.app' : 'Nova Comparison.app',
+            'Contents/MacOS/Nova'
+        ),
+        [
+            '--parity',
+            step,
+            run.port,
+            draft,
+            incoming,
+            run.output,
+            ...(run.foreground ? ['--foreground'] : []),
+        ],
+        { timeout: 30_000, signal }
+    );
+}
+
+export async function setupPeer() {
+    const peer = await createAppTestFixture('peer');
+    const sql = (query: string) => runPsql(peer.databaseUrl, query);
+    const [chatId, serverId, owner] = sql(`select c.id,c.server_id,u.id from chats c
+        join server_memberships m on m.server_id=c.server_id
+        join users u on u.id=m.user_id where c.is_all and u.auth_subject='dev:haus:owner'`).split(
+        '|'
+    );
+    assertOpaqueId(chatId);
+    assertOpaqueId(serverId);
+    assertOpaqueId(owner);
+    assertOpaqueId(peer.userId);
+    sql(`insert into server_memberships(id,server_id,user_id,role)
+        values('mem_nova_peer','${serverId}','${peer.userId}','member');
+        insert into channel_participants(server_id,chat_id,user_id)
+        values('${serverId}','${chatId}','${peer.userId}')`);
+    const cursor = () =>
+        Number(
+            sql(
+                `select sequence from chat_reads where chat_id='${chatId}' and reader_user_id='${owner}'`
+            )
+        );
+    const tip = () => Number(sql(`select last_message_sequence from chats where id='${chatId}'`));
+    const send = async (content: string) => {
+        const { message } = await createClient(peer.accessToken).chat.send.mutate({
+            serverId,
+            chatId,
+            content,
+            nonce: randomUUID(),
+        });
+        expect(message.chatId).toBe(chatId);
+        expect(message.content).toBe(content);
+        return message;
+    };
+    return { chatId, cursor, tip, send, sql };
+}

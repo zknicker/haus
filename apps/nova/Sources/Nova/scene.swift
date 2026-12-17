@@ -1,0 +1,187 @@
+import AppKit
+import Bridge
+import Display
+import HausKit
+import NovaClient
+import WebKit
+
+enum Action: Int32 {
+    case sidebar, reload, transcript, editor, send, selectTab, closeTab, back, forward
+    case selectPage, closePage, reloadPage, webContent, divider, newTask, prompt, pick, start
+    case section, toggleSidebar, commands
+}
+extension Command { var action: Action { Action(rawValue: option)! } }
+
+@MainActor final class Scene: DisplayScene {
+    let client: Conversation
+    var tabs: Tabs { client.tabs }
+    let browser = Browser()
+    var webFocused = false
+    var sidebarHidden = false
+    var sectionScroll: Int32 = 0
+    var tabCount: Int { webFocused ? browser.pages.count : tabs.pages.count }
+    var activeTab: Int { webFocused ? browser.active : tabs.active }
+    var canBack: Bool { webFocused ? browser.current?.canGoBack == true : tabs.canBack }
+    var canForward: Bool { webFocused ? browser.current?.canGoForward == true : tabs.canForward }
+    var minimumWidth: CGFloat { CGFloat(state.minimum_width) }
+    var divider: Float = 0
+    private var state = Workspace()
+    private(set) var rows: [Sidebar.Row] = []
+    private(set) var items = [Command]()
+    private(set) var controls = [Command]()
+    private(set) var size = CGSize(width: 1140, height: 762)
+    private(set) var light: Int32 = 1
+    var focus: String?
+    var pressed: String?
+    var hover: String?
+
+    init(_ client: Conversation) { self.client = client }
+
+    func rebuild(size: CGSize, appearance: NSAppearance, scroll: Int32 = 0) {
+        self.size = size
+        light = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? 0 : 1
+        let sidebar = client.sidebar
+        let previous = Int(state.lifted)
+        let returning = rows.indices.contains(previous) ? rows[previous].chat?.id : nil
+        rows = sidebar.rows
+        let entries = rows.map { row -> SidebarRow in
+            switch row {
+            case .chat(let chat):
+                return SidebarRow(
+                    kind: chat.captainID == nil ? 0 : 1,
+                    unread: Int32(clamping: chat.unreadCount), folded: 0)
+            case .task: return SidebarRow(kind: 4, unread: 0, folded: 0)
+            case .tasks: return SidebarRow(kind: 2, unread: 0, folded: sidebar.isFolded("tasks") ? 1 : 0)
+            case .captains:
+                return SidebarRow(kind: 2, unread: 0, folded: sidebar.isFolded("captains") ? 1 : 0)
+            case .folder(let folder):
+                return SidebarRow(kind: 3, unread: 0, folded: sidebar.isFolded(folder.id) ? 1 : 0)
+            }
+        }
+        state.rows = Int32(rows.count)
+        func index(_ id: String?) -> Int32 {
+            guard let id else { return -1 }
+            return Int32(rows.firstIndex { $0.chat?.id == id } ?? -1)
+        }
+        state.selected = Int32(
+            rows.firstIndex { $0.destination != nil && $0.destination == client.destination } ?? -1)
+        state.lifted = index(sidebar.lifted)
+        state.reveal = index(sidebar.lifted ?? returning)
+        state.first += scroll
+        state.tabs = Int32(tabs.pages.count)
+        state.active = Int32(tabs.active)
+        let page = browser.current
+        state.pages = Int32(browser.pages.count)
+        state.page = Int32(browser.active)
+        state.web_focused = webFocused ? 1 : 0
+        state.page_loading = page?.isLoading == true ? 1 : 0
+        state.page_failed = page?.failed == true ? 1 : 0
+        state.divider = divider
+        state.back = canBack ? 1 : 0
+        state.forward = canForward ? 1 : 0
+        state.connection =
+            switch client.connection {
+            case .starting: 0
+            case .live: 1
+            case .reconnecting: 2
+            case .stopped: 3
+            }
+        state.messages = Int32(client.messages?.count ?? -1)
+        state.read_failed = client.readFailed ? 1 : 0
+        state.task = client.selectedTask != nil ? 1 : 0
+        state.is_home = client.destination == .home ? 1 : 0
+        state.hidden = sidebarHidden ? 1 : 0
+        let sections = client.sections
+        let route = sections.current?.rawValue ?? -1
+        if state.route != route { sectionScroll = 0 }
+        state.rail = sections.current?.railItem.rawValue ?? -1
+        state.route = route
+        state.section_rows = Int32(sections.rows?.count ?? -1)
+        state.section_first = sectionScroll
+        state.section_failed = sections.failed ? 1 : 0
+        let home = client.home
+        state.sending = home.submitting ? 1 : 0
+        if client.destination == .home {
+            withUnsafeMutableBytes(of: &state.picker_widths) { buffer in
+                let widths = buffer.bindMemory(to: Float.self)
+                for choice in Home.Picker.allCases {
+                    widths[Int(choice.rawValue)] = KitMetrics.labelWidth(home.label(choice))
+                }
+            }
+            state.enabled = home.canStart ? 1 : 0
+            state.notice = home.notice == nil ? 0 : home.failure == nil ? 1 : 2
+            state.effort = home.options(.effort).count > 1 ? 1 : 0
+            state.branch = home.selected(.repo)?.id == nil ? 0 : home.options(.branch).isEmpty ? 1 : 2
+        }
+        let draft = client.draft
+        if draft.failed {
+            state.composer = 3
+        } else if draft.sending {
+            state.composer = 2
+        } else {
+            state.composer = draft.canSend ? 1 : 0
+        }
+        var buffer = [Command](repeating: Command(), count: 128)
+        var capacity = Int32(buffer.count)
+        let count = nova_scene(&state, entries, Float(size.width), Float(size.height), &buffer, capacity)
+        if count > capacity {
+            capacity = count
+            buffer = [Command](repeating: Command(), count: Int(count))
+            _ = nova_scene(&state, entries, Float(size.width), Float(size.height), &buffer, capacity)
+        }
+        sectionScroll = state.section_first
+        items = Array(buffer.prefix(Int(count)))
+        controls = items.filter { $0.type == .target }
+    }
+
+    func text(_ item: Command) -> String {
+        guard item.type == .value else { return item.title }
+        switch item.title {
+        case "row":
+            let row = rows[Int(item.value)]
+            return row.chat?.kind == .channel ? row.chat?.name ?? row.title : row.title
+        case "section": return Section(rawValue: item.value)!.title
+        case "entry": return client.sections.rows![Int(item.value)].title
+        case "detail": return client.sections.rows![Int(item.value)].detail
+        case "tab": return tabName(Int(item.value))
+        case "page": return browser.pages[Int(item.value)].label
+        case "address": return browser.current?.url?.absoluteString ?? "Loading…"
+        case "unread":
+            let count = rows[Int(item.value)].chat?.unreadCount ?? 0
+            return count > 99 ? "99+" : String(count)
+        case "choice": return client.home.label(Home.Picker(rawValue: item.value)!)
+        case "notice": return client.home.notice ?? ""
+        case "task":
+            guard let task = client.selectedTask else { return "" }
+            return "\(task.shortID)   \(task.title)"
+        case "server": return client.server?.displayName ?? "Haus"
+        default: preconditionFailure(item.title)
+        }
+    }
+
+    func identifier(_ item: Command) -> String {
+        "\(item.option)/\(item.value)/\(item.title)"
+    }
+
+    func label(_ item: Command) -> String {
+        switch item.action {
+        case .pick:
+            Home.Picker(rawValue: item.value)!.title + " · "
+                + client.home.label(Home.Picker(rawValue: item.value)!)
+        case .section: Section(rawValue: item.value)!.title
+        case .sidebar: rows[Int(item.value)].title
+        case .selectPage, .closePage: item.title + " " + browser.pages[Int(item.value)].label
+        case .selectTab, .closeTab: item.title + " " + tabName(Int(item.value))
+        default: item.title
+        }
+    }
+
+    private func tabName(_ index: Int) -> String {
+        switch tabs.pages[index].destination {
+        case .home: "Home"
+        case .section(let section): section.title
+        case .chat(let id): client.chats.first { $0.id == id }?.sidebarTitle ?? id
+        case .task(let id): client.sidebar.tasks.first { $0.id == id }?.title ?? id
+        }
+    }
+}

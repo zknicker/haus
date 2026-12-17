@@ -74,11 +74,16 @@ function CapySidebarSectionView({
         case 'captains':
             return (
                 <CaptainSection
-                    agentDmChatIds={section.agentDmChatIds}
                     agentIds={section.agentIds}
                     key={serverId}
-                    selectedCaptainId={selection.selectedCaptainId}
-                    selectedChatId={selection.selectedChatId}
+                    selectedCaptainId={
+                        selection.selectedCaptainId ??
+                        (selection.selectedChatId
+                            ? section.agentIds.find(
+                                  (id) => section.agentDmChatIds[id] === selection.selectedChatId
+                              )
+                            : undefined)
+                    }
                     serverId={serverId}
                     slug={slug}
                 />

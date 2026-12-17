@@ -1,5 +1,6 @@
 import type { ServerMemberDirectory } from '@haus/api/membership';
 import { Button, Dropdown, Kbd, Label } from '@heroui/react';
+import * as React from 'react';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
@@ -8,7 +9,7 @@ import { humanDisplayName } from '../servers/human-identity.ts';
 import { shellRailItemClassName } from '../shell/shell-rail.tsx';
 import { useHausUpdate } from '../updates/use-haus-update.ts';
 
-export function CapyAccountMenu({
+export const CapyAccountMenu = React.memo(function CapyAccountMenu({
     onOpenSettings,
     onPreloadSettings,
     serverId,
@@ -61,7 +62,7 @@ export function CapyAccountMenu({
             </Dropdown.Popover>
         </Dropdown>
     );
-}
+});
 
 export function ViewerFace({ serverId }: { serverId: string }) {
     const viewer = hausTrpc.member.list.useQuery(

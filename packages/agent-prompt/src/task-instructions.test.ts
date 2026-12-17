@@ -106,17 +106,15 @@ test('a fresh observation can answer a lookup while readiness needs current evid
     );
 });
 
-test('the open Issues assigned to the agent are its queue, and only an update moves one', () => {
+test('the open Issues assigned to the agent are its queue, and starting work updates its state', () => {
     expect(crew).toContain(
         'The open Issues assigned to you are your queue, by priority then age: `haus issue list`.'
     );
     expect(crew).toContain(
         'File follow-up or cross-agent work in your Project with `haus issue create` and assign it.'
     );
-    expect(crew).toContain(
-        "Only `haus issue update <code> --state <state>` changes an Issue's state"
-    );
-    expect(crew).toContain('nothing moves it automatically');
+    expect(crew).toContain('Starting a Task with `--issue` moves that Issue to `in_progress`');
+    expect(crew).toContain('A merge alone never marks it done.');
 });
 
 test('no board, column, or card-moving pacing language survives', () => {

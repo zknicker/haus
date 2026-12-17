@@ -2,6 +2,16 @@ import Foundation
 
 public enum ModelProvider: String, Codable, CaseIterable, Hashable, Sendable {
     case claude, chatgpt, xai, gemini, openrouter
+
+    /// Which provider serves a model id. Ported from `modelProviderFor` in
+    /// `packages/haus-api/src/model-connections.ts`.
+    public static func forModel(_ modelID: String) -> Self {
+        if modelID.contains("/") { return .openrouter }
+        if modelID.hasPrefix("claude-") { return .claude }
+        if modelID.hasPrefix("grok-") { return .xai }
+        if modelID.hasPrefix("gemini-") { return .gemini }
+        return .chatgpt
+    }
 }
 
 public enum ModelConnectionAuthKind: String, Codable, Hashable, Sendable {

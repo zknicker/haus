@@ -1,5 +1,5 @@
 import { modelProviderFor, modelProviderNames, type TaskActor } from '@haus/api';
-import { Chip, Tooltip } from '@heroui/react';
+import { Button, Chip, Tooltip } from '@heroui/react';
 import { LaptopIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { ChannelIconBox } from '../../components/chats/channel-icon-box.tsx';
@@ -8,6 +8,7 @@ import { Icon } from '../../components/ui/icon.tsx';
 import { useAgentAppearances } from '../../hooks/members/use-agents.ts';
 import { useChatAppearances } from '../../hooks/servers/use-chats.ts';
 import { useHumanDirectory } from '../../hooks/servers/use-human-directory.ts';
+import { useOpenIssue } from '../issues/use-open-issue.ts';
 import { ModelAccountLogo } from '../settings/models/connections/model-account-mark.tsx';
 import type { taskListCode } from './tasks-page-model.ts';
 
@@ -39,22 +40,19 @@ export function useTaskStarters(serverId: string) {
     );
 }
 
-export function TaskListKey({ code }: { code: null | ReturnType<typeof taskListCode> }) {
-    if (!code) {
-        return <span className="task-list__key" />;
-    }
+export function LinkedIssue({ code }: { code: NonNullable<ReturnType<typeof taskListCode>> }) {
+    const openIssue = useOpenIssue();
     return (
-        <span className="task-list__key">
-            {code.label}
-            {code.more.length > 0 ? (
+        <span className="flex items-center">
+            <Button size="sm" variant="ghost" onPress={() => openIssue({ code: code.label })}>
+                Issue {code.label}
+            </Button>
+            {code.more.length ? (
                 <Tooltip delay={0}>
-                    <Tooltip.Trigger
-                        aria-label={`Linked Issues: ${code.all.join(', ')}`}
-                        className="task-list__key-more"
-                    >
+                    <Tooltip.Trigger aria-label={`Other linked Issues: ${code.more.join(', ')}`}>
                         +{code.more.length}
                     </Tooltip.Trigger>
-                    <Tooltip.Content>{code.all.join(', ')}</Tooltip.Content>
+                    <Tooltip.Content>{code.more.join(', ')}</Tooltip.Content>
                 </Tooltip>
             ) : null}
         </span>
@@ -69,7 +67,7 @@ export function TaskStarterMark({ starter }: { starter: TaskStarter }) {
             role="img"
             title={`Started by ${starter.label}`}
         >
-            <EntityAvatar name={starter.label} size={18} src={starter.avatarUrl} />
+            <EntityAvatar name={starter.label} size={32} src={starter.avatarUrl} />
         </span>
     );
 }

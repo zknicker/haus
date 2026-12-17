@@ -4,7 +4,6 @@ import {
     CheckListIcon,
     Folder01Icon,
     InboxIcon,
-    TaskDone01Icon,
 } from '@hugeicons-pro/core-stroke-rounded';
 import type { IconSvgElement } from '@hugeicons/react';
 import * as React from 'react';
@@ -32,12 +31,20 @@ import { type RailSection, railChord } from '../shortcuts/rail-shortcuts.ts';
 import { useRailShortcut } from './use-rail-shortcut.ts';
 
 export function CapyRailSections({ serverId, slug }: { serverId: string; slug: string }) {
+    const navigate = useSidebarNavigate();
+    useRailShortcut('tasks', () => {
+        preloadServerSection('tasks');
+        navigate(tasksRoute(slug));
+    });
+    const { pathname } = useLocation();
+    const current = (route: string) => pathname === route || pathname.startsWith(route + '/');
     const preloadActivity = usePreloadActivity(serverId);
     const decisionCount = useOpenDecisionCount(serverId) ?? 0;
     return (
         <nav aria-label="Sections" className="contents">
             <RailLink
                 badge={decisionCount}
+                isCurrent={current(inboxRoute(slug))}
                 href={inboxRoute(slug)}
                 icon={InboxIcon}
                 label="Inbox"
@@ -50,20 +57,15 @@ export function CapyRailSections({ serverId, slug }: { serverId: string; slug: s
                 section="inbox"
             />
             <RailLink
+                isCurrent={current(tasksRoute(slug)) || current(issuesRoute(slug))}
                 href={issuesRoute(slug)}
-                icon={TaskDone01Icon}
-                label="Issues"
+                icon={CheckListIcon}
+                label="Work"
                 onPreload={preloadIssues}
                 section="issues"
             />
             <RailLink
-                href={tasksRoute(slug)}
-                icon={CheckListIcon}
-                label="Tasks"
-                onPreload={preloadTasks}
-                section="tasks"
-            />
-            <RailLink
+                isCurrent={current(driveRoute(slug))}
                 href={driveRoute(slug)}
                 icon={Folder01Icon}
                 label="Drive"
@@ -71,6 +73,7 @@ export function CapyRailSections({ serverId, slug }: { serverId: string; slug: s
                 section="drive"
             />
             <RailLink
+                isCurrent={current(activityRoute(slug))}
                 href={activityRoute(slug)}
                 icon={Activity03Icon}
                 label="Activity"
@@ -81,7 +84,8 @@ export function CapyRailSections({ serverId, slug }: { serverId: string; slug: s
     );
 }
 
-function RailLink({
+const RailLink = React.memo(function RailLink({
+    isCurrent,
     badge,
     href,
     icon,
@@ -90,6 +94,7 @@ function RailLink({
     onPreload: preload,
     section,
 }: {
+    isCurrent: boolean;
     badge?: number;
     href: string;
     icon: IconSvgElement;
@@ -98,7 +103,6 @@ function RailLink({
     onPreload: () => void;
     section: RailSection;
 }) {
-    const { pathname } = useLocation();
     const navigate = useSidebarNavigate();
     const pressRef = usePressNavigationWith(navigate, href, preload);
     useRailShortcut(section, () => {
@@ -108,9 +112,7 @@ function RailLink({
     const link = (
         <Tooltip>
             <Link
-                aria-current={
-                    pathname === href || pathname.startsWith(`${href}/`) ? 'page' : undefined
-                }
+                aria-current={isCurrent ? 'page' : undefined}
                 aria-label={linkLabel}
                 className={railLinkClass}
                 href={href}
@@ -139,7 +141,7 @@ function RailLink({
             ) : null}
         </Badge.Anchor>
     );
-}
+});
 
 function RailShortcutKeys({ section }: { section: RailSection }) {
     const [isMac] = React.useState(isMacPlatform);
@@ -162,10 +164,6 @@ function preloadInbox() {
 
 function preloadIssues() {
     preloadServerSection('issues');
-}
-
-function preloadTasks() {
-    preloadServerSection('tasks');
 }
 
 function preloadDrive() {

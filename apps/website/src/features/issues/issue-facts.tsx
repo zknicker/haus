@@ -1,6 +1,8 @@
 import type { Issue } from '@haus/api';
+import { CheckListIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { getLocalTimeZone, today } from '@internationalized/date';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
+import { Icon } from '../../components/ui/icon.tsx';
 import { useTaskLabels } from '../../hooks/servers/use-task-labels.ts';
 import { cn } from '../../lib/utils.ts';
 import { useServerContext } from '../servers/server-context.ts';
@@ -14,14 +16,31 @@ export function IssueAssigneeMark({ assignee }: { assignee: Issue['assignee'] })
         return (
             <span
                 aria-label="Unassigned"
-                className="border-separator block size-[18px] shrink-0 rounded-full border border-dashed"
+                className="border-separator block size-6 shrink-0 rounded-full border border-dashed"
                 role="img"
             />
         );
     }
+    if (assignee?.kind === 'task') {
+        const description = `Assigned to task · ${person.label}`;
+        return (
+            <span
+                aria-label={description}
+                className="text-muted grid size-6 shrink-0 place-items-center"
+                role="img"
+                title={description}
+            >
+                {person.avatarUrl ? (
+                    <EntityAvatar name={person.label} size={24} src={person.avatarUrl} />
+                ) : (
+                    <Icon aria-hidden="true" icon={CheckListIcon} size={18} />
+                )}
+            </span>
+        );
+    }
     return (
         <span aria-label={person.label} className="shrink-0" role="img" title={person.label}>
-            <EntityAvatar name={person.label} size={18} src={person.avatarUrl} />
+            <EntityAvatar name={person.label} size={24} src={person.avatarUrl} />
         </span>
     );
 }

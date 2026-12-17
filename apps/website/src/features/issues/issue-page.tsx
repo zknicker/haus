@@ -1,11 +1,11 @@
 import type { IssueDetail } from '@haus/api';
 import { EmptyState } from '@heroui-pro/react';
-import { Button } from '@heroui/react';
 import { Alert02Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { RelativeTime } from '../../components/time/relative-time.tsx';
 import { Icon } from '../../components/ui/icon.tsx';
 import { useIssueDetail } from '../../hooks/issues/use-issue-list.ts';
 import { useSetIssueSubscription } from '../../hooks/issues/use-issue-mutations.ts';
+import { HeaderNotificationButton } from '../page-header/header-notification-button.tsx';
 import { useServerContext } from '../servers/server-context.ts';
 import { PageColumn } from '../shell/page-column.tsx';
 import { IssueActivity } from './issue-activity.tsx';
@@ -67,7 +67,10 @@ function SubscribeButton({ detail }: { detail: IssueDetail }) {
         ? (subscription.variables?.subscribed ?? detail.subscribed)
         : detail.subscribed;
     return (
-        <Button
+        <HeaderNotificationButton
+            active={subscribed}
+            isPending={subscription.isPending}
+            label={subscribed ? 'Unsubscribe from issue' : 'Subscribe to issue'}
             onPress={() =>
                 subscription.mutate({
                     issueId: detail.issue.id,
@@ -75,11 +78,7 @@ function SubscribeButton({ detail }: { detail: IssueDetail }) {
                     subscribed: !subscribed,
                 })
             }
-            size="sm"
-            variant="ghost"
-        >
-            {subscribed ? 'Unsubscribe' : 'Subscribe'}
-        </Button>
+        />
     );
 }
 

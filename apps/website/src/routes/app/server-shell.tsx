@@ -121,38 +121,22 @@ function ServerChrome({ main, server, topbarInWindow }: ServerShellProps) {
                             navigate={navigate}
                             sidebar={
                                 <SidebarNavigateProvider>
-                                    <ShellSidebar
-                                        activePage={activeSidebarPage}
-                                        footer={<HausUpdateFooterContainer slug={slug} />}
-                                        markHref={serverRoute(slug)}
+                                    <ServerSidebar
+                                        activeSidebarPage={activeSidebarPage}
+                                        canOperate={canOperate}
+                                        serverId={server.id}
                                         slug={slug}
-                                    >
-                                        <ShellSidebarPage
-                                            ariaLabel="Server"
-                                            header={
-                                                <CapySidebarHeader
+                                        settings={
+                                            activeSidebarPage === 'settings' ? (
+                                                <SettingsSidebar
+                                                    backRoute={chatSectionRoute}
                                                     canOperate={canOperate}
-                                                    serverId={server.id}
+                                                    currentSection={settingsSection}
                                                     slug={slug}
                                                 />
-                                            }
-                                            value="server"
-                                        >
-                                            <CapySidebar
-                                                key={server.id}
-                                                serverId={server.id}
-                                                slug={slug}
-                                            />
-                                        </ShellSidebarPage>
-                                        <ShellSidebarPage ariaLabel="Settings" value="settings">
-                                            <SettingsSidebar
-                                                backRoute={chatSectionRoute}
-                                                canOperate={canOperate}
-                                                currentSection={settingsSection}
-                                                slug={slug}
-                                            />
-                                        </ShellSidebarPage>
-                                    </ShellSidebar>
+                                            ) : null
+                                        }
+                                    />
                                 </SidebarNavigateProvider>
                             }
                         >
@@ -167,6 +151,42 @@ function ServerChrome({ main, server, topbarInWindow }: ServerShellProps) {
         </AppShell>
     );
 }
+
+const ServerSidebar = React.memo(function ServerSidebar({
+    activeSidebarPage,
+    canOperate,
+    serverId,
+    slug,
+    settings,
+}: {
+    activeSidebarPage: ReturnType<typeof resolveSidebarPage>;
+    canOperate: boolean;
+    serverId: string;
+    slug: string;
+    settings: React.ReactNode;
+}) {
+    return (
+        <ShellSidebar
+            activePage={activeSidebarPage}
+            footer={<HausUpdateFooterContainer slug={slug} />}
+            markHref={serverRoute(slug)}
+            slug={slug}
+        >
+            <ShellSidebarPage
+                ariaLabel="Server"
+                header={
+                    <CapySidebarHeader canOperate={canOperate} serverId={serverId} slug={slug} />
+                }
+                value="server"
+            >
+                <CapySidebar key={serverId} serverId={serverId} slug={slug} />
+            </ShellSidebarPage>
+            <ShellSidebarPage ariaLabel="Settings" value="settings">
+                {settings}
+            </ShellSidebarPage>
+        </ShellSidebar>
+    );
+});
 
 function preloadSettings() {
     preloadServerSection('settings');

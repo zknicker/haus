@@ -15,7 +15,7 @@ const issue = (id: string, state: IssueState, labelIds: string[] = []) =>
     ({ id, labelIds, state: issueStateRef(state) }) as unknown as Issue;
 
 test('each tab reads as its own issue.list lens', () => {
-    expect(issueListInput(read(''), viewer)).toEqual({ reader: 'subscribed' });
+    expect(issueListInput(read('view=for-you'), viewer)).toEqual({ reader: 'subscribed' });
     expect(issueListInput(read('view=assigned'), viewer)).toEqual({
         assignee: { kind: 'user', userId: viewer },
     });
@@ -24,8 +24,8 @@ test('each tab reads as its own issue.list lens', () => {
     });
     expect(issueListInput(read('view=mentioned'), viewer)).toEqual({ reader: 'mentioned' });
     expect(issueListInput(read('view=all'), viewer)).toEqual({});
-    expect(read('view=bogus&layout=grid').view).toBe('for-you');
-    expect(read('layout=board').layout).toBe('board');
+    expect(read('view=bogus&layout=grid').view).toBe('all');
+    expect(read('').layout).toBe('board');
 });
 
 test('Project and assignee filters narrow the read, and the Assigned tab ignores an assignee', () => {
@@ -54,7 +54,6 @@ test('the list groups by state with work in progress first, and the board keeps 
             ['todo', 1],
             ['in_progress', 1],
             ['done', 1],
-            ['canceled', 0],
         ]
     );
     expect(
@@ -74,4 +73,11 @@ test('status and priority filter the list in the App, from the URL', () => {
             (entry) => entry.id
         )
     ).toEqual(['c']);
+});
+
+test('the list hides closed work until requested and board columns retain it', () => {
+    const items = [issue('a', 'done'), issue('b', 'todo'), issue('c', 'canceled')];
+    expect(filterIssues(items, read('layout=list'))).toEqual([items[1]]);
+    expect(filterIssues(items, read('status=done'))).toEqual([items[0]]);
+    expect(filterIssues(items, read('layout=board'))).toEqual(items);
 });

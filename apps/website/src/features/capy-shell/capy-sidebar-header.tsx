@@ -17,7 +17,7 @@ import { useCommandMenu } from '../shell/command-menu-provider.tsx';
 import { NewProjectDialog } from '../shell/new-project-dialog.tsx';
 import { requestHomePromptFocus } from './home-prompt-focus.ts';
 
-export function CapySidebarHeader({
+export const CapySidebarHeader = React.memo(function CapySidebarHeader({
     canOperate,
     serverId,
     slug,
@@ -54,7 +54,7 @@ export function CapySidebarHeader({
             />
         </div>
     );
-}
+});
 
 export function noCaptainReason(canOperate: boolean) {
     return canOperate

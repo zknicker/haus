@@ -1,5 +1,6 @@
 import { Toolbar } from '@heroui/react';
 import { ArrowLeft01Icon, ArrowRight01Icon } from '@hugeicons-pro/core-stroke-rounded';
+import * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
 import { useDesktopTabsSelector } from '../../hooks/desktop-tabs/desktop-tabs-context.ts';
 import { usePaneHistory } from '../../hooks/desktop-tabs/use-pane-history.ts';
@@ -22,7 +23,7 @@ export function WindowHistoryButtons() {
     return <HistoryButtons history={usePaneHistory(pane)} />;
 }
 
-function HistoryButtons({ history }: { history: History }) {
+const HistoryButtons = React.memo(function HistoryButtons({ history }: { history: History }) {
     const mac = isMac();
     return (
         <Toolbar aria-label="History" className="shell-history shrink-0">
@@ -42,7 +43,7 @@ function HistoryButtons({ history }: { history: History }) {
             />
         </Toolbar>
     );
-}
+});
 
 function isMac() {
     return typeof navigator !== 'undefined' && /Mac/u.test(navigator.platform);

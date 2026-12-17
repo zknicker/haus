@@ -22,7 +22,7 @@ export function writeTaskResult(queryClient: QueryClient, task: Task) {
         if (list?.some((item) => item.id === task.id && item.version <= task.version)) {
             queryClient.setQueryData<Task[]>(
                 query.queryKey,
-                list.map((item) => (item.id === task.id ? task : item))
+                list.map((item) => (item.id === task.id ? { ...item, ...task } : item))
             );
         }
     }

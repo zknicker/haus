@@ -1,11 +1,10 @@
 import { ArtifactLibraryControls } from './artifact-library-controls.tsx';
 import { ArtifactSelectionBar } from './artifact-selection-bar.tsx';
-import { ArtifactUploadMenu } from './artifact-upload-menu.tsx';
+import { type DriveAdd, DriveAddMenu } from './drive-add-menu.tsx';
 import { selectionSummary } from './library-bulk.ts';
 import type { LibraryItem } from './library-items.ts';
 import type { useArtifactLibraryParams } from './library-params.ts';
 import type { ArtifactActions } from './use-artifact-actions.tsx';
-import type { DriveUpload } from './use-drive-upload.tsx';
 import type { useSelectionActions } from './use-selection-actions.tsx';
 
 export function ArtifactLibraryTools({
@@ -15,10 +14,9 @@ export function ArtifactLibraryTools({
     folderName,
     params,
     picked,
-    placement,
+    workspace,
     search,
     serverId,
-    upload,
 }: {
     acceptsFiles: boolean;
     actions: Pick<ArtifactActions, 'runFolder'>;
@@ -31,10 +29,9 @@ export function ArtifactLibraryTools({
         onClear: () => void;
         partial: boolean;
     };
-    placement: 'band' | 'row';
+    workspace: { add: DriveAdd } | undefined;
     search: { onChange: (value: string) => void; value: string };
     serverId: string;
-    upload: DriveUpload;
 }) {
     if (picked.items.length > 1) {
         const summary = selectionSummary(picked.items);
@@ -56,7 +53,7 @@ export function ArtifactLibraryTools({
             onCreatorChange={params.selectCreator}
             onKindChange={params.selectKind}
             search={
-                placement === 'row'
+                workspace
                     ? null
                     : {
                           ...search,
@@ -65,15 +62,13 @@ export function ArtifactLibraryTools({
             }
             serverId={serverId}
             showView={!empty}
-            uploadMenu={
-                acceptsFiles && !empty ? (
-                    <ArtifactUploadMenu
-                        isPending={upload.isPending}
+            addMenu={
+                acceptsFiles && workspace ? (
+                    <DriveAddMenu
+                        add={workspace.add}
                         onRecentlyDeleted={() =>
                             actions.runFolder('recently-deleted', params.folder)
                         }
-                        onUploadFiles={upload.openFiles}
-                        onUploadFolder={upload.openFolder}
                     />
                 ) : null
             }

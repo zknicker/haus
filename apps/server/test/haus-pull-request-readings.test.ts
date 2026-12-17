@@ -111,6 +111,26 @@ test('webhooks mark a known pull request by number or head, whatever the Trigger
     expect((await reading())?.refresh_requested_at).not.toBeNull();
 });
 
+test('deployment status follows the exact head and newer recovery wins per environment', async () => {
+    await refresh();
+    const send = (id: number, state: string, sha = headSha, environment = 'production') =>
+        ingest('deployment_status', {
+            ...checkSuitePayload(),
+            deployment: { sha, environment },
+            deployment_status: { id, state },
+        });
+    await send(1, 'failure', 'f'.repeat(40));
+    expect((await reading())?.deployments).toEqual({});
+    await send(2, 'failure');
+    await send(3, 'error', 'a'.repeat(40), 'preview');
+    await send(5, 'success');
+    await send(4, 'failure');
+    expect((await reading())?.deployments).toEqual({
+        production: { id: 5, failed: false, sha: headSha },
+        preview: { id: 3, failed: true, sha: 'a'.repeat(40) },
+    });
+});
+
 test('a webhook for a pull request Haus never read marks nothing', async () => {
     await refresh();
     await ingest('check_suite', {
@@ -201,6 +221,7 @@ function mergedPullRequest(path: string) {
             deletions: 1,
             draft: false,
             head: { sha: headSha },
+            merge_commit_sha: 'a'.repeat(40),
             merged_at: '2026-11-02T09:00:00Z',
             state: 'closed',
             title: 'Fix flaky login test',

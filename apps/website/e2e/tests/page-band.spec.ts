@@ -12,6 +12,7 @@ test('every surface leads its band with Back, Forward, and a Haus trail', async 
     const trail = page.getByRole('navigation', { name: 'Breadcrumb' });
 
     const surfaces = [
+        ['issues', ['Haus', 'Work']],
         ['tasks', ['Haus', 'Tasks']],
         ['activity', ['Haus', 'Activity']],
         ['search', ['Haus', 'Search']],

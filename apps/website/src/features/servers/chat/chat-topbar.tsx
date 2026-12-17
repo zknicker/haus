@@ -77,10 +77,11 @@ export function ChatTopbar({
                 <Tooltip>
                     <Button
                         aria-label={artifactVisible ? 'Hide workspace' : 'Show workspace'}
+                        aria-pressed={artifactVisible}
                         isIconOnly
                         onPress={onToggleArtifacts}
                         size="sm"
-                        variant={artifactVisible ? 'secondary' : 'ghost'}
+                        variant="ghost"
                     >
                         <Icon aria-hidden="true" icon={SidebarRightIcon} size={shellBandIconSize} />
                     </Button>

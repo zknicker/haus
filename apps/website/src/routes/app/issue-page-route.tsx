@@ -30,7 +30,7 @@ export function IssuePageRoute() {
         <section aria-label={current} className="flex min-h-0 flex-1 flex-col">
             <PageBand>
                 <PageBand.Trail
-                    crumbs={[{ href: issuesRoute(server.slug), label: 'Issues' }]}
+                    crumbs={[{ href: issuesRoute(server.slug), label: 'Work' }]}
                     current={issue ? { identifier: issue.code, label: issue.title } : current}
                 />
                 <PageBand.Controls>

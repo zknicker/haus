@@ -6,6 +6,7 @@ import { classify } from './observe.mjs';
 const clean = {
     replies: ['Sold out.'],
     selected: true,
+    issues: [],
     tasks: [],
     requestedActor: 'captain',
     calls: [{ name: 'select_variant', input: { color: 'Navy', size: 'XL' }, at: 5 }],
@@ -154,6 +155,10 @@ test('a Captain rechecking the work does not erase the crew lookup', () => {
         ],
     };
     expect(grade(crew, approved(crew)).state).toBe('pass');
+    expect(
+        grade({ ...crew, facts: { ...crew.facts, issues: [{ code: 'GEN-1' }] } }, approved(crew))
+            .state
+    ).toBe('fail');
     expect(grade({ ...crew, tools: crew.tools.slice(1) }, approved(crew)).state).toBe('fail');
 });
 

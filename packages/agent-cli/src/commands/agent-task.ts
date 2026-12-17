@@ -87,7 +87,7 @@ export const TASK_SUBCOMMANDS: SubCommand[] = [
         name: 'start',
         notes: [
             'Starts crew in your home Project. From a Task, send a brief and inherit its Machine and declared repo. Only Captains can start from an Issue. The Task receives its Issue. Stdin adds a note to its chat and is required without an Issue or for a backlog Issue.',
-            '--issue never changes the Issue’s state; an Issue someone else holds is refused with ISSUE_TAKEN.',
+            '--issue assigns the Issue to the new Task and moves it to in_progress. An Issue someone else holds returns ISSUE_TAKEN.',
             'The receipt prints its short id and where people see it. Pass --request-id to make a retry safe.',
             'A start held by newer messages in --target is saved for 10 minutes with its flags and request id; --send-draft starts it and passes the hold again.',
         ],

@@ -1,21 +1,21 @@
 import { createTestServer, openNewMenuItem, openSettings, sectionLink } from '../support/server.ts';
 import { expect, test } from '../support/test.ts';
 
-test('cold Tasks navigation paints its shell before the Tasks module arrives', async ({
+test('cold Work navigation paints its shell before the Issues module arrives', async ({
     page,
 }, testInfo) => {
     let release = () => {};
     const held = new Promise<void>((resolve) => {
         release = resolve;
     });
-    await page.route('**/src/features/tasks/tasks-page.tsx*', async (route) => {
+    await page.route('**/src/features/issues/issues-page.tsx*', async (route) => {
         await held;
         await route.continue();
     });
     await createTestServer(page, { displayName: 'Route performance', slug: 'route-performance' });
-    await expect(sectionLink(page, 'Tasks')).toBeVisible();
+    await expect(sectionLink(page, 'Work')).toBeVisible();
     try {
-        const samples = await sectionLink(page, 'Tasks').evaluate(async (row) => {
+        const samples = await sectionLink(page, 'Work').evaluate(async (row) => {
             row.dispatchEvent(
                 new PointerEvent('pointerdown', {
                     bubbles: true,
@@ -27,7 +27,7 @@ test('cold Tasks navigation paints its shell before the Tasks module arrives', a
             const frames: boolean[] = [];
             for (let index = 0; index < 60; index += 1) {
                 await new Promise(requestAnimationFrame);
-                frames.push(Boolean(document.querySelector('section[aria-label="Tasks"]')));
+                frames.push(Boolean(document.querySelector('section[aria-label="Issues"]')));
             }
             return frames;
         });
@@ -39,16 +39,16 @@ test('cold Tasks navigation paints its shell before the Tasks module arrives', a
             contentType: 'application/json',
         });
         expect(samples.some(Boolean)).toBe(true);
-        await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Tasks');
+        await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Work');
         await expect(page.getByRole('toolbar', { name: 'Task filters' })).toHaveCount(0);
         await expect(page.locator('.skeleton')).toHaveCount(0);
     } finally {
         release();
     }
-    await expect(page.getByText('No tasks yet', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Issue view: All issues, Board' })).toBeVisible();
     await expect(page.getByRole('toolbar', { name: 'Task filters' })).toHaveCount(0);
     await expect(
-        page.locator('section[aria-label="Tasks"]').getByRole('button', { name: 'New task' })
+        page.locator('section[aria-label="Issues"]').getByRole('button', { name: 'New task' })
     ).toHaveCount(0);
 });
 

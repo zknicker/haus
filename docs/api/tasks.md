@@ -1,7 +1,7 @@
 ---
 summary: The Task and Task key tRPC procedures (`task.*`, `taskKey.*`), their inputs, results, refusal codes, and realtime events. A Task has a short id, an archive time, its hidden agent, a Machine, a model and a derived activity, and no backlog fields (ADR 0062 steps 2 and 5).
 read_when:
-  - calling or changing `task.start`, `task.create`, `task.list`, `task.listActive`, `task.get`, `task.update`, `task.archive`, `task.unarchive`, or `task.setFollow`
+  - calling or changing `task.start`, `task.create`, `task.list`, `task.listActive`, `task.get`, `task.update`, `task.complete`, `task.archive`, `task.unarchive`, or `task.setFollow`
   - reading a Task's `agentId`, `captainId`, `computerId`, `model`, `titleCustom`, `activity`, `followed` or `lastActivityAt`
   - calling or changing `taskKey.list`
   - subscribing to `task.onCreated`, `task.onUpdated`, or `task.onFollowUpdated`
@@ -52,9 +52,18 @@ step 5 has null `agentId`, `computerId` and `model`.
 | `task.listActive` (query) | `taskListActiveInputSchema`: `serverId` | Every active Task with a Chat whose Project channel the reader can see |
 | `task.get` (query) | `taskGetInputSchema`: `{ serverId, taskId }` or `{ serverId, shortId }` | `TaskDetail`: the Task plus `mentions`, `reminders`, attached work, pull requests, `activeRunId` (the run its agent is executing now, else null; `task.onUpdated` fires at each run's start and settle), and the reader's `followed` and `unreadCount` |
 | `task.update` | `taskUpdateInputSchema`: `serverId`, `taskId`, `expectedVersion`, `patch { title?, description? }` | `{ task }`; a new title sets `titleCustom` |
+| `task.complete` | `taskCompleteInputSchema` takes `serverId`, `taskId`, `expectedVersion` and `issue` (the assigned open Issue's id and version, or null) | Returns `{ task }` after atomically completing that Issue and archiving the Task. A changed assignment, multiple open assignments or outstanding work refuses both changes. |
 | `task.archive` | `taskArchiveInputSchema`: `serverId`, `taskId`, `expectedVersion` | `{ task }`; sets `archivedAt`, cancels pending one-time reminders, and resets its agent's session under a new generation: the runner gets an `archive` reset and the Machine `task-archive`. Archiving an archived Task changes nothing |
 | `task.unarchive` | `taskArchiveInputSchema` | `{ task }`; clears `archivedAt`, bumps the session generation again, and starts no turn. Canceled reminders stay canceled. `CONFLICT` while the Project is archived |
 | `task.setFollow` | `taskSetFollowInputSchema`: `serverId`, `taskId`, `followed` | `{ serverId, taskId, followed }` |
+
+The App's active `task.list` and `task.listActive` rows include optional `pullStatuses`
+for attached open or draft PRs with readings, plus PRs with a failed deployment.
+Each contains repository, number, state, checks, review and `deploymentFailed`.
+GitHub deployment status deliveries match a known head or merge commit within the
+Server and repository. The newest terminal status id per environment wins. A success
+or inactive event clears that environment's failure. A Task update refreshes the lists. Missing readings imply no known
+status. The underlying Task and its activity are unchanged.
 
 A person's post in an archived Task unarchives it and wakes its agent.
 

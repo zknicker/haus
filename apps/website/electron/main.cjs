@@ -106,7 +106,7 @@ function createWindow({ route, opener, bounds: placed, deferShow = false } = {})
     windows.add(window);
     mainWindow ??= window;
 
-    if (!deferShow) {
+    if (!deferShow && window.isFocusable?.() !== false) {
         window.once('ready-to-show', () => window.show());
     }
 

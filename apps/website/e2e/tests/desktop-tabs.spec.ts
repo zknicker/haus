@@ -24,18 +24,18 @@ test('the sidebar navigates the current tab, Back returns, and Command-click ope
     await expect(page.getByRole('textbox', { name: 'Message all' })).toBeVisible();
     await expect(tabs).toHaveCount(1);
     await expect(tabs).toContainText('all');
-    await openSection(page, 'Tasks');
+    await openSection(page, 'Work');
     await expect(tabs).toHaveCount(1);
-    await expect(tabs).toContainText('Tasks');
+    await expect(tabs).toContainText('Work');
 
     await desktopEvent(page, 'test:desktop-history');
     await expect(page.getByRole('textbox', { name: 'Message all' })).toBeVisible();
     await expect(tabs).toContainText('all');
 
-    await sectionLink(page, 'Tasks').click({ modifiers: ['Meta'] });
+    await sectionLink(page, 'Work').click({ modifiers: ['Meta'] });
     await expect(tabs).toHaveCount(2);
     await expect(tabs.nth(0)).toContainText('all');
-    await expect(tabs.nth(1)).toContainText('Tasks');
+    await expect(tabs.nth(1)).toContainText('Work');
     await expect(tabs.nth(0)).toHaveAttribute('data-active', 'true');
     await expect(tabs.nth(1)).not.toHaveAttribute('data-active', 'true');
     await expect(page.getByRole('textbox', { name: 'Message all' })).toBeVisible();
@@ -47,7 +47,7 @@ test('the sidebar navigates the current tab, Back returns, and Command-click ope
     await expect(page.getByRole('textbox', { name: 'Message all' })).toBeHidden();
     await desktopEvent(page, 'test:desktop-close');
     await expect(tabs).toHaveCount(2);
-    await tabs.nth(1).getByRole('button', { exact: true, name: 'Tasks' }).click();
+    await tabs.nth(1).getByRole('button', { exact: true, name: 'Work' }).click();
     await expect(tabs.nth(1)).toHaveAttribute('data-active', 'true');
 
     await desktopEvent(page, 'test:desktop-close');
@@ -57,7 +57,7 @@ test('the sidebar navigates the current tab, Back returns, and Command-click ope
         window.dispatchEvent(new CustomEvent('test:desktop-shortcut', { detail: 'reopen-tab' }))
     );
     await expect(tabs).toHaveCount(2);
-    await expect(tabs.nth(1)).toContainText('Tasks');
+    await expect(tabs.nth(1)).toContainText('Work');
 
     await page.reload();
     await expect(tabs).toHaveCount(2);

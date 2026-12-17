@@ -13,13 +13,19 @@ export function useWebHistory() {
     const key = React.useSyncExternalStore(subscribe, readSteps, () =>
         historyStepsKey(noHistorySteps)
     );
-    const steps = historyStepsFromKey(key);
-    return {
-        back: () => navigate(-1),
-        canGoBack: steps.back,
-        canGoForward: steps.forward,
-        forward: () => navigate(1),
-    };
+    const latest = React.useRef(navigate);
+    React.useLayoutEffect(() => {
+        latest.current = navigate;
+    }, [navigate]);
+    return React.useMemo(() => {
+        const steps = historyStepsFromKey(key);
+        return {
+            back: () => latest.current(-1),
+            canGoBack: steps.back,
+            canGoForward: steps.forward,
+            forward: () => latest.current(1),
+        };
+    }, [key]);
 }
 
 function readSteps() {

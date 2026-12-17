@@ -10,18 +10,14 @@ import { CaptainNavigationRow, DraggedCaptain } from './captain-rows.tsx';
 import { CapySection } from './capy-section.tsx';
 import { useCaptainFolderMenu } from './use-captain-folder-menu.tsx';
 
-export function CaptainSection({
-    agentDmChatIds,
+export const CaptainSection = React.memo(function CaptainSection({
     agentIds,
     selectedCaptainId,
-    selectedChatId,
     serverId,
     slug,
 }: {
-    agentDmChatIds: Readonly<Record<string, string>>;
     agentIds: readonly string[];
     selectedCaptainId: string | undefined;
-    selectedChatId: string | undefined;
     serverId: string;
     slug: string;
 }) {
@@ -34,9 +30,6 @@ export function CaptainSection({
     const folderMenu = useCaptainFolderMenu(serverId, folders, storedFolders);
     const reorderGroup = (groupIds: readonly string[]) =>
         saveOrder(placeGroupOrder(orderedIds, groupIds));
-    const isCurrent = (agentId: string) =>
-        agentId === selectedCaptainId ||
-        (selectedChatId !== undefined && agentDmChatIds[agentId] === selectedChatId);
     const rows = (ids: readonly string[], label: string) =>
         ids.length > 0 ? (
             <SortableSidebarList
@@ -51,7 +44,7 @@ export function CaptainSection({
                 {(agentId) => (
                     <CaptainNavigationRow
                         agentId={agentId}
-                        isCurrent={isCurrent(agentId)}
+                        isCurrent={selectedCaptainId === agentId}
                         key={agentId}
                         serverId={serverId}
                         slug={slug}
@@ -79,4 +72,4 @@ export function CaptainSection({
             {folderMenu.dialog}
         </CapySection>
     );
-}
+});

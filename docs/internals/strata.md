@@ -1,0 +1,206 @@
+---
+summary: Strata is the architecture contract for Haus Nova, the native Mac client. It defines feature ownership, components, input, parity, lint and independent review.
+read_when:
+  - changing Haus Nova, Haus Kit, the native gallery or the Electron versus Nova parity driver
+  - reviewing a native sprint or deciding where a Mac feature, state change, lint rule or test belongs
+---
+
+# Strata
+
+**Haus Nova** is the native Mac client for Haus. **Strata** is the architecture it follows.
+**Haus Kit** is the shared Odin component library and Metal renderer. The gallery exercises
+the kit independently. [Run Nova](../../apps/nova/README.md) or pick up the
+[sprint plan](../../apps/nova/PLAN.md).
+Change this document in the same diff as a new boundary. Keep local instructions as pointers.
+
+## Start with an observable outcome
+
+Pick one journey from the [parity inventory](../../apps/nova/parity/inventory.json). Run it in
+Electron. Identify the visible result, the durable effect and the existing API that owns it.
+Use the same Server contract in Nova. Agree on what would disprove the change before coding.
+Server contracts and accepted Haus product decisions govern any conflict with the reference app.
+
+## Dependency direction
+
+| Owner | Writes | Can use |
+| --- | --- | --- |
+| Haus Server | Durable collaboration state | Existing Haus API |
+| Swift client | Tab histories, successful reads, drafts and pending writes scoped by Server and viewer | Shared Apple models, transport and app model |
+| Mac host | Window, web views, input, native editing, accessibility and app lifecycle | Client, shell bridge, Haus Kit |
+| Odin shell | Navigation controls, rail position and composition of features | Feature entry points, kit |
+| Odin feature | Its view and local presentation decisions | Value inputs, kit |
+| Haus Kit | Component geometry, hit targets, drawing commands and GPU resources | Platform drawing APIs |
+
+Dependencies point down from the Mac host into the shell and from shell to features to kit.
+The client has no rendering dependency. Features never import sibling internals. A shell
+composition change is the only reason to change a shell file for a new destination.
+The gallery and Nova are separate clients of the kit. Neither can import the other.
+
+### Feature and component shape
+
+- Start in `apps/nova/features/<noun>/`. Export a small draw procedure taking the current
+  projection and available bounds. Keep logic near the feature. Add another file when it
+  has a separate responsibility. No mandatory empty layers.
+- A component takes values, emits draw commands and declares actions using the geometry it
+  just drew. Derive hit testing, keyboard actions and automation from the same control.
+  Use a native control for an OS editing or accessibility behavior that already exists.
+- A feature owns specific layout. Promote a control to `packages/haus-kit/ui` when more than
+  one real surface needs it, or when it is already a platform primitive. Shared controls get
+  an isolated gallery story with named states. Use semantic ink, type and spacing from the kit.
+- Treat the bridge as a synchronous borrow. Keep identity strings, user text and sessions in
+  Swift. Use frame-local indices only for rendering. Resolve a target to a durable ID before
+  asynchronous work. Frame rendering takes time as an input and never initiates I/O.
+- Invalidation follows change. Suspend continuous drawing on static, hidden and paused views.
+  One component never starts a timer or subscribes to a Server stream on its own.
+
+### Native controls and the gallery
+
+Start with the [existing Haus theme](../../apps/website/src/styles/default-theme.css) and the
+corresponding Haus interaction. [Generate Kit tokens](../../scripts/agent-html-tokens/generate-haus-kit.ts)
+when colors, typography, control geometry or the reaction catalog change. Check the result with
+`bun scripts/agent-html-tokens/generate-haus-kit.ts --check`. The generated values travel with
+the app so a Mac build can run offline.
+
+- [Haus Kit](../../packages/haus-kit/ui) owns the visuals and targets for prompts, tabs, splits
+  and other primitives. Emit a role, accessible label, enabled state and selection with each
+  target. A disabled control stays readable and cannot be invoked. Place contextual items after
+  their owner. Use AppKit for text selection, editing, system menus and date input. A control
+  Haus keeps beside its trigger, such as a reaction grid or color picker, stays in the window.
+  Let Kit own its surface and hit targets. Reuse native editing and accessibility inside it.
+- The host installs the editor inside the Kit field. `DisplayScene.hit` makes the padding focus
+  the editor while preserving adjacent actions. For animated disclosures use `Renderer.hit` so
+  clicks follow the visible rows. Leave marked text alone during a redraw.
+  Use the same action from a shortcut, a contextual menu and an accessibility request.
+  Keep focus on a stable identity across a reorder. Scope traversal to an open modal, then
+  return to the invoking control.
+- [Gallery stories](native-gallery.md) are local examples. A reusable component takes typed
+  values from each client. Keep the fixture, inspector and gallery actions out of Nova.
+  Exercise a shared change in the gallery and the affected Nova journeys. Gallery captures
+  alone earn no credit in the parity inventory.
+
+### Reviewing an interaction
+
+1. Find the control in the running Haus app. Record its source, start state, trigger, visible
+   response, dismissal and focus destination. A HeroUI component name alone omits the way
+   Haus composes it. Include a frame during motion when timing matters.
+2. Recreate that sequence in Gallery. Use the shared control and the same input path as a
+   person, including hit testing through any native child view. Check the smallest layout,
+   larger text, both themes, keyboard and accessibility actions. Try interrupting the action.
+3. Run [the paired review](native-gallery.md#compare-with-haus) for the affected states.
+   Inspect both originals. Add a missing reference to the same driver when a change needs it.
+   Keep unpaired states marked as such. A successful capture starts visual review.
+4. Give the reviewer both sides and the interaction to challenge. Record each material
+   difference in the sprint plan with its reason and disposition. Match Haus by default.
+   Get explicit product approval before treating a different interaction or design as accepted.
+   Reopen review when the reference, component or input path changes.
+
+### Navigation and attention
+
+Each window’s client keeps [tab histories](../../apps/nova/Sources/NovaClient/tabs.swift) by destination ID.
+A sidebar click navigates in place. A modified click opens a neighboring tab.
+Follow [desktop navigation](../adr/0046-the-sidebar-goes-pages-open-to-the-right.md)
+and [tab ownership](../adr/0039-desktop-tabs-are-equal-pages.md) as the workspace grows.
+The shell places the tabs. The host translates clicks and keys into navigation actions.
+The client derives the selected chat from the active tab. Tabs showing the same chat
+share a draft and cached transcript.
+
+A loaded page alone says nothing about what someone saw. The host reports the newest
+message inside the visible transcript while its window has focus. The shared Apple
+`ChatReadLedger` tracks progress. Only the client writes `chat.markRead`. A hidden
+chat can gain an unread badge through a channel list refresh without opening its page.
+
+The [sidebar](../../apps/nova/Sources/NovaClient/sidebar.swift) joins active chat IDs to
+the Captain directory. Reuse the Apple [Captain folder model](../../apps/ios-swift/Sources/HausAppModel/CaptainOrganizationModel.swift)
+for synced membership. Refresh folders on foreground and reconnect. Keep row order and folds
+on this device per Server and viewer. A keyboard move is a preview until drop. The Mac host
+retains focus by chat ID across a reorder, even when an existing button now shows another row.
+The [Odin feature](../../apps/nova/features/sidebar/sidebar.odin) places the visible rows.
+
+The [rail](../../apps/nova/shell/rail.odin) and the [command menu](../../apps/nova/Sources/Nova/commands.swift)
+open the same typed destinations as keyboard shortcuts. Keep one tab history. Project
+the current section to one selected rail item for drawing and accessibility. While the
+menu is open, typing belongs to search. A covered transcript cannot advance a read.
+On dismissal, restore the editor that owned the insertion point.
+
+[Section reads](../../apps/nova/Sources/NovaClient/sections.swift) use the active Server
+scope. Cancel on navigation and reject late results. Find tasks reads `task.list` and
+the sidebar reads `task.listActive`. The same Task events refresh both when visible.
+
+### Home and Task starts
+
+The [Home feature](../../apps/nova/features/home/home.odin) owns picker and prompt geometry.
+AppKit owns multiline editing and menus. [Home](../../apps/nova/Sources/NovaClient/home.swift)
+holds one draft per window and uses the shared Apple `AskAnythingPlan` to assemble the
+Server input. Publish choices together, including the Project’s Machine preference.
+Reuse the request ID after a lost reply only when the entire normalized input still matches.
+
+The client calls `task.start`. An unchanged source tab opens the returned Task beside Home.
+Keep the tab’s identity distinct from its position. Switching or closing the source tab
+while awaiting the response must leave the newly selected page alone. The Task ID names
+the destination. Its Server-issued chat ID names the transcript. `task.onCreated` and
+`task.onUpdated` refresh `task.listActive`. A Task shares the same chat reader and
+message events as a Project.
+
+### Native web pages
+
+The [Mac host](../../apps/nova/Sources/Nova/browser.swift) owns each live WebKit view,
+its website history and the selected page on the right. The host turns explicit web
+links in native text into page opens. The sidebar still navigates the chat on the left.
+Odin owns [the two rows](../../apps/nova/shell/tabs.odin), the divider limits and
+[page bounds](../../apps/nova/features/browser/browser.odin). A redraw or a change
+of channel repositions the existing view. Only a navigation loads a page.
+
+Use a dedicated [WebKit data store](https://developer.apple.com/documentation/webkit/wkwebsitedatastore)
+for websites and a temporary one for comparisons. Keep Haus credentials, native message
+handlers and Computer access out of the page. Restrict navigation to HTTP(S). Check
+[desktop browser ownership](../features/browser-tabs.md#desktop-ownership) before
+expanding this boundary. Review new permissions and downloads separately.
+
+### Events and recovery
+
+A user action has one handler and one writer for each value. The shell handles presentation.
+The Swift client owns effects. Events from the Server follow [focused realtime events](../../specs/realtime-events.md).
+Refresh authoritative reads on reconnect. Discard late reads for an abandoned selection.
+Keep pending rows separate from durable history. Reuse a send nonce across a retry and retain
+the draft on failure. A Computer outage must not hide synced content. Clients never invent
+execution routing or contact a Computer to send a message.
+
+Follow [Send](../../apps/nova/features/chat/chat.odin) through the
+[Mac controls](../../apps/nova/Sources/Nova/surface.swift) to
+[Conversation](../../apps/nova/Sources/NovaClient/conversation.swift). The receipt acknowledges
+the write. The message-created event triggers a fresh read. Only the Server page populates
+the visible transcript. A new feature should have an equally short, traceable path.
+
+## Checks, lint and review
+
+1. Keep a violation hard to express. Use typed actions and Swift package boundaries. Check
+   each Odin feature with just its own package and kit collection before assembling the app.
+   [`nova.sh check`](../../apps/nova/nova.sh) runs Odin with `-vet` and treats Swift and Odin
+   warnings as errors. Prefer removing an obsolete path to maintaining a second version.
+2. Run `bun run lint`. TypeScript conventions belong in the repo Oxlint plugin or
+   `@zknicker/lint`, with valid and invalid cases per rule. Never assert source text or file
+   shape in behavior tests. Use native compiler checks for Odin and Swift. No new CI jobs.
+3. Pick the smallest proof for a named regression. A pure test is appropriate for a state
+   transition that cannot be seen cheaply. A cross-client journey owns the integration.
+   Avoid repeating it in each layer. Compare semantics and inspect images separately.
+4. Before pushing, give a fresh, read-only reviewer the sprint goal, base revision, diff,
+   this contract and proof commands. Ask them to falsify the result independently. They
+   should trace one user action to the writer, try an adverse case, inspect the result, and
+   name the largest removable piece. They must distinguish observed failures from speculation.
+5. The lead resolves findings, reruns affected checks and records scope, evidence, review
+   disposition and open risks in the sprint plan. A known false pass, broken boundary,
+   data-loss bug or untested claim blocks parity credit. Review suggestions require a
+   concrete benefit to the current journey. Split independent changes by intent.
+
+## What counts as parity
+
+A candidate in the inventory names an executable journey. Only a fresh successful run is
+evidence for the exact behavior exercised. It must use the real Electron shell, real Nova
+host and the same isolated fixture, with a unique run directory. Exercise controls through
+each client's input path. Compare user-visible outcomes and, for writes, Server identity,
+ordering and multiplicity after a fresh read. Retain both images, observations and a result.
+Keep comparisons offscreen by default. An offscreen capture proves rendering and control
+geometry. Focus, occlusion and native sheets require an explicit foreground run. Never
+synthesize an active window or advance a read marker just to pass a comparison.
+Missing clients, unavailable fixtures and stale or absent results never become a pass.
+No automated sends into a personal, development or production workspace.

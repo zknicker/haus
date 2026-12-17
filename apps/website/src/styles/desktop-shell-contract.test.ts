@@ -56,9 +56,11 @@ describe('desktop window shell contract', () => {
         expect(rail).toContain('margin-inline-start: calc(var(--shell-card-gutter) * -1);');
     });
 
-    test('every control in the top bar slots is ghost, whatever variant a page asks for', () => {
+    test('header controls use ghost styling except the add action', () => {
         const slots = ':is(.workspace-tab-row-end, [data-topbar-slot])';
-        const controls = ruleBody(`${slots} :is(.button, .select__trigger, .toggle-button)`);
+        const controls = ruleBody(
+            `${slots} :is(.button, .select__trigger, .toggle-button):where(:not([data-header-action="add"]))`
+        );
         expect(controls).toContain('--button-bg: transparent;');
         expect(controls).toContain('--button-fg: var(--foreground);');
         expect(ruleBody(`${slots} .segment`)).toContain('background: transparent;');

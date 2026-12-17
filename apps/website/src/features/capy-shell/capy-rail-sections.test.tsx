@@ -32,7 +32,6 @@ test('the rail sections are links a modified click can open in a new tab', () =>
     expect(links).toEqual([
         '/s/render/inbox',
         '/s/render/issues',
-        '/s/render/tasks',
         '/s/render/artifacts',
         '/s/render/activity',
     ]);
@@ -44,4 +43,12 @@ test('the section you are on is the current page', () => {
         'aria-label="Activity"'
     );
     expect(html.match(/aria-current="page"/gu)).toHaveLength(1);
+});
+
+test('Work stays selected on an Issue', () => {
+    expect(
+        render('/s/render/issues/GEN-1')
+            .match(/<a [^>]*aria-current="page"[^>]*>/gu)
+            ?.join('')
+    ).toContain('aria-label="Work"');
 });

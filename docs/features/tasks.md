@@ -12,6 +12,13 @@ read_when:
 
 # Tasks
 
+A Task is a conversation where an Agent works. The sidebar lists active conversations.
+Work tracks outcomes as [Issues](issues.md). A Task needs no Issue, and an Issue can
+have several Tasks. A bare Issue code in chat opens the Issue when it exists. Reactions
+share the chat column with the Task link, even when the bubble holds just one word.
+The row reserves room for the reactions to spread out on hover. If the column is too
+narrow, the reactions wrap below the link, leaving the branch attached to the message.
+
 [ADR 0062](../adr/0062-tasks-are-agent-sessions-issues-are-the-backlog.md) is the decision and
 [specs/tasks.md](../../specs/tasks.md) the rules the Server enforces. This page is what a person
 sees. Haus has two kinds of place: Channels and DMs for conversation, and Tasks for work. A claim
@@ -35,9 +42,21 @@ title, a description, and no state, priority, due date, labels, or assignee; tho
 Issue. A Task is active or archived. Archiving it cancels its pending reminders; a merged pull request
 never does. Unarchiving it makes it active again.
 
+## Completing work
+
+**Complete and archive** is available for idle Tasks in the menu and Task panel.
+When the Task has one open assignment, the action names the Issue it will mark Done.
+If several Issues are assigned, finish them individually in Work. Archive alone hands
+open assignments back to the starter. A follow-up restores the Task and keeps its history.
+
+Marking the last assigned Issue Done as a person or the Task's Captain can also archive
+the Task. For a Task without Issues, Haus can archive it when its Captain sends the final
+answer to the original request during the turn that received the crew's result.
+[Completion rules](../../specs/tasks.md#archive) describe when work stays active.
+
 ## In the Channel
 
-In Channels and Captain chats, Tasks branch directly from their origin message. Each link
+In Channels and Captain chats, Tasks branch directly from their origin message. On hover, the timestamp sits with message actions above the bubble, clear of the Task link and reactions. Each link
 shows the activity mark, title and an unread dot for new replies. Hover or focus it for the
 Task id, status, model badge and latest worker reply among recent messages. Press to open it.
 
@@ -109,8 +128,11 @@ the Task page.
 
 ## Sidebar
 
-The sidebar lists every active Task on the Server. A Task leaves the sidebar as soon as it is
-archived. Titles start at the left edge. Active subtasks appear under their parent, expanded
+The sidebar lists active Tasks. Archive removes a Task immediately. Preferences → Chat
+lets each reader hide idle Tasks locally after 1, 3 (default), 7, 14 or 30 days, or never.
+The App checks hourly and on updates. Unread messages, open Decisions for that reader,
+and known open or draft pull requests keep an idle Task visible. Hidden Tasks remain available through
+Find tasks and reappear on activity. Hiding leaves the session, reminders and Issues alone. Titles start at the left edge. Active subtasks appear under their parent, expanded
 by default. If the parent is archived, its active children move to the top level.
 Use the cyan route button to fold or expand a branch. A folded branch shows the unread total
 across the parent and its hidden descendants. With no unread messages it shows a working
@@ -120,29 +142,18 @@ An unread count replaces the 16px working face until read. Other activity states
 Task hover card and the Tasks page. Hover a leaf row for Archive and the menu, or right-click
 any title for the same menu ([Capy shell](capy-shell.md)).
 
-## The Tasks page
+## Finding a Task
 
-One page lists Tasks under three tabs, as Capy's Threads: **My tasks** (the Tasks you
-follow: ones you started, wrote in, or were mentioned in), **All tasks**, and **Archived**, newest first. The tab lives in the URL (`?view=`), and
-the tabs stay up on an empty tab, so Archived is always one click away. My tasks and All tasks
-group rows by activity under collapsible bars with counts, in the order Working, Waiting, Idle,
-Failed; a group with no Tasks is left out. Archived lists one Archived group. A row
-shows who started the Task (their avatar), a code (the code of the Issue linked to it, with "+N"
-for more, whose tooltip lists every linked Issue, or the Task's own short id when none is), the title, then badges for its Project and model (by the
-model's name, with its provider's logo), its Machine only when the list spans more than one
-Machine, and its age. Archived rows show their last activity in gray. A failed Task also
-keeps its Failed label. Waiting means a turn is
-due on an offline Machine; a Task that asked a person reads Idle. The Filter menu narrows by
-Captain, Machine, Model and Status, and the groups follow it. Captains are not listed here; they
-live in the sidebar. A person can archive or unarchive a Task from a row's menu;
-Tasks start from Home. "Copy reference" escapes brackets in the title, so `[Bug] Crash` still
-pastes as one `task://` link. Nothing paints until the list answers.
+Use **Find tasks** in the command menu. The view picker beside Filter switches between active,
+followed and archived conversations.
+Select a row to open the chat or its Issue code to open the linked outcome. Failed checks,
+deployment failures and pending reviews appear with the relevant work. Decisions go to Inbox.
 
 ## Following and unread
 
 A Task is unread only for its followers: whoever started it, the author of the origin message,
 anyone mentioned in it, and anyone who has posted in the Task. Anyone can follow or unfollow a
-Task by hand; following puts a Task in My tasks, and unfollowing takes it out. An unread Task shows its unread state on a follower's sidebar row the way an unread
+Task by hand; following puts a Task in Following, and unfollowing takes it out. An unread Task shows its unread state on a follower's sidebar row the way an unread
 Channel does, and counts toward the desktop dock badge. For everyone else a Task is a quiet
 sidebar row.
 

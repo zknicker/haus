@@ -61,7 +61,7 @@ describe('stock text steps', () => {
 });
 
 describe('one chrome glyph', () => {
-    test('the band and the sidebar header share the 18px muted glyph, the rail keeps 20px', () => {
+    test('the band and sidebar share the 18px glyph size, the rail keeps 20px', () => {
         expect(themeCss).toContain('--chrome-glyph-size: 18px;');
         expect(themeCss).toContain('--chrome-glyph-ink: var(--muted);');
         expect(themeCss).toContain('--shell-rail-glyph-size: 20px;');
@@ -81,7 +81,7 @@ describe('one chrome glyph', () => {
             '.shell-window-band .app-shell-band .shell-history { --app-shell-band-icon-size: var(--shell-history-glyph-size); gap: var(--shell-history-gap); }'
         );
         expect(shellCss).toContain(
-            '.button.button--icon-only:not(.shell-history *, .workspace-tab *)'
+            ".button.button--icon-only:not(.shell-history *, .workspace-tab *, [data-header-action='add'])"
         );
     });
 

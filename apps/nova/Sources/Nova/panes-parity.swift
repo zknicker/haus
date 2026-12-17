@@ -1,0 +1,126 @@
+import AppKit
+import WebKit
+
+extension Parity {
+    private struct PaneReport: Encodable {
+        let chatId, messageId, draft, url, title: String
+        let left: [String]
+    }
+
+    static func panes(_ surface: Surface, draft: String, marker: String, output: URL) async throws {
+        guard let port = UInt16(ProcessInfo.processInfo.environment["NOVA_PAGE_PORT"] ?? ""),
+            let window = surface.window, let chat = surface.client.selected
+        else {
+            throw Failure(reason: "Missing local page fixture")
+        }
+        let address = "http://127.0.0.1:\(port)/\(marker)"
+        let view = surface.transcript.view
+        guard let (range, message) = surface.transcript.ranges.first(where: { $0.1.content == address }),
+            visible(in: surface, matching: [address]).map(\.id) == [message.id],
+            let url = view.textStorage?.attribute(.link, at: range.location, effectiveRange: nil) as? URL,
+            url.absoluteString == address
+        else { throw Failure(reason: "Missing visible web link") }
+        try type(draft, in: surface)
+        let rect = window.convertFromScreen(view.firstRect(forCharacterRange: range, actualRange: nil))
+        let point = CGPoint(x: rect.midX, y: rect.midY)
+        let index = view.characterIndexForInsertion(at: view.convert(point, from: nil))
+        guard surface.hitTest(surface.superview?.convert(point, from: nil) ?? point) === view,
+            NSLocationInRange(index, range),
+            view.textStorage?.attribute(.link, at: index, effectiveRange: nil) as? URL == url
+        else { throw Failure(reason: "Link is obscured or outside the message") }
+        view.clicked(onLink: url, at: index)
+        let browser = surface.scene.browser
+        try await wait("Show the loaded page and its title beside the chat") {
+            browser.current?.url == url && browser.current?.title == "Haus field notes"
+                && browser.current?.isLoading == false
+                && surface.buttons.contains { $0.title == "Tab Haus field notes" }
+        }
+        guard let page = browser.current else { throw Failure(reason: "No live web view") }
+        var left: [String] = []
+        func observe(_ name: String) async throws {
+            try await wait("Load #\(name)") {
+                surface.client.selected?.name == name && !surface.client.isReading
+            }
+            guard browser.current === page, page.window === window, !page.isHiddenOrHasHiddenAncestor,
+                page.url == url, !page.isLoading, surface.bounds.contains(page.frame),
+                page.frame.width >= 420, page.frame.height > 0,
+                surface.editor.frame.maxX < page.frame.minX,
+                surface.transcript.scroll.frame.maxX < page.frame.minX,
+                !surface.editor.isHidden, !surface.transcript.scroll.isHidden,
+                surface.buttons.contains(where: { $0.title == "Tab #\(name)" }),
+                surface.buttons.contains(where: { $0.title == "Tab Haus field notes" }),
+                surface.editor.placeholderString == "Message #\(name)",
+                surface.editor.stringValue == (name == "all" ? draft : "")
+            else {
+                throw Failure(reason: "Expected live, nonoverlapping panes showing #\(name) and field notes")
+            }
+            left.append(name)
+        }
+        func snapshot(_ file: String) async throws {
+            let image = try await page.takeSnapshot(configuration: nil)
+            let overlay = NSImageView(frame: page.frame)
+            overlay.image = image
+            overlay.imageScaling = .scaleAxesIndependently
+            let png = try surface.renderer.snapshot(
+                surface.scene, time: surface.time,
+                overlays: [surface.transcript.scroll, surface.editor, overlay])
+            try png.write(to: output.appendingPathComponent(file))
+        }
+        try await observe("all")
+        try resize(surface, page: page, window: window)
+        try press("#product", in: surface)
+        try await observe("product")
+        try await snapshot("nova-product.png")
+        try press("Back", in: surface)
+        try await observe("all")
+        try await snapshot("nova.png")
+        let report = PaneReport(
+            chatId: chat.id, messageId: message.id, draft: surface.editor.stringValue,
+            url: page.url?.absoluteString ?? "", title: page.title ?? "", left: left)
+        try press("Close Haus field notes", in: surface)
+        guard browser.current == nil, page.superview == nil, surface.editor.frame.maxX > page.frame.minX,
+            surface.editor.stringValue == draft
+        else { throw Failure(reason: "Closing did not restore the draft and width") }
+        try duplicateTab(surface, window: window, output: output)
+        try JSONEncoder().encode(report).write(to: output.appendingPathComponent("nova.json"))
+    }
+
+    private static func duplicateTab(_ surface: Surface, window: NSWindow, output: URL) throws {
+        let row = try target("#all", in: surface)
+        let point = surface.convert(CGPoint(x: row.frame.midX, y: row.frame.midY), to: nil)
+        // NSEvent.mouseEvent assigns button zero even for .otherMouseDown.
+        guard
+            let event = CGEvent(
+                mouseEventSource: nil, mouseType: .otherMouseDown, mouseCursorPosition: point, mouseButton: .center),
+            let click = NSEvent(cgEvent: event), click.buttonNumber == 2
+        else { throw Failure(reason: "Missing middle click") }
+        row.otherMouseDown(with: click)
+        let duplicates = surface.buttons.filter { $0.title == "Tab #all" }
+        guard duplicates.count == 2 else {
+            throw Failure(reason: "Expected two #all tabs, got \(duplicates.count)")
+        }
+        guard window.makeFirstResponder(duplicates[1]),
+            let focus = surface.scene.focus,
+            surface.scene.controls.filter({ surface.scene.identifier($0) == focus }).count == 1,
+            duplicates[1].identifier?.rawValue == focus
+        else { throw Failure(reason: "Two tabs with the same title shared focus") }
+        try capture(surface, to: output.appendingPathComponent("nova-duplicate.png"))
+    }
+
+    private static func resize(_ surface: Surface, page: WKWebView, window: NSWindow) throws {
+        let divider = surface.divider
+        let before = page.frame
+        let point = CGPoint(x: divider.frame.midX, y: divider.frame.midY)
+        guard surface.hitTest(surface.convert(point, to: surface.superview)) === divider,
+            let event = NSEvent.mouseEvent(
+                with: .leftMouseDragged,
+                location: surface.convert(CGPoint(x: point.x + 24, y: point.y), to: nil),
+                modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+        else { throw Failure(reason: "Missing pane divider") }
+        divider.mouseDragged(with: event)
+        guard page.frame.minX > before.minX, page.frame.width >= 420 else {
+            throw Failure(reason: "The live page did not resize with the divider")
+        }
+    }
+}

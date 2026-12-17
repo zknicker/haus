@@ -32,12 +32,7 @@ export function DmActions({
                             size="sm"
                             variant="ghost"
                         >
-                            <Icon
-                                aria-hidden="true"
-                                className="text-muted"
-                                icon={MoreHorizontalIcon}
-                                size={15}
-                            />
+                            <Icon aria-hidden="true" icon={MoreHorizontalIcon} size={15} />
                         </Button>
                         <Tooltip.Content>Chat actions</Tooltip.Content>
                     </Tooltip>

@@ -4,10 +4,10 @@ export const nextTurnNoticeGuidance =
     'Their details arrive in your next turn. Keep working; the notice is not itself a request, so do not acknowledge it.';
 
 const assignmentGuidance =
-    '`haus issue show <code>` prints an Issue with its comments, and `haus issue list` is your whole queue, by priority then age. An Issue moves only when someone edits it: `haus issue update <code> --state in_progress`.';
+    '`haus issue show <code>` prints an Issue with its comments, and `haus issue list` is your whole queue, by priority then age. To mark your own work in progress, run `haus issue update <code> --state in_progress`.';
 
 const crewGuidance =
-    '`haus task start --issue <code>` gives an active Issue to a crew Task. A note on stdin adds any missing context.';
+    '`haus task start --issue <code>` assigns the Issue to a crew Task and moves it to `in_progress`. A note on stdin adds any missing context.';
 
 const eventGuidance =
     '`haus issue show <code>` prints the whole Issue, and `haus issue comment <code> --reply-to <commentId>` answers a comment on it. An update that needs nothing from you needs no reply, and `haus issue unsubscribe <code>` stops an Issue you no longer need to hear.';

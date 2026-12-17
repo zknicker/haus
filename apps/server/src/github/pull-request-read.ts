@@ -13,6 +13,7 @@ export interface GithubPullRequestFacts {
     checks: PullRequestReading['checks'];
     deletions: number;
     headSha: string;
+    mergeSha: string | null;
     review: PullRequestReading['review'];
     settledAt: Date | null;
     state: PullRequestState;
@@ -26,6 +27,7 @@ const pullRequestSchema = z.object({
     deletions: z.number().int().nonnegative(),
     draft: z.boolean(),
     head: z.object({ sha: z.string().min(1) }),
+    merge_commit_sha: z.string().min(1).nullish(),
     merged_at: z.string().nullable(),
     state: z.enum(['open', 'closed']),
     title: z.string().min(1),
@@ -69,6 +71,7 @@ export async function readGithubPullRequest(
         checks: rollupChecks(checkRuns.check_runs, status.statuses),
         deletions: pull.deletions,
         headSha: pull.head.sha,
+        mergeSha: pull.merged_at ? (pull.merge_commit_sha ?? null) : null,
         review: rollupReview(reviews),
         settledAt: settledAt(pull),
         state: pullRequestState(pull),

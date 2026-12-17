@@ -82,13 +82,13 @@ function buildNavigationGroup(context: CommandContext) {
             icon: getRouteTabIcon('issues'),
             id: 'issues',
             route: issuesRoute(context.serverSlug),
-            title: 'Issues',
+            title: 'Work · Issues',
         },
         {
             icon: getRouteTabIcon('tasks'),
             id: 'tasks',
             route: tasksRoute(context.serverSlug),
-            title: 'Tasks',
+            title: 'Find tasks',
         },
         {
             icon: getRouteTabIcon('artifacts'),

@@ -52,10 +52,10 @@ struct CaptainModelSheetTests {
     }
 
     @Test func aModelIdNamesItsProvider() {
-        #expect(CaptainModelSheet.provider(forModelID: "anthropic/claude-x") == .openrouter)
-        #expect(CaptainModelSheet.provider(forModelID: "claude-opus-5-5") == .claude)
-        #expect(CaptainModelSheet.provider(forModelID: "grok-5") == .xai)
-        #expect(CaptainModelSheet.provider(forModelID: "gemini-3") == .gemini)
-        #expect(CaptainModelSheet.provider(forModelID: "gpt-6.2-sol") == .chatgpt)
+        #expect(ModelProvider.forModel("anthropic/claude-x") == .openrouter)
+        #expect(ModelProvider.forModel("claude-opus-5-5") == .claude)
+        #expect(ModelProvider.forModel("grok-5") == .xai)
+        #expect(ModelProvider.forModel("gemini-3") == .gemini)
+        #expect(ModelProvider.forModel("gpt-6.2-sol") == .chatgpt)
     }
 }

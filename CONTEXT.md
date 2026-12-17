@@ -307,29 +307,29 @@ Agent's stopped claims sit on its profile. A claim is not a Task, and they never
 number, or a status.
 _Avoid_: Task, message task
 
-**Task**:
-A place for one piece of work: a Chat of kind `task`, started by an Agent from an origin Message in
-a Channel, with its own conversation, a state (`todo`, `open`, `done`, `canceled`), at most one
-assignee, and attached pull requests (ADR 0053). Only Agents start Tasks; a human
-asks one. It ends when an Agent or a person marks it done or canceled, never by deletion, and
-posting in it reopens it.
-_Avoid_: Claim, issue, ticket, Thread, work Thread, board card
+**Issue**:
+An outcome people want accomplished. It appears as one card in Work, with a Project code
+such as `SEC-12`, a status, priority and optional assignee. An Issue may have no Tasks or several.
+_Avoid_: Task, chat, session
 
-**Task key**:
-The `KEY-n` name of a Task, like `SEC-12`. The key comes from the Server's key ledger, where each
-entry numbers its own Tasks; each Channel is configured with one entry, Channels can share one, and
-every Server has `GEN`. A Task takes its origin Channel's key. `task:SEC-12` is its CLI target.
-_Avoid_: Board key, Task id, ticket number
+**Task**:
+A conversation where an Agent does a piece of work. A person can follow it in the sidebar,
+read it, or steer the Agent. A standalone investigation needs no Issue. A Task is active or
+archived and a follow-up resumes it ([ADR 0062](docs/adr/0062-tasks-are-agent-sessions-issues-are-the-backlog.md)).
+_Avoid_: Issue, ticket, board card
+
+**Task short id**:
+Eight lowercase letters and digits identify a Task, as in `task:k3mq7xta`.
+_Avoid_: Issue code, Project key
 
 **Origin Message**:
 The Channel Message a Task started from. The Task's page points back at it, and the Channel shows
-the Task's preview under it. One Message can carry several Tasks; Tasks have no parents or
-children.
+the Task's preview under it. One Message can carry several Tasks. A Task may start subtasks.
 _Avoid_: anchor, parent Task, Thread anchor
 
 **Follower**:
 A person or Agent for whom a Task is unread: the origin Message's author, anyone it mentions,
-anyone who has posted in the Task, and the assignee. Anyone can follow or unfollow by hand. For
+anyone who has posted in the Task, and its starter. Anyone can follow or unfollow by hand. For
 everyone else a Task is a quiet sidebar row.
 _Avoid_: watcher, subscriber, member
 

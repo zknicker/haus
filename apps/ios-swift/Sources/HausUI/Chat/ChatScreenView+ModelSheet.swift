@@ -14,7 +14,7 @@ public enum CaptainModelSheet {
         let groups = representatives(connections).compactMap { connection in
             let options = runtimes.flatMap { runtime in
                 runtime.models
-                    .filter { provider(forModelID: $0.id) == connection.provider }
+                    .filter { ModelProvider.forModel($0.id) == connection.provider }
                     .map { ModelSheetOption(runtimeID: runtime.id, model: SettingsRuntimeModel($0)) }
             }
             return options.isEmpty ? nil : ModelSheetGroup(connection: connection, options: options)
@@ -25,16 +25,6 @@ public enum CaptainModelSheet {
             groups: groups,
             access: canConfigure ? .configurable : .viewerCannotConfigure
         )
-    }
-
-    /// Which provider serves a model id. Ported from `modelProviderFor` in
-    /// `packages/haus-api/src/model-connections.ts`.
-    public static func provider(forModelID modelID: String) -> ModelProvider {
-        if modelID.contains("/") { return .openrouter }
-        if modelID.hasPrefix("claude-") { return .claude }
-        if modelID.hasPrefix("grok-") { return .xai }
-        if modelID.hasPrefix("gemini-") { return .gemini }
-        return .chatgpt
     }
 
     /// Each provider's default enabled connection, else its first, in connection order.

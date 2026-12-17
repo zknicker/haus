@@ -22,6 +22,8 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { publishRealtime } from '../realtime/topic.ts';
 import type { ServerPostCommitWork } from '../server-post-commit-work.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
+import { archiveAnsweredCrew } from '../tasks/archive-answered-crew.ts';
+import { announceTaskSessions, type TaskSessionWire } from '../tasks/task-session.ts';
 import { authorizeAgentRunner, sendAgentApiError, sendChatLaneRefusal } from './auth.ts';
 import { resolveAgentSendTarget } from './resolve-send-target.ts';
 import { AgentTargetError } from './resolve-target.ts';
@@ -33,6 +35,7 @@ export function registerAgentMessageSendRoute(
         db: HausDatabase;
         agentDelivery: import('../agent-delivery/delivery.ts').AgentDelivery;
         postCommitWork: ServerPostCommitWork;
+        taskSessions: TaskSessionWire;
     }
 ) {
     app.post('/api/agent/messages/send', async (request, reply) => {
@@ -97,7 +100,15 @@ export function registerAgentMessageSendRoute(
                     options.agentDelivery
                 );
                 await clearAgentDraft(tx, runner, chatId);
-                return { chatId, kind: 'sent' as const, result };
+                const archive =
+                    input.done && prepared.outgoing.replyToMessageId && !result.receipt.idempotent
+                        ? await archiveAnsweredCrew(tx, options.agentDelivery, {
+                              ...runner,
+                              chatId,
+                              messageId: result.receipt.messageId,
+                          })
+                        : null;
+                return { archive, chatId, kind: 'sent' as const, result };
             });
             if (committed.kind === 'held') {
                 void options.postCommitWork.run('chat.engagement.announce', () =>
@@ -105,7 +116,11 @@ export function registerAgentMessageSendRoute(
                 );
                 return committed.response;
             }
-            const { chatId, result } = committed;
+            const { archive, chatId, result } = committed;
+            if (archive) {
+                publishRealtime(archive.events);
+                announceTaskSessions(options.taskSessions, archive.sessions);
+            }
             if (input.done) {
                 endChatEngagement(runner, chatId);
             }

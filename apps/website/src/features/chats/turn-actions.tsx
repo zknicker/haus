@@ -1,4 +1,5 @@
 import { Separator } from '@heroui/react';
+import { formatShortTime } from '../../lib/format.ts';
 import {
     getMessageCopyText,
     type TranscriptRenderContextValue,
@@ -21,8 +22,15 @@ export function TurnActions({
     row: TranscriptMessageRow | null;
     timestamp: string | null;
 }) {
+    const time = row?.message.timestamp ?? timestamp;
+    const hasBranch = Boolean(row?.taskPreviews?.length && context?.turnDetails?.serverId);
     return (
-        <TurnActionIsland timestamp={row?.message.timestamp ?? timestamp}>
+        <TurnActionIsland timestamp={hasBranch ? null : time}>
+            {hasBranch && time ? (
+                <time className="text-muted px-1.5 text-xs whitespace-nowrap" dateTime={time}>
+                    {formatShortTime(time)}
+                </time>
+            ) : null}
             {row ? (
                 <>
                     <MessageReactionActions className={turnActionClassName} row={row} />

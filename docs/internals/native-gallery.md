@@ -1,0 +1,177 @@
+---
+summary: Haus Gallery, the standalone Odin and Metal component workbench, its layout decision, agent workflow and adaptation of Lauren Tan’s Dune principles.
+read_when:
+  - adding a native component or gallery example, changing Odin, Metal or AppKit interaction, or comparing Clay and custom layout
+  - changing native gallery discovery, verification, feature ownership or agent instructions
+---
+
+# Haus Gallery
+
+[Open the project](../../experiments/haus-metal). The gallery is a separate executable alongside
+the conversation experiment. [Haus Nova and the gallery](strata.md) share Haus Kit. The gallery uses local
+fixtures, including simulated voice and agent activity. Start in AI chat. Type a draft,
+right-click a message, choose Reply, attach the sample and press Return. The receipt keeps
+both the reply target and the file. Open the gallery with `./gallery.sh open` only when
+someone wants to use the window. For unattended work, use the commands below.
+
+## One change from intent to proof
+
+From `experiments/haus-metal`, use `./gallery.sh new 49-badge`. Edit the resulting
+`gallery/features/49-badge/story.odin`. A story returns an `Example` with a group, title,
+symbol, description and typed draw procedure. The folder prefix orders siblings within a group.
+The shell builds sidebar rows and the AppKit menu from the same discovery result. No shared
+route table needs editing. For a new product control, put its rendering in the feature until it
+has a reusable contract, then put that contract in [Haus Kit](../../packages/haus-kit/ui). The gallery owns example state, inspector
+compositions and layout regions in `gallery/catalog`.
+
+Run `./gallery.sh drive Badge Active` to capture the generated sample. After replacing the
+sample, use the new control names. Run `./gallery.sh verify` to navigate all discovered pages.
+[The verification skill](../../experiments/haus-metal/.agents/skills/verify-haus-gallery/SKILL.md)
+maps user actions to checks. Use `./gallery.sh window-check` for menu, resize, first responder
+and pointer routing. All three commands use an unshown window and a private pasteboard.
+Inspect the PNGs and action log in the printed evidence directory. Verify visits every variant
+in both themes and captures each page's opening state plus selected interactions. It also checks
+the minimum 1080 × 700 layout with larger text. Starting each time from a clean variant, it
+clicks each available example action or selects its menu items and checks the resulting
+geometry, labels and hit targets. The action count includes repeats across variants. Focused
+journeys separately check outcomes such as retaining both a reply and an attachment.
+Live VoiceOver speech, physical input methods, system menu presentation and frame pacing
+need an attended Mac session.
+
+## Compare with Haus
+
+Run `./gallery.sh review` from `experiments/haus-metal` with the Haus development dependencies.
+The [driver](../../apps/website/e2e/nova/gallery.spec.ts) starts a disposable test Server,
+a hidden, unfocusable Electron window and an unshown Gallery. Only Electron uses the Server.
+The printed `apps/nova/.build/parity/<run>/index.html` pairs the real crops at their layout
+sizes. Open an image to see the original. The report lists unpaired pages from the current
+Gallery registry. `result.json` records that list, measurements and timed Electron heights.
+A failure leaves the run failed or incomplete even when images exist.
+
+| Story | Compare |
+| --- | --- |
+| Home composer | Hover the Device and repository pickers. Check the leading mark, label and trailing icon within the hover. |
+| AI chat | Click selectable text, open its context menu and enter the reaction picker. Escape unwinds one layer. |
+| Decisions and Inbox | Inspect inline choices, custom reply and the separate Inbox card. |
+| Workspace tabs | Inspect the portrait and close target within the active tab. |
+| Task chat | Open and close the activity. Check the nested rows, intermediate frames, reversal and reduced motion. |
+| Color picker | Inspect the popover at the swatch and its area, slider and editable hex value. |
+
+The report covers these states only. `captured` means the checks ran and the images are ready
+for [independent review](strata.md#reviewing-an-interaction). Inspect hover, pressed, focus,
+dismissal and placement in context. Record differences including platform choices. A story
+can work locally while the connected Nova feature is still missing.
+
+## Boundaries
+
+| Owner | Input | Output |
+| --- | --- | --- |
+| Feature folder | Immutable copy of state, layout regions | Component calls and local fixtures |
+| UI kit | Typed roles, geometry and component values | Drawing commands and interaction targets |
+| Shell | Discovered examples and actions | Next gallery state and a display list |
+| AppKit host | Pointer, keyboard, accessibility and menu events | Target selection, pointer capture, focus and action dispatch |
+| Haus Kit Metal renderer | Static page texture, effect instances, time | A drawable or an offscreen texture |
+
+The reducer owns page selection, variants, inspector values, theme and playback. A page change
+resets its inspector and preserves theme, text size and pause. Editable strings, file names,
+selection, focus, hover and pointer capture stay beside the input devices. A drop uses only
+the file name. Switching examples clears local drafts and receipts. Buttons, rows and other
+controls emit a role and the bounds they draw. Disabled controls emit a disabled description
+that the accessibility tree exposes and input skips. Only the top modal accepts input.
+
+The bridge borrows Swift-owned command storage during a call. Strings in the returned commands
+must have static lifetime. The Odin declarations, C header and Swift interpretation share a
+fixed-width ABI. Change all three together when adding an operation. The static page contains
+AppKit text, SF Symbols and surfaces. The Metal pass draws that page, effects and interaction
+feedback in one instanced submission. Static pages, paused playback and hidden windows suspend
+the display link. A disclosure identifies its body bounds in both states. Metal clips the
+previous page against the new one for the transition and releases it at rest. Hit testing and
+focus rings follow the moving clip. Keep native text views outside the moving region. Changing state rebuilds the page texture. This trades cheap animation for
+more work while dragging a control. Profile that cost before using the same strategy in a chat.
+
+## Reuse and references
+
+Use the [Strata input contract](strata.md#native-controls-and-the-gallery) and the
+[feature map](../../experiments/haus-metal/.agents/skills/verify-haus-gallery/features/README.md).
+The [theme generator](../../scripts/agent-html-tokens/generate-haus-kit.ts) reads the desktop CSS
+cascade and Haus reaction catalog. Run `bun scripts/agent-html-tokens/generate-haus-kit.ts`
+from the root to refresh both Kit languages. Check the generated diff and the light and dark
+captures. Use the real Electron and Nova journeys to judge product behavior.
+
+- [Diri's Mac host](https://github.com/cristicretu/diri/blob/main/diri-odin/src/platform_macos.m)
+  handles marked text, drop events and native menus at the AppKit boundary. Haus uses
+  [NSTextView](https://developer.apple.com/documentation/appkit/nstextview) for editing and selection
+  and [NSView menus](https://developer.apple.com/documentation/appkit/nsview/menu%28for%3A%29)
+  for standard contextual actions. The message menu and emoji grid share the window with
+  the transcript. Return submits, Shift-Return inserts a newline and an active input
+  method gets the keystroke first.
+- [Alicorn's accessibility notes](https://github.com/Carnival-Science/Alicorn/blob/main/docs/guide.md#accessibility-status)
+  informed stable identity and composite focus. In Haus, Tab enters a radio group or reaction grid
+  once. Arrows move inside it. The [AppKit accessibility bridge](../../experiments/haus-metal/Sources/Gallery/accessibility.swift)
+  retains actionable elements across redraws and rejects stale requests after a story change.
+- [Ingot](https://github.com/nic-vdwalt/ingot) also separates Odin display commands and platform
+  rendering. Keep snapshots and the live window on one renderer. Metal animates only active
+  effects. The Mac's Increase Contrast and Reduce Motion preferences affect the gallery.
+
+## Clay decision
+
+Keep the custom five-region calculation. Run `comparison/run.sh` to reproduce. The script fetches
+[Clay v0.14](https://github.com/nicbarker/clay/tree/v0.14) on first use, verifies the header
+checksum, and links the same Odin geometry procedure used by the gallery into a C harness.
+Clay uses nested grow/fixed containers, padding and gaps. Both return the rail, toolbar, preview,
+inspector and variant strip. The harness compares all rectangle fields across 4,600 distinct
+sizes before timing five passes of 50,000 layouts per implementation.
+
+On the development Apple Silicon Mac the specialized formula took roughly 3–7 ns per layout and
+Clay about 0.6–1.1 µs. Clay reserved about 5.85 MiB with its default arena settings. Both costs
+are tiny relative to an 8.33 ms frame. These numbers include the harness and crossing into Odin.
+They exclude text, input, painting and the GPU. The formula solves one specific layout while
+Clay builds a general layout tree. The decisive factor is that the entire current geometry fits
+in one small pure function. Revisit Clay when intrinsic sizing, wrapping or nested scroll areas
+start spreading measurement logic across stories. Its
+[Odin bindings](https://github.com/nicbarker/clay/tree/main/bindings/odin) can feed a custom renderer.
+
+## What we took from Lauren Tan
+
+Dune is internal to Grok Bot. This design draws on Tan’s
+[Grok Bot presentation](https://www.youtube.com/watch?v=Cmoh-yR-usA),
+[architecture talk](https://www.youtube.com/watch?v=O_zcc6Xl12g),
+[public pstack skills](https://github.com/cursor/plugins/tree/main/pstack) and
+[workshop transcript and slide analysis](https://tenten-skills-knowledge-base.vercel.app/en/docs/skills-atlas-lauren-tan-agent-trust).
+The last source is a third-party reconstruction. The decisions below are specific to Haus.
+
+- **Make the local edit sufficient.** Assume a contributor will copy the closest working file
+  and edit as few files as possible. Dune groups feature entry points and discovers transcript
+  cards. Here a story is the entry point. The generator, menu, sidebar and verification loop
+  all use the same discovery path. A new page costs one folder.
+- **Start with structure and compiler checks.** The kit has no app dependency. Each story compiles
+  with just the kit and gallery collections before the assembly build receives the feature
+  and registry collections. The compiler rejects a missing or mistyped story. This is a package boundary,
+  not a sandbox against arbitrary relative imports. Swift warnings fail the gallery build.
+  No Electron-specific rules, global comment ban or new CI jobs are needed.
+- **Give a value one writer.** Dune separates its durable client from the host. The gallery
+  has no durable product data. Its reducer owns example state and only the host touches native
+  input. The older lab uses HausTransport for chat reads. Nova reads and writes through its own
+  client. Haus Server remains canonical.
+- **Spend effort on observability before autonomy.** Tan’s
+  [feature map discussion](https://prepublish.ai/youtube-transcript/EWSUvEyFwjc) explains why
+  a working driver alone leaves agents guessing how to reach a feature. The scoped skill gives
+  real journeys, expected results and failure cases. Use the CLI for deterministic work, then
+  inspect pixels, interaction and product fit. A human reviewing a change can replay the same
+  commands without reading a chat transcript.
+- **Promote observed failures into tools.** The first sample collided with another Odin package.
+  The generator now derives package names from folder names. Removing that sample showed why
+  file modification times alone were insufficient. Doctor now compares filenames and content.
+  The build emits an object file because repeated static archive builds accumulated old symbols.
+- **Check the verifier too.** When editing the skill, try a fresh checkout, a successful journey
+  and an intentionally impossible action. For example, `./gallery.sh drive Buttons Continue Enabled Done`
+  must fail at Done. A useful evaluation asks an agent to diagnose a screenshot without naming
+  the feature. Score correct navigation, reproducing the failure, comparing evidence and leaving
+  no running instance. For repeated evaluations use separate worktrees and blinded prompts. No
+  model evaluation, cloud provisioning or autonomous merging is part of this local experiment.
+
+Tan’s [workflow interview](https://poteto.fyi/en/interviews/live-poteto-creator-of-pstack-on-shipping-1-000s-of-prs-a-month-at-space/)
+also makes a useful distinction between operating a tool and deciding what deserves review.
+Keep proofs in per-run directories, changes separable by intent, and review concentrated on
+new capabilities, event ownership, boundary changes and visual judgment. Track repeated review
+feedback by improving the command or interface that led to it.

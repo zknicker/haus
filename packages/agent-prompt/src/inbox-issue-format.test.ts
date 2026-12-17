@@ -17,7 +17,7 @@ const assignment: AgentIssueAssignment = {
 test("a Captain's assignment run also names the crew recipe, with no rule for when to use it", () => {
     const guidance = composeIssueAssignmentInput([assignment], 'captain').split('\n').at(-1);
     expect(guidance).toBe(
-        '`haus issue show <code>` prints an Issue with its comments, and `haus issue list` is your whole queue, by priority then age. An Issue moves only when someone edits it: `haus issue update <code> --state in_progress`. `haus task start --issue <code>` gives an active Issue to a crew Task. A note on stdin adds any missing context.'
+        '`haus issue show <code>` prints an Issue with its comments, and `haus issue list` is your whole queue, by priority then age. To mark your own work in progress, run `haus issue update <code> --state in_progress`. `haus task start --issue <code>` assigns the Issue to a crew Task and moves it to `in_progress`. A note on stdin adds any missing context.'
     );
     expect(guidance).not.toContain('longer than a reply');
 });
@@ -34,7 +34,7 @@ test('an assignment run lists each Issue and teaches the queue once', () => {
             '[Haus issue assignment GEN-12 priority=high state=todo by=@ada] Rotate the deploy key',
             '[Haus issue assignment GEN-9 priority=high state=todo] Rotate the deploy key',
             '',
-            '`haus issue show <code>` prints an Issue with its comments, and `haus issue list` is your whole queue, by priority then age. An Issue moves only when someone edits it: `haus issue update <code> --state in_progress`.',
+            '`haus issue show <code>` prints an Issue with its comments, and `haus issue list` is your whole queue, by priority then age. To mark your own work in progress, run `haus issue update <code> --state in_progress`.',
         ].join('\n')
     );
 });

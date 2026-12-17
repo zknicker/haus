@@ -4,6 +4,7 @@ import {
     runTasksOnAgentMachine,
     turnsSince,
 } from '../agent-tests/crew.mjs';
+import { issuesFiledBy } from '../agent-tests/cross-lane.mjs';
 import { cases } from './args.mjs';
 import { costChoice, handoff } from './handoff.mjs';
 import { recordTools } from './journal.mjs';
@@ -81,6 +82,7 @@ async function lookup(ctx) {
         if (tasks.length === 1) {
             await readCrew(ctx, tasks[0]);
         }
+        facts.issues = await issuesFiledBy(kit, captain.id, ctx.since);
         facts.requestedActor = scenario === 'lookup' ? captain.id : tasks[0]?.agentId;
         facts.delegations = ctx.tools.filter((t) => t.delegated).length;
     });

@@ -1,0 +1,296 @@
+[
+    {
+        "id": "chat.all",
+        "sprint": 1,
+        "status": "candidate",
+        "outcome": "Send once from each client in #all. After reload, both messages appear exactly once in Server order with matching IDs.",
+        "reference": "apps/website/e2e/tests/messaging.spec.ts"
+    },
+    {
+        "id": "shell.home",
+        "sprint": 2,
+        "status": "candidate",
+        "outcome": "Pick a Project, Machine and model on Home and start a Task with the prompt as its first message.",
+        "reference": "docs/features/capy-shell.md"
+    },
+    {
+        "id": "shell.sidebar",
+        "sprint": 2,
+        "status": "candidate",
+        "outcome": "Reorder Projects and Captains by keyboard, move a Captain into a folder and reopen with #all still first.",
+        "reference": "docs/features/capy-shell.md"
+    },
+    {
+        "id": "shell.commands",
+        "sprint": 2,
+        "status": "candidate",
+        "outcome": "Navigate with the command menu and rail shortcuts while the sidebar is hidden.",
+        "reference": "docs/features/capy-shell.md"
+    },
+    {
+        "id": "shell.tabs",
+        "sprint": 2,
+        "status": "candidate",
+        "outcome": "Navigate back in one tab while a hidden chat keeps its draft and unread count.",
+        "reference": "apps/website/e2e/tests/desktop-tabs.spec.ts"
+    },
+    {
+        "id": "shell.panes",
+        "sprint": 2,
+        "status": "candidate",
+        "outcome": "Open a linked page beside its source and use the sidebar to navigate the left pane.",
+        "reference": "apps/website/e2e/tests/desktop-navigation.spec.ts"
+    },
+    {
+        "id": "shell.windows",
+        "sprint": 2,
+        "status": "uncovered",
+        "outcome": "Drag selected tabs to another window and reload both windows with each pane's order and active tab intact.",
+        "reference": "docs/features/browser-tabs.md"
+    },
+    {
+        "id": "chat.project",
+        "sprint": 3,
+        "status": "uncovered",
+        "outcome": "Create a Project, archive it, read its history and restore it to the sidebar.",
+        "reference": "docs/features/chat.md"
+    },
+    {
+        "id": "chat.dm",
+        "sprint": 3,
+        "status": "uncovered",
+        "outcome": "Open a Captain's profile from the DM menu before and after the first message.",
+        "reference": "apps/website/e2e/tests/dm-menus.spec.ts"
+    },
+    {
+        "id": "chat.composer",
+        "sprint": 3,
+        "status": "uncovered",
+        "outcome": "Recover a failed send with its attachments and mentions while preserving a newer draft.",
+        "reference": "docs/features/chat.md"
+    },
+    {
+        "id": "chat.history",
+        "sprint": 3,
+        "status": "uncovered",
+        "outcome": "Hold the linked message in view while older history loads and jump to the latest on send.",
+        "reference": "apps/website/e2e/tests/chat-scroll.spec.ts"
+    },
+    {
+        "id": "chat.replies",
+        "sprint": 3,
+        "status": "uncovered",
+        "outcome": "Reply inline, reload and jump to the original message outside the loaded page.",
+        "reference": "apps/website/e2e/tests/inline-replies.spec.ts"
+    },
+    {
+        "id": "chat.reactions",
+        "sprint": 3,
+        "status": "uncovered",
+        "outcome": "Add and remove a reaction and check the remaining actors and emoji order after reload.",
+        "reference": "docs/features/chat.md"
+    },
+    {
+        "id": "chat.attachments",
+        "sprint": 3,
+        "status": "uncovered",
+        "outcome": "Send multiple images, see them pending and confirmed, then step through them in the viewer.",
+        "reference": "apps/website/e2e/tests/chat-attachments.spec.ts"
+    },
+    {
+        "id": "chat.realtime",
+        "sprint": 3,
+        "status": "uncovered",
+        "outcome": "Reconnect after a Server restart and recover missed messages without duplicates.",
+        "reference": "apps/website/e2e/tests/realtime-server-restart.spec.ts"
+    },
+    {
+        "id": "agent.profile",
+        "sprint": 4,
+        "status": "uncovered",
+        "outcome": "Create a Captain on an available Computer and reopen its profile to verify its Project and model.",
+        "reference": "docs/features/agents.md"
+    },
+    {
+        "id": "agent.turn",
+        "sprint": 4,
+        "status": "uncovered",
+        "outcome": "Follow a live turn through reconnect with expanded tool evidence and scroll position intact.",
+        "reference": "apps/website/e2e/tests/agent-live-turn.spec.ts"
+    },
+    {
+        "id": "agent.activity",
+        "sprint": 4,
+        "status": "uncovered",
+        "outcome": "Filter Activity by Captain and reload with the same turn summaries and access to details.",
+        "reference": "docs/features/activity.md"
+    },
+    {
+        "id": "agent.tasks",
+        "sprint": 4,
+        "status": "uncovered",
+        "outcome": "Follow a Task from its originating message, expand its subtasks and archive the Task.",
+        "reference": "docs/features/tasks.md"
+    },
+    {
+        "id": "agent.decisions",
+        "sprint": 4,
+        "status": "uncovered",
+        "outcome": "Answer a Decision in Inbox and see one inline reply in chat and one fewer open Decision.",
+        "reference": "docs/features/decisions.md"
+    },
+    {
+        "id": "work.issues",
+        "sprint": 4,
+        "status": "uncovered",
+        "outcome": "Assign an Issue on the board, link a Task and find the same Issue and status in the list.",
+        "reference": "docs/features/issues.md"
+    },
+    {
+        "id": "agent.claims",
+        "sprint": 4,
+        "status": "uncovered",
+        "outcome": "Change a claim's status and assignee from its message and check the visible chip after reload.",
+        "reference": "docs/features/claims.md"
+    },
+    {
+        "id": "agent.reminders",
+        "sprint": 4,
+        "status": "uncovered",
+        "outcome": "Inspect a Captain's scheduled reminder and follow its execution history to the resulting message.",
+        "reference": "docs/features/reminders.md"
+    },
+    {
+        "id": "agent.triggers",
+        "sprint": 4,
+        "status": "uncovered",
+        "outcome": "Create a Trigger, send a test fire, inspect the history and disable the Trigger.",
+        "reference": "docs/features/triggers.md"
+    },
+    {
+        "id": "agent.skills",
+        "sprint": 4,
+        "status": "uncovered",
+        "outcome": "Import a skill from a Computer and verify that only the selected Captain gains it.",
+        "reference": "docs/features/skills.md"
+    },
+    {
+        "id": "chat.search",
+        "sprint": 4,
+        "status": "uncovered",
+        "outcome": "Filter chat search and open a result at the matching message.",
+        "reference": "apps/website/src/features/servers/chat/chat-search.tsx"
+    },
+    {
+        "id": "desktop.notifications",
+        "sprint": 4,
+        "status": "uncovered",
+        "outcome": "Receive one background notification for a live mention, click through to its chat and avoid repeats on reconnect.",
+        "reference": "docs/features/notifications.md"
+    },
+    {
+        "id": "rich.references",
+        "sprint": 5,
+        "status": "uncovered",
+        "outcome": "Send typed references to a Captain and a channel, reload and open each chip at the correct destination.",
+        "reference": "docs/features/rich-references.md"
+    },
+    {
+        "id": "rich.pages",
+        "sprint": 5,
+        "status": "uncovered",
+        "outcome": "Read an Agent's inline visual and open its page card in the Drive viewer beside the chat.",
+        "reference": "docs/internals/widgets.md"
+    },
+    {
+        "id": "drive.files",
+        "sprint": 5,
+        "status": "uncovered",
+        "outcome": "Drop files into Drive, select several and move them together into a folder.",
+        "reference": "apps/website/e2e/tests/artifact-multi-select.spec.ts"
+    },
+    {
+        "id": "drive.revisions",
+        "sprint": 5,
+        "status": "uncovered",
+        "outcome": "Compare two file revisions and restore the older one.",
+        "reference": "apps/website/e2e/tests/drive.spec.ts"
+    },
+    {
+        "id": "drive.sharing",
+        "sprint": 5,
+        "status": "uncovered",
+        "outcome": "Copy a file's public link, confirm its public status and revoke access.",
+        "reference": "apps/website/e2e/tests/artifact-public-links.spec.ts"
+    },
+    {
+        "id": "browser.tabs",
+        "sprint": 5,
+        "status": "uncovered",
+        "outcome": "Open a web link in the right pane, navigate back and confirm that website logins stay separate from Haus sign-in.",
+        "reference": "docs/features/browser-tabs.md"
+    },
+    {
+        "id": "auth.session",
+        "sprint": 6,
+        "status": "uncovered",
+        "outcome": "Resume a signed-in session after a token refresh and sign out while a refresh is pending.",
+        "reference": "apps/website/electron/native-auth-manager.test.cjs"
+    },
+    {
+        "id": "server.access",
+        "sprint": 6,
+        "status": "uncovered",
+        "outcome": "Create a Server, open its workspace and verify that a nonmember cannot enter.",
+        "reference": "apps/website/e2e/tests/servers.spec.ts"
+    },
+    {
+        "id": "server.members",
+        "sprint": 6,
+        "status": "uncovered",
+        "outcome": "Invite a person, promote them and remove their Server access.",
+        "reference": "apps/website/e2e/tests/membership.spec.ts"
+    },
+    {
+        "id": "settings.appearance",
+        "sprint": 6,
+        "status": "uncovered",
+        "outcome": "Change theme, mode and text size and see the choices persist across windows on this Mac.",
+        "reference": "docs/features/appearance.md"
+    },
+    {
+        "id": "settings.connections",
+        "sprint": 6,
+        "status": "uncovered",
+        "outcome": "Connect an account, grant a Project access and revoke the grant.",
+        "reference": "docs/features/connections.md"
+    },
+    {
+        "id": "settings.usage",
+        "sprint": 6,
+        "status": "uncovered",
+        "outcome": "Open Usage from a Captain profile, change the date range and verify the Agent filter.",
+        "reference": "docs/features/usage.md"
+    },
+    {
+        "id": "devices.access",
+        "sprint": 6,
+        "status": "uncovered",
+        "outcome": "Inspect a Device's permissions, enable Computer use and stop active Agent input.",
+        "reference": "docs/features/computer-use.md"
+    },
+    {
+        "id": "devices.secrets",
+        "sprint": 6,
+        "status": "uncovered",
+        "outcome": "As Owner, connect a Computer's 1Password vault, refresh the item list and disconnect.",
+        "reference": "docs/features/computer-secrets.md"
+    },
+    {
+        "id": "desktop.updates",
+        "sprint": 6,
+        "status": "uncovered",
+        "outcome": "Finish an available Computer update before restarting the App and skip offline Computers.",
+        "reference": "docs/features/updates.md"
+    }
+]

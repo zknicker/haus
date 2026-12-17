@@ -1063,17 +1063,31 @@
         gap: calc(var(--spacing) * 1);
     }
 
-    /*
-     * Controls in a page's header are ghost, as in OpenBot's bars: text and
-     * glyphs in the ink with nothing at rest, and the stock ghost hover. That
-     * holds for the page header row (desktop), the web band, and the title
-     * bar's panel toggle, whatever variant a page asks for, so a page never
-     * paints a filled blob into a header. A segmented toggle there drops its track and
-     * shows the selected item with the hover fill alone. Fields (a search box)
-     * keep the field look; status chips are not controls.
-     */
+    :is(.app-shell-band:not(.workspace-titlebar, .shell-window-band__lead), .workspace-tab-row-end) {
+        --chrome-glyph-ink: var(--foreground);
+    }
+
+    :is(
+        .app-shell-band:not(.workspace-titlebar, .shell-window-band__lead),
+        .workspace-tab-row-end,
+        .page-toolbar,
+        .artifact-path-row,
+        .drive-tree__header,
+        [data-log-overview],
+        .drawer__dialog--issue .drawer__header
+    ) :is(.button, .toggle-button):not(.shell-history *) > svg:not([data-slot="spinner"]) {
+        width: var(--chrome-glyph-size);
+        height: var(--chrome-glyph-size);
+
+        &[data-slot="toolbar-indicator"] {
+            width: 14px;
+            height: 14px;
+            color: var(--muted);
+        }
+    }
+
     :is(.workspace-tab-row-end, [data-topbar-slot])
-        :is(.button, .select__trigger, .toggle-button) {
+        :is(.button, .select__trigger, .toggle-button):where(:not([data-header-action="add"])) {
         --button-bg: transparent;
         --button-bg-hover: var(--default);
         --button-bg-pressed: var(--default);
@@ -1084,7 +1098,7 @@
     }
 
     /* A pressed toggle (a follow bell, an open pane) keeps the hover fill as its selected state. */
-    :is(.workspace-tab-row-end, [data-topbar-slot])
+    :is(.workspace-tab-row-end, [data-topbar-slot], .drawer__dialog--issue .drawer__header)
         .button[aria-pressed="true"] {
         --button-bg: var(--default);
     }
@@ -4255,12 +4269,27 @@
         background-color: var(--default);
     }
 
+    /* Leave the board in view while fitting Task titles and the Issue controls. */
+    .drawer__dialog--issue[data-placement='right'] {
+        width: 36rem;
+        max-width: 100vw;
+    }
+
+    .drawer__dialog--issue .drawer__header {
+        flex-direction: row;
+        align-items: center;
+        margin-inline-end: calc(var(--spacing) * 8);
+    }
+
+    .drawer__dialog--issue .drawer__heading {
+        margin-inline-end: auto;
+    }
+
     /*
      * The turn trace is evidence: commands, diffs, and file contents. A stock
      * right drawer is sized for a settings form, and at that width every code
      * line wraps, which is exactly what the full-width Activity tab shows it
-     * does not have to do. Only this drawer widens, and never past the
-     * viewport it is drawn over.
+     * does not have to do. Cap its width at the viewport.
      */
     .drawer__dialog--turn-details[data-placement='right'] {
         width: 32rem;
@@ -4368,14 +4397,8 @@
     --shell-tab-close-inset: var(--shell-tab-inset-start);
     --shell-tab-close-glyph: 14px;
     /*
-     * Chrome glyphs, the icon rail's look (OpenBot's): every icon-only control
-     * in the title bar, the rail, the sidebar header, a page's header row and
-     * the panel toggles draws an 18px glyph in muted ink, ink on hover or while
-     * current, pressed or open (`.app-shell-band` in shell.css, the rail and
-     * sidebar header rules here). 18px is Codex's proportion: half the rail's
-     * 36px box, a step under the 20px that read big (Zach, 2026-12-07). Back
-     * and Forward keep their own 16px (`--shell-history-glyph-size`), a step
-     * under, as before; a tab's close button keeps the tab's.
+     * Page actions use foreground ink. Navigation chrome uses muted ink until
+     * hover or selection. The rail and history controls keep their own sizes.
      */
     --chrome-glyph-size: 18px;
     --chrome-glyph-ink: var(--muted);
@@ -5531,6 +5554,7 @@
         .task-list__age,
     .task-list .list-view__item:has([aria-expanded="true"]) .task-list__age {
         opacity: 0;
+        pointer-events: none;
     }
 
     @media (hover: hover) {
@@ -5560,16 +5584,6 @@
         font-size: var(--text-sm);
         color: var(--muted);
         font-variant-numeric: tabular-nums;
-    }
-
-    /* A Task linked to several Issues shows the first code and "+N"; the tooltip names them all. */
-    .task-list__key:has(> .task-list__key-more) {
-        display: inline-flex;
-        align-items: baseline;
-    }
-
-    .task-list__key-more {
-        margin-inline-start: calc(var(--spacing) * 1);
     }
 
     .task-list__labels {
@@ -5663,29 +5677,6 @@
         font-weight: 500;
         color: var(--foreground);
         text-align: start;
-    }
-
-    /*
-     * A list page's view tabs (features/page-header/view-tabs.tsx): Capy's
-     * button tabs, a detached ToggleButtonGroup. Neutral, never the accent:
-     * resting tabs are muted text on a hairline, the selected one takes the
-     * ghost fill, the ink and a stronger hairline.
-     */
-    .view-tabs .toggle-button {
-        --toggle-button-bg: transparent;
-        --toggle-button-bg-hover: var(--default);
-        --toggle-button-bg-pressed: var(--default);
-        --toggle-button-fg: var(--muted);
-        --toggle-button-bg-selected: var(--default);
-        --toggle-button-bg-selected-hover: var(--default-hover);
-        --toggle-button-bg-selected-pressed: var(--default-hover);
-        --toggle-button-fg-selected: var(--foreground);
-        box-shadow: inset 0 0 0 1px var(--border);
-        font-weight: 400;
-    }
-
-    .view-tabs .toggle-button[data-selected="true"] {
-        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 22%, transparent);
     }
 
     .decision-card .card__title {
@@ -6968,19 +6959,6 @@
         padding-inline: calc(var(--spacing) * 7) calc(var(--spacing) * 3);
     }
 
-    /* Path-row actions recede to muted ink until hovered or switched on. */
-    .artifact-path-row :is(.button--ghost, .toggle-button--ghost) {
-        color: var(--muted);
-
-        &:hover,
-        &[data-hovered],
-        &[data-selected],
-        &[data-pressed],
-        &[aria-expanded="true"] {
-            color: var(--foreground);
-        }
-    }
-
     /* An open panel toggle (History, View source) wears the neutral selected fill, not accent. */
     .artifact-path-row .toggle-button--ghost[data-selected] {
         background: var(--default);
@@ -7012,14 +6990,6 @@
         align-items: center;
         gap: calc(var(--spacing) * 0.5);
         padding-inline: calc(var(--spacing) * 4) calc(var(--spacing) * 1.5);
-
-        & .button--ghost {
-            color: var(--muted);
-        }
-
-        & .button--ghost:is(:hover, [data-hovered]) {
-            color: var(--foreground);
-        }
     }
 
     /* The filter is a quiet field: a hairline, no lift, shorter than a form field. */

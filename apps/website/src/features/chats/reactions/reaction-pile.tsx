@@ -45,14 +45,17 @@ export function ReactionPile({ row }: { row: TranscriptMessageRow }) {
     const widths = pileWidths(slots);
 
     return (
-        <div className="reaction-row">
+        <div
+            className="reaction-row"
+            style={{ '--fan-width': widths.fan + 'px' } as React.CSSProperties}
+        >
             <div
                 className="reaction-pile"
                 ref={pileRef}
                 style={
                     {
                         '--diecut': `url(#${filterId})`,
-                        '--fan-width': `${widths.fan}px`,
+
                         '--rest-width': `${widths.rest}px`,
                     } as React.CSSProperties
                 }

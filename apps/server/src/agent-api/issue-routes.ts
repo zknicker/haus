@@ -20,11 +20,12 @@ import { createIssue } from '../issues/issue-create.ts';
 import { linkIssueTask, unlinkIssueTask } from '../issues/issue-links.ts';
 import { getIssueDetail, listIssues } from '../issues/issue-list.ts';
 import { findIssueByCode } from '../issues/issue-read.ts';
-import { updateIssue } from '../issues/issue-update.ts';
 import type { IssueTx, IssueWriteResult } from '../issues/issue-write.ts';
+import { updateWithTask } from '../issues/update-with-task.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { publishRealtime } from '../realtime/topic.ts';
 import type { ServerPostCommitWork } from '../server-post-commit-work.ts';
+import type { TaskSessionWire } from '../tasks/task-session.ts';
 import { resolveIssueCreateProject } from './issue-create-target.ts';
 import {
     agentIssueActor,
@@ -50,6 +51,7 @@ export function registerAgentIssueRoutes(
     app: FastifyInstance,
     options: {
         agentDelivery: AgentDelivery;
+        taskSessions: TaskSessionWire;
         db: HausDatabase;
         postCommitWork: ServerPostCommitWork;
     }
@@ -117,8 +119,10 @@ export function registerAgentIssueRoutes(
                 input.expectedVersion,
                 issueVersion(serverId, input.code),
                 (expectedVersion) =>
-                    updateIssue(
+                    updateWithTask(
                         db,
+                        agentDelivery,
+                        options.taskSessions,
                         actor,
                         {
                             ...(expectAssignee === undefined ? {} : { expectAssignee }),

@@ -9,21 +9,14 @@ const TasksPage = React.lazy(async () => ({
 const TasksBandControls = React.lazy(async () => ({
     default: (await serverRouteModules.tasks()).TasksBandControls,
 }));
-const TasksViewNav = React.lazy(async () => ({
-    default: (await serverRouteModules.tasks()).TasksViewNav,
-}));
-
 export function TasksPageRoute() {
     useWindowTitle('Tasks');
     return (
         <section aria-label="Tasks" className="flex min-h-0 flex-1 flex-col">
             <PageBand>
-                <PageBand.Trail current="Tasks" />
-                <PageBand.Nav>
-                    <React.Suspense fallback={null}>
-                        <TasksViewNav />
-                    </React.Suspense>
-                </PageBand.Nav>
+                <div className="hidden @md/band:contents">
+                    <PageBand.Trail current="Tasks" />
+                </div>
                 <PageBand.Controls>
                     <React.Suspense fallback={null}>
                         <TasksBandControls />

@@ -991,7 +991,7 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   `({ isPending }) =>` children. Never use `Spinner`, another `Loader` variant, or a custom
   spinner; `haus/loading-mark-only` rejects importing `Spinner` or `Loader` outside that file.
   The typing dots and the Task work row's `TextShimmer` are not loading indicators.
-- **Files:** The library has no page title. The shell band carries the folder trail ("Haus › Files › <folder> › <folder>") and every control (search, a file-type menu, a Created by menu, list/grid, then a secondary `sm` Upload menu), so the column below is only content. On desktop the trail and the controls sit in the page header row, and the column header sits below it. The trail is always there and starts at the section, not Haus: "Drive" at the root, "Drive › Captains › Tiny" deeper, its middle folded into one ellipsis menu past three crumbs. Every linked crumb opens its folder and takes a drop of library items; the current crumb is plain text. It is stock `Breadcrumbs` at the view tabs' 13px, on the row's midline. Inside an area's workspace (an Agent's, a Project's, Haus) the header row keeps the trail to the area ("Drive › Captains › Tiny", also on an open file) and the workspace's own path row below it carries the path inside the area ("All files › specs") and the controls. Each date group is a muted label over standalone secondary `ListView` rows (list: no rules, ×2 rounded hover and selected fills) or stock `Card` tiles (grid); rows keep their stock inline padding, and group labels, folder artwork, and grid card edges take that same inset (`--artifact-library-inset`), so every icon shares one edge and row fills grow outward from it to the column edge. Folder tiles stay boxless, Finder-style, with a hover fill that grows outward; pressing one opens the folder. Upload progress is a stock `sm` `ProgressBar` at the top of the column, and problems a danger `Alert`. While two or more items are selected, the band's controls give way to a stock `Toolbar` in the same place: a muted tabular summary ("4 selected · 120 MB"), ghost `sm` action buttons with their verb icons (labels fold to icon buttons with tooltips below 58rem; Delete… is `danger-soft`), and an icon-only Clear. Selected items take the neutral selected fill (`--default`) in both layouts. A file drag over the library washes the scroll area in the accent with an inset ring (`.artifact-library-drop`), never moving content; a drag of library items lights only the folder tile it can land in (`.artifact-tile[data-move-target]`, accent-soft with an inset accent ring) or the trail crumb under it (`.band-crumb-drop[data-drop-target]`). The viewer fills the remaining app height and keeps file details and revisions beside the asset.
+- **Files:** The library has no page title. The page header shows the Drive trail, Search and Display at the root. In a writable folder the path row holds Filter, Display and a single round **+** for creation, uploads and Recently deleted. Text files offer Copy contents directly and Download under File options. Other files offer Download directly. The trail is always there and starts at the section, not Haus: "Drive" at the root, "Drive › Captains › Tiny" deeper, its middle folded into one ellipsis menu past three crumbs. Every linked crumb opens its folder and takes a drop of library items; the current crumb is plain text. It is stock `Breadcrumbs` at the view tabs' 13px, on the row's midline. Inside an area's workspace (an Agent's, a Project's, Haus) the header row keeps the trail to the area ("Drive › Captains › Tiny", also on an open file) and the workspace's own path row below it carries the path inside the area ("All files › specs") and the controls. Each date group is a muted label over standalone secondary `ListView` rows (list: no rules, ×2 rounded hover and selected fills) or stock `Card` tiles (grid); rows keep their stock inline padding, and group labels, folder artwork, and grid card edges take that same inset (`--artifact-library-inset`), so every icon shares one edge and row fills grow outward from it to the column edge. Folder tiles stay boxless, Finder-style, with a hover fill that grows outward; pressing one opens the folder. Upload progress is a stock `sm` `ProgressBar` at the top of the column, and problems a danger `Alert`. While two or more items are selected, the band's controls give way to a stock `Toolbar` in the same place: a muted tabular summary ("4 selected · 120 MB"), ghost `sm` action buttons with their verb icons (labels fold to icon buttons with tooltips below 58rem; Delete… is `danger-soft`), and an icon-only Clear. Selected items take the neutral selected fill (`--default`) in both layouts. A file drag over the library washes the scroll area in the accent with an inset ring (`.artifact-library-drop`), never moving content; a drag of library items lights only the folder tile it can land in (`.artifact-tile[data-move-target]`, accent-soft with an inset accent ring) or the trail crumb under it (`.band-crumb-drop[data-drop-target]`). The viewer fills the remaining app height and keeps file details and revisions beside the asset.
 - **Amazon references:** Product chips reuse the inline reference shell with an 18px transparent cutout thumbnail from RankWrangler and a short name (ASIN fallback) capped at 16rem. The image fits inside its box without cropping, zoom, or background blending. Missing or failed cutouts use the product icon. Their hover is the product image alone, no card material or text: a 112px transparent cutout (else the listing image) floating beside the pointer at −5°, like an app icon following the cursor. Nothing shows until there is an image. Copy ASIN lives in the chip's right-click menu, since a following preview cannot host controls. A 1.2-second pop-in with diminishing scale and rotation overshoot settles at −5°; a delayed sparkle fades out. Both respect reduced-motion preferences. Feature bullets are omitted.
 - **Chat message layout:** A messaging layout, after OpenBot. An Agent's turn sits at the start
   edge: a 30px avatar with no presence dot, 12px from the bubble and centred on the first line of the
@@ -1041,7 +1041,8 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   Reply (about 151px). Buttons are ~22px ghost rounded squares with 16px icons and emoji, the
   arrow cursor and one `TooltipGroup`. The pill pads its buttons 3px inside a 1px rim, so every
   hover fill sits 4px in on all sides and the end buttons' corners stay concentric with the pill.
-  The time shows in muted `xs` under the bubble's end. `IslandFrame` slides the pill sideways
+  The time shows in muted `xs` under the bubble's end. On a message with a Task branch, the
+  time moves inside the hover pill so the link stays clickable. `IslandFrame` slides the pill sideways
   clear of the author's name, a reply's caption and faded parent, and the previous message, and
   only when the column has no room drops it toward the bubble. Everything else (turn details,
   session details, more reactions, copy link) lives in the right-click message menu, where the
@@ -1311,16 +1312,16 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   down: "Drive", "Drive › Captains › Tiny"); a page with neither leaves the left empty. Right: the page's controls, ghost. A page with nothing for it (chats) leaves it
   collapsed. Active filters sit in a row below. The web keeps its band row with the trail and
   draws the view tabs at the top of the page body.
-- **View tabs:** Capy's button tabs, not underline tabs (`ViewTabs`, a stock detached
-  `ToggleButtonGroup`, `.view-tabs` in the theme): muted labels on a hairline at rest, the
-  selected one in the ghost fill and the ink with a stronger hairline. Never the accent.
-- **Header right side:** one order on every page: search (Drive), **Filter**,
-  **Display**, then the page's actions (New issue), then •••, all ghost icon buttons in one
-  `TooltipGroup` (`HeaderMenuButton`). Filter (funnel) is a menu of the filterable fields, each a
-  submenu of its values with the current one checked, plus Clear filters; it counts the filters
-  on. Display (sliders) holds the view options as checked menu sections: Issues' layout (List or
-  Board), Drive's layout (List or Grid), sort field and order. A page with no view options has no
-  Display (Tasks). No persistent view toggles sit in a header.
+- **Header right side:** group view controls before page actions. Use ghost buttons and
+  share a `TooltipGroup` across icon actions. Filter (`HeaderMenuButton`) shows the number of active
+  filters and opens a menu of fields with their values in submenus. Check the current values
+  and offer Clear filters. Drive places Search before Filter and Display after it. Display
+  holds layout (List or Grid), sort field and order. Tasks keeps its view picker next to Filter.
+  Work combines the scope and layout in one ghost button before Filter.
+  Show the layout icon, scope and a down chevron. Keep Filter beside it. End with a round,
+  icon-only primary **+** with “New issue” as its tooltip and accessible name at every width.
+  The fill separates the action from Filter. Put Manage labels after the view choices for owners and admins. Leave
+  the breadcrumb on its own and hide it when space runs short.
 - **Filter chips:** the filters that are on show as one row under the header (`FilterChipRow`), a
   stock `TagGroup` of removable "Field is Value" tags; the row is absent while none are on.
   State lives in the URL query. Issues: Project and Assignee narrow the
@@ -1334,32 +1335,22 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   is a quiet filled full-width bar (`.issue-list__group .disclosure__trigger`): leading disc, `sm`
   medium label, muted count, chevron at the end, spacing ×9 tall (Capy's group-bar proportion,
   about 2.5× the label size).
-- **Tasks list rows (Capy's Threads, 2026-12-04):** grouped by activity in the order Working, Needs
-  you, Waiting, Idle, Failed, empty groups dropped; Archived is one "Archived" group. A row reads
-  the starter's 18px avatar (the person or Captain who started it; the model already has its own
-  badge, so a provider mark there would repeat it), then the code in the Issues key style (the
-  first linked Issue code plus a muted "+N" whose tooltip lists them all, else the Task's own short
-  id, so every row has one), then the title. The key column is as wide as the widest key the list
-  shows (`useKeyColumnWidth` measures it into `--task-list-key-width`; Issues' list does the same),
-  so every title starts on one edge. On hover the ••• takes the age's place: its glyph ends on the
-  age text's right edge (the row's content edge), the button reaching into the row's end padding
-  inside its fill (Issues rows share the rule). The
-  right side carries `.task-badge` chips at the row's `sm` text size: Project (its channel icon box
-  and name), then model (provider logo and the catalog's friendly label, never the raw id; an
-  unknown id falls back to the provider's name), then the Machine as a quiet badge only when the
-  listed Tasks span more than one Machine. The activity chip shows only in Archived and only for
-  Failed or Needs you, since the group already names it. Captains are never listed; there is no
-  multi-select.
+- **Work.** Board and List show Issues. Each card tracks an outcome and opens its details in a
+  36rem drawer capped at the viewport. Keep the heading and actions in one row.
+  Show linked Task counts, PR checks and deployment results in context. Decisions live
+  in Inbox. The sidebar lists Task conversations. Use the existing reference chip for known
+  Issue codes in messages. Keep the Task elbow directly against its message and let reactions
+  wrap after the branch when needed.
 - **Chip leading marks:** a Chip that leads with a mark (a channel icon box via `ChannelIconBox`
   `size="badge"`, a provider logo, a glyph) wraps it in `.chip-mark`. The theme gives the chip one
   inset (spacing ×0.75) on top, bottom and start, sizes the mark at spacing ×5 (so the chip is the
   mark plus two insets), and nests the mark's radius inside the chip's: chip radius (`--radius-2xl`)
   less the inset. A bare logo sits centered in that same box, so every mark reads alike. Never size
   a chip's mark with a fixed-pixel variant; its radius would stop being concentric.
-- **Header controls are ghost:** anything a page puts in its header (the desktop page header row
-  or the web band) or the title bar's panel toggle is drawn ghost whatever variant it asks for: ink text,
-  nothing at rest, the stock ghost hover; an icon-only one wears the chrome glyph (below); a
-  pressed toggle keeps that fill as its selected state. A `Segment` there drops its track and marks the selected item with the same fill.
+- **Header controls default to ghost.** The desktop page header, web band and title bar panel
+  toggle use ink text and the stock ghost hover. Work’s **+** uses the primary variant for New issue.
+  Drive’s **+** opens a menu and uses the secondary variant. Both keep their variant’s icon color.
+  A pressed toggle keeps the hover fill as its selected state. A `Segment` there drops its track and marks the selected item with the same fill.
   Search fields keep the field look and status chips stay chips (`default-theme.css`, beside
   `.page-header`).
 - **Sidebar header:** `CapySidebarHeader` (`.capy-sidebar-header`, 44px): a stock tertiary `sm`
@@ -1369,16 +1360,14 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   header's search, the Settings rail's, the Search page's band field), each with a 16px leading
   glyph (`--chrome-field-glyph-size`) at the field's text rank; the "+" wears the chrome glyph.
   Sections carry no add buttons.
-- **Chrome glyphs:** every icon-only control in chrome — the icon rail, the title bar (sidebar
-  toggle, New tab, panel toggle), the sidebar header's "+", a page header row's or web band's
-  actions (Filter, Display, •••) and the panel toggles — draws one glyph: `--chrome-glyph-size`
-  (18px, Codex's proportion, half the rail's 36px box; Zach, 2026-12-07: 20px read big) in `--chrome-glyph-ink` (`--muted`), turning to the ink on
-  hover and while current, pressed or open (Zach, 2026-12-06: the band's toggles read smaller
-  and brighter than the rail's). The rules live on `.shell-rail__item`, `.capy-sidebar-header`
-  (`default-theme.css`) and `.app-shell-band` (`shell.css`). Exceptions, each deliberate: Back
-  and Forward (`.shell-history`) keep their own 16px desktop / 18px web glyph and ink; a tab's
-  close button keeps the tab's 14px; a search field's leading glyph is 16px; a labelled button
-  keeps its glyph at its label's rank.
+- **Page toolbar icons:** use the 18px `--chrome-glyph-size` and `--foreground` for leading
+  and standalone actions in page headers, file paths and workspace toolbars. A label or count
+  never changes the icon. Use the same bell for Issue subscriptions and Task follows. Keep
+  pressed, hover, pending, disabled and destructive states. A dropdown indicator is smaller
+  and muted. Identity marks, status icons, spinners and field controls keep their own sizes.
+- **Navigation icons:** the sidebar header and window navigation keep muted glyphs that
+  brighten on hover or selection. The rail uses 20px. Back and Forward keep 16px on desktop
+  and 18px on the web. Tab close icons stay 14px and leading search icons stay 16px.
 - **New-tab page:** Recent sites are stock ghost Buttons stacked as 92px tiles (`.browser-start-site`
   in `default-theme.css`), centered a third of the way down: a 40px chip on the resting surface
   material (`--surface` + `--surface-shadow`, so it still reads on the ghost hover fill) at the

@@ -45,9 +45,9 @@ test('the sidebar goes in the left pane, pages open beside their source, and Set
     await expect(right.first()).toContainText(title);
 
     await right.first().click();
-    await openSection(page, 'Tasks');
+    await openSection(page, 'Work');
     await expect(left).toHaveCount(1);
-    await expect(left.first()).toContainText('Tasks');
+    await expect(left.first()).toContainText('Work');
     await expect(right).toHaveCount(1);
     await expect(right.first()).toContainText(title);
 

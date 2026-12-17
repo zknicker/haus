@@ -100,7 +100,7 @@ function issuesSection(task: TaskFacts) {
         .join('\n\n');
     return `## Your Issues
 
-These Issues describe your work. Your chat adds any further instructions. Lead with a finding or question instead of repeating the assignment. \`haus issue show <code>\` prints one with its comments, and \`haus issue comment <code>\` comments on it. Only \`haus issue update <code> --state <state>\` changes an Issue's state (\`backlog\`, \`todo\`, \`in_progress\`, \`done\`, \`canceled\`); nothing moves it automatically.
+These Issues describe your work. Your chat adds any further instructions. Lead with a finding or question instead of repeating the assignment. \`haus issue show <code>\` prints one with its comments, and \`haus issue comment <code>\` comments on it. Starting a Task with \`--issue\` moves that Issue to \`in_progress\`. Set other states with \`haus issue update <code> --state <state>\`. A merge alone never marks it done.
 
 ${issues}`;
 }

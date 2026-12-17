@@ -1,6 +1,5 @@
 import { type ArtifactRecord, artifactBatchMaxItems, artifactPathParent } from '@haus/api';
 import * as React from 'react';
-import type { ReactNode } from 'react';
 import type { Selection } from 'react-aria-components';
 import { useNavigate } from 'react-router-dom';
 import { useArtifactLibrary } from '../../hooks/artifacts/use-artifact-library.ts';
@@ -38,7 +37,6 @@ import { useSelectionActions } from './use-selection-actions.tsx';
 
 export interface LibraryWorkspace {
     add: DriveAdd;
-    addMenu: ReactNode;
     creating: boolean;
     root: string;
     upload: DriveUpload;
@@ -147,13 +145,12 @@ export function ArtifactLibrary({
                 onClear: selection.clear,
                 partial: selection.keys === 'all' && library.hasMore,
             }}
-            placement={workspace ? 'row' : 'band'}
             search={{
                 onChange: (text) => setTyped({ folder: params.folder, text }),
                 value: search,
             }}
             serverId={serverId}
-            upload={upload}
+            workspace={workspace}
         />
     );
 
@@ -176,7 +173,6 @@ export function ArtifactLibrary({
                     slug={slug}
                 >
                     {tools}
-                    <span className="contents @3xl/viewer:hidden">{workspace.addMenu}</span>
                 </ArtifactLibraryFolderRow>
             ) : null}
             <ArtifactLibraryContextMenu
