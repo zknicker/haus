@@ -54,6 +54,11 @@ const oauthPresets: Record<
         name: 'RankWrangler',
         url: rankWranglerMcpUrl,
     },
+    gmail: {
+        auth: { kind: 'oauth', scopes: [] },
+        name: 'Gmail',
+        url: 'https://gmailmcp.googleapis.com/mcp/v1',
+    },
     'google-calendar': {
         auth: { kind: 'oauth', scopes: [] },
         name: 'Google Calendar',

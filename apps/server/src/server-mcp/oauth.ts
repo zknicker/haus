@@ -8,7 +8,11 @@ import type {
 } from '@modelcontextprotocol/client';
 import { env } from '../config/env.ts';
 import type { McpSecret } from './connection-secret.ts';
-import { configuredOAuthClient, configuredOAuthClientInformation } from './oauth-clients.ts';
+import {
+    configuredOAuthClient,
+    configuredOAuthClientInformation,
+    isGoogleWorkspace,
+} from './oauth-clients.ts';
 import type { McpRuntime } from './runtime.ts';
 import { assertSecureOrLoopbackUrl, secureMcpFetch } from './secure-fetch.ts';
 
@@ -29,6 +33,7 @@ export async function createMcpOAuthProvider(
         keepTokens?: boolean;
         onRedirect(url: URL): void;
         routingState?: string;
+        operatorId?: string;
     }
 ) {
     const connection = await requireOAuthConnection(runtime, connectionId);
@@ -127,6 +132,10 @@ export async function createMcpOAuthProvider(
             if (configured && configured.scope === undefined) {
                 url.searchParams.delete('scope');
             }
+            if (isGoogleWorkspace(connection.preset)) {
+                url.searchParams.set('access_type', 'offline');
+                url.searchParams.set('prompt', 'consent select_account');
+            }
             options.onRedirect(url);
         },
         async saveDiscoveryState(value) {
@@ -152,7 +161,17 @@ export async function createMcpOAuthProvider(
         },
 
         async saveTokens(tokens) {
-            await update({ tokens: tokens as unknown as Record<string, unknown> });
+            await update({
+                tokens: tokens as unknown as Record<string, unknown>,
+                ...(isGoogleWorkspace(connection.preset) && options.operatorId
+                    ? {
+                          googleAccount: {
+                              operatorId: options.operatorId,
+                              generation: crypto.randomUUID(),
+                          },
+                      }
+                    : {}),
+            });
         },
         async state() {
             if (!options.routingState) {

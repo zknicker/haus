@@ -9,6 +9,7 @@ import { completeMcpAuthorization, startMcpAuthorization } from './oauth-sign-in
 import type { McpRuntime } from './runtime.ts';
 
 interface OAuthAttempt {
+    operatorId?: string;
     connectionId: string;
     expiresAt: number;
     redirectUrl: string;
@@ -37,6 +38,7 @@ export class McpOAuthRelay {
     ) {}
 
     async start(input: {
+        operatorId?: string;
         allowAuthorizationServerOrigin: boolean;
         connectionId: string;
         redirectUrl: string;
@@ -45,6 +47,7 @@ export class McpOAuthRelay {
         this.removeExpired();
         const routingState = randomBytes(32).toString('base64url');
         this.attempts.set(routingState, {
+            operatorId: input.operatorId,
             connectionId: input.connectionId,
             expiresAt: this.now() + this.ttlMs,
             redirectUrl: input.redirectUrl,
@@ -72,6 +75,7 @@ export class McpOAuthRelay {
         }
         try {
             await completeMcpAuthorization(this.runtime, {
+                operatorId: attempt.operatorId,
                 code,
                 iss,
                 connectionId: attempt.connectionId,

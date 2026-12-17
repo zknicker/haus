@@ -124,7 +124,11 @@ export function registerAgentApiRoutes(
     registerAgentManagedSkillRoutes(app, options.db);
     registerSkillRoutes(app, options.db, options.storage);
     registerAgentManualRoutes(app, options.db);
-    registerAgentMcpRoutes(app, { db: options.db, runtime: options.mcpRuntime });
+    registerAgentMcpRoutes(app, {
+        db: options.db,
+        runtime: options.mcpRuntime,
+        google: options,
+    });
     registerAgentReactionRoutes(app, options.db);
     registerAgentReminderRoutes(app, options.db);
     registerAgentRepoRoutes(app, options.db);

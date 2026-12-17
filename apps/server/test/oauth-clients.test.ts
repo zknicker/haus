@@ -69,7 +69,24 @@ describe('configured OAuth clients', () => {
             'google-client',
             'google-secret',
             'client_secret_basic',
-            'https://www.googleapis.com/auth/calendar',
+            [
+                'calendar.calendarlist.readonly',
+                'calendar.events.freebusy',
+                'calendar.events.readonly',
+                'calendar.events',
+            ]
+                .map((s) => 'https://www.googleapis.com/auth/' + s)
+                .join(' '),
+        ],
+        [
+            'gmail',
+            'https://gmailmcp.googleapis.com/mcp/v1',
+            'google-client',
+            'google-secret',
+            'client_secret_basic',
+            ['gmail.readonly', 'gmail.compose', 'gmail.modify']
+                .map((s) => 'https://www.googleapis.com/auth/' + s)
+                .join(' '),
         ],
     ] as const)(
         '%s presents the Server client from the environment',
@@ -84,6 +101,25 @@ describe('configured OAuth clients', () => {
             expect(provider.clientMetadata.scope).toBe(scope);
         }
     );
+
+    test('Google explicitly asks for offline consent and binds the approving person at sign-in', async () => {
+        const id = await fixture.seed('gmail', 'https://gmailmcp.googleapis.com/mcp/v1');
+        const redirect = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+        const provider = await createMcpOAuthProvider(fixture.runtime, id, redirectUrl, {
+            ...options,
+            operatorId: 'u_test',
+        });
+        await provider.redirectToAuthorization(redirect);
+        expect(redirect.searchParams.get('prompt')).toContain('consent');
+        expect(redirect.searchParams.get('access_type')).toBe('offline');
+        await provider.saveTokens({ access_token: 'test', token_type: 'bearer' });
+        const before = (await fixture.runtime.readSecret(id)).googleAccount;
+        expect(before?.operatorId).toBe('u_test');
+        await provider.saveTokens({ access_token: 'second', token_type: 'bearer' });
+        expect((await fixture.runtime.readSecret(id)).googleAccount?.generation).not.toBe(
+            before?.generation
+        );
+    });
 
     test('a missing GitHub client reports the connection unavailable', async () => {
         process.env.HAUS_GITHUB_APP_CLIENT_SECRET = '';

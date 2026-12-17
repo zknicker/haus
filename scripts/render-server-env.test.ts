@@ -15,6 +15,15 @@ const repositoryRoot = fileURLToPath(new URL('../', import.meta.url));
 const schemaItems = readSchemaItems(join(repositoryRoot, '.env.schema'));
 
 describe('the delivered Server environment', () => {
+    test('delivers both parts of the Google Workspace OAuth client', () => {
+        const { contents } = renderEnvironmentFile([...deliveredEnvironmentNames(repositoryRoot)], {
+            HAUS_GOOGLE_OAUTH_CLIENT_ID: 'test.apps.googleusercontent.com',
+            HAUS_GOOGLE_OAUTH_CLIENT_SECRET: 'test-only',
+        });
+        expect(contents).toContain("HAUS_GOOGLE_OAUTH_CLIENT_ID='test.apps.googleusercontent.com'");
+        expect(contents).toContain("HAUS_GOOGLE_OAUTH_CLIENT_SECRET='test-only'");
+    });
+
     test('delivers Bun startup flags alongside the application configuration', () => {
         const { contents } = renderEnvironmentFile([...deliveredEnvironmentNames(repositoryRoot)], {
             BUN_FEATURE_FLAG_DISABLE_SQL_AUTO_PIPELINING: '1',

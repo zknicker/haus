@@ -16,6 +16,7 @@ const toolNameSchema = z.string().trim().min(1).max(200);
 export const mcpOAuthPresetSchema = z.enum([
     'cloudflare',
     'github',
+    'gmail',
     'google-calendar',
     'handmade',
     'kittl',

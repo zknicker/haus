@@ -1404,7 +1404,8 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   trigger. In a dialog the rows sit flat on the dialog surface, `ItemCardGroup
   variant="transparent"` with a stock `Separator` between rows: no box, no inset, hairlines on
   `--surface-separator`. A dialog body's inline allowance is widened to the trigger's hang
-  (`.modal__body`), so the fill is never clipped and content stays put.
+  (`.modal__body`), so the fill is never clipped and content stays put. Value triggers use
+  `--focus-ring-inset` to keep keyboard focus visible at the scroll edge.
 - **Cursors:** Every interactive element keeps the desktop arrow, links included: sidebar rows,
   rail sections, Captain tiles, tabs and breadcrumbs are app navigation (Zach, 2026-12-03).
   `--cursor-interactive` is `default` and nothing re-points it; `shell.css` routes `a[href]` through

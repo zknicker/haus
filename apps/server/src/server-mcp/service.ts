@@ -8,6 +8,7 @@ import { eq } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 import {
+    googleApprovalsTable,
     projectMcpConnectionGrantsTable,
     mcpConnectionsTable,
     mcpSecretsTable,
@@ -104,6 +105,7 @@ export async function startMcpOAuth(
         throw new McpDeniedError('This OAuth connection was not found.');
     }
     return await relay.start({
+        operatorId: member?.id,
         allowAuthorizationServerOrigin: input.allowAuthorizationServerOrigin,
         connectionId: input.connectionId,
         redirectUrl: input.redirectUrl,
@@ -127,6 +129,9 @@ export async function disconnectMcpConnection(
         await tx
             .delete(projectMcpConnectionGrantsTable)
             .where(eq(projectMcpConnectionGrantsTable.connectionId, input.connectionId));
+        await tx
+            .delete(googleApprovalsTable)
+            .where(eq(googleApprovalsTable.connectionId, input.connectionId));
         await tx
             .update(mcpSecretsTable)
             .set({

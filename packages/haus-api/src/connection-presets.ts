@@ -13,6 +13,11 @@ export const connectionPresets: readonly ConnectionPreset[] = [
         name: 'CoinGecko',
     },
     {
+        description: 'Search mail, read threads, manage labels, draft and send messages.',
+        id: 'gmail',
+        name: 'Gmail',
+    },
+    {
         description: 'Read and schedule events on your Google calendars.',
         id: 'google-calendar',
         name: 'Google Calendar',

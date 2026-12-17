@@ -71,6 +71,8 @@ test.each([
 });
 
 test.each([
+    ['gmail', 'https://gmailmcp.googleapis.com/mcp/v1'],
+    ['google-calendar', 'https://calendarmcp.googleapis.com/mcp/v1'],
     ['merchbase', 'https://mcp.merchbase.co/mcp'],
     ['rankwrangler', 'https://rankwrangler.merchbase.co/mcp'],
     ['merchbase-atlas', 'https://atlas.merchbase.co/mcp'],
@@ -110,6 +112,7 @@ test.each([
     'handmade',
     'merchbase-fulfillment',
     'tmterminal',
+    'gmail',
     'google-calendar',
     'rankwrangler',
     'cloudflare',

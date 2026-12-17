@@ -21,19 +21,33 @@ const configuredOAuthClients: Partial<Record<McpPreset, ConfiguredOAuthClient>> 
         scopeOverridesResource: false,
         tokenEndpointAuthMethod: 'client_secret_post',
     },
-    'google-calendar': {
+    gmail: googleClient('Gmail', ['gmail.readonly', 'gmail.compose', 'gmail.modify']),
+    'google-calendar': googleClient('Google Calendar', [
+        'calendar.calendarlist.readonly',
+        'calendar.events.freebusy',
+        'calendar.events.readonly',
+        'calendar.events',
+    ]),
+};
+
+function googleClient(label: string, scopes: string[]) {
+    return {
         authorizationServerOrigins: [
             'https://accounts.google.com',
             'https://oauth2.googleapis.com',
         ],
         clientIdVariable: 'HAUS_GOOGLE_OAUTH_CLIENT_ID',
         clientSecretVariable: 'HAUS_GOOGLE_OAUTH_CLIENT_SECRET',
-        label: 'Google Calendar',
-        scope: 'https://www.googleapis.com/auth/calendar',
-        scopeOverridesResource: false,
+        label,
+        scope: scopes.map((scope) => 'https://www.googleapis.com/auth/' + scope).join(' '),
+        scopeOverridesResource: true,
         tokenEndpointAuthMethod: 'client_secret_basic',
-    },
-};
+    } satisfies ConfiguredOAuthClient;
+}
+
+export function isGoogleWorkspace(preset: McpPreset | null) {
+    return preset === 'gmail' || preset === 'google-calendar';
+}
 
 export function configuredOAuthClient(preset: McpPreset | null) {
     return (preset ? configuredOAuthClients[preset] : undefined) satisfies

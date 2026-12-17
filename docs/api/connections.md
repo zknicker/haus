@@ -32,7 +32,7 @@ in a private, loopback, link-local, CGNAT, or unspecified range, unless the oper
 outside a small safe list, and a cross-origin 307 or 308 is refused outright when the request
 carries a body, because those statuses resend it (for an OAuth token request, the client secret and code). Public connection reads expose header names and
 discovered tool names, never secret values. Preset creation resolves immutable Server-owned coordinates; each preset fixes its authentication kind. CoinGecko creates a keyless `none`
-connection to `https://mcp.api.coingecko.com/sse` and discovers tools immediately. `google-calendar` and `github` present a configured Server OAuth client
+connection to `https://mcp.api.coingecko.com/sse` and discovers tools immediately. `gmail`, `google-calendar` and `github` present a configured Server OAuth client
 (`HAUS_GOOGLE_OAUTH_CLIENT_*`, and the Haus GitHub App's `HAUS_GITHUB_APP_CLIENT_*`) because their
 authorization servers offer no dynamic client registration; without it, `mcp.startOAuth` fails
 with the client reported unavailable. Server reads that client from its environment on every use
@@ -53,6 +53,18 @@ Agent access. `vercel` is not an accepted preset; previously saved Vercel accoun
 custom connections (`preset: null`) without changing their configuration, secrets, or grants.
 `linear` is not an accepted preset either; a Server migration deleted saved Linear connections
 together with their grants and Triggers.
+
+Gmail and Google Calendar use Google's respective `/mcp/v1` endpoints with offline access and
+explicit account selection. Gmail requests read, compose and modify scopes. Calendar requests
+calendar list read, availability, event read and event edit scopes. The Server records the Haus
+user who began sign-in and a new generation per completed sign-in. Token refresh keeps that identity.
+
+For [Google form elicitation](https://developers.google.com/workspace/guides/mcp-elicitation),
+Server stores opaque request state in `google_approvals` and opens a Decision addressed to the
+signing user. Unknown forms or previews that don't fit a Decision block the action. An exact retry
+can claim the response atomically for seven days. The binding covers Agent, connection, sign-in
+generation, Project grant, tool and arguments. Only the explicit **Allow once** option authorizes
+execution. The Agent never receives request state. Grant checks still apply on every call.
 
 The `merchbase` preset uses `https://mcp.merchbase.co/mcp` with OAuth discovery and no preset scopes.
 The catalog offers this single entry with its bundled icon. Existing connections keep their
