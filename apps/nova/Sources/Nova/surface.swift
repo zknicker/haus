@@ -12,7 +12,7 @@ import NovaClient
     private(set) var buttons: [NSButton] = []
     private(set) var submissions = 0
     private(set) var time: Float = 1.25
-    private var client: Conversation { scene.client }
+    var client: Conversation { scene.client }
     private var wheel: CGFloat = 0
 
     init(_ scene: Scene, _ renderer: Renderer) {
@@ -30,6 +30,10 @@ import NovaClient
         editor.delegate = self
         addSubview(transcript.scroll)
         addSubview(editor)
+        transcript.scroll.contentView.postsBoundsChangedNotifications = true
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(viewportChanged), name: NSView.boundsDidChangeNotification,
+            object: transcript.scroll.contentView)
         client.changed = { [weak self] in self?.refresh() }
         refresh()
     }
@@ -82,7 +86,7 @@ import NovaClient
         let targets = controls.enumerated().filter { ![.transcript, .editor].contains($0.element.action) }
         while buttons.count > targets.count { buttons.removeLast().removeFromSuperview() }
         while buttons.count < targets.count {
-            let button = NSButton(title: "", target: self, action: #selector(activateControl))
+            let button = TargetButton(title: "", target: self, action: #selector(activateControl))
             button.isBordered = false
             button.isTransparent = true
             buttons.append(button)
@@ -93,22 +97,67 @@ import NovaClient
             button.title = scene.identifier(target)
             button.frame = target.bounds
             button.setAccessibilityLabel(button.title)
+            let unread = target.action == .channel ? client.channels[Int(target.value)].unreadCount : 0
+            button.setAccessibilityValue(unread > 0 ? "\(unread) unread" : nil)
+            button.setAccessibilitySelected(
+                target.action == .selectTab && scene.tabs.active == Int(target.value))
             button.toolTip = button.title
         }
         renderer.invalidate()
         updateMotion()
         if window != nil { draw() }
+        viewportChanged()
     }
 
-    @objc private func activateControl(_ sender: NSButton) {
+    var isReadingWindow: Bool {
+        NSApp.isActive && window?.isKeyWindow == true && window?.occlusionState.contains(.visible) == true
+    }
+
+    @objc func viewportChanged() {
+        guard let chat = client.selected else { return }
+        let reading = isReadingWindow
+        let sequence = reading ? transcript.visibleSequence(in: chat.id) : 0
+        client.visible(chatID: chat.id, sequence: sequence, focused: reading)
+    }
+
+    @objc private func activateControl(_ sender: TargetButton) {
         let control = scene.controls[sender.tag]
+        let index = Int(control.value)
+        if sender.middle {
+            switch control.action {
+            case .selectTab, .closeTab: navigate(.close(index))
+            case .channel: client.navigate(.open(client.channels[index].id, background: true))
+            default: break
+            }
+            return
+        }
         switch control.action {
         case .channel:
-            client.open(client.channels[Int(control.value)])
-            window?.makeFirstResponder(editor)
+            let id = client.channels[index].id
+            if sender.modifiers.contains(.shift) {
+                navigate(.open(id, background: false))
+            } else if sender.modifiers.contains(.command) {
+                client.navigate(.open(id, background: true))
+            } else {
+                navigate(.go(id))
+            }
+        case .selectTab: navigate(.select(index))
+        case .closeTab: navigate(.close(index))
+        case .back: navigate(.back)
+        case .forward: navigate(.forward)
         case .reload: reload()
         case .send: client.send()
         case .transcript, .editor: preconditionFailure("Native input")
+        }
+    }
+
+    func navigate(_ action: Navigation) {
+        let previous = client.tabs.current?.id
+        client.navigate(action)
+        if case .close = action, previous == client.tabs.current?.id { return }
+        window?.makeFirstResponder(editor)
+        if let field = editor.currentEditor() {
+            field.selectedRange = NSRange(location: field.string.utf16.count, length: 0)
         }
     }
 

@@ -2,9 +2,16 @@ import AppKit
 import HausKit
 import NovaClient
 
-@MainActor final class Lifetime: NSObject, NSWindowDelegate {
+@MainActor final class Lifetime: NSObject, NSApplicationDelegate, NSWindowDelegate {
+    func applicationDidBecomeActive(_ notification: Notification) { surface.viewportChanged() }
+    func applicationDidResignActive(_ notification: Notification) { surface.viewportChanged() }
     func windowWillClose(_ notification: Notification) { NSApp.terminate(nil) }
-    func windowDidChangeOcclusionState(_ notification: Notification) { surface.updateMotion() }
+    func windowDidBecomeKey(_ notification: Notification) { surface.viewportChanged() }
+    func windowDidResignKey(_ notification: Notification) { surface.viewportChanged() }
+    func windowDidChangeOcclusionState(_ notification: Notification) {
+        surface.updateMotion()
+        surface.viewportChanged()
+    }
 }
 
 let app = NSApplication.shared
@@ -31,11 +38,13 @@ for (title, key, action) in [
 group("View").addItem(
     withTitle: "Reload", action: #selector(Surface.reload), keyEquivalent: "r"
 ).target = surface
+surface.installNavigation(go: group("Go"), tab: group("Tab"))
 app.mainMenu = menu
 let window = NSWindow(
     contentRect: surface.bounds, styleMask: [.titled, .closable, .miniaturizable, .resizable],
     backing: .buffered, defer: false)
 let lifetime = Lifetime()
+app.delegate = lifetime
 window.delegate = lifetime
 window.title = "Haus Nova"
 window.contentMinSize = CGSize(width: 720, height: 500)

@@ -3,15 +3,17 @@ import "base:runtime"
 import "kit:ui"
 import "feature:chat"
 
+Action :: enum i32 { Channel, Reload, Transcript, Editor, Send, Select_Tab, Close_Tab, Back, Forward }
 Connection :: enum i32 { Starting, Live, Reconnecting, Stopped }
 Workspace :: struct {
     selected, channels, first: i32,
     connection: Connection,
+    tabs: Tab_Row,
     chat: chat.View,
 }
 
 @(export)
-nova_scene :: proc "c" (s:^Workspace, w,h:f32, commands:[^]ui.Command, capacity:i32) -> i32 {
+nova_scene :: proc "c" (s:^Workspace, unread:[^]i32, w,h:f32, commands:[^]ui.Command, capacity:i32) -> i32 {
     context = runtime.default_context()
     c := ui.Canvas{output=commands[:capacity]}
     rail := clamp(w*0.20,f32(204),f32(258))
@@ -33,18 +35,26 @@ nova_scene :: proc "c" (s:^Workspace, w,h:f32, commands:[^]ui.Command, capacity:
         active := s.selected == i
         if active { ui.fill(&c,b,.Soft,9) }
         ui.symbol(&c,{22,y,19,34},"number",active ? .Accent : .Muted,13)
-        ui.value(&c,{50,y,rail-72,34},"channel",i,.Label,active ? .Accent : .Text)
-        ui.target(&c,b,"Channel",chat.Action.Channel,i)
+        badge: f32
+        if unread[i] > 0 {
+            badge = unread[i] < 10 ? 20 : unread[i] < 100 ? 26 : 34
+            ui.fill(&c,{rail-21-badge,y+7,badge,20},.Accent,10)
+            ui.value(&c,{rail-15-badge,y,badge,34},"unread",i,.Caption,.On_Accent)
+        }
+        ui.value(&c,{50,y,rail-76-badge,34},"channel",i,.Label,active ? .Accent : .Text)
+        ui.target(&c,b,"Channel",Action.Channel,i)
     }
 
     if s.selected >= 0 {
-        chat.draw(&c,{rail,0,w-rail,h},s.chat)
+        header := ui.box(rail,0,w-rail,58)
+        draw_tabs(&c,header,s.tabs)
+        chat.draw(&c,{rail,header.h,w-rail,h-header.h},s.chat,Action)
     } else {
         b := ui.box(rail,0,w-rail,h)
         if s.connection == .Stopped {
             ui.label(&c,ui.center(b,b.w,32,-48),"Haus Server is offline",.Heading,.Text,.Center)
             ui.label(&c,ui.center(b,b.w,28,-14),"Start the local Haus stack and try again.",.Body,.Muted,.Center)
-            ui.button(&c,chat.Action.Reload,ui.center(b,96,36,38),"Retry")
+            ui.button(&c,Action.Reload,ui.center(b,96,36,38),"Retry")
         } else {
             ui.label(&c,b,"Opening Haus…",.Body,.Muted,.Center)
         }

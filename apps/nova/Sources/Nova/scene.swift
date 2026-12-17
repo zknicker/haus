@@ -4,11 +4,14 @@ import Display
 import HausKit
 import NovaClient
 
-enum Action: Int32 { case channel, reload, transcript, editor, send }
+enum Action: Int32 {
+    case channel, reload, transcript, editor, send, selectTab, closeTab, back, forward
+}
 extension Command { var action: Action { Action(rawValue: option)! } }
 
 @MainActor final class Scene: DisplayScene {
     let client: Conversation
+    var tabs: Tabs { client.tabs }
     private var state = Workspace()
     private(set) var items = [Command]()
     private(set) var controls = [Command]()
@@ -26,6 +29,10 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         state.selected = Int32(client.channels.firstIndex { $0.id == client.selected?.id } ?? -1)
         state.channels = Int32(client.channels.count)
         state.first += scroll
+        state.tabs = Int32(tabs.pages.count)
+        state.active = Int32(tabs.active)
+        state.back = tabs.canBack ? 1 : 0
+        state.forward = tabs.canForward ? 1 : 0
         state.connection =
             switch client.connection {
             case .starting: 0
@@ -43,13 +50,14 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         } else {
             state.composer = draft.canSend ? 1 : 0
         }
+        let unread = client.channels.map { Int32(clamping: $0.unreadCount) }
         var buffer = [Command](repeating: Command(), count: 128)
         var capacity = Int32(buffer.count)
-        let count = nova_scene(&state, Float(size.width), Float(size.height), &buffer, capacity)
+        let count = nova_scene(&state, unread, Float(size.width), Float(size.height), &buffer, capacity)
         if count > capacity {
             capacity = count
             buffer = [Command](repeating: Command(), count: Int(count))
-            _ = nova_scene(&state, Float(size.width), Float(size.height), &buffer, capacity)
+            _ = nova_scene(&state, unread, Float(size.width), Float(size.height), &buffer, capacity)
         }
         items = Array(buffer.prefix(Int(count)))
         controls = items.filter { $0.type == .target }
@@ -59,14 +67,26 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         guard item.type == .value else { return item.title }
         switch item.title {
         case "channel": return channelName(Int(item.value))
-        case "title": return channelName(Int(state.selected))
+        case "tab": return tabName(Int(item.value))
+        case "unread":
+            let count = client.channels[Int(item.value)].unreadCount
+            return count > 99 ? "99+" : String(count)
         case "server": return client.server?.displayName ?? "Haus"
         default: preconditionFailure(item.title)
         }
     }
 
     func identifier(_ item: Command) -> String {
-        item.action == .channel ? "#" + channelName(Int(item.value)) : item.title
+        switch item.action {
+        case .channel: "#" + channelName(Int(item.value))
+        case .selectTab, .closeTab: item.title + " #" + tabName(Int(item.value))
+        default: item.title
+        }
+    }
+
+    private func tabName(_ index: Int) -> String {
+        let id = tabs.pages[index].id
+        return client.channels.first { $0.id == id }?.name ?? id
     }
 
     private func channelName(_ index: Int) -> String {

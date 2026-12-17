@@ -18,6 +18,19 @@ import HausModels
         view.setAccessibilityLabel("Messages")
     }
 
+    func visibleSequence(in id: String) -> Int {
+        guard !view.isHiddenOrHasHiddenAncestor, let layout = view.layoutManager,
+            let container = view.textContainer
+        else { return 0 }
+        let origin = view.textContainerOrigin
+        let rect = view.visibleRect.offsetBy(dx: -origin.x, dy: -origin.y)
+        let glyphs = layout.glyphRange(forBoundingRect: rect, in: container)
+        let visible = layout.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+        return ranges.last { range, message in
+            message.chatID == id && NSIntersectionRange(range, visible).length > 0
+        }?.1.sequence ?? 0
+    }
+
     func show(_ messages: [ChatMessage], viewer: String?) {
         guard displayed != messages else { return }
         let follow =
@@ -45,6 +58,7 @@ import HausModels
                 time: .shortened)
             let header = NSMutableParagraphStyle()
             header.alignment = mine ? .right : .left
+            header.paragraphSpacingBefore = text.length == 0 ? 0 : 20
             header.paragraphSpacing = 10
             if !mine {
                 text.append(
@@ -68,7 +82,6 @@ import HausModels
             let paragraph = NSMutableParagraphStyle()
             paragraph.alignment = header.alignment
             paragraph.lineSpacing = 2
-            paragraph.paragraphSpacing = 20
             let range = NSRange(location: text.length, length: body.utf16.count)
             text.append(
                 NSAttributedString(

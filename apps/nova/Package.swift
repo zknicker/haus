@@ -11,6 +11,7 @@ let package = Package(
             .product(name: "HausTransport", package: "ios-swift"),
             .product(name: "HausModels", package: "ios-swift"),
         ]),
+        .testTarget(name: "NovaClientTests", dependencies: ["NovaClient"]),
         .executableTarget(name: "Nova", dependencies: [
             "Bridge", "NovaClient",
             .product(name: "HausKit", package: "haus-kit"),

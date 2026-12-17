@@ -17,9 +17,13 @@ import HausTransport
     package private(set) var server: ServerSummary?
     package private(set) var viewerID: String?
     package private(set) var channels: [ChatSummary] = []
-    package private(set) var selected: ChatSummary?
+    package private(set) var tabs = Tabs()
+    package var selected: ChatSummary? {
+        guard let id = tabs.current?.id else { return nil }
+        return channels.first { $0.id == id }
+    }
     package private(set) var connection = Connection.starting
-    package private(set) var readFailed = false
+    package var readFailed: Bool { transcriptFailed || listFailed || markerFailed }
     package var changed: () -> Void = {}
     package var draft: Draft { selected.flatMap { drafts[$0.id] } ?? Draft() }
     package var isReading: Bool { read != nil }
@@ -27,11 +31,19 @@ import HausTransport
         selected.flatMap { transcripts.page(.chat($0.id))?.messages }
     }
 
-    private let client: TRPCClient
-    private let auth: NativeAuthClient
+    let client: TRPCClient
+    let auth: NativeAuthClient
+    var restarts = RealtimeStreamRestarts()
     private var transcripts = TranscriptStore()
     private var drafts: [String: Draft] = [:]
     private var read: Task<Void, Never>?
+    private var transcriptFailed = false
+    private var listFailed = false
+    private var listing: Task<Void, Never>?
+    private var listDirty = false
+    private var ledger = ChatReadLedger()
+    private var focused = false
+    private var markerFailed = false
 
     package init(port: UInt16) {
         let origin = URL(string: "http://127.0.0.1:\(port)")!
@@ -51,40 +63,59 @@ import HausTransport
             let session = try await auth.createDevelopmentSession()
             let server: ServerSummary = try await client.mutation("server.developmentBootstrap")
             let scope = ServerScopeInput(serverID: server.id)
-            let chats: [ChatSummary] = try await client.query("chat.list", input: scope)
-            let available = chats.filter { $0.kind == .channel && $0.archivedAt == nil }
-            guard let all = available.first(where: \.isAll) else { throw MissingAll() }
-            if self.server?.id != server.id || viewerID != session.user.id {
-                transcripts = TranscriptStore()
-                drafts = [:]
-                selected = nil
-            }
+            let available = try await activeChannels(scope)
+            if self.server?.id != server.id || viewerID != session.user.id { clearSession() }
             viewerID = session.user.id
             self.server = server
-            channels = [all] + available.filter { !$0.isAll }
-            open(channels.first { $0.id == selected?.id } ?? all)
-            let events: AsyncThrowingStream<MessageCreatedEvent, Error> = client.subscribe(
-                RealtimeStream.messageCreated.path, input: scope,
-                onConnected: { [weak self] in await self?.reconnect() },
-                onDisconnected: { [weak self] in await self?.disconnected() })
-            for try await event in events where event.serverID == server.id && event.chatID == selected?.id {
-                refresh()
-            }
+            channels = available
+            listFailed = false
+            tabs.reconcile(channels.map(\.id))
+            didSelect()
+            restarts = RealtimeStreamRestarts()
+            try await listen(scope)
         } catch {
+            if (error as? TRPCError)?.realtimeRefusal == .membershipLost { clearSession() }
             print("Local Haus connection failed", error.localizedDescription)
         }
+        listing?.cancel()
+        listing = nil
         connection = .stopped
         changed()
     }
 
-    package func open(_ chat: ChatSummary) {
-        selected = chat
-        readFailed = false
-        refresh()
+    private func clearSession() {
+        read?.cancel()
+        read = nil
+        server = nil
+        viewerID = nil
+        tabs = Tabs()
+        channels = []
+        transcripts = TranscriptStore()
+        ledger = ChatReadLedger()
+        drafts = [:]
+    }
+
+    package func navigate(_ action: Navigation) {
+        let previous = tabs.current?.id
+        tabs.navigate(action)
+        if tabs.current?.id != previous { didSelect() } else { changed() }
+    }
+
+    private func didSelect() {
+        focused = false
+        markerFailed = false
+        transcriptFailed = false
+        loadMessages()
         changed()
     }
 
     package func refresh() {
+        refreshChannels()
+        loadMessages()
+        acknowledge()
+    }
+
+    func loadMessages() {
         guard let chat = selected else { return }
         read?.cancel()
         read = Task {
@@ -93,10 +124,10 @@ import HausTransport
                     "chat.messages", input: ChatScopeInput(chatID: chat.id, serverID: chat.serverID))
                 try Task.checkCancellation()
                 transcripts.write(page, to: .chat(chat.id), as: .replace)
-                readFailed = false
+                transcriptFailed = false
             } catch {
                 guard !Task.isCancelled else { return }
-                readFailed = true
+                transcriptFailed = true
                 print("Read failed", error.localizedDescription)
             }
             read = nil
@@ -125,7 +156,7 @@ import HausTransport
                 }
                 guard server?.id == chat.serverID, viewerID == sender else { return }
                 drafts[chat.id] = nil
-                if selected?.id == chat.id { refresh() }
+                if selected?.id == chat.id { loadMessages() }
             } catch {
                 guard server?.id == chat.serverID, viewerID == sender else { return }
                 drafts[chat.id]?.sending = false
@@ -136,15 +167,99 @@ import HausTransport
         }
     }
 
-    private func reconnect() {
-        connection = .live
-        refresh()
-        changed()
+    private func activeChannels(_ scope: ServerScopeInput) async throws -> [ChatSummary] {
+        let chats: [ChatSummary] = try await client.query("chat.list", input: scope)
+        try Task.checkCancellation()
+        let available = chats.filter { $0.kind == .channel && $0.archivedAt == nil }
+        guard let all = available.first(where: \.isAll) else { throw MissingAll() }
+        return [all] + available.filter { !$0.isAll }
     }
 
-    private func disconnected() {
-        connection = .reconnecting
-        changed()
+    func refreshChannels(readChatID: String? = nil) {
+        guard let server else { return }
+        if let readChatID, listing == nil, !listFailed,
+            channels.first(where: { $0.id == readChatID })?.unreadCount == 0
+        {
+            return
+        }
+        listDirty = true
+        guard listing == nil else { return }
+        listing = Task {
+            while listDirty && !Task.isCancelled {
+                listDirty = false
+                do {
+                    let latest = try await activeChannels(ServerScopeInput(serverID: server.id))
+                    guard listFailed || channels != latest else { continue }
+                    let previous = tabs.current?.id
+                    channels = latest
+                    listFailed = false
+                    tabs.reconcile(latest.map(\.id))
+                    if tabs.current?.id != previous { didSelect() } else { changed() }
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    listFailed = true
+                    print("Channel list failed", error.localizedDescription)
+                    changed()
+                }
+            }
+            if !Task.isCancelled { listing = nil }
+        }
+    }
+
+    package func visible(chatID: String, sequence: Int, focused: Bool) {
+        guard let chat = selected, chat.id == chatID else { return }
+        let wasFocused = self.focused
+        self.focused = focused && sequence > 0
+        guard self.focused else { return }
+        let scope = ChatReadScope(serverID: chat.serverID, chatID: chatID)
+        let previous = ledger.visibleHighWater(scope)
+        let current = ledger.observeVisible(scope, sequence: sequence)
+        if !wasFocused || current != previous { acknowledge() }
+    }
+
+    private func acknowledge() {
+        guard let chat = selected, focused else { return }
+        let reader = viewerID
+        Task {
+            let scope = ChatReadScope(serverID: chat.serverID, chatID: chat.id)
+            guard server?.id == chat.serverID, selected?.id == chat.id, viewerID == reader,
+                let request = ledger.pendingAcknowledgement(scope, foregrounded: focused),
+                ledger.begin(request)
+            else { return }
+            do {
+                let receipt: ChatReadReceipt = try await client.mutation(
+                    "chat.markRead",
+                    input: ChatReadInput(chatID: chat.id, sequence: request.sequence, serverID: chat.serverID)
+                )
+                guard server?.id == chat.serverID, viewerID == reader else { return }
+                ledger.succeed(request, sequence: receipt.sequence)
+                guard selected?.id == chat.id else { return }
+                if markerFailed {
+                    markerFailed = false
+                    changed()
+                }
+                if let latest = ledger.visibleHighWater(scope), latest > request.sequence { acknowledge() }
+            } catch {
+                guard server?.id == chat.serverID, viewerID == reader else { return }
+                ledger.fail(request)
+                print("Mark read failed", error.localizedDescription)
+                if selected?.id == chat.id {
+                    markerFailed = true
+                    changed()
+                }
+            }
+        }
+    }
+
+    func streamChanged(_ stream: RealtimeStream, connected: Bool) {
+        if connected { _ = restarts.connected(stream, at: Date()) }
+        if stream == .messageCreated {
+            connection = connected ? .live : .reconnecting
+            if connected { refresh() }
+            changed()
+        } else if connected {
+            refreshChannels()
+        }
     }
 
     private struct MissingAll: Error {}

@@ -25,7 +25,7 @@ Server contracts and accepted Haus product decisions govern any conflict with th
 | Owner | Writes | Can use |
 | --- | --- | --- |
 | Haus Server | Durable collaboration state | Existing Haus API |
-| Swift client | Active chat ID, successful reads, drafts and pending writes scoped by Server and viewer | Shared Apple models, transport and app model |
+| Swift client | Tab histories, successful reads, drafts and pending writes scoped by Server and viewer | Shared Apple models, transport and app model |
 | Mac host | Window, input, native editing, accessibility and app lifecycle | Client, shell bridge, Haus Kit |
 | Odin shell | Navigation controls, rail position and composition of features | Feature entry points, kit |
 | Odin feature | Its view and local presentation decisions | Value inputs, kit |
@@ -52,6 +52,21 @@ The gallery and Nova are separate clients of the kit. Neither can import the oth
   asynchronous work. Frame rendering takes time as an input and never initiates I/O.
 - Invalidation follows change. Suspend continuous drawing on static, hidden and paused views.
   One component never starts a timer or subscribes to a Server stream on its own.
+
+### Navigation and attention
+
+Each window’s client keeps [tab histories](../../apps/nova/Sources/NovaClient/tabs.swift) by destination ID.
+A sidebar click navigates in place. A modified click opens a neighboring tab.
+Follow [desktop navigation](../adr/0046-the-sidebar-goes-pages-open-to-the-right.md)
+and [tab ownership](../adr/0039-desktop-tabs-are-equal-pages.md) as the workspace grows.
+The shell places the tabs. The host translates clicks and keys into navigation actions.
+The client derives the selected chat from the active tab. Tabs showing the same chat
+share a draft and cached transcript.
+
+A loaded page alone says nothing about what someone saw. The host reports the newest
+message inside the visible transcript while its window has focus. The shared Apple
+`ChatReadLedger` tracks progress. Only the client writes `chat.markRead`. A hidden
+chat can gain an unread badge through a channel list refresh without opening its page.
 
 ### Events and recovery
 
