@@ -1,7 +1,8 @@
 # Haus Nova
 
 Run the native Mac client beside the Electron app. Nova is a local development build.
-It opens Home and supports starting a Task and reading and sending plain text on one Haus Server.
+Start a Task from Home or open a chat on one Haus Server. Nova supports inline replies,
+reactions, file attachments and an image viewer.
 
 ## Launch
 
@@ -23,6 +24,14 @@ Agent turn. Use the isolated comparison below for an inert demo.
 Click a conversation, type a message and press Return or click Send. Messages and read receipts
 go to the worktree Server. The latest visible message counts as read while the window has
 focus. A hidden channel can still gain an unread badge.
+
+- Select text directly in the conversation. Right-click a message to reply or add a reaction.
+  Escape cancels a reply. Click a quoted reply to reveal its original message.
+- Click your reaction to remove it. The other participants' reactions stay in place.
+- Attach files, paste or drop them in the composer. Click an image to zoom or move between
+  images with the arrow keys. Escape closes the viewer.
+- You can start another draft during a send. If delivery fails, the original message can be
+  retried without replacing the newer draft.
 
 ## Commands and sidebar
 
@@ -59,16 +68,17 @@ to resize the panes. Sidebar navigation changes the chat while the page stays op
 Closing the last web page restores the full-width conversation.
 
 The current build opens one window and keeps at least one left tab. Home keeps a
-single unsent prompt within this window. Moving tabs between windows, rich chat,
+single unsent prompt within this window. Moving tabs between windows, full rich-text editing,
 the Task details pane and a full browser toolbar remain on the plan. The browser
 has only been exercised with local test pages.
 
 ## Verify
 
 `./nova.sh check` compiles each Odin feature with Haus Kit, builds the shell and the Swift
-packages, tests tab history and Task retries, compiles Metal and verifies the signature. Run
+packages, tests tab history, drafts and retries, compiles Metal and verifies the signature. Run
 `./nova.sh compare <journey>` for an [isolated desktop comparison](parity/README.md).
-Choose `chat.all`, `shell.home`, `shell.commands` or `shell.panes` to compare both clients offscreen.
+Use `chat.all`, `chat.replies`, `chat.reactions`, `chat.attachments`, `shell.home`,
+`shell.commands` or `shell.panes` to compare both clients offscreen.
 The `shell.sidebar` and `shell.tabs` checks require `--foreground` because they use a real
 sheet or active window. These checks bring apps to the front and need an idle, unlocked Mac.
 See [Strata](../../docs/internals/strata.md)

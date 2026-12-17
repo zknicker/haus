@@ -5,15 +5,6 @@ import HausTransport
 
 @MainActor package final class Conversation {
     package enum Connection { case starting, live, reconnecting, stopped }
-    package struct Draft {
-        package var text = ""
-        package var sending = false
-        var retryNonce: String?
-        package var failed: Bool { !sending && retryNonce != nil }
-        package var canSend: Bool {
-            !sending && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        }
-    }
 
     package private(set) var server: ServerSummary?
     package private(set) var viewerID: String?
@@ -30,12 +21,14 @@ import HausTransport
         return chats.first { $0.id == id }
     }
     package private(set) var connection = Connection.starting
-    package var readFailed: Bool { transcriptFailed || listFailed || markerFailed }
+    package var readFailed: Bool { transcript.readFailed || listFailed || markerFailed }
     package var changed: () -> Void = {}
-    package var draft: Draft { chatID.flatMap { drafts[$0] } ?? Draft() }
-    package var isReading: Bool { read != nil }
-    package var messages: [ChatMessage]? {
-        chatID.flatMap { transcripts.page(.chat($0))?.messages }
+    package var isReading: Bool { transcript.isReading }
+    package var messages: [ChatMessage]? { transcript.messages }
+    package var isBrowsingHistory: Bool { transcript.isBrowsingHistory }
+    package var messageActionError: String? {
+        if transcript.jumpFailed { return "Couldn’t open the original message." }
+        return chatID.flatMap { reactionErrors[$0] }
     }
 
     package let sidebar: Sidebar
@@ -45,11 +38,15 @@ import HausTransport
     var listingTasks: Task<Void, Never>?
     let client: TRPCClient
     let auth: NativeAuthClient
+    let serverOrigin: URL
+    var mediaCache: AttachmentFileCache?
     var restarts = RealtimeStreamRestarts()
-    private var transcripts = TranscriptStore()
-    private var drafts: [String: Draft] = [:]
-    private var read: Task<Void, Never>?
-    private var transcriptFailed = false
+    let transcript: ChatTranscript
+    var drafts = ChatDrafts()
+    var pendingReactions: Set<ReactionWrite> = []
+    var reactionErrors: [String: String] = [:]
+    let attachmentStaging = DraftAttachmentStaging()
+    var attachmentImport: Task<Void, Never>?
     private var listFailed = false
     private var listing: Task<Void, Never>?
     private var listDirty = false
@@ -59,19 +56,29 @@ import HausTransport
 
     package init(port: UInt16, preferences: UserDefaults = .standard) {
         let origin = URL(string: "http://127.0.0.1:\(port)")!
+        serverOrigin = origin
         let auth = NativeAuthClient(
             serverOrigin: origin, development: true, credentialStore: InMemoryNativeCredentialStore())
         self.auth = auth
-        client = TRPCClient(
+        let client = TRPCClient(
             config: AppConfig(serverOrigin: origin, productVersion: "0.0.0"),
             sessionTokenProvider: ClosureSessionTokenProvider { try await auth.readAccessToken() },
             decoder: HausJSON.decoder())
+        self.client = client
+        transcript = ChatTranscript(
+            readPage: { input in try await client.query("chat.messages", input: input) },
+            readEntity: { input in try await client.query("chat.message", input: input) })
         sidebar = Sidebar(client, scope: scope, preferences: preferences)
         home = Home(client, scope: scope)
         sections = Sections(client, scope: scope)
         sections.changed = { [weak self] in self?.changed() }
         home.changed = { [weak self] in self?.changed() }
         sidebar.changed = { [weak self] in self?.changed() }
+        transcript.changed = { [weak self] in self?.changed() }
+        transcript.didReadPage = { [weak self] input, messages in
+            guard let self, scope.isActive(input.serverID), let viewerID else { return }
+            attachmentStaging.trash(drafts.reconcile(messages, in: input, viewerID: viewerID))
+        }
     }
 
     package func start() async {
@@ -105,10 +112,9 @@ import HausTransport
     }
 
     private func clearSession() {
-        read?.cancel()
-        read = nil
         server = nil
         viewerID = nil
+        mediaCache = nil
         tabs = Tabs()
         chats = []
         scope.activate(nil)
@@ -116,9 +122,13 @@ import HausTransport
         home.reset()
         sections.show(nil, chats: [])
         listingTasks?.cancel()
-        transcripts = TranscriptStore()
+        transcript.reset()
         ledger = ChatReadLedger()
-        drafts = [:]
+        attachmentStaging.trash(drafts.retainedAttachments)
+        attachmentImport = nil
+        drafts = ChatDrafts()
+        pendingReactions = []
+        reactionErrors = [:]
     }
 
     package func navigate(_ action: Navigation) {
@@ -141,8 +151,9 @@ import HausTransport
     private func didSelect() {
         focused = false
         markerFailed = false
-        transcriptFailed = false
-        refreshPage()
+        let input = chatID.flatMap { chatID in server.map { ChatScopeInput(chatID: chatID, serverID: $0.id) } }
+        transcript.select(input)
+        refreshSection()
         changed()
     }
 
@@ -150,71 +161,24 @@ import HausTransport
         sidebar.refresh()
         refreshTasks()
         refreshChats()
-        refreshPage()
+        refreshSection()
+        loadMessages()
         acknowledge()
     }
 
-    private func refreshPage() {
+    private func refreshSection() {
         if destination == .home { home.refresh(chats: chats) }
         let section: Section? = if case .section(let section) = destination { section } else { nil }
         sections.show(section, chats: chats)
-        loadMessages()
     }
 
-    func loadMessages() {
-        read?.cancel()
-        read = nil
-        guard let chatID, let serverID = server?.id else { return }
-        read = Task {
-            do {
-                let page: ChatMessagePage = try await client.query(
-                    "chat.messages", input: ChatScopeInput(chatID: chatID, serverID: serverID))
-                try Task.checkCancellation()
-                transcripts.write(page, to: .chat(chatID), as: .replace)
-                transcriptFailed = false
-            } catch {
-                guard !Task.isCancelled else { return }
-                transcriptFailed = true
-                print("Read failed", error.localizedDescription)
-            }
-            read = nil
-            changed()
-        }
+    @discardableResult func loadMessages() -> Task<Void, Never>? {
+        transcript.refresh()
     }
 
-    package func edit(_ text: String) {
-        guard let chatID, !draft.sending, draft.text != text else { return }
-        let previous = draft
-        drafts[chatID] = Draft(text: text)
-        if previous.failed || previous.canSend != draft.canSend { changed() }
-    }
-
-    package func send() {
-        guard let chatID, let serverID = server?.id, selected?.isReadOnly != true, draft.canSend else {
-            return
-        }
-        let sender = viewerID
-        let nonce = draft.retryNonce ?? UUID().uuidString
-        let input = ChatSendInput(serverId: serverID, chatId: chatID, content: draft.text, nonce: nonce)
-        drafts[chatID]?.sending = true
-        changed()
-        Task {
-            do {
-                let _: SendReceipt = try await IdempotentRetry.run { [client] in
-                    try await client.mutation("chat.send", input: input)
-                }
-                guard server?.id == serverID, viewerID == sender else { return }
-                drafts[chatID] = nil
-                if self.chatID == chatID { loadMessages() }
-            } catch {
-                guard server?.id == serverID, viewerID == sender else { return }
-                drafts[chatID]?.sending = false
-                drafts[chatID]?.retryNonce = nonce
-                print("Send failed", error.localizedDescription)
-            }
-            changed()
-        }
-    }
+    package func jumpToMessage(_ messageID: String) { transcript.jumpToMessage(messageID) }
+    package func takeMessageJump() -> String? { transcript.takeJump() }
+    package func showLatestMessages() { transcript.showLatest() }
 
     private func activeChats(_ scope: ServerScopeInput) async throws -> [ChatSummary] {
         let chats: [ChatSummary] = try await client.query("chat.list", input: scope)
@@ -266,6 +230,8 @@ import HausTransport
             changed()
         } else if connected, stream == .chatRead {
             refreshChats()
+        } else if connected, stream == .messageReactionUpdated {
+            loadMessages()
         } else if connected {
             refreshTasks()
         }

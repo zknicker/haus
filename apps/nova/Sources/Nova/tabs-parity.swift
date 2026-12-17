@@ -22,7 +22,7 @@ extension Parity {
             guard let chat = surface.client.selected else { return false }
             return surface.isReadingWindow && surface.client.tabs.active == (name == "all" ? 0 : 1)
                 && chat.name == name
-                && surface.editor.placeholderString == "Message #\(name)" && !surface.editor.isHidden
+                && surface.editor.accessibilityLabel() == "Message #\(name)" && !surface.editorScroll.isHidden
         }
         func badge() -> String? {
             for item in surface.scene.items where item.type == .value && item.title == "unread" {
@@ -44,7 +44,7 @@ extension Parity {
         try await wait("Open a read #all") { shown("all") && surface.client.selected?.unreadCount == 0 }
         try type(draft, in: surface)
         try press("#product", in: surface, modifiers: .shift)
-        guard shown("product"), titles() == ["all", "product"], surface.editor.stringValue.isEmpty else {
+        guard shown("product"), titles() == ["all", "product"], surface.editor.string.isEmpty else {
             throw Failure(reason: "Shift-click must show a second tab with its own composer")
         }
         try press("#automations", in: surface)
@@ -75,8 +75,8 @@ extension Parity {
                 surface.client.selected?.unreadCount == 0 && badge() == nil
             }
             guard shown("all"), surface.client.tabs.pages.count == 2,
-                let field = surface.editor.currentEditor(), field.string == draft,
-                field.selectedRange == NSRange(location: draft.utf16.count, length: 0)
+                surface.window?.firstResponder === surface.editor, surface.editor.string == draft,
+                surface.editor.selectedRange() == NSRange(location: draft.utf16.count, length: 0)
             else { throw Failure(reason: "Expected #all with the restored draft focused at the end") }
         } catch {
             try capture(surface, to: output.appendingPathComponent("nova-failed.png"))
@@ -91,7 +91,7 @@ extension Parity {
         }
         try capture(surface, to: output.appendingPathComponent("nova.png"))
         let report = TabReport(
-            chatId: chat.id, draft: surface.editor.stringValue, tabs: titles(),
+            chatId: chat.id, draft: surface.editor.string, tabs: titles(),
             active: name, unread: chat.unreadCount, messageId: row.id)
         try JSONEncoder().encode(report).write(to: output.appendingPathComponent("nova.json"))
     }

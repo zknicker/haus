@@ -1,3 +1,4 @@
+import HausKit
 import WebKit
 
 @MainActor final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
@@ -135,12 +136,5 @@ import WebKit
     private func webViewFailed(_ webView: WKWebView, _ error: Error) {
         if (error as? URLError)?.code != .cancelled { (webView as? Page)?.failed = true }
         changed()
-    }
-}
-
-extension URL {
-    var isWebLink: Bool {
-        guard let scheme = scheme?.lowercased(), let host, !host.isEmpty else { return false }
-        return (scheme == "https" || scheme == "http") && user == nil && password == nil
     }
 }

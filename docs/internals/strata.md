@@ -56,7 +56,8 @@ The gallery and Nova are separate clients of the kit. Neither can import the oth
 ### Native controls and the gallery
 
 Start with the [existing Haus theme](../../apps/website/src/styles/default-theme.css) and the
-corresponding Haus interaction. [Generate Kit tokens](../../scripts/agent-html-tokens/generate-haus-kit.ts)
+corresponding Haus interaction. The [source catalog](native-gallery.md#find-a-component) links
+installed HeroUI families to their Haus callers, examples, checks and known gaps. [Generate Kit tokens](../../scripts/agent-html-tokens/generate-haus-kit.ts)
 when colors, typography, control geometry or the reaction catalog change. Check the result with
 `bun scripts/agent-html-tokens/generate-haus-kit.ts --check`. The generated values travel with
 the app so a Mac build can run offline.
@@ -72,7 +73,8 @@ the app so a Mac build can run offline.
   clicks follow the visible rows. Leave marked text alone during a redraw.
   Use the same action from a shortcut, a contextual menu and an accessibility request.
   Keep focus on a stable identity across a reorder. Scope traversal to an open modal, then
-  return to the invoking control.
+  return to the invoking control. Stop hit testing a closing overlay as soon as dismissal
+  begins, including native fields inside an animated surface.
 - [Gallery stories](native-gallery.md) are local examples. A reusable component takes typed
   values from each client. Keep the fixture, inspector and gallery actions out of Nova.
   Exercise a shared change in the gallery and the affected Nova journeys. Gallery captures
@@ -167,9 +169,16 @@ execution routing or contact a Computer to send a message.
 
 Follow [Send](../../apps/nova/features/chat/chat.odin) through the
 [Mac controls](../../apps/nova/Sources/Nova/surface.swift) to
-[Conversation](../../apps/nova/Sources/NovaClient/conversation.swift). The receipt acknowledges
-the write. The message-created event triggers a fresh read. Only the Server page populates
-the visible transcript. A new feature should have an equally short, traceable path.
+[chat drafts](../../apps/nova/Sources/NovaClient/chat-drafts.swift). The Swift client owns
+one active write per chat and keeps a newer draft separate. A receipt acknowledges the write.
+The message-created event triggers a fresh read. Either can arrive first. A matching
+Server row confirms the send by Server, chat, viewer and nonce.
+
+The [transcript](../../apps/nova/Sources/Nova/transcript-entry.swift) can display a local send
+and its staged thumbnails beside Server rows. Only posted rows own message IDs, offer message
+actions and advance read cursors. When the confirmed row arrives, transfer the image cache
+to the Server attachment IDs. Scope media to its originating message so stepping through an
+open viewer survives a new page of chat history.
 
 ## Checks, lint and review
 

@@ -79,21 +79,21 @@
     {
         "id": "chat.replies",
         "sprint": 3,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Reply inline, reload and jump to the original message outside the loaded page.",
         "reference": "apps/website/e2e/tests/inline-replies.spec.ts"
     },
     {
         "id": "chat.reactions",
         "sprint": 3,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Add and remove a reaction and check the remaining actors and emoji order after reload.",
         "reference": "docs/features/chat.md"
     },
     {
         "id": "chat.attachments",
         "sprint": 3,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Send multiple images, see them pending and confirmed, then step through them in the viewer.",
         "reference": "apps/website/e2e/tests/chat-attachments.spec.ts"
     },

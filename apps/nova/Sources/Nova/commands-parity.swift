@@ -120,14 +120,14 @@ extension Parity {
         try press("#all", in: surface)
         try type("Keep this draft", in: surface)
         let selection = NSRange(location: 5, length: 4)
-        surface.editor.currentEditor()?.selectedRange = selection
+        surface.editor.setSelectedRange(selection)
         try shortcut("k", 40, .command)
         _ = NSApp.mainMenu?.performKeyEquivalent(with: try key("1", code: 18, modifiers: .command))
         guard let field = menu.search.currentEditor() as? NSTextView else {
             throw Failure(reason: "A tab shortcut moved typing behind the command menu")
         }
         field.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
-        guard menu.isHidden, surface.editor.currentEditor()?.selectedRange == selection,
+        guard menu.isHidden, surface.window?.firstResponder === surface.editor, surface.editor.selectedRange() == selection,
             client.draft.text == "Keep this draft"
         else {
             throw Failure(reason: "Closing the menu lost the draft or selection")
