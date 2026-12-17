@@ -1,0 +1,72 @@
+# Haus Metal Lab
+
+A standalone Mac experiment in rendering a Haus conversation. No changes to the shipping clients.
+Requires macOS 26+, Xcode with the Metal toolchain, Odin (tested with dev-2026-12) and the
+repo's dev-port command for local Server access.
+
+```sh
+cd experiments/haus-metal
+./build.sh
+./run.sh
+```
+
+The build also creates a locally signed `.build/Haus Metal Lab.app`. Double-click it to run offline.
+Click a person, scroll either column or pause the shader. Reduce Motion starts paused. The
+simulation generates visible rows on demand from 100,000 logical positions and animates 50
+synthetic activity levels. It measures scrolling cost, not storage or 50 real Agent executions.
+
+With `bun run dev` running at the repo root, use `./run.sh --local`. This opens a loopback-only
+development session and bootstraps the development Server as the iPhone client does. Credentials
+stay in memory. Chat access is read-only, with the newest page first. The chat directory loads
+once at startup. Reopen to see directory changes. Each message shows one line of plain text.
+The decorative header is independent of Server activity.
+
+## Ownership
+
+- AppKit delivers input on the main actor. The C bridge borrows fixed-width values and arrays
+  for a single synchronous call. Odin never retains Swift memory. `engine/workspace.odin`
+  reduces a discriminated union of input and snapshot events into window state. Switching chats
+  clears previous rows before starting the next read.
+- `Sources/Lab/server.swift` owns the development session and the focused
+  `chat.onMessageCreated` subscription through the existing HausTransport package. A matching
+  notification and each stream connection invalidate the visible page. One active read and
+  a dirty flag bound work during bursts. A cancelled selection cannot publish a late result.
+  The page is authoritative. No event log or parallel message store.
+- `engine/scene.odin` composes the workspace. `engine/ui` is the immediate-mode component
+  library. Each component appends commands to a bounded canvas. Components have no network,
+  device, clock or global state. Only visible rows plus partial edges emit commands.
+- Swift resolves semantic text roles from the current snapshot and caches Core Text textures
+  under a 16 MiB cost limit. The renderer consumes the display list in order. Metal draws
+  the folded light field, avatars, surfaces, meters and text quads. Clipping separates the
+  independently scrolling columns. A paused window redraws on changes.
+- `--swift` substitutes the Swift visible-range and activity calculation. Both paths share
+  the Odin component tree, Swift host and Metal pipeline. This controls the workload but cannot
+  rank whole-language performance. The bridge layout and enum values must agree across
+  `scene.h`, Odin and Swift. Keep this interface small.
+
+## Design references
+
+[Zed's GPUI ownership model](https://zed.dev/blog/gpui-ownership) separates observation and typed
+events. [Codex App Server](https://openai.com/index/unlocking-the-codex-harness/) isolates the
+agent protocol from UI clients. Haus already defines [focused events](../../specs/realtime-events.md),
+so this client reuses them. [Orui](https://github.com/andzdroid/orui) illustrates immediate-mode
+composition in Odin. [Diri's renderer](https://github.com/cristicretu/diri/blob/main/diri-odin/src/shader.metal)
+inspired the experiment. The shader here is original.
+
+## Verification
+
+```sh
+odin test engine -out:.build/engine-tests
+./run.sh --bench
+./run.sh --bench --swift
+./run.sh --local --probe
+./run.sh --smoke
+```
+
+Both benchmarks replay the same 6-point scroll steps at 2160 × 1400, warm up for 30 frames,
+then measure 300 CPU submissions through GPU completion serially. Inspect the last frames
+in `.build/odin.png` and `.build/swift.png`. The window smoke uses drawable presentation times
+and checks selection and pause. Actual cadence depends on the display and power state.
+
+Before considering migration, test variable-height rich messages, text selection and IME input,
+accessibility, browser embedding, memory residency, cold start and long sessions.
