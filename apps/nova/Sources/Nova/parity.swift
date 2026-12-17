@@ -16,7 +16,7 @@ import AppKit
     static func port() throws -> UInt16 {
         let args = CommandLine.arguments
         let env = ProcessInfo.processInfo.environment
-        guard args.count == 7, args[1] == "--parity", ["send", "read", "tabs"].contains(args[2]),
+        guard args.count == 7, args[1] == "--parity", ["send", "read", "tabs", "panes"].contains(args[2]),
             env["NODE_ENV"] == "test", env["HAUS_DEV_STACK"] == "1",
             let run = env["HAUS_E2E_RUN_ID"], !run.isEmpty,
             let port = UInt16(args[3]), args[3] == env["HAUS_SERVER_PORT"],
@@ -42,6 +42,10 @@ import AppKit
         guard let chat = client.selected, chat.isAll,
             let window = surface.window, window.isVisible, surface.submissions > 0
         else { throw Failure(reason: "Missing #all window or drawable") }
+        if args[2] == "panes" {
+            return try await panes(
+                surface, draft: args[4], marker: String(args[5].dropFirst(5)), output: output)
+        }
         if args[2] == "tabs" {
             return try await tabs(surface, chatID: chat.id, draft: args[4], incoming: args[5], output: output)
         }

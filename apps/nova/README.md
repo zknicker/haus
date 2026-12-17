@@ -27,14 +27,20 @@ focus. A hidden channel can still gain an unread badge.
 - With multiple tabs open, Command-W closes the selected tab. Middle-click closes the
   tab under the pointer. Command-Shift-T restores the last closed tab with its history.
 
+Click an explicit web link in a message to open a web page beside the chat. Drag the divider
+to resize the panes. Sidebar navigation changes the chat while the page stays open.
+Closing the last web page restores the full-width conversation.
+
 The current build opens one window and keeps at least one channel tab. A fresh launch
-starts on `#all`. Home, splits, cross-window moves and browser pages remain on the plan.
+starts on `#all`. Home, moving tabs between windows, rich chat and a full browser toolbar
+remain on the plan. This prototype has only been exercised with local test pages.
 
 ## Verify
 
 `./nova.sh check` compiles each Odin feature with Haus Kit, builds the shell and the Swift
-packages, tests tab history, compiles Metal and verifies the signature. Run `./nova.sh compare chat.all`
-or `./nova.sh compare shell.tabs` for an [isolated desktop comparison](parity/README.md).
+packages, tests tab history, compiles Metal and verifies the signature. Run
+`./nova.sh compare chat.all`, `./nova.sh compare shell.tabs` or `./nova.sh compare shell.panes`
+for an [isolated desktop comparison](parity/README.md).
 Each one builds Nova and starts its own fixture. Keep the Mac unlocked for focus checks.
 See [Strata](../../docs/internals/strata.md)
 for ownership, review and evidence rules, and [the sprint plan](PLAN.md) for scope.

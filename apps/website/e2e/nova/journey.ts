@@ -1,10 +1,13 @@
 import { execFile } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { _electron, expect, type Page, type ElectronApplication, test } from '@playwright/test';
 import electronPath from 'electron';
+import { createAppTestFixture } from '../support/app-session.ts';
+import { assertOpaqueId, createClient, runPsql } from '../support/server.ts';
 
 const website = fileURLToPath(new URL('../../', import.meta.url));
 const build = join(website, '../nova/.build');
@@ -19,7 +22,7 @@ interface Journey extends Run {
 }
 
 export function parity(
-    journey: 'chat.all' | 'shell.tabs',
+    journey: 'chat.all' | 'shell.tabs' | 'shell.panes',
     compare: (run: Journey) => Promise<object>
 ) {
     test(journey, async ({ baseURL }) => {
@@ -98,7 +101,7 @@ async function withElectron<T>(
 
 export function nova(
     run: Run,
-    step: 'send' | 'read' | 'tabs',
+    step: 'send' | 'read' | 'tabs' | 'panes',
     draft: string,
     incoming: string,
     signal: AbortSignal
@@ -108,4 +111,41 @@ export function nova(
         ['--parity', step, run.port, draft, incoming, run.output],
         { timeout: 30_000, signal }
     );
+}
+
+export async function setupPeer() {
+    const peer = await createAppTestFixture('peer');
+    const sql = (query: string) => runPsql(peer.databaseUrl, query);
+    const [chatId, serverId, owner] = sql(`select c.id,c.server_id,u.id from chats c
+        join server_memberships m on m.server_id=c.server_id
+        join users u on u.id=m.user_id where c.is_all and u.auth_subject='dev:haus:owner'`).split(
+        '|'
+    );
+    assertOpaqueId(chatId);
+    assertOpaqueId(serverId);
+    assertOpaqueId(owner);
+    assertOpaqueId(peer.userId);
+    sql(`insert into server_memberships(id,server_id,user_id,role)
+        values('mem_nova_peer','${serverId}','${peer.userId}','member');
+        insert into channel_participants(server_id,chat_id,user_id)
+        values('${serverId}','${chatId}','${peer.userId}')`);
+    const cursor = () =>
+        Number(
+            sql(
+                `select sequence from chat_reads where chat_id='${chatId}' and reader_user_id='${owner}'`
+            )
+        );
+    const tip = () => Number(sql(`select last_message_sequence from chats where id='${chatId}'`));
+    const send = async (content: string) => {
+        const { message } = await createClient(peer.accessToken).chat.send.mutate({
+            serverId,
+            chatId,
+            content,
+            nonce: randomUUID(),
+        });
+        expect(message.chatId).toBe(chatId);
+        expect(message.content).toBe(content);
+        return message;
+    };
+    return { chatId, cursor, tip, send, sql };
 }

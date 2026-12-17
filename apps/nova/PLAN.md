@@ -27,13 +27,13 @@ channel, offscreen Electron text and a transparent capture. The driver now check
 three. We removed an unreachable read-only view, reused Apple request types and verified
 both appearances. A second review found no remaining blockers.
 
-Nova currently shows the latest page of active channels on the worktree Server. Drafts
-last for the app session. Keep Electron shipping. The other 41 inventory journeys remain
-uncovered, including rich content, older history, sign-in and production distribution.
+At the end of Sprint 1, 1 of 42 inventory journeys had passed. Nova shows the latest
+page of active channels on the worktree Server. Drafts last for the app session. Keep
+Electron shipping while rich content, older history, sign-in and distribution are open.
 
 ## Sprint 2 · Workspace
 
-Work in small comparisons. The active one is [`shell.tabs`](parity/README.md#tab-history-drafts-and-unread-messages).
+Pending an unlocked foreground run for [`shell.tabs`](parity/README.md#tab-history-drafts-and-unread-messages).
 The client keeps channel history per tab and drafts per chat. The Mac window supplies
 focus and the visible message sequence. Odin draws the row and the unread badges.
 
@@ -57,7 +57,16 @@ second process retained the website cookie. Neither session saw the other’s co
 Both temporary profiles were removed. Use a dedicated WebKit store for the first
 [web page](../../docs/features/browser-tabs.md#desktop-ownership) in a right pane.
 
-This leaves real website compatibility, permission and download policy, overlays,
-keyboard focus and the Electron comparison open. Keep `browser.tabs` uncovered.
-Start `shell.panes` with one local link, two live panes and a preserved left draft.
-Keep Server, Computer and execution routing unchanged.
+### Split-pane handoff
+
+[`shell.panes`](parity/README.md#live-page-beside-a-chat) passed on 2026-12-17 UTC. A peer
+posted a local page in `#all`. The right web view loaded once per client and remained live
+through `#product` and Back. The draft returned intact. Each client identified the same
+Server message. Nova also resized and closed the right pane. The comparison uses AppKit’s
+link action after hit-testing. Physical mouse input still needs a foreground check.
+
+Review caught a title arriving after the first paint. Native chrome now follows WebKit
+title, URL, load and history changes. Reopening the same URL selects the live page. The
+driver checks all chats for accidental draft sends. Keep `browser.tabs` uncovered until
+real website compatibility, permissions, downloads, overlays and keyboard focus are
+tested. Server, Computer and execution routing stay unchanged.

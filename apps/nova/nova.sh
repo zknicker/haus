@@ -10,7 +10,8 @@ case "$mode" in
     case "${2:-}" in
       chat.all) journey='chat\.all$' ;;
       shell.tabs) journey='shell\.tabs$' ;;
-      *) echo "Available comparisons: chat.all, shell.tabs" >&2; exit 2 ;;
+      shell.panes) journey='shell\.panes$' ;;
+      *) echo "Available comparisons: chat.all, shell.tabs, shell.panes" >&2; exit 2 ;;
     esac ;;
   *) echo "Usage: ./nova.sh [open|check|build|compare <journey>]" >&2; exit 2 ;;
 esac
@@ -36,6 +37,8 @@ codesign --verify --strict "$app"
 case "$mode" in
   open) exec open "$app" ;;
   compare)
+    NOVA_PAGE_PORT="$(dev-port 2)"
+    export NOVA_PAGE_PORT
     cd ../website
     bunx tsc --project e2e/nova
     HAUS_DEV_STACK=1 HAUS_E2E_TEST_DIR=./e2e/nova exec bun e2e/run-playwright.ts --grep "$journey" ;;

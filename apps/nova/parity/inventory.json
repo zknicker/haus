@@ -37,7 +37,7 @@
     {
         "id": "shell.panes",
         "sprint": 2,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Open a linked page beside its source and use the sidebar to navigate the left pane.",
         "reference": "apps/website/e2e/tests/desktop-navigation.spec.ts"
     },

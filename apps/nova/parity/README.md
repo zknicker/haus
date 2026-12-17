@@ -26,6 +26,7 @@ outcome, Server rows and Electron IDs. `nova.json` records the visible native ro
 relaunch. Inspect `nova-dark.png` from the live exchange, then `nova.png` and `electron.png`
 after recovery. Nova captures composite the Metal scene and native controls. Electron uses
 a renderer screenshot. The earlier `ready` file only signals subscription readiness.
+
 ## Tab history, drafts and unread messages
 
 Run `apps/nova/nova.sh compare shell.tabs` to [compare channel navigation](../../website/e2e/nova/tabs.spec.ts).
@@ -43,5 +44,22 @@ message unread for the wrong reason, so the comparison checks foreground state.
 
 The native driver signals readiness and the hidden badge separately. Only the Server
 check releases the native driver to reveal the chat. An interrupted run stays incomplete.
+
+## Live page beside a chat
+
+Run `apps/nova/nova.sh compare shell.panes` to [compare a split](../../website/e2e/nova/panes.spec.ts).
+The fixture serves one page on the loopback port from `dev-port 2`. A peer posts its URL.
+Electron activates the link in the actual desktop renderer. Nova checks the link’s position,
+URL and native text hit target before invoking AppKit’s link action.
+
+1. Leave a draft in `#all` and open the page beside it. Change the left pane to `#product`
+   and check that its composer is empty. Go Back and check the complete original draft.
+2. Keep the same live web view, title and URL across all three observations in each app.
+   Require one GET per app, one matching Server message and no message containing the draft
+   in any chat. Nova also exercises the divider and closes the final web tab.
+3. Compare `electron.json` and `nova.json`. Inspect each client’s `*-product.png` and
+   returned `#all` screenshots. Electron’s native page isn’t in its renderer screenshot.
+   `electron-frames.json` pairs each separate page capture with its actual window bounds.
+   Nova composites WebKit’s own snapshot into the Metal and AppKit capture.
 
 Use [Strata’s evidence rules](../../../docs/internals/strata.md#what-counts-as-parity).

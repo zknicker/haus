@@ -2,9 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect } from '@playwright/test';
-import { createAppTestFixture } from '../support/app-session.ts';
-import { assertOpaqueId, createClient, openChannel, runPsql } from '../support/server.ts';
-import { nova, parity, type Run } from './journey.ts';
+import { openChannel } from '../support/server.ts';
+import { nova, parity, type Run, setupPeer } from './journey.ts';
 
 parity('shell.tabs', async (run) => {
     const draft = `Electron ${randomUUID()}`;
@@ -16,7 +15,7 @@ parity('shell.tabs', async (run) => {
         const composer = page.getByRole('textbox', { name: 'Message all' });
         await expect(composer).toBeVisible();
 
-        const fixture = await setup();
+        const fixture = await setupPeer();
         const { cursor, tip, send } = fixture;
         const before = tip();
         expect(before).toBeGreaterThan(0);
@@ -75,7 +74,11 @@ parity('shell.tabs', async (run) => {
     return { chatId: fixture.chatId, draft, electron, nova: native };
 });
 
-async function compareTabs(run: Run, fixture: Awaited<ReturnType<typeof setup>>, draft: string) {
+async function compareTabs(
+    run: Run,
+    fixture: Awaited<ReturnType<typeof setupPeer>>,
+    draft: string
+) {
     const { output } = run;
     const { chatId, cursor, tip, send } = fixture;
     const incoming = `Nova ${randomUUID()}`;
@@ -122,41 +125,4 @@ async function compareTabs(run: Run, fixture: Awaited<ReturnType<typeof setup>>,
     } finally {
         controller.abort();
     }
-}
-
-async function setup() {
-    const peer = await createAppTestFixture('peer');
-    const sql = (query: string) => runPsql(peer.databaseUrl, query);
-    const [chatId, serverId, owner] = sql(`select c.id,c.server_id,u.id from chats c
-        join server_memberships m on m.server_id=c.server_id
-        join users u on u.id=m.user_id where c.is_all and u.auth_subject='dev:haus:owner'`).split(
-        '|'
-    );
-    assertOpaqueId(chatId);
-    assertOpaqueId(serverId);
-    assertOpaqueId(owner);
-    assertOpaqueId(peer.userId);
-    sql(`insert into server_memberships(id,server_id,user_id,role)
-        values('mem_nova_peer','${serverId}','${peer.userId}','member');
-        insert into channel_participants(server_id,chat_id,user_id)
-        values('${serverId}','${chatId}','${peer.userId}')`);
-    const cursor = () =>
-        Number(
-            sql(
-                `select sequence from chat_reads where chat_id='${chatId}' and reader_user_id='${owner}'`
-            )
-        );
-    const tip = () => Number(sql(`select last_message_sequence from chats where id='${chatId}'`));
-    const send = async (content: string) => {
-        const { message } = await createClient(peer.accessToken).chat.send.mutate({
-            serverId,
-            chatId,
-            content,
-            nonce: randomUUID(),
-        });
-        expect(message.chatId).toBe(chatId);
-        expect(message.content).toBe(content);
-        return message;
-    };
-    return { chatId, cursor, tip, send, sql };
 }
