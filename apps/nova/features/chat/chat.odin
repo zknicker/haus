@@ -6,6 +6,7 @@ Composer :: enum i32 { Empty, Ready, Sending, Failed }
 View :: struct {
     messages, read_failed: i32,
     composer: Composer,
+    task: i32,
 }
 
 draw :: proc(c:^ui.Canvas, bounds:ui.Box, s:View, $Action:typeid) {
@@ -13,6 +14,11 @@ draw :: proc(c:^ui.Canvas, bounds:ui.Box, s:View, $Action:typeid) {
     width := min(f32(792), w-56)
     left := x+(w-width)/2
     content := ui.box(left,bounds.y,width,bounds.h-109)
+    if s.task != 0 {
+        ui.value(c,{left,bounds.y+8,width,32},"task",0,.Subtitle)
+        content.y += 42
+        content.h -= 42
+    }
     ui.target(c,content,"Messages",Action.Transcript)
     if s.read_failed == 0 && s.messages <= 0 {
         ui.label(c,content,s.messages == 0 ? "No messages yet" : "Loading messages…",.Body,.Muted,.Center)

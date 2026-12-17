@@ -2,12 +2,13 @@ package shell
 import "base:runtime"
 import "kit:ui"
 import "feature:chat"
+import "feature:home"
 import "feature:sidebar"
 import "feature:browser"
 
 Action :: enum i32 {
     Sidebar, Reload, Transcript, Editor, Send, Select_Tab, Close_Tab, Back, Forward,
-    Select_Page, Close_Page, Reload_Page, Web_Content, Divider,
+    Select_Page, Close_Page, Reload_Page, Web_Content, Divider, New_Task, Prompt, Pick, Start,
 }
 Connection :: enum i32 { Starting, Live, Reconnecting, Stopped }
 Workspace :: struct {
@@ -18,6 +19,8 @@ Workspace :: struct {
     pages, page, web_focused: i32,
     browser: browser.View,
     divider, minimum_width: f32,
+    is_home: i32,
+    home: home.View,
 }
 
 @(export)
@@ -26,7 +29,7 @@ nova_scene :: proc "c" (s:^Workspace, rows:[^]sidebar.Row, w,h:f32, commands:[^]
     c := ui.Canvas{output=commands[:capacity]}
     rail := clamp(w*0.20,f32(204),f32(258))
     ui.fill(&c,{0,0,w,h},.Base)
-    working := s.connection == .Starting || s.chat.composer == .Sending
+    working := s.connection == .Starting || s.chat.composer == .Sending || s.home.sending != 0
     ui.effect(&c,{7,8,54,54},.Orb,0,working ? 0 : 3,0.8)
     ui.value(&c,{64,13,rail-80,24},"server",0,.Subtitle)
     states := [?]cstring{"Connecting…","Connected","Reconnecting…","Disconnected"}
@@ -49,7 +52,12 @@ nova_scene :: proc "c" (s:^Workspace, rows:[^]sidebar.Row, w,h:f32, commands:[^]
             browser.draw(&c,{x+1,58,w-x-1,h-58},s.browser,Action)
         }
         draw_tabs(&c,{rail,0,width,58},s.tabs,false,s.web_focused == 0)
-        chat.draw(&c,{rail,58,width,h-58},s.chat,Action)
+        area := ui.box(rail,58,width,h-58)
+        if s.is_home != 0 {
+            home.draw(&c,area,s.home,Action)
+        } else {
+            chat.draw(&c,area,s.chat,Action)
+        }
     } else {
         b := ui.box(rail,0,w-rail,h)
         if s.connection == .Stopped {

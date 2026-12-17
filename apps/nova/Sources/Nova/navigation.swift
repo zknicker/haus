@@ -16,9 +16,11 @@ extension Surface: NSMenuItemValidation {
             item.target = self
             item.representedObject = destination
         }
-        go.addItem(withTitle: "Focus Sidebar", action: #selector(focusSidebar), keyEquivalent: "").target = self
+        go.addItem(withTitle: "Focus Sidebar", action: #selector(focusSidebar), keyEquivalent: "").target =
+            self
         add(go, "Back", "[") { $0.canBack ? .back : nil }
         add(go, "Forward", "]") { $0.canForward ? .forward : nil }
+        add(go, "New Task", "") { $0.tabs.current == nil ? nil : .go(.home) }
         add(tab, "Close Tab", "w") { $0.webFocused || $0.tabCount > 1 ? .close($0.activeTab) : nil }
         add(tab, "Reopen Closed Tab", "t", [.command, .shift]) {
             !$0.webFocused && $0.tabs.canReopen ? .reopen : nil
@@ -66,20 +68,21 @@ extension Surface: NSMenuItemValidation {
             case .selectTab, .closeTab: navigate(.close(index))
             case .selectPage, .closePage: closePage(index)
             case .sidebar:
-                if let chat = row?.chat { client.navigate(.open(chat.id, background: true)) }
+                if let id = row?.destination { client.navigate(.open(id, background: true)) }
             default: break
             }
             return
         }
         switch control.action {
         case .sidebar:
-            let id: String
             guard let row else { return }
             switch row {
-            case .chat(let chat): id = chat.id
+            case .chat, .task: break
             case .captains: return client.sidebar.toggle("captains")
+            case .tasks: return client.sidebar.toggle("tasks")
             case .folder(let folder): return client.sidebar.toggle(folder.id)
             }
+            guard let id = row.destination else { return }
             if sender.modifiers.contains(.shift) {
                 navigate(.open(id, background: false))
             } else if sender.modifiers.contains(.command) {
@@ -96,7 +99,11 @@ extension Surface: NSMenuItemValidation {
         case .forward: navigate(.forward)
         case .reload: reloadChat()
         case .send: client.send()
-        case .transcript, .editor, .webContent, .divider: preconditionFailure("Native input")
+        case .newTask: navigate(.go(.home))
+        case .pick:
+            pickerMenu(sender)?.popUp(positioning: nil, at: .zero, in: sender)
+        case .start: client.startTask()
+        case .prompt, .transcript, .editor, .webContent, .divider: preconditionFailure("Native input")
         }
     }
 
@@ -113,9 +120,17 @@ extension Surface: NSMenuItemValidation {
             }
         }
         scene.webFocused = false
-        let previous = client.tabs.current?.id
+        let previous = client.destination
         client.navigate(action)
-        if case .close = action, previous == client.tabs.current?.id { return }
+        if case .close = action, previous == client.destination { return }
+        focusComposer()
+    }
+
+    func focusComposer() {
+        if client.destination == .home {
+            window?.makeFirstResponder(prompt)
+            return
+        }
         window?.makeFirstResponder(editor)
         if let field = editor.currentEditor() {
             field.selectedRange = NSRange(location: field.string.utf16.count, length: 0)

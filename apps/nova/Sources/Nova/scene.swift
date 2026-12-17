@@ -7,7 +7,7 @@ import WebKit
 
 enum Action: Int32 {
     case sidebar, reload, transcript, editor, send, selectTab, closeTab, back, forward
-    case selectPage, closePage, reloadPage, webContent, divider
+    case selectPage, closePage, reloadPage, webContent, divider, newTask, prompt, pick, start
 }
 extension Command { var action: Action { Action(rawValue: option)! } }
 
@@ -47,6 +47,8 @@ extension Command { var action: Action { Action(rawValue: option)! } }
                 return SidebarRow(
                     kind: chat.captainID == nil ? 0 : 1,
                     unread: Int32(clamping: chat.unreadCount), folded: 0)
+            case .task: return SidebarRow(kind: 4, unread: 0, folded: 0)
+            case .tasks: return SidebarRow(kind: 2, unread: 0, folded: sidebar.isFolded("tasks") ? 1 : 0)
             case .captains:
                 return SidebarRow(kind: 2, unread: 0, folded: sidebar.isFolded("captains") ? 1 : 0)
             case .folder(let folder):
@@ -58,7 +60,8 @@ extension Command { var action: Action { Action(rawValue: option)! } }
             guard let id else { return -1 }
             return Int32(rows.firstIndex { $0.chat?.id == id } ?? -1)
         }
-        state.selected = index(tabs.current?.id)
+        state.selected = Int32(
+            rows.firstIndex { $0.destination != nil && $0.destination == client.destination } ?? -1)
         state.lifted = index(sidebar.lifted)
         state.reveal = index(sidebar.lifted ?? returning)
         state.first += scroll
@@ -82,6 +85,17 @@ extension Command { var action: Action { Action(rawValue: option)! } }
             }
         state.messages = Int32(client.messages?.count ?? -1)
         state.read_failed = client.readFailed ? 1 : 0
+        state.task = client.selectedTask != nil ? 1 : 0
+        state.is_home = client.destination == .home ? 1 : 0
+        let home = client.home
+        state.sending = home.submitting ? 1 : 0
+        if client.destination == .home {
+            state.empty = home.prompt.isEmpty ? 1 : 0
+            state.enabled = home.canStart ? 1 : 0
+            state.notice = home.notice == nil ? 0 : home.failure == nil ? 1 : 2
+            state.effort = home.options(.effort).count > 1 ? 1 : 0
+            state.branch = home.selected(.repo)?.id == nil ? 0 : home.options(.branch).isEmpty ? 1 : 2
+        }
         let draft = client.draft
         if draft.failed {
             state.composer = 3
@@ -114,6 +128,11 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         case "unread":
             let count = rows[Int(item.value)].chat?.unreadCount ?? 0
             return count > 99 ? "99+" : String(count)
+        case "choice": return client.home.label(Home.Picker(rawValue: item.value)!)
+        case "notice": return client.home.notice ?? ""
+        case "task":
+            guard let task = client.selectedTask else { return "" }
+            return "\(task.shortID)   \(task.title)"
         case "server": return client.server?.displayName ?? "Haus"
         default: preconditionFailure(item.title)
         }
@@ -121,6 +140,9 @@ extension Command { var action: Action { Action(rawValue: option)! } }
 
     func identifier(_ item: Command) -> String {
         switch item.action {
+        case .pick:
+            Home.Picker(rawValue: item.value)!.title + " · "
+                + client.home.label(Home.Picker(rawValue: item.value)!)
         case .sidebar: rows[Int(item.value)].title
         case .selectPage, .closePage: item.title + " " + browser.pages[Int(item.value)].label
         case .selectTab, .closeTab: item.title + " " + tabName(Int(item.value))
@@ -129,7 +151,10 @@ extension Command { var action: Action { Action(rawValue: option)! } }
     }
 
     private func tabName(_ index: Int) -> String {
-        let id = tabs.pages[index].id
-        return client.chats.first { $0.id == id }?.sidebarTitle ?? id
+        switch tabs.pages[index].destination {
+        case .home: "Home"
+        case .chat(let id): client.chats.first { $0.id == id }?.sidebarTitle ?? id
+        case .task(let id): client.sidebar.tasks.first { $0.id == id }?.title ?? id
+        }
     }
 }

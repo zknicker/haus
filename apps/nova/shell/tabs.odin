@@ -14,7 +14,7 @@ draw_tabs :: proc(c:^ui.Canvas, row:ui.Box, tabs:Tab_Row, web, focused:bool) {
         if tabs.forward > 0 { ui.target(c,forward,"Forward",Action.Forward) }
     }
     start: f32 = web ? 12 : 84
-    area := row.w-start-(web ? 12 : 58)
+    area := row.w-start-(web ? 12 : 88)
     visible := clamp(i32(area/38),1,tabs.count)
     first := clamp(tabs.active-visible/2,0,tabs.count-visible)
     width := min(f32(184),area/f32(visible))
@@ -37,6 +37,9 @@ draw_tabs :: proc(c:^ui.Canvas, row:ui.Box, tabs:Tab_Row, web, focused:bool) {
         ui.target(c,tab,"Tab",web ? Action.Select_Page : Action.Select_Tab,i)
     }
     if web { return }
+    home := ui.box(x+start+width*f32(visible),y,32,34)
+    ui.symbol(c,home,"square.and.pencil",.Muted,14)
+    ui.target(c,home,"New Task",Action.New_Task)
     reload := ui.box(x+row.w-48,y,32,34)
     ui.symbol(c,reload,"arrow.clockwise",.Muted,14)
     ui.target(c,reload,"Reload",Action.Reload)

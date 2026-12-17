@@ -5,11 +5,18 @@ import HausTransport
 extension Conversation {
     func listen(_ scope: ServerScopeInput) async throws {
         try await withThrowingDiscardingTaskGroup { group in
+            for stream in [RealtimeStream.taskCreated, .taskUpdated] {
+                group.addTask {
+                    try await self.observe(stream, scope) { (event: TaskChangedEvent) in
+                        if event.serverID == scope.serverID { self.refreshTasks() }
+                    }
+                }
+            }
             group.addTask {
                 try await self.observe(.messageCreated, scope) { (event: MessageCreatedEvent) in
                     guard event.serverID == scope.serverID else { return }
-                    if event.chatID == self.selected?.id { self.loadMessages() }
-                    self.refreshChats()
+                    if event.chatID == self.chatID { self.loadMessages() }
+                    if event.taskID == nil { self.refreshChats() }
                 }
             }
             group.addTask {

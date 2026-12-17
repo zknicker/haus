@@ -79,6 +79,7 @@ extension Surface {
             return item
         }
         switch row {
+        case .task, .tasks: return nil
         case .captains:
             _ = add("New folder…", to: menu) { $0.nameFolder() }
         case .folder(let folder):

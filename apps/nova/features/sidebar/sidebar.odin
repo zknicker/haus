@@ -1,7 +1,7 @@
 package sidebar
 import "kit:ui"
 
-Kind :: enum i32 { Project, Captain, Captains, Folder }
+Kind :: enum i32 { Project, Captain, Section, Folder, Task }
 Row :: struct { kind: Kind, unread, folded: i32 }
 View :: struct { selected, rows, first, lifted, reveal: i32 }
 
@@ -21,7 +21,7 @@ draw :: proc(c:^ui.Canvas, s:^View, area:ui.Box, rows:[^]Row, action:$A) {
             ui.stroke(c,b,.Accent,9)
         }
         ui.target(c,b,"Sidebar",action,i)
-        if row.kind == .Captains || row.kind == .Folder {
+        if row.kind == .Section || row.kind == .Folder {
             if row.kind == .Folder { ui.symbol(c,{17,y,22,34},"folder",.Muted,14) }
             left:f32 = row.kind == .Folder ? 45 : 19
             ui.value(c,{left,y,area.w-left-37,34},"row",i,.Caption,.Muted)
@@ -30,6 +30,8 @@ draw :: proc(c:^ui.Canvas, s:^View, area:ui.Box, rows:[^]Row, action:$A) {
         }
         if row.kind == .Captain {
             ui.effect(c,{12,y+1,32,32},.Orb,1,3,0.8)
+        } else if row.kind == .Task {
+            ui.symbol(c,{17,y,22,34},"circle.dotted",active ? .Accent : .Muted,13)
         } else {
             ui.symbol(c,{17,y,22,34},"number",active ? .Accent : .Muted,14)
         }

@@ -1,6 +1,14 @@
+import Foundation
+
+package enum Destination: Hashable, Sendable {
+    case home
+    case chat(String)
+    case task(String)
+}
+
 package enum Navigation {
-    case go(String)
-    case open(String, background: Bool)
+    case go(Destination)
+    case open(Destination, background: Bool)
     case select(Int)
     case close(Int)
     case reopen, back, forward
@@ -11,11 +19,12 @@ package struct Tabs {
     private static let historyLimit = 50, closedLimit = 20
 
     package struct Page {
-        var past: [String] = []
-        package var id: String
-        var future: [String] = []
+        let id = UUID()
+        var past: [Destination] = []
+        package var destination: Destination
+        var future: [Destination] = []
 
-        mutating func pruneHistory(_ ids: Set<String>) {
+        mutating func pruneHistory(_ ids: Set<Destination>) {
             past.removeAll { !ids.contains($0) }
             future.removeAll { !ids.contains($0) }
         }
@@ -30,14 +39,14 @@ package struct Tabs {
     package var canBack: Bool { current?.past.isEmpty == false }
     package var canForward: Bool { current?.future.isEmpty == false }
 
-    mutating func reconcile(_ channels: [String]) {
-        guard let first = channels.first else {
+    mutating func reconcile(_ available: [Destination]) {
+        guard let first = available.first else {
             self = Tabs()
             return
         }
-        let ids = Set(channels)
+        let ids = Set(available)
         for index in pages.indices.reversed() {
-            if ids.contains(pages[index].id) {
+            if ids.contains(pages[index].destination) {
                 pages[index].pruneHistory(ids)
             } else {
                 pages.remove(at: index)
@@ -45,9 +54,9 @@ package struct Tabs {
                 nextInsertion = nil
             }
         }
-        closed.removeAll { !ids.contains($0.1.id) }
+        closed.removeAll { !ids.contains($0.1.destination) }
         for index in closed.indices { closed[index].1.pruneHistory(ids) }
-        if pages.isEmpty { pages.append(Page(id: first)) }
+        if pages.isEmpty { pages.append(Page(destination: first)) }
         active = min(active, pages.count - 1)
     }
 
@@ -56,23 +65,26 @@ package struct Tabs {
         switch action {
         case .go(let id):
             nextInsertion = nil
-            guard page.id != id else { return }
-            let past = (page.past + [page.id]).suffix(Self.historyLimit - 1)
-            pages[active] = Page(past: Array(past), id: id)
+            guard page.destination != id else { return }
+            let past = (page.past + [page.destination]).suffix(Self.historyLimit - 1)
+            page.past = Array(past)
+            page.destination = id
+            page.future = []
+            pages[active] = page
         case .open(let id, let background):
             let insertion = nextInsertion ?? active + 1
-            pages.insert(Page(id: id), at: insertion)
+            pages.insert(Page(destination: id), at: insertion)
             nextInsertion = background ? insertion + 1 : nil
             if !background { active = insertion }
         case .back:
             guard let id = page.past.popLast() else { return }
-            page.future.append(page.id)
-            page.id = id
+            page.future.append(page.destination)
+            page.destination = id
             pages[active] = page
         case .forward:
             guard let id = page.future.popLast() else { return }
-            page.past.append(page.id)
-            page.id = id
+            page.past.append(page.destination)
+            page.destination = id
             pages[active] = page
         case .select(let index):
             nextInsertion = nil

@@ -13,7 +13,8 @@ extension ChatSummary {
 @MainActor package final class Sidebar {
     package enum Row {
         case chat(ChatSummary)
-        case captains
+        case captains, tasks
+        case task(TaskRecord)
         case folder(HomeSidebar.CaptainGroups.Folder)
 
         package var chat: ChatSummary? {
@@ -21,16 +22,27 @@ extension ChatSummary {
             return nil
         }
 
+        package var destination: Destination? {
+            switch self {
+            case .chat(let chat): .chat(chat.id)
+            case .task(let task): .task(task.id)
+            default: nil
+            }
+        }
+
         package var title: String {
             switch self {
             case .chat(let chat): chat.sidebarTitle
             case .captains: "Captains"
+            case .tasks: "Tasks"
+            case .task(let task): task.title
             case .folder(let folder): folder.name
             }
         }
     }
 
-    private let scope = ServerScope()
+    private let scope: ServerScope
+    package private(set) var tasks: [TaskRecord] = []
     private let client: TRPCClient
     private let organization: CaptainOrganizationModel
     private let preferences: UserDefaults
@@ -48,21 +60,21 @@ extension ChatSummary {
     package var canFile: Bool { folders != nil && !saving }
     var changed: () -> Void = {}
 
-    init(_ client: TRPCClient, preferences: UserDefaults) {
+    init(_ client: TRPCClient, scope: ServerScope, preferences: UserDefaults) {
+        self.scope = scope
         self.client = client
         self.preferences = preferences
         organization = CaptainOrganizationModel(client: client, scope: scope)
     }
 
     func start(server: String, viewer: String) {
-        scope.activate(server)
         prefix = "sidebar.\(server).\(viewer)."
         folded = Set(preferences.stringArray(forKey: prefix + "folded") ?? [])
     }
 
     func reset() {
         reading?.cancel()
-        scope.activate(nil)
+        tasks = []
         organization.reset()
         agents = []
         lifted = nil
@@ -116,7 +128,19 @@ extension ChatSummary {
             })
         rows = chats.filter(\.isAll).map(Row.chat)
         rows += projects.compactMap { byID[$0].map(Row.chat) }
-        guard !captains.isEmpty || folders?.folders.isEmpty == false else { return }
+        appendCaptains(byAgent)
+        if !tasks.isEmpty {
+            rows.append(.tasks)
+            if !folded.contains("tasks") { rows += tasks.map(Row.task) }
+        }
+    }
+
+    func showTasks(_ active: [TaskRecord]) {
+        tasks = active
+        rebuildRows()
+    }
+
+    private func appendCaptains(_ byAgent: [String: ChatSummary]) {
         rows.append(.captains)
         guard !folded.contains("captains") else { return }
         let groups = HomeSidebar.captainGroups(agentIDs: captains, folders: folders)

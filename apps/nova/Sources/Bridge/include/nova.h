@@ -6,9 +6,10 @@ typedef struct {
 typedef struct {
     int32_t selected, rows, first, lifted, reveal, connection;
     int32_t tabs, active, back, forward;
-    int32_t messages, read_failed, composer;
+    int32_t messages, read_failed, composer, task;
     int32_t pages, page, web_focused, page_loading, page_failed;
     float divider, minimum_width;
+    int32_t is_home, empty, enabled, sending, notice, effort, branch;
 } Workspace;
 
 int32_t nova_scene(Workspace *, const SidebarRow *rows, float width, float height, void *commands, int32_t capacity);

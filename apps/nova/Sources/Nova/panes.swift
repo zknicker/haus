@@ -59,7 +59,7 @@ extension Surface {
         if scene.browser.current == nil {
             scene.webFocused = false
             scene.divider = 0
-            window?.makeFirstResponder(editor)
+            focusComposer()
             refresh()
         } else if wasFocused {
             focusPage()

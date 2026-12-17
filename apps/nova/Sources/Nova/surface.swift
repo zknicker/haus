@@ -10,6 +10,7 @@ import NovaClient
     let transcript = Transcript()
     let divider = Divider()
     let editor = NSTextField()
+    let promptScroll = NSTextView.scrollableTextView()
     private(set) var buttons: [TargetButton] = []
     private(set) var submissions = 0
     private(set) var time: Float = 1.25
@@ -31,6 +32,7 @@ import NovaClient
         editor.delegate = self
         addSubview(transcript.scroll)
         addSubview(editor)
+        installPrompt()
         installBrowser()
         transcript.scroll.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(
@@ -60,7 +62,7 @@ import NovaClient
     }
 
     func updateMotion() {
-        let active = client.connection == .starting || client.draft.sending
+        let active = client.connection == .starting || client.draft.sending || client.home.submitting
         isPaused =
             !active || window?.occlusionState.contains(.visible) != true
             || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
@@ -71,6 +73,7 @@ import NovaClient
         scene.rebuild(size: bounds.size, appearance: effectiveAppearance, scroll: scroll)
         let controls = scene.controls
         alignBrowser()
+        alignPrompt()
         let messageArea = controls.first { $0.action == .transcript }
         transcript.scroll.isHidden = messageArea == nil
         if let messageArea {
@@ -81,14 +84,14 @@ import NovaClient
         editor.isHidden = composer == nil
         if let composer {
             editor.frame = composer.bounds
-            let placeholder = "Message \(client.selected?.sidebarTitle ?? "")"
+            let placeholder = "Message \(client.selected?.sidebarTitle ?? client.selectedTask?.title ?? "")"
             editor.placeholderString = placeholder
             editor.setAccessibilityLabel(placeholder)
             if editor.isEditable == client.draft.sending { editor.isEditable = !client.draft.sending }
             if editor.stringValue != client.draft.text { editor.stringValue = client.draft.text }
         }
         let targets = controls.enumerated().filter {
-            ![.transcript, .editor, .webContent, .divider].contains($0.element.action)
+            ![.prompt, .transcript, .editor, .webContent, .divider].contains($0.element.action)
         }
         while buttons.count > targets.count { buttons.removeLast().removeFromSuperview() }
         while buttons.count < targets.count {
@@ -107,7 +110,7 @@ import NovaClient
             let unread = row?.chat?.unreadCount ?? 0
             button.setAccessibilityValue(unread > 0 ? "\(unread) unread" : nil)
             button.setAccessibilitySelected(
-                (row?.chat != nil && row?.chat?.id == scene.tabs.current?.id)
+                (row?.destination != nil && row?.destination == client.destination)
                     || (target.action == .selectTab && scene.tabs.active == Int(target.value))
                     || (target.action == .selectPage && scene.browser.active == Int(target.value)))
             button.toolTip = button.title
@@ -128,10 +131,10 @@ import NovaClient
     }
 
     @objc func viewportChanged() {
-        guard let chat = client.selected else { return }
+        guard let chatID = client.chatID else { return }
         let reading = isReadingWindow
-        let sequence = reading ? transcript.visibleSequence(in: chat.id) : 0
-        client.visible(chatID: chat.id, sequence: sequence, focused: reading)
+        let sequence = reading ? transcript.visibleSequence(in: chatID) : 0
+        client.visible(chatID: chatID, sequence: sequence, focused: reading)
     }
 
     func controlTextDidChange(_ notification: Notification) {

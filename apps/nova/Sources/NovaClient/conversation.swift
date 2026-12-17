@@ -1,4 +1,5 @@
 import Foundation
+import HausAppModel
 import HausModels
 import HausTransport
 
@@ -18,20 +19,29 @@ import HausTransport
     package private(set) var viewerID: String?
     package private(set) var chats: [ChatSummary] = []
     package private(set) var tabs = Tabs()
+    package var destination: Destination? { tabs.current?.destination }
+    package var chatID: String? { selected?.id ?? selectedTask?.chatID }
+    package var selectedTask: TaskRecord? {
+        guard case .task(let id) = destination else { return nil }
+        return sidebar.tasks.first { $0.id == id }
+    }
     package var selected: ChatSummary? {
-        guard let id = tabs.current?.id else { return nil }
+        guard case .chat(let id) = destination else { return nil }
         return chats.first { $0.id == id }
     }
     package private(set) var connection = Connection.starting
     package var readFailed: Bool { transcriptFailed || listFailed || markerFailed }
     package var changed: () -> Void = {}
-    package var draft: Draft { selected.flatMap { drafts[$0.id] } ?? Draft() }
+    package var draft: Draft { chatID.flatMap { drafts[$0] } ?? Draft() }
     package var isReading: Bool { read != nil }
     package var messages: [ChatMessage]? {
-        selected.flatMap { transcripts.page(.chat($0.id))?.messages }
+        chatID.flatMap { transcripts.page(.chat($0))?.messages }
     }
 
     package let sidebar: Sidebar
+    package let home: Home
+    let scope = ServerScope()
+    var listingTasks: Task<Void, Never>?
     let client: TRPCClient
     let auth: NativeAuthClient
     var restarts = RealtimeStreamRestarts()
@@ -42,9 +52,9 @@ import HausTransport
     private var listFailed = false
     private var listing: Task<Void, Never>?
     private var listDirty = false
-    private var ledger = ChatReadLedger()
-    private var focused = false
-    private var markerFailed = false
+    var ledger = ChatReadLedger()
+    var focused = false
+    var markerFailed = false
 
     package init(port: UInt16, preferences: UserDefaults = .standard) {
         let origin = URL(string: "http://127.0.0.1:\(port)")!
@@ -55,7 +65,9 @@ import HausTransport
             config: AppConfig(serverOrigin: origin, productVersion: "0.0.0"),
             sessionTokenProvider: ClosureSessionTokenProvider { try await auth.readAccessToken() },
             decoder: HausJSON.decoder())
-        sidebar = Sidebar(client, preferences: preferences)
+        sidebar = Sidebar(client, scope: scope, preferences: preferences)
+        home = Home(client, scope: scope)
+        home.changed = { [weak self] in self?.changed() }
         sidebar.changed = { [weak self] in self?.changed() }
     }
 
@@ -70,11 +82,12 @@ import HausTransport
             if self.server?.id != server.id || viewerID != session.user.id { clearSession() }
             viewerID = session.user.id
             self.server = server
+            self.scope.activate(server.id)
             sidebar.start(server: server.id, viewer: session.user.id)
             sidebar.reconcile(available)
             chats = available
             listFailed = false
-            tabs.reconcile(chats.map(\.id))
+            reconcileTabs()
             didSelect()
             restarts = RealtimeStreamRestarts()
             try await listen(scope)
@@ -95,42 +108,55 @@ import HausTransport
         viewerID = nil
         tabs = Tabs()
         chats = []
+        scope.activate(nil)
         sidebar.reset()
+        home.reset()
+        listingTasks?.cancel()
         transcripts = TranscriptStore()
         ledger = ChatReadLedger()
         drafts = [:]
     }
 
     package func navigate(_ action: Navigation) {
-        let previous = tabs.current?.id
+        let previous = destination
         tabs.navigate(action)
-        if tabs.current?.id != previous { didSelect() } else { changed() }
+        if destination != previous { didSelect() } else { changed() }
+    }
+
+    func reconcileTabs() {
+        let previous = destination
+        tabs.reconcile([.home] + chats.map { .chat($0.id) } + sidebar.tasks.map { .task($0.id) })
+        if previous != nil && previous != destination { didSelect() } else { changed() }
     }
 
     private func didSelect() {
         focused = false
         markerFailed = false
         transcriptFailed = false
+        if destination == .home { home.refresh(chats: chats) }
         loadMessages()
         changed()
     }
 
     package func refresh() {
         sidebar.refresh()
+        refreshTasks()
         refreshChats()
+        if destination == .home { home.refresh(chats: chats) }
         loadMessages()
         acknowledge()
     }
 
     func loadMessages() {
-        guard let chat = selected else { return }
         read?.cancel()
+        read = nil
+        guard let chatID, let serverID = server?.id else { return }
         read = Task {
             do {
                 let page: ChatMessagePage = try await client.query(
-                    "chat.messages", input: ChatScopeInput(chatID: chat.id, serverID: chat.serverID))
+                    "chat.messages", input: ChatScopeInput(chatID: chatID, serverID: serverID))
                 try Task.checkCancellation()
-                transcripts.write(page, to: .chat(chat.id), as: .replace)
+                transcripts.write(page, to: .chat(chatID), as: .replace)
                 transcriptFailed = false
             } catch {
                 guard !Task.isCancelled else { return }
@@ -143,31 +169,33 @@ import HausTransport
     }
 
     package func edit(_ text: String) {
-        guard let chat = selected, !draft.sending, draft.text != text else { return }
+        guard let chatID, !draft.sending, draft.text != text else { return }
         let previous = draft
-        drafts[chat.id] = Draft(text: text)
+        drafts[chatID] = Draft(text: text)
         if previous.failed || previous.canSend != draft.canSend { changed() }
     }
 
     package func send() {
-        guard let chat = selected, !chat.isReadOnly, draft.canSend else { return }
+        guard let chatID, let serverID = server?.id, selected?.isReadOnly != true, draft.canSend else {
+            return
+        }
         let sender = viewerID
         let nonce = draft.retryNonce ?? UUID().uuidString
-        let input = ChatSendInput(serverId: chat.serverID, chatId: chat.id, content: draft.text, nonce: nonce)
-        drafts[chat.id]?.sending = true
+        let input = ChatSendInput(serverId: serverID, chatId: chatID, content: draft.text, nonce: nonce)
+        drafts[chatID]?.sending = true
         changed()
         Task {
             do {
                 let _: SendReceipt = try await IdempotentRetry.run { [client] in
                     try await client.mutation("chat.send", input: input)
                 }
-                guard server?.id == chat.serverID, viewerID == sender else { return }
-                drafts[chat.id] = nil
-                if selected?.id == chat.id { loadMessages() }
+                guard server?.id == serverID, viewerID == sender else { return }
+                drafts[chatID] = nil
+                if self.chatID == chatID { loadMessages() }
             } catch {
-                guard server?.id == chat.serverID, viewerID == sender else { return }
-                drafts[chat.id]?.sending = false
-                drafts[chat.id]?.retryNonce = nonce
+                guard server?.id == serverID, viewerID == sender else { return }
+                drafts[chatID]?.sending = false
+                drafts[chatID]?.retryNonce = nonce
                 print("Send failed", error.localizedDescription)
             }
             changed()
@@ -199,12 +227,12 @@ import HausTransport
                 do {
                     let latest = try await activeChats(ServerScopeInput(serverID: server.id))
                     guard listFailed || chats != latest else { continue }
-                    let previous = tabs.current?.id
+                    let membershipChanged = chats.map(\.id) != latest.map(\.id)
                     chats = latest
                     sidebar.reconcile(latest)
                     listFailed = false
-                    tabs.reconcile(latest.map(\.id))
-                    if tabs.current?.id != previous { didSelect() } else { changed() }
+                    reconcileTabs()
+                    if destination == .home && membershipChanged { home.refresh(chats: chats) }
                 } catch {
                     guard !Task.isCancelled else { return }
                     listFailed = true
@@ -216,59 +244,16 @@ import HausTransport
         }
     }
 
-    package func visible(chatID: String, sequence: Int, focused: Bool) {
-        guard let chat = selected, chat.id == chatID else { return }
-        let wasFocused = self.focused
-        self.focused = focused && sequence > 0
-        guard self.focused else { return }
-        let scope = ChatReadScope(serverID: chat.serverID, chatID: chatID)
-        let previous = ledger.visibleHighWater(scope)
-        let current = ledger.observeVisible(scope, sequence: sequence)
-        if !wasFocused || current != previous { acknowledge() }
-    }
-
-    private func acknowledge() {
-        guard let chat = selected, focused else { return }
-        let reader = viewerID
-        Task {
-            let scope = ChatReadScope(serverID: chat.serverID, chatID: chat.id)
-            guard server?.id == chat.serverID, selected?.id == chat.id, viewerID == reader,
-                let request = ledger.pendingAcknowledgement(scope, foregrounded: focused),
-                ledger.begin(request)
-            else { return }
-            do {
-                let receipt: ChatReadReceipt = try await client.mutation(
-                    "chat.markRead",
-                    input: ChatReadInput(chatID: chat.id, sequence: request.sequence, serverID: chat.serverID)
-                )
-                guard server?.id == chat.serverID, viewerID == reader else { return }
-                ledger.succeed(request, sequence: receipt.sequence)
-                guard selected?.id == chat.id else { return }
-                if markerFailed {
-                    markerFailed = false
-                    changed()
-                }
-                if let latest = ledger.visibleHighWater(scope), latest > request.sequence { acknowledge() }
-            } catch {
-                guard server?.id == chat.serverID, viewerID == reader else { return }
-                ledger.fail(request)
-                print("Mark read failed", error.localizedDescription)
-                if selected?.id == chat.id {
-                    markerFailed = true
-                    changed()
-                }
-            }
-        }
-    }
-
     func streamChanged(_ stream: RealtimeStream, connected: Bool) {
         if connected { _ = restarts.connected(stream, at: Date()) }
         if stream == .messageCreated {
             connection = connected ? .live : .reconnecting
             if connected { refresh() }
             changed()
-        } else if connected {
+        } else if connected, stream == .chatRead {
             refreshChats()
+        } else if connected {
+            refreshTasks()
         }
     }
 
