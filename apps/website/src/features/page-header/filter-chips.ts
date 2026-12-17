@@ -4,7 +4,7 @@ export interface FilterOption {
 }
 
 export interface FilterField {
-    id: string;
+    id: 'assignee' | 'captain' | 'label' | 'machine' | 'model' | 'priority' | 'project' | 'status';
     label: string;
     options: readonly FilterOption[];
 }

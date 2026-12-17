@@ -1,5 +1,10 @@
 import { Button, Dropdown, Label, type Selection, Separator, Tooltip } from '@heroui/react';
-import { File01Icon, Link01Icon, MoreHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
+import {
+    EyeIcon,
+    File01Icon,
+    Link01Icon,
+    MoreHorizontalIcon,
+} from '@hugeicons-pro/core-stroke-rounded';
 import type { ReactNode } from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
 import { writeClipboardText } from '../../lib/clipboard.ts';
@@ -63,8 +68,9 @@ function WorkspaceFileSections({
                 selectionMode="multiple"
             >
                 <Dropdown.Item id={hiddenFilesKey} textValue="Show hidden files">
-                    <Dropdown.ItemIndicator />
+                    <Icon icon={EyeIcon} size={menuIconSize} />
                     <Label>Show hidden files</Label>
+                    <Dropdown.ItemIndicator />
                 </Dropdown.Item>
             </Dropdown.Section>
             <Separator orientation="horizontal" />

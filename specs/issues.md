@@ -107,7 +107,8 @@ then by age.
   until they stop taking numbers; renaming the table `project_keys` waits for that step.
 - `issues` is unique on `(key_id, number)`, written in the same transaction as the allocation.
 - A number is never reused. The ledger's `next_number` only rises, so a new Issue never takes a
-  code that a Task, a commit trailer or an older Issue once carried.
+  code that a Task, a commit trailer or an older Issue once carried. This holds even when
+  [a new Project reclaims a deleted Project's key](projects.md#allocating-a-key).
 - An Issue keeps its code for life; a Project's key is fixed once its first Issue is filed
   ([projects.md](projects.md#key)).
 - Tasks take no numbers ([tasks.md](tasks.md#identity)).
@@ -263,7 +264,8 @@ To reach the assignee, comment on the Issue.
 ## Where Issues show
 
 [Work](../docs/features/issues.md) opens on the board. The List groups the same Issues by
-state and hides closed ones by default. A card or row opens a drawer with the Issue’s properties,
+state and hides closed ones by default. In either layout, **Show completed** controls whether
+Done and Canceled appear. An explicit Status filter takes priority. A card or row opens a drawer with the Issue’s properties,
 description, linked Tasks, pull requests, sub-issues, activity and comment box. Each Issue
 also has its own page. The sidebar lists Task conversations. Decisions go to Inbox.
 

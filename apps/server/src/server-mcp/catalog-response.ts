@@ -1,7 +1,10 @@
 import type { agentMcpCatalogQuerySchema } from '@haus/api';
+import type { Tool } from '@modelcontextprotocol/client';
 import type * as z from 'zod';
 import type { GrantedConnection } from './agent-access.ts';
+import { attachmentTool } from './gmail-attachment.ts';
 import type { McpCatalogTool, McpToolDefinition } from './runtime.ts';
+import { modelToolName } from './tool-catalog.ts';
 
 const SEARCH_LIMIT = 50;
 const STOPWORDS = new Set(['and', 'the', 'for', 'with', 'from', 'into', 'tool', 'tools']);
@@ -75,4 +78,19 @@ function urlHost(url: string | undefined) {
     } catch {
         return null;
     }
+}
+
+export function catalogTools(connection: GrantedConnection, inventory: readonly Tool[]) {
+    const searchText = connectionSearchText(connection);
+    const tools =
+        connection.preset === 'gmail'
+            ? [attachmentTool, ...inventory.filter((t) => t.name !== attachmentTool.name)]
+            : inventory;
+    return tools.map((tool) => ({
+        description: `${connection.name}: ${tool.description ?? `Run ${tool.name}.`}`,
+        inputSchema: tool.inputSchema,
+        name: modelToolName(connection.id, tool.name),
+        searchText,
+        title: tool.annotations?.title ?? null,
+    }));
 }

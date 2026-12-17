@@ -793,7 +793,10 @@ HeroUI's values untouched. Never put a themed value in the bare `:root` block â€
 Menus read as context menus, after Capy: labels at full ink, item icons, submenu chevrons and
 shortcut `Kbd` hints muted (the hint plain text, right-aligned), danger items danger in icon
 and label, and `.menu-item` rows a step shorter than a list box (26px rows, an 8px icon gap,
-16px icons). Select, ComboBox and Autocomplete options keep the list-box row.
+16px icons). Use a consistent leading column of icons or avatars across a menu of
+commands and choices. Align the labels, with selection checks and submenu arrows on
+the trailing edge. Only selectable items get a HeroUI item indicator. A simple list
+of values can stay text-only. Select, ComboBox and Autocomplete options keep the list-box row.
 
 ### Transcript edge blur
 

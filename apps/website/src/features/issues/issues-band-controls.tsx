@@ -1,9 +1,15 @@
 import { Button, Dropdown, Header, Label, Separator } from '@heroui/react';
 import {
     ArrowDown01Icon,
+    AtIcon,
+    EyeIcon,
     KanbanIcon,
     LabelIcon,
     ListViewIcon,
+    Notification02Icon,
+    PencilEdit02Icon,
+    Task01Icon,
+    UserCheck01Icon,
 } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -16,12 +22,7 @@ import { TaskLabelsDialog } from '../tasks/details/task-labels-dialog.tsx';
 import { useInspectIssue } from './issue-drawer.tsx';
 import { useIssueFilterFields } from './issue-filter-fields.ts';
 import { useSetSearchParam } from './issue-filter-select.tsx';
-import {
-    type IssueLayout,
-    type IssueView,
-    issueViews,
-    readIssuesPageFilters,
-} from './issues-page-model.ts';
+import { type IssuesPageFilters, issueViews, readIssuesPageFilters } from './issues-page-model.ts';
 import { NewIssueDialog } from './new-issue-dialog.tsx';
 
 export function IssuesBandControls() {
@@ -34,7 +35,7 @@ export function IssuesBandControls() {
     const [creating, setCreating] = React.useState(false);
     return (
         <>
-            <IssueViewMenu layout={filters.layout} view={filters.view} />
+            <IssueViewMenu closed={filters.closed} layout={filters.layout} view={filters.view} />
             <TooltipGroup placement="bottom">
                 <HeaderFilterMenu fields={fields} />
                 <HeaderAddButton
@@ -57,12 +58,24 @@ export function IssuesBandControls() {
     );
 }
 
+const viewIcons = {
+    all: Task01Icon,
+    assigned: UserCheck01Icon,
+    created: PencilEdit02Icon,
+    'for-you': Notification02Icon,
+    mentioned: AtIcon,
+};
+
 const layouts = {
     board: { icon: KanbanIcon, label: 'Board' },
     list: { icon: ListViewIcon, label: 'List' },
 };
 
-function IssueViewMenu({ layout, view }: { layout: IssueLayout; view: IssueView }) {
+function IssueViewMenu({
+    closed,
+    layout,
+    view,
+}: Pick<IssuesPageFilters, 'closed' | 'layout' | 'view'>) {
     const { server } = useServerContext();
     const setParam = useSetSearchParam();
     const [labelsOpen, setLabelsOpen] = React.useState(false);
@@ -101,9 +114,10 @@ function IssueViewMenu({ layout, view }: { layout: IssueLayout; view: IssueView 
                             selectedKeys={new Set([view])}
                             selectionMode="single"
                         >
-                            <Header>Show</Header>
+                            <Header>Issues</Header>
                             {issueViews.map(({ id, label }) => (
                                 <Dropdown.Item id={id} key={id} textValue={label}>
+                                    <Icon icon={viewIcons[id]} size={16} />
                                     <Label>{label}</Label>
                                     <Dropdown.ItemIndicator />
                                 </Dropdown.Item>
@@ -120,14 +134,31 @@ function IssueViewMenu({ layout, view }: { layout: IssueLayout; view: IssueView 
                             selectedKeys={new Set([layout])}
                             selectionMode="single"
                         >
-                            <Header>Layout</Header>
+                            <Header>Display</Header>
                             {Object.entries(layouts).map(([id, { icon, label }]) => (
                                 <Dropdown.Item id={id} key={id} textValue={label}>
-                                    <Icon aria-hidden="true" icon={icon} size={16} />
+                                    <Icon icon={icon} size={16} />
                                     <Label>{label}</Label>
                                     <Dropdown.ItemIndicator />
                                 </Dropdown.Item>
                             ))}
+                        </Dropdown.Section>
+                        <Dropdown.Section
+                            aria-label="Visibility"
+                            onSelectionChange={(keys) =>
+                                setParam(
+                                    'closed',
+                                    keys === 'all' || keys.has('closed') ? 'show' : 'hide'
+                                )
+                            }
+                            selectedKeys={closed === 'show' ? ['closed'] : []}
+                            selectionMode="multiple"
+                        >
+                            <Dropdown.Item id="closed" textValue="Show completed">
+                                <Icon icon={EyeIcon} size={16} />
+                                <Label>Show completed</Label>
+                                <Dropdown.ItemIndicator />
+                            </Dropdown.Item>
                         </Dropdown.Section>
                         {canManage ? (
                             <>
@@ -135,10 +166,10 @@ function IssueViewMenu({ layout, view }: { layout: IssueLayout; view: IssueView 
                                 <Dropdown.Item
                                     id="labels"
                                     onAction={() => setLabelsOpen(true)}
-                                    textValue="Manage labels"
+                                    textValue="Manage labels…"
                                 >
-                                    <Icon aria-hidden="true" icon={LabelIcon} size={16} />
-                                    <Label>Manage labels</Label>
+                                    <Icon icon={LabelIcon} size={16} />
+                                    <Label>Manage labels…</Label>
                                 </Dropdown.Item>
                             </>
                         ) : null}

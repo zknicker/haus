@@ -4,7 +4,7 @@ import { and, eq, notExists } from 'drizzle-orm';
 import type { HausDatabase } from '../src/postgres/connection.ts';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { chatsTable, projectsTable, taskKeysTable } from '../src/postgres/schema.ts';
-import { allocateProjectKey, insertProjectKey } from '../src/projects/project-key.ts';
+import { claimProjectKey } from '../src/projects/project-key.ts';
 
 const homeChannelName = 'general';
 
@@ -48,8 +48,7 @@ export async function testProject(db: HausDatabase, serverId: string, chatId: st
         .where(and(eq(projectsTable.serverId, serverId), eq(projectsTable.chatId, chatId)))
         .limit(1);
     if (!project) {
-        const key = await allocateProjectKey(db, serverId, 'TEST');
-        const taskKeyId = await insertProjectKey(db, { key, serverId });
+        const { taskKeyId } = await claimProjectKey(db, { serverId, name: 'TEST' });
         await db.insert(projectsTable).values({ chatId, serverId, taskKeyId });
     }
     return chatId;
@@ -104,6 +103,5 @@ async function freeGeneralKey(db: HausDatabase, serverId: string) {
     if (general) {
         return general.id;
     }
-    const key = await allocateProjectKey(db, serverId, homeChannelName);
-    return await insertProjectKey(db, { key, serverId });
+    return (await claimProjectKey(db, { serverId, name: homeChannelName })).taskKeyId;
 }

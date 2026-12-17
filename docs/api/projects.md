@@ -25,8 +25,8 @@ product logic in `apps/server/src/projects/`. Every procedure runs for an active
 | `project.list` (query) | `projectListInputSchema`: `serverId` | Every live or archived Project, by name |
 | `project.onUpdated` (subscription) | `serverId` | `{ serverId, projectId }` on create and on every update that changed something |
 
-`project` carries `chatId`, `serverId`, `name`, `key`, `taskKeyId`, `keyEditable` (no Task holds
-the key yet), `isHaus` (the channel's `isAll`, the Haus project), and `homeAgentIds` (the
+`project` carries `chatId`, `serverId`, `name`, `key`, `taskKeyId`, `keyEditable` (the key has
+never issued a number), `isHaus` (the channel's `isAll`, the Haus project), and `homeAgentIds` (the
 non-retired Agents whose home it is, oldest first). The channel's `Chat.participantAgentIds` is the
 same set, ordered by id. `agent.setHome` moves an Agent between Projects and publishes
 `project.onUpdated` for both ([Agents API](agents.md)). A Project also carries `defaultMachine`,
@@ -36,14 +36,13 @@ that is not this Server's, and publishes `project.onUpdated`. `project.setConnec
 connection to a Project or removes it ([Connections API](connections.md)). A Project carries no repos
 ([Repos and repo folders](#repos-and-repo-folders)).
 
-- `project.create` makes the channel, its creator's membership, its ledger entry, and its
-  `projects` row in one transaction. A new Project has no Agents. Without `key` the Server
-  allocates one by the key rule: `suggestProjectKey(name)` from `project-key.ts` (the name's
-  letters and digits uppercased, a `P` before a leading digit, padded with `X` to 2, cut to 4),
-  then `2`, `3`, ... appended on a collision, trimming the base to stay within 5 characters; a
-  name with no letter or digit takes the next free `P2`, `P3`, .... Migration 0130 follows the
-  same rule.
-- `project.update` renames the Project's ledger entry in place while no Task holds it. It
+- `project.create` makes the channel, its creator's membership and its `projects` row and claims
+  the key in one transaction. A new Project has no Agents. Without `key` the Server uses
+  [the same suggestion as the App](../../specs/projects.md#allocating-a-key). A supplied key
+  must be available as written. Live and archived Projects keep their keys. Once deletion
+  finishes, either path can reclaim the old ledger entry and continue its numbering. Haus moves
+  any previous Drive folder aside before seeding the new Project's rules.
+- `project.update` renames the Project's ledger entry in place until it first issues a number. It
   needs the same access as a channel write: a member outside the channel gets `FORBIDDEN`, and an
   archived channel `CONFLICT`, before anything commits.
 - `#all` has no `projects` row, so `project.update` answers it `NOT_FOUND`. The App's channel
@@ -144,8 +143,8 @@ Project refusals carry `data.project.code` on the tRPC error.
 
 | Code | When |
 | --- | --- |
-| `TASK_KEY_TAKEN` (`CONFLICT`) | The key is already a ledger entry on the Server: another Project's, or one held by Tasks |
-| `PROJECT_KEY_FIXED` (`CONFLICT`) | A Task already carries this Project's key |
+| `TASK_KEY_TAKEN` (`CONFLICT`) | Another Project owns the key, or a rename targets an existing ledger entry |
+| `PROJECT_KEY_FIXED` (`CONFLICT`) | The key has already issued a number, including under a previous Project |
 | `PROJECT_NAME_FIXED` (`CONFLICT`) | Renaming the Haus project's channel, which is always `haus` |
 | `PROJECT_HAS_AGENTS` (`CONFLICT`) | `chat.archiveChannel` or `chat.deleteChannel` on a Project that is still some Agent's home; the message names them |
 | `COVE_HOME_FIXED` (`CONFLICT`) | `agent.setHome` moving Cove, whose home is always the Haus project |

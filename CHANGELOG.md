@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.30.0 - 2026-12-17
+
+- In Work, turn off Show completed to hide Done and Canceled Issues on the board or in the list. Work and Drive menus now put icons on the left and checkmarks on the right.
+- Choose a Project key when creating a Project. Reusing a deleted Project’s key continues its issue numbering so old codes stay unique.
+- Captains and Tasks with Gmail access can read text from PDF, plain text, CSV and JSON attachments in their Project.
+
 ## v31.29.0 - 2026-12-17
 
 - Connect Gmail and Google Calendar to a Project so its Captains and Tasks can search mail, draft and send messages, check availability and schedule events.

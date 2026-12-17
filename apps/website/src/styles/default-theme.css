@@ -2252,6 +2252,29 @@
         color: var(--muted);
     }
 
+    /* Keep the leading column for the row's icon, even when selected. */
+    .dropdown__menu:has(.menu-item__indicator) {
+        min-inline-size: min(11.625rem, 100vw - 2rem);
+    }
+
+    .dropdown__menu:has(.menu-item__indicator) .menu-item {
+        padding-inline-start: calc(var(--spacing) * 2);
+    }
+
+    .menu-item:has(> .menu-item__indicator:not(.menu-item__indicator--submenu)) {
+        padding-inline: calc(var(--spacing) * 2) calc(var(--spacing) * 8);
+    }
+
+    .menu-item > .menu-item__indicator:not(.menu-item__indicator--submenu) {
+        inset-inline: auto calc(var(--spacing) * 2);
+        color: var(--foreground);
+    }
+
+    .menu-item__indicator [data-slot="menu-item-indicator--checkmark"] {
+        width: 0.75rem;
+        height: 0.75rem;
+    }
+
     .menu-item .kbd {
         margin-inline-start: auto;
         padding-inline: 0;

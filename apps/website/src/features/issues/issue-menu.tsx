@@ -44,7 +44,7 @@ function IssueMenuSections({ issue }: { issue: Issue }) {
                 <Header>Status</Header>
                 {issueStateOrder.map((state) => (
                     <Dropdown.Item id={state} key={state} textValue={issueStateLabels[state]}>
-                        <IssueStateDisc state={state} />
+                        <IssueStateDisc className="size-[16px]" state={state} />
                         <Label>{issueStateLabels[state]}</Label>
                         <Dropdown.ItemIndicator />
                     </Dropdown.Item>

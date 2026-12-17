@@ -61,16 +61,16 @@ function IssuesBody({
     viewerUserId: string;
 }) {
     const list = useIssueList(serverId, issueListInput(filters, viewerUserId));
-    const { label, priority, status, layout } = filters;
+    const { closed, label, priority, status } = filters;
     const issues = React.useMemo(
-        () => (list.data ? filterIssues(list.data, { label, priority, status, layout }) : null),
-        [list.data, label, priority, status, layout]
+        () => (list.data ? filterIssues(list.data, { closed, label, priority, status }) : null),
+        [list.data, closed, label, priority, status]
     );
     if (issues === null) {
         return list.error ? <IssuesEmpty filtered={false} unavailable /> : null;
     }
     if (filters.layout === 'board') {
-        return <IssueBoard issues={issues} />;
+        return <IssueBoard closed={closed} issues={issues} />;
     }
     return issues.length === 0 ? (
         <IssuesEmpty filtered={isFiltered(filters)} />

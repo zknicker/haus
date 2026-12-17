@@ -1,5 +1,5 @@
 import { Breadcrumbs, Button, Dropdown, Label, SearchField, Toolbar } from '@heroui/react';
-import { FilterHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { EyeIcon, FilterHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { createContext, type ReactNode, useContext } from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
 import { PageToolbar } from '../shell/page-toolbar.tsx';
@@ -192,8 +192,9 @@ function WorkspaceFilter({
                     selectionMode="multiple"
                 >
                     <Dropdown.Item id="hidden" textValue="Hidden files">
-                        <Dropdown.ItemIndicator />
+                        <Icon icon={EyeIcon} size={16} />
                         <Label>Hidden files</Label>
+                        <Dropdown.ItemIndicator />
                     </Dropdown.Item>
                 </Dropdown.Menu>
             </Dropdown.Popover>

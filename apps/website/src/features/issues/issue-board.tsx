@@ -24,13 +24,23 @@ import {
 import { IssuePriorityMark, IssueStateDisc } from './issue-glyphs.tsx';
 import { IssueProgress, LinkedTaskCount } from './issue-progress.tsx';
 import { issueStateLabels } from './issue-state.ts';
-import { issueBoardColumns, type IssueStateGroup } from './issues-page-model.ts';
+import {
+    issueBoardColumns,
+    type IssuesPageFilters,
+    type IssueStateGroup,
+} from './issues-page-model.ts';
 import { NewIssueDialog } from './new-issue-dialog.tsx';
 import { useIssuePatch } from './use-issue-patch.ts';
 
 const issueDragType = 'application/x-haus-issue-id';
 
-export function IssueBoard({ issues }: { issues: readonly Issue[] }) {
+export function IssueBoard({
+    closed,
+    issues,
+}: {
+    closed: IssuesPageFilters['closed'];
+    issues: readonly Issue[];
+}) {
     const patch = useIssuePatch();
     const [moving, setMoving] = React.useState<IssueMoves>(() => new Map());
     const shown = React.useMemo(() => withMoves(issues, moving), [issues, moving]);
@@ -51,7 +61,7 @@ export function IssueBoard({ issues }: { issues: readonly Issue[] }) {
     };
     return (
         <Kanban className="issue-board" size="sm">
-            {issueBoardColumns(shown).map((column) => (
+            {issueBoardColumns(shown, closed).map((column) => (
                 <IssueBoardColumn column={column} key={column.state} onMove={move} />
             ))}
         </Kanban>

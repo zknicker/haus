@@ -55,9 +55,9 @@ section below says Task key or Task numbers, read Issue codes from step 2.
 
 ## Creating a Project
 
-- Only people create Projects. "New project" asks for a name, and the Server allocates the key by
-  the key rule (`suggestProjectKey` in `packages/haus-api/src/project-key.ts`). It creates the
-  channel, its `projects` row, and the key's ledger entry in one transaction. The key is optional
+- Only people create Projects. "New project" suggests an editable Issue key from the name and
+  previews the next Issue code. The Server creates the channel and its `projects` row and claims
+  the key's ledger entry in one transaction. The key is optional
   on `project.create`. There is no repo step
   ([ADR 0060](../docs/adr/0060-repos-belong-to-the-server-and-agents-work-in-worktrees.md)
   decision 1). Asking for a purpose, the channel description, at creation is not built yet. The creator becomes the channel's first human member. There is no "New channel".
@@ -94,27 +94,31 @@ dialogs. There is no Overview pane.
 
 ### Key
 
-- A Project has exactly one key, which prefixes the numbers of Tasks filed in it. From step 2 of
-  ADR 0062 it prefixes its Issue codes instead, from the same ledger, renamed `project_keys`
-  ([issues.md](issues.md#codes)). No two Projects share a key.
+- A Project has exactly one key, which prefixes its [Issue codes](issues.md#codes).
+  No two Projects share a key.
 - The key is editable until the first Task or Issue is numbered under it. From then on it is
   fixed, because codes, bare-code references, and commit trailers carry it. Changing it moves the Project's Drive
   folder to `projects/<new key>/` in the same transaction.
-- A key matches `^[A-Z][A-Z0-9]{1,4}$` and is unique on the Server. A key in use by another
-  Project, or held by Tasks of another Project, is `TASK_KEY_TAKEN`.
+- A key matches `^[A-Z][A-Z0-9]{1,4}$` and is unique on the Server. A requested key owned by
+  another Project is `TASK_KEY_TAKEN`. Renaming requires a key absent from the ledger.
 
 ### Allocating a key
 
-The migration, and the key "New project" suggests, follow one total rule:
+The App and Server use `availableProjectKey` in `packages/haus-api/src/project-key.ts`.
 
 1. Take the uppercase of every letter and digit in the name, in order. A name with none becomes
    `P` plus the next free number (`P2`, `P3`, ...), and the rule stops.
 2. With fewer than 2 characters, pad with `X`. With more than 4, keep the first 4.
-3. If the result collides with a live key or a reserved ledger entry, append `2`, then `3`, and so
+3. If the result collides with a key owned by a Project, append `2`, then `3`, and so
    on, trimming the base from the end so the key stays within 5 characters.
 
 The result always matches `^[A-Z][A-Z0-9]{1,4}$` once the base starts with a letter. A base that
 starts with a digit is prefixed with `P` before step 2.
+
+Archived Projects keep their keys. Once deletion removes the Project row, creation can reclaim
+its key automatically or by explicit choice. The ledger keeps its counter. After `TECH-60`,
+the next Project using `TECH` starts at `TECH-61` and its key is already fixed. The previous
+[Drive folder](artifact-drive.md) is archived separately so the new Project starts with fresh rules.
 
 ### Agents
 

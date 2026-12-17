@@ -100,11 +100,18 @@ export function useProjectPicker({
                 errorMessage={create.error?.message ?? null}
                 isPending={create.isPending}
                 onClose={() => setCreating(false)}
-                onSubmit={async ({ color, icon, name }) => {
-                    const { chat } = await create.mutateAsync({ color, icon, name, serverId });
-                    setCreating(false);
-                    onSelect(chat.id);
-                }}
+                serverId={serverId}
+                onSubmit={(input) =>
+                    create.mutate(
+                        { ...input, serverId },
+                        {
+                            onSuccess: ({ chat }) => {
+                                setCreating(false);
+                                onSelect(chat.id);
+                            },
+                        }
+                    )
+                }
                 open={creating}
             />
         ),

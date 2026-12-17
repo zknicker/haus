@@ -59,6 +59,13 @@ explicit account selection. Gmail requests read, compose and modify scopes. Cale
 calendar list read, availability, event read and event edit scopes. The Server records the Haus
 user who began sign-in and a new generation per completed sign-in. Token refresh keeps that identity.
 
+The Agent catalog adds `read_attachment` to granted Gmail connections. Pass `messageId` to
+list named parts, then include the selected `partId` to extract text. Server resolves each
+attachment ID from its parent message through the Gmail REST API. It checks the account
+generation and current Project grant around each read and before returning the result.
+The tool accepts no URL, OAuth credentials or attachment ID. Results include `truncated`
+for readable content or `unavailable` when the part cannot provide text.
+
 For [Google form elicitation](https://developers.google.com/workspace/guides/mcp-elicitation),
 Server stores opaque request state in `google_approvals` and opens a Decision addressed to the
 signing user. Unknown forms or previews that don't fit a Decision block the action. An exact retry

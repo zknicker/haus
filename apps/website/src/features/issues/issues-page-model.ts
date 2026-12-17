@@ -21,6 +21,7 @@ export type IssueLayout = 'board' | 'list';
 
 export interface IssuesPageFilters {
     assignee: null | string;
+    closed: 'hide' | 'show';
     label: null | string;
     layout: IssueLayout;
     priority: IssuePriority | null;
@@ -33,10 +34,14 @@ export const issueFilterNames = ['assignee', 'label', 'priority', 'project', 'st
 
 export function readIssuesPageFilters(params: URLSearchParams) {
     const view = params.get('view');
+    const layout = params.get('layout') === 'list' ? 'list' : 'board';
+    const closed = params.get('closed');
     return {
         assignee: params.get('assignee'),
+        closed:
+            closed === 'hide' || closed === 'show' ? closed : layout === 'list' ? 'hide' : 'show',
         label: params.get('label'),
-        layout: params.get('layout') === 'list' ? 'list' : 'board',
+        layout,
         priority: parsed(params.get('priority'), isIssuePriority),
         project: params.get('project'),
         status: parsed(params.get('status'), isIssueState),
@@ -75,18 +80,15 @@ function viewInput(filters: IssuesPageFilters, viewerUserId: string) {
 
 export function filterIssues(
     issues: readonly Issue[],
-    filters: Pick<IssuesPageFilters, 'label' | 'priority' | 'status'> & {
-        layout?: IssuesPageFilters['layout'];
-    }
+    filters: Pick<IssuesPageFilters, 'closed' | 'label' | 'priority' | 'status'>
 ) {
-    const { label, priority, status } = filters;
+    const { closed, label, priority, status } = filters;
     return issues.filter(
         (issue) =>
             (label === null || issue.labelIds.includes(label)) &&
             (priority === null || issue.priority === priority) &&
             (status === null
-                ? filters.layout === 'board' ||
-                  (issue.state.id !== 'done' && issue.state.id !== 'canceled')
+                ? closed === 'show' || issue.state.type === 'open'
                 : issue.state.id === status)
     );
 }
@@ -102,12 +104,14 @@ export function groupIssuesByState(issues: readonly Issue[]) {
         .filter((group) => group.issues.length > 0);
 }
 
-export function issueBoardColumns(issues: readonly Issue[]) {
+export function issueBoardColumns(issues: readonly Issue[], closed: IssuesPageFilters['closed']) {
     return issueStateOrder
+        .map((state) => stateGroup(issues, state))
         .filter(
-            (state) => state !== 'canceled' || issues.some((issue) => issue.state.id === 'canceled')
-        )
-        .map((state) => stateGroup(issues, state));
+            ({ state, issues: cards }) =>
+                cards.length > 0 ||
+                (state !== 'canceled' && (state !== 'done' || closed === 'show'))
+        );
 }
 
 function stateGroup(issues: readonly Issue[], state: IssueState) {
