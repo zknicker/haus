@@ -1,7 +1,6 @@
-import { Dropdown, Label } from '@heroui/react';
-import { Cancel01Icon, FilterIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { Dropdown, Label, Separator } from '@heroui/react';
+import { FilterIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { useSearchParams } from 'react-router-dom';
-import { Icon } from '../../components/ui/icon.tsx';
 import { useSetSearchParam } from '../issues/issue-filter-select.tsx';
 import { activeFilters, type FilterField } from './filter-chips.ts';
 import { HeaderMenuButton } from './header-menu-button.tsx';
@@ -57,10 +56,12 @@ export function HeaderFilterMenu({ fields }: { fields: readonly FilterField[] })
                     </Dropdown.SubmenuTrigger>
                 ))}
                 {active.length > 0 ? (
-                    <Dropdown.Item id="clear" textValue="Clear filters">
-                        <Icon aria-hidden="true" icon={Cancel01Icon} size={16} />
-                        <Label>Clear filters</Label>
-                    </Dropdown.Item>
+                    <>
+                        {offered.length > 0 ? <Separator /> : null}
+                        <Dropdown.Item id="clear" textValue="Clear filters">
+                            <Label>Clear filters</Label>
+                        </Dropdown.Item>
+                    </>
                 ) : null}
             </Dropdown.Menu>
         </HeaderMenuButton>

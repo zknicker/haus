@@ -1,11 +1,10 @@
 import type { Issue } from '@haus/api';
 import { Button, Dropdown, Header, Label, Separator, toast } from '@heroui/react';
-import { Copy01Icon, CopyLinkIcon, MoreHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { MoreHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../components/ui/icon.tsx';
 import { writeClipboardText } from '../../lib/clipboard.ts';
 import { useServerContext } from '../servers/server-context.ts';
 import { appLink, issueRoute } from '../servers/server-routes.ts';
-import { IssueStateDisc } from './issue-glyphs.tsx';
 import { isIssueState, issueStateLabels, issueStateOrder } from './issue-state.ts';
 import { useIssuePatch } from './use-issue-patch.ts';
 
@@ -44,7 +43,6 @@ function IssueMenuSections({ issue }: { issue: Issue }) {
                 <Header>Status</Header>
                 {issueStateOrder.map((state) => (
                     <Dropdown.Item id={state} key={state} textValue={issueStateLabels[state]}>
-                        <IssueStateDisc state={state} />
                         <Label>{issueStateLabels[state]}</Label>
                         <Dropdown.ItemIndicator />
                     </Dropdown.Item>
@@ -57,16 +55,16 @@ function IssueMenuSections({ issue }: { issue: Issue }) {
                     onAction={() => copy(issue.code, `${issue.code} copied`)}
                     textValue="Copy code"
                 >
-                    <Icon aria-hidden="true" icon={Copy01Icon} size={16} />
                     <Label>Copy code</Label>
+                    <Dropdown.ItemIndicator />
                 </Dropdown.Item>
                 <Dropdown.Item
                     id="copy-link"
                     onAction={() => copy(link, 'Link copied')}
                     textValue="Copy link"
                 >
-                    <Icon aria-hidden="true" icon={CopyLinkIcon} size={16} />
                     <Label>Copy link</Label>
+                    <Dropdown.ItemIndicator />
                 </Dropdown.Item>
             </Dropdown.Section>
         </>
