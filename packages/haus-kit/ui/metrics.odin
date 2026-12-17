@@ -45,4 +45,3 @@ chart_tooltip :: proc(c:^Canvas,b:Box,date:cstring, rows:[]Chart_Row) {
 numeric :: proc(c:^Canvas,b:Box,amount:i32,format:cstring,style:Style,ink:Ink=.Text,align:Align=.Left) {
     push(c,{box=b,kind=.Value,ink=ink,option=i32(style),value=amount,text=format,selected=i32(align)})
 }
-

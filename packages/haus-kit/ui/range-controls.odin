@@ -39,4 +39,3 @@ slider_track :: proc(c:^Canvas,b:Box,position:i32,cell,enabled:bool) {
         fill(c,{center_x-7,b.y+3,14,b.h-6},enabled ? .On_Accent : .Muted,RADIUS)
     }
 }
-
