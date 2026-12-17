@@ -48,19 +48,15 @@ test('the list groups by state with work in progress first, and the board keeps 
         'todo',
         'done',
     ]);
-    expect(issueBoardColumns(issues).map((column) => [column.state, column.issues.length])).toEqual(
-        [
-            ['backlog', 0],
-            ['todo', 1],
-            ['in_progress', 1],
-            ['done', 1],
-        ]
-    );
     expect(
-        filterIssues(issues, { label: 'lbl_ui', priority: null, status: null }).map(
-            (entry) => entry.id
-        )
-    ).toEqual(['b']);
+        issueBoardColumns(issues, 'show').map((column) => [column.state, column.issues.length])
+    ).toEqual([
+        ['backlog', 0],
+        ['todo', 1],
+        ['in_progress', 1],
+        ['done', 1],
+    ]);
+    expect(filterIssues(issues, read('label=lbl_ui')).map((entry) => entry.id)).toEqual(['b']);
 });
 
 test('status and priority filter the list in the App, from the URL', () => {
@@ -68,11 +64,7 @@ test('status and priority filter the list in the App, from the URL', () => {
     expect([filters.status, filters.priority]).toEqual(['todo', 'urgent']);
     expect([read('status=nope').status, read('priority=nope').priority]).toEqual([null, null]);
     const issues = [issue('a', 'done'), issue('c', 'todo')];
-    expect(
-        filterIssues(issues, { label: null, priority: null, status: 'todo' }).map(
-            (entry) => entry.id
-        )
-    ).toEqual(['c']);
+    expect(filterIssues(issues, read('status=todo')).map((entry) => entry.id)).toEqual(['c']);
 });
 
 test('the list hides closed work until requested and board columns retain it', () => {
@@ -80,4 +72,23 @@ test('the list hides closed work until requested and board columns retain it', (
     expect(filterIssues(items, read('layout=list'))).toEqual([items[1]]);
     expect(filterIssues(items, read('status=done'))).toEqual([items[0]]);
     expect(filterIssues(items, read('layout=board'))).toEqual(items);
+});
+
+test('closed visibility applies across layouts and an explicit status takes precedence', () => {
+    const items = [issue('a', 'done'), issue('b', 'todo'), issue('c', 'canceled')];
+    const hidden = read('closed=hide');
+    const visible = filterIssues(items, hidden);
+    expect(visible).toEqual([items[1]]);
+    expect(issueBoardColumns(visible, hidden.closed).map(({ state }) => state)).toEqual([
+        'backlog',
+        'todo',
+        'in_progress',
+    ]);
+    expect(filterIssues(items, read('layout=list&closed=show'))).toEqual(items);
+    expect(filterIssues(items, read('layout=list&closed=bogus'))).toEqual(visible);
+    expect(filterIssues(items, read('closed=hide&status=canceled'))).toEqual([items[2]]);
+    const done = filterIssues(items, read('closed=hide&status=done'));
+    expect(
+        issueBoardColumns(done, hidden.closed).find(({ state }) => state === 'done')?.issues
+    ).toEqual([items[0]]);
 });

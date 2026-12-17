@@ -264,7 +264,8 @@ To reach the assignee, comment on the Issue.
 ## Where Issues show
 
 [Work](../docs/features/issues.md) opens on the board. The List groups the same Issues by
-state and hides closed ones by default. A card or row opens a drawer with the Issue’s properties,
+state and hides closed ones by default. In either layout, **Show completed** controls whether
+Done and Canceled appear. An explicit Status filter takes priority. A card or row opens a drawer with the Issue’s properties,
 description, linked Tasks, pull requests, sub-issues, activity and comment box. Each Issue
 also has its own page. The sidebar lists Task conversations. Decisions go to Inbox.
 

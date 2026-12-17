@@ -14,7 +14,8 @@ one Issue, and a quick investigation can stand alone.
 
 Work opens the Issue board at `/s/:slug/issues`. Open **All issues** at the top right
 to choose which Issues to show and switch between Board and List. The button shows your
-selection and the current layout icon. Owners and admins can also manage labels here.
+selection and the current layout icon. Turn off **Show completed** in that menu to keep only
+Backlog, Todo and In progress. Owners and admins can also manage labels here.
 Use the funnel to filter results or the top-right **+** (New issue) to add a card. Both layouts share the
 same Issues and filters. Cards show the linked Task count beside the Issue code.
 Select a card or row to inspect it in a drawer without losing the current filters. The bell in
@@ -34,12 +35,15 @@ A Task may also link to Issues it does not own. Completing the Task leaves those
 - **Issue view menu**: Following (Issues you subscribe to), Assigned to me, Created by me,
   Mentioned (your `@handle` in the description or a comment), and All issues (default). Following and Mentioned are
   `issue.list`'s `reader` lens; the others are its `assignee` and `creator` filters.
-- **Filters**: Project and assignee narrow the read; label filters the rows. View, filters and
-  layout live in the URL (`?view=`, `?project=`, `?assignee=`, `?label=`, `?layout=list`).
-- **List**: Done and Canceled are hidden unless selected in Status. One collapsible group per status (In progress, Todo, Backlog, Done, Canceled) with its
+- **Show completed** controls Done and Canceled. Board shows them by default and List hides them.
+  An explicit choice travels with the URL (`?closed=hide` or `?closed=show`) across layout changes
+  and reloads. A specific Status filter takes precedence until cleared.
+- **Filters**: Project and assignee narrow the read. Label, priority and status filter the rows.
+  View, filters and layout live in the URL.
+- **List**: One collapsible group per visible status (In progress, Todo, Backlog, Done, Canceled) with its
   count. A row shows the status, code, title, sub-issue progress ("3/6"), labels, linked Task count, due date,
   priority, assignee and age, and its menu changes the status or copies the code or link.
-- **Board**: one HeroUI Pro `Kanban` column per status. Canceled appears when populated. Dragging a card, or its keyboard drag
+- **Board**: one HeroUI Pro `Kanban` column per visible status. Canceled appears when populated. Dragging a card, or its keyboard drag
   handle, to another column sets that status with `issue.update`; the card moves at once and
   settles to the Server's answer, or springs back on a refusal.
 - **New issue** files one in a Project; Owners and Admins manage the label catalog from the band's

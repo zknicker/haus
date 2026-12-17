@@ -1,6 +1,49 @@
 import { createTestServer } from '../support/server.ts';
 import { expect, test } from '../support/test.ts';
 
+test('Show completed hides closed columns and keeps the view on reload', async ({
+    page,
+}, testInfo) => {
+    const slug = 'work-visibility';
+    const { client, server } = await createTestServer(page, {
+        displayName: 'Work visibility',
+        slug,
+    });
+    const serverId = server.id;
+    const { chat } = await client.project.create.mutate({ serverId, name: 'tech' });
+    for (const state of ['todo', 'done', 'canceled'] as const) {
+        await client.issue.create.mutate({
+            projectId: chat.id,
+            serverId,
+            state,
+            title: 'Example ' + state,
+        });
+    }
+    await page.goto('/s/' + slug + '/issues?project=' + chat.id);
+    const view = page.getByRole('button', { name: /Issue view/u });
+    const completed = page.getByRole('menuitemcheckbox', { name: 'Show completed' });
+    const done = page.getByLabel('Done issues', { exact: true });
+    const canceled = page.getByLabel('Canceled issues', { exact: true });
+    await expect(done).toContainText('Example done');
+    await expect(canceled).toContainText('Example canceled');
+    await view.click();
+    await expect(completed).toBeChecked();
+    await completed.click();
+    await expect(done).toHaveCount(0);
+    await expect(canceled).toHaveCount(0);
+    await expect(page.getByText('Example todo')).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('Example todo')).toBeVisible();
+    await expect(done).toHaveCount(0);
+    await view.click();
+    await expect(completed).not.toBeChecked();
+    await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('visibility.png') });
+    await completed.click();
+    await expect(done).toContainText('Example done');
+    await expect(canceled).toContainText('Example canceled');
+    await expect(page).toHaveURL(new RegExp('project=' + chat.id, 'u'));
+});
+
 test('Work keeps scope, layout and filters independent in a narrow pane', async ({
     page,
 }, testInfo) => {

@@ -16,12 +16,7 @@ import { TaskLabelsDialog } from '../tasks/details/task-labels-dialog.tsx';
 import { useInspectIssue } from './issue-drawer.tsx';
 import { useIssueFilterFields } from './issue-filter-fields.ts';
 import { useSetSearchParam } from './issue-filter-select.tsx';
-import {
-    type IssueLayout,
-    type IssueView,
-    issueViews,
-    readIssuesPageFilters,
-} from './issues-page-model.ts';
+import { type IssuesPageFilters, issueViews, readIssuesPageFilters } from './issues-page-model.ts';
 import { NewIssueDialog } from './new-issue-dialog.tsx';
 
 export function IssuesBandControls() {
@@ -34,7 +29,7 @@ export function IssuesBandControls() {
     const [creating, setCreating] = React.useState(false);
     return (
         <>
-            <IssueViewMenu layout={filters.layout} view={filters.view} />
+            <IssueViewMenu closed={filters.closed} layout={filters.layout} view={filters.view} />
             <TooltipGroup placement="bottom">
                 <HeaderFilterMenu fields={fields} />
                 <HeaderAddButton
@@ -62,7 +57,11 @@ const layouts = {
     list: { icon: ListViewIcon, label: 'List' },
 };
 
-function IssueViewMenu({ layout, view }: { layout: IssueLayout; view: IssueView }) {
+function IssueViewMenu({
+    closed,
+    layout,
+    view,
+}: Pick<IssuesPageFilters, 'closed' | 'layout' | 'view'>) {
     const { server } = useServerContext();
     const setParam = useSetSearchParam();
     const [labelsOpen, setLabelsOpen] = React.useState(false);
@@ -128,6 +127,23 @@ function IssueViewMenu({ layout, view }: { layout: IssueLayout; view: IssueView 
                                     <Dropdown.ItemIndicator />
                                 </Dropdown.Item>
                             ))}
+                        </Dropdown.Section>
+                        <Separator />
+                        <Dropdown.Section
+                            aria-label="Visibility"
+                            onSelectionChange={(keys) =>
+                                setParam(
+                                    'closed',
+                                    keys === 'all' || keys.has('closed') ? 'show' : 'hide'
+                                )
+                            }
+                            selectedKeys={closed === 'show' ? ['closed'] : []}
+                            selectionMode="multiple"
+                        >
+                            <Dropdown.Item id="closed" textValue="Show completed">
+                                <Label>Show completed</Label>
+                                <Dropdown.ItemIndicator />
+                            </Dropdown.Item>
                         </Dropdown.Section>
                         {canManage ? (
                             <>
