@@ -30,7 +30,7 @@
     {
         "id": "shell.tabs",
         "sprint": 2,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Navigate back in one tab while a hidden chat keeps its draft and unread count.",
         "reference": "apps/website/e2e/tests/desktop-tabs.spec.ts"
     },

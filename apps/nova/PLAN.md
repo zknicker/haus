@@ -31,9 +31,33 @@ Nova currently shows the latest page of active channels on the worktree Server. 
 last for the app session. Keep Electron shipping. The other 41 inventory journeys remain
 uncovered, including rich content, older history, sign-in and production distribution.
 
-## Next sprint
+## Sprint 2 · Workspace
 
-Start with `shell.tabs`. Record the Electron path for opening two destinations, switching
-back and recovering the first draft, focus and unread state. Establish who owns navigation
-before adding panes and windows. Scope any browser feasibility check to one existing
-Electron journey. Keep Server, Computer and execution routing unchanged.
+Work in small comparisons. The active one is [`shell.tabs`](parity/README.md#tab-history-drafts-and-unread-messages).
+The client keeps channel history per tab and drafts per chat. The Mac window supplies
+focus and the visible message sequence. Odin draws the row and the unread badges.
+
+- The first run showed the restored draft and the new message while macOS was locked.
+  The badge correctly stayed unread. Require an active window in each client during
+  the hidden interval and after reveal. Finish the comparison on an unlocked Mac.
+- An isolated client check supplied an inactive viewport, then two visible sequences.
+  The Server-backed list went from nine unread to one to zero. Native controls also
+  passed background open order, Back, close and reopen, safe middle-click, draft
+  insertion point and visible row checks. These checks alone do not establish parity.
+- Review reproduced reversed background tabs and a duplicate fallback on channel removal.
+  Navigation now has one writer. Two [regression cases](Tests/NovaClientTests/tabs.swift)
+  cover insertion order and removed channels. Middle-click cannot submit a draft.
+  Capture Electron only once the outgoing badge leaves the screen.
+
+### Browser feasibility
+
+A local macOS probe on 2026-12-17 used a disposable named `WKWebsiteDataStore` and an
+independent `URLSession` with synthetic cookies. Back and Forward restored each URL. A
+second process retained the website cookie. Neither session saw the other’s cookie.
+Both temporary profiles were removed. Use a dedicated WebKit store for the first
+[web page](../../docs/features/browser-tabs.md#desktop-ownership) in a right pane.
+
+This leaves real website compatibility, permission and download policy, overlays,
+keyboard focus and the Electron comparison open. Keep `browser.tabs` uncovered.
+Start `shell.panes` with one local link, two live panes and a preserved left draft.
+Keep Server, Computer and execution routing unchanged.

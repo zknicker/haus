@@ -7,8 +7,12 @@ mode=${1:-open}
 case "$mode" in
   open|check|build) ;;
   compare)
-    if [[ ${2:-} != chat.all ]]; then echo "Available comparison: chat.all" >&2; exit 2; fi ;;
-  *) echo "Usage: ./nova.sh [open|check|build|compare chat.all]" >&2; exit 2 ;;
+    case "${2:-}" in
+      chat.all) journey='chat\.all$' ;;
+      shell.tabs) journey='shell\.tabs$' ;;
+      *) echo "Available comparisons: chat.all, shell.tabs" >&2; exit 2 ;;
+    esac ;;
+  *) echo "Usage: ./nova.sh [open|check|build|compare <journey>]" >&2; exit 2 ;;
 esac
 mkdir -p .build
 flags=(-no-entry-point -vet -warnings-as-errors "-collection:kit=$kit")
@@ -17,7 +21,9 @@ odin build shell "${flags[@]}" -collection:feature=features -build-mode:obj -o:s
 # SwiftPM tracks linker arguments. Include the object digest so Odin-only edits relink.
 object="$PWD/.build/$(shasum -a 256 .build/scene.o | cut -d ' ' -f 1).o"
 mv .build/scene.o "$object"
-swift build -c release -Xswiftc -warnings-as-errors -Xlinker "$object"
+swift_flags=(-Xswiftc -warnings-as-errors -Xlinker "$object")
+swift build -c release "${swift_flags[@]}"
+if [[ $mode == check ]]; then swift test "${swift_flags[@]}"; fi
 xcrun metal -c "$kit/kit.metal" -o .build/kit.air
 xcrun metallib .build/kit.air -o .build/kit.metallib
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
@@ -32,5 +38,5 @@ case "$mode" in
   compare)
     cd ../website
     bunx tsc --project e2e/nova
-    HAUS_DEV_STACK=1 HAUS_E2E_TEST_DIR=./e2e/nova exec bun e2e/run-playwright.ts --grep 'chat\.all$' ;;
+    HAUS_DEV_STACK=1 HAUS_E2E_TEST_DIR=./e2e/nova exec bun e2e/run-playwright.ts --grep "$journey" ;;
 esac

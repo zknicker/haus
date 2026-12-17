@@ -16,7 +16,7 @@ import AppKit
     static func port() throws -> UInt16 {
         let args = CommandLine.arguments
         let env = ProcessInfo.processInfo.environment
-        guard args.count == 7, args[1] == "--parity", args[2] == "send" || args[2] == "read",
+        guard args.count == 7, args[1] == "--parity", ["send", "read", "tabs"].contains(args[2]),
             env["NODE_ENV"] == "test", env["HAUS_DEV_STACK"] == "1",
             let run = env["HAUS_E2E_RUN_ID"], !run.isEmpty,
             let port = UInt16(args[3]), args[3] == env["HAUS_SERVER_PORT"],
@@ -42,45 +42,69 @@ import AppKit
         guard let chat = client.selected, chat.isAll,
             let window = surface.window, window.isVisible, surface.submissions > 0
         else { throw Failure(reason: "Missing #all window or drawable") }
+        if args[2] == "tabs" {
+            return try await tabs(surface, chatID: chat.id, draft: args[4], incoming: args[5], output: output)
+        }
         if sending {
             try chat.id.write(to: output.appendingPathComponent("ready"), atomically: true, encoding: .utf8)
             try await wait("Receive the live Electron message") {
                 visible(in: surface, matching: markers).map(\.content) == [markers[0]]
             }
-            guard window.makeFirstResponder(surface.editor) else {
-                throw Failure(reason: "Composer refused focus")
-            }
-            guard let field = surface.editor.currentEditor() as? NSTextView else {
-                throw Failure(reason: "No field editor for the composer")
-            }
-            guard field.string.isEmpty else { throw Failure(reason: "Expected an empty composer") }
-            field.insertText(markers[1], replacementRange: field.selectedRange())
+            try type(markers[1], in: surface)
             try press("Send", in: surface)
         }
         try await wait("Read both messages once, in order") {
             visible(in: surface, matching: markers).map(\.content) == markers
                 && surface.editor.stringValue.isEmpty
         }
-        let png = try surface.renderer.snapshot(
-            surface.scene, time: surface.time, overlays: [surface.transcript.scroll, surface.editor])
-        try png.write(to: output.appendingPathComponent(sending ? "nova-dark.png" : "nova.png"))
+        try capture(surface, to: output.appendingPathComponent(sending ? "nova-dark.png" : "nova.png"))
         if !sending {
             let report = Report(chatId: chat.id, messages: visible(in: surface, matching: markers))
             try JSONEncoder().encode(report).write(to: output.appendingPathComponent("nova.json"))
         }
     }
 
-    private static func press(_ name: String, in surface: Surface) throws {
+    static func capture(_ surface: Surface, to url: URL) throws {
+        let png = try surface.renderer.snapshot(
+            surface.scene, time: surface.time, overlays: [surface.transcript.scroll, surface.editor])
+        try png.write(to: url)
+    }
+
+    static func type(_ text: String, in surface: Surface) throws {
+        guard surface.window?.makeFirstResponder(surface.editor) == true else {
+            throw Failure(reason: "Composer refused focus")
+        }
+        guard let field = surface.editor.currentEditor() as? NSTextView else {
+            throw Failure(reason: "No field editor for the composer")
+        }
+        guard field.string.isEmpty else { throw Failure(reason: "Expected an empty composer") }
+        field.insertText(text, replacementRange: field.selectedRange())
+    }
+
+    static func press(_ name: String, in surface: Surface, modifiers: NSEvent.ModifierFlags = []) throws {
         guard let button = surface.buttons.first(where: { $0.title == name }),
             button.isEnabled,
             surface.hitTest(
                 surface.convert(CGPoint(x: button.frame.midX, y: button.frame.midY), to: surface.superview))
                 === button
         else { throw Failure(reason: "Missing or occluded control \(name)") }
-        button.performClick(nil)
+        guard !modifiers.isEmpty, let window = button.window else { return button.performClick(nil) }
+        func event(_ kind: NSEvent.EventType) throws -> NSEvent {
+            let point = surface.convert(CGPoint(x: button.frame.midX, y: button.frame.midY), to: nil)
+            guard
+                let click = NSEvent.mouseEvent(
+                    with: kind, location: point, modifierFlags: modifiers,
+                    timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
+                    pressure: 1)
+            else { throw Failure(reason: "Could not click " + name) }
+            return click
+        }
+        NSApp.postEvent(try event(.leftMouseUp), atStart: true)
+        window.sendEvent(try event(.leftMouseDown))
     }
 
-    private static func visible(in surface: Surface, matching markers: [String]) -> [Row] {
+    static func visible(in surface: Surface, matching markers: [String]) -> [Row] {
         let view = surface.transcript.view
         guard let window = view.window, !view.isHiddenOrHasHiddenAncestor else { return [] }
         return surface.transcript.ranges.compactMap { range, message in
@@ -93,7 +117,7 @@ import AppKit
         }
     }
 
-    private static func wait(_ goal: String, until done: () -> Bool) async throws {
+    static func wait(_ goal: String, until done: () -> Bool) async throws {
         let deadline = ContinuousClock.now + .seconds(10)
         while !done() {
             guard ContinuousClock.now < deadline else { throw Failure(reason: goal) }

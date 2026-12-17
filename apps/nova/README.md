@@ -12,14 +12,29 @@ Use macOS 26 or later, a Metal-capable Mac, Xcode with its Metal toolchain, Odin
 2. From this directory, run `./nova.sh open`. The signed local bundle is
    `.build/Haus Nova.app`. It connects to this checkout’s loopback Server on `dev-port 3`.
 
-Click a channel, type a message and press Return or click Send. Command-R reloads the
-current conversation. Switching channels keeps a draft until you close the app. Messages
-you send here write to the worktree Server.
+Click a channel, type a message and press Return or click Send. Messages and read receipts
+go to the worktree Server. The latest visible message counts as read while the window has
+focus. A hidden channel can still gain an unread badge.
+
+## Channel tabs
+
+- Click a channel to navigate in place. Shift-click opens it in a selected tab.
+  Command-click or middle-click opens a background tab.
+- Use Command-[ and Command-] for Back and Forward in the selected tab. Command-R
+  refetches the conversation. Each chat keeps its draft for the app session.
+- Command-1 through Command-8 select by position. Command-9 selects the last tab.
+  Command-Option-Left and Right cycle through the row.
+- With multiple tabs open, Command-W closes the selected tab. Middle-click closes the
+  tab under the pointer. Command-Shift-T restores the last closed tab with its history.
+
+The current build opens one window and keeps at least one channel tab. A fresh launch
+starts on `#all`. Home, splits, cross-window moves and browser pages remain on the plan.
 
 ## Verify
 
 `./nova.sh check` compiles each Odin feature with Haus Kit, builds the shell and the Swift
-packages, compiles Metal and verifies the signature. `./nova.sh compare chat.all` includes
-that build and runs the [isolated desktop comparison](parity/README.md). No running
-development stack is needed for the comparison. See [Strata](../../docs/internals/strata.md)
+packages, tests tab history, compiles Metal and verifies the signature. Run `./nova.sh compare chat.all`
+or `./nova.sh compare shell.tabs` for an [isolated desktop comparison](parity/README.md).
+Each one builds Nova and starts its own fixture. Keep the Mac unlocked for focus checks.
+See [Strata](../../docs/internals/strata.md)
 for ownership, review and evidence rules, and [the sprint plan](PLAN.md) for scope.

@@ -7,9 +7,13 @@ or the product contract. Add a row when you find a missing desktop journey.
 - `uncovered` means there is no cross-client check yet.
 - `candidate` means the journey has a driver. Only a fresh run can show parity.
 
-From the repository root run `apps/nova/nova.sh compare chat.all` with the Mac toolchain,
-the installed website dependencies, Chrome and PostgreSQL 16. This builds Nova, typechecks
-the [driver](../../website/e2e/nova/chat.spec.ts) and starts the existing disposable E2E stack.
+Use the Mac toolchain, installed website dependencies, Chrome and PostgreSQL 16.
+Each command builds Nova, typechecks the [driver](../../website/e2e/nova/journey.ts) and
+starts the existing disposable E2E stack. Run one comparison at a time from the repo root.
+
+## Live messages
+
+Run `apps/nova/nova.sh compare chat.all` to [compare delivery](../../website/e2e/nova/chat.spec.ts).
 
 1. Nova opens `#all`, subscribes and finishes its first read. Only then can Electron send.
 2. Nova reads Electron’s unique text in the visible transcript and sends a second marker
@@ -22,4 +26,22 @@ outcome, Server rows and Electron IDs. `nova.json` records the visible native ro
 relaunch. Inspect `nova-dark.png` from the live exchange, then `nova.png` and `electron.png`
 after recovery. Nova captures composite the Metal scene and native controls. Electron uses
 a renderer screenshot. The earlier `ready` file only signals subscription readiness.
+## Tab history, drafts and unread messages
+
+Run `apps/nova/nova.sh compare shell.tabs` to [compare channel navigation](../../website/e2e/nova/tabs.spec.ts).
+Keep the Mac unlocked and let each app have focus. An inactive window can leave a
+message unread for the wrong reason, so the comparison checks foreground state.
+
+1. In each app, leave an unsent draft in `#all`, Shift-click `#product`, click
+   `#automations` in place and go Back to `#product` in the second tab.
+2. Send one unique message from a fixture peer into the hidden `#all`. Capture
+   `electron-hidden.png` or `nova-hidden.png` with one unread and confirm PostgreSQL
+   still has the original read sequence. Close Electron before giving Nova its turn.
+3. Switch back to the first tab. Check that the message ID is visible, the draft is
+   intact and absent from Server history, and the read sequence advances to that
+   message. Inspect `electron.png`, `nova.png`, `nova.json` and `result.json`.
+
+The native driver signals readiness and the hidden badge separately. Only the Server
+check releases the native driver to reveal the chat. An interrupted run stays incomplete.
+
 Use [Strata’s evidence rules](../../../docs/internals/strata.md#what-counts-as-parity).
