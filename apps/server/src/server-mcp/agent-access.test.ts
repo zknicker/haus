@@ -120,13 +120,14 @@ test('authorizeToolConnection names who can grant access and ignores a stored to
                     grantedProjectId: 'project-one',
                     id: 'mcp_GitHubConnectn01',
                     name: 'GitHub',
+                    preset: 'github',
                     tools: [],
                 },
             ]),
             scope,
             'mcp__mcp_GitHubConnectn01__actions_run_trigger_5cbb3762'
         )
-    ).resolves.toEqual({ id: 'mcp_GitHubConnectn01', name: 'GitHub' });
+    ).resolves.toEqual({ id: 'mcp_GitHubConnectn01', name: 'GitHub', preset: 'github' });
 });
 
 function accessDb(rows: unknown[]) {

@@ -11,6 +11,7 @@ import {
     unique,
 } from 'drizzle-orm/pg-core';
 import { bunJsonb } from './bun-jsonb.ts';
+import { decisionsTable } from './decisions.ts';
 import { projectsTable } from './projects.ts';
 import { serversTable } from './servers.ts';
 
@@ -39,7 +40,7 @@ export const mcpConnectionsTable = pgTable(
         check('mcp_connections_auth', sql`${table.auth} in ('none', 'headers', 'oauth')`),
         check(
             'mcp_connections_preset',
-            sql`${table.preset} is null or ${table.preset} in ('github', 'google-calendar', 'merchbase', 'merchbase-atlas', 'merchbase-fulfillment', 'rankwrangler', 'x', 'coingecko', 'skool', 'cloudflare', 'handmade', 'tmterminal', 'factory', 'kittl')`
+            sql`${table.preset} is null or ${table.preset} in ('github', 'gmail', 'google-calendar', 'merchbase', 'merchbase-atlas', 'merchbase-fulfillment', 'rankwrangler', 'x', 'coingecko', 'skool', 'cloudflare', 'handmade', 'tmterminal', 'factory', 'kittl')`
         ),
     ]
 );
@@ -77,3 +78,16 @@ export const projectMcpConnectionGrantsTable = pgTable(
         }).onDelete('cascade'),
     ]
 );
+
+export const googleApprovalsTable = pgTable('google_approvals', {
+    binding: text('binding').primaryKey(),
+    connectionId: text('connection_id')
+        .notNull()
+        .references(() => mcpConnectionsTable.id, { onDelete: 'cascade' }),
+    decisionId: text('decision_id')
+        .notNull()
+        .unique()
+        .references(() => decisionsTable.id, { onDelete: 'cascade' }),
+    requestState: text('request_state'),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+});

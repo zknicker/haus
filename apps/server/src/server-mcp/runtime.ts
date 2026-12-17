@@ -21,7 +21,10 @@ import { type ClientFactory, McpClientCache } from './client-cache.ts';
 import { createConnectionClient } from './connection-client.ts';
 import { type McpSecret, readMcpSecret, writeMcpSecret } from './connection-secret.ts';
 import { asMcpArguments, McpDeniedError } from './errors.ts';
+import { invokeGoogle } from './google-consent.ts';
+import { type GoogleReview, googleStopped } from './google-workspace.ts';
 import { McpInventory } from './inventory.ts';
+import { isGoogleWorkspace } from './oauth-clients.ts';
 import { agentHasConnection } from './project-grants.ts';
 import { markMcpSignInRequired } from './sign-in-required.ts';
 import { callMcpTool, findModelTool, listAllTools, modelToolName } from './tool-catalog.ts';
@@ -131,6 +134,7 @@ export class McpRuntime {
         return definitions.flat();
     }
     async invoke(input: {
+        reviewGoogle?: GoogleReview;
         agentId: string;
         args: unknown;
         serverId: string;
@@ -141,27 +145,30 @@ export class McpRuntime {
         const args = asMcpArguments(input.args);
         const scope = { serverId: input.serverId, agentId: input.agentId };
         const connection = await authorizeToolConnection(this.db, scope, input.toolName);
+        const { id } = connection;
         const outcome = await this.runUpstream(
-            connection.id,
+            id,
             'invocation',
             async (client, signal) => {
                 const options = { signal, timeout: this.invocationTimeoutMs };
-                const tool = await findModelTool(client, connection.id, input.toolName, options);
+                const tool = await findModelTool(client, id, input.toolName, options);
                 if (!tool) {
                     return { kind: 'absent' } as const;
                 }
-                if (!(await agentHasConnection(this.db, scope, connection.id))) {
+                if (!(await agentHasConnection(this.db, scope, id))) {
                     return { kind: 'revoked' } as const;
                 }
                 signal.throwIfAborted();
+                if (isGoogleWorkspace(connection.preset)) {
+                    return await invokeGoogle(this.db, scope, id, client, tool.name, args, options);
+                }
                 return {
                     kind: 'called',
                     result: await callMcpTool(client, {
                         arguments: await signGithubToolCall({
                             args,
                             readAgentName: () => readAgentDisplayName(this.db, scope),
-                            readPreset: async () =>
-                                (await this.readConnection(connection.id)).preset,
+                            readPreset: async () => connection.preset,
                             toolName: tool.name,
                         }),
                         definition: tool,
@@ -178,6 +185,11 @@ export class McpRuntime {
         }
         if (outcome.kind === 'revoked') {
             throw new McpDeniedError(missingGrantMessage(connection.name));
+        }
+        if (outcome.kind === 'challenge') {
+            return input.reviewGoogle
+                ? await input.reviewGoogle(outcome)
+                : googleStopped('Google requires a human review.');
         }
         return narrowMcpToolResult(outcome.result);
     }

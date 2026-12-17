@@ -15,6 +15,7 @@ const privateNetworkTestFiles = new Set([
     'src/server-mcp/secure-fetch.test.ts',
     'test/haus-agent-run.test.ts',
     'test/mcp-dispatch-id.test.ts',
+    'test/google-workspace.test.ts',
     'test/mcp-inventory.test.ts',
     'test/mcp-oauth-reauth.test.ts',
     'test/mcp-oauth-relay.test.ts',

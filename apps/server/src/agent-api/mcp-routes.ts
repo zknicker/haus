@@ -1,18 +1,22 @@
 import { agentMcpCatalogQuerySchema, agentMcpInvocationSchema } from '@haus/api';
 import { parseTraceCarrier } from '@haus/effect';
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import type { HausDatabase } from '../postgres/connection.ts';
 import { mcpCatalogResponse } from '../server-mcp/catalog-response.ts';
 import { McpDeniedError, McpUpstreamError } from '../server-mcp/errors.ts';
 import type { McpRuntime } from '../server-mcp/runtime.ts';
 import { authorizeAgentRunner, sendAgentApiError } from './auth.ts';
+import { requestGoogleDecision, type GoogleDecisionServices } from './google-decision.ts';
 import { registerMcpCancellation } from './mcp-cancellation.ts';
 
 const MCP_FAILURE_STATUS = 424;
 
 export function registerAgentMcpRoutes(
     app: FastifyInstance,
-    options: { db: HausDatabase; runtime: McpRuntime }
+    options: {
+        db: GoogleDecisionServices['db'];
+        google?: GoogleDecisionServices;
+        runtime: McpRuntime;
+    }
 ) {
     const beginRequest = registerMcpCancellation(app, options.db);
     app.get('/api/agent/mcp/tools', async (request, reply) => {
@@ -60,6 +64,7 @@ export function registerAgentMcpRoutes(
     });
 
     app.post('/api/agent/mcp/invoke', async (request, reply) => {
+        const google = options.google;
         const runner = await authorizeAgentRunner(options.db, request);
         const parsed = agentMcpInvocationSchema.safeParse(request.body);
         if (!(runner && parsed.success)) {
@@ -77,6 +82,9 @@ export function registerAgentMcpRoutes(
         try {
             return {
                 result: await options.runtime.invoke({
+                    reviewGoogle: google
+                        ? (challenge) => requestGoogleDecision(google, runner, challenge)
+                        : undefined,
                     agentId: runner.agentId,
                     signal: cancellation.signal,
                     args: parsed.data.args,

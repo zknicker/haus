@@ -4,6 +4,7 @@ export const agentRuntimeMcpConnectionIdSchema = z.string().trim().min(1).max(10
 export const agentRuntimeMcpTransportSchema = z.enum(['http', 'stdio']);
 export const agentRuntimeMcpAuthSchema = z.enum(['none', 'headers', 'oauth']);
 export const agentRuntimeMcpPresetSchema = z.enum([
+    'gmail',
     'google-calendar',
     'merchbase',
     'rankwrangler',

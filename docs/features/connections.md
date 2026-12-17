@@ -27,8 +27,17 @@ The page follows Raft's flow: list MCP servers, add a remote endpoint, choose no
 OAuth, complete authentication in a browser window, and inspect the connected identity and
 discovered tools. There is no Computer picker and no local or stdio transport.
 
-Google Calendar, MerchBase, Cloudflare, Kittl, X, CoinGecko, and Skool are presets for endpoint and auth defaults.
-They remain ordinary MCP connections. CoinGecko connects to its free remote endpoint immediately
+Gmail, Google Calendar, MerchBase, Cloudflare, Kittl, X, CoinGecko, and Skool are presets for endpoint and auth defaults.
+Connect Gmail and Google Calendar separately, then grant each account to a Project. Its Captains
+and Tasks can read and change mail or events within the granted scopes. Connecting an account
+doesn't start background monitoring. Reconnect older Calendar accounts to enable reviews.
+
+When Google pauses an action for review, the person who connected the account gets a Decision.
+The preview also appears in the Captain chat or Task where other members can see it. Only the
+recipient can answer. **Allow once** lets the Agent retry that exact action once within seven
+days of the request. **Don’t allow** stops it. Google can allow some changes without a prompt.
+
+CoinGecko connects to its free remote endpoint immediately
 without an account or API key, subject to shared upstream rate limits. Agent access still requires
 an explicit grant. GitHub is the one built-in connection
 ([ADR 0045](../adr/0045-github-is-a-built-in-connection.md)). It is not listed on this page or

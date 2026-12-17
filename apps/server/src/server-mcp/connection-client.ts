@@ -8,6 +8,7 @@ import type { Scope } from 'effect';
 import { hostedConnectorId } from '../hosted-mcp/catalog.ts';
 import { hostedMcpFetch } from '../hosted-mcp/transport.ts';
 import { McpReconnectRequiredError } from './errors.ts';
+import { isGoogleWorkspace } from './oauth-clients.ts';
 import { createMcpOAuthProvider } from './oauth.ts';
 import { mcpRequestHeaders } from './preset-headers.ts';
 import type { McpRuntime } from './runtime.ts';
@@ -39,6 +40,9 @@ export async function createConnectionClient(
     const client = new Client(
         { name: 'Haus Server', version: '1.0.0' },
         {
+            ...(isGoogleWorkspace(connection.preset)
+                ? { capabilities: { elicitation: { form: {} } } }
+                : {}),
             versionNegotiation: { mode: 'auto' },
             listMaxPages: 100,
             defaultCacheTtlMs: 300_000,

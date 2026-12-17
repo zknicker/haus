@@ -62,6 +62,7 @@ export async function authorizeToolConnection(
         .select({
             connected: mcpConnectionsTable.connected,
             grantedProjectId: projectMcpConnectionGrantsTable.projectId,
+            preset: mcpConnectionsTable.preset,
             id: mcpConnectionsTable.id,
             name: mcpConnectionsTable.name,
         })
@@ -85,7 +86,8 @@ export async function authorizeToolConnection(
         visibleName
     );
     if (access.kind === 'granted') {
-        return access.connection;
+        const granted = rows.find((row) => row.id === access.connection.id);
+        return { ...access.connection, preset: granted?.preset ?? null };
     }
     throw new McpDeniedError(deniedAccessMessage(access, visibleName));
 }

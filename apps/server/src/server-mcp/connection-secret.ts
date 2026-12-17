@@ -8,6 +8,7 @@ export interface McpSecret {
     clientInformationIssuer?: string;
     configuredClientInformation?: Record<string, unknown>;
     discoveryState?: Record<string, unknown>;
+    googleAccount?: { operatorId: string; generation: string };
     headers: Record<string, string>;
     oauthScopes: string[];
     oauthState?: string;

@@ -61,6 +61,7 @@ test('a Captain and every Task in its Project use the Project’s connections, a
         await expect(authorize(agentId, linearId)).resolves.toEqual({
             id: linearId,
             name: 'Linear',
+            preset: null,
         });
         await expect(authorize(agentId, jiraId)).rejects.toMatchObject({
             code: 'MCP_DENIED',

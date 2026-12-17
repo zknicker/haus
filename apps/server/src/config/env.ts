@@ -95,6 +95,8 @@ const envSchema = z
         HAUS_GITHUB_APP_PRIVATE_KEY: z.string().min(1).optional(),
         HAUS_GITHUB_APP_SLUG: z.string().min(1).optional(),
         HAUS_GITHUB_APP_WEBHOOK_SECRET: z.string().min(32).optional(),
+        HAUS_GOOGLE_OAUTH_CLIENT_ID: z.string().min(1).optional(),
+        HAUS_GOOGLE_OAUTH_CLIENT_SECRET: z.string().min(1).optional(),
         HAUS_MCP_ALLOW_PRIVATE_NETWORKS: z
             .enum(['false', 'true'])
             .default('false')

@@ -44,7 +44,7 @@ the access boundary.
 
 | Item | Vault | Holds |
 | --- | --- | --- |
-| `Google MCP OAuth - Haus` | `Development` | OAuth client for the Google Calendar MCP connection |
+| `Google MCP OAuth - Haus` | `Development`, `Production` | Google Web OAuth client for Gmail and Calendar, with client ID in `username` and secret in `credential`. Optional in production. |
 | `GitHub App - Haus` | `Development`, `Production` | The Haus GitHub App (**Haus Dev** in Development): `app_id`, `slug`, `client_id`, `client_secret`, `private_key` (PEM), `webhook_secret`; optional |
 | `OpenAI API - Haus` | `Development`, `Production` | Server-owned transient Agent avatar generation; one independently rotated key per lifecycle |
 | `Google AI Studio - Haus` | `Development`, `Production` | Server-owned Gemini key that summarizes Agent thought excerpts and action descriptions; one per lifecycle |
@@ -57,6 +57,12 @@ the access boundary.
 | `Apple Notarization - Merchbase` | `Tooling` | shared notarization identity (adopted, not copied) |
 | `S3 Release - Merchbase Desktop` | `Tooling` | shared release-bucket IAM key (adopted, not copied) |
 | `Computer Release Signing - Haus` | `Tooling` | Ed25519 keypair that signs Computer releases |
+
+For each environment, [configure Google Workspace MCP](https://developers.google.com/workspace/guides/configure-mcp-servers)
+in the client’s Cloud project. Enable Gmail API, Gmail MCP API, Google Calendar API and Calendar
+MCP API. Register the Server origin plus `/mcp/oauth/callback` as an authorized redirect URI
+(`https://haus.chat/mcp/oauth/callback` in production). Use a separate client for development.
+Without a production client, Google sign-in is unavailable and other connections still work.
 
 Local release operators read `Tooling` through desktop authorization. The
 GitHub Release workflow uses a separate read-only service identity scoped to
