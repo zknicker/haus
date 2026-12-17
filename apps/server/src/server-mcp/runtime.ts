@@ -16,11 +16,12 @@ import {
     readGrantedConnections,
     toolNotOffered,
 } from './agent-access.ts';
-import { connectionSearchText } from './catalog-response.ts';
+import { catalogTools } from './catalog-response.ts';
 import { type ClientFactory, McpClientCache } from './client-cache.ts';
 import { createConnectionClient } from './connection-client.ts';
 import { type McpSecret, readMcpSecret, writeMcpSecret } from './connection-secret.ts';
 import { asMcpArguments, McpDeniedError } from './errors.ts';
+import { attachmentTool, invokeAttachment } from './gmail-attachment.ts';
 import { invokeGoogle } from './google-consent.ts';
 import { type GoogleReview, googleStopped } from './google-workspace.ts';
 import { McpInventory } from './inventory.ts';
@@ -121,14 +122,7 @@ export class McpRuntime {
                 if (!(await agentHasConnection(this.db, scope, connection.id))) {
                     return [];
                 }
-                const searchText = connectionSearchText(connection);
-                return this.inventory.read(connection.id).map((tool) => ({
-                    description: `${connection.name}: ${tool.description ?? `Run ${tool.name}.`}`,
-                    inputSchema: tool.inputSchema,
-                    name: modelToolName(connection.id, tool.name),
-                    searchText,
-                    title: tool.annotations?.title ?? null,
-                }));
+                return catalogTools(connection, this.inventory.read(connection.id));
             })
         );
         return definitions.flat();
@@ -151,6 +145,15 @@ export class McpRuntime {
             'invocation',
             async (client, signal) => {
                 const options = { signal, timeout: this.invocationTimeoutMs };
+                if (
+                    connection.preset === 'gmail' &&
+                    input.toolName === modelToolName(id, attachmentTool.name)
+                ) {
+                    return {
+                        kind: 'called',
+                        result: await invokeAttachment(this.db, scope, id, args, signal),
+                    } as const;
+                }
                 const tool = await findModelTool(client, id, input.toolName, options);
                 if (!tool) {
                     return { kind: 'absent' } as const;

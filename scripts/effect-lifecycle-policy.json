@@ -681,6 +681,17 @@
                 "timer": 2
             }
         },
+        "apps/server/src/server-mcp/gmail-attachment.ts": {
+            "disposition": "finite-cleanup",
+            "reason": "A single attachment read awaits bounded page extraction and destroys the PDF document in a lexical finally block. It schedules no background work.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 1,
+                "manualPromise": 0,
+                "timer": 0
+            }
+        },
         "apps/server/src/server-mcp/icon-loader.ts": {
             "disposition": "effect-owned",
             "reason": "The Server runtime owns concurrent icon probes and translates fiber interruption to each foreign HTTP AbortSignal.",

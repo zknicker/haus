@@ -231,6 +231,7 @@ test('revoking then restoring a Project grant invalidates an unused approval', a
         .sql`delete from project_mcp_connection_grants where connection_id=${connectionId}`;
     const count = calls.length;
     expect(await invoke('send_message', to)).toMatchObject({ code: 'MCP_DENIED' });
+    expect(await invoke('read_attachment', to)).toMatchObject({ code: 'MCP_DENIED' });
     expect(calls).toHaveLength(count);
     await readCaptainHistory();
     await fixture.harness

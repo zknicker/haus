@@ -32,6 +32,10 @@ Connect Gmail and Google Calendar separately, then grant each account to a Proje
 and Tasks can read and change mail or events within the granted scopes. Connecting an account
 doesn't start background monitoring. Reconnect older Calendar accounts to enable reviews.
 
+A Gmail Project can list a message’s attachments and read selectable PDF text, plain text,
+CSV or JSON. The reader accepts files up to 5 MiB and returns up to 24,000 characters from
+the first 30 PDF pages or a UTF-8 file. It flags partial reads and cannot transcribe scanned images.
+
 When Google pauses an action for review, the person who connected the account gets a Decision.
 The preview also appears in the Captain chat or Task where other members can see it. Only the
 recipient can answer. **Allow once** lets the Agent retry that exact action once within seven
