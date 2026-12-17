@@ -21,6 +21,7 @@ import AppKit
     private(set) var date = Date()
     private(set) var first = 0
     private(set) var generation = 0
+    private var transientNotice: Timer?
     private var rows: [Int32] = []
     let pages: [Command]
     var focus: String?
@@ -30,8 +31,10 @@ import AppKit
     var hover: String?
     var pressed: String?
     var changed: () -> Void = {}
+    var reduceMotion: Bool { state.reduce_motion != 0 }
+    var motionEnabled: Bool { state.paused == 0 && !reduceMotion }
     var animated: Bool {
-        state.paused == 0 && items.contains { $0.type == .shader && [0, 1, 4, 5, 6].contains($0.option) }
+        motionEnabled && items.contains { $0.type == .shader && [0, 1, 4, 5, 6, 8, 9].contains($0.option) }
     }
     var current: Command { pages.first { $0.value == state.page }! }
     var focused: Command? { controls.first { $0.id == focus } }
@@ -48,8 +51,16 @@ import AppKit
         precondition(count > 0 && count <= index.count)
         pages = Array(index.prefix(Int(count)))
         rows = pages.map(\.value)
+        state.reduce_motion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 1 : 0
         send(pages[0])
-        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { send(.pause) }
+    }
+
+    func setReduceMotion(_ reduce: Bool) {
+        if reduce != reduceMotion {
+            state.reduce_motion = reduce ? 1 : 0
+            rebuild()
+        }
+        changed()
     }
 
     func resize(_ next: CGSize) {
@@ -124,6 +135,12 @@ import AppKit
         changed()
     }
 
+    func updateDueCalendar(_ value: GalleryCalendar) {
+        state.due_calendar = value
+        rebuild()
+        changed()
+    }
+
     func attach(_ file: String) {
         attachment = file
         send(.attach, 1)
@@ -137,6 +154,21 @@ import AppKit
 
     func send(_ control: Command) { send(control.action, control.value) }
 
+    func showNotice(_ notice: Int32, timeout: TimeInterval? = 4, onExpire: (@MainActor @Sendable () -> Void)? = nil) {
+        transientNotice?.invalidate()
+        transientNotice = nil
+        send(.notice, notice)
+        guard let timeout else { return }
+        let timer = Timer(timeInterval: timeout, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.state.notice == notice else { return }
+                if let onExpire { onExpire() } else { self.send(.notice, 0) }
+            }
+        }
+        transientNotice = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
     func send(_ action: Action, _ value: Int32 = 0) {
         switch action {
         case .open, .reset, .variant, .choose:
@@ -148,6 +180,8 @@ import AppKit
                 }
             }
             generation += 1
+            transientNotice?.invalidate()
+            transientNotice = nil
             pointer = nil
             hover = nil
             draft = ""
@@ -177,7 +211,7 @@ import AppKit
             state.typed = 0
             state.lines = 0
         case .tint:
-            edit(hex(value))
+            edit(GalleryState.hexColor(value))
             return
         case .clear:
             edit("")

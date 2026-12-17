@@ -1,14 +1,16 @@
 #include <metal_stdlib>
 using namespace metal;
-struct Quad { float4 rect, params; };
-struct Vertex { float4 position [[position]]; float2 uv; float4 params; float2 size; };
+struct Quad { float4 rect, params, color; };
+struct Vertex { float4 position [[position]]; float2 uv; float4 params; float2 size; float4 color; };
+
+#include "activity-motion.h"
 
 vertex Vertex place(uint id [[vertex_id]], uint index [[instance_id]],
                     constant Quad *items [[buffer(0)]], constant float4 &frame [[buffer(1)]]) {
     float2 uv = float2(id & 1,id >> 1);
     Quad q = items[index];
     float2 pos = (q.rect.xy + uv*q.rect.zw)/frame.xy;
-    return {float4(pos*float2(2,-2)+float2(-1,1),0,1),uv,q.params,q.rect.zw};
+    return {float4(pos*float2(2,-2)+float2(-1,1),0,1),uv,q.params,q.rect.zw,q.color};
 }
 
 float3 tint(float u, int palette) {
@@ -66,9 +68,23 @@ float4 globe(float2 p, int palette, int state, float t, float gain, float light)
 }
 
 fragment float4 paint(Vertex v [[stage_in]], constant float4 &frame [[buffer(1)]],
-                      texture2d<float> page [[texture(0)]], texture2d<float> previous [[texture(1)]]) {
+                      constant float4 &shimmerBounds [[buffer(2)]],
+                      texture2d<float> page [[texture(0)]], texture2d<float> previous [[texture(1)]],
+                      texture2d<float> foreground [[texture(2)]], texture2d<float> shimmer [[texture(3)]]) {
     constexpr sampler s(filter::linear);
     int kind = int(v.params.x);
+    if (kind == 8) return chatDots(v, frame.z);
+    if (kind == 9) return textShimmer(v, frame.z, shimmer, shimmerBounds);
+    if (kind == -5) return foreground.sample(s,v.uv);
+    if (kind == -4 || kind == -3) {
+        float r = min(v.params.w, min(v.size.x,v.size.y)*.5);
+        float2 side = abs(v.uv-.5)*v.size-v.size*.5+r;
+        float d = length(max(side,0.))+min(max(side.x,side.y),0.)-r;
+        float pixel = max(fwidth(d),.001);
+        float a = saturate(.5-d/pixel);
+        if (kind == -3) a = saturate(.5-(d+.5)/pixel)*saturate(.5+(d+2.)/pixel);
+        return v.color*a;
+    }
     if (kind == -2) {
         // The open texture supplies the revealed rows. Move the closed texture's siblings below them.
         bool expanded = v.uv.y * v.size.y < v.params.y;

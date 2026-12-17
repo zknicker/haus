@@ -20,6 +20,9 @@ extension Proof {
         if prefix != "control" && prefix != "page", let variant = matches.first(where: { $0.action == .variant }) {
             return variant
         }
+        if prefix != "page" && prefix != "variant", let choice = matches.first(where: { $0.action == .choose }) {
+            return choice
+        }
         throw GalleryError.failed("Missing \(selector) on \(scene.current.title)")
     }
 
@@ -27,7 +30,7 @@ extension Proof {
         try save("00-start")
         for (i, step) in steps.enumerated() {
             if step.hasPrefix("@type=") {
-                guard let field = view.window?.firstResponder as? KitEditor else {
+                guard let field = view.window?.firstResponder as? NSTextView, field.isEditable else {
                     throw GalleryError.failed("Focus a field before typing")
                 }
                 try insert(String(step.dropFirst(6)), editor: field)
@@ -59,6 +62,8 @@ extension Proof {
 
     func key(_ name: String) throws {
         let keys: [String: (UInt16, String)] = [
+            "@backspace": (51, "\u{7F}"), "@delete": (117, "\u{F728}"),
+            "@home": (115, "\u{F729}"), "@end": (119, "\u{F72B}"), "@d": (2, "d"), "@p": (35, "p"), "@s": (1, "s"),
             "@1": (18, "1"), "@2": (19, "2"), "@up": (126, "\u{F700}"), "@down": (125, "\u{F701}"),
             "@left": (123, "\u{F702}"), "@right": (124, "\u{F703}"),
             "@tab": (48, "\t"), "@back": (48, "\t"), "@enter": (36, "\r"), "@newline": (36, "\r"),
@@ -75,10 +80,26 @@ extension Proof {
             )
         else { throw GalleryError.failed(name) }
         responder.keyDown(with: event)
+        if responder === view && view.keyPress != nil {
+            guard let release = NSEvent.keyEvent(
+                with: .keyUp, location: .zero, modifierFlags: modifiers, timestamp: 0,
+                windowNumber: window.windowNumber, context: nil, characters: chars,
+                charactersIgnoringModifiers: chars, isARepeat: false, keyCode: code)
+            else { throw GalleryError.failed("Release \(name)") }
+            responder.keyUp(with: release)
+        }
         print("Key", name, scene.focus ?? "canvas")
     }
 
     func verify() throws {
+        let groups = Array(CommandLine.arguments.dropFirst(2))
+        if !groups.isEmpty {
+            let wide = CGSize(width: 1440, height: 960)
+            view.setFrameSize(wide)
+            scene.resize(wide)
+            try interactions(groups)
+            return
+        }
         try click(find("Presence"))
         try key("@right")
         guard scene.state.variant == 1 else { throw GalleryError.failed("Variant navigation") }
@@ -134,7 +155,7 @@ extension Proof {
                 throw GalleryError.failed("Disabled")
             }
             try click(find("Selection"))
-            try click(find("Agent notifications"))
+            try click(find("Notify when needed"))
             guard scene.state.toggle == 0 else { throw GalleryError.failed("Switch") }
         }
         for size in [
@@ -158,14 +179,36 @@ extension Proof {
             for failure in failures.sorted() { print("Interaction failed", failure) }
             throw GalleryError.failed("\(failures.count) interaction errors")
         }
-        try checkAccessibility()
-        try checkTextAndMenus()
-        try checkWorkspace()
+        try interactions([])
         try click(find("Presence"))
         try save("Wide")
         print(
             "Verified \(scene.pages.count) pages, \(variantCount) variants, \(actionCount) actions, both themes and responsive layout"
         )
+    }
+
+    private func interactions(_ groups: [String]) throws {
+        let checks: [(String, () throws -> Void)] = [
+            ("accessibility", checkAccessibility), ("forms", checkForms), ("controls", checkControlFeedback),
+            ("activity", checkUsageAndActivity), ("layout", checkLayouts), ("board", checkWorkBoard),
+            ("color", checkColorEditing), ("calendar", checkIssueDueDate), ("browser", checkBrowserAddress),
+            ("collections", checkCollections), ("content", checkContent),
+            ("overlays", checkOverlays), ("status", checkStatus),
+            ("input", checkTextAndMenus), ("tags", checkFilterTags), ("feedback", checkFeedback),
+            ("pickers", { try self.checkPickers() }), ("drive", checkDrive),
+            ("motion", { var metrics: [String: CGFloat] = [:]; try self.taskMotion(&metrics) }),
+            ("menus", checkAnchoredMenus), ("workspace", checkWorkspace), ("selection", checkSelection),
+        ]
+        let names = checks.map(\.0)
+        if let unknown = groups.first(where: { !names.contains($0) }) {
+            throw GalleryError.failed("Unknown check \(unknown). Choose from " + names.joined(separator: ", "))
+        }
+        for (name, verify) in checks where groups.isEmpty || groups.contains(name) {
+            try verify()
+            print("Passed", name)
+        }
+        let passed = names.filter { groups.isEmpty || groups.contains($0) }
+        try JSONEncoder().encode(passed).write(to: destination.appendingPathComponent("checks.json"))
     }
 
     func validateControls() throws {
@@ -190,7 +233,8 @@ extension Proof {
             layout.ensureLayout(for: container)
             let height = layout.usedRect(for: container).height
             if height > scroll.bounds.height + 1, scroll.hasVerticalScroller, text.frame.height >= height,
-                scene.modal || scene.controls.contains(where: { $0.title == "Show full message" })
+                scene.modal || (text as? Readable)?.item?.copyContent == .snippet
+                    || scene.controls.contains(where: { $0.title == "Show full message" })
             {
                 continue
             }

@@ -20,19 +20,21 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     catalog.inline_menu(c,&row,"Project",catalog.projects[:],s.project,.Project,"number")
     ui.prompt(c,b,"Start a Task",A.Edit,A.Submit,i32(catalog.Input.Prompt),s.typed>0 ? .Ready : .Empty,large=true)
     row.x, row.y = b.x+14-ui.INLINE_EDGE,b.y+b.h+7
-    catalog.inline_menu(c,&row,"Device",catalog.devices[:],s.device,.Device,"laptopcomputer")
+    devices := [?]cstring{"Development Mac","Studio Mac","MacBook Pro","Cloud"}
+    catalog.inline_menu(c,&row,"Device",devices[:],s.device,.Device,"laptopcomputer")
     catalog.inline_menu(c,&row,"Model",catalog.models[:],s.model,.Model,"cpu")
     if s.variant == 3 {
-        catalog.inline_menu(c,&row,"Effort",catalog.efforts[:],s.effort,.Effort,"gauge.medium")
+        catalog.hint(c,p,"Tab","Effort in Model",2)
     } else if s.variant == 1 {
         ui.switcher(c,A.Toggle,{row.x,row.y-5,124,34},"Plan first",s.toggle != 0)
     } else {
-        repos := [?]cstring{"No repo","haus","website"}
-        catalog.inline_menu(c,&row,"Repository",repos[:],s.selection,.Select,"chevron.left.forwardslash.chevron.right")
-        if s.variant == 2 && s.selection != 0 {
+        repos := [?]cstring{"No repo","haus/haus","haus/website"}
+        catalog.inline_menu(c,&row,"Repository",repos[:],s.selection,.Repository,"chevron.left.forwardslash.chevron.right")
+        if s.selection != 0 {
             branches := [?]cstring{"main","dev","preview"}
-            if row.x+124 > b.x+b.w { row.x,row.y = b.x+14-ui.INLINE_EDGE,row.y+32 }
-            catalog.inline_menu(c,&row,"Branch",branches[:],s.order,.Order,"arrow.triangle.branch")
+            branch_width := ui.inline_width(c.measure(branches[s.order],13*c.text_scale))
+            if row.x+branch_width > b.x+b.w { row.x,row.y = b.x+14-ui.INLINE_EDGE,row.y+32 }
+            catalog.inline_menu(c,&row,"Base branch",branches[:],s.order,.Order,"arrow.triangle.branch")
         }
     }
     if s.sent != 0 {

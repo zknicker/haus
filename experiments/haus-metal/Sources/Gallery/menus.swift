@@ -20,14 +20,24 @@ extension GalleryView {
 
     func contextMenu(for control: Command) -> NSMenu? {
         let menu = NSMenu()
+        menu.autoenablesItems = false
         func add(_ title: String, _ command: Command) {
             let item = menu.addItem(withTitle: title, action: #selector(choose(_:)), keyEquivalent: "")
             item.representedObject = MenuChoice(control, scene.generation, command)
             item.target = self
-            if command.type == .menuItem { item.state = command.selected == 1 ? .on : .off }
+            if command.type == .menuItem {
+                item.state = command.menuSelected ? .on : .off
+                item.isEnabled = command.menuEnabled
+            }
         }
         if let choices = scene.menus[control.id] {
-            for item in choices { add(item.title, item) }
+            for item in choices {
+                switch item.menuDecoration {
+                case .header: menu.addItem(.sectionHeader(title: item.title))
+                case .separator: menu.addItem(.separator())
+                case nil: add(item.title, item)
+                }
+            }
         } else if control.action == .open {
             add("Show " + control.title, control)
             var copy = control
@@ -51,14 +61,18 @@ extension GalleryView {
         return true
     }
 
-    func showMenu(for control: Command, at point: CGPoint? = nil) {
+    func showContextMenu(for control: Command, at point: CGPoint? = nil) {
+        if control.action == .menu {
+            openMenu(control)
+            return
+        }
         if openContext(control, at: point) { return }
         guard window?.isVisible == true, let menu = contextMenu(for: control) else { return }
-        menu.popUp(positioning: nil, at: CGPoint(x: control.bounds.minX, y: control.bounds.maxY + 3), in: self)
+        menu.popUp(positioning: nil, at: point ?? CGPoint(x: control.bounds.minX, y: control.bounds.maxY + 3), in: self)
     }
 
     @objc private func choose(_ item: NSMenuItem) {
-        guard let choice = item.representedObject as? MenuChoice, choice.generation == scene.generation,
+        guard item.isEnabled, let choice = item.representedObject as? MenuChoice, choice.generation == scene.generation,
             let owner = scene.controls.first(where: { $0.id == choice.owner })
         else { return }
         if choice.command.semanticRole == .popup {
@@ -72,6 +86,7 @@ extension GalleryView {
 
     func copyValue(_ value: Int32, owner: Command) {
         let text: String
+        var issueNotice: (value: Int32, message: String)?
         guard let content = Copy(rawValue: value) else { return }
         switch content {
         case .target:
@@ -88,36 +103,34 @@ extension GalleryView {
         case .snippet:
             text = scene.controls.first { $0.semanticRole == .message && $0.copyContent == .snippet }?.title ?? ""
         case .sent: text = scene.submitted
-        case .link: text = "https://haus.chat"
+        case .link:
+            text = scene.current.title == "Tools & sources" && owner.title == "Release notes · Haus"
+                ? "https://haus.chat/changelog" : "https://haus.chat"
         case .draft: text = scene.draft
         case .markdown: text = owner.title
         case .history: text = scene.history
         case .color: text = scene.hex(scene.state.variant)
-        case .name: text = scene.controls.first { $0.action == .menu && $0.value == 1 }?.title ?? owner.title
+        case .name: text = scene.controls.first { $0.semanticRole == .row && $0.action == .none }?.title ?? owner.title
+        case .issueCode, .issueLink:
+            guard let code = scene.controls.first(where: { $0.semanticRole == .row && $0.action == .none })?.title
+            else { return }
+            if content == .issueCode {
+                text = code
+                issueNotice = (1, "\(code) copied")
+            } else {
+                text = "https://haus.chat/s/dev/issues/\(code)"
+                issueNotice = (2, "Link copied")
+            }
         }
         guard !text.isEmpty else { return }
         clipboard.clearContents()
-        if clipboard.setString(text, forType: .string) {
+        let copied = clipboard.setString(text, forType: .string)
+        if let issueNotice {
+            scene.showNotice(copied ? issueNotice.value : 3)
+            announce(copied ? issueNotice.message : "Could not copy")
+        } else if copied {
             if owner.action != .open { scene.send(.copy) }
             announce("Copied")
         }
-    }
-
-    func installToolTips() {
-        removeAllToolTips()
-        for control in scene.controls where ![Action.search, .edit, .date].contains(control.action) {
-            addToolTip(control.bounds, owner: self, userData: nil)
-        }
-    }
-}
-
-extension GalleryView: NSViewToolTipOwner {
-    func view(
-        _ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData: UnsafeMutableRawPointer?
-    ) -> String {
-        guard let control = self.control(at: point) else { return "" }
-        if control.action == .open { return control.title }
-        return scene.menus[control.id] == nil || control.action == .menu
-            ? control.title : control.title + "  ·  Right-click for options"
     }
 }

@@ -33,6 +33,18 @@ Ink :: enum i32 {
     Disabled_Accent,
     Disabled_On_Accent,
     Disabled_Danger,
+    Overlay,
+    Tooltip,
+    Tooltip_Text,
+    Default_Hover,
+    Accent_Hover,
+    Danger_Hover,
+    Danger_Wash_Hover,
+    Switch_Thumb,
+    Switch_Hover,
+    Chart_1,
+    Chart_2,
+    Chart_5,
 }
 
 SPACE :: 3.75
@@ -45,6 +57,8 @@ AVATAR_GAP :: 12
 AVATAR :: 30
 BUBBLE_X :: 14.0625
 BUBBLE_Y :: 8
+MEDIA_WIDTH :: 176
+MEDIA_HEIGHT :: 132
 TAB_HEIGHT :: 28
 TAB_WIDTH :: 240
 TAB_RADIUS :: 10

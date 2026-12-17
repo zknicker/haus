@@ -19,10 +19,8 @@ attachment :: proc(c:^Canvas,b:Box,name,detail,icon:cstring,action:$A,index:i32)
     target(c,b,name,action,index,radius=14)
 }
 
-reaction :: proc(c:^Canvas,b:Box,name,emoji:cstring,action:$A,value:i32,selected:bool,count:cstring) {
-    fill(c,b,selected ? .Soft : .Raised,b.h/2)
-    label(c,{b.x,b.y,b.w-16,b.h},emoji,.Body,.Text,.Center)
-    label(c,{b.x+b.w-18,b.y,16,b.h},count,.Badge,selected ? .Accent_Text : .Text,.Center)
+reaction :: proc(c:^Canvas,b:Box,name,emoji:cstring,action:$A,value:i32,selected:bool,position:i32) {
+    push(c,{box=b,kind=.Sticker,text=emoji,value=position})
     target(c,b,name,action,value,.Check,selected,radius=b.h/2)
 }
 

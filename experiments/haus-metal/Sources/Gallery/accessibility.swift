@@ -10,7 +10,9 @@ final class AccessibleControl: NSAccessibilityElement {
         let generation = view.scene.generation
         dispatch = { [weak view] request in
             guard let view, view.scene.generation == generation,
-                let item = view.scene.controls.first(where: { $0.id == id })
+                view.activeMenu == nil || view.activeMenu?.owner.id == id,
+                let item = view.scene.controls.first(where: { $0.id == id }),
+                view.scene.boardAccessibilityAllows(item)
             else { return false }
             view.scene.keyboardNavigation = true
             switch request {
@@ -19,14 +21,19 @@ final class AccessibleControl: NSAccessibilityElement {
                 view.activate(item)
             case .increase, .decrease:
                 guard item.adjustable else { return false }
+                if item.isSidebarSplitter { return view.resizeSidebar(item, by: request == .increase ? 16 : -16) }
+                if let range = view.scene.settingsSlider(item) {
+                    return view.scene.setSettingsSlider(item, range, index: range.index + (request == .increase ? 1 : -1))
+                }
                 view.scene.adjust(item, by: request == .increase ? 1 : -1)
             case .brighter, .dimmer:
                 guard item.action == .saturation else { return false }
                 view.scene.adjust(item, by: request == .brighter ? 1 : -1, vertical: true)
             case .menu:
                 guard view.contextMenu(for: item) != nil else { return false }
-                view.showMenu(for: item)
-            case .focus: view.focus(item)
+                view.showContextMenu(for: item)
+            case .focus:
+                if item.action == .boardLane { view.focusBoardLane(item) } else { view.focus(item) }
             }
             return true
         }
@@ -58,21 +65,63 @@ extension GalleryView {
         let replace = axGeneration != scene.generation
         var next: [String: AccessibleControl] = [:]
         var children: [Any] = []
+        var groupChildren: [Any] = []
+        var stripChildren: [Any] = []
+        var colorPresetChildren: [NSAccessibilityElement] = []
+        let colorPresets = colorPresetAccessibility(in: window)
+        let strip = scene.mediaStrip
+        let stripAX = strip.map { mediaAccessibility($0, in: window) }
+        let namedGroup = scene.tagGroup ?? scene.portraitGroup
+        let groupBounds = formGroupBox ?? namedGroup?.bounds
+        let group = groupBounds.map { bounds in
+            let element = NSAccessibilityElement()
+            element.setAccessibilityRole(.group)
+            element.setAccessibilityLabel(namedGroup?.label ?? FormStory.group)
+            element.setAccessibilityParent(self)
+            element.setAccessibilityFrame(window.convertToScreen(convert(bounds, to: nil)))
+            return element
+        }
+        func addChild(_ child: Any, for item: Command) {
+            if item.action == .tint, item.type == .target,
+                let colorPresets, let option = child as? NSAccessibilityElement
+            {
+                if colorPresetChildren.isEmpty { children.append(colorPresets) }
+                option.setAccessibilityParent(colorPresets)
+                option.setAccessibilityValueDescription(GalleryState.hexColor(item.value))
+                colorPresetChildren.append(option)
+            } else if let stripAX, item.isMediaTile, strip?.bounds.contains(item.bounds) == true {
+                if stripChildren.isEmpty { children.append(stripAX) }
+                if let element = child as? NSAccessibilityElement { element.setAccessibilityParent(stripAX) }
+                stripChildren.append(child)
+            } else if let group, groupBounds?.contains(item.bounds) == true {
+                if let element = child as? NSAccessibilityElement { element.setAccessibilityParent(group) }
+                if let view = child as? NSView { view.setAccessibilityParent(group) }
+                groupChildren.append(child)
+            } else {
+                children.append(child)
+            }
+        }
         let items = scene.accessibleItems
         let labelled = Set(items.filter { $0.type == .target || $0.type == .disabled }.map(\.title))
         for (index, control) in items.enumerated() {
             let rect = window.convertToScreen(convert(control.bounds, to: nil))
             switch control.type {
             case .text, .value:
-                let text = scene.text(control)
-                if text.isEmpty || labelled.contains(text) { continue }
+                guard !scene.boardDragging else { continue }
+                if namedGroup?.bounds.contains(control.bounds) == true { continue }
+                if control.type == .value && (control.title == "calendar-day" || control.title == "due-date") { continue }
+                let text = scene.accessibilityText(control)
+                if text.isEmpty || labelled.contains(text) || (group != nil && text == FormStory.group)
+                    || (colorPresets != nil && text == colorPresets?.accessibilityLabel())
+                { continue }
                 let element = NSAccessibilityElement()
                 element.setAccessibilityRole(.staticText)
                 element.setAccessibilityParent(self)
                 element.setAccessibilityFrame(rect)
                 element.setAccessibilityValue(text)
-                children.append(element)
+                addChild(element, for: control)
             case .target, .disabled, .readout:
+                guard scene.boardAccessibilityAllows(control) else { continue }
                 if let text = readable[control.id]?.documentView {
                     children.append(text)
                     continue
@@ -81,8 +130,14 @@ extension GalleryView {
                     children.append(finder.editor)
                     continue
                 }
-                if control.action == .edit && control.type == .target {
-                    children.append(field.editor)
+                if control.action == .edit && (control.type == .target || formStoryActive) {
+                    let editor = editor(for: control)
+                    editor.setAccessibilityParent(self)
+                    addChild(editor, for: control)
+                    if scene.current.title == GalleryBrowserAddress.page,
+                        let suggestions = browserAddress.accessibility(in: self, editor: editor) {
+                        children.append(suggestions)
+                    }
                     continue
                 }
                 if control.action == .date {
@@ -96,23 +151,50 @@ extension GalleryView {
                 child.setAccessibilityFrame(rect)
                 child.setAccessibilityLabel(control.title)
                 child.setAccessibilityEnabled(control.type != .disabled)
-                child.updateFocus(scene.focus == key)
+                child.updateFocus(scene.focus == key && activeMenu == nil)
                 let previous = child.accessibilityValue() as? Int
+                let previousChannels = control.action == .saturation ? child.accessibilityValueDescription() : nil
                 let selected = control.selected != 0
                 child.setAccessibilitySelected(selected)
                 switch control.semanticRole {
                 case .splitter:
                     child.setAccessibilityRole(.splitter)
                     child.setAccessibilityOrientation(.vertical)
-                    child.setAccessibilityValue(Int(control.value))
+                    if control.isSidebarSplitter, let sidebar = scene.workspaceSidebar {
+                        child.setAccessibilityMinValue(208)
+                        child.setAccessibilityMaxValue(360)
+                        child.setAccessibilityValue(Int(sidebar.value))
+                    } else {
+                        child.setAccessibilityValue(Int(control.value))
+                    }
                 case .editor: child.setAccessibilityRole(.textArea)
                 case .field: child.setAccessibilityRole(.textField)
                 case .colorWell:
                     child.setAccessibilityRole(.button)
                     child.setAccessibilityValue(scene.state.colorHex)
                     child.setAccessibilityHelp("Open the color picker.")
+                case .status:
+                    child.setAccessibilityRole(.staticText)
+                    child.setAccessibilityValue(
+                        control.action == .boardLane ? "\(control.title), \(control.value)" : control.title)
+                case .gridCell where control.isTag:
+                    child.setAccessibilityRole(.row)
+                    child.setAccessibilityRoleDescription("Tag")
+                    child.setAccessibilityHelp(control.type == .target
+                        ? "Use Left or Right to move, Delete or Backspace to remove." : nil)
+                case .gridCell where control.action == .peek:
+                    child.setAccessibilityRole(.button)
+                    child.setAccessibilityHelp("Use the arrow keys to explore usage. Escape hides details.")
                 case .slider, .progress:
+                    if configureStatusReadout(child, control) { break }
                     child.setAccessibilityRole(control.semanticRole == .slider ? .slider : .progressIndicator)
+                    if let range = scene.settingsSlider(control) {
+                        child.setAccessibilityMinValue(0)
+                        child.setAccessibilityMaxValue(Int(range.steps))
+                        child.setAccessibilityValue(Int(range.index))
+                        child.setAccessibilityValueDescription(range.label)
+                        break
+                    }
                     child.setAccessibilityMinValue(0)
                     child.setAccessibilityMaxValue(control.action == .hue ? 360 : 100)
                     child.setAccessibilityValue(Int(control.value))
@@ -140,7 +222,8 @@ extension GalleryView {
                     child.setAccessibilityValue(Int(control.selected))
                 case .popup:
                     child.setAccessibilityRole(.popUpButton)
-                    child.setAccessibilityValue(scene.menus[key]?.first { $0.selected != 0 }?.title)
+                    child.setAccessibilityExpanded(activeMenu?.owner.id == key)
+                    child.setAccessibilityValue(scene.menus[key]?.first(where: \.menuSelected)?.title)
                 case .disclosure:
                     child.setAccessibilityRole(.disclosureTriangle)
                     child.setAccessibilityExpanded(selected)
@@ -155,18 +238,45 @@ extension GalleryView {
                     child.setAccessibilityValueDescription(selected ? "Selected" : nil)
                 default: child.setAccessibilityRole(.button)
                 }
-                if scene.menus[key] != nil && control.semanticRole != .movable {
+                configureCalendarAccessibility(child, control)
+                configureCollectionAccessibility(child, control)
+                if scene.menus[key] != nil && control.action != .menu && control.semanticRole != .movable && !control.isTag {
                     child.setAccessibilityHelp("Control-Return for options.")
                 }
-                if let previous, previous != child.accessibilityValue() as? Int {
+                if control.action == .boardHandle {
+                    child.setAccessibilityHelp("Pick up this issue. Tab chooses a status, Return drops, and Escape cancels.")
+                }
+                let valueChanged = previous != nil && previous != child.accessibilityValue() as? Int
+                let channelsChanged = previousChannels != nil && previousChannels != child.accessibilityValueDescription()
+                if valueChanged || channelsChanged {
                     NSAccessibility.post(element: child, notification: .valueChanged)
                 }
                 next[key] = child
-                children.append(child)
+                addChild(child, for: control)
             default: continue
             }
         }
-        let changed = replace || next.keys != elements.keys
+        if let menu = activeMenu, let trigger = next[menu.owner.id], let accessibility = menu.accessibility {
+            elements = next
+            axGeneration = scene.generation
+            let children: [Any?] = [trigger, menu.filter?.field, accessibility.element, menu.empty, menu.effort?.slider]
+            setAccessibilityChildren(children.compactMap { $0 })
+            NSAccessibility.post(element: self, notification: .layoutChanged)
+            announcedFocus = nil
+            return
+        }
+        stripAX?.setAccessibilityChildren(stripChildren)
+        colorPresets?.setAccessibilityChildren(colorPresetChildren)
+        if let group {
+            group.setAccessibilityChildren(groupChildren)
+            children.append(group)
+        }
+        if let calendar = calendarAccessibility(in: window) {
+            for case let element as NSAccessibilityElement in children { element.setAccessibilityParent(calendar) }
+            calendar.setAccessibilityChildren(children)
+            children = [calendar]
+        }
+        let changed = announcedFocus == nil || replace || next.keys != elements.keys
         elements = next
         axGeneration = scene.generation
         setAccessibilityChildren(children)

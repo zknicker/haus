@@ -1,9 +1,9 @@
 package ui
 
 Box :: struct { x, y, w, h: f32 }
-Kind :: enum i32 { Fill, Stroke, Text, Symbol, Shader, Target, Percent, Value, Disabled, Photo, Menu_Item, Modal, Readout, Card, Candidate, Initial_Text, Control_Frame, Reveal, Swatch, Color_Area, Hue, Disclosure_Body }
-Role :: enum i32 { Button, Check, Switch, Radio, Tab, Disclosure, Slider, Popup, Field, Editor, Search, Link, Row, Message, Progress, Date, Movable, Splitter, Grid_Cell, Color_Well }
-Effect :: enum i32 { Orb, Wave, Swatch, Grid, Pulse, Spinner, Thinking }
+Kind :: enum i32 { Fill, Stroke, Text, Symbol, Shader, Target, Percent, Value, Disabled, Photo, Menu_Item, Modal, Readout, Card, Candidate, Initial_Text, Control_Frame, Reveal, Swatch, Color_Area, Hue, Disclosure_Body, Control_Appearance, Sticker, Scroll_Shadow }
+Role :: enum i32 { Button, Check, Switch, Radio, Tab, Disclosure, Slider, Popup, Field, Editor, Search, Link, Row, Message, Progress, Date, Movable, Splitter, Grid_Cell, Color_Well, Status }
+Effect :: enum i32 { Orb, Wave, Swatch, Grid, Pulse, Spinner, Thinking, Chat_Dots = 8, Text_Shimmer }
 Style :: enum i32 { Body, Caption, Label, Title, Subtitle, Heading, Mono, Detail, Badge }
 Align :: enum i32 { Left, Center, Right }
 
@@ -45,8 +45,9 @@ label :: proc(c: ^Canvas, b: Box, value:cstring, style:Style = .Body, ink:Ink = 
     push(c, {b,.Text,ink,i32(style),i32(align),0,value,.Button,0})
 }
 
-value :: proc(c: ^Canvas, b: Box, name:cstring, index:i32, style:Style = .Body, ink:Ink = .Text) {
-    push(c, {b,.Value,ink,i32(style),index,0,name,.Button,0})
+value :: proc(c: ^Canvas, b: Box, name:cstring, index:i32, style:Style = .Body, ink:Ink = .Text,
+              align:Align = .Left) {
+    push(c, {b,.Value,ink,i32(style),index,0,name,.Button,i32(align)})
 }
 
 symbol :: proc(c: ^Canvas, b: Box, name:cstring, ink:Ink = .Text, size:f32 = 15) {
@@ -79,8 +80,20 @@ control_frame :: proc(c:^Canvas, b:Box, action:$A, radius:f32) {
 }
 
 // Items belong to the preceding target. Keyboard, secondary click and accessibility share the list.
-menu_item :: proc(c:^Canvas, title:cstring, action:$A, value:i32 = 0, checked:bool = false, popup:bool = false) {
-    push(c, {kind=.Menu_Item,text=title,option=i32(action),value=value,selected=i32(checked),role=popup ? .Popup : .Button})
+menu_item :: proc(c:^Canvas, title:cstring, action:$A, value:i32 = 0, checked:bool = false, popup:bool = false, enabled:bool = true) {
+    // Menu definitions use bit 0 for selection, bit 1 for disabled options and bits 2–3 for decorations.
+    state := i32(checked) | (i32(!enabled)<<1)
+    push(c, {kind=.Menu_Item,text=title,option=i32(action),value=value,selected=state,role=popup ? .Popup : .Button})
+}
+
+Menu_Decoration :: enum i32 { Header = 1, Separator }
+
+menu_header :: proc(c:^Canvas, title:cstring) {
+    push(c, {kind=.Menu_Item,text=title,selected=i32(Menu_Decoration.Header)<<2})
+}
+
+menu_separator :: proc(c:^Canvas) {
+    push(c, {kind=.Menu_Item,text="",selected=i32(Menu_Decoration.Separator)<<2})
 }
 
 candidate :: proc(c:^Canvas, title:cstring, index:i32) {

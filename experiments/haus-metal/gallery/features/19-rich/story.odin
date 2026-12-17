@@ -5,7 +5,7 @@ import "gallery:catalog"
 A :: catalog.Action
 names := [?]cstring{"References","Quote","Checklist","Web link"}
 icons := [?]cstring{"at","text.quote","checklist","link"}
-content := [?]cstring{"**The beta is ready.** I ran `bun test` and checked *both* themes.\n\nI shared the review with", "Done. **All three windows** now agree.", "", "Read the **release notes** before trying the beta."}
+content := [?]cstring{"**The beta is ready.** I ran `bun test` and checked *both* themes.\n\nI shared the review with", "Done. **All three windows** now agree.", "", "Read the [release notes](https://haus.chat) before trying the beta."}
 refs := [?]cstring{"Blippy","product","HAU-128"}
 marks := [?]cstring{"person","number","checklist"}
 steps := [?]cstring{"Check light and dark mode","Review the shortcut menu","Send the beta invitation"}

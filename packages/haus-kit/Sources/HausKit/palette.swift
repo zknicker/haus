@@ -7,11 +7,11 @@ extension KitMetrics {
     }
 }
 
-@MainActor struct Palette {
+@MainActor public struct Palette {
     let colors: [NSColor]
     let fonts: [NSFont]
 
-    init(_ scene: any DisplayScene) {
+    public init(_ scene: any DisplayScene) {
         var colors = (scene.light == 0 ? Theme.dark : Theme.light).map { rgb in
             NSColor(
                 srgbRed: CGFloat(rgb >> 24) / 255, green: CGFloat(rgb >> 16 & 255) / 255,
@@ -37,5 +37,5 @@ extension KitMetrics {
         }
     }
 
-    subscript(_ ink: Theme.Ink) -> NSColor { colors[ink.rawValue] }
+    public subscript(_ ink: Theme.Ink) -> NSColor { colors[ink.rawValue] }
 }

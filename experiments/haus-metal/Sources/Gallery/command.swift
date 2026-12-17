@@ -5,23 +5,33 @@ enum Action: Int32 {
     case select, flag, panel, notice, menu, edit, clear, submit, attach, copy, model, project, device
     case typeSize, search, date, reply, order, remove, step, effort, lift, move, drop, cancel, split, react, color,
         tint, peek, preview, answer, closeTab, openTab, saturation, hue
+    case boardCard, boardHandle, boardLift, boardPreview, boardLane, boardCancel
+    case dueDate, calendarMonth, calendarDay, calendarClear, repository
 }
 
 enum Input: Int32 { case field, notes, message, prompt, search, command, answer, code, oneTimeCode, hex }
 
-enum Copy: Int32 { case target, snippet, sent, link, color, name, draft, markdown, history, message }
+enum Copy: Int32 { case target, snippet, sent, link, color, name, draft, markdown, history, message, issueCode, issueLink }
+
+enum MenuDecoration: Int32 { case header = 1, separator }
 
 extension Command {
     var copyContent: Copy? { action == .copy ? Copy(rawValue: value) : nil }
     var action: Action { Action(rawValue: option)! }
+    var isSticker: Bool {
+        (action == .react && semanticRole == .check) || (action == .panel && title == "More reactions")
+    }
+    var menuDecoration: MenuDecoration? { MenuDecoration(rawValue: selected >> 2) }
+    var menuSelected: Bool { selected & 1 != 0 }
+    var menuEnabled: Bool { menuDecoration == nil && selected & 2 == 0 }
     var adjustable: Bool { semanticRole == .slider || semanticRole == .splitter }
     var id: String {
         switch action {
         case .submit, .search, .split, .hue, .saturation: return String(option)
         case .order: return "\(option)/\(title)"
-        case .react: return "\(option)/\(role)/\(value)"
+        case .react: return "\(option)/\(role)/\(value)/\(title)"
         case .amount: return semanticRole == .slider ? String(option) : "\(option)/button"
-        case .open, .variant, .choose, .select, .edit, .pause, .trigger:
+        case .open, .variant, .select, .edit, .pause, .trigger:
             return "\(option)/\(value)"
         default: return "\(option)/\(value)/\(title)"
         }
@@ -46,7 +56,16 @@ extension Scene {
         case "draft": return draft
         case "tint": return state.colorHex
         case "date": return date.formatted(date: .abbreviated, time: state.variant == 1 ? .shortened : .omitted)
+        case "due-date", "calendar-month", "calendar-weekday", "calendar-day":
+            return IssueCalendar.text(item.title, item.value)
+        case "tokens":
+            let format = IntegerFormatStyle<Int32>.number.locale(Locale(identifier: "en_US"))
+            return item.value < 10_000 ? item.value.formatted(format)
+                : item.value.formatted(format.notation(.compactName).precision(.fractionLength(0...1)))
+        case "token-rate":
+            return (Double(item.value) / 1000).formatted(.percent.precision(.fractionLength(0...1)))
         case "points": return String(format: "%g pt", Double(item.value) / 1000)
+        case "overflow": return "+\(item.value)"
         case "count": return item.value > 99 ? "99+" : String(item.value)
         case "hex": return hex(item.value)
         default: preconditionFailure(item.title)

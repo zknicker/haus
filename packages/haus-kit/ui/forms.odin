@@ -80,3 +80,14 @@ prompt :: proc(c:^Canvas, b:Box, name:cstring, edit,send:$A, input:i32, state:Pr
     symbol(c,button_box,icon,fg,15)
     target(c,button_box,action,send,value,enabled=enabled,radius=d/2)
 }
+
+message_prompt :: proc(c:^Canvas, b:Box, placeholder:cstring, edit,send,attach:$A, input:i32,
+                       state:Prompt_State, files:bool = true, value:i32 = 0) {
+    prompt(c,b,placeholder,edit,send,input,state,
+           leading=files ? PROMPT_INSET+PROMPT_ACTION-6 : 0,value=value)
+    if files {
+        frame := box(b.x+PROMPT_INSET,b.y+b.h-PROMPT_INSET-PROMPT_ACTION,PROMPT_ACTION,PROMPT_ACTION)
+        fill(c,frame,.Raised,frame.h/2)
+        icon_button(c,frame,"Attach file","paperclip",attach,1)
+    }
+}

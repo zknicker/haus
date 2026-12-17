@@ -6,8 +6,11 @@ extension GalleryView {
         updateAccessibility()
     }
 
-    func focus(_ item: Command?) {
+    func focus(_ item: Command?, presentsTooltip: Bool = true) {
+        if let keyPress, item?.id != keyPress.id { cancelPress() }
+        if let item, item.action == .calendarDay { updateCalendarFocus(item.value) }
         scene.focus = item?.id
+        if scene.keyboardNavigation && presentsTooltip { showTooltip(for: item, input: .keyboard) }
         preview(item)
         if let item, let text = readable[item.id]?.documentView {
             window?.makeFirstResponder(text)
@@ -15,7 +18,7 @@ extension GalleryView {
             return
         }
         switch item?.action {
-        case .edit: window?.makeFirstResponder(field.editor)
+        case .edit: if let item { window?.makeFirstResponder(editor(for: item)) }
         case .search: window?.makeFirstResponder(finder.editor)
         case .date: window?.makeFirstResponder(datePicker)
         default: window?.makeFirstResponder(self)
@@ -25,13 +28,20 @@ extension GalleryView {
 
     func moveFocus(backwards: Bool) {
         scene.keyboardNavigation = true
+        let focused = scene.focused.map { scene.tagOwner(of: $0) ?? $0 }
         let controls = scene.controls.filter { item in
+            if let withinDrive = driveTabStop(item) { return withinDrive }
+            if let withinCollection = collectionTabStop(item) { return withinCollection }
             switch item.semanticRole {
+            case .button where scene.tagOwner(of: item) != nil: return false
+            case .radio where item.action == .tint: return item.id == scene.colorPresetEntry
             case .tab, .radio: return item.selected != 0 || item.id == scene.focus
+            case .gridCell where item.action == .calendarDay:
+                return item.value == scene.state.due_calendar.focused
             case .gridCell:
                 let entry =
-                    scene.focused?.semanticRole == .gridCell
-                    ? scene.focused : scene.controls.first { $0.semanticRole == .gridCell }
+                    focused?.semanticRole == .gridCell
+                    ? focused : scene.controls.first { $0.semanticRole == .gridCell }
                 return entry?.id == item.id
             case .row where item.action == .open:
                 let rows = scene.visiblePages
@@ -41,18 +51,28 @@ extension GalleryView {
             }
         }
         guard !controls.isEmpty else { return }
-        let i = controls.firstIndex { $0.id == scene.focus } ?? (backwards ? 0 : -1)
+        let i = controls.firstIndex { $0.id == focused?.id } ?? (backwards ? 0 : -1)
         focus(controls[(i + (backwards ? -1 : 1) + controls.count) % controls.count])
     }
 
     func selectPage(_ page: Command) {
         renderer.finishDisclosure()
+        renderer.finishControlMotion()
         scene.send(page)
         focus(scene.visiblePages.first { $0.value == page.value })
     }
 
     func activate(_ item: Command, from origin: Command? = nil) {
-        renderer.toggle(item, in: scene, reduceMotion: scene.state.paused != 0)
+        if scene.current.title == GalleryBrowserAddress.page, item.action == .submit {
+            browserAddress.commit(in: self)
+            return
+        }
+        if handleTagAction(item, from: origin) { return }
+        if handleDriveAction(item, from: origin) { return }
+        if handleCollectionAction(item) || toggleReference(item) { return }
+        if handleFormAction(item) || handleCalendarAction(item) || handleColorAction(item) { return }
+        if handleFeedbackAction(item) { return }
+        renderer.toggle(item, in: scene, reduceMotion: !scene.motionEnabled)
         if item.semanticRole == .message {
             focus(item)
             return
@@ -60,7 +80,10 @@ extension GalleryView {
         switch item.action {
         case .open: selectPage(item)
         case .edit, .date, .search: focus(item)
-        case .menu: showMenu(for: item)
+        case .menu: openMenu(item)
+        case .boardHandle: beginBoardMove(item, selectsDestination: true)
+        case .boardLane: finishBoardMove(to: item)
+        case .boardCancel: finishBoardMove(to: nil)
         case .copy:
             copyValue(item.value, owner: origin ?? item)
             if item.copyContent == .message && scene.modal { dismissAll() }
@@ -80,6 +103,8 @@ extension GalleryView {
                 } else {
                     restoreFocus()
                 }
+            } else if item.action == .choose, item.semanticRole == .button, let trigger = scene.controls.first(where: { $0.action == .panel }) {
+                focus(trigger)
             } else if item.action == .closeTab || item.action == .openTab {
                 focus(
                     scene.controls.first { $0.action == .select && $0.selected != 0 }
@@ -94,11 +119,13 @@ extension GalleryView {
 
     private func restoreFocus() {
         let target = scene.controls.first { $0.id == returnFocus.first?.id }
+            ?? scene.controls.first { $0.action == .choose && $0.semanticRole == .button && $0.value == scene.state.variant }
         returnFocus.removeAll()
         focus(target)
     }
 
     func dismissAll() {
+        if dismissCalendar() { return }
         scene.send(.panel)
         restoreFocus()
     }
@@ -124,8 +151,23 @@ extension GalleryView {
     }
 
     override func cancelOperation(_ sender: Any?) {
+        if activeMenu != nil {
+            closeMenu()
+            return
+        }
+        if dismissCalendar() { return }
+        let hadTooltip = hideTooltip()
+        if scene.boardDragging {
+            finishBoardMove(to: nil)
+            return
+        }
         if scene.state.sorting.lifted >= 0 {
             finishMove(cancel: true)
+            return
+        }
+        if dismissReference() { return }
+        if scene.state.preview != 0 && scene.controls.contains(where: { $0.action == .peek && $0.semanticRole == .gridCell }) {
+            scene.send(.preview, 0)
             return
         }
         if let search = scene.controls.first(where: { $0.action == .edit && $0.semanticRole == .search }),
@@ -139,14 +181,30 @@ extension GalleryView {
             focus(scene.controls.first { $0.id == parent.id })
         } else if scene.state.panel != 0 {
             dismissAll()
-        } else {
+        } else if !hadTooltip {
             focus(nil)
         }
     }
 
     override func keyDown(with event: NSEvent) {
         scene.keyboardNavigation = true
+        if handleMenuKey(event) || handleBoardKey(event) || handleLayoutKey(event) { return }
+        if let keyPress {
+            if keyPress.key == event.keyCode { return }
+            cancelPress()
+            if event.keyCode == 53 { return }
+        }
+        if handleDriveKey(event) || handleCollectionKey(event) { return }
+        if handleCalendarKey(event) || handleColorKey(event) || handleTagKey(event) || handleSettingsSliderKey(event) {
+            return
+        }
         let focused = scene.focused
+        if let focused, focused.action == .menu, [125, 126].contains(event.keyCode),
+            event.modifierFlags.intersection([.command, .control, .option]).isEmpty
+        {
+            openMenu(focused, goingUp: event.keyCode == 126)
+            return
+        }
         if event.modifierFlags.intersection([.command, .control, .option]).isEmpty,
             let key = event.characters, let index = Int32(key),
             let choice = scene.controls.first(where: { $0.action == .answer && $0.value == index })
@@ -178,15 +236,16 @@ extension GalleryView {
             (event.keyCode == 109 && event.modifierFlags.contains(.shift))
                 || (event.keyCode == 36 && event.modifierFlags.contains(.control))
         {
-            showMenu(for: focused)
+            showContextMenu(for: focused)
             return
         }
         switch event.keyCode {
         case 48: moveFocus(backwards: event.modifierFlags.contains(.shift))
         case 53: cancelOperation(nil)
         case 36, 49:
+            guard !event.isARepeat else { return }
             if let focused {
-                if !focused.adjustable { activate(focused) }
+                if !focused.adjustable { beginPress(focused, key: event.keyCode) }
             } else if !scene.modal {
                 scene.send(.pause)
             }

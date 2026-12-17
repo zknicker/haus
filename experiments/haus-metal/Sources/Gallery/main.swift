@@ -5,8 +5,33 @@ enum GalleryError: Error {
     case failed(String)
 }
 
-@MainActor final class Lifetime: NSObject, NSWindowDelegate {
+@MainActor final class Lifetime: NSObject, NSWindowDelegate, NSApplicationDelegate {
+    private var window: NSWindow?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // Do not give launch-time activation a window. The next event-loop turn
+        // presents the preview behind the user's current app.
+        Task { @MainActor in
+            NSApp.setActivationPolicy(.accessory)
+            let window = makeWindow()
+            self.window = window
+            show(window)
+        }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        // A background refresh stays an accessory until the user activates its window.
+        if !proving && !checkingWindow && NSApp.activationPolicy() != .regular {
+            NSApp.setActivationPolicy(.regular)
+        }
+    }
     func windowDidChangeOcclusionState(_ notification: Notification) { surface.refresh() }
+    func windowDidResignKey(_ notification: Notification) {
+        surface.cancelPress()
+        surface.closeMenu()
+        surface.hideTooltip()
+        surface.preview(nil)
+    }
     func windowDidMove(_ notification: Notification) { surface.updateAccessibility() }
     func windowWillClose(_ notification: Notification) { NSApp.terminate(nil) }
 }
@@ -14,7 +39,7 @@ enum GalleryError: Error {
 let checkingWindow = CommandLine.arguments.contains("--window-check")
 let proving = !Set(CommandLine.arguments).isDisjoint(with: ["--verify", "--drive", "--review"])
 let app = NSApplication.shared
-app.setActivationPolicy(proving || checkingWindow ? .accessory : .regular)
+app.setActivationPolicy(proving || checkingWindow ? .accessory : .prohibited)
 let scene = Scene()
 let renderer = try Renderer()
 let surface = GalleryView(scene, renderer)
@@ -42,6 +67,7 @@ edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), k
     @objc func reset() { scene.send(.reset) }
     @objc func theme() { scene.send(.theme) }
     @objc func find() {
+        surface.closeMenu(restoringFocus: false)
         surface.focus(scene.controls.first { $0.action == .search })
         surface.finder.editor.selectAll(nil)
     }
@@ -65,17 +91,36 @@ pages.addItem(withTitle: "Reset controls", action: #selector(Navigation.reset), 
     navigation
 pages.addItem(withTitle: "Change theme", action: #selector(Navigation.theme), keyEquivalent: "d").target =
     navigation
-app.mainMenu = menu
-let window = NSWindow(
-    contentRect: surface.bounds, styleMask: [.titled, .closable, .miniaturizable, .resizable],
-    backing: .buffered, defer: false)
 let lifetime = Lifetime()
-window.delegate = lifetime
-window.title = "Haus Gallery"
-window.contentMinSize = CGSize(width: 1080, height: 700)
-window.contentView = surface
-if proving || checkingWindow {
+app.delegate = lifetime
+
+@MainActor func makeWindow() -> NSWindow {
+    app.mainMenu = menu
+    let window = NSWindow(
+        contentRect: surface.bounds, styleMask: [.titled, .closable, .miniaturizable, .resizable],
+        backing: .buffered, defer: false)
+    window.delegate = lifetime
+    window.title = "Haus Gallery"
+    window.contentMinSize = CGSize(width: 1080, height: 700)
+    window.contentView = surface
     window.makeFirstResponder(surface)
+    return window
+}
+
+@MainActor func show(_ window: NSWindow) {
+    window.center()
+    if CommandLine.arguments.contains("--preview"), let path = ProcessInfo.processInfo.environment["GALLERY_POSITION"] {
+        window.setFrameUsingName("HausGallery")
+        startPreview(scene, window: window, path: path)
+    } else {
+        window.setFrameAutosaveName("HausGallery")
+        window.makeKeyAndOrderFront(nil)
+        app.activate()
+    }
+}
+
+if proving || checkingWindow {
+    let window = makeWindow()
     surface.clipboard = NSPasteboard.withUniqueName()
     do {
         let proof = Proof(surface)
@@ -88,9 +133,4 @@ if proving || checkingWindow {
         exit(1)
     }
 }
-window.center()
-window.setFrameAutosaveName("HausGallery")
-window.makeKeyAndOrderFront(nil)
-window.makeFirstResponder(surface)
-app.activate()
 app.run()

@@ -3,15 +3,19 @@ import "kit:ui"
 import "gallery:catalog"
 
 A :: catalog.Action
-names := [?]cstring{"Date","Date and time","Calendar"}
-icons := [?]cstring{"calendar","clock","calendar.badge.clock"}
+names := [?]cstring{"Date","Date and time","Calendar","Due date"}
+icons := [?]cstring{"calendar","clock","calendar.badge.clock","checklist"}
 
 story :: proc() -> catalog.Example {
-    return {"Date & time","calendar","Set a reminder with the Mac date editor or calendar.",.Controls,draw}
+    return {"Date & time","calendar","Set a reminder with the Mac date editor or choose an Issue’s due date.",.Controls,draw}
 }
 
 draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     catalog.variants(c,r,s,names[:],icons[:])
+    if s.variant == 3 {
+        issue_date(c,r,s)
+        return
+    }
     p := catalog.inspector(c,r,s,names[:],"Date picker")
     ui.label(c,{p.x,p.y,p.w,24},"Selected date",.Label)
     ui.value(c,{p.x,p.y+27,p.w,26},"date",0,.Detail,.Muted)

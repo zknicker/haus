@@ -6,18 +6,27 @@ states := [?]cstring{"Running","Waiting","Complete","Failed"}
 colors := [?]ui.Ink{.Accent,.Warning,.Success,.Danger}
 
 story :: proc() -> catalog.Example {
-    return {"Progress","chart.bar","Track a task through completion and recovery.",.Controls,draw}
+    return {"Progress","chart.bar","Inspect an update’s progress before and after its size is known.",.Controls,draw}
 }
 
 draw :: proc(c:^ui.Canvas,r:catalog.Regions,s:catalog.State) {
     p := ui.center(r.preview,r.preview.w*0.66,8)
-    ui.label(c,{p.x,p.y-42,p.w,24},"Indexing files",.Label)
-    ui.label(c,{p.x,p.y-42,p.w,24},states[s.variant],.Label,colors[s.variant],.Right)
-    ui.progress(c,p,"Indexing files",s.variant == 2 ? 100 : s.amount,colors[s.variant])
-    p.w *= f32(s.amount)/100
-    if s.toggle != 0 && s.variant == 0 {
-        ui.effect(c,p,.Pulse,s.palette)
+    ui.label(c,{p.x,p.y-33,p.w-62,24},"Downloading Haus App",.Label)
+    moving := s.toggle!=0 && s.paused==0 && s.reduce_motion==0
+    if s.variant==1 {
+        ui.fill(c,p,.Raised,p.h/2)
+        ui.fill(c,{p.x,p.y,p.w*0.4,p.h},.Accent,p.h/2)
+        if moving { ui.effect(c,{p.x,p.y+1,p.w,p.h-2},.Pulse) }
+        ui.push(c,{box=p,kind=.Readout,text="Downloading Haus App",value=-1,role=.Progress})
+    } else {
+        amount := s.variant==2 ? i32(100) : s.amount
+        ui.progress(c,p,"Downloading Haus App",amount,colors[s.variant])
+        ui.push(c,{box={p.x+p.w-58,p.y-33,58,24},kind=.Percent,ink=.Muted,value=amount})
+        if moving && s.variant==0 {
+            ui.effect(c,{p.x,p.y+1,p.w*f32(amount)/100,p.h-2},.Pulse)
+        }
     }
+    ui.label(c,{p.x,p.y+15,p.w,24},states[s.variant],.Detail,colors[s.variant])
     b := ui.inset(r.inspector,20)
     ui.label(c,{b.x,b.y,b.w,24},"Completion",.Label)
     ui.slider(c,catalog.Action.Amount,{b.x,b.y+30,b.w,40},s.amount,"Completion")

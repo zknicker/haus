@@ -6,23 +6,33 @@ import "gallery:catalog"
 gallery_event :: proc "c" (s:^catalog.State, action:catalog.Action, value:i32) {
     context = runtime.default_context()
     switch action {
-    case .None, .Menu, .Edit, .Clear, .Search, .Date, .Tint, .Hue, .Saturation:
+    case .None, .Menu, .Edit, .Clear, .Search, .Date, .Tint, .Hue, .Saturation,
+        .Due_Date, .Calendar_Month, .Calendar_Day, .Calendar_Clear:
     case .Color: s.panel = 1
     case .Copy: s.copied = 1
     case .Open, .Reset, .Variant, .Choose:
         page := action == .Open ? value : s.page
         if action == .Variant || action == .Choose {
-            s^ = {page=page,light=s.light,paused=s.paused,type_size=s.type_size,variant=value,
-                amount=s.amount,toggle=s.toggle,size=s.size,speed=s.speed,palette=s.palette}
+            board := s.board
+            catalog.board_cancel(&board)
+            s^ = {page=page,light=s.light,paused=s.paused,reduce_motion=s.reduce_motion,type_size=s.type_size,variant=value,
+                amount=s.amount,toggle=s.toggle,size=s.size,speed=s.speed,palette=s.palette,board=board}
         } else {
-            s^ = {page=page,light=s.light,paused=s.paused,type_size=s.type_size,amount=68,toggle=1,size=1,speed=1}
+            s^ = {page=page,light=s.light,paused=s.paused,reduce_motion=s.reduce_motion,type_size=s.type_size,amount=68,toggle=1,size=1,speed=1,
+                board=catalog.start_board()}
         }
         s.sorting = catalog.start_order()
+        s.effort = 1
+    case .Board_Card: s.selection, s.panel = value, 1
+    case .Board_Handle, .Board_Lift: catalog.board_lift(&s.board,value)
+    case .Board_Preview: catalog.board_preview(&s.board,catalog.Board_Lane(value))
+    case .Board_Lane: catalog.board_drop(&s.board,catalog.Board_Lane(value))
+    case .Board_Cancel: catalog.board_cancel(&s.board)
     case .Lift: s.sorting.lifted, s.sorting.before = value, s.sorting.rows
     case .Move: catalog.move(&s.sorting,value)
     case .Drop: s.sorting.lifted = -1
     case .Cancel: s.sorting.rows, s.sorting.lifted = s.sorting.before,-1
-    case .Peek: s.selection = s.selection == value ? 0 : value
+    case .Peek: s.selection,s.preview = s.selection == value ? 0 : value,0
     case .Preview: s.preview = value
     case .Split: s.split = value
     case .Theme: s.light = 1-s.light
@@ -34,6 +44,8 @@ gallery_event :: proc "c" (s:^catalog.State, action:catalog.Action, value:i32) {
         s.selection = value
     case .Close_Tab: s.flags |= 1<<u32(value)
     case .Select: s.selection = value
+    case .Repository:
+        if s.selection != value { s.selection, s.order = value, 0 }
     case .React:
         s.reactions ~= 1<<u32(value)
         s.panel = 0
@@ -45,7 +57,9 @@ gallery_event :: proc "c" (s:^catalog.State, action:catalog.Action, value:i32) {
         s.attached, s.reply, s.panel = 0,0,0
         if value != 0 { s.selection = value }
     case .Attach: s.attached = value
-    case .Model: s.model = value
+    case .Model:
+        s.model = value
+        if value == 0 && s.effort > 2 { s.effort = 1 }
     case .Project: s.project = value
     case .Device: s.device = value
     case .Effort: s.effort = value

@@ -7,8 +7,10 @@ import AppKit
     public var focused: (() -> Void)?
     public var cancel: (() -> Void)?
     public var navigate: ((Int) -> Void)?
+    public var handleKey: ((NSEvent) -> Bool)?
     public var placeholder = "" { didSet { needsDisplay = true } }
     public var multiline = false
+    public var receiveFiles: ((NSPasteboard) -> Bool)?
     private let history = UndoManager()
     public override var undoManager: UndoManager? { history }
 
@@ -25,8 +27,7 @@ import AppKit
         isHorizontallyResizable = false
         isVerticallyResizable = true
         textContainer?.widthTracksTextView = true
-        maxSize = CGSize(
-            width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        maxSize = NSSize(width: 100_000, height: 1_000_000)
         autoresizingMask = [.width]
     }
 
@@ -53,6 +54,7 @@ import AppKit
             super.keyDown(with: event)
             return
         }
+        if handleKey?(event) == true { return }
         let flags = event.modifierFlags.intersection([.command, .control, .option, .shift])
         switch event.keyCode {
         case 36, 76:
@@ -84,7 +86,28 @@ import AppKit
         super.keyDown(with: event)
     }
 
-    public func replaceContent(_ value: String) {
+    public override func readSelection(from pboard: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool {
+        if type == .fileURL || type == .png || type == .tiff, receiveFiles?(pboard) == true { return true }
+        return super.readSelection(from: pboard, type: type)
+    }
+
+    public override func paste(_ sender: Any?) {
+        if receiveFiles?(.general) != true { super.paste(sender) }
+    }
+
+    public override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        if receiveFiles != nil, sender.draggingPasteboard.types?.contains(.fileURL) == true {
+            return .copy
+        }
+        return super.draggingEntered(sender)
+    }
+
+    public override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        receiveFiles?(sender.draggingPasteboard) == true || super.performDragOperation(sender)
+    }
+
+    public func replaceContent(_ value: String, resetHistory: Bool = false) {
+        if resetHistory { history.removeAllActions() }
         guard string != value || hasMarkedText() else { return }
         unmarkText()
         string = value

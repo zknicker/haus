@@ -3,29 +3,76 @@ import Metal
 
 @MainActor enum Raster {
     static func draw(_ scene: any DisplayScene, texture: MTLTexture, hidden: IndexSet, highlighted: CGRect?) {
+        draw(scene, texture: texture, bounds: CGRect(origin: .zero, size: scene.size), hidden: hidden,
+            highlighted: highlighted)
+    }
+
+    static func draw(
+        _ scene: any DisplayScene, texture: MTLTexture, bounds: CGRect, hidden: IndexSet,
+        highlighted: CGRect? = nil, included: Range<Int>? = nil
+    ) {
         let w = texture.width
         let h = texture.height
         let context = CGContext(
             data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
             space: Renderer.colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         context.translateBy(x: 0, y: CGFloat(h))
-        context.scaleBy(x: CGFloat(w) / scene.size.width, y: -CGFloat(h) / scene.size.height)
+        context.scaleBy(x: CGFloat(w) / bounds.width, y: -CGFloat(h) / bounds.height)
+        context.translateBy(x: -bounds.minX, y: -bounds.minY)
         NSGraphicsContext.saveGraphicsState()
         defer { NSGraphicsContext.restoreGraphicsState() }
         NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: true)
+        scene.drawContent(in: context, hidden: hidden, highlighted: highlighted, included: included)
+        texture.replace(
+            region: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0, withBytes: context.data!,
+            bytesPerRow: w * 4)
+    }
+
+    static func drawLabel(
+        _ text: String, in rect: CGRect, font: NSFont, ink: NSColor, align: NSTextAlignment = .left
+    ) {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byTruncatingTail
+        paragraph.alignment = align
+        let line = ceil(font.ascender - font.descender + font.leading)
+        let bounds = CGRect(x: rect.minX, y: round(rect.midY - line / 2), width: rect.width, height: line + 3)
+        (text as NSString).draw(
+            in: bounds, withAttributes: [.font: font, .foregroundColor: ink, .paragraphStyle: paragraph])
+    }
+}
+
+extension DisplayScene {
+    public func drawContent(in context: CGContext, hidden: IndexSet = [], highlighted: CGRect? = nil,
+                            included: Range<Int>? = nil) {
+        let scene = self
         let palette = Palette(scene)
         let inks = palette.colors
         let fonts = palette.fonts
         let overlay = scene.items.lastIndex { $0.type == .modal } ?? 0
-        for (index, cmd) in scene.items.enumerated() {
+        var disabledEnd: Int?
+        let items = scene.items
+        for index in included ?? items.indices {
+            if index == disabledEnd {
+                context.endTransparencyLayer()
+                context.restoreGState()
+                disabledEnd = nil
+            }
             if hidden.contains(index) { continue }
+            let cmd = items[index]
             let rect = cmd.bounds
             let bright = cmd.ink == Theme.Ink.muted.rawValue && highlighted?.contains(rect) == true
             let ink = bright ? palette[.text] : inks[Int(cmd.ink)]
             ink.set()
             switch cmd.type {
+            case .controlAppearance:
+                if cmd.selected & 1 != 0 && cmd.value > 0 {
+                    context.saveGState()
+                    context.setAlpha(0.5)
+                    context.beginTransparencyLayer(auxiliaryInfo: nil)
+                    disabledEnd = index + 1 + Int(cmd.value)
+                }
             case .swatch, .colorArea, .hue:
-                drawSpectrum(cmd, in: context)
+                Raster.drawSpectrum(cmd, in: context)
             case .card:
                 let shape = NSBezierPath(
                     roundedRect: rect, xRadius: CGFloat(cmd.radius), yRadius: CGFloat(cmd.radius))
@@ -40,6 +87,10 @@ import Metal
                 palette[.outline].setStroke()
                 shape.lineWidth = scene.highContrast ? 1 : 0.5
                 shape.stroke()
+            case .scrollShadow:
+                Raster.drawScrollShadow(cmd, color: ink, in: context)
+            case .sticker:
+                KitSticker.draw(cmd.title, in: rect, index: Int(cmd.value))
             case .photo:
                 guard let image = NSImage(named: cmd.title) else { preconditionFailure(cmd.title) }
                 NSGraphicsContext.saveGraphicsState()
@@ -69,17 +120,10 @@ import Metal
                     in: rect,
                     withAttributes: [.font: fonts[6], .foregroundColor: ink, .paragraphStyle: style])
             case .text, .value:
-                let font = fonts[Int(cmd.option)]
-                let paragraph = NSMutableParagraphStyle()
-                paragraph.lineBreakMode = .byTruncatingTail
-                paragraph.alignment =
-                    cmd.type == .value
-                    ? (cmd.selected == 1 ? .center : .left) : [.left, .center, .right][Int(cmd.value)]
-                let line = ceil(font.ascender - font.descender + font.leading)
-                let b = CGRect(
-                    x: rect.minX, y: round(rect.midY - line / 2), width: rect.width, height: line + 3)
-                (scene.text(cmd) as NSString).draw(
-                    in: b, withAttributes: [.font: font, .foregroundColor: ink, .paragraphStyle: paragraph])
+                let align: [NSTextAlignment] = [.left, .center, .right]
+                Raster.drawLabel(
+                    scene.text(cmd), in: rect, font: fonts[Int(cmd.option)], ink: ink,
+                    align: align[Int(cmd.type == .value ? cmd.selected : cmd.value)])
             case .symbol:
                 let config = NSImage.SymbolConfiguration(pointSize: CGFloat(cmd.radius), weight: .medium)
                     .applying(.init(paletteColors: [ink]))
@@ -106,8 +150,9 @@ import Metal
                 continue
             }
         }
-        texture.replace(
-            region: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0, withBytes: context.data!,
-            bytesPerRow: w * 4)
+        if disabledEnd != nil {
+            context.endTransparencyLayer()
+            context.restoreGState()
+        }
     }
 }

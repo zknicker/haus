@@ -4,6 +4,7 @@ import MetalKit
 struct Quad {
     var rect: SIMD4<Float>
     var params: SIMD4<Float>
+    var color: SIMD4<Float> = .zero
 }
 
 @MainActor public final class Renderer {
@@ -14,8 +15,12 @@ struct Quad {
     var page: MTLTexture?
     var disclosure: Disclosure?
     private var batch: [Quad] = []
+    private var palette: Palette?
     private var hidden = IndexSet()
     private var highlighted: CGRect?
+    private let controls = ControlMotion()
+    private var layered = IndexSet()
+    private var shimmerMask: ActivityMotion.Mask?
 
     public init() throws {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else {
@@ -41,23 +46,32 @@ struct Quad {
     }
 
     public func invalidate() { page = nil }
+    public var controlAnimating: Bool { controls.animating }
+    public func advanceControls(by seconds: Float) { controls.advance(by: max(0, seconds)) }
+    public func finishControlMotion() { controls.finish() }
 
     public func draw(
-        _ scene: any DisplayScene, time: Float, target: MTLTexture, drawable: CAMetalDrawable? = nil
+        _ scene: any DisplayScene, time: Float, target: MTLTexture, drawable: CAMetalDrawable? = nil,
+        animateControls: Bool = false
     )
         -> MTLCommandBuffer
     {
         let width = Float(scene.size.width)
         let height = Float(scene.size.height)
         let next = scene.hiddenItems
+        let contentChanged = page?.width != target.width || page?.height != target.height
+        if contentChanged { palette = Palette(scene) }
+        let palette = self.palette ?? Palette(scene)
+        controls.update(scene, contentChanged: contentChanged, animate: animateControls, revealing: revealing)
         let highlight = scene.hover.flatMap { id in
             scene.controls.first {
                 [.popup, .disclosure, .tab].contains($0.semanticRole) && scene.identifier($0) == id
             }?.bounds
         }
-        if hidden != next || highlighted != highlight {
+        if hidden != next || highlighted != highlight || layered != controls.hidden {
             highlighted = highlight
             hidden = next
+            layered = controls.hidden
             invalidate()
         }
         if page?.width != target.width || page?.height != target.height {
@@ -65,24 +79,28 @@ struct Quad {
                 pixelFormat: .rgba8Unorm, width: target.width, height: target.height, mipmapped: false)
             desc.storageMode = .shared
             page = device.makeTexture(descriptor: desc)!
-            Raster.draw(scene, texture: page!, hidden: hidden, highlighted: highlighted)
+            Raster.draw(scene, texture: page!, hidden: hidden.union(layered), highlighted: highlighted)
             batch = [Quad(rect: [0, 0, width, height], params: [-1, 0, 0, 0])]
             // Overlays cover underlying effects as well as raster content.
             let start = scene.items.lastIndex { $0.type == .modal } ?? 0
-            for item in scene.items[start...] where item.type == .shader && item.box.w > 0 {
-                let b = item.box
-                batch.append(
-                    Quad(
-                        rect: [b.x, b.y, b.w, b.h],
-                        params: [
-                            Float(item.option), Float(item.value / 10), Float(item.value % 10), item.radius,
-                        ]))
+            let effects = scene.items[start...].enumerated().compactMap { offset, item in
+                item.type == .shader && item.box.w > 0 && !hidden.contains(start + offset) ? item : nil
             }
+            shimmerMask = ActivityMotion.makeMask(
+                effects, sceneSize: scene.size, page: page!, device: device, palette: palette)
+            batch += effects.map { ActivityMotion.quad($0, palette: palette, highContrast: scene.highContrast) }
         }
         var quads = batch
+        var feedback = [ControlMotion.Layer]()
+        let scale = CGFloat(target.width) / scene.size.width
         if let disclosure { quads.append(disclosure.cover) }
         for target in scene.controls {
             let id = scene.identifier(target)
+            if controls.contains(id) {
+                if let layer = controls.layer(id, in: scene, palette: palette, device: device, scale: scale,
+                                              disclosure: disclosure), !layer.draw.isEmpty { feedback.append(layer) }
+                continue
+            }
             let focus = id == scene.focusRing
             if !focus && [.editor, .message, .field, .search, .date].contains(target.semanticRole) {
                 continue
@@ -109,16 +127,32 @@ struct Quad {
         pass.colorAttachments[0].storeAction = .store
         let enc = command.makeRenderCommandEncoder(descriptor: pass)!
         enc.setRenderPipelineState(pipeline)
-        enc.setVertexBytes(quads, length: quads.count * MemoryLayout<Quad>.stride, index: 0)
         enc.setVertexBytes(&frame, length: 16, index: 1)
         enc.setFragmentBytes(&frame, length: 16, index: 1)
         enc.setFragmentTexture(page, index: 0)
         enc.setFragmentTexture(disclosure?.previous ?? page, index: 1)
-        enc.drawPrimitives(
-            type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: quads.count)
+        enc.setFragmentTexture(page, index: 2)
+        var maskBounds = shimmerMask?.pixels ?? SIMD4<Float>(0, 0, 1, 1)
+        enc.setFragmentBytes(&maskBounds, length: MemoryLayout<SIMD4<Float>>.stride, index: 2)
+        enc.setFragmentTexture(shimmerMask?.texture ?? page, index: 3)
+        drawQuads(quads, with: enc)
+        for layer in feedback {
+            enc.setFragmentTexture(layer.foreground ?? page, index: 2)
+            drawQuads(layer.draw, with: enc)
+        }
         enc.endEncoding()
         if let drawable { command.present(drawable) }
         command.commit()
         return command
+    }
+
+    private func drawQuads(_ quads: [Quad], with encoder: MTLRenderCommandEncoder) {
+        let length = quads.count * MemoryLayout<Quad>.stride
+        if length <= 4096 {
+            encoder.setVertexBytes(quads, length: length, index: 0)
+        } else {
+            encoder.setVertexBuffer(device.makeBuffer(bytes: quads, length: length), offset: 0, index: 0)
+        }
+        encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: quads.count)
     }
 }

@@ -35,6 +35,18 @@ const inks = {
     Disabled_Accent: 'accent',
     Disabled_On_Accent: 'accent-foreground',
     Disabled_Danger: 'danger',
+    Overlay: 'overlay',
+    Tooltip: 'tooltip',
+    Tooltip_Text: 'tooltip-foreground',
+    Default_Hover: 'default-hover',
+    Accent_Hover: 'accent-hover',
+    Danger_Hover: 'danger-hover',
+    Danger_Wash_Hover: 'danger-soft-hover',
+    Switch_Thumb: 'white',
+    Switch_Hover: 'foreground',
+    Chart_1: 'chart-1',
+    Chart_2: 'chart-2',
+    Chart_5: 'chart-5',
 };
 
 const metrics = {
@@ -48,6 +60,8 @@ const metrics = {
     AVATAR: 'transcript-avatar-size',
     BUBBLE_X: 'transcript-bubble-padding-inline',
     BUBBLE_Y: 'transcript-bubble-padding-block',
+    MEDIA_WIDTH: 'chat-media-tile-width',
+    MEDIA_HEIGHT: 'chat-media-tile-height',
     TAB_HEIGHT: 'shell-tab-height',
     TAB_WIDTH: 'shell-tab-width',
     TAB_RADIUS: 'shell-tab-radius',
@@ -75,8 +89,14 @@ function values(scheme: Scheme) {
     const opacity = Number(resolve('disabled-opacity')) * 100;
     const palette = Object.entries(inks).map(([ink, token]) => {
         const key = ink === 'Decision_Option' && scheme === 'light' ? 'surface' : token;
-        let hex = resolve(key);
-        if (ink.startsWith('Disabled_')) {
+        let hex = ink === 'Switch_Thumb' ? '#ffffff' : resolve(key);
+        if (ink === 'Switch_Hover') {
+            hex = resolveExpression(
+                cascade,
+                ink,
+                'color-mix(in oklab, var(--foreground) 86%, var(--background))'
+            );
+        } else if (ink.startsWith('Disabled_')) {
             hex = resolveExpression(
                 cascade,
                 ink,
@@ -127,13 +147,16 @@ import Foundation
 
 public enum KitMetrics {
     public static let bodySize: CGFloat = ${sizes[0]}
+    public static let mediaWidth: CGFloat = ${dark.length(metrics.MEDIA_WIDTH)}
+    public static let mediaHeight: CGFloat = ${dark.length(metrics.MEDIA_HEIGHT)}
+    public static let mediaGap: CGFloat = ${dark.length(metrics.SPACE) * 2}
     public static let bubbleX: CGFloat = ${dark.length(metrics.BUBBLE_X)}
     public static let bubbleY: CGFloat = ${dark.length(metrics.BUBBLE_Y)}
     public static let bubbleRadius: CGFloat = ${dark.length(metrics.BUBBLE_RADIUS)}
 }
 
-enum Theme {
-    enum Ink: Int {
+public enum Theme {
+    public enum Ink: Int {
         case ${Object.keys(inks)
             .map((name) => name.toLowerCase())
             .join(', ')}

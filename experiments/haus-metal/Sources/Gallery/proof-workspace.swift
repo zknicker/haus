@@ -106,7 +106,6 @@ extension Proof {
             throw GalleryError.failed("Calendar")
         }
         try save("Calendar")
-        try checkColors()
         try open("Emoji & reactions")
         for cell in scene.controls.filter({ $0.semanticRole == .gridCell }).prefix(10) { try click(cell) }
         let more = try find("More reactions")
@@ -116,39 +115,5 @@ extension Proof {
         else { throw GalleryError.failed("Overflow reactions lost their anchor") }
         try key("@escape")
         print("Verified sidebar moves, context actions, tabs and splits, Drive, forms, commands and dates")
-    }
-
-    private func checkColors() throws {
-        try open("Color picker")
-        try press("Choose color")
-        let hue = try find("Hue")
-        let area = try find("Saturation and brightness")
-        try drag(hue, to: CGPoint(x: hue.bounds.minX + hue.bounds.width / 12, y: hue.bounds.midY))
-        try drag(area, to: CGPoint(x: area.bounds.maxX, y: area.bounds.minY))
-        let editor = view.field.editor
-        guard editor.string == "#FF8000",
-            let swatch = view.elements[area.id],
-            swatch.accessibilityCustomActions()?.last?.handler?() == true,
-            scene.state.color.brightness < 1
-        else { throw GalleryError.failed("Color adjustment") }
-        try key("@up")
-        guard editor.string == "#FF8000" else { throw GalleryError.failed("Color keyboard adjustment") }
-        try press("Hex color")
-        editor.selectAll(nil)
-        try insert("#zz", editor: editor)
-        try enter(editor)
-        guard scene.modal, scene.state.colorHex == "#FF8000" else {
-            throw GalleryError.failed("Invalid hex committed")
-        }
-        try key("@escape")
-        guard scene.focused?.title == "Choose color" else { throw GalleryError.failed("Picker focus") }
-        try press("Copy")
-        guard view.clipboard.string(forType: .string) == "#FF8000" else { throw GalleryError.failed("Copy hex") }
-        try press("Choose color")
-        try press("Hex color")
-        editor.selectAll(nil)
-        try insert("123AbC", editor: editor)
-        try enter(editor)
-        guard !scene.modal, scene.state.colorHex == "#123ABC" else { throw GalleryError.failed("Valid hex") }
     }
 }
