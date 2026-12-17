@@ -9,13 +9,13 @@ extension Conversation {
                 try await self.observe(.messageCreated, scope) { (event: MessageCreatedEvent) in
                     guard event.serverID == scope.serverID else { return }
                     if event.chatID == self.selected?.id { self.loadMessages() }
-                    self.refreshChannels()
+                    self.refreshChats()
                 }
             }
             group.addTask {
                 try await self.observe(.chatRead, scope) { (event: ChatReadEvent) in
                     guard event.serverID == scope.serverID, event.taskID == nil else { return }
-                    self.refreshChannels(readChatID: event.chatID)
+                    self.refreshChats(readChatID: event.chatID)
                 }
             }
         }

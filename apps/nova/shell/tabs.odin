@@ -29,8 +29,11 @@ draw_tabs :: proc(c:^ui.Canvas, row:ui.Box, tabs:Tab_Row, web, focused:bool) {
             ui.target(c,close,"Close",web ? Action.Close_Page : Action.Close_Tab,i)
         }
         mark := tab.w >= 64 ? ui.box(tab.x+10,y,18,34) : tab
-        ui.symbol(c,mark,web ? "globe" : "number",active && focused ? .Accent : .Muted,13)
-        if tab.w >= 64 { ui.value(c,{tab.x+33,y,tab.w-36,34},web ? "page" : "tab",i,.Label,active ? .Text : .Muted) }
+        if web || tab.w < 64 { ui.symbol(c,mark,web ? "globe" : "bubble.left",active && focused ? .Accent : .Muted,13) }
+        if tab.w >= 64 {
+            inset:f32 = web ? 33 : 12
+            ui.value(c,{tab.x+inset,y,tab.w-inset-3,34},web ? "page" : "tab",i,.Label,active ? .Text : .Muted)
+        }
         ui.target(c,tab,"Tab",web ? Action.Select_Page : Action.Select_Tab,i)
     }
     if web { return }

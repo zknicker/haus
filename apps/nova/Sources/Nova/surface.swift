@@ -10,7 +10,7 @@ import NovaClient
     let transcript = Transcript()
     let divider = Divider()
     let editor = NSTextField()
-    private(set) var buttons: [NSButton] = []
+    private(set) var buttons: [TargetButton] = []
     private(set) var submissions = 0
     private(set) var time: Float = 1.25
     var client: Conversation { scene.client }
@@ -67,6 +67,7 @@ import NovaClient
     }
 
     func refresh(scroll: Int32 = 0) {
+        let focusedChat = focusedSidebarChat
         scene.rebuild(size: bounds.size, appearance: effectiveAppearance, scroll: scroll)
         let controls = scene.controls
         alignBrowser()
@@ -80,7 +81,7 @@ import NovaClient
         editor.isHidden = composer == nil
         if let composer {
             editor.frame = composer.bounds
-            let placeholder = "Message #\(client.selected?.name ?? "")"
+            let placeholder = "Message \(client.selected?.sidebarTitle ?? "")"
             editor.placeholderString = placeholder
             editor.setAccessibilityLabel(placeholder)
             if editor.isEditable == client.draft.sending { editor.isEditable = !client.draft.sending }
@@ -102,12 +103,19 @@ import NovaClient
             button.title = scene.identifier(target)
             button.frame = target.bounds
             button.setAccessibilityLabel(button.title)
-            let unread = target.action == .channel ? client.channels[Int(target.value)].unreadCount : 0
+            let row = target.action == .sidebar ? scene.rows[Int(target.value)] : nil
+            let unread = row?.chat?.unreadCount ?? 0
             button.setAccessibilityValue(unread > 0 ? "\(unread) unread" : nil)
             button.setAccessibilitySelected(
-                (target.action == .selectTab && scene.tabs.active == Int(target.value))
+                (row?.chat != nil && row?.chat?.id == scene.tabs.current?.id)
+                    || (target.action == .selectTab && scene.tabs.active == Int(target.value))
                     || (target.action == .selectPage && scene.browser.active == Int(target.value)))
             button.toolTip = button.title
+        }
+        if let focusedChat, focusedChat != focusedSidebarChat,
+            let button = buttons.first(where: { sidebarRow($0)?.chat?.id == focusedChat })
+        {
+            window?.makeFirstResponder(button)
         }
         renderer.invalidate()
         updateMotion()
@@ -138,13 +146,13 @@ import NovaClient
 
     override func scrollWheel(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
-        guard let channel = scene.controls.first(where: { $0.action == .channel }),
-            point.x < channel.bounds.maxX
+        guard let sidebar = scene.controls.first(where: { $0.action == .sidebar }),
+            point.x < sidebar.bounds.maxX
         else { return }
-        wheel -= event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 38)
-        let steps = Int32(wheel / 38)
+        wheel -= event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 36)
+        let steps = Int32(wheel / 36)
         if steps != 0 {
-            wheel -= CGFloat(steps) * 38
+            wheel -= CGFloat(steps) * 36
             refresh(scroll: steps)
         }
     }

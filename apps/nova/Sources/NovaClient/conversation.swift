@@ -16,11 +16,11 @@ import HausTransport
 
     package private(set) var server: ServerSummary?
     package private(set) var viewerID: String?
-    package private(set) var channels: [ChatSummary] = []
+    package private(set) var chats: [ChatSummary] = []
     package private(set) var tabs = Tabs()
     package var selected: ChatSummary? {
         guard let id = tabs.current?.id else { return nil }
-        return channels.first { $0.id == id }
+        return chats.first { $0.id == id }
     }
     package private(set) var connection = Connection.starting
     package var readFailed: Bool { transcriptFailed || listFailed || markerFailed }
@@ -31,6 +31,7 @@ import HausTransport
         selected.flatMap { transcripts.page(.chat($0.id))?.messages }
     }
 
+    package let sidebar: Sidebar
     let client: TRPCClient
     let auth: NativeAuthClient
     var restarts = RealtimeStreamRestarts()
@@ -45,7 +46,7 @@ import HausTransport
     private var focused = false
     private var markerFailed = false
 
-    package init(port: UInt16) {
+    package init(port: UInt16, preferences: UserDefaults = .standard) {
         let origin = URL(string: "http://127.0.0.1:\(port)")!
         let auth = NativeAuthClient(
             serverOrigin: origin, development: true, credentialStore: InMemoryNativeCredentialStore())
@@ -54,6 +55,8 @@ import HausTransport
             config: AppConfig(serverOrigin: origin, productVersion: "0.0.0"),
             sessionTokenProvider: ClosureSessionTokenProvider { try await auth.readAccessToken() },
             decoder: HausJSON.decoder())
+        sidebar = Sidebar(client, preferences: preferences)
+        sidebar.changed = { [weak self] in self?.changed() }
     }
 
     package func start() async {
@@ -63,13 +66,15 @@ import HausTransport
             let session = try await auth.createDevelopmentSession()
             let server: ServerSummary = try await client.mutation("server.developmentBootstrap")
             let scope = ServerScopeInput(serverID: server.id)
-            let available = try await activeChannels(scope)
+            let available = try await activeChats(scope)
             if self.server?.id != server.id || viewerID != session.user.id { clearSession() }
             viewerID = session.user.id
             self.server = server
-            channels = available
+            sidebar.start(server: server.id, viewer: session.user.id)
+            sidebar.reconcile(available)
+            chats = available
             listFailed = false
-            tabs.reconcile(channels.map(\.id))
+            tabs.reconcile(chats.map(\.id))
             didSelect()
             restarts = RealtimeStreamRestarts()
             try await listen(scope)
@@ -89,7 +94,8 @@ import HausTransport
         server = nil
         viewerID = nil
         tabs = Tabs()
-        channels = []
+        chats = []
+        sidebar.reset()
         transcripts = TranscriptStore()
         ledger = ChatReadLedger()
         drafts = [:]
@@ -110,7 +116,8 @@ import HausTransport
     }
 
     package func refresh() {
-        refreshChannels()
+        sidebar.refresh()
+        refreshChats()
         loadMessages()
         acknowledge()
     }
@@ -167,18 +174,20 @@ import HausTransport
         }
     }
 
-    private func activeChannels(_ scope: ServerScopeInput) async throws -> [ChatSummary] {
+    private func activeChats(_ scope: ServerScopeInput) async throws -> [ChatSummary] {
         let chats: [ChatSummary] = try await client.query("chat.list", input: scope)
         try Task.checkCancellation()
-        let available = chats.filter { $0.kind == .channel && $0.archivedAt == nil }
+        let available = chats.filter {
+            $0.archivedAt == nil && ($0.kind == .channel || ($0.captainID != nil && !$0.peerAgentRetired))
+        }
         guard let all = available.first(where: \.isAll) else { throw MissingAll() }
         return [all] + available.filter { !$0.isAll }
     }
 
-    func refreshChannels(readChatID: String? = nil) {
+    func refreshChats(readChatID: String? = nil) {
         guard let server else { return }
         if let readChatID, listing == nil, !listFailed,
-            channels.first(where: { $0.id == readChatID })?.unreadCount == 0
+            chats.first(where: { $0.id == readChatID })?.unreadCount == 0
         {
             return
         }
@@ -188,10 +197,11 @@ import HausTransport
             while listDirty && !Task.isCancelled {
                 listDirty = false
                 do {
-                    let latest = try await activeChannels(ServerScopeInput(serverID: server.id))
-                    guard listFailed || channels != latest else { continue }
+                    let latest = try await activeChats(ServerScopeInput(serverID: server.id))
+                    guard listFailed || chats != latest else { continue }
                     let previous = tabs.current?.id
-                    channels = latest
+                    chats = latest
+                    sidebar.reconcile(latest)
                     listFailed = false
                     tabs.reconcile(latest.map(\.id))
                     if tabs.current?.id != previous { didSelect() } else { changed() }
@@ -258,7 +268,7 @@ import HausTransport
             if connected { refresh() }
             changed()
         } else if connected {
-            refreshChannels()
+            refreshChats()
         }
     }
 

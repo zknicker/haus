@@ -16,6 +16,7 @@ extension Surface: NSMenuItemValidation {
             item.target = self
             item.representedObject = destination
         }
+        go.addItem(withTitle: "Focus Sidebar", action: #selector(focusSidebar), keyEquivalent: "").target = self
         add(go, "Back", "[") { $0.canBack ? .back : nil }
         add(go, "Forward", "]") { $0.canForward ? .forward : nil }
         add(tab, "Close Tab", "w") { $0.webFocused || $0.tabCount > 1 ? .close($0.activeTab) : nil }
@@ -57,19 +58,28 @@ extension Surface: NSMenuItemValidation {
 
     @objc func activateControl(_ sender: TargetButton) {
         let control = scene.controls[sender.tag]
+        let row = sidebarRow(sender)
+        client.sidebar.drop(save: false)
         let index = Int(control.value)
         if sender.middle {
             switch control.action {
             case .selectTab, .closeTab: navigate(.close(index))
             case .selectPage, .closePage: closePage(index)
-            case .channel: client.navigate(.open(client.channels[index].id, background: true))
+            case .sidebar:
+                if let chat = row?.chat { client.navigate(.open(chat.id, background: true)) }
             default: break
             }
             return
         }
         switch control.action {
-        case .channel:
-            let id = client.channels[index].id
+        case .sidebar:
+            let id: String
+            guard let row else { return }
+            switch row {
+            case .chat(let chat): id = chat.id
+            case .captains: return client.sidebar.toggle("captains")
+            case .folder(let folder): return client.sidebar.toggle(folder.id)
+            }
             if sender.modifiers.contains(.shift) {
                 navigate(.open(id, background: false))
             } else if sender.modifiers.contains(.command) {
@@ -124,6 +134,32 @@ extension Surface: NSMenuItemValidation {
 final class TargetButton: NSButton {
     var modifiers: NSEvent.ModifierFlags = []
     var middle = false
+
+    private var surface: Surface? { superview as? Surface }
+
+    override var acceptsFirstResponder: Bool { true }
+
+    override func becomeFirstResponder() -> Bool {
+        guard super.becomeFirstResponder() else { return false }
+        surface?.scene.focus = title
+        surface?.draw()
+        return true
+    }
+
+    override func resignFirstResponder() -> Bool {
+        guard super.resignFirstResponder() else { return false }
+        surface?.scene.focus = nil
+        surface?.draw()
+        return true
+    }
+
+    override func keyDown(with event: NSEvent) {
+        if surface?.sidebarKey(self, event) != true { super.keyDown(with: event) }
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        surface?.sidebarMenu(self) ?? super.menu(for: event)
+    }
 
     override func mouseDown(with event: NSEvent) {
         modifiers = event.modifierFlags

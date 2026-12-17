@@ -6,7 +6,7 @@ import NovaClient
 import WebKit
 
 enum Action: Int32 {
-    case channel, reload, transcript, editor, send, selectTab, closeTab, back, forward
+    case sidebar, reload, transcript, editor, send, selectTab, closeTab, back, forward
     case selectPage, closePage, reloadPage, webContent, divider
 }
 extension Command { var action: Action { Action(rawValue: option)! } }
@@ -23,6 +23,7 @@ extension Command { var action: Action { Action(rawValue: option)! } }
     var minimumWidth: CGFloat { CGFloat(state.minimum_width) }
     var divider: Float = 0
     private var state = Workspace()
+    private(set) var rows: [Sidebar.Row] = []
     private(set) var items = [Command]()
     private(set) var controls = [Command]()
     private(set) var size = CGSize(width: 1140, height: 762)
@@ -36,8 +37,30 @@ extension Command { var action: Action { Action(rawValue: option)! } }
     func rebuild(size: CGSize, appearance: NSAppearance, scroll: Int32 = 0) {
         self.size = size
         light = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? 0 : 1
-        state.selected = Int32(client.channels.firstIndex { $0.id == client.selected?.id } ?? -1)
-        state.channels = Int32(client.channels.count)
+        let sidebar = client.sidebar
+        let previous = Int(state.lifted)
+        let returning = rows.indices.contains(previous) ? rows[previous].chat?.id : nil
+        rows = sidebar.rows
+        let entries = rows.map { row -> SidebarRow in
+            switch row {
+            case .chat(let chat):
+                return SidebarRow(
+                    kind: chat.captainID == nil ? 0 : 1,
+                    unread: Int32(clamping: chat.unreadCount), folded: 0)
+            case .captains:
+                return SidebarRow(kind: 2, unread: 0, folded: sidebar.isFolded("captains") ? 1 : 0)
+            case .folder(let folder):
+                return SidebarRow(kind: 3, unread: 0, folded: sidebar.isFolded(folder.id) ? 1 : 0)
+            }
+        }
+        state.rows = Int32(rows.count)
+        func index(_ id: String?) -> Int32 {
+            guard let id else { return -1 }
+            return Int32(rows.firstIndex { $0.chat?.id == id } ?? -1)
+        }
+        state.selected = index(tabs.current?.id)
+        state.lifted = index(sidebar.lifted)
+        state.reveal = index(sidebar.lifted ?? returning)
         state.first += scroll
         state.tabs = Int32(tabs.pages.count)
         state.active = Int32(tabs.active)
@@ -67,14 +90,13 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         } else {
             state.composer = draft.canSend ? 1 : 0
         }
-        let unread = client.channels.map { Int32(clamping: $0.unreadCount) }
         var buffer = [Command](repeating: Command(), count: 128)
         var capacity = Int32(buffer.count)
-        let count = nova_scene(&state, unread, Float(size.width), Float(size.height), &buffer, capacity)
+        let count = nova_scene(&state, entries, Float(size.width), Float(size.height), &buffer, capacity)
         if count > capacity {
             capacity = count
             buffer = [Command](repeating: Command(), count: Int(count))
-            _ = nova_scene(&state, unread, Float(size.width), Float(size.height), &buffer, capacity)
+            _ = nova_scene(&state, entries, Float(size.width), Float(size.height), &buffer, capacity)
         }
         items = Array(buffer.prefix(Int(count)))
         controls = items.filter { $0.type == .target }
@@ -83,12 +105,14 @@ extension Command { var action: Action { Action(rawValue: option)! } }
     func text(_ item: Command) -> String {
         guard item.type == .value else { return item.title }
         switch item.title {
-        case "channel": return channelName(Int(item.value))
+        case "row":
+            let row = rows[Int(item.value)]
+            return row.chat?.kind == .channel ? row.chat?.name ?? row.title : row.title
         case "tab": return tabName(Int(item.value))
         case "page": return browser.pages[Int(item.value)].label
         case "address": return browser.current?.url?.absoluteString ?? "Loading…"
         case "unread":
-            let count = client.channels[Int(item.value)].unreadCount
+            let count = rows[Int(item.value)].chat?.unreadCount ?? 0
             return count > 99 ? "99+" : String(count)
         case "server": return client.server?.displayName ?? "Haus"
         default: preconditionFailure(item.title)
@@ -97,20 +121,15 @@ extension Command { var action: Action { Action(rawValue: option)! } }
 
     func identifier(_ item: Command) -> String {
         switch item.action {
-        case .channel: "#" + channelName(Int(item.value))
+        case .sidebar: rows[Int(item.value)].title
         case .selectPage, .closePage: item.title + " " + browser.pages[Int(item.value)].label
-        case .selectTab, .closeTab: item.title + " #" + tabName(Int(item.value))
+        case .selectTab, .closeTab: item.title + " " + tabName(Int(item.value))
         default: item.title
         }
     }
 
     private func tabName(_ index: Int) -> String {
         let id = tabs.pages[index].id
-        return client.channels.first { $0.id == id }?.name ?? id
-    }
-
-    private func channelName(_ index: Int) -> String {
-        let channel = client.channels[index]
-        return channel.name ?? channel.id
+        return client.chats.first { $0.id == id }?.sidebarTitle ?? id
     }
 }

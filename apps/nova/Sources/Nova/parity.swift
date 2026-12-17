@@ -1,6 +1,8 @@
 import AppKit
 
 @MainActor enum Parity {
+    static var profile: String { "chat.haus.nova.fixture." + CommandLine.arguments[5].dropFirst(5) }
+    static var preferences: UserDefaults { UserDefaults(suiteName: profile)! }
     static var sending: Bool { CommandLine.arguments[2] == "send" }
     struct Failure: Error { let reason: String }
     struct Row: Codable {
@@ -16,7 +18,8 @@ import AppKit
     static func port() throws -> UInt16 {
         let args = CommandLine.arguments
         let env = ProcessInfo.processInfo.environment
-        guard args.count == 7, args[1] == "--parity", ["send", "read", "tabs", "panes"].contains(args[2]),
+        guard args.count == 7, args[1] == "--parity",
+            ["send", "read", "tabs", "panes", "sidebar", "restore"].contains(args[2]),
             env["NODE_ENV"] == "test", env["HAUS_DEV_STACK"] == "1",
             let run = env["HAUS_E2E_RUN_ID"], !run.isEmpty,
             let port = UInt16(args[3]), args[3] == env["HAUS_SERVER_PORT"],
@@ -42,6 +45,11 @@ import AppKit
         guard let chat = client.selected, chat.isAll,
             let window = surface.window, window.isVisible, surface.submissions > 0
         else { throw Failure(reason: "Missing #all window or drawable") }
+        if args[2] == "sidebar" || args[2] == "restore" {
+            let folder = "Studio " + args[5].dropFirst(5).prefix(8)
+            return try await sidebar(
+                surface, folder: String(folder), restore: args[2] == "restore", output: output)
+        }
         if args[2] == "panes" {
             return try await panes(
                 surface, draft: args[4], marker: String(args[5].dropFirst(5)), output: output)

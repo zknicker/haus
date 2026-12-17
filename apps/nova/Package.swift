@@ -8,6 +8,7 @@ let package = Package(
     targets: [
         .target(name: "Bridge"),
         .target(name: "NovaClient", dependencies: [
+            .product(name: "HausAppModel", package: "ios-swift"),
             .product(name: "HausTransport", package: "ios-swift"),
             .product(name: "HausModels", package: "ios-swift"),
         ]),

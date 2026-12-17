@@ -22,7 +22,7 @@ extension Parity {
         }
         func badge() -> String? {
             for item in surface.scene.items where item.type == .value && item.title == "unread" {
-                if surface.client.channels[Int(item.value)].id == chatID {
+                if surface.scene.rows[Int(item.value)].chat?.id == chatID {
                     return surface.scene.text(item)
                 }
             }
@@ -61,14 +61,23 @@ extension Parity {
             throw Failure(reason: "Lost focus or unread before reveal")
         }
         try press("Tab #all", in: surface)
-        try await wait("Show the live message, recover the focused draft and clear unread") {
-            shown("all") && surface.editor.currentEditor()?.string == draft
-                && surface.editor.currentEditor()?.selectedRange
-                    == NSRange(location: draft.utf16.count, length: 0)
-                && visible(in: surface, matching: [incoming]).count == 1
-                && surface.client.selected?.unreadCount == 0 && badge() == nil
+        do {
+            try await wait("See the new message in #all") {
+                visible(in: surface, matching: [incoming]).count == 1
+            }
+            try await wait("Clear the #all badge on receipt") {
+                surface.client.selected?.unreadCount == 0 && badge() == nil
+            }
+            guard shown("all"), let field = surface.editor.currentEditor(), field.string == draft,
+                field.selectedRange == NSRange(location: draft.utf16.count, length: 0)
+            else { throw Failure(reason: "Expected #all with the restored draft focused at the end") }
+        } catch {
+            try capture(surface, to: output.appendingPathComponent("nova-failed.png"))
+            guard surface.isReadingWindow else { throw Failure(reason: "Lost Mac focus during reveal") }
+            throw error
         }
         guard let chat = surface.client.selected, let name = chat.name,
+            visible(in: surface, matching: [incoming]).count == 1,
             let row = visible(in: surface, matching: [incoming]).first
         else {
             throw Failure(reason: "Missing visible #all message")

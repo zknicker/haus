@@ -3,9 +3,17 @@ import HausKit
 import NovaClient
 
 @MainActor final class Lifetime: NSObject, NSApplicationDelegate, NSWindowDelegate {
-    func applicationDidBecomeActive(_ notification: Notification) { surface.viewportChanged() }
+    func applicationDidBecomeActive(_ notification: Notification) {
+        surface.viewportChanged()
+        surface.client.sidebar.refresh()
+    }
     func applicationDidResignActive(_ notification: Notification) { surface.viewportChanged() }
-    func windowDidUpdate(_ notification: Notification) { surface.trackPaneFocus() }
+    func windowDidUpdate(_ notification: Notification) {
+        surface.trackPaneFocus()
+        if let lifted = client.sidebar.lifted, lifted != surface.focusedSidebarChat {
+            client.sidebar.drop(save: false)
+        }
+    }
     func windowWillClose(_ notification: Notification) { NSApp.terminate(nil) }
     func windowDidBecomeKey(_ notification: Notification) { surface.viewportChanged() }
     func windowDidResignKey(_ notification: Notification) { surface.viewportChanged() }
@@ -18,7 +26,7 @@ import NovaClient
 let app = NSApplication.shared
 let parity = CommandLine.arguments.contains("--parity")
 let port = try parity ? Parity.port() : UInt16(Bundle.main.infoDictionary!["HausServerPort"] as! Int)
-let client = Conversation(port: port)
+let client = Conversation(port: port, preferences: parity ? Parity.preferences : .standard)
 let surface = try Surface(Scene(client), Renderer())
 app.setActivationPolicy(.regular)
 let menu = NSMenu()

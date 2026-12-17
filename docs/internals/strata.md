@@ -68,6 +68,13 @@ message inside the visible transcript while its window has focus. The shared App
 `ChatReadLedger` tracks progress. Only the client writes `chat.markRead`. A hidden
 chat can gain an unread badge through a channel list refresh without opening its page.
 
+The [sidebar](../../apps/nova/Sources/NovaClient/sidebar.swift) joins active chat IDs to
+the Captain directory. Reuse the Apple [Captain folder model](../../apps/ios-swift/Sources/HausAppModel/CaptainOrganizationModel.swift)
+for synced membership. Refresh folders on foreground and reconnect. Keep row order and folds
+on this device per Server and viewer. A keyboard move is a preview until drop. The Mac host
+retains focus by chat ID across a reorder, even when an existing button now shows another row.
+The [Odin feature](../../apps/nova/features/sidebar/sidebar.odin) places the visible rows.
+
 ### Native web pages
 
 The [Mac host](../../apps/nova/Sources/Nova/browser.swift) owns each live WebKit view,
