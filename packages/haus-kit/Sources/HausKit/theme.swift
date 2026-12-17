@@ -2,6 +2,9 @@
 import Foundation
 
 public enum KitMetrics {
+    public static let spacing: CGFloat = 3.75
+    public static let radius: CGFloat = 5.4
+    public static let smallButton: CGFloat = 26.25
     public static let bodySize: CGFloat = 14
     public static let mediaWidth: CGFloat = 176
     public static let mediaHeight: CGFloat = 132
@@ -13,7 +16,7 @@ public enum KitMetrics {
 
 public enum Theme {
     public enum Ink: Int {
-        case base, rail, surface, workspace, agent_bubble, decision_option, raised, line, text, muted, accent, soft, on_accent, success, danger, warning, focus, outline, segment, secondary, danger_text, danger_wash, success_text, success_wash, warning_text, warning_wash, accent_text, on_danger, disabled_accent, disabled_on_accent, disabled_danger, overlay, tooltip, tooltip_text, default_hover, accent_hover, danger_hover, danger_wash_hover, switch_thumb, switch_hover, chart_1, chart_2, chart_5
+        case base, rail, surface, workspace, agent_bubble, peer_bubble, decision_option, raised, line, text, muted, accent, soft, on_accent, success, danger, warning, focus, outline, field_border, composer_focus, segment, secondary, danger_text, danger_wash, success_text, success_wash, warning_text, warning_wash, accent_text, on_danger, disabled_accent, disabled_on_accent, disabled_danger, overlay, tooltip, tooltip_text, default_hover, accent_hover, danger_hover, danger_wash_hover, switch_thumb, switch_hover, chart_1, chart_2, chart_5
     }
     static let dark: [UInt32] = [
         0x060607ff, // --background
@@ -21,6 +24,7 @@ public enum Theme {
         0x18181bff, // --surface
         0x0e0e10ff, // --shell-card
         0x1f1f21ff, // --surface-secondary
+        0x2a3648ff, // --default
         0x262728ff, // --surface-tertiary
         0x27272aff, // --default
         0x28282cff, // --border
@@ -34,6 +38,8 @@ public enum Theme {
         0xf7b750ff, // --warning
         0xadadaeff, // --focus
         0xfcfcfc24, // --button-outline-edge
+        0x00000000, // --field-border
+        0xfcfcfc17, // --field-border
         0x46464cff, // --segment
         0x232325ff, // --surface-secondary
         0xeb7872ff, // --danger-soft-foreground
@@ -66,6 +72,7 @@ public enum Theme {
         0xffffffff, // --surface
         0xffffffff, // --shell-card
         0xe9e9eaff, // --surface-secondary
+        0xcddcf0ff, // --default
         0xffffffff, // --surface
         0xebebecff, // --default
         0xdededeff, // --border
@@ -79,6 +86,8 @@ public enum Theme {
         0xf5a524ff, // --warning
         0x4d4d50ff, // --focus
         0x18181b24, // --button-outline-edge
+        0x00000024, // --field-border
+        0x02020337, // --field-border
         0xffffffff, // --segment
         0xe9e9eaff, // --surface-secondary
         0xa43433ff, // --danger-soft-foreground

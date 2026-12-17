@@ -51,7 +51,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
 
 row :: proc(c:^ui.Canvas,b:ui.Box,name,role,photo:cstring) {
     avatar := ui.box(b.x,b.y+11,36,36)
-    if photo!=nil { ui.photo(c,avatar,photo,10) }
+    if photo!=nil { ui.photo(c,avatar,photo,ui.identity_radius(avatar.w)) }
     else { ui.identity(c,avatar,"person",.Accent) }
     ui.item(c,{b.x+49,b.y,b.w-188,b.h},name,role)
 }

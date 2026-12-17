@@ -67,10 +67,12 @@ extension Proof {
             "@1": (18, "1"), "@2": (19, "2"), "@up": (126, "\u{F700}"), "@down": (125, "\u{F701}"),
             "@left": (123, "\u{F702}"), "@right": (124, "\u{F703}"),
             "@tab": (48, "\t"), "@back": (48, "\t"), "@enter": (36, "\r"), "@newline": (36, "\r"),
+            "@command-newline": (36, "\r"),
             "@space": (49, " "), "@escape": (53, "\u{1B}"), "@context": (36, "\r"),
         ]
         let modifiers: NSEvent.ModifierFlags =
-            name == "@context" ? .control : ["@back", "@newline"].contains(name) ? .shift : []
+            name == "@command-newline" ? .command : name == "@context" ? .control :
+            ["@back", "@newline"].contains(name) ? .shift : []
         guard let (code, chars) = keys[name], let window = view.window, let responder = window.firstResponder,
             let event = NSEvent.keyEvent(
                 with: .keyDown, location: .zero,
@@ -79,7 +81,9 @@ extension Proof {
                 context: nil, characters: chars, charactersIgnoringModifiers: chars, isARepeat: false, keyCode: code
             )
         else { throw GalleryError.failed(name) }
-        responder.keyDown(with: event)
+        if modifiers.contains(.command) {
+            guard window.performKeyEquivalent(with: event) else { throw GalleryError.failed(name) }
+        } else { responder.keyDown(with: event) }
         if responder === view && view.keyPress != nil {
             guard let release = NSEvent.keyEvent(
                 with: .keyUp, location: .zero, modifierFlags: modifiers, timestamp: 0,

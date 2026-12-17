@@ -18,7 +18,7 @@ draw_board :: proc(c:^ui.Canvas, b:ui.Box, board:catalog.Board) {
 }
 
 draw_lane :: proc(c:^ui.Canvas, col:ui.Box, board:catalog.Board, lane:L) {
-    radius := f32(ui.RADIUS)*3
+    radius := f32(ui.RADIUS)*2.5
     count := lane_count(board,lane)
     ui.fill(c,col,.Overlay,radius)
     if lane == board.destination { ui.stroke(c,col,.Accent,radius) }
@@ -41,7 +41,7 @@ draw_lane :: proc(c:^ui.Canvas, col:ui.Box, board:catalog.Board, lane:L) {
             ui.target(c,row,issue.name,A.Board_Card,i32(i),.Row,radius=r)
         }
         trail := ui.Box{row.x+row.w-29,row.y+54,25,24}
-        ui.photo(c,{row.x+row.w-27,row.y+7,20,20},issue.photo)
+        ui.photo(c,{row.x+row.w-27,row.y+7,20,20},issue.photo,ui.identity_radius(20))
         if board.lifted < 0 || lifted {
             ui.icon_button(c,trail,issue.move,"line.3.horizontal",A.Board_Handle,i32(i),.Muted,selected=lifted)
         }

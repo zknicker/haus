@@ -6,7 +6,7 @@ enum Action: Int32 {
     case typeSize, search, date, reply, order, remove, step, effort, lift, move, drop, cancel, split, react, color,
         tint, peek, preview, answer, closeTab, openTab, saturation, hue
     case boardCard, boardHandle, boardLift, boardPreview, boardLane, boardCancel
-    case dueDate, calendarMonth, calendarDay, calendarClear, repository
+    case dueDate, calendarMonth, calendarDay, calendarClear, repository, openProject
 }
 
 enum Input: Int32 { case field, notes, message, prompt, search, command, answer, code, oneTimeCode, hex }
@@ -39,6 +39,15 @@ extension Command {
 }
 
 extension Scene {
+    var current: Command { pages.first { $0.value == state.page }! }
+    var focused: Command? { controls.first { $0.id == focus } }
+    var modal: Bool { items.contains { $0.type == .modal } }
+    var visiblePages: [Command] { controls.filter { $0.action == .open } }
+    var accessibleItems: ArraySlice<Command> {
+        guard let i = items.lastIndex(where: { $0.type == .modal }) else { return items[...] }
+        return items[i...]
+    }
+
     func identifier(_ item: Command) -> String { item.id }
     func text(_ item: Command) -> String {
         if item.type == .target {
@@ -48,6 +57,7 @@ extension Scene {
             default: return item.semanticRole == .message ? readableText(item) : item.title
             }
         }
+        if item.type == .composerReply { return "Blippy" }
         guard item.type == .value else { return item.title }
         switch item.title {
         case "submitted": return submitted
@@ -79,7 +89,7 @@ extension Scene {
     }
 
     func readableText(_ item: Command) -> String {
-        if item.copyContent == .markdown { return inlineMarkdown(item.title, palette: Palette(self)).string }
+        if item.copyContent == .markdown { return richMarkdown(item.title, palette: Palette(self)).string }
         if item.copyContent == .history { return history }
         return item.copyContent == .sent ? submitted : item.title
     }

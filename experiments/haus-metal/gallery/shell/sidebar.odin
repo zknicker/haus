@@ -23,9 +23,10 @@ sidebar :: proc(c:^ui.Canvas,s:^catalog.State,b:ui.Box,rows:[]i32,first:i32) {
     ui.fill(c,{b.w-1,0,1,b.h},.Line)
     ui.symbol(c,{17,14,24,28},"house.fill",.Text,18)
     ui.label(c,{49,14,140,28},"Haus",.Heading)
-    ui.fill(c,{12,56,b.w-24,31},.Raised,16)
+    search := ui.box(12,56,b.w-24,31)
+    ui.fill(c,search,.Raised,search.h/2,.Round)
     ui.symbol(c,{20,56,18,31},"magnifyingglass",.Muted,13)
-    ui.control_frame(c,{12,56,b.w-24,31},catalog.Action.Search,16)
+    ui.control_frame(c,search,catalog.Action.Search,search.h/2,.Round)
     ui.target(c,{44,60,b.w-99,23},"Find component",catalog.Action.Search,0,.Search)
     ui.label(c,{b.w-51,56,30,31},"⌘K",.Caption,.Muted,.Right)
     y:f32 = 98
@@ -46,10 +47,10 @@ sidebar :: proc(c:^ui.Canvas,s:^catalog.State,b:ui.Box,rows:[]i32,first:i32) {
         if y+32 > b.h-34 { break }
         cell := ui.box(10,y,b.w-20,31)
         active := i == s.page
-        if active { ui.fill(c,cell,.Raised,10) }
+        if active { ui.fill(c,cell,.Raised,ui.BUTTON_RADIUS) }
         ui.symbol(c,{19,y,20,31},page.icon,active ? .Text : .Muted,14)
         ui.label(c,{46,y,b.w-58,31},page.title,active ? .Label : .Detail)
-        ui.target(c,cell,page.title,catalog.Action.Open,i,.Row,active,radius=10)
+        ui.target(c,cell,page.title,catalog.Action.Open,i,.Row,active)
         y += 33
         last = idx+1
     }
@@ -57,7 +58,7 @@ sidebar :: proc(c:^ui.Canvas,s:^catalog.State,b:ui.Box,rows:[]i32,first:i32) {
         ui.label(c,{16,112,b.w-32,24},"No matching examples",.Detail,.Muted,.Center)
     } else if first > 0 || last < i32(len(rows)) {
         unit := (b.h-135)/f32(len(rows))
-        ui.fill(c,{b.w-6,98+f32(first)*unit,3,f32(last-first)*unit},.Outline,2)
+        ui.fill(c,{b.w-6,98+f32(first)*unit,3,f32(last-first)*unit},.Outline,1.5,.Round)
     }
     ui.label(c,{22,b.h-33,b.w-44,22},"⌘1–0    Quick access",.Caption,.Muted)
 }

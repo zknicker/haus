@@ -1,4 +1,5 @@
 import AppKit
+import HausKit
 import NovaClient
 
 extension Surface {
@@ -15,6 +16,13 @@ extension Surface {
     }
 }
 
+private final class CommandRow: NSTableRowView {
+    override func drawSelection(in dirtyRect: NSRect) {
+        NSColor.selectedContentBackgroundColor.setFill()
+        KitCorners.path(bounds, radius: KitMetrics.radius).fill()
+    }
+}
+
 final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, NSTableViewDelegate {
     struct Choice {
         let title: String
@@ -25,7 +33,7 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
     let search = NSSearchField()
     let table = NSTableView()
     private let scroll = NSScrollView()
-    private let panel = NSBox()
+    private var panel = CGRect.zero
     private let empty = NSTextField(labelWithString: "No matches")
     private var results: [Choice] = []
     private weak var previous: NSResponder?
@@ -36,12 +44,6 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
         super.init(frame: .zero)
         isHidden = true
         autoresizingMask = [.width, .height]
-        panel.boxType = .custom
-        panel.borderWidth = 1
-        panel.cornerRadius = 14
-        panel.borderColor = .separatorColor
-        panel.fillColor = .windowBackgroundColor
-        addSubview(panel)
         search.placeholderString = "Search or run a command…"
         search.controlSize = .large
         search.delegate = self
@@ -88,6 +90,11 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
     override func draw(_ dirtyRect: NSRect) {
         NSColor.black.withAlphaComponent(0.28).setFill()
         bounds.fill()
+        let shape = KitCorners.path(panel, radius: 2 * KitMetrics.radius)
+        NSColor.windowBackgroundColor.setFill()
+        shape.fill()
+        NSColor.separatorColor.setStroke()
+        shape.stroke()
     }
 
     override func layout() {
@@ -97,15 +104,16 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
         let y = min(129, bounds.height * 0.14)
         let height =
             CGFloat(max(1, min(results.count, 8))) * (table.rowHeight + table.intercellSpacing.height)
-        panel.frame = CGRect(x: x, y: y, width: width, height: height + 74)
+        panel = CGRect(x: x, y: y, width: width, height: height + 74)
         search.frame = CGRect(x: x + 14, y: y + 14, width: width - 28, height: 32)
         scroll.frame = CGRect(x: x + 4, y: y + 56, width: width - 8, height: height + 4)
         empty.frame = CGRect(x: x + 21, y: y + 65, width: width - 42, height: 20)
         table.sizeLastColumnToFit()
+        needsDisplay = true
     }
 
     override func mouseDown(with event: NSEvent) {
-        if !panel.frame.contains(convert(event.locationInWindow, from: nil)) { close() }
+        if !panel.contains(convert(event.locationInWindow, from: nil)) { close() }
     }
 
     @objc private func run() {
@@ -159,6 +167,10 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
     }
 
     func numberOfRows(in tableView: NSTableView) -> Int { results.count }
+
+    func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
+        CommandRow()
+    }
 
     func tableView(_ tableView: NSTableView, viewFor column: NSTableColumn?, row: Int) -> NSView? {
         let choice = results[row]

@@ -42,7 +42,12 @@ import HausTransport
     var mediaCache: AttachmentFileCache?
     var restarts = RealtimeStreamRestarts()
     let transcript: ChatTranscript
+    var engagements = ChatActivity()
+    var engagementStream: Task<Void, Never>?
+    var engagementExpiry: Task<Void, Never>?
     var drafts = ChatDrafts()
+    var mentionOptionsByChat: [String: [MentionOption]] = [:]
+    var mentionRead: Task<Void, Never>?
     var pendingReactions: Set<ReactionWrite> = []
     var reactionErrors: [String: String] = [:]
     let attachmentStaging = DraftAttachmentStaging()
@@ -75,9 +80,10 @@ import HausTransport
         home.changed = { [weak self] in self?.changed() }
         sidebar.changed = { [weak self] in self?.changed() }
         transcript.changed = { [weak self] in self?.changed() }
-        transcript.didReadPage = { [weak self] input, messages in
+        transcript.didReadPage = { [weak self] input, messages, displayedThrough in
             guard let self, scope.isActive(input.serverID), let viewerID else { return }
-            attachmentStaging.trash(drafts.reconcile(messages, in: input, viewerID: viewerID))
+            attachmentStaging.trash(drafts.reconcile(messages, in: input, viewerID: viewerID, displayedThrough: displayedThrough))
+            releaseEngagements(in: input, messages: messages.filter { $0.sequence <= displayedThrough })
         }
     }
 
@@ -107,6 +113,7 @@ import HausTransport
         }
         listing?.cancel()
         listing = nil
+        selectEngagements(nil)
         connection = .stopped
         changed()
     }
@@ -123,10 +130,14 @@ import HausTransport
         sections.show(nil, chats: [])
         listingTasks?.cancel()
         transcript.reset()
+        selectEngagements(nil)
         ledger = ChatReadLedger()
         attachmentStaging.trash(drafts.retainedAttachments)
         attachmentImport = nil
         drafts = ChatDrafts()
+        mentionRead?.cancel()
+        mentionRead = nil
+        mentionOptionsByChat = [:]
         pendingReactions = []
         reactionErrors = [:]
     }
@@ -153,6 +164,8 @@ import HausTransport
         markerFailed = false
         let input = chatID.flatMap { chatID in server.map { ChatScopeInput(chatID: chatID, serverID: $0.id) } }
         transcript.select(input)
+        selectEngagements(input)
+        refreshMentionOptions()
         refreshSection()
         changed()
     }
@@ -161,6 +174,7 @@ import HausTransport
         sidebar.refresh()
         refreshTasks()
         refreshChats()
+        refreshMentionOptions()
         refreshSection()
         loadMessages()
         acknowledge()
@@ -232,7 +246,7 @@ import HausTransport
             refreshChats()
         } else if connected, stream == .messageReactionUpdated {
             loadMessages()
-        } else if connected {
+        } else if connected, stream == .taskCreated || stream == .taskUpdated {
             refreshTasks()
         }
     }

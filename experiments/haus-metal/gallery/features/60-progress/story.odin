@@ -10,12 +10,12 @@ story :: proc() -> catalog.Example {
 }
 
 draw :: proc(c:^ui.Canvas,r:catalog.Regions,s:catalog.State) {
-    p := ui.center(r.preview,r.preview.w*0.66,8)
+    p := ui.center(r.preview,r.preview.w*0.66,ui.SPACE)
     ui.label(c,{p.x,p.y-33,p.w-62,24},"Downloading Haus App",.Label)
     moving := s.toggle!=0 && s.paused==0 && s.reduce_motion==0
     if s.variant==1 {
-        ui.fill(c,p,.Raised,p.h/2)
-        ui.fill(c,{p.x,p.y,p.w*0.4,p.h},.Accent,p.h/2)
+        ui.fill(c,p,.Raised,ui.RADIUS*0.25)
+        ui.fill(c,{p.x,p.y,p.w*0.4,p.h},.Accent,ui.RADIUS*0.25)
         if moving { ui.effect(c,{p.x,p.y+1,p.w,p.h-2},.Pulse) }
         ui.push(c,{box=p,kind=.Readout,text="Downloading Haus App",value=-1,role=.Progress})
     } else {
@@ -33,9 +33,9 @@ draw :: proc(c:^ui.Canvas,r:catalog.Regions,s:catalog.State) {
     ui.switcher(c,catalog.Action.Toggle,{b.x,b.y+94,b.w,36},"Animate progress",s.toggle != 0)
     for _,i in states {
         tile := catalog.variant(c,r,s,states[:],i)
-        bar := ui.center(tile,tile.w-56,6)
-        ui.fill(c,bar,.Raised,3)
+        bar := ui.center(tile,tile.w-56,ui.SPACE)
+        ui.fill(c,bar,.Raised,ui.RADIUS*0.25)
         if i != 2 { bar.w *= 0.65 }
-        ui.fill(c,bar,colors[i],3)
+        ui.fill(c,bar,colors[i],ui.RADIUS*0.25)
     }
 }

@@ -16,7 +16,11 @@ import NovaClient
     }
     func windowWillClose(_ notification: Notification) { NSApp.terminate(nil) }
     func windowDidBecomeKey(_ notification: Notification) { surface.viewportChanged() }
-    func windowDidResignKey(_ notification: Notification) { surface.viewportChanged() }
+    func windowDidResignKey(_ notification: Notification) {
+        surface.actions.close()
+        surface.mentions.close()
+        surface.viewportChanged()
+    }
     func windowDidChangeOcclusionState(_ notification: Notification) {
         surface.updateMotion()
         surface.viewportChanged()

@@ -44,9 +44,9 @@ transcript_loading :: proc(c:^ui.Canvas,b:ui.Box,s:catalog.State) {
     }
     for i in 0..<3 {
         y := b.y+f32(i)*58
-        ui.fill(c,{b.x,y,39,39},.Raised,12)
-        ui.fill(c,{b.x+54,y+3,b.w*0.42,12},.Raised,6)
-        ui.fill(c,{b.x+54,y+24,b.w*0.66,10},.Raised,5)
+        ui.fill(c,{b.x,y,39,39},.Raised,ui.identity_radius(39))
+        ui.fill(c,{b.x+54,y+3,b.w*0.42,12},.Raised,ui.RADIUS*0.5)
+        ui.fill(c,{b.x+54,y+24,b.w*0.66,10},.Raised,ui.RADIUS*0.5)
     }
     loader := ui.center(b,20,20,70)
     if s.paused==0 && s.reduce_motion==0 { ui.effect(c,loader,.Spinner) }

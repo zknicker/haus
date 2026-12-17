@@ -49,31 +49,27 @@ receipt :: proc(c:^ui.Canvas,r:Regions,b:ui.Box,s:State) {
 }
 
 composer_height :: proc(s:State) -> f32 {
-    return ui.PROMPT_ROW+f32(min(2,max(s.lines-1,0)))*20+(s.attached != 0 || s.reply != 0 ? 40 : 0)
+    return ui.message_height(f32(s.editor_height),s.attached!=0 ? ui.PROMPT_FILES : 0)+(s.reply!=0 ? ui.PROMPT_REPLY : 0)
 }
 
 composer :: proc(c:^ui.Canvas,area:ui.Box,s:State,failed:bool = false,stop:bool = false,placeholder:cstring = "Message", offline:bool = false) {
     b := area
-    if s.attached != 0 || s.reply != 0 {
-        full := ui.box(b.x+4,b.y,b.w-8,33)
-        for i in 0..<2 {
-            file := i==1
-            if (file && s.attached==0) || (!file && s.reply==0) { continue }
-            row := s.attached != 0 && s.reply != 0 ? ui.columns(full,i,2,6) : full
-            ui.fill(c,row,.Raised,11)
-            ui.symbol(c,{row.x+8,row.y,24,33},file ? "doc" : "arrowshape.turn.up.left",.Muted,13)
-            line := ui.box(row.x+38,row.y,row.w-74,33)
-            if file { ui.value(c,line,"attachment",0,.Detail) }
-            else { ui.label(c,line,"Replying to Blippy",.Detail) }
-            ui.icon_button(c,{row.x+row.w-33,row.y,33,33},file ? "Remove attachment" : "Cancel reply",
-                "xmark",file ? Action.Attach : Action.Reply)
-        }
-        b.y += 40
-        b.h -= 40
-    }
+    if s.reply != 0 { b.y += ui.PROMPT_REPLY; b.h -= ui.PROMPT_REPLY }
     ready := !offline && (s.typed > 0 || s.attached != 0)
     stopping := stop && !ready
     state:ui.Prompt_State = stopping ? .Stop : !ready ? .Empty : failed ? .Failed : .Ready
     ui.message_prompt(c,b,placeholder,Action.Edit,stopping ? Action.Flag : Action.Submit,Action.Attach,
-                      i32(Input.Message),state,value=stopping ? 8 : 0)
+                      i32(Input.Message),state,value=stopping ? 8 : 0,attachment_height=s.attached!=0 ? ui.PROMPT_FILES : 0,
+                      replying=s.reply!=0)
+    if s.reply != 0 { ui.message_reply(c,{area.x,area.y,area.w,ui.PROMPT_REPLY},Action.Reply) }
+    if s.attached != 0 {
+        row := ui.box(b.x+ui.PROMPT_PAD,b.y+ui.PROMPT_PAD,min(f32(ui.SPACE*64),b.w-2*ui.PROMPT_PAD),ui.PROMPT_FILE_SIDE)
+        start := c.count
+        ui.push(c,{box=row,kind=.Composer_Files})
+        ui.stroke(c,row,.Line,ui.RADIUS*1.5)
+        ui.symbol(c,{row.x+12,row.y,32,row.h},"doc.text",.Muted,22)
+        ui.value(c,{row.x+53,row.y,row.w-96,row.h},"attachment",0,.Detail)
+        ui.icon_button(c,{row.x+row.w-36,row.y+15,30,30},"Remove attachment","xmark",Action.Attach)
+        if start < len(c.output) { c.output[start].value = i32(c.count-start) }
+    }
 }

@@ -20,7 +20,7 @@ activity_step :: proc(c:^Canvas, b:Box, title,icon,metadata,elapsed:cstring,
         next_mark := b.y+b.h+SPACE+(expanded ? ACTIVITY_DETAIL_HEIGHT : 0)
         fill(c,{mark.x+mark.w/2-0.5,mark_end,1,next_mark-mark_end},.Outline)
     }
-    fill(c,mark,.Secondary,mark.w/2)
+    fill(c,mark,.Secondary,mark.w/2,.Round)
     symbol(c,mark,icon,.Muted,15)
     content_x := mark.x+mark.w+SPACE*3
     x := content_x

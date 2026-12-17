@@ -10,7 +10,7 @@ extension Raster {
         let r = CGFloat(item.radius)
         context.saveGState()
         defer { context.restoreGState() }
-        context.addPath(CGPath(roundedRect: b, cornerWidth: r, cornerHeight: r, transform: nil))
+        context.addPath(KitCorners.path(b, radius: r, round: item.curve == 1).cgPath)
         context.clip()
         func ramp(_ colors: [CGColor], vertical: Bool = false) {
             let gradient = CGGradient(

@@ -15,8 +15,11 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     p := catalog.inspector(c,r,s,names[:],"Delivery")
     catalog.hint(c,p,"↩","Send")
     catalog.hint(c,p,"⇧↩","New line",1)
-    catalog.hint(c,p,"⌘Z","Undo",2)
-    b := ui.center(r.preview,min(f32(570),r.preview.w-56),catalog.composer_height(s))
+    catalog.hint(c,p,"⌘↩","New line",2)
+    catalog.hint(c,p,"⌘Z","Undo",3)
+    b := ui.center(r.preview,min(f32(570),r.preview.w-56),ui.PROMPT_ROW)
+    b.h = catalog.composer_height(s)
+    b.y += ui.PROMPT_ROW-b.h
     failed := s.variant == 1 && s.sent == 0
     if failed { ui.push(c,{kind=.Initial_Text,text="Send the latest build to the team."}) }
     working := s.variant == 2 && !catalog.flag(s,8)

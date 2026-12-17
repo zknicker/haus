@@ -21,7 +21,7 @@ extension KitMetrics {
             for ink in [Theme.Ink.muted, .focus] {
                 colors[ink.rawValue] = colors[Theme.Ink.text.rawValue]
             }
-            for ink in [Theme.Ink.line, .outline] {
+            for ink in [Theme.Ink.line, .outline, .field_border, .composer_focus] {
                 colors[ink.rawValue] = colors[Theme.Ink.text.rawValue].withAlphaComponent(0.6)
             }
         }

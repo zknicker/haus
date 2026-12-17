@@ -90,7 +90,7 @@ import AppKit
             let owner: NSView = control.action == .date ? view.datePicker :
                 (control.action == .search ? view.finder.editor : view.editor(for: control))
             guard target === owner || target.isDescendant(of: owner) else {
-                throw GalleryError.failed("Wrong editor under \(control.title): \(type(of: target))")
+                throw GalleryError.failed("Wrong editor under \(control.title): \(type(of: target)) at \(point), owner \(owner.frame), visible \(owner.visibleRect), field \(view.field.frame), clip \(view.field.contentView.bounds)")
             }
             view.focus(control)
             return

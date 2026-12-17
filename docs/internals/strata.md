@@ -68,6 +68,15 @@ the app so a Mac build can run offline.
   their owner. Use AppKit for text selection, editing, system menus and date input. A control
   Haus keeps beside its trigger, such as a reaction grid or color picker, stays in the window.
   Let Kit own its surface and hit targets. Reuse native editing and accessibility inside it.
+- Start with the [Haus radius tiers](../../.design/guidelines.md#radius-tiers). Radius and
+  curve are separate. Use `.Squircle` for normal buttons, including ghost and icon buttons.
+  Opt into `.Round` for the shapes Haus marks as circles or capsules. These include message
+  bubbles, the compact composer, its Attach and Send controls, sidebar Search and New, and
+  Jump to latest. The expanded composer and Cancel reply keep the default curve. Carry the
+  same geometry through paint, hover, press, clipping and keyboard focus.
+- Odin emits the destination layout. [ComposerMotion](../../packages/haus-kit/Sources/HausKit/composer-motion.swift)
+  projects a single frame for Metal, the editor, pointer input and accessibility. Interrupt a
+  transition from the frame on screen. Reduced motion goes straight to the destination.
 - The host installs the editor inside the Kit field. `DisplayScene.hit` makes the padding focus
   the editor while preserving adjacent actions. For animated disclosures use `Renderer.hit` so
   clicks follow the visible rows. Leave marked text alone during a redraw.
@@ -170,15 +179,23 @@ execution routing or contact a Computer to send a message.
 Follow [Send](../../apps/nova/features/chat/chat.odin) through the
 [Mac controls](../../apps/nova/Sources/Nova/surface.swift) to
 [chat drafts](../../apps/nova/Sources/NovaClient/chat-drafts.swift). The Swift client owns
-one active write per chat and keeps a newer draft separate. A receipt acknowledges the write.
-The message-created event triggers a fresh read. Either can arrive first. A matching
-Server row confirms the send by Server, chat, viewer and nonce.
+one active write per chat and keeps a newer draft separate. A receipt frees the editor for
+another send. The message-created event triggers a fresh read. Either can arrive first.
+A matching Server row confirms the send by Server, chat, viewer and nonce, even when
+the reader is browsing older messages. Retain the local row and staged files across
+navigation until the transcript window includes the message or has passed its sequence.
+Key recovery actions by draft ID.
 
 The [transcript](../../apps/nova/Sources/Nova/transcript-entry.swift) can display a local send
 and its staged thumbnails beside Server rows. Only posted rows own message IDs, offer message
 actions and advance read cursors. When the confirmed row arrives, transfer the image cache
 to the Server attachment IDs. Scope media to its originating message so stepping through an
 open viewer survives a new page of chat history.
+
+Keep the same visible message and selection when paging in either direction. Only the
+authoritative end of history follows incoming messages. Pause that follow while a menu
+owns focus. An explicit jump or send can return the reader to the latest messages.
+Keep typing activity scoped to the selected chat and separate from transcript rows.
 
 ## Checks, lint and review
 

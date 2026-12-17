@@ -104,7 +104,10 @@ import AppKit
     static func capture(_ surface: Surface, to url: URL) throws {
         let png = try surface.renderer.snapshot(
             surface.scene, time: surface.time,
-            overlays: [surface.transcript.scroll, surface.editorScroll, surface.files, surface.promptScroll, surface.commands, surface.actions, surface.viewer])
+            overlays: [surface.transcript.scroll, surface.transcript.engagement, surface.transcript.latest,
+                       surface.editorScroll,
+                       surface.files, surface.mentions.overlay, surface.promptScroll, surface.commands,
+                       surface.actions, surface.viewer])
         try png.write(to: url)
     }
 

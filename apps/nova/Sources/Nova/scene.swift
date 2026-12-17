@@ -8,7 +8,7 @@ import WebKit
 enum Action: Int32 {
     case sidebar, reload, transcript, editor, send, selectTab, closeTab, back, forward
     case selectPage, closePage, reloadPage, webContent, divider, newTask, prompt, pick, start
-    case section, toggleSidebar, commands, attach, files, cancelReply, latest, retry, discard
+    case section, toggleSidebar, commands, attach, files, cancelReply, restore, discard, newMenu
 }
 extension Command { var action: Action { Action(rawValue: option)! } }
 
@@ -32,10 +32,16 @@ extension Command { var action: Action { Action(rawValue: option)! } }
     private(set) var size = CGSize(width: 1140, height: 762)
     private(set) var light: Int32 = 1
     var editorHeight: Float = 0
+    private(set) var editorViewport: CGFloat = 0
+    private(set) var recoveries = [Conversation.FailedSend]()
+    private var previews = [String]()
+    private(set) var recoveryTitle: String?
     var chatNotice: String? {
         client.draft.attachmentError ?? client.draft.sendError ?? client.messageActionError
+            ?? (state.recovery_failed != 0 ? "Couldn’t send. Restore the message to try again." : nil)
     }
     var focus: String?
+    var composerFocused = false
     var keyboardNavigation = true
     var focusRing: String? { keyboardNavigation ? focus : nil }
     var pressed: String?
@@ -123,9 +129,9 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         state.read_only = client.selected?.isReadOnly == true ? 1 : 0
         state.replying = draft.replyTarget == nil ? 0 : 1
         state.attachments = draft.attachments.isEmpty && !draft.preparingAttachments ? 0 : 1
-        if client.pendingSend != nil && state.messages <= 0 { state.messages = 1 }
-        state.history = client.isBrowsingHistory ? 1 : 0
-        state.recovery = client.failedSends.isEmpty ? 0 : 1
+        if state.messages <= 0 && !client.pendingSends.isEmpty { state.messages = 1 }
+        projectRecoveries()
+        state.restore_disabled = draft.sending || draft.preparingAttachments ? 1 : 0
         state.chat_notice = chatNotice == nil ? 0 : 1
         state.editor_height = editorHeight
         if draft.failed {
@@ -148,7 +154,35 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         controls = items.filter { $0.type == .target || $0.type == .disabled }
     }
 
+    private func projectRecoveries() {
+        let drafts = client.failedSends
+        guard drafts.map(\.id) != recoveries.map(\.id) else { return }
+        recoveries = drafts
+        let failed = drafts.count(where: { $0.error != nil })
+        state.recovery = Int32(drafts.count)
+        state.recovery_failed = Int32(failed)
+        previews = drafts.map { draft in
+            let caption = ComposerMentionText.preview(draft.text).trimmingCharacters(in: .whitespacesAndNewlines)
+            return caption.isEmpty ? draft.attachments.map(\.filename).joined(separator: ", ") : caption
+        }
+        state.recovery_width = previews.map { KitMetrics.labelWidth($0) }.max() ?? 0
+        if drafts.isEmpty { recoveryTitle = nil }
+        else if failed == 0 { recoveryTitle = drafts.count == 1 ? "Saved draft" : "\(drafts.count) saved drafts" }
+        else if failed != drafts.count { recoveryTitle = "Failed messages and saved drafts" }
+        else { recoveryTitle = failed == 1 ? "A message failed to send." : "\(failed) messages failed to send." }
+    }
+
+    func projectComposer(_ motion: ComposerMotion, animate: Bool = false, advance: Float? = nil) {
+        if let advance { motion.advance(advance, in: &items) }
+        else {
+            editorViewport = controls.first { $0.action == .editor }?.bounds.height ?? 0
+            motion.prepare(&items, animate: animate)
+        }
+        controls = items.filter { $0.type == .target || $0.type == .disabled }
+    }
+
     func text(_ item: Command) -> String {
+        if item.type == .composerReply { return client.draft.replyTarget?.author.name ?? "" }
         guard item.type == .value else { return item.title }
         switch item.title {
         case "row":
@@ -166,10 +200,8 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         case "choice": return client.home.label(Home.Picker(rawValue: item.value)!)
         case "notice": return client.home.notice ?? ""
         case "chat-notice": return chatNotice ?? ""
-        case "reply": return "Replying to \(client.draft.replyTarget?.author.name ?? "")"
-        case "failed":
-            guard let failure = client.failedSends.first else { return "" }
-            return "Couldn’t send · " + (failure.text.isEmpty ? failure.attachments.map(\.filename).joined(separator: ", ") : failure.text)
+        case "recovery": return recoveryTitle ?? ""
+        case "draft": return previews[Int(item.value)]
         case "task":
             guard let task = client.selectedTask else { return "" }
             return "\(task.shortID)   \(task.title)"
@@ -178,14 +210,19 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         }
     }
 
+    func recoveryPreview(_ item: Command) -> String { previews[Int(item.value)] }
+
     func identifier(_ item: Command) -> String {
-        "\(item.option)/\(item.value)/\(item.title)"
+        if item.action == .restore || item.action == .discard {
+            return "\(item.option)/\(recoveries[Int(item.value)].id)"
+        }
+        return "\(item.option)/\(item.value)/\(item.title)"
     }
 
     func label(_ item: Command) -> String {
         switch item.action {
-        case .retry, .discard:
-            item.title + " failed message"
+        case .restore, .discard:
+            item.title + (recoveries[Int(item.value)].error == nil ? " saved draft" : " failed message")
         case .pick:
             Home.Picker(rawValue: item.value)!.title + " · "
                 + client.home.label(Home.Picker(rawValue: item.value)!)

@@ -7,10 +7,10 @@ Control_Appearance :: enum i32 {
 }
 
 begin_appearance :: proc(c:^Canvas, b:Box, style:Control_Appearance, radius:f32, disabled:bool,
-                         interactive:bool = true) -> int {
+                         interactive:bool = true, curve:Curve = .Squircle) -> int {
     i := c.count
     flags := i32(disabled) | (i32(interactive)<<1)
-    push(c,{box=b,kind=.Control_Appearance,option=i32(style),radius=radius,selected=flags})
+    push(c,{box=b,kind=.Control_Appearance,option=i32(style),radius=radius,curve=curve,selected=flags})
     return i
 }
 

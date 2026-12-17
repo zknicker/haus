@@ -54,7 +54,8 @@ import MetalKit
         guard window != nil else { return }
         let link = displayLink(target: self, selector: #selector(tick))
         link.isPaused = true
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 120, preferred: 60)
+        let refreshRate = Float(window?.screen?.maximumFramesPerSecond ?? 60)
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: min(24, refreshRate), maximum: refreshRate, preferred: refreshRate)
         link.add(to: .main, forMode: .common)
         display = link
         refresh()
@@ -67,6 +68,7 @@ import MetalKit
     func applyMotionPreference(_ reduce: Bool) {
         if reduce {
             renderer.finishDisclosure()
+            advanceComposer(by: ComposerMotion.duration)
             renderer.finishControlMotion()
             activeMenu?.surface.layer?.removeAllAnimations()
         }

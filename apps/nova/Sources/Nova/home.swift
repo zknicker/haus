@@ -37,10 +37,28 @@ extension Surface: NSTextViewDelegate {
     func textDidChange(_ notification: Notification) {
         if notification.object as? NSTextView === editor {
             guard !editor.hasMarkedText(), editingChat == client.chatID else { return }
-            client.edit(editor.string)
+            client.edit(mentions.markdown(from: editor))
             if measureComposer() { refresh() }
+            mentions.update(in: self)
         } else if !prompt.hasMarkedText() { client.home.edit(prompt.string) }
     }
+
+    func showNewTaskMenu(from button: TargetButton) {
+        guard let menu = newTaskMenu(button) else { return }
+        menu.popUp(
+            positioning: nil, at: CGPoint(x: button.frame.minX, y: button.frame.maxY + 3), in: self)
+    }
+
+    func newTaskMenu(_ button: TargetButton) -> NSMenu? {
+        guard scene.controls[button.tag].action == .newMenu, commands.isHidden,
+            viewer.isHidden, !actions.modal
+        else { return nil }
+        let menu = NSMenu(title: "New")
+        menu.addItem(withTitle: "New task", action: #selector(openTaskPrompt), keyEquivalent: "").target = self
+        return menu
+    }
+
+    @objc func openTaskPrompt() { navigate(.go(.home)) }
 
     func pickerMenu(_ button: TargetButton) -> NSMenu? {
         let target = scene.controls[button.tag]

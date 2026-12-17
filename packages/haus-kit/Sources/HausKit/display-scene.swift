@@ -15,6 +15,7 @@ public enum RendererError: Error { case noGPU, capture }
     var highContrast: Bool { get }
     var focus: String? { get }
     var focusRing: String? { get }
+    var composerFocused: Bool { get }
     var pointer: CGPoint? { get }
     var hover: String? { get }
     var pressed: String? { get }
@@ -26,6 +27,14 @@ extension DisplayScene {
     public var textScale: CGFloat { 1 }
     public var focusRing: String? { focus }
     public var pointer: CGPoint? { nil }
+    public var composerFocused: Bool {
+        guard let focus else { return false }
+        return controls.contains { $0.semanticRole == .editor && identifier($0) == focus }
+    }
+    func composerEdge(_ shell: Command) -> Theme.Ink {
+        if shell.ink == Theme.Ink.danger.rawValue { return .danger }
+        return composerFocused ? .composer_focus : .field_border
+    }
     public var highContrast: Bool { NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast }
 
     public func controlFrame(_ target: Command) -> Command {
@@ -79,7 +88,7 @@ extension DisplayScene {
 public enum Kind: Int32 {
     case fill, stroke, text, symbol, shader, target, percent, value, disabled, photo, menuItem, modal,
         readout, card, candidate, initialText, controlFrame, reveal, swatch, colorArea, hue, disclosureBody,
-        controlAppearance, sticker, scrollShadow
+        controlAppearance, sticker, scrollShadow, composer, composerReply, composerFiles, attachmentMark
 }
 
 public enum ControlRole: Int32 {

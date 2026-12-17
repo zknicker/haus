@@ -66,6 +66,7 @@ import AppKit
         editor.setAccessibilityEnabled(enabled)
         if !enabled && window?.firstResponder === editor { window?.makeFirstResponder(host) }
         editor.multiline = target.semanticRole == .editor
+        editor.isChatComposer = kind == .message && scene.items.contains { $0.type == .composer }
         editor.minSize = bounds.size
         editor.setFrameSize(CGSize(width: bounds.width, height: max(bounds.height, editor.bounds.height)))
         editor.setAccessibilityLabel(target.title)
@@ -89,6 +90,14 @@ import AppKit
         if changed || (updateText && !editor.hasMarkedText() && editor.string != text) {
             editor.replaceContent(text)
             editor.setSelectedRange(NSRange(location: (text as NSString).length, length: 0))
+        }
+        if editor.isChatComposer {
+            editor.setMessageStyle(scale: scene.textScale)
+            editor.textContainerInset = .zero
+            editor.positionMessage(in: self, at: target.bounds, fitting: CGFloat(scene.state.editor_height))
+        } else if editor.defaultParagraphStyle != nil {
+            editor.defaultParagraphStyle = nil
+            editor.typingAttributes.removeValue(forKey: .paragraphStyle)
         }
         editor.setAccessibilityRole(editor.multiline ? .textArea : .textField)
         if browserEditingField {
@@ -159,14 +168,12 @@ import AppKit
             scene.filter(editor.string)
             return
         }
-        if let container = editor.textContainer, let layout = editor.layoutManager {
-            layout.ensureLayout(for: container)
-            let line = max(1, layout.defaultLineHeight(for: editor.font!))
-            let height = layout.usedRect(for: container).height
-            scene.edit(editor.string, lines: Int(ceil(height / line)))
-        } else {
-            scene.edit(editor.string)
-        }
+        scene.edit(editor.string, editorHeight: messageHeight(in: scene))
+    }
+
+    func messageHeight(in scene: Scene) -> Int32 {
+        guard input == .message, let shell = scene.items.last(where: { $0.type == .composer }) else { return 0 }
+        return Int32(editor.composerHeight(width: shell.bounds.width, maxHeight: 84, scale: scene.textScale).rounded())
     }
 
     func textView(_ textView: NSTextView, shouldChangeTextIn affectedCharRange: NSRange, replacementString: String?)

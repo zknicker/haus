@@ -7,7 +7,7 @@ extension GalleryView {
     }
 
     func scheduleFrame() {
-        let active = motionAllowed && (scene.animated || renderer.revealing || renderer.controlAnimating)
+        let active = motionAllowed && (scene.animated || renderer.revealing || renderer.controlAnimating || renderer.composer.active)
         if active && display?.isPaused == true { previous = CACurrentMediaTime() }
         display?.isPaused = !active
     }
@@ -19,8 +19,24 @@ extension GalleryView {
         elapsed += delta
         renderer.advanceDisclosure(by: delta)
         renderer.advanceControls(by: delta)
+        advanceComposer(by: delta)
         draw()
         scheduleFrame()
+    }
+
+    func advanceComposer(by delta: Float) {
+        guard renderer.composer.active else { return }
+        scene.projectComposer(renderer.composer, advance: delta)
+        if let window {
+            for range in [renderer.composer.group, renderer.composer.replyGroup, renderer.composer.fileGroup] {
+                for item in scene.items[range] where item.type == .target || item.type == .disabled {
+                    elements[item.id]?.setAccessibilityFrame(window.convertToScreen(convert(item.bounds, to: nil)))
+                }
+            }
+        }
+        if let target = scene.controls.first(where: { $0.action == .edit }) {
+            field.editor.positionMessage(in: field, at: target.bounds, fitting: CGFloat(scene.state.editor_height))
+        }
     }
 
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {

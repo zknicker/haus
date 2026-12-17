@@ -13,7 +13,7 @@ Chart_Row :: struct {
 }
 
 kpi_group :: proc(c:^Canvas, b:Box, metrics:[]KPI) {
-    card(c,b,RADIUS*2)
+    card(c,b)
     for metric,i in metrics {
         cell := columns(b,i,len(metrics),0)
         if i > 0 { fill(c,{cell.x,cell.y+14,1,cell.h-28},.Line) }

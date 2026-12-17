@@ -6,7 +6,7 @@ series := [?]cstring{"Blippy","Tiny","Other"}
 chart_colors := [3]ui.Ink{.Chart_1,.Chart_2,.Chart_5}
 
 usage_chart :: proc(c:^ui.Canvas,b:ui.Box,points:[]Day,ticks:[5]i32,s:catalog.State) {
-    ui.card(c,b,ui.RADIUS*2)
+    ui.card(c,b)
     d := ui.inset(b,14)
     ui.label(c,{d.x,d.y,d.w-174,24},"Daily processed tokens",.Label)
     legend(c,{d.x+d.w-174,d.y,174,24})
@@ -28,7 +28,7 @@ usage_chart :: proc(c:^ui.Canvas,b:ui.Box,points:[]Day,ticks:[5]i32,s:catalog.St
             ui.label(c,{slot.x+slot.w/2-24,p.y+p.h+6,48,18},
                 day.date,.Caption,i == inspected ? .Text : .Muted,.Center)
         }
-        ui.target(c,slot,day.summary,A.Peek,i32(i+1),.Grid_Cell,radius=2)
+        ui.target(c,slot,day.summary,A.Peek,i32(i+1),.Grid_Cell,radius=0)
         if i == inspected {
             // The overlay is emitted after the plot so adjacent bars and their axes cannot cover it.
             active_bar_top = bar_top
@@ -43,7 +43,7 @@ usage_chart :: proc(c:^ui.Canvas,b:ui.Box,points:[]Day,ticks:[5]i32,s:catalog.St
 legend :: proc(c:^ui.Canvas,b:ui.Box) {
     for name,i in series {
         cell := ui.columns(b,i,len(series),2)
-        ui.fill(c,{cell.x,cell.y+8,8,8},chart_colors[i],4)
+        ui.fill(c,{cell.x,cell.y+8,8,8},chart_colors[i],4,.Round)
         ui.label(c,{cell.x+12,cell.y,cell.w-12,cell.h},name,.Caption,.Muted)
     }
 }
@@ -59,7 +59,7 @@ stack :: proc(c:^ui.Canvas,slot:ui.Box,tokens:[3]i32,scale:f32) -> f32 {
         height := f32(amount)*scale
         top -= height
         radius := i == last ? min(f32(4),width/2,height/2) : 0
-        ui.fill(c,{x,top,width,height},chart_colors[i],radius)
+        ui.fill(c,{x,top,width,height},chart_colors[i],radius,.Round)
         if radius > 0 { ui.fill(c,{x,top+height-radius,width,radius},chart_colors[i]) }
     }
     return top

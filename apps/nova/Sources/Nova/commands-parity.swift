@@ -18,7 +18,6 @@ extension Parity {
         try await wait("Show sidebar on Home") {
             client.home.ready && client.connection == .live && surface.buttons.contains { $0.title == "#all" }
         }
-        try press("Hide sidebar", in: surface)
 
         func key(_ text: String, code: UInt16, modifiers: NSEvent.ModifierFlags) throws -> NSEvent {
             guard let window = surface.window,
@@ -36,6 +35,29 @@ extension Parity {
             guard NSApp.mainMenu?.performKeyEquivalent(with: event) == true else {
                 throw Failure(reason: "Shortcut not handled: \(text)")
             }
+        }
+
+        let search = try target("Search", in: surface)
+        let create = try target("New", in: surface)
+        let row = try target("#all", in: surface)
+        try capture(surface, to: output.appendingPathComponent("nova-sidebar.png"))
+        guard search.accessibilityLabel() == "Search", search.isAccessibilityEnabled(),
+            create.accessibilityRole() == .popUpButton, create.accessibilityLabel() == "New",
+            search.frame.maxX < create.frame.minX, create.frame.maxY <= row.frame.minY,
+            surface.window?.makeFirstResponder(search) == true
+        else { throw Failure(reason: "The sidebar header controls are missing or unreachable") }
+        search.keyDown(with: try key("\r", code: 36, modifiers: []))
+        guard let searchEditor = menu.search.currentEditor() as? NSTextView else {
+            throw Failure(reason: "The Search button did not open the command menu from the keyboard")
+        }
+        searchEditor.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        guard menu.isHidden, surface.window?.firstResponder === search else {
+            throw Failure(reason: "Canceling Search did not restore focus to the sidebar")
+        }
+        try press("Hide sidebar", in: surface)
+        _ = try target("Command menu", in: surface)
+        guard !surface.buttons.contains(where: { ["Search", "New"].contains($0.title) }) else {
+            throw Failure(reason: "The sidebar header is still exposed when hidden")
         }
 
         try shortcut("k", 40, .command)
@@ -132,6 +154,15 @@ extension Parity {
         else {
             throw Failure(reason: "Closing the menu lost the draft or selection")
         }
+
+        let newButton = try target("New", in: surface)
+        guard let creation = surface.newTaskMenu(newButton),
+            let item = creation.item(withTitle: "New task"), item.isEnabled
+        else { throw Failure(reason: "The New menu did not offer New task") }
+        creation.performActionForItem(at: creation.index(of: item))
+        guard client.destination == .home, client.tabs.pages.count == 1,
+            !surface.promptScroll.isHidden, surface.window?.firstResponder === surface.prompt
+        else { throw Failure(reason: "New task did not focus the Home prompt in the current tab") }
         try JSONEncoder().encode(report).write(to: output.appendingPathComponent("nova.json"))
     }
 }

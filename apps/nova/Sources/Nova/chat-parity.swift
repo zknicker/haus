@@ -3,6 +3,7 @@ import HausModels
 
 extension Parity {
     enum ChatStep: String {
+        case composer, history, engagements, composerRecovery = "composer-recovery"
         case reactions, reactionRestore = "reaction-restore", reactionRemoved = "reaction-removed"
         case replySend = "reply-send", replyRestore = "reply-restore"
         case attachmentsSend = "attachments-send", attachmentsRestore = "attachments-restore"
@@ -12,6 +13,10 @@ extension Parity {
         let data = try Data(contentsOf: output.appendingPathComponent(step.rawValue + "-input.json"))
         let report: any Encodable
         switch step {
+        case .composerRecovery: report = try await composerRecovery(surface, data, output: output)
+        case .composer: report = try await composer(surface, data, output: output)
+        case .history: report = try await history(surface, data, output: output)
+        case .engagements: report = try await verifyEngagements(surface, data, output: output)
         case .reactions, .reactionRestore, .reactionRemoved:
             report = try await reactions(surface, data, output: output, step: step)
         case .replySend, .replyRestore:
@@ -93,6 +98,7 @@ extension Parity {
         var after: [Group]?
         var beforeStickers: [Sticker]?
         var focusRestored: Bool?
+        var keyboardPicker: Bool?
     }
 
     private static func reactions(_ surface: Surface, _ data: Data, output: URL, step: ChatStep) async throws -> Reactions {
@@ -152,19 +158,7 @@ extension Parity {
             }
             try hit(sticker, in: surface)
         } else {
-            try expose(row, in: surface, context: true)
-            try messageAction("Add reaction", in: surface)
-            let actions = surface.actions
-            guard actions.mode == .picker, actions.buttons.count == 48, let first = actions.buttons.first else {
-                throw Failure(reason: "Incomplete reaction grid")
-            }
-            try chatKey(first, 53)
-            guard actions.mode == .context, (surface.window?.firstResponder as? NSButton)?.title == "Add reaction" else {
-                throw Failure(reason: "Escape lost the reaction trigger")
-            }
-            try messageAction("Add reaction", in: surface)
-            try capture(surface, to: output.appendingPathComponent("nova-picker.png"))
-            try messageAction("Thumbs up", in: surface)
+            try verifyReactionPicker(row, in: surface, output: output)
         }
         try await wait("Observe the changed reaction pile") {
             !surface.client.reactionPending(messageID: id, emoji: request.emoji) && observed() != before
@@ -179,6 +173,56 @@ extension Parity {
             return .init(messageID: id, stickers: visibleStickers, before: before, after: observed(),
                 beforeStickers: beforeStickers, focusRestored: true)
         }
-        return .init(messageID: id, stickers: visibleStickers, reactions: observed(), beforeStickers: beforeStickers)
+        return .init(messageID: id, stickers: visibleStickers, reactions: observed(),
+            beforeStickers: beforeStickers, keyboardPicker: true)
+    }
+
+    private static func verifyReactionPicker(_ row: MessageRow, in surface: Surface, output: URL) throws {
+        let actions = surface.actions
+        let view = surface.transcript.view
+        guard let window = surface.window, window.makeFirstResponder(view) else {
+            throw Failure(reason: "Could not focus transcript before opening the reaction picker")
+        }
+        try expose(row, in: surface, context: true)
+        try messageAction("Add reaction", in: surface)
+        guard actions.mode == .picker, actions.buttons.count == 48,
+            let first = window.firstResponder as? MessageActionButton, first.tag == 0 else {
+            throw Failure(reason: "Incomplete reaction grid or missing initial focus")
+        }
+        try chatKey(first, 125)
+        guard let next = window.firstResponder as? MessageActionButton, next.tag == 6, next.showsRing else {
+            throw Failure(reason: "ArrowDown did not focus the next picker row")
+        }
+        try chatKey(next, 53)
+        guard actions.mode == .context, let trigger = window.firstResponder as? MessageActionButton,
+            trigger.title == "Add reaction", trigger.showsRing else {
+            throw Failure(reason: "Escape lost the reaction trigger")
+        }
+        try chatKey(trigger, 53)
+        guard actions.isHidden, window.firstResponder === view else {
+            throw Failure(reason: "Closing the context menu did not restore transcript focus")
+        }
+        try expose(row, in: surface, context: true)
+        let outside = CGPoint(x: 4, y: 4)
+        guard surface.hitTest(surface.convert(outside, to: surface.superview)) === actions,
+            let click = NSEvent.mouseEvent(with: .leftMouseDown, location: surface.convert(outside, to: nil),
+                modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else {
+            throw Failure(reason: "Context actions did not intercept the outside click")
+        }
+        actions.mouseDown(with: click)
+        guard actions.isHidden, window.firstResponder === view else {
+            throw Failure(reason: "The outside click did not dismiss and restore focus")
+        }
+        try expose(row, in: surface, context: true)
+        try messageAction("Add reaction", in: surface)
+        try capture(surface, to: output.appendingPathComponent("nova-picker.png"))
+        guard let thumb = window.firstResponder as? MessageActionButton, thumb.title == "Thumbs up" else {
+            throw Failure(reason: "Reopened picker lost its first choice")
+        }
+        try chatKey(thumb, 36)
+        guard window.firstResponder === view else {
+            throw Failure(reason: "Choosing a reaction did not restore transcript focus")
+        }
     }
 }

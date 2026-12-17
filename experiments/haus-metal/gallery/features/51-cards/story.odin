@@ -46,14 +46,16 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     }
     y := d.y
     if s.variant==1 {
-        image := ui.box(b.x+8,b.y+8,b.w-16,164)
-        ui.photo(c,image,"cove-avatar-experiment",12)
-        ui.target(c,image,"Cove.png",A.Panel,1)
+        inset :: ui.SPACE*2
+        radius :: ui.RADIUS*3-inset
+        image := ui.box(b.x+inset,b.y+inset,b.w-2*inset,164)
+        ui.photo(c,image,"cove-avatar-experiment",radius)
+        ui.target(c,image,"Cove.png",A.Panel,1,radius=radius)
         ui.menu_item(c,"Preview",A.Panel,1)
         ui.menu_item(c,"Copy name",A.Copy)
         y += 164
     } else {
-        ui.photo(c,{d.x,y,37,37},"blippy",10)
+        ui.photo(c,{d.x,y,37,37},"blippy",ui.identity_radius(37))
         ui.label(c,{d.x+48,y,d.w-90,37},"Blippy",.Label)
         ui.icon_button(c,{d.x+d.w-35,y,35,35},"Card menu","ellipsis",A.Menu,2,.Muted,role=.Popup)
         ui.menu_item(c,catalog.flag(s,1) ? "Unpin" : "Pin",A.Flag,1)
@@ -74,7 +76,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     }
     if s.panel!=0 && s.variant==1 {
         sheet := catalog.dialog(c,r,"Cove.png",442,414)
-        ui.photo(c,ui.center(sheet,316,316,16),"cove-avatar-experiment",16)
+        ui.photo(c,ui.center(sheet,316,316,16),"cove-avatar-experiment",ui.RADIUS*0.75)
         ui.icon_button(c,{sheet.x+sheet.w-32,sheet.y,32,32},"Close","xmark",A.Panel)
     } else if s.panel!=0 {
         sheet := catalog.dialog(c,r,titles[s.variant],428,194)

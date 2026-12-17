@@ -15,7 +15,8 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     p := catalog.inspector(c,r,s,names[:],"Conversation","Show reactions")
     catalog.hint(c,p,"↩","Send")
     catalog.hint(c,p,"⇧↩","New line",1)
-    catalog.hint(c,p,"⌃↩","Message menu",2)
+    catalog.hint(c,p,"⌘↩","New line",2)
+    catalog.hint(c,p,"⌃↩","Message menu",3)
     b := ui.inset(r.preview,18)
     ui.divider(c,{b.x,b.y,b.w,22},"Today")
     question :cstring = "How’s the sidebar looking?"
@@ -23,7 +24,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     ui.bubble(c,{b.x+b.w-q,b.y+34,q,38},question,A.Copy,0,true)
     y := b.y+117
     left := b.x+ui.AVATAR+ui.AVATAR_GAP
-    ui.photo(c,{b.x,y,ui.AVATAR,ui.AVATAR},"blippy",9)
+    ui.photo(c,{b.x,y,ui.AVATAR,ui.AVATAR},"blippy",ui.identity_radius(ui.AVATAR))
     ui.label(c,{left+ui.BUBBLE_X,y-25,76,22},"Blippy",.Label,.Accent_Text)
     answer:cstring = s.variant==1 ? "I kept your pins." : "The unread badges are in."
     width := c.measure(answer,14*c.text_scale)+2*ui.BUBBLE_X
@@ -37,11 +38,11 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     input := ui.box(b.x,b.y+b.h-h,b.w,h)
     offline := s.variant==3 && !catalog.flag(s,4)
     if s.variant==0 && (s.sent==0 || input.y-y > 210) {
-        height := min(f32(128),input.y-y-98)
-        image := ui.box(left,y+80,height*4/3,height)
+        height := min(f32(ui.MEDIA_HEIGHT),input.y-y-98)
+        image := ui.box(left,y+80,height*ui.MEDIA_WIDTH/ui.MEDIA_HEIGHT,height)
         if s.sent!=0 { image.w,image.h = 64,48 }
-        ui.photo(c,image,"cove-avatar-experiment",9)
-        ui.target(c,image,"Cove.png",A.Panel,2)
+        ui.photo(c,image,"cove-avatar-experiment",ui.RADIUS*1.5)
+        ui.target(c,image,"Cove.png",A.Panel,2,radius=ui.RADIUS*1.5)
         ui.menu_item(c,"Preview",A.Panel,2)
         ui.menu_item(c,"Copy name",A.Copy,0)
     } else if s.sent==0 && s.variant==1 {
@@ -74,7 +75,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
         d := catalog.dialog(c,r,"Cove.png",436,366)
         ui.label(c,{d.x,d.y,d.w-36,32},"Cove.png",.Subtitle)
         ui.icon_button(c,{d.x+d.w-32,d.y,32,32},"Close preview","xmark",A.Panel)
-        ui.photo(c,ui.center(d,272,272,24),"cove-avatar-experiment",10)
+        ui.photo(c,ui.center(d,272,272,24),"cove-avatar-experiment",ui.RADIUS*0.75)
     }
 }
 

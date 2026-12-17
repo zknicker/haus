@@ -5,7 +5,7 @@ tone_fills := [Tone]Ink{.Neutral=.Raised, .Accent=.Soft, .Success=.Success_Wash,
 tone_text := [Tone]Ink{.Neutral=.Text, .Accent=.Accent_Text, .Success=.Success_Text, .Warning=.Warning_Text, .Danger=.Danger_Text}
 
 chip :: proc(c:^Canvas, b:Box, text:cstring, tone:Tone = .Neutral, icon:cstring = nil) {
-    fill(c,b,tone_fills[tone],b.h/2)
+    fill(c,b,tone_fills[tone],RADIUS*2)
     if icon != nil {
         symbol(c,{b.x+6,b.y,16,b.h},icon,tone_text[tone],11)
         label(c,{b.x+25,b.y,b.w-28,b.h},text,.Caption,tone_text[tone])
@@ -13,12 +13,14 @@ chip :: proc(c:^Canvas, b:Box, text:cstring, tone:Tone = .Neutral, icon:cstring 
 }
 
 badge :: proc(c:^Canvas, b:Box, count:i32, name:cstring = "count") {
-    fill(c,b,.Accent,b.h/2)
+    fill(c,b,.Accent,b.h/2,.Round)
     if name != nil { push(c,{box=b,kind=.Value,ink=.On_Accent,option=i32(Style.Badge),value=count,text=name,selected=1}) }
 }
 
+identity_radius :: proc(size:f32) -> f32 { return RADIUS*size/16 }
+
 identity :: proc(c:^Canvas, b:Box, icon:cstring, tone:Tone = .Neutral) {
-    fill(c,b,tone_fills[tone],b.h*0.28)
+    fill(c,b,tone_fills[tone],identity_radius(b.h))
     symbol(c,b,icon,tone_text[tone],b.h*0.51)
 }
 
@@ -39,11 +41,11 @@ separator :: proc(c:^Canvas, b:Box, offset:f32) {
 
 list_row :: proc(c:^Canvas, b:Box, name,icon:cstring, action:$A, index:i32, selected:bool,
                  trailing:f32 = 0, tone:Tone = .Neutral) {
-    if selected { fill(c,b,.Raised,10) }
+    if selected { fill(c,b,.Raised,BUTTON_RADIUS) }
     if icon != nil { symbol(c,{b.x+10,b.y,20,b.h},icon,tone_text[tone],14) }
     offset:f32 = icon != nil ? 39 : 12
     label(c,{b.x+offset,b.y,b.w-offset-trailing-8,b.h},name,selected ? .Label : .Detail)
-    target(c,b,name,action,index,.Row,selected,radius=10)
+    target(c,b,name,action,index,.Row,selected,radius=BUTTON_RADIUS)
 }
 
 disclosure :: proc(c:^Canvas, b:Box, title:cstring, action:$A, value:i32, expanded:bool) {
@@ -58,7 +60,7 @@ disclosure_body :: proc(c:^Canvas, b:Box, action:$A, value:i32, following:f32 = 
 }
 
 key :: proc(c:^Canvas, b:Box, name:cstring) {
-    fill(c,b,.Raised,5)
+    fill(c,b,.Raised,RADIUS)
     label(c,b,name,.Caption,.Muted,.Center)
 }
 
@@ -69,7 +71,7 @@ empty :: proc(c:^Canvas,b:Box,icon,title,detail:cstring,tone:Tone = .Neutral) {
 }
 
 banner :: proc(c:^Canvas,b:Box,title,detail,icon:cstring,tone:Tone) {
-    fill(c,b,tone_fills[tone],RADIUS*2)
+    fill(c,b,tone_fills[tone],RADIUS*3)
     symbol(c,{b.x+12,b.y,26,b.h},icon,tone_text[tone],16)
     item(c,{b.x+48,b.y,b.w-62,b.h},title,detail)
 }

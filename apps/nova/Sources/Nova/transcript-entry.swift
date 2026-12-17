@@ -2,6 +2,12 @@ import Foundation
 import HausModels
 import NovaClient
 
+extension DraftAttachment {
+    var metadata: AttachmentMetadata {
+        AttachmentMetadata(filename: filename, id: id, mediaType: mediaType, sizeBytes: sizeBytes)
+    }
+}
+
 /// The same text layout accepts a Server message or a local send. Only Server rows
 /// have an id, contribute to the read cursor, or offer message actions.
 struct TranscriptEntry: Equatable {
@@ -30,16 +36,14 @@ struct TranscriptEntry: Equatable {
         staged = []
     }
 
-    init(_ draft: Conversation.Draft, nonce: String, viewer: String) {
+    init(_ draft: Conversation.Draft, nonce: String, createdAt: Date, viewer: String) {
         posted = nil
         author = .human(profile: nil, userID: viewer)
         self.nonce = nonce
         content = draft.text
-        createdAt = Date()
+        self.createdAt = createdAt
         quote = draft.replyTarget.map { .init(id: $0.id, content: $0.content, author: $0.author) }
-        attachments = draft.attachments.map {
-            AttachmentMetadata(filename: $0.filename, id: $0.id, mediaType: $0.mediaType, sizeBytes: $0.sizeBytes)
-        }
+        attachments = draft.attachments.map(\.metadata)
         staged = draft.attachments
     }
 
@@ -62,22 +66,18 @@ extension Transcript {
         guard let viewer = client.viewerID, let chat = client.chatID, let server = client.server?.id else {
             return ([], false)
         }
-        var outgoing = previous
-        outgoing.removeAll { row in
+        for row in previous where !row.staged.isEmpty {
             if let message = messages.first(where: {
                 $0.nonce == row.nonce && $0.serverID == server && $0.chatID == chat &&
                     $0.author.person && $0.author.id == viewer
             }) {
                 media.confirm(row.staged, as: message.attachments)
-                return true
             }
-            return client.failedSends.contains { $0.id == row.nonce } ||
-                row.nonce == client.draft.failedNonce
         }
-        guard let send = client.pendingSend, !outgoing.contains(where: { $0.nonce == send.nonce }) else {
-            return (outgoing, false)
+        let outgoing = client.pendingSends.map {
+            TranscriptEntry($0.draft, nonce: $0.nonce, createdAt: $0.createdAt, viewer: viewer)
         }
-        outgoing.append(TranscriptEntry(send.draft, nonce: send.nonce, viewer: viewer))
-        return (outgoing, true)
+        let submitted = client.submittingNonce.map { nonce in !previous.contains { $0.nonce == nonce } } ?? false
+        return (outgoing, submitted)
     }
 }

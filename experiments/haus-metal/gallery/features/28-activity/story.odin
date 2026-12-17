@@ -27,7 +27,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
         if s.selection!=0 && s.selection!=i32(actor) || s.variant==1 && i!=0 || s.variant==2 && i!=2 { continue }
         expanded := s.order==i32(i)+1
         row := ui.box(b.x,y,b.w,61)
-        ui.photo(c,{row.x+4,y+15,30,30},actor==1 ? "blippy" : "tiny",9)
+        ui.photo(c,{row.x+4,y+15,30,30},actor==1 ? "blippy" : "tiny",ui.identity_radius(30))
         ui.label(c,{row.x+48,y+7,row.w-96,23},title,.Label)
         ui.label(c,{row.x+48,y+31,row.w-96,23},subtitles[i],.Detail,i==2 ? .Danger_Text : .Muted)
         if i==0 { ui.effect(c,{row.x+row.w-90,y+23,36,14},.Thinking) }

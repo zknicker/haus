@@ -101,7 +101,7 @@ extension GalleryView {
             text.minSize = scroll.bounds.size
             text.setFrameSize(scroll.bounds.size)
             if item.copyContent == .markdown {
-                let rich = inlineMarkdown(item.title, palette: palette)
+                let rich = richMarkdown(item.title, palette: palette)
                 if !text.attributedString().isEqual(to: rich) { text.textStorage?.setAttributedString(rich) }
             } else {
                 let value = scene.readableText(item)

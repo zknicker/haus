@@ -72,7 +72,8 @@ import AppKit
     public override func draw(_ dirtyRect: NSRect) {
         guard let palette else { return }
         let rail = CGRect(x: 2, y: bounds.midY - 6, width: bounds.width - 4, height: 12)
-        let path = NSBezierPath(roundedRect: rail, xRadius: 3, yRadius: 3)
+        let radius = KitMetrics.radius * 0.75
+        let path = KitCorners.path(rail, radius: radius)
         palette[.raised].setFill()
         path.fill()
         let step = (rail.width - 10) / CGFloat(numberOfTickMarks - 1)
@@ -87,7 +88,7 @@ import AppKit
         NSGraphicsContext.restoreGraphicsState()
         palette[.text].setFill()
         let thumb = CGRect(x: x - 3.75, y: rail.midY - 4.5, width: 7.5, height: 9)
-        NSBezierPath(roundedRect: thumb, xRadius: 2, yRadius: 2).fill()
+        KitCorners.path(thumb, radius: radius - KitMetrics.spacing / 2).fill()
     }
 
     public override func keyDown(with event: NSEvent) {

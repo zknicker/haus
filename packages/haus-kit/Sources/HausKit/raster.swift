@@ -28,6 +28,24 @@ import Metal
             bytesPerRow: w * 4)
     }
 
+    // The Haus attachment mark is one continuous stroke with three semicircular bends.
+    static func drawAttachment(in box: CGRect, side: CGFloat) {
+        let radius = side / 5.5
+        let unit = radius / sqrt(2)
+        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: box.midX + unit*x, y: box.midY + unit*y)
+        }
+        let path = NSBezierPath()
+        path.lineWidth = side / 16
+        path.lineCapStyle = .round
+        path.move(to: point(-2, 0))
+        path.appendArc(withCenter: point(-1.5, -1.5), radius: radius, startAngle: 135, endAngle: 315)
+        path.appendArc(withCenter: point(1.5, 1.5), radius: radius, startAngle: -45, endAngle: 135)
+        path.appendArc(withCenter: point(0, 0.75), radius: radius*0.625, startAngle: 135, endAngle: 315)
+        path.line(to: point(1.25, 0.75))
+        path.stroke()
+    }
+
     static func drawLabel(
         _ text: String, in rect: CGRect, font: NSFont, ink: NSColor, align: NSTextAlignment = .left
     ) {
@@ -73,9 +91,33 @@ extension DisplayScene {
                 }
             case .swatch, .colorArea, .hue:
                 Raster.drawSpectrum(cmd, in: context)
+            case .composerReply:
+                let edge: CGFloat = scene.light == 0 ? 2 : 0.5
+                let box = rect.insetBy(dx: edge/2, dy: edge/2)
+                let path = KitCorners.path(box, radius: CGFloat(cmd.radius) - edge/2, join: .below)
+                palette[scene.light == 0 ? .base : .surface].setFill()
+                path.fill()
+                palette[scene.light == 0 ? .surface : .field_border].setStroke()
+                path.lineWidth = edge
+                path.stroke()
+                let title = cmd.title + " "
+                let start = rect.minX + 4 * KitMetrics.spacing + edge
+                let width = ceil((title as NSString).size(withAttributes: [.font: fonts[7]]).width)
+                let label = CGRect(x: start, y: rect.minY, width: width, height: rect.height)
+                Raster.drawLabel(title, in: label, font: fonts[7], ink: palette[.muted])
+                let author = CGRect(x: label.maxX, y: rect.minY, width: max(0, rect.maxX - label.maxX - 46), height: rect.height)
+                Raster.drawLabel(scene.text(cmd), in: author, font: .systemFont(ofSize: fonts[7].pointSize, weight: .semibold), ink: palette[.text])
+            case .composer:
+                let inset: CGFloat = scene.highContrast ? 0.5 : 0.25
+                let path = KitCorners.path(rect.insetBy(dx: inset, dy: inset), radius: CGFloat(cmd.radius) - inset,
+                                           round: cmd.curve == 1, join: cmd.selected == 1 ? .above : .none)
+                palette[.surface].setFill()
+                path.fill()
+                palette[scene.composerEdge(cmd)].setStroke()
+                path.lineWidth = 2 * inset
+                path.stroke()
             case .card:
-                let shape = NSBezierPath(
-                    roundedRect: rect, xRadius: CGFloat(cmd.radius), yRadius: CGFloat(cmd.radius))
+                let shape = KitCorners.path(rect, radius: CGFloat(cmd.radius), round: cmd.curve == 1)
                 NSGraphicsContext.saveGraphicsState()
                 let shadow = NSShadow()
                 shadow.shadowOffset = CGSize(width: 0, height: -1)
@@ -95,7 +137,7 @@ extension DisplayScene {
                 guard let image = NSImage(named: cmd.title) else { preconditionFailure(cmd.title) }
                 NSGraphicsContext.saveGraphicsState()
                 let r = CGFloat(cmd.radius)
-                NSBezierPath(roundedRect: rect, xRadius: r, yRadius: r).addClip()
+                KitCorners.path(rect, radius: r, round: cmd.curve == 1).addClip()
                 let side = min(image.size.width / rect.width, image.size.height / rect.height)
                 let source = CGRect(
                     x: (image.size.width - rect.width * side) / 2,
@@ -110,7 +152,7 @@ extension DisplayScene {
                 rect.fill()
             case .fill, .stroke:
                 let r = CGFloat(cmd.radius)
-                let path = NSBezierPath(roundedRect: rect, xRadius: r, yRadius: r)
+                let path = KitCorners.path(rect, radius: r, round: cmd.curve == 1)
                 path.lineWidth = scene.highContrast ? 1.5 : 1
                 if cmd.type == .fill { path.fill() } else { path.stroke() }
             case .percent:
@@ -124,8 +166,10 @@ extension DisplayScene {
                 Raster.drawLabel(
                     scene.text(cmd), in: rect, font: fonts[Int(cmd.option)], ink: ink,
                     align: align[Int(cmd.type == .value ? cmd.selected : cmd.value)])
+            case .attachmentMark:
+                Raster.drawAttachment(in: rect, side: CGFloat(cmd.radius))
             case .symbol:
-                let config = NSImage.SymbolConfiguration(pointSize: CGFloat(cmd.radius), weight: .medium)
+                let config = NSImage.SymbolConfiguration(pointSize: CGFloat(cmd.radius), weight: .regular)
                     .applying(.init(paletteColors: [ink]))
                 guard
                     let image = NSImage(systemSymbolName: cmd.title, accessibilityDescription: nil)?
@@ -146,7 +190,7 @@ extension DisplayScene {
                 (scene.text(cmd) as NSString).draw(
                     in: rect.insetBy(dx: 0, dy: pad), withAttributes: [.font: font, .foregroundColor: color])
             case .target, .shader, .menuItem, .disabled, .readout, .candidate, .initialText, .controlFrame, .reveal,
-                .disclosureBody:
+                .disclosureBody, .composerFiles:
                 continue
             }
         }

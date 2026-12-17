@@ -14,7 +14,7 @@ draw :: proc(c:^ui.Canvas, area:ui.Box, s:View, $Action:typeid) {
     left := b.x+14-ui.INLINE_EDGE
     project := ui.box(left,b.y-ui.INLINE_HEIGHT-8,min(width-10,ui.inline_width(s.widths[.Project])),ui.INLINE_HEIGHT)
     ui.inline_picker(c,project,"Choose","number",Action.Pick,i32(Picker.Project),enabled=active)
-    ui.prompt(c,b,"Start a Task",Action.Prompt,Action.Start,0,!active ? .Sending : s.enabled != 0 ? .Ready : .Empty,large=true)
+    ui.prompt(c,b,"Start a Task",Action.Prompt,Action.Start,0,!active ? .Sending : s.enabled != 0 ? .Ready : .Empty)
 
     icons := [Picker]cstring{.Project="number",.Machine="laptopcomputer",.Model="cpu",.Effort="gauge.medium",
         .Repo="chevron.left.forwardslash.chevron.right",.Branch="arrow.triangle.branch"}

@@ -15,7 +15,7 @@ import AppKit
         field.sendsSearchStringImmediately = true
         field.bezelStyle = .roundedBezel
         field.wantsLayer = true
-        field.layer?.cornerRadius = 6
+        field.layer?.masksToBounds = true
         field.layer?.borderWidth = 0.5
         field.delegate = self
         addSubview(field)
@@ -36,6 +36,7 @@ import AppKit
     public override func layout() {
         super.layout()
         field.frame = .init(x: 0, y: 0, width: bounds.width, height: 27)
+        field.layer?.cornerRadius = field.bounds.height / 2
         title?.frame = .init(x: 6, y: 34, width: bounds.width - 12, height: 19)
     }
 

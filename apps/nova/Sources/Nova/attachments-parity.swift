@@ -145,7 +145,10 @@ extension Parity {
             tiles.prefix(2).allSatisfy({ $0.tile.image != nil && $0.visibleRect.contains($0.bounds.insetBy(dx: 0.5, dy: 0.5)) }),
             tiles[2].accessibilityLabel() == names[2], let last = tiles.last,
             last.visibleRect.width > 0, last.visibleRect.width < last.bounds.width
-        else { throw Failure(reason: "Incomplete pending attachments") }
+        else {
+            let evidence = tiles.map { "\($0.accessibilityLabel() ?? "?") \($0.visibleRect) image=\($0.tile.image != nil)" }
+            throw Failure(reason: "Incomplete pending attachments \(pending), tiles \(evidence)")
+        }
         for button in tiles {
             guard !button.isEnabled, button.bounds.size == CGSize(width: 176, height: 132),
                 button.visibleRect.height == button.bounds.height

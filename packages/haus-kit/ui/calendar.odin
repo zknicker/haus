@@ -48,7 +48,7 @@ calendar_grid :: proc(c:^Canvas,b:Box,month:Calendar_View,move_month,choose_day:
         date := month.month*100+day
         selected := date == month.selected
         today := date == month.today
-        radius := cell.h/2
+        radius :: RADIUS*3
         if selected || today { fill(c,cell,selected ? .Accent : .Soft,radius) }
         ink := selected ? Ink.On_Accent : today ? Ink.Accent_Text : Ink.Text
         value(c,cell,"calendar-day",day,.Label,ink,.Center)

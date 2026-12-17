@@ -158,6 +158,18 @@ extension Proof {
         try press("Reconnect")
         try press("Send")
         guard scene.submitted == "Send later" else { throw GalleryError.failed("Reconnect") }
+        try open("Prompt input")
+        guard let prompt = scene.controls.first(where: { $0.action == .edit }) else { throw GalleryError.failed("Message") }
+        try click(prompt)
+        try insert("Hello Haus", editor: field)
+        let initial = scene.controlFrame(prompt).bounds
+        try exerciseComposerMotion()
+        let expanded = scene.controlFrame(prompt).bounds
+        guard scene.draft == "Hello Haus\n", expanded.maxY == initial.maxY,
+            initial.height == 46, expanded.height == 113.5, view.window?.firstResponder === field
+        else { throw GalleryError.failed("Command-Return at fixed baseline \(initial), \(expanded)") }
+        try key("@backspace")
+        guard scene.controlFrame(prompt).bounds == initial else { throw GalleryError.failed("Backspace to one line") }
         try open("Prompt input", "Failed")
         let retry = scene.draft
         try press("Retry send")

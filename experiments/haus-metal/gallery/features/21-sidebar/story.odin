@@ -40,7 +40,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
             row := ui.box(b.x+9,y,228,36)
             active := s.selection == i
             ui.mark_row(c,row,active,s.sorting.lifted==i)
-            if s.variant==1 { ui.photo(c,{row.x+5,y+5,26,26},photos[i],8) }
+            if s.variant==1 { ui.photo(c,{row.x+5,y+5,26,26},photos[i],ui.identity_radius(26)) }
             else { ui.identity(c,{row.x+5,y+5,26,26},s.variant==0 ? "number" : "circle.dotted",tones[i]) }
             ui.label(c,{row.x+39,y,126,36},list[i],active ? .Label : .Detail)
             unread := i!=0 && !catalog.flag(s,i32(1)<<u32(i))
@@ -53,7 +53,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     }
     d := ui.box(b.x+260,b.y+30,b.w-274,b.h-60)
     id := s.selection
-    if s.variant==1 { ui.photo(c,ui.center(d,60,60,-46),photos[id],17) }
+    if s.variant==1 { ui.photo(c,ui.center(d,60,60,-46),photos[id],ui.identity_radius(60)) }
     else { ui.identity(c,ui.center(d,50,50,-46),s.variant==0 ? "number" : "checklist",tones[id]) }
     ui.label(c,ui.center(d,d.w,26,17),list[id],.Subtitle,.Text,.Center)
     ui.label(c,ui.center(d,d.w,23,50),catalog.flag(s,8<<u32(id)) ? "Pinned" : "Selected",.Detail,.Muted,.Center)
@@ -69,9 +69,11 @@ row_menu :: proc(c:^ui.Canvas,i:i32,unread,pinned:bool) {
 
 
 workspace :: proc(c:^ui.Canvas,r:catalog.Regions,s:catalog.State) {
-    b := ui.center(r.preview,r.preview.w-36,250)
-    ui.card(c,b,14,.Workspace)
-    ui.card(c,{b.x+1,b.y+1,b.w-2,43},12,.Surface)
+    b := ui.center(r.preview,r.preview.w-36,276)
+    edge :: 1
+    radius :: ui.SHELL_RADIUS-edge
+    ui.card(c,b,ui.SHELL_RADIUS,.Workspace,.Round)
+    ui.card(c,{b.x+edge,b.y+edge,b.w-2*edge,43},radius,.Surface,.Round)
     open := s.toggle != 0
     ui.icon_button(c,{b.x+8,b.y+6,32,32},"Toggle sidebar","sidebar.left",A.Toggle,role=.Switch,selected=open)
     ui.label(c,{b.x+50,b.y+7,b.w-58,30},"Haus workspace",.Label)
@@ -79,12 +81,13 @@ workspace :: proc(c:^ui.Canvas,r:catalog.Regions,s:catalog.State) {
     if open {
         width := s.split == 0 ? f32(240) : f32(s.split)-b.x
         aside = clamp(width,208,360)
-        side := ui.box(b.x+1,b.y+44,aside-1,b.h-45)
-        ui.fill(c,side,.Surface,0)
+        side := ui.box(b.x+edge,b.y+44,aside-edge,b.h-44-edge)
         ui.push(c,{box=side,kind=.Readout,text="Workspace sidebar",value=i32(aside),role=.Status})
-        ui.label(c,{b.x+14,b.y+58,174,24},"Projects",.Label)
+        ui.sidebar_header(c,{side.x,side.y,side.w,ui.SIDEBAR_HEADER},A.Panel,A.Menu,search_value=1)
+        for title,i in new_items { ui.menu_item(c,title,A.Panel,i32(i)+2) }
+        ui.label(c,{b.x+14,b.y+92,174,24},"Projects",.Label)
         for name,i in projects {
-            ui.list_row(c,{b.x+8,b.y+92+f32(i)*35,aside-19,32},name,"number",A.Select,i32(i),s.selection==i32(i))
+            ui.list_row(c,{b.x+8,b.y+120+f32(i)*35,aside-19,32},name,"number",A.Select,i32(i),s.selection==i32(i))
         }
         divider := b.x+aside
         ui.fill(c,{divider,b.y+44,1,b.h-44},.Outline)
@@ -93,4 +96,35 @@ workspace :: proc(c:^ui.Canvas,r:catalog.Regions,s:catalog.State) {
     main := ui.box(b.x+aside+14,b.y+63,b.w-aside-28,b.h-77)
     ui.label(c,{main.x,main.y,main.w,28},projects[s.selection],.Subtitle)
     ui.label(c,{main.x,main.y+46,main.w,25},"Chat history",.Detail,.Muted)
+    if s.sent>0 {
+        ui.label(c,{main.x,main.y+86,main.w,22},"Created locally",.Caption,.Muted)
+        ui.value(c,{main.x,main.y+108,main.w,32},"submitted",0,.Detail)
+    }
+    if s.panel==1 { project_search(c,r,s) }
+    if s.panel>=2 && s.panel<=4 { creation(c,r,s) }
+}
+
+new_items := [?]cstring{"New task","New Captain","New project"}
+
+project_search :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
+    d := catalog.dialog(c,r,"Search",414,216)
+    catalog.edit(c,{d.x,d.y,d.w,ui.CHROME_FIELD},"Search projects",.Command,.Search)
+    y := d.y+42
+    for name,i in projects {
+        ui.candidate(c,name,i32(i))
+        if !catalog.matched(s,i) { continue }
+        ui.list_row(c,{d.x,y,d.w,36},name,"number",A.Open_Project,i32(i),s.selection==i32(i))
+        y += 38
+    }
+    if y==d.y+42 { ui.empty(c,d,"magnifyingglass","No projects found","Try another name.") }
+}
+
+creation :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
+    labels := [?]cstring{"Task description","Captain name","Project name"}
+    i := s.panel-2
+    d := catalog.dialog(c,r,new_items[i],404,200)
+    ui.label(c,{d.x,d.y,d.w,28},new_items[i],.Subtitle)
+    catalog.edit(c,{d.x,d.y+47,d.w,40},labels[i],.Field)
+    ui.button(c,A.Panel,{d.x+d.w-196,d.y+d.h-33,90,32},"Cancel",.Secondary)
+    catalog.submit(c,{d.x+d.w-98,d.y+d.h-33,98,32},"Create",s.typed>0)
 }

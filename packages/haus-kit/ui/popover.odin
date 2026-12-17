@@ -1,7 +1,7 @@
 package ui
 
 // Modal input scope without a scrim. Flip toward the side with space before clamping.
-popover :: proc(c:^Canvas, area,anchor:Box, name:cstring, w,h:f32, trailing:bool = true, radius:f32 = RADIUS*1.5,
+popover :: proc(c:^Canvas, area,anchor:Box, name:cstring, w,h:f32, trailing:bool = true, radius:f32 = RADIUS*3,
                 gap:f32 = 7, padding:f32 = 7) -> Box {
     left := trailing ? anchor.x+anchor.w-w : anchor.x
     below, above := anchor.y+anchor.h+gap,anchor.y-gap-h

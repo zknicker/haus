@@ -61,9 +61,7 @@ final class AttachmentButton: NSButton {
         isEnabled = !pending
         setAccessibilityLabel((pending ? "" : "Open ") + file.filename)
         wantsLayer = true
-        layer?.cornerRadius = 8
-        layer?.borderWidth = 1
-        layer?.borderColor = palette[.line].cgColor
+        KitCorners.clip(self, radius: KitMetrics.radius * 1.5)
         if file.image {
             tile.frame = bounds
             tile.setAccessibilityElement(false)
@@ -89,6 +87,8 @@ final class AttachmentButton: NSButton {
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
+        palette[.line].setStroke()
+        KitCorners.path(bounds.insetBy(dx: 0.5, dy: 0.5), radius: KitMetrics.radius * 1.5 - 0.5).stroke()
         guard let mark else { return }
         let content = bounds.insetBy(dx: 12, dy: 12)
         mark.draw(in: .init(x: content.minX, y: content.minY, width: 36, height: 36),
@@ -231,7 +231,7 @@ final class AttachmentStrip: NSScrollView {
     }
 }
 
-private extension AttachmentMetadata {
+extension AttachmentMetadata {
     var contentType: UTType {
         let mime = mediaType.components(separatedBy: ";")[0].trimmingCharacters(in: .whitespaces)
         let declared = UTType(mimeType: mime)

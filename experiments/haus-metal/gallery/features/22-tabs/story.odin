@@ -20,7 +20,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     catalog.hint(c,p,"⌃↩","Tab menu",1)
     if s.variant != 0 { catalog.hint(c,p,"← →","Resize divider",2) }
     b := ui.center(r.preview,r.preview.w-40,302)
-    ui.fill(c,b,.Base,18)
+    ui.fill(c,b,.Base,16,.Round)
     base := s.variant==0 ? 1 : 7
     available := base | (s.step!=0 ? 8 : 0)
     open := available &~ int(s.flags)
@@ -54,13 +54,13 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
         x = i==0 ? area.x : split+6
         end := i==0 ? split-6 : area.x+area.w
         pane := ui.box(x,area.y,end-x,area.h)
-        ui.card(c,pane,13)
+        ui.card(c,pane,ui.SHELL_RADIUS,curve=.Round)
         if i!=0 {
             ui.empty(c,pane,s.variant==1 ? "doc.text" : "globe",s.variant==1 ? "Brief.pdf" : "haus.chat","Right pane")
         } else if active < 0 {
             ui.button(c,A.Open_Tab,ui.center(pane,134,ui.BUTTON_MD),"Open Blippy",.Secondary)
         } else if active==0 {
-            ui.photo(c,ui.center(pane,56,56,-16),"blippy",17)
+            ui.photo(c,ui.center(pane,56,56,-16),"blippy",ui.identity_radius(56))
             ui.label(c,ui.center(pane,132,26,34),"Blippy",.Subtitle,.Text,.Center)
         } else if active==3 {
             ui.button(c,A.Open_Tab,ui.center(pane,146,ui.BUTTON_MD),"Return to Blippy",.Secondary)

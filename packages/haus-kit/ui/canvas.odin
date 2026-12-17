@@ -1,7 +1,8 @@
 package ui
 
 Box :: struct { x, y, w, h: f32 }
-Kind :: enum i32 { Fill, Stroke, Text, Symbol, Shader, Target, Percent, Value, Disabled, Photo, Menu_Item, Modal, Readout, Card, Candidate, Initial_Text, Control_Frame, Reveal, Swatch, Color_Area, Hue, Disclosure_Body, Control_Appearance, Sticker, Scroll_Shadow }
+Kind :: enum i32 { Fill, Stroke, Text, Symbol, Shader, Target, Percent, Value, Disabled, Photo, Menu_Item, Modal, Readout, Card, Candidate, Initial_Text, Control_Frame, Reveal, Swatch, Color_Area, Hue, Disclosure_Body, Control_Appearance, Sticker, Scroll_Shadow, Composer, Composer_Reply, Composer_Files, Attachment_Mark }
+Curve :: enum i32 { Squircle, Round }
 Role :: enum i32 { Button, Check, Switch, Radio, Tab, Disclosure, Slider, Popup, Field, Editor, Search, Link, Row, Message, Progress, Date, Movable, Splitter, Grid_Cell, Color_Well, Status }
 Effect :: enum i32 { Orb, Wave, Swatch, Grid, Pulse, Spinner, Thinking, Chat_Dots = 8, Text_Shimmer }
 Style :: enum i32 { Body, Caption, Label, Title, Subtitle, Heading, Mono, Detail, Badge }
@@ -14,6 +15,7 @@ Command :: struct {
     option: i32,
     value: i32,
     radius: f32,
+    curve: Curve,
     text: cstring,
     role: Role,
     selected: i32,
@@ -33,34 +35,34 @@ push :: proc(c: ^Canvas, cmd: Command) {
 
 box :: proc(x,y,w,h:f32) -> Box { return {x,y,w,h} }
 
-fill :: proc(c: ^Canvas, b: Box, ink: Ink, radius:f32 = 0) {
-    push(c, {b,.Fill,ink,0,0,radius,nil,.Button,0})
+fill :: proc(c: ^Canvas, b: Box, ink: Ink, radius:f32 = 0, curve:Curve = .Squircle) {
+    push(c, {b,.Fill,ink,0,0,radius,curve,nil,.Button,0})
 }
 
-stroke :: proc(c: ^Canvas, b: Box, ink: Ink = .Line, radius:f32 = 12) {
-    push(c, {b,.Stroke,ink,0,0,radius,nil,.Button,0})
+stroke :: proc(c: ^Canvas, b: Box, ink: Ink = .Line, radius:f32 = BUTTON_RADIUS, curve:Curve = .Squircle) {
+    push(c, {b,.Stroke,ink,0,0,radius,curve,nil,.Button,0})
 }
 
 label :: proc(c: ^Canvas, b: Box, value:cstring, style:Style = .Body, ink:Ink = .Text, align:Align = .Left) {
-    push(c, {b,.Text,ink,i32(style),i32(align),0,value,.Button,0})
+    push(c, {b,.Text,ink,i32(style),i32(align),0,.Squircle,value,.Button,0})
 }
 
 value :: proc(c: ^Canvas, b: Box, name:cstring, index:i32, style:Style = .Body, ink:Ink = .Text,
               align:Align = .Left) {
-    push(c, {b,.Value,ink,i32(style),index,0,name,.Button,i32(align)})
+    push(c, {b,.Value,ink,i32(style),index,0,.Squircle,name,.Button,i32(align)})
 }
 
 symbol :: proc(c: ^Canvas, b: Box, name:cstring, ink:Ink = .Text, size:f32 = 15) {
-    push(c, {b,.Symbol,ink,0,0,size,name,.Button,0})
+    push(c, {b,.Symbol,ink,0,0,size,.Squircle,name,.Button,0})
 }
 
 effect :: proc(c: ^Canvas, b: Box, kind: Effect, palette:i32 = 0, phase:i32 = 0, strength:f32 = 1) {
-    push(c, {b,.Shader,.Base,i32(kind),palette*10+phase,strength,nil,.Button,0})
+    push(c, {b,.Shader,.Base,i32(kind),palette*10+phase,strength,.Squircle,nil,.Button,0})
 }
 
 target :: proc(c:^Canvas, b:Box, name:cstring, action:$A, value:i32 = 0, role:Role = .Button,
-               selected:bool = false, enabled:bool = true, radius:f32 = BUTTON_RADIUS) {
-    push(c, {b,enabled ? .Target : .Disabled,.Base,i32(action),value,radius,name,role,i32(selected)})
+               selected:bool = false, enabled:bool = true, radius:f32 = BUTTON_RADIUS, curve:Curve = .Squircle) {
+    push(c, {b,enabled ? .Target : .Disabled,.Base,i32(action),value,radius,curve,name,role,i32(selected)})
 }
 
 // Keep the actions in keyboard and accessibility order while the pointer is elsewhere.
@@ -75,8 +77,8 @@ end_reveal :: proc(c:^Canvas, start:int) {
 }
 
 // The next target owns the full outline and padding. Nested controls keep their own hits.
-control_frame :: proc(c:^Canvas, b:Box, action:$A, radius:f32) {
-    push(c, {box=b,kind=.Control_Frame,option=i32(action),radius=radius})
+control_frame :: proc(c:^Canvas, b:Box, action:$A, radius:f32, curve:Curve = .Squircle) {
+    push(c, {box=b,kind=.Control_Frame,option=i32(action),radius=radius,curve=curve})
 }
 
 // Items belong to the preceding target. Keyboard, secondary click and accessibility share the list.
@@ -104,8 +106,8 @@ photo :: proc(c:^Canvas, b:Box, name:cstring, radius:f32 = 6) {
     push(c, {box=b,kind=.Photo,text=name,radius=radius})
 }
 
-card :: proc(c:^Canvas, b:Box, radius:f32 = RADIUS*3, ink:Ink = .Surface) {
-    push(c, {box=b,kind=.Card,ink=ink,radius=radius})
+card :: proc(c:^Canvas, b:Box, radius:f32 = RADIUS*3, ink:Ink = .Surface, curve:Curve = .Squircle) {
+    push(c, {box=b,kind=.Card,ink=ink,radius=radius,curve=curve})
 }
 
 modal :: proc(c:^Canvas, b:Box, name:cstring) {
@@ -113,8 +115,10 @@ modal :: proc(c:^Canvas, b:Box, name:cstring) {
 }
 
 progress :: proc(c:^Canvas, b:Box, name:cstring, amount:i32, ink:Ink = .Accent) {
-    fill(c,b,.Raised,b.h/2)
-    fill(c,{b.x,b.y,b.w*f32(amount)/100,b.h},ink,b.h/2)
+    // HeroUI ProgressBar and Meter pair h-1/2/3 with rounded-xs/sm/md.
+    radius := RADIUS*b.h/(4*SPACE)
+    fill(c,b,.Raised,radius)
+    fill(c,{b.x,b.y,b.w*f32(amount)/100,b.h},ink,radius)
     push(c, {box=b,kind=.Readout,text=name,value=amount,role=.Progress})
 }
 

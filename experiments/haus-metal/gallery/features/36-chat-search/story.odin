@@ -47,7 +47,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
         ui.label(c,{d.x,d.y,d.w-40,32},"#product",.Subtitle)
         ui.icon_button(c,{d.x+d.w-32,d.y,32,32},"Close result","xmark",A.Panel)
         ui.divider(c,{d.x,d.y+46,d.w,23},"Today")
-        ui.photo(c,{d.x,d.y+112,30,30},s.panel==2 ? "blippy" : "tiny",9)
+        ui.photo(c,{d.x,d.y+112,30,30},s.panel==2 ? "blippy" : "tiny",ui.identity_radius(30))
         ui.label(c,{d.x+54,d.y+87,200,22},s.panel==2 ? "Blippy" : "Tiny",.Label,.Accent_Text)
         ui.bubble(c,{d.x+42,d.y+112,d.w-42,54},entries[s.panel-1],A.Copy,0,false)
     }

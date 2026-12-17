@@ -35,8 +35,8 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     if s.variant == 1 {
         if s.removed == 0 {
             image := ui.center(b,240,180)
-            ui.photo(c,image,"cove-avatar-experiment",13)
-            ui.target(c,image,"Cove.png",A.Panel,2)
+            ui.photo(c,image,"cove-avatar-experiment",ui.RADIUS*1.5)
+            ui.target(c,image,"Cove.png",A.Panel,2,radius=ui.RADIUS*1.5)
             ui.menu_item(c,"Preview",A.Panel,2)
             ui.menu_item(c,"Copy name",A.Copy,0)
             ui.menu_item(c,"Remove",A.Remove,1)
@@ -61,7 +61,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
         d := catalog.dialog(c,r,files[i],440,360)
         ui.label(c,{d.x,d.y,d.w-46,32},files[i],.Subtitle)
         ui.icon_button(c,{d.x+d.w-32,d.y,32,32},"Close preview","xmark",A.Panel)
-        if i==1 { ui.photo(c,ui.center(d,240,240,20),"cove-avatar-experiment",12) }
+        if i==1 { ui.photo(c,ui.center(d,240,240,20),"cove-avatar-experiment",ui.RADIUS*0.75) }
         else {
             ui.empty(c,d,symbols[i],files[i],details[i])
             ui.label(c,{d.x,d.y+240,d.w,25},i==0 ? "Prepare the beta invitation for Friday." : "• Check contrast    • Test the menu",.Body,.Text,.Center)

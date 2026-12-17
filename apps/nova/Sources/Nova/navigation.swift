@@ -70,7 +70,8 @@ extension Surface: NSMenuItemValidation {
     }
 
     @objc func activateControl(_ sender: TargetButton) {
-        guard sender.isEnabled else { return }
+        guard sender.superview === self, sender.isEnabled, scene.controls.indices.contains(sender.tag),
+            sender.trackingID == nil || sender.trackingID == sender.identifier else { return }
         let control = scene.controls[sender.tag]
         let row = sidebarRow(sender)
         client.sidebar.drop(save: false)
@@ -90,6 +91,7 @@ extension Surface: NSMenuItemValidation {
         }
         switch control.action {
         case .commands: showCommands()
+        case .newMenu: showNewTaskMenu(from: sender)
         case .toggleSidebar: toggleSidebar()
         case .section, .sidebar:
             switch row {
@@ -114,17 +116,23 @@ extension Surface: NSMenuItemValidation {
         case .back: navigate(.back)
         case .forward: navigate(.forward)
         case .reload: reloadChat()
-        case .send: client.send()
+        case .send:
+            window?.makeFirstResponder(editor)
+            client.send()
         case .attach: attachFiles()
         case .cancelReply:
             client.cancelReply()
             window?.makeFirstResponder(editor)
-        case .latest: client.showLatestMessages()
-        case .retry, .discard:
-            guard let failed = client.failedSends.first else { return }
-            if control.action == .retry { client.retryFailedSend(failed.id) }
-            else { client.discardFailedSend(failed.id) }
-        case .newTask: navigate(.go(.home))
+        case .restore, .discard:
+            guard scene.recoveries.indices.contains(index) else { return }
+            let failed = scene.recoveries[index]
+            if control.action == .restore {
+                if client.restoreFailedSend(failed.id) { window?.makeFirstResponder(editor) }
+            } else {
+                client.discardFailedSend(failed.id)
+                window?.makeFirstResponder(editor)
+            }
+        case .newTask: openTaskPrompt()
         case .pick:
             pickerMenu(sender)?.popUp(positioning: nil, at: .zero, in: sender)
         case .start: client.startTask()
@@ -185,9 +193,22 @@ extension Surface: NSMenuItemValidation {
 final class TargetButton: NSButton {
     var modifiers: NSEvent.ModifierFlags = []
     var middle = false
+    private(set) var trackingID: NSUserInterfaceItemIdentifier?
+    var recoveryIdentifier: NSUserInterfaceItemIdentifier? {
+        controlAction == .restore || controlAction == .discard ? identifier : nil
+    }
 
     private var surface: Surface? { superview as? Surface }
     private var hoverArea: NSTrackingArea?
+
+    private var controlAction: Action? {
+        guard let controls = surface?.scene.controls, controls.indices.contains(tag) else { return nil }
+        return controls[tag].action
+    }
+
+    override func accessibilityRole() -> NSAccessibility.Role? {
+        controlAction == .newMenu ? .popUpButton : super.accessibilityRole()
+    }
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
@@ -230,6 +251,13 @@ final class TargetButton: NSButton {
 
     override func keyDown(with event: NSEvent) {
         surface?.scene.keyboardNavigation = true
+        if isEnabled, controlAction == .commands || controlAction == .newMenu,
+            event.keyCode == 36 || event.keyCode == 49,
+            event.modifierFlags.intersection([.command, .option, .control]).isEmpty
+        {
+            performClick(nil)
+            return
+        }
         if surface?.sidebarKey(self, event) != true { super.keyDown(with: event) }
     }
 
@@ -240,12 +268,14 @@ final class TargetButton: NSButton {
     override func mouseDown(with event: NSEvent) {
         guard isEnabled, let owner = surface else { return }
         let id = identifier
+        trackingID = id
         modifiers = event.modifierFlags
         owner.scene.keyboardNavigation = false
         owner.scene.pressed = id?.rawValue
         owner.scene.hover = id?.rawValue
         owner.draw()
         defer {
+            trackingID = nil
             modifiers = []
             owner.scene.pressed = nil
             owner.draw()

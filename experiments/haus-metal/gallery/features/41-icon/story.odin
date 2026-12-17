@@ -48,7 +48,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
 device_row :: proc(c:^ui.Canvas, b:ui.Box, enabled,opened:bool) {
     start := ui.begin_pressable_feedback(c,b,enabled)
     mark := ui.box(b.x+15,b.y+(b.h-34)/2,34,34)
-    ui.fill(c,mark,.Default_Hover,10)
+    ui.fill(c,mark,.Default_Hover,ui.identity_radius(mark.h))
     ui.symbol(c,mark,"laptopcomputer",.Text,10)
     ui.label(c,{b.x+60,b.y+12,b.w-162,20},"Studio Mac",.Detail)
     ui.label(c,{b.x+60,b.y+32,b.w-162,18},opened ? "Details opened" : "Last active just now",.Detail,.Muted)

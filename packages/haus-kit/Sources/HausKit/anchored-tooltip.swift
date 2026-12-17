@@ -34,7 +34,7 @@ import AppKit
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        let box = NSBezierPath(roundedRect: bounds, xRadius: 9, yRadius: 9)
+        let box = KitCorners.path(bounds, radius: KitMetrics.radius * 1.5)
         fill.setFill()
         box.fill()
         (title as NSString).draw(at: CGPoint(x: 10, y: 5), withAttributes: [.font: font, .foregroundColor: ink])

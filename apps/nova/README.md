@@ -27,6 +27,13 @@ focus. A hidden channel can still gain an unread badge.
 
 - Select text directly in the conversation. Right-click a message to reply or add a reaction.
   Escape cancels a reply. Click a quoted reply to reveal its original message.
+- In a chat, Shift-Return or Command-Return adds a line. Deleting the last line break
+  brings the controls back beside the text when it fits. Long drafts scroll inside the field.
+- Type `@` for a person or Captain, `#` for a Project or `$` for a skill. Use the arrow
+  keys to choose a result, Tab to insert it and Escape to dismiss the list. Select a
+  posted Project reference to open an accessible channel on this Server.
+- Scroll up to load older messages. Jump to latest returns to the end. The typing strip
+  stays above the composer as Captains join and finish.
 - Click your reaction to remove it. The other participants' reactions stay in place.
 - Attach files, paste or drop them in the composer. Click an image to zoom or move between
   images with the arrow keys. Escape closes the viewer.
@@ -35,8 +42,10 @@ focus. A hidden channel can still gain an unread badge.
 
 ## Commands and sidebar
 
-- Press Command-K or click the magnifying glass. Search for a section, chat or active
+- Press Command-K or click Search. Search for a section, chat or active
   Task. Use the arrow keys and Return to open it. Escape returns to your draft.
+- Use the + menu for New task. Nova opens and focuses Home. Project and Captain creation
+  are still available in the Electron app.
 - Control-Command-S hides or shows the sidebar. The rail stays visible. Option-Command
   plus 1 through 5 opens Inbox, Work, Find tasks, Drive or Activity in the current tab.
   Find tasks shares the Work icon. Use Command-[ to go Back.
@@ -77,7 +86,8 @@ has only been exercised with local test pages.
 `./nova.sh check` compiles each Odin feature with Haus Kit, builds the shell and the Swift
 packages, tests tab history, drafts and retries, compiles Metal and verifies the signature. Run
 `./nova.sh compare <journey>` for an [isolated desktop comparison](parity/README.md).
-Use `chat.all`, `chat.replies`, `chat.reactions`, `chat.attachments`, `shell.home`,
+Use `chat.all`, `chat.composer`, `chat.history`, `chat.engagements`, `chat.replies`,
+`chat.reactions`, `chat.attachments`, `shell.home`,
 `shell.commands` or `shell.panes` to compare both clients offscreen.
 The `shell.sidebar` and `shell.tabs` checks require `--foreground` because they use a real
 sheet or active window. These checks bring apps to the front and need an idle, unlocked Mac.

@@ -1,0 +1,143 @@
+import AppKit
+import HausKit
+
+extension Parity {
+    private struct HistoryRequest: Decodable {
+        let anchorID, olderID, incoming, following, duringPicker, outgoing, selectedText, code, link: String
+    }
+
+    private struct HistoryObservation: Encodable {
+        let anchorID, olderID, messageID, selectedText, copiedText: String
+        let displacement: CGFloat
+        let composerGrowth: CGFloat
+    }
+
+    static func history(_ surface: Surface, _ input: Data, output: URL) async throws -> any Encodable {
+        let request = try JSONDecoder().decode(HistoryRequest.self, from: input)
+        let transcript = surface.transcript
+        let view = transcript.view
+        let client = surface.client
+        let clipboard = NSPasteboard.withUniqueName()
+        view.clipboard = { clipboard }
+        defer {
+            view.clipboard = { .general }
+            clipboard.releaseGlobally()
+        }
+        let anchor = try historyRow(request.anchorID, in: surface)
+        guard transcript.rows.allSatisfy({ $0.message.id != request.olderID }),
+            !view.visibleRect.intersects(anchor.fullBounds), let storage = view.textStorage
+        else { throw Failure(reason: "Expected the newest page before scrolling") }
+
+        // Use the native scroll command, then observe the row before the
+        // Server can answer the beforeSequence request on the main actor.
+        view.scrollToBeginningOfDocument(nil)
+        let before = anchor.box.minY - view.visibleRect.minY
+        let selected = (view.string as NSString).range(of: request.selectedText, range: anchor.range)
+        let code = (view.string as NSString).range(of: request.code, range: anchor.range)
+        let label = (view.string as NSString).range(of: "Guide", range: anchor.range)
+        let body = (view.string as NSString).substring(with: anchor.range)
+        guard selected.location != NSNotFound, code.location != NSNotFound, label.location != NSNotFound,
+            body.contains("•\u{00a0}"), body.contains("3.\u{00a0}"),
+            let block = anchor.code.first, block.numbers.count == 2,
+            block.numbers.allSatisfy({ block.box.contains($0) }),
+            storage.attribute(.fencedCode, at: code.location, effectiveRange: nil) as? String == request.code,
+            (storage.attribute(.link, at: label.location, effectiveRange: nil) as? URL)?.absoluteString == request.link,
+            view.visibleRect.intersects(anchor.box)
+        else { throw Failure(reason: "Rich content or visible selection target missing") }
+
+        guard surface.window?.makeFirstResponder(view) == true else { throw Failure(reason: "Messages cannot focus") }
+        view.setSelectedRange(selected)
+        try await wait("Read earlier history from the Server") {
+            !client.isReading && transcript.rows.contains { $0.message.id == request.olderID }
+        }
+        let after = try historyRow(request.anchorID, in: surface)
+        let displacement = after.box.minY - view.visibleRect.minY - before
+        guard abs(displacement) <= 1, view.visibleRect.intersects(after.box) else {
+            throw Failure(reason: "Older page moved the anchor by \(displacement) points at scroll \(view.visibleRect.minY)")
+        }
+        NSApp.sendAction(#selector(NSText.copy(_:)), to: view, from: nil)
+        guard let copiedText = clipboard.string(forType: .string), copiedText == request.selectedText else {
+            throw Failure(reason: "Copy after older read returned \(clipboard.string(forType: .string) ?? "nothing") from \(view.selectedRange())")
+        }
+
+        guard !transcript.latest.isHidden, transcript.latest.accessibilityLabel() == "Jump to latest message" else {
+            throw Failure(reason: "Missing jump control while reading the loaded page")
+        }
+        try capture(surface, to: output.appendingPathComponent("nova-history.png"))
+        let readingTop = view.visibleRect.minY
+        guard let copyCode = transcript.control(.init("code/\(request.anchorID)/0")),
+            copyCode.accessibilityLabel() == "Copy code"
+        else { throw Failure(reason: "No accessible code copy button") }
+        view.scroll(CGPoint(x: 0, y: max(0, copyCode.frame.midY - view.visibleRect.height / 2)))
+        try hit(copyCode, in: surface)
+        guard clipboard.string(forType: .string) == request.code else {
+            throw Failure(reason: "The code copy button changed the source")
+        }
+        view.scroll(CGPoint(x: 0, y: readingTop))
+        try Data().write(to: output.appendingPathComponent("nova-history-reading"))
+        try await wait("Offer the newer page while browsing history") {
+            client.isBrowsingHistory && !transcript.latest.isHidden
+        }
+        let current = try historyRow(request.anchorID, in: surface)
+        guard abs(current.box.minY - view.visibleRect.minY - before) <= 1,
+            !transcript.rows.contains(where: {
+                $0.message.content == request.incoming && view.visibleRect.intersects($0.fullBounds)
+            })
+        else { throw Failure(reason: "Live message displaced the history reader") }
+
+        let oldHeight = surface.editorScroll.frame.height
+        try type(request.outgoing, in: surface)
+        let composerGrowth = surface.editorScroll.frame.height - oldHeight
+        let resized = try historyRow(request.anchorID, in: surface)
+        guard composerGrowth >= 12,
+            abs(resized.box.minY - view.visibleRect.minY - before) <= 1
+        else { throw Failure(reason: "Growing the composer moved the history reader or failed to resize") }
+        try chatKey(surface.editor, 36)
+        try await wait("Sending returns to the latest page") {
+            !client.draft.sending && transcript.rows.contains { $0.message.content == request.incoming }
+                && transcript.rows.last?.message.posted?.content == request.outgoing
+                && historyEnd(in: surface)
+        }
+        guard let messageID = transcript.rows.last?.message.id else { throw Failure(reason: "Missing send") }
+        try Data().write(to: output.appendingPathComponent("nova-history-following"))
+        try await wait("Follow an incoming message at the bottom") {
+            visible(in: surface, matching: [request.following]).count == 1 && historyEnd(in: surface) && transcript.latest.isHidden
+        }
+        try capture(surface, to: output.appendingPathComponent("nova.png"))
+        guard let row = transcript.rows.last else { throw Failure(reason: "Missing picker anchor") }
+        try expose(row, in: surface, context: true)
+        try messageAction("Add reaction", in: surface)
+        let pickerTop = view.visibleRect.minY
+        let focus = surface.window?.firstResponder
+        try Data().write(to: output.appendingPathComponent("nova-history-picker"))
+        try await wait("Receive a message while choosing a reaction") {
+            !client.isReading && client.isBrowsingHistory && !transcript.latest.isHidden
+        }
+        guard surface.actions.modal, surface.actions.mode == .picker, surface.actions.ownsFocus,
+            surface.window?.firstResponder === focus, surface.actions.messageID == row.message.id,
+            !transcript.motion.isFollowing, abs(view.visibleRect.minY - pickerTop) <= 1 else {
+            throw Failure(reason: "Incoming message moved the reaction picker or its keyboard focus")
+        }
+        try capture(surface, to: output.appendingPathComponent("nova-history-picker.png"))
+        surface.actions.close()
+        try hit(transcript.latest, in: surface)
+        try await wait("Reach the message that arrived while the picker was open") {
+            visible(in: surface, matching: [request.duringPicker]).count == 1 && historyEnd(in: surface)
+        }
+        return HistoryObservation(anchorID: request.anchorID, olderID: request.olderID,
+                                  messageID: messageID, selectedText: request.selectedText,
+                                  copiedText: copiedText, displacement: displacement, composerGrowth: composerGrowth)
+    }
+
+    private static func historyRow(_ id: String, in surface: Surface) throws -> MessageRow {
+        guard let row = surface.transcript.rows.first(where: { $0.message.id == id }) else {
+            throw Failure(reason: "History message \(id) is missing")
+        }
+        return row
+    }
+
+    private static func historyEnd(in surface: Surface) -> Bool {
+        let view = surface.transcript.view
+        return view.bounds.maxY - view.visibleRect.maxY <= view.textContainerInset.height
+    }
+}

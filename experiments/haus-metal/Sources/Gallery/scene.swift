@@ -22,6 +22,8 @@ import AppKit
     private(set) var first = 0
     private(set) var generation = 0
     private var transientNotice: Timer?
+    private var preparedComposer = false
+    private var composerGeneration = -1
     private var rows: [Int32] = []
     let pages: [Command]
     var focus: String?
@@ -35,14 +37,6 @@ import AppKit
     var motionEnabled: Bool { state.paused == 0 && !reduceMotion }
     var animated: Bool {
         motionEnabled && items.contains { $0.type == .shader && [0, 1, 4, 5, 6, 8, 9].contains($0.option) }
-    }
-    var current: Command { pages.first { $0.value == state.page }! }
-    var focused: Command? { controls.first { $0.id == focus } }
-    var modal: Bool { items.contains { $0.type == .modal } }
-    var visiblePages: [Command] { controls.filter { $0.action == .open } }
-    var accessibleItems: ArraySlice<Command> {
-        guard let i = items.lastIndex(where: { $0.type == .modal }) else { return items[...] }
-        return items[i...]
     }
 
     init() {
@@ -104,7 +98,7 @@ import AppKit
         return pages.first { $0.value == next }
     }
 
-    func edit(_ value: String, lines: Int = 1) {
+    func edit(_ value: String, editorHeight: Int32 = 0) {
         draft = value
         if items.contains(where: { $0.type == .candidate }) { state.selection = 0 }
         state.typed = Int32(clamping: value.trimmingCharacters(in: .whitespacesAndNewlines).count)
@@ -112,7 +106,7 @@ import AppKit
             state.typed = state.readHex(value) ? 7 : 0
             state.copied = 0
         }
-        state.lines = Int32(min(4, lines))
+        state.editor_height = editorHeight
         state.matches = 0
         for item in items
         where item.type == .candidate && (value.isEmpty || item.title.localizedCaseInsensitiveContains(value)) {
@@ -120,6 +114,12 @@ import AppKit
         }
         rebuild()
         changed()
+    }
+
+    func fitComposer(_ height: Int32) {
+        guard height != state.editor_height else { return }
+        state.editor_height = height
+        rebuild()
     }
 
     func fitReceipt(_ height: Int32) -> Bool {
@@ -197,19 +197,19 @@ import AppKit
             state.has_context = sentContext.isEmpty ? 0 : 1
             draft = ""
             state.typed = 0
-            state.lines = 0
+            state.editor_height = 0
         case .panel
         where value == 0 && controls.contains(where: { $0.action == .edit && $0.value == Input.hex.rawValue }):
             draft = state.colorHex
             state.typed = 7
-        case .panel where value == 0 && modal && controls.contains(where: { $0.action == .edit }):
+        case .openProject where modal, .panel where value == 0 && modal && controls.contains(where: { $0.action == .edit }):
             draft = ""
             state.typed = 0
-            state.lines = 0
+            state.editor_height = 0
         case .trigger where controls.contains(where: { $0.action == .edit && $0.value == Input.answer.rawValue }):
             draft = ""
             state.typed = 0
-            state.lines = 0
+            state.editor_height = 0
         case .tint:
             edit(GalleryState.hexColor(value))
             return
@@ -245,6 +245,7 @@ import AppKit
             KitMetrics.labelWidth(String(cString: title!), points: CGFloat(points))
         }
         precondition(count >= 0 && count <= capacity)
+        preparedComposer = false
         items = Array(commands.prefix(Int(count)))
         menus.removeAll(keepingCapacity: true)
         controls.removeAll(keepingCapacity: true)
@@ -254,6 +255,20 @@ import AppKit
         }
         if let focus, !controls.contains(where: { $0.id == focus }) { self.focus = nil }
         if let hover, !controls.contains(where: { $0.id == hover }) { self.hover = nil }
+    }
+
+    func projectComposer(_ motion: ComposerMotion, animate: Bool = false, advance: Float? = nil) {
+        if let advance {
+            guard motion.active else { return }
+            motion.advance(advance, in: &items)
+        } else {
+            guard !preparedComposer else { return }
+            motion.prepare(&items, animate: animate && generation == composerGeneration)
+            composerGeneration = generation
+            preparedComposer = true
+        }
+        if !motion.active && advance == nil { return }
+        controls = accessibleItems.filter { $0.type == .target }
     }
 
     func adjust(_ control: Command, by step: Int32, vertical: Bool = false) {

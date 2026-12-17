@@ -30,7 +30,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     ui.chip(c,{content.x+content.w-96,content.y,96,24},names[s.variant],tones[s.variant],icons[s.variant])
     ui.separator(c,content,37)
 
-    ui.photo(c,{content.x,content.y+53,28,28},"owner",ui.RADIUS)
+    ui.photo(c,{content.x,content.y+53,28,28},"owner",ui.identity_radius(28))
     ui.label(c,{content.x+40,content.y+51,content.w-40,20},"You",.Label)
     ui.label(c,{content.x+40,content.y+73,content.w-40,22},"Can you run the Inbox shortcut tests?")
     ui.separator(c,content,113)
@@ -38,12 +38,12 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     animated := s.toggle != 0 && s.paused == 0 && s.reduce_motion == 0
     reply := ui.box(content.x,content.y+130,content.w,content.h-130)
     if s.variant == 0 {
-        ui.photo(c,{reply.x+40,reply.y+2,16,16},"blippy",4)
+        ui.photo(c,{reply.x+40,reply.y+2,16,16},"blippy",ui.identity_radius(16))
         ui.chat_dots(c,{reply.x+62,reply.y,ui.CHAT_DOTS_WIDTH,20},"Blippy is typing",animated)
         return
     }
 
-    ui.photo(c,{reply.x,reply.y,28,28},"blippy",ui.RADIUS)
+    ui.photo(c,{reply.x,reply.y,28,28},"blippy",ui.identity_radius(28))
     ui.label(c,{reply.x+40,reply.y-2,reply.w-40,22},"Blippy",.Label)
     result := [?]cstring{"","I’ll run the focused Inbox suite.","The Inbox shortcut suite passes. All 8 tests are green.",
         "One shortcut test failed.","Which shortcut should I use?","Ready to run the Inbox shortcut suite."}

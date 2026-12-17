@@ -12,9 +12,11 @@ import NovaClient
     let editor = KitEditor(frame: .zero)
     let editorScroll = NSScrollView()
     let files = FileStrip()
+    let mentions = ComposerMentions()
     let actions = MessageActions(frame: .zero)
     let viewer = ImageViewer(frame: .zero)
     var editingChat: String?
+    var manualComposerMotion = false
     let commands = CommandMenu()
     let promptScroll = NSScrollView()
     let prompt = KitEditor(frame: .zero)
@@ -31,7 +33,7 @@ import NovaClient
         super.init(frame: CGRect(origin: .zero, size: scene.size), device: renderer.device)
         colorspace = Renderer.colorSpace
         isPaused = true
-        preferredFramesPerSecond = 60
+        preferredFramesPerSecond = NSScreen.main?.maximumFramesPerSecond ?? 60
         delegate = self
         addSubview(transcript.scroll)
         installComposer()
@@ -68,7 +70,9 @@ import NovaClient
         let now = CACurrentMediaTime()
         if !isPaused {
             time = Float(now.truncatingRemainder(dividingBy: 3600))
-            renderer.advanceControls(by: Float(now - lastFrame))
+            let delta = Float(now - lastFrame)
+            renderer.advanceControls(by: delta)
+            if !manualComposerMotion { advanceComposer(by: delta) }
         }
         lastFrame = now
         _ = renderer.draw(scene, time: time, target: drawable.texture, drawable: drawable,
@@ -84,8 +88,9 @@ import NovaClient
 
     @objc func updateMotion() {
         let active = client.connection == .starting || client.draft.sending || client.home.submitting
+        if !motionAllowed && !manualComposerMotion { advanceComposer(by: ComposerMotion.duration) }
         if !motionAllowed && renderer.controlAnimating { renderer.finishControlMotion() }
-        let pause = !motionAllowed || !(active || renderer.controlAnimating)
+        let pause = !motionAllowed || !(active || renderer.controlAnimating || renderer.composer.active)
         if pause != isPaused {
             lastFrame = CACurrentMediaTime()
             isPaused = pause
@@ -95,17 +100,24 @@ import NovaClient
     func refresh(scroll: Int32 = 0) {
         if client.tabs.current == nil && !commands.isHidden { commands.close() }
         let focusedChat = focusedSidebarChat
+        let recoveryFocus = (window?.firstResponder as? TargetButton)?.recoveryIdentifier
+        let sameChat = editingChat == client.chatID && bounds.size == scene.size
+        let previousRecovery = scene.recoveryTitle
         scene.rebuild(size: bounds.size, appearance: effectiveAppearance, scroll: scroll)
+        if let title = scene.recoveryTitle, previousRecovery != title, sameChat, window?.isKeyWindow == true {
+            NSAccessibility.post(element: editor, notification: .announcementRequested,
+                userInfo: [.announcement: title, .priority: NSAccessibilityPriorityLevel.medium.rawValue])
+        }
         if measureComposer() { scene.rebuild(size: bounds.size, appearance: effectiveAppearance) }
+        scene.projectComposer(renderer.composer, animate: sameChat && (motionAllowed || manualComposerMotion))
         let controls = scene.controls
         alignBrowser()
         alignPrompt()
-        let messageArea = controls.first { $0.action == .transcript }
         if !viewer.isHidden && viewer.chat != client.chatID { viewer.close() }
-        if let id = actions.messageID, actions.frame != bounds || client.messages?.contains(where: { $0.id == id }) != true {
+        if let id = actions.messageID, client.messages?.contains(where: { $0.id == id }) != true {
             actions.close()
         }
-        transcript.show(in: self, frame: messageArea?.bounds)
+        transcript.show(in: self, frame: messageFrame)
         alignComposer()
         let targets = controls.enumerated().filter {
             ![.prompt, .transcript, .editor, .files, .webContent, .divider].contains($0.element.action)
@@ -125,6 +137,8 @@ import NovaClient
             button.identifier = NSUserInterfaceItemIdentifier(scene.identifier(target))
             button.frame = target.bounds
             button.setAccessibilityLabel(button.title)
+            let isDraft = target.action == .restore || target.action == .discard
+            button.setAccessibilityHelp(isDraft ? scene.recoveryPreview(target) : nil)
             let row = target.action == .sidebar ? scene.rows[Int(target.value)] : nil
             let unread = row?.chat?.unreadCount ?? 0
             button.setAccessibilityValue(unread > 0 ? "\(unread) unread" : nil)
@@ -134,6 +148,13 @@ import NovaClient
                     || (target.action == .selectTab && scene.tabs.active == Int(target.value))
                     || (target.action == .selectPage && scene.browser.active == Int(target.value)))
             button.toolTip = button.title
+        }
+        if let recoveryFocus {
+            if let control = buttons.first(where: { $0.isEnabled && $0.identifier == recoveryFocus }) {
+                window?.makeFirstResponder(control)
+            } else if !editor.isHiddenOrHasHiddenAncestor {
+                window?.makeFirstResponder(editor)
+            }
         }
         scene.focus = (window?.firstResponder as? TargetButton)?.identifier?.rawValue
         if let hover = scene.hover, !buttons.contains(where: { $0.identifier?.rawValue == hover }) {
@@ -157,7 +178,8 @@ import NovaClient
 
     @objc func viewportChanged() {
         guard !transcript.updating, let chatID = client.chatID else { return }
-        if !actions.modal { actions.close() }
+        actions.reposition(in: self)
+        client.followMessages(in: chatID, atEnd: transcript.followsIncoming)
         let reading = isReadingWindow
         let sequence = reading ? transcript.visibleSequence(in: chatID) : 0
         client.visible(chatID: chatID, sequence: sequence, focused: reading)

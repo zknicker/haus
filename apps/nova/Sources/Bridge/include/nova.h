@@ -7,8 +7,9 @@ typedef struct {
     int32_t selected, rows, first, lifted, reveal, connection;
     int32_t tabs, active, back, forward;
     int32_t messages, read_failed, composer, task;
-    int32_t read_only, replying, attachments, history, recovery, chat_notice;
-    float editor_height;
+    int32_t read_only, replying, attachments, recovery, chat_notice;
+    int32_t recovery_failed, restore_disabled;
+    float editor_height, recovery_width;
     int32_t pages, page, web_focused, page_loading, page_failed;
     float divider, minimum_width;
     int32_t is_home, enabled, sending, notice, effort, branch;

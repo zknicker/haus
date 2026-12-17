@@ -1,6 +1,49 @@
 import AppKit
 
 extension Proof {
+    func exerciseComposerMotion() throws {
+        // Drive the same projection by hand while the proof window is occluded.
+        let refresh = scene.changed
+        scene.changed = {
+            scene.fitComposer(view.field.messageHeight(in: scene))
+            scene.projectComposer(view.renderer.composer, animate: true)
+            refresh()
+        }
+        defer { scene.changed = refresh }
+        let start = try find("Send")
+        try key("@command-newline")
+        guard view.renderer.composer.active, let window = view.window else {
+            throw GalleryError.failed("No expansion on Command-Return")
+        }
+        for delta: Float in [0.045, 0.255] {
+            view.advanceComposer(by: delta)
+            for action in ["Attach file", "Send"] {
+                let target = try find(action)
+                let rect = window.convertToScreen(view.convert(target.bounds, to: nil))
+                guard view.elements[target.id]?.accessibilityFrame() == rect,
+                    scene.hit(CGPoint(x: target.bounds.midX, y: target.bounds.midY))?.id == target.id else {
+                    throw GalleryError.failed("Stale \(action) frame in composer transition")
+                }
+            }
+        }
+        guard try find("Send").bounds != start.bounds, !view.renderer.composer.active else {
+            throw GalleryError.failed("Action did not settle in the expanded toolbar")
+        }
+
+        try press("Attach file")
+        view.advanceComposer(by: 0.055)
+        let partial = try find("Remove attachment")
+        guard view.renderer.composer.active, !partial.bounds.isEmpty,
+            view.elements[partial.id]?.accessibilityFrame() == window.convertToScreen(view.convert(partial.bounds, to: nil)),
+            scene.hit(CGPoint(x: partial.bounds.midX, y: partial.bounds.midY))?.id == partial.id
+        else { throw GalleryError.failed("File action did not follow the moving strip") }
+        try save("Attachment transition")
+        view.advanceComposer(by: 0.3)
+        try press("Remove attachment")
+        view.advanceComposer(by: 0.3)
+        if let field = scene.controls.first(where: { $0.action == .edit }) { view.focus(field) }
+    }
+
     func crowdedTask() throws {
         try open("Task chat")
         try press("Message")

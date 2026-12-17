@@ -22,7 +22,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     catalog.hint(c,p,"Esc",s.variant==3 ? "Dismiss" : "Clear",2)
     if s.variant==3 { project(c,r,s); return }
     b := ui.center(r.preview,min(f32(456),r.preview.w-48),304)
-    ui.card(c,b,14)
+    ui.card(c,b,s.variant==0 ? ui.RADIUS*2 : ui.RADIUS*3)
     d := ui.inset(b,13)
     prompts := [?]cstring{"Search or run a command…","Find a destination","Mention a Captain"}
     catalog.edit(c,{d.x,d.y,d.w,38},prompts[s.variant],s.variant==0 ? .Command : .Search,.Search,trailing=28)

@@ -14,7 +14,7 @@ final class ReactionPile: NSView {
     private var overflowTitles: [String] = []
     private(set) var stickers: [ReactionButton] = []
 
-    init(_ message: ChatMessage, viewer: String?, client: Conversation) {
+    init(_ message: ChatMessage, viewer: String?, client: Conversation, palette: Palette) {
         messageID = message.id
         self.client = client
         end = message.author.person
@@ -43,10 +43,12 @@ final class ReactionPile: NSView {
         overflowTitles = pairs.dropFirst(4).map(\.title)
         if !overflowTitles.isEmpty {
             let button = ReactionButton(title: "+\(overflowTitles.count)", target: self, action: #selector(showMore))
+            button.chipFill = palette[.raised]
+            button.contentTintColor = palette[.text]
             let title = "\(overflowTitles.count) more, " + overflowTitles.joined(separator: ", ")
             install(button, title: title, key: "\(messageKey)/overflow")
         }
-        setFrameSize(.init(width: CGFloat(stickers.count) * 19 + 13, height: 30))
+        setFrameSize(.init(width: width(expanded: false), height: 30))
         place(animated: false)
     }
 
@@ -80,19 +82,26 @@ final class ReactionPile: NSView {
         let open = hovered || stickers.contains { window?.firstResponder === $0 }
         guard open != expanded else { return }
         expanded = open
-        let w = CGFloat(stickers.count) * (expanded ? 30 : 19) + (expanded ? 18 : 13)
+        let w = width(expanded: expanded)
         let change = w - frame.width
         if end { frame.origin.x -= change }
         frame.size.width = w
         if end { for sticker in stickers { sticker.frame.origin.x += change } }
-        place(animated: !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        place(animated: window?.isKeyWindow == true && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+    }
+
+    private func width(expanded: Bool) -> CGFloat {
+        let step: CGFloat = expanded ? 30 : 19
+        let base = CGFloat(stickers.count) * step + (expanded ? 18 : 13)
+        let last = stickers.last.map { CGFloat($0.tag) * step + 3 + $0.frame.width } ?? 0
+        return max(base, last)
     }
 
     private func place(animated: Bool) {
         let step: CGFloat = expanded ? 30 : 19
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.35
-            context.timingFunction = .init(controlPoints: 0.3, 1.5, 0.5, 1)
+            context.duration = 0.18
+            context.timingFunction = .init(name: .easeOut)
             for button in stickers {
                 let origin = CGPoint(x: CGFloat(button.tag) * step + 3, y: 2)
                 if animated { button.animator().setFrameOrigin(origin) } else { button.setFrameOrigin(origin) }
@@ -116,12 +125,38 @@ final class ReactionPile: NSView {
 final class ReactionButton: NSButton {
     var actorID = ""
     var emoji = ""
+    var chipFill: NSColor?
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
 
     override func draw(_ dirtyRect: NSRect) {
-        if emoji.isEmpty { super.draw(dirtyRect); return }
-        KitSticker.draw(emoji, in: bounds, index: tag, pressed: isHighlighted)
+        if let chipFill {
+            chipFill.setFill()
+            KitCorners.path(chipBounds, radius: KitMetrics.radius * 2).fill()
+            let label = title as NSString
+            let attributes: [NSAttributedString.Key: Any] = [
+                .font: NSFont.systemFont(ofSize: 12, weight: .medium),
+                .foregroundColor: contentTintColor ?? .labelColor,
+            ]
+            let size = label.size(withAttributes: attributes)
+            label.draw(at: .init(x: chipBounds.midX - size.width / 2, y: chipBounds.midY - size.height / 2),
+                       withAttributes: attributes)
+        } else {
+            KitSticker.draw(emoji, in: bounds, index: tag, pressed: isHighlighted)
+        }
+    }
+
+    private var chipBounds: CGRect {
+        let width = min(bounds.width, CGFloat(KitMetrics.labelWidth(title, points: 12)) + KitMetrics.spacing * 3)
+        let height = KitMetrics.spacing * 5
+        return bounds.insetBy(dx: (bounds.width - width) / 2, dy: (bounds.height - height) / 2)
+    }
+
+    override var focusRingMaskBounds: NSRect { chipFill == nil ? bounds : chipBounds }
+
+    override func drawFocusRingMask() {
+        if chipFill == nil { NSBezierPath(rect: bounds).fill() }
+        else { KitCorners.path(chipBounds, radius: KitMetrics.radius * 2).fill() }
     }
 
     override func becomeFirstResponder() -> Bool {

@@ -6,8 +6,8 @@ import NovaClient
 
 @MainActor final class TranscriptMedia {
     private var loads: [String: Task<Void, Never>] = [:]
-    private var images: [String: NSImage] = [:]
-    private var targets: [String: [NSImageView]] = [:]
+    private(set) var images: [String: NSImage] = [:]
+    private var targets: [String: NSHashTable<NSView>] = [:]
 
     func reset() {
         for load in loads.values { load.cancel() }
@@ -28,9 +28,10 @@ import NovaClient
         }
     }
 
-    func load(_ key: String, into target: NSImageView, bytes: @escaping @MainActor () async throws -> Data) {
-        if let image = images[key] { target.image = image; return }
-        targets[key, default: []].append(target)
+    func load(_ key: String, into target: NSView, bytes: @escaping @MainActor () async throws -> Data) {
+        if let image = images[key] { (target as? NSImageView)?.image = image; return }
+        if targets[key] == nil { targets[key] = .weakObjects() }
+        targets[key]?.add(target)
         guard loads[key] == nil else { return }
         loads[key] = Task { [weak self] in
             defer {
@@ -45,10 +46,13 @@ import NovaClient
                 try Task.checkCancellation()
                 let image = NSImage(cgImage: cg, size: .zero)
                 self?.images[key] = image
-                for target in self?.targets[key] ?? [] { target.image = image }
+                for target in self?.targets[key]?.allObjects ?? [] {
+                    (target as? NSImageView)?.image = image
+                    target.needsDisplay = true
+                }
             } catch {
                 if !Task.isCancelled {
-                    for target in self?.targets[key] ?? [] {
+                    for target in self?.targets[key]?.allObjects ?? [] {
                         (target.superview as? AttachmentButton)?.showFile()
                     }
                     print("Message image unavailable", error.localizedDescription)
@@ -90,6 +94,7 @@ extension Transcript {
         for row in rows {
             if !row.end && !row.follows {
                 let avatar = ImageTile(frame: .init(x: 8, y: row.box.minY, width: 30, height: 30))
+                avatar.clipRadius = KitMetrics.identityRadius(for: avatar.bounds.width)
                 avatar.image = NSImage(systemSymbolName: "person.crop.square.fill", accessibilityDescription: nil)
                 avatar.imageScaling = .scaleProportionallyUpOrDown
                 avatar.contentTintColor = palette[.muted]
@@ -123,7 +128,7 @@ extension Transcript {
                 attach(row, in: surface, offset: previous?.documentVisibleRect.minX ?? 0)
             }
             if let posted = row.message.posted, !posted.reactions.isEmpty {
-                let pile = ReactionPile(posted, viewer: client.viewerID, client: client)
+                let pile = ReactionPile(posted, viewer: client.viewerID, client: client, palette: palette)
                 pile.frame.origin = .init(x: row.end ? row.box.maxX - pile.frame.width : row.box.minX,
                                           y: row.box.maxY + row.mediaHeight + 5)
                 install(pile)
@@ -144,11 +149,17 @@ extension Transcript {
     }
 }
 
+extension KitMetrics {
+    static func identityRadius(for size: CGFloat) -> CGFloat { radius * size / 16 }
+}
+
 final class ImageTile: NSImageView {
+    var clipRadius = KitMetrics.radius * 1.5
+
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func draw(_ dirtyRect: NSRect) {
-        NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8).addClip()
+        KitCorners.path(bounds, radius: clipRadius).addClip()
         guard let image, image.size.width > 0, image.size.height > 0 else {
             NSImage(systemSymbolName: "photo", accessibilityDescription: nil)?.draw(
                 in: CGRect(x: bounds.midX - 12, y: bounds.midY - 12, width: 24, height: 24))

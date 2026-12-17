@@ -59,10 +59,16 @@ save_toast :: proc(c:^ui.Canvas,r:catalog.Regions,notice:Save_Notice,animated:bo
         ui.label(c,{x,b.y+32,label_w,18},detail,.Detail,.Muted)
     }
 
-    close := ui.box(b.x+b.w-16,b.y-4,20,20)
-    reveal := ui.reveal(c,{b.x,b.y-4,b.w+4,b.h+4})
-    ui.fill(c,close,.Overlay,10)
-    ui.stroke(c,close,.Line,10)
-    ui.icon_button(c,close,"Dismiss toast","xmark",A.Notice,i32(Save_Notice.Dismissed),.Text)
+    close_edge :: ui.SPACE
+    close_size :: ui.SPACE*5
+    close_radius :: ui.RADIUS*1.5
+    close := ui.box(b.x+b.w+close_edge-close_size,b.y-close_edge,close_size,close_size)
+    reveal := ui.reveal(c,{b.x,b.y-close_edge,b.w+close_edge,b.h+close_edge})
+    ui.fill(c,close,.Overlay,close_radius)
+    ui.stroke(c,close,.Line,close_radius)
+    button := ui.begin_appearance(c,close,.Ghost,close_radius,false)
+    ui.symbol(c,close,"xmark",.Text,ui.SPACE*3)
+    ui.end_appearance(c,button)
+    ui.target(c,close,"Dismiss toast",A.Notice,i32(Save_Notice.Dismissed),radius=close_radius)
     ui.end_reveal(c,reveal)
 }

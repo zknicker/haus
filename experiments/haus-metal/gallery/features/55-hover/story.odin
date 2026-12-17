@@ -32,7 +32,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
         chosen := s.selection == i32(i)+1
         ui.mark_row(c,row,chosen,false)
         mark := ui.box(row.x+6,row.y+7,26,26)
-        if s.variant==0 { ui.photo(c,mark,photos[i],8) }
+        if s.variant==0 { ui.photo(c,mark,photos[i],ui.identity_radius(mark.h)) }
         else { ui.identity(c,mark,icons[s.variant],.Accent) }
         ui.label(c,{row.x+42,row.y,row.w-48,40},name,.Detail)
         ui.target(c,row,name,A.Peek,i32(i)+1,.Row,chosen)
@@ -43,10 +43,10 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     if active==0 { return }
     i := active-1
     card := ui.box(b.x+185,b.y+10,b.w-185,185)
-    ui.card(c,card,18)
+    ui.card(c,card,ui.RADIUS*2)
     d := ui.inset(card,18)
     mark := ui.box(d.x,d.y,46,46)
-    if s.variant==0 { ui.photo(c,mark,photos[i],13) }
+    if s.variant==0 { ui.photo(c,mark,photos[i],ui.identity_radius(mark.h)) }
     else { ui.identity(c,mark,icons[s.variant],.Accent) }
     if s.selection!=0 { ui.icon_button(c,{d.x+d.w-30,d.y,30,30},"Dismiss preview","xmark",A.Peek,active,.Muted) }
     ui.label(c,{d.x,d.y+54,d.w,27},rows[i],.Subtitle)

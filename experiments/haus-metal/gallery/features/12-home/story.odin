@@ -18,7 +18,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     b := ui.center(r.preview,min(f32(600),r.preview.w-46),94,-24)
     row := ui.box(b.x+14-ui.INLINE_EDGE,b.y-ui.INLINE_HEIGHT-8,b.w,ui.INLINE_HEIGHT)
     catalog.inline_menu(c,&row,"Project",catalog.projects[:],s.project,.Project,"number")
-    ui.prompt(c,b,"Start a Task",A.Edit,A.Submit,i32(catalog.Input.Prompt),s.typed>0 ? .Ready : .Empty,large=true)
+    ui.prompt(c,b,"Start a Task",A.Edit,A.Submit,i32(catalog.Input.Prompt),s.typed>0 ? .Ready : .Empty)
     row.x, row.y = b.x+14-ui.INLINE_EDGE,b.y+b.h+7
     devices := [?]cstring{"Development Mac","Studio Mac","MacBook Pro","Cloud"}
     catalog.inline_menu(c,&row,"Device",devices[:],s.device,.Device,"laptopcomputer")

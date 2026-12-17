@@ -7,9 +7,9 @@ reaction_grid :: proc(c:^Canvas,grid:Box,selected:u64,action:$A) {
     for item,i in reactions {
         cell := columns({grid.x,grid.y+f32(i/6)*step+2,grid.w,step-1},i%6,6,1)
         active := selected & (1<<uint(i)) != 0
-        if active { fill(c,cell,.Soft,8) }
+        if active { fill(c,cell,.Soft,RADIUS) }
         label(c,cell,item.emoji,.Heading,.Text,.Center)
-        target(c,cell,item.name,action,i32(i),.Grid_Cell,active,radius=8)
+        target(c,cell,item.name,action,i32(i),.Grid_Cell,active,radius=RADIUS)
     }
 }
 
@@ -17,7 +17,7 @@ reaction_picker :: proc(c:^Canvas,area,anchor:Box,selected:u64,action:$A) -> Box
     gap, padding :: 4, 12
     room := max(anchor.y-area.y,area.y+area.h-anchor.y-anchor.h)
     height := min(f32(350),room-gap-padding)
-    panel := popover(c,area,anchor,"Add a reaction",280,height,gap=gap,padding=padding)
+    panel := popover(c,area,anchor,"Add a reaction",280,height,radius=BUTTON_RADIUS,gap=gap,padding=padding)
     reaction_grid(c,inset(panel,12),selected,action)
     return panel
 }
@@ -26,13 +26,13 @@ reaction_picker :: proc(c:^Canvas,area,anchor:Box,selected:u64,action:$A) -> Box
 quick_reaction :: proc(c:^Canvas,b:Box,selected:u64,i:int,action:$A) {
     item := reactions[i]
     active := selected & (1<<uint(i)) != 0
-    if active { fill(c,b,.Soft,b.h/2) }
+    if active { fill(c,b,.Soft,BUTTON_RADIUS) }
     label(c,b,item.emoji,b.h>23 ? .Subtitle : .Body,.Text,.Center)
-    target(c,b,item.action,action,i32(i),.Button,active,radius=b.h/2)
+    target(c,b,item.action,action,i32(i),.Button,active,radius=BUTTON_RADIUS)
 }
 
 message_toolbar :: proc(c:^Canvas,pill:Box,selected:u64,react,copy,reply:$A,copy_value:i32,can_reply:bool = true) {
-    card(c,pill,15)
+    card(c,pill,pill.h/2,curve=.Round)
     items := [?]int{0,2,4,45}
     for i,j in items { quick_reaction(c,{pill.x+4+f32(j)*23,pill.y+4,22,22},selected,i,react) }
     fill(c,{pill.x+98,pill.y+7,1,16},.Line)
@@ -66,7 +66,7 @@ message_menu :: proc(c:^Canvas,area,origin:Box,selected:u64,react,copy,reply,pan
         row := box(m.x+5,y,m.w-10,27)
         symbol(c,{row.x+6,row.y,16,row.h},item.icon,.Muted,13)
         label(c,{row.x+31,row.y,row.w-35,row.h},item.label,.Detail)
-        target(c,row,item.label,item.action,item.value,.Row,radius=7)
+        target(c,row,item.label,item.action,item.value,.Row,radius=BUTTON_RADIUS)
         y += 27
     }
     return more

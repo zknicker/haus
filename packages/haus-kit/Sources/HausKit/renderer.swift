@@ -14,11 +14,15 @@ struct Quad {
     let pipeline: MTLRenderPipelineState
     var page: MTLTexture?
     var disclosure: Disclosure?
+    public let composer = ComposerMotion()
+    var replyImage: MTLTexture?
+    var fileImage: MTLTexture?
     private var batch: [Quad] = []
     private var palette: Palette?
     private var hidden = IndexSet()
     private var highlighted: CGRect?
-    private let controls = ControlMotion()
+    private var composerFocused = false
+    let controls = ControlMotion()
     private var layered = IndexSet()
     private var shimmerMask: ActivityMotion.Mask?
 
@@ -58,20 +62,30 @@ struct Quad {
     {
         let width = Float(scene.size.width)
         let height = Float(scene.size.height)
-        let next = scene.hiddenItems
+        var covered = scene.hiddenItems
+        if composer.active {
+            covered.insert(integersIn: composer.replyGroup)
+            covered.insert(integersIn: composer.fileGroup)
+        }
+        var next = covered
+        if composer.active { next.insert(integersIn: composer.group) }
         let contentChanged = page?.width != target.width || page?.height != target.height
         if contentChanged { palette = Palette(scene) }
         let palette = self.palette ?? Palette(scene)
-        controls.update(scene, contentChanged: contentChanged, animate: animateControls, revealing: revealing)
+        controls.update(scene, contentChanged: contentChanged || hidden != next,
+                        animate: animateControls, revealing: revealing, hiddenItems: covered)
+        let visibleControls = controls.hidden.subtracting(next)
         let highlight = scene.hover.flatMap { id in
             scene.controls.first {
                 [.popup, .disclosure, .tab].contains($0.semanticRole) && scene.identifier($0) == id
             }?.bounds
         }
-        if hidden != next || highlighted != highlight || layered != controls.hidden {
+        let focused = scene.composerFocused
+        if hidden != next || highlighted != highlight || layered != visibleControls || composerFocused != focused {
+            composerFocused = focused
             highlighted = highlight
             hidden = next
-            layered = controls.hidden
+            layered = visibleControls
             invalidate()
         }
         if page?.width != target.width || page?.height != target.height {
@@ -79,6 +93,8 @@ struct Quad {
                 pixelFormat: .rgba8Unorm, width: target.width, height: target.height, mipmapped: false)
             desc.storageMode = .shared
             page = device.makeTexture(descriptor: desc)!
+            if !composer.replyGroup.isEmpty || !composer.active { replyImage = nil }
+            fileImage = nil
             Raster.draw(scene, texture: page!, hidden: hidden.union(layered), highlighted: highlighted)
             batch = [Quad(rect: [0, 0, width, height], params: [-1, 0, 0, 0])]
             // Overlays cover underlying effects as well as raster content.
@@ -93,6 +109,8 @@ struct Quad {
         var quads = batch
         var feedback = [ControlMotion.Layer]()
         let scale = CGFloat(target.width) / scene.size.width
+        let moving = composerLayers(scene, palette: palette, scale: scale)
+        var chrome: [Quad] = []
         if let disclosure { quads.append(disclosure.cover) }
         for target in scene.controls {
             let id = scene.identifier(target)
@@ -111,12 +129,13 @@ struct Quad {
                 let frame = scene.controlFrame(target)
                 let box = disclosure?.projected(frame.bounds) ?? frame.bounds
                 if box.isEmpty { continue }
-                quads.append(
+                chrome.append(
                     Quad(
                         rect: [
                             Float(box.minX) - 3, Float(box.minY) - 3, Float(box.width) + 6, Float(box.height) + 6,
                         ],
-                        params: [7, focus ? (scene.highContrast ? 2 : 1) : 0, down ? 1 : 0, frame.radius]))
+                        params: [7, focus ? (scene.highContrast ? 2 : 1) : 0, down ? 1 : 0, frame.radius],
+                        color: [Float(frame.curve), 0, 0, 0]))
             }
         }
         var frame = SIMD4<Float>(width, height, time, Float(scene.light))
@@ -136,6 +155,11 @@ struct Quad {
         enc.setFragmentBytes(&maskBounds, length: MemoryLayout<SIMD4<Float>>.stride, index: 2)
         enc.setFragmentTexture(shimmerMask?.texture ?? page, index: 3)
         drawQuads(quads, with: enc)
+        for layer in moving {
+            enc.setFragmentTexture(layer.foreground ?? page, index: 2)
+            drawQuads(layer.draw, with: enc)
+        }
+        if !chrome.isEmpty { drawQuads(chrome, with: enc) }
         for layer in feedback {
             enc.setFragmentTexture(layer.foreground ?? page, index: 2)
             drawQuads(layer.draw, with: enc)
