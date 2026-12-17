@@ -1,0 +1,4 @@
+{
+    "extends": "../../tsconfig.json",
+    "include": ["*.ts", "../../../server/src/development/seed-avatars/images.d.ts"]
+}

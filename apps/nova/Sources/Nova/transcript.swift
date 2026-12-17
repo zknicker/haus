@@ -1,0 +1,102 @@
+import AppKit
+import HausModels
+
+@MainActor final class Transcript {
+    let scroll = NSTextView.scrollableTextView()
+    var view: NSTextView { scroll.documentView as! NSTextView }
+    private var displayed: [ChatMessage] = []
+    private(set) var ranges: [(NSRange, ChatMessage)] = []
+
+    init() {
+        scroll.drawsBackground = false
+        scroll.borderType = .noBorder
+        view.isEditable = false
+        view.drawsBackground = false
+        view.textContainerInset = CGSize(width: 0, height: 18)
+        view.textContainer?.lineFragmentPadding = 15
+        view.textContainer?.replaceLayoutManager(BubbleLayout())
+        view.setAccessibilityLabel("Messages")
+    }
+
+    func show(_ messages: [ChatMessage], viewer: String?) {
+        guard displayed != messages else { return }
+        let follow =
+            displayed.last?.chatID != messages.last?.chatID
+            || view.visibleRect.maxY >= view.bounds.maxY - 12
+        displayed = messages
+        ranges.removeAll(keepingCapacity: true)
+        let text = NSMutableAttributedString()
+        for message in messages {
+            let name: String
+            let mine: Bool
+            switch message.author {
+            case .agent(let id, let profile):
+                name = profile?.displayName ?? id
+                mine = false
+            case .human(let profile, let id):
+                name = profile?.displayName ?? id
+                mine = id == viewer
+            case .system:
+                name = "Haus"
+                mine = false
+            }
+            let date = message.createdAt.formatted(
+                date: Calendar.current.isDateInToday(message.createdAt) ? .omitted : .abbreviated,
+                time: .shortened)
+            let header = NSMutableParagraphStyle()
+            header.alignment = mine ? .right : .left
+            header.paragraphSpacing = 10
+            if !mine {
+                text.append(
+                    NSAttributedString(
+                        string: name + "   ",
+                        attributes: [
+                            .font: NSFont.systemFont(ofSize: 13, weight: .semibold),
+                            .foregroundColor: NSColor.labelColor, .paragraphStyle: header,
+                        ]))
+            }
+            text.append(
+                NSAttributedString(
+                    string: date + "\n",
+                    attributes: [
+                        .font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.secondaryLabelColor,
+                        .paragraphStyle: header,
+                    ]))
+            let body =
+                message.content.isEmpty
+                ? message.attachments.map(\.filename).joined(separator: ", ") : message.content
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.alignment = header.alignment
+            paragraph.lineSpacing = 2
+            paragraph.paragraphSpacing = 20
+            let range = NSRange(location: text.length, length: body.utf16.count)
+            text.append(
+                NSAttributedString(
+                    string: body + "\n",
+                    attributes: [
+                        .font: NSFont.systemFont(ofSize: 15), .paragraphStyle: paragraph,
+                        .foregroundColor: mine ? NSColor.white : NSColor.textColor,
+                    ]))
+            text.addAttribute(
+                .backgroundColor, value: mine ? NSColor.systemBlue : NSColor.quaternaryLabelColor,
+                range: range)
+            ranges.append((range, message))
+        }
+        view.textStorage?.setAttributedString(text)
+        if follow { view.scrollToEndOfDocument(nil) }
+    }
+}
+
+/// Keep selection, copying and wrapping in TextKit. Only the message background is custom.
+private final class BubbleLayout: NSLayoutManager {
+    override func fillBackgroundRectArray(
+        _ rects: UnsafePointer<NSRect>, count: Int, forCharacterRange range: NSRange, color: NSColor
+    ) {
+        guard color == .systemBlue || color == .quaternaryLabelColor else {
+            super.fillBackgroundRectArray(rects, count: count, forCharacterRange: range, color: color)
+            return
+        }
+        let box = UnsafeBufferPointer(start: rects, count: count).reduce(CGRect.null) { $0.union($1) }
+        NSBezierPath(roundedRect: box.insetBy(dx: -12, dy: -7), xRadius: 15, yRadius: 15).fill()
+    }
+}
