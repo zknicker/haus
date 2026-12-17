@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.29.0 - 2026-12-17
+
+- Connect Gmail and Google Calendar to a Project so its Captains and Tasks can search mail, draft and send messages, check availability and schedule events.
+- When Google asks for approval, the person who connected the account can allow the exact action once or decline it in Inbox. The preview is visible in the Captain chat or Task. Reconnect existing Calendar accounts to enable reviews.
+- Keyboard focus rings stay visible along the right edge of Captain settings.
+
 ## v31.28.0 - 2026-12-16
 
 - Work opens your Issues on a board. Switch to List or open a card to see linked Task conversations, pending reviews and failed deployments. Decisions stay in Inbox.
