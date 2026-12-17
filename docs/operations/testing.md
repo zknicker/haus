@@ -7,6 +7,7 @@ read_when:
   - adding or changing an agent-behavior scenario under scripts/eval/ or scripts/agent-tests/
   - running or changing an eval (`bun run eval`, scripts/eval/), or comparing a change against a baseline commit
   - changing lint rules, source-size policy, or Quality CI gates
+  - changing Haus Nova, Haus Kit or a desktop comparison
   - changing the visuals lab, its battery, or how rendered visuals are judged
   - measuring or changing App interaction performance (chat switch, profile open, pop-in)
 ---
@@ -122,6 +123,7 @@ that matches multiple rows, run the union of their required proof.
 | --- | --- | --- |
 | Documentation only | `bun run docs:list`; inspect changed links and rendered Markdown | Run code gates only when documented generated output or executable examples changed. |
 | App copy, tokens, or CSS only | `bun run lint`; typecheck when TS or TSX changed | Run a scoped App e2e only when an existing browser contract covers the changed behavior. |
+| [Haus Nova](../../apps/nova/README.md) or its comparison drivers | On a Mac run `apps/nova/nova.sh check` and the affected [comparison](../../apps/nova/parity/README.md). Inspect both captures and the result. | Keep windows offscreen by default. With explicit permission, use `--foreground` for focus or sheet behavior. Otherwise report that evidence as pending. |
 | iPhone app models, presentation, or interaction | `swift test` from `apps/ios-swift`; build the app target for a Simulator destination | For UIKit text layout or rendering performance, run the [HausRenderingTests Simulator target](../../apps/ios-swift/README.md#local-checks). Drive the Simulator when the change is a gesture, layout, or chrome treatment that a unit test cannot show. |
 | React presentation, view model, or local interaction | Focused behavior test; website typecheck | Use the website gate for shared primitives or several features. Context, providers, or anything every transcript row reads: add the render isolation tests (`transcript-render-isolation`) and `render-budget.spec.ts`. |
 | React query, mutation, cache, realtime, optimistic UI, or shared state | Focused regression plus website gate (it runs `query-policy-contract` and `query-polling-contract`, which pin polls, timers, and keyless invalidation to allowlists with reasons) | Add scoped App e2e for reload, reconnect, navigation, or a complete user flow. Polls, focus or reconnect refetch, socket session, or reconnect recovery: run `idle-silence.spec.ts`. A subscription or `select` on a kept view: run `render-budget.spec.ts`. A realtime stream, its restart, or its recovery: run the incident detector `realtime-server-restart.spec.ts` (it restarts the Server child with `restartHausServer()` from `e2e/support/server.ts`) and `server-restart-harness.spec.ts`. |

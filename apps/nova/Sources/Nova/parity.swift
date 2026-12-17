@@ -21,7 +21,7 @@ import AppKit
         let env = ProcessInfo.processInfo.environment
         guard args.count == (foreground ? 8 : 7), args[1] == "--parity",
             ["tabs", "sidebar", "restore"].contains(args[2]) == foreground,
-            ["send", "read", "tabs", "panes", "sidebar", "restore", "home"].contains(args[2]),
+            ["send", "read", "tabs", "panes", "sidebar", "restore", "home", "commands"].contains(args[2]),
             env["NODE_ENV"] == "test", env["HAUS_DEV_STACK"] == "1",
             let run = env["HAUS_E2E_RUN_ID"], !run.isEmpty,
             let port = UInt16(args[3]), args[3] == env["HAUS_SERVER_PORT"],
@@ -38,6 +38,7 @@ import AppKit
         let args = CommandLine.arguments
         let markers = [args[4], args[5]]
         let output = URL(fileURLWithPath: args[6])
+        if args[2] == "commands" { return try await commands(surface, output: output) }
         if args[2] == "home" {
             return try await home(surface, prompt: args[5], output: output)
         }
@@ -87,7 +88,7 @@ import AppKit
     static func capture(_ surface: Surface, to url: URL) throws {
         let png = try surface.renderer.snapshot(
             surface.scene, time: surface.time,
-            overlays: [surface.transcript.scroll, surface.editor, surface.promptScroll])
+            overlays: [surface.transcript.scroll, surface.editor, surface.promptScroll, surface.commands])
         try png.write(to: url)
     }
 

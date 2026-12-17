@@ -37,7 +37,7 @@ parity('shell.panes', async (run) => {
         const { fixture, message, left } = await run.electron(async (page, app) => {
             await openChannel(page, 'all');
             const composer = page.getByRole('textbox', { name: 'Message all' });
-            await expect(composer).toBeVisible();
+            await expect(composer).toBeVisible({ timeout: 15_000 });
             const fixture = await setupPeer();
             const message = await fixture.send(url);
             const link = page.locator(`[data-message-id="${message.id}"] a[href="${url}"]`);

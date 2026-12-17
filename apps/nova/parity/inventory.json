@@ -23,7 +23,7 @@
     {
         "id": "shell.commands",
         "sprint": 2,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Navigate with the command menu and rail shortcuts while the sidebar is hidden.",
         "reference": "docs/features/capy-shell.md"
     },

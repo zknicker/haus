@@ -23,7 +23,13 @@ interface Journey extends Run {
 }
 
 export function parity(
-    journey: 'chat.all' | 'shell.tabs' | 'shell.panes' | 'shell.sidebar' | 'shell.home',
+    journey:
+        | 'chat.all'
+        | 'shell.tabs'
+        | 'shell.panes'
+        | 'shell.sidebar'
+        | 'shell.home'
+        | 'shell.commands',
     compare: (run: Journey) => Promise<object>
 ) {
     test(journey, async ({ baseURL, headless }) => {
@@ -33,7 +39,7 @@ export function parity(
                 `Use ./nova.sh compare ${journey} --foreground to opt into desktop input`
             );
         }
-        test.setTimeout(90_000);
+        test.setTimeout(150_000);
         const { HAUS_E2E_RUN_ID: runId, HAUS_SERVER_PORT: port } = process.env;
         if (
             !(
@@ -112,10 +118,19 @@ async function withElectron<T>(
             expect(hidden, 'Comparison windows must stay hidden and unfocusable').toBe(true);
         };
         await background();
+        await page
+            .getByRole('navigation', { name: 'Tabs', exact: true })
+            .waitFor({ timeout: 60_000 });
         const checked = await compare(page, app);
         await background();
         await page.screenshot({ path: join(output, 'electron.png') });
         return checked;
+    } catch (error) {
+        const [page] = app.windows();
+        if (page && !page.isClosed()) {
+            await page.screenshot({ path: join(output, 'electron-failed.png') });
+        }
+        throw error;
     } finally {
         await app.close();
         if (profile?.endsWith(`/Haus Dev/${stackId}`)) {
@@ -126,7 +141,7 @@ async function withElectron<T>(
 
 export function nova(
     run: Run,
-    step: 'send' | 'read' | 'tabs' | 'panes' | 'sidebar' | 'restore' | 'home',
+    step: 'send' | 'read' | 'tabs' | 'panes' | 'sidebar' | 'restore' | 'home' | 'commands',
     draft: string,
     incoming: string,
     signal: AbortSignal

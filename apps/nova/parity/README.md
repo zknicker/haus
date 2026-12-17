@@ -56,6 +56,18 @@ Run `apps/nova/nova.sh compare shell.home` to [compare Task starts](../../websit
 This covers creation. It leaves Agent execution, custom effort, repositories, branches,
 Task details and physical picker interaction for separate checks.
 
+## Commands with the sidebar hidden
+
+Run `apps/nova/nova.sh compare shell.commands` to [check navigation](../../website/e2e/nova/commands.spec.ts).
+
+1. Seed one file under Haus. Hide the sidebar. Search for Drive through Command-K.
+2. Use the five section shortcuts and Back. Require the sidebar to stay hidden, one
+   tab and the correct selected icon at every step. Check the empty Inbox, a named
+   issue, an unarchived Task, all three folder counts and both Captains in Activity.
+3. Compare the `*-menu.png` and final Drive captures. Nova also verifies that a tab
+   shortcut cannot divert typing while the menu is open and Escape restores a draft
+   selection. The check dispatches key equivalents inside the app.
+
 ## Sidebar order and folders
 
 Run `apps/nova/nova.sh compare shell.sidebar --foreground` to [compare organization](../../website/e2e/nova/sidebar.spec.ts).

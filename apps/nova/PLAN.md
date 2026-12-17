@@ -125,3 +125,29 @@ comparisons all passed. An independent macOS observer recorded zero client activ
 and found no active test app in 459 samples. Both desktop-only commands returned exit
 code 2 before launch without `--foreground`. The sidebar evidence above predates this
 gate. Keep the foreground runs pending until the person at the Mac explicitly opts in.
+
+### Command navigation
+
+[`shell.commands`](parity/README.md#commands-with-the-sidebar-hidden) passed offscreen on
+2026-12-17 UTC. Both apps opened Drive from search, visited five destinations and went
+Back. The sidebar stayed hidden and the tab count stayed at one. The seven selected
+icons matched, including Work on Find tasks. Both showed the single seeded file under
+Haus, the named issue and Task, an empty Inbox and both Captains in Activity.
+
+Review identified a way to move typing behind an open command menu. While search is
+visible, tab shortcuts stay disabled. The driver checks that Escape restores the draft
+and selected text. Search results clear on membership loss. The drawn selection and
+accessible selection now share one rail ID, and Task events refresh Find tasks.
+A second review found no remaining blockers. Failure captures exposed slow startup
+and an unreliable folder selector. Wait for the tab strip and read visible file counts.
+
+The sections show Server reads. They omit issue editing, Decision answers, browsing
+folders and paging back through Activity. Keep those journeys separate.
+
+### Next workspace proof
+
+Five of 42 workflows now have comparison evidence. The remaining workspace work is
+`shell.tabs` and `shell.windows`. For tabs, verify the read marker on a real foreground
+return. For windows, begin with one selected tab crossing between two windows and
+surviving reload. Verify each pane’s order and selected tab against Electron. Leave
+window activation, native sheets and drag checks for an explicitly approved desktop run.

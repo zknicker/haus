@@ -47,7 +47,9 @@ parity('shell.home', async (run) => {
         await openNewMenuItem(page, 'New project');
         await page.getByRole('textbox', { name: 'Project name' }).fill('planning');
         await page.getByRole('button', { name: 'Create', exact: true }).click();
-        await expect(page.getByRole('textbox', { name: 'Message planning' })).toBeVisible();
+        await expect(page.getByRole('textbox', { name: 'Message planning' })).toBeVisible({
+            timeout: 15_000,
+        });
         const projectId = sql(
             "select chat_id from projects p join chats c on c.id=p.chat_id where c.name='planning'"
         );

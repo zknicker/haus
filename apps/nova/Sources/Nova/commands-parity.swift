@@ -1,0 +1,137 @@
+import AppKit
+import NovaClient
+
+extension Parity {
+    private struct CommandReport: Encodable {
+        let routes, activeRail: [String]
+        let sidebarHidden: Bool
+        let tabCount, openDecisions: Int
+        let issue, task: String
+        let drive: [Int]
+        let activity: [String]
+    }
+
+    static func commands(_ surface: Surface, output: URL) async throws {
+        let client = surface.client
+        let scene = surface.scene
+        let menu = surface.commands
+        try await wait("Show sidebar on Home") {
+            client.home.ready && client.connection == .live && surface.buttons.contains { $0.title == "#all" }
+        }
+        try press("Hide sidebar", in: surface)
+
+        func key(_ text: String, code: UInt16, modifiers: NSEvent.ModifierFlags) throws -> NSEvent {
+            guard let window = surface.window,
+                let event = NSEvent.keyEvent(
+                    with: .keyDown, location: .zero, modifierFlags: modifiers,
+                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                    context: nil, characters: text, charactersIgnoringModifiers: text,
+                    isARepeat: false, keyCode: code)
+            else { throw Failure(reason: "Could not produce the key event") }
+            return event
+        }
+
+        func shortcut(_ text: String, _ code: UInt16, _ modifiers: NSEvent.ModifierFlags) throws {
+            let event = try key(text, code: code, modifiers: modifiers)
+            guard NSApp.mainMenu?.performKeyEquivalent(with: event) == true else {
+                throw Failure(reason: "Shortcut not handled: \(text)")
+            }
+        }
+
+        try shortcut("k", 40, .command)
+        guard let editor = menu.search.currentEditor() as? NSTextView else {
+            throw Failure(reason: "Command search did not accept input")
+        }
+        editor.insertText("Drive", replacementRange: editor.selectedRange())
+        menu.layoutSubtreeIfNeeded()
+        guard let stack = menu.table.view(atColumn: 0, row: 0, makeIfNecessary: true) as? NSStackView,
+            (stack.arrangedSubviews.first as? NSTextField)?.stringValue == "Drive",
+            stack.visibleRect.height > 0, menu.table.selectedRow == 0, menu.search.stringValue == "Drive"
+        else { throw Failure(reason: "Missing Drive in the filtered menu") }
+        try capture(surface, to: output.appendingPathComponent("nova-menu.png"))
+        editor.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+
+        var routes: [String] = []
+        var activeRail: [String] = []
+        func values(_ name: String) -> [String] {
+            scene.items.filter {
+                $0.type == .value && $0.title == name && surface.bounds.contains($0.bounds)
+            }.map(scene.text)
+        }
+        func visit(_ section: Section) async throws {
+            try await wait("Open \(section.title)") {
+                client.sections.current == section && (client.sections.rows != nil || client.sections.failed)
+            }
+            let selected = surface.buttons.filter {
+                scene.controls[$0.tag].action == .section && $0.isAccessibilitySelected()
+            }
+            guard selected.count == 1, let rail = selected.first else {
+                throw Failure(reason: "Expected one selected rail item")
+            }
+            _ = try target(rail.title, in: surface)
+            activeRail.append(rail.title)
+            _ = try target("Show sidebar", in: surface)
+            guard !client.sections.failed, menu.isHidden,
+                scene.controls.allSatisfy({ $0.action != .sidebar }), client.tabs.pages.count == 1,
+                client.destination == .section(section), values("section") == [section.title],
+                values("tab") == [section.title]
+            else { throw Failure(reason: "Wrong section, sidebar or tab at \(section.title)") }
+            routes.append(String(describing: section))
+        }
+        func find(_ title: String) throws -> String {
+            while true {
+                if let entry = values("entry").first(where: { $0 == title }) { return entry }
+                let start = scene.sectionScroll
+                surface.keyDown(with: try key("\u{F72D}", code: 121, modifiers: .function))
+                guard scene.sectionScroll > start else { throw Failure(reason: "Missing \(title)") }
+            }
+        }
+
+        try await visit(.drive)
+        try shortcut("1", 18, [.command, .option])
+        try await visit(.inbox)
+        guard scene.items.contains(where: { $0.type == .text && $0.title == "Nothing needs you" }) else {
+            throw Failure(reason: "Expected empty Inbox")
+        }
+        let open = client.sections.rows?.count ?? -1
+        try shortcut("2", 19, [.command, .option])
+        try await visit(.issues)
+        let issue = try find("Ship avatar uploads end to end")
+        try shortcut("3", 20, [.command, .option])
+        try await visit(.tasks)
+        let task = try find("Fix the sticky sidebar unread badge")
+        try shortcut("4", 21, [.command, .option])
+        try await visit(.drive)
+        guard values("entry") == ["Haus", "Projects", "Captains"] else {
+            throw Failure(reason: "Wrong Drive folders")
+        }
+        let drive = values("detail").map { $0 == "Empty" ? 0 : Int($0.prefix(while: \.isNumber)) ?? -1 }
+        try shortcut("5", 23, [.command, .option])
+        try await visit(.activity)
+        let activity = try ["Blippy", "Tiny"].map(find)
+        try press("Back", in: surface)
+        try await visit(.drive)
+        try capture(surface, to: output.appendingPathComponent("nova.png"))
+        let report = CommandReport(
+            routes: routes, activeRail: activeRail, sidebarHidden: scene.sidebarHidden,
+            tabCount: client.tabs.pages.count,
+            openDecisions: open, issue: issue, task: task, drive: drive, activity: activity)
+        try shortcut("s", 1, [.command, .control])
+        try press("#all", in: surface)
+        try type("Keep this draft", in: surface)
+        let selection = NSRange(location: 5, length: 4)
+        surface.editor.currentEditor()?.selectedRange = selection
+        try shortcut("k", 40, .command)
+        _ = NSApp.mainMenu?.performKeyEquivalent(with: try key("1", code: 18, modifiers: .command))
+        guard let field = menu.search.currentEditor() as? NSTextView else {
+            throw Failure(reason: "A tab shortcut moved typing behind the command menu")
+        }
+        field.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        guard menu.isHidden, surface.editor.currentEditor()?.selectedRange == selection,
+            client.draft.text == "Keep this draft"
+        else {
+            throw Failure(reason: "Closing the menu lost the draft or selection")
+        }
+        try JSONEncoder().encode(report).write(to: output.appendingPathComponent("nova.json"))
+    }
+}

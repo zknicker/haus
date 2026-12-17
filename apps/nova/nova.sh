@@ -10,7 +10,7 @@ case "$mode" in
   compare)
     case "${2:-}" in
       chat.all) journey='chat\.all$' ;;
-      shell.home) journey='shell\.home$' ;;
+      shell.home|shell.commands|shell.panes) journey="shell\\.${2#shell.}$" ;;
       shell.sidebar|shell.tabs)
         if [[ ${3:-} != --foreground ]]; then
           echo "$2 uses the desktop. To opt in, run ./nova.sh compare $2 --foreground" >&2
@@ -18,8 +18,7 @@ case "$mode" in
         fi
         display=--headed
         journey="shell\\.${2#shell.}$" ;;
-      shell.panes) journey='shell\.panes$' ;;
-      *) echo "Available comparisons: chat.all, shell.home, shell.sidebar, shell.tabs, shell.panes" >&2; exit 2 ;;
+      *) echo "Available comparisons: chat.all, shell.home, shell.commands, shell.sidebar, shell.tabs, shell.panes" >&2; exit 2 ;;
     esac ;;
   *) echo "Usage: ./nova.sh [open|check|build|compare <journey> [--foreground]]" >&2; exit 2 ;;
 esac
@@ -54,6 +53,6 @@ case "$mode" in
     NOVA_PAGE_PORT="$(dev-port 2)"
     export NOVA_PAGE_PORT
     cd ../website
-    bunx tsc --project e2e/nova
+    bunx tsc --project e2e/nova --incremental --tsBuildInfoFile ../nova/.build/e2e.tsbuildinfo
     HAUS_DEV_STACK=1 HAUS_E2E_TEST_DIR=./e2e/nova exec bun e2e/run-playwright.ts --grep "$journey" $display ;;
 esac

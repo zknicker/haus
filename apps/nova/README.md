@@ -24,8 +24,16 @@ Click a conversation, type a message and press Return or click Send. Messages an
 go to the worktree Server. The latest visible message counts as read while the window has
 focus. A hidden channel can still gain an unread badge.
 
-## Sidebar
+## Commands and sidebar
 
+- Press Command-K or click the magnifying glass. Search for a section, chat or active
+  Task. Use the arrow keys and Return to open it. Escape returns to your draft.
+- Control-Command-S hides or shows the sidebar. The rail stays visible. Option-Command
+  plus 1 through 5 opens Inbox, Work, Find tasks, Drive or Activity in the current tab.
+  Find tasks shares the Work icon. Use Command-[ to go Back.
+- These section pages are read-only. Nova shows open Decisions, issues, unarchived
+  Tasks, Drive root counts and recent Agent turns. Use Command-R for a fresh read.
+  The command menu searches destinations on this Server. It doesn’t search messages.
 - Choose Go → Focus Sidebar, then use the arrow keys. Return opens the row.
   Space picks up a Project or Captain, the arrows move it, Space drops it and
   Escape cancels. `#all` always stays first. Order is local to this Mac.
@@ -60,7 +68,7 @@ has only been exercised with local test pages.
 `./nova.sh check` compiles each Odin feature with Haus Kit, builds the shell and the Swift
 packages, tests tab history and Task retries, compiles Metal and verifies the signature. Run
 `./nova.sh compare <journey>` for an [isolated desktop comparison](parity/README.md).
-Choose `chat.all`, `shell.home` or `shell.panes` to compare both clients offscreen.
+Choose `chat.all`, `shell.home`, `shell.commands` or `shell.panes` to compare both clients offscreen.
 The `shell.sidebar` and `shell.tabs` checks require `--foreground` because they use a real
 sheet or active window. These checks bring apps to the front and need an idle, unlocked Mac.
 See [Strata](../../docs/internals/strata.md)
