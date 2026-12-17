@@ -25,7 +25,7 @@ function hideLastWindowOnClose(window, windowCount) {
 }
 
 function showWindow(app, window) {
-    if (!window || window.isDestroyed()) {
+    if (!window || window.isDestroyed() || window.isFocusable?.() === false) {
         return;
     }
     if (window.isMinimized()) {

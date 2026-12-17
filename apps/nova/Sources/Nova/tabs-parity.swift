@@ -13,11 +13,15 @@ extension Parity {
         async throws
     {
         func titles() -> [String] {
-            surface.buttons.filter { $0.title.hasPrefix("Tab #") }.map { String($0.title.dropFirst(5)) }
+            surface.buttons.compactMap { button in
+                guard surface.scene.controls[button.tag].action == .selectTab else { return nil }
+                return String(button.title.dropFirst(button.title.hasPrefix("Tab #") ? 5 : 4))
+            }
         }
         func shown(_ name: String) -> Bool {
             guard let chat = surface.client.selected else { return false }
-            return surface.isReadingWindow && chat.name == name
+            return surface.isReadingWindow && surface.client.tabs.active == (name == "all" ? 0 : 1)
+                && chat.name == name
                 && surface.editor.placeholderString == "Message #\(name)" && !surface.editor.isHidden
         }
         func badge() -> String? {
@@ -34,7 +38,9 @@ extension Parity {
 
         NSApp.activate()
         surface.window?.makeKeyAndOrderFront(nil)
-        try await wait("Focus Nova in an unlocked macOS session") { surface.isReadingWindow }
+        try await wait("Focus Nova in an unlocked macOS session") {
+            surface.isReadingWindow && surface.submissions > 0
+        }
         try await wait("Open a read #all") { shown("all") && surface.client.selected?.unreadCount == 0 }
         try type(draft, in: surface)
         try press("#product", in: surface, modifiers: .shift)
@@ -68,7 +74,8 @@ extension Parity {
             try await wait("Clear the #all badge on receipt") {
                 surface.client.selected?.unreadCount == 0 && badge() == nil
             }
-            guard shown("all"), let field = surface.editor.currentEditor(), field.string == draft,
+            guard shown("all"), surface.client.tabs.pages.count == 2,
+                let field = surface.editor.currentEditor(), field.string == draft,
                 field.selectedRange == NSRange(location: draft.utf16.count, length: 0)
             else { throw Failure(reason: "Expected #all with the restored draft focused at the end") }
         } catch {

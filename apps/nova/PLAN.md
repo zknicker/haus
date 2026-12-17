@@ -33,13 +33,13 @@ Electron shipping while rich content, older history, sign-in and distribution ar
 
 ## Sprint 2 · Workspace
 
-Pending an unlocked foreground run for [`shell.tabs`](parity/README.md#tab-history-drafts-and-unread-messages).
+Pending an explicitly requested foreground run for [`shell.tabs`](parity/README.md#tab-history-drafts-and-unread-messages).
 The client keeps channel history per tab and drafts per chat. The Mac window supplies
 focus and the visible message sequence. Odin draws the row and the unread badges.
 
 - The first run showed the restored draft and the new message while macOS was locked.
   The badge correctly stayed unread. Require an active window in each client during
-  the hidden interval and after reveal. Finish the comparison on an unlocked Mac.
+  the hidden interval and after reveal. Leave this pending until the person at the Mac opts in.
 - An isolated client check supplied an inactive viewport, then two visible sequences.
   The Server-backed list went from nine unread to one to zero. Native controls also
   passed background open order, Back, close and reopen, safe middle-click, draft
@@ -48,6 +48,13 @@ focus and the visible message sequence. Odin draws the row and the unread badges
   Navigation now has one writer. Two [regression cases](Tests/NovaClientTests/tabs.swift)
   cover insertion order and removed channels. Middle-click cannot submit a draft.
   Capture Electron only once the outgoing badge leaves the screen.
+
+An unlocked run exposed the last cached message at the bottom after returning to a
+chat. TextKit had left its 18-point inset below the visible text. A 12-point tolerance
+prevented following the next message. Using the actual inset fixed the isolated
+reproduction. After the peer sent sequence 16, Nova now showed 16 instead of 15 and
+preserved the draft and caret. Scrolling up still excluded the later rows. Review
+also caught a check that ignored extra Home tabs. Count every tab and verify the active one.
 
 ### Browser feasibility
 
@@ -87,6 +94,34 @@ A separate 500-point window check moved row 2 to row 16. Escape scrolled back
 and restored focus. Arrow keys reached the offscreen rows, and Return during
 a second move opened the intended chat.
 
-This journey covers keyboard order and folder membership. Pointer drag, task rows,
-person DMs and the rest of the rail remain open. Electron stays on Home here and Nova
-starts in `#all`. The foreground comparison is separate.
+This journey covers keyboard order and folder membership. Pointer drag, nested Tasks,
+person DMs and the rest of the rail remain open. Both clients now stay on Home for
+the sidebar comparison. The foreground comparison is separate.
+
+### Home handoff
+
+[`shell.home`](parity/README.md#start-a-task-on-home) passed on 2026-12-17 UTC. Both clients
+chose planning, Studio Mac and GPT-5.6 Terra. Each opened the created Task beside Home.
+PostgreSQL confirmed one first message per Task, the exact routing choices and medium
+effort. No live model ran. Nova reads the actual Task chat and lists active Tasks.
+
+Review caught a lost-reply risk. The Server returns an existing Task for the same
+request ID even if the input changes. A [focused test](Tests/NovaClientTests/home.swift)
+covers identical retries, changed prompts and changed Machines. The submission belongs
+to a tab by identity so closing that tab cannot redirect the next one. A screenshot
+exposed Home being replaced by the Task. Both drivers now check the two tabs. The Mac
+host checks the reachability of each picker before invoking its menu action.
+
+The native client keeps one Home draft per window. The comparison omits custom effort,
+repo and branch selection, the Task details panel and physical menu interaction.
+Command-T stays reserved for a future browser tab. Use Go → New Task.
+
+### Comparison windows
+
+The original driver showed both apps on every run. Electron now uses a hidden,
+unfocusable window. A separate background bundle prevents Nova from taking desktop
+focus during startup. On 2026-12-17 UTC the offscreen Home, split-pane and live chat
+comparisons all passed. An independent macOS observer recorded zero client activations
+and found no active test app in 459 samples. Both desktop-only commands returned exit
+code 2 before launch without `--foreground`. The sidebar evidence above predates this
+gate. Keep the foreground runs pending until the person at the Mac explicitly opts in.

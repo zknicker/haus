@@ -9,7 +9,7 @@
     {
         "id": "shell.home",
         "sprint": 2,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Pick a Project, Machine and model on Home and start a Task with the prompt as its first message.",
         "reference": "docs/features/capy-shell.md"
     },

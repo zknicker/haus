@@ -10,7 +10,13 @@ parity('shell.tabs', async (run) => {
     const { output } = run;
     const { fixture, electron } = await run.electron(async (page, app) => {
         const window = await app.browserWindow(page);
-        const focused = () => window.evaluate((win) => win.isFocused() && win.isVisible());
+        const focused = async () =>
+            (await window.evaluate((win) => win.isFocused() && win.isVisible())) &&
+            (await page.evaluate(
+                () => document.visibilityState === 'visible' && document.hasFocus()
+            ));
+        await app.evaluate(({ app: desktop }) => desktop.focus());
+        await window.evaluate((win) => win.focus());
         await openChannel(page, 'all');
         const composer = page.getByRole('textbox', { name: 'Message all' });
         await expect(composer).toBeVisible();
@@ -63,6 +69,7 @@ parity('shell.tabs', async (run) => {
                 node.closest('[data-message-id]')?.getAttribute('data-message-id')
             )
         ).toBe(message.id);
+        expect(await focused(), 'Keep Electron foregrounded during reveal').toBe(true);
         await expect(all.locator('.row-unread')).toHaveCount(0);
         expect(await focused()).toBe(true);
         await expect.poll(cursor).toBe(message.sequence);

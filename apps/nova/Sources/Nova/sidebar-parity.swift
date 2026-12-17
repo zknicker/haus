@@ -14,16 +14,24 @@ extension Parity {
         let path = output.appendingPathComponent("nova.json")
         func rows() -> [TargetButton] {
             surface.buttons.filter { button in
-                guard surface.sidebarRow(button) != nil, button.isEnabled,
+                guard let row = surface.sidebarRow(button), button.isEnabled,
                     surface.bounds.contains(button.frame)
                 else { return false }
+                switch row {
+                case .tasks, .task: return false
+                default: break
+                }
                 let center = CGPoint(x: button.frame.midX, y: button.frame.midY)
                 return surface.hitTest(surface.convert(center, to: surface.superview)) === button
             }.sorted { $0.frame.minY < $1.frame.minY }
         }
         try await wait("Load the two Captain chats and their folders") {
-            sidebar.canFile && rows().filter { surface.sidebarRow($0)?.chat?.captainID != nil }.count == 2
+            surface.client.home.ready && window.isVisible && surface.submissions > 0
+                && surface.client.connection == .live
+                && sidebar.canFile
+                && rows().filter { surface.sidebarRow($0)?.chat?.captainID != nil }.count == 2
         }
+        guard surface.prompt.string.isEmpty else { throw Failure(reason: "Unexpected Home input") }
         if !restore {
             let initial = rows().map(\.title)
             guard initial.prefix(5) == ["#all", "#ui-gallery", "#product", "#automations", "Captains"],

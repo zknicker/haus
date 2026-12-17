@@ -3,6 +3,7 @@ import AppKit
 @MainActor enum Parity {
     static var profile: String { "chat.haus.nova.fixture." + CommandLine.arguments[5].dropFirst(5) }
     static var preferences: UserDefaults { UserDefaults(suiteName: profile)! }
+    static var foreground: Bool { CommandLine.arguments.last == "--foreground" }
     static var sending: Bool { CommandLine.arguments[2] == "send" }
     struct Failure: Error { let reason: String }
     struct Row: Codable {
@@ -18,8 +19,9 @@ import AppKit
     static func port() throws -> UInt16 {
         let args = CommandLine.arguments
         let env = ProcessInfo.processInfo.environment
-        guard args.count == 7, args[1] == "--parity",
-            ["send", "read", "tabs", "panes", "sidebar", "restore"].contains(args[2]),
+        guard args.count == (foreground ? 8 : 7), args[1] == "--parity",
+            ["tabs", "sidebar", "restore"].contains(args[2]) == foreground,
+            ["send", "read", "tabs", "panes", "sidebar", "restore", "home"].contains(args[2]),
             env["NODE_ENV"] == "test", env["HAUS_DEV_STACK"] == "1",
             let run = env["HAUS_E2E_RUN_ID"], !run.isEmpty,
             let port = UInt16(args[3]), args[3] == env["HAUS_SERVER_PORT"],
@@ -36,19 +38,22 @@ import AppKit
         let args = CommandLine.arguments
         let markers = [args[4], args[5]]
         let output = URL(fileURLWithPath: args[6])
+        if args[2] == "home" {
+            return try await home(surface, prompt: args[5], output: output)
+        }
         try await wait("Open #all") { surface.buttons.contains { $0.title == "#all" } }
+        if args[2] == "sidebar" || args[2] == "restore" {
+            let folder = "Studio " + args[5].dropFirst(5).prefix(8)
+            return try await sidebar(
+                surface, folder: String(folder), restore: args[2] == "restore", output: output)
+        }
         try press("#all", in: surface)
         let client = surface.scene.client
         try await wait("Subscribe and finish the initial read") {
             client.connection == .live && !client.isReading && client.messages != nil
         }
-        guard let chat = client.selected, chat.isAll,
-            let window = surface.window, window.isVisible, surface.submissions > 0
-        else { throw Failure(reason: "Missing #all window or drawable") }
-        if args[2] == "sidebar" || args[2] == "restore" {
-            let folder = "Studio " + args[5].dropFirst(5).prefix(8)
-            return try await sidebar(
-                surface, folder: String(folder), restore: args[2] == "restore", output: output)
+        guard let chat = client.selected, chat.isAll, surface.window != nil else {
+            throw Failure(reason: "Missing #all window")
         }
         if args[2] == "panes" {
             return try await panes(
@@ -67,7 +72,10 @@ import AppKit
         }
         try await wait("Read both messages once, in order") {
             visible(in: surface, matching: markers).map(\.content) == markers
-                && surface.editor.stringValue.isEmpty
+        }
+        try await wait("Wait for the send receipt") { !client.draft.sending }
+        guard surface.editor.stringValue.isEmpty else {
+            throw Failure(reason: "Unexpected draft after delivery or relaunch")
         }
         try capture(surface, to: output.appendingPathComponent(sending ? "nova-dark.png" : "nova.png"))
         if !sending {
@@ -78,7 +86,8 @@ import AppKit
 
     static func capture(_ surface: Surface, to url: URL) throws {
         let png = try surface.renderer.snapshot(
-            surface.scene, time: surface.time, overlays: [surface.transcript.scroll, surface.editor])
+            surface.scene, time: surface.time,
+            overlays: [surface.transcript.scroll, surface.editor, surface.promptScroll])
         try png.write(to: url)
     }
 
@@ -91,15 +100,23 @@ import AppKit
         }
         guard field.string.isEmpty else { throw Failure(reason: "Expected an empty composer") }
         field.insertText(text, replacementRange: field.selectedRange())
+        guard field.string == text && surface.client.draft.text == text else {
+            throw Failure(reason: "Unexpected input in the isolated composer")
+        }
     }
 
-    static func press(_ name: String, in surface: Surface, modifiers: NSEvent.ModifierFlags = []) throws {
+    static func target(_ name: String, in surface: Surface) throws -> TargetButton {
         guard let button = surface.buttons.first(where: { $0.title == name }),
             button.isEnabled,
             surface.hitTest(
                 surface.convert(CGPoint(x: button.frame.midX, y: button.frame.midY), to: surface.superview))
                 === button
         else { throw Failure(reason: "Missing or occluded control \(name)") }
+        return button
+    }
+
+    static func press(_ name: String, in surface: Surface, modifiers: NSEvent.ModifierFlags = []) throws {
+        let button = try target(name, in: surface)
         guard !modifiers.isEmpty, let window = button.window else { return button.performClick(nil) }
         func event(_ kind: NSEvent.EventType) throws -> NSEvent {
             let point = surface.convert(CGPoint(x: button.frame.midX, y: button.frame.midY), to: nil)

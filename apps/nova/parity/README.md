@@ -11,6 +11,18 @@ Use the Mac toolchain, installed website dependencies, Chrome and PostgreSQL 16.
 Each command builds Nova, typechecks the [driver](../../website/e2e/nova/journey.ts) and
 starts the existing disposable E2E stack. Run one comparison at a time from the repo root.
 
+Comparisons default to offscreen rendering. The [Electron test entry](../../website/e2e/nova/background.cjs)
+keeps Electron windows hidden and unfocusable. Nova uses the same executable in a
+separate `Nova Comparison.app` bundle with `LSUIElement` set before launch. AppKit creates
+the view tree and leaves the window hidden. Both clients fail the run on activation.
+Viewport checks establish that an item is within the rendered area. They say nothing
+about desktop focus.
+
+Only use `--foreground` when the person at the Mac has agreed to let the tests use
+their screen and keyboard focus. The sidebar sheet and unread journey require this mode.
+Without the flag, both commands exit before launching any apps. The result records
+`foreground` so a hidden run cannot be mistaken for foreground evidence.
+
 ## Live messages
 
 Run `apps/nova/nova.sh compare chat.all` to [compare delivery](../../website/e2e/nova/chat.spec.ts).
@@ -27,9 +39,26 @@ relaunch. Inspect `nova-dark.png` from the live exchange, then `nova.png` and `e
 after recovery. Nova captures composite the Metal scene and native controls. Electron uses
 a renderer screenshot. The earlier `ready` file only signals subscription readiness.
 
+## Start a Task on Home
+
+Run `apps/nova/nova.sh compare shell.home` to [compare Task starts](../../website/e2e/nova/home.spec.ts).
+
+1. Electron creates the planning Project. The isolated fixture supplies a second
+   offline Machine and model metadata. There are no provider credentials or live turns.
+2. Each client selects planning, Studio Mac and GPT-5.6 Terra, then submits its own
+   unique prompt. Nova checks that each picker is reachable, invokes its native menu
+   item and presses the actual Send button. Both clients must keep Home open and select
+   the new Task in the next tab.
+3. Match the visible first message, Task, short ID, chat, Project, Machine, model and
+   default effort to PostgreSQL. Require two distinct Tasks and one row per prompt
+   across all chats. Inspect `*-home.png`, `electron.png`, `nova.png` and the JSON files.
+
+This covers creation. It leaves Agent execution, custom effort, repositories, branches,
+Task details and physical picker interaction for separate checks.
+
 ## Sidebar order and folders
 
-Run `apps/nova/nova.sh compare shell.sidebar` to [compare organization](../../website/e2e/nova/sidebar.spec.ts).
+Run `apps/nova/nova.sh compare shell.sidebar --foreground` to [compare organization](../../website/e2e/nova/sidebar.spec.ts).
 
 1. Press Space, Down, Space on the first Project and the first Captain in each client.
    Check the new order and that `#all` stays first. Nova also cancels a move with
@@ -40,12 +69,11 @@ Run `apps/nova/nova.sh compare shell.sidebar` to [compare organization](../../we
    saved order. Check the empty Server result before starting the next client.
 
 Inspect `*-ordered.png`, `*-restored.png` and the final pair alongside the two JSON
-observations. The check compares the sidebar. Electron opens Home and Nova opens
-`#all`, so their main pages and read positions can differ.
+observations. The check compares Projects and Captains while both apps show Home.
 
 ## Tab history, drafts and unread messages
 
-Run `apps/nova/nova.sh compare shell.tabs` to [compare channel navigation](../../website/e2e/nova/tabs.spec.ts).
+Run `apps/nova/nova.sh compare shell.tabs --foreground` to [compare channel navigation](../../website/e2e/nova/tabs.spec.ts).
 Keep the Mac unlocked and let each app have focus. An inactive window can leave a
 message unread for the wrong reason, so the comparison checks foreground state.
 

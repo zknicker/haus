@@ -15,6 +15,7 @@ const build = join(website, '../nova/.build');
 export interface Run {
     output: string;
     port: string;
+    foreground: boolean;
 }
 type ElectronStep<T> = (page: Page, app: ElectronApplication) => Promise<T>;
 interface Journey extends Run {
@@ -22,10 +23,16 @@ interface Journey extends Run {
 }
 
 export function parity(
-    journey: 'chat.all' | 'shell.tabs' | 'shell.panes' | 'shell.sidebar',
+    journey: 'chat.all' | 'shell.tabs' | 'shell.panes' | 'shell.sidebar' | 'shell.home',
     compare: (run: Journey) => Promise<object>
 ) {
-    test(journey, async ({ baseURL }) => {
+    test(journey, async ({ baseURL, headless }) => {
+        const foreground = journey === 'shell.tabs' || journey === 'shell.sidebar';
+        if (foreground && headless) {
+            throw new Error(
+                `Use ./nova.sh compare ${journey} --foreground to opt into desktop input`
+            );
+        }
         test.setTimeout(90_000);
         const { HAUS_E2E_RUN_ID: runId, HAUS_SERVER_PORT: port } = process.env;
         if (
@@ -46,14 +53,15 @@ export function parity(
         const report = (result: object) =>
             writeFileSync(
                 join(output, 'result.json'),
-                JSON.stringify({ journey, runId, ...result }, null, 2)
+                JSON.stringify({ journey, runId, foreground, ...result }, null, 2)
             );
         report({ status: 'incomplete' });
         try {
             const result = await compare({
                 output,
                 port,
-                electron: (step) => withElectron(baseURL, runId, output, step),
+                foreground,
+                electron: (step) => withElectron(baseURL, runId, output, foreground, step),
             });
             report({ status: 'passed', ...result });
         } catch (error) {
@@ -67,6 +75,7 @@ async function withElectron<T>(
     baseURL: string,
     runId: string,
     output: string,
+    foreground: boolean,
     compare: ElectronStep<T>
 ) {
     const stackId = `nova-${runId}`;
@@ -77,7 +86,10 @@ async function withElectron<T>(
         }
     }
     const app = await _electron.launch({
-        args: ['--disable-http-cache', 'electron/main.cjs'],
+        args: [
+            '--disable-http-cache',
+            foreground ? 'electron/main.cjs' : 'e2e/nova/background.cjs',
+        ],
         cwd: website,
         env: { ...env, HAUS_DEV_STACK_ID: stackId, HAUS_ELECTRON_DEV_URL: baseURL },
         executablePath: String(electronPath),
@@ -88,7 +100,20 @@ async function withElectron<T>(
         const page = await app.firstWindow();
         profile = await app.evaluate(({ app }) => app.getPath('userData'));
         expect(basename(profile)).toBe(stackId);
+        const background = async () => {
+            if (foreground) {
+                return;
+            }
+            const hidden = await app.evaluate(({ BrowserWindow }) =>
+                BrowserWindow.getAllWindows().every(
+                    (win) => !(win.isVisible() || win.isFocused() || win.isFocusable())
+                )
+            );
+            expect(hidden, 'Comparison windows must stay hidden and unfocusable').toBe(true);
+        };
+        await background();
         const checked = await compare(page, app);
+        await background();
         await page.screenshot({ path: join(output, 'electron.png') });
         return checked;
     } finally {
@@ -101,14 +126,26 @@ async function withElectron<T>(
 
 export function nova(
     run: Run,
-    step: 'send' | 'read' | 'tabs' | 'panes' | 'sidebar' | 'restore',
+    step: 'send' | 'read' | 'tabs' | 'panes' | 'sidebar' | 'restore' | 'home',
     draft: string,
     incoming: string,
     signal: AbortSignal
 ) {
     return promisify(execFile)(
-        join(build, 'Haus Nova.app/Contents/MacOS/Nova'),
-        ['--parity', step, run.port, draft, incoming, run.output],
+        join(
+            build,
+            run.foreground ? 'Haus Nova.app' : 'Nova Comparison.app',
+            'Contents/MacOS/Nova'
+        ),
+        [
+            '--parity',
+            step,
+            run.port,
+            draft,
+            incoming,
+            run.output,
+            ...(run.foreground ? ['--foreground'] : []),
+        ],
         { timeout: 30_000, signal }
     );
 }

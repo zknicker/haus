@@ -75,6 +75,21 @@ on this device per Server and viewer. A keyboard move is a preview until drop. T
 retains focus by chat ID across a reorder, even when an existing button now shows another row.
 The [Odin feature](../../apps/nova/features/sidebar/sidebar.odin) places the visible rows.
 
+### Home and Task starts
+
+The [Home feature](../../apps/nova/features/home/home.odin) owns picker and prompt geometry.
+AppKit owns multiline editing and menus. [Home](../../apps/nova/Sources/NovaClient/home.swift)
+holds one draft per window and uses the shared Apple `AskAnythingPlan` to assemble the
+Server input. Publish choices together, including the Project’s Machine preference.
+Reuse the request ID after a lost reply only when the entire normalized input still matches.
+
+The client calls `task.start`. An unchanged source tab opens the returned Task beside Home.
+Keep the tab’s identity distinct from its position. Switching or closing the source tab
+while awaiting the response must leave the newly selected page alone. The Task ID names
+the destination. Its Server-issued chat ID names the transcript. `task.onCreated` and
+`task.onUpdated` refresh `task.listActive`. A Task shares the same chat reader and
+message events as a Project.
+
 ### Native web pages
 
 The [Mac host](../../apps/nova/Sources/Nova/browser.swift) owns each live WebKit view,
@@ -133,5 +148,8 @@ evidence for the exact behavior exercised. It must use the real Electron shell, 
 host and the same isolated fixture, with a unique run directory. Exercise controls through
 each client's input path. Compare user-visible outcomes and, for writes, Server identity,
 ordering and multiplicity after a fresh read. Retain both images, observations and a result.
+Keep comparisons offscreen by default. An offscreen capture proves rendering and control
+geometry. Focus, occlusion and native sheets require an explicit foreground run. Never
+synthesize an active window or advance a read marker just to pass a comparison.
 Missing clients, unavailable fixtures and stale or absent results never become a pass.
 No automated sends into a personal, development or production workspace.

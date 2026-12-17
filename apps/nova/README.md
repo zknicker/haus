@@ -1,7 +1,7 @@
 # Haus Nova
 
 Run the native Mac client beside the Electron app. Nova is a local development build.
-It opens `#all` and supports plain-text messages in Projects and Captain chats on one Haus Server.
+It opens Home and supports starting a Task and reading and sending plain text on one Haus Server.
 
 ## Launch
 
@@ -11,6 +11,14 @@ Use macOS 26 or later, a Metal-capable Mac, Xcode with its Metal toolchain, Odin
 1. Start `bun run dev --headless` at the repository root. An existing `bun run dev` works too.
 2. From this directory, run `./nova.sh open`. The signed local bundle is
    `.build/Haus Nova.app`. It connects to this checkout’s loopback Server on `dev-port 3`.
+
+## Home and conversations
+
+Choose a Project, Machine and model on Home. Type a prompt and click Send or press
+Return. Shift-Return inserts a line break. A successful start opens the Task beside
+Home. Click the compose icon beside the tabs or choose Go → New Task to return to Home.
+The worktree Server owns real writes. With an attached Computer, a Task can start an
+Agent turn. Use the isolated comparison below for an inert demo.
 
 Click a conversation, type a message and press Return or click Send. Messages and read receipts
 go to the worktree Server. The latest visible message counts as read while the window has
@@ -42,16 +50,18 @@ Click an explicit web link in a message to open a web page beside the chat. Drag
 to resize the panes. Sidebar navigation changes the chat while the page stays open.
 Closing the last web page restores the full-width conversation.
 
-The current build opens one window and keeps at least one conversation tab. A fresh launch
-starts on `#all`. Home, moving tabs between windows, rich chat and a full browser toolbar
-remain on the plan. This prototype has only been exercised with local test pages.
+The current build opens one window and keeps at least one left tab. Home keeps a
+single unsent prompt within this window. Moving tabs between windows, rich chat,
+the Task details pane and a full browser toolbar remain on the plan. The browser
+has only been exercised with local test pages.
 
 ## Verify
 
 `./nova.sh check` compiles each Odin feature with Haus Kit, builds the shell and the Swift
-packages, tests tab history, compiles Metal and verifies the signature. Run
+packages, tests tab history and Task retries, compiles Metal and verifies the signature. Run
 `./nova.sh compare <journey>` for an [isolated desktop comparison](parity/README.md).
-Choose `chat.all`, `shell.sidebar`, `shell.tabs` or `shell.panes`.
-Each one builds Nova and starts its own fixture. Keep the Mac unlocked for focus checks.
+Choose `chat.all`, `shell.home` or `shell.panes` to compare both clients offscreen.
+The `shell.sidebar` and `shell.tabs` checks require `--foreground` because they use a real
+sheet or active window. These checks bring apps to the front and need an idle, unlocked Mac.
 See [Strata](../../docs/internals/strata.md)
 for ownership, review and evidence rules, and [the sprint plan](PLAN.md) for scope.

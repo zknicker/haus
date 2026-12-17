@@ -4,18 +4,26 @@ cd "$(dirname "$0")"
 kit=../../packages/haus-kit
 app=".build/Haus Nova.app"
 mode=${1:-open}
+display=
 case "$mode" in
   open|check|build) ;;
   compare)
     case "${2:-}" in
       chat.all) journey='chat\.all$' ;;
-      shell.sidebar) journey='shell\.sidebar$' ;;
-      shell.tabs) journey='shell\.tabs$' ;;
+      shell.home) journey='shell\.home$' ;;
+      shell.sidebar|shell.tabs)
+        if [[ ${3:-} != --foreground ]]; then
+          echo "$2 uses the desktop. To opt in, run ./nova.sh compare $2 --foreground" >&2
+          exit 2
+        fi
+        display=--headed
+        journey="shell\\.${2#shell.}$" ;;
       shell.panes) journey='shell\.panes$' ;;
-      *) echo "Available comparisons: chat.all, shell.sidebar, shell.tabs, shell.panes" >&2; exit 2 ;;
+      *) echo "Available comparisons: chat.all, shell.home, shell.sidebar, shell.tabs, shell.panes" >&2; exit 2 ;;
     esac ;;
-  *) echo "Usage: ./nova.sh [open|check|build|compare <journey>]" >&2; exit 2 ;;
+  *) echo "Usage: ./nova.sh [open|check|build|compare <journey> [--foreground]]" >&2; exit 2 ;;
 esac
+if [[ $mode == compare && -z $display ]]; then app=".build/Nova Comparison.app"; fi
 mkdir -p .build
 flags=(-no-entry-point -vet -warnings-as-errors "-collection:kit=$kit")
 for feature in features/*/; do odin check "$feature" "${flags[@]}"; done
@@ -30,6 +38,11 @@ xcrun metal -c "$kit/kit.metal" -o .build/kit.air
 xcrun metallib .build/kit.air -o .build/kit.metallib
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp info.plist "$app/Contents/Info.plist"
+if [[ $mode == compare && -z $display ]]; then
+  plutil -insert LSUIElement -bool true "$app/Contents/Info.plist"
+  plutil -replace CFBundleIdentifier -string chat.haus.nova.comparison "$app/Contents/Info.plist"
+  plutil -replace CFBundleName -string "Nova Comparison" "$app/Contents/Info.plist"
+fi
 plutil -insert HausServerPort -integer "$(dev-port 3)" "$app/Contents/Info.plist"
 cp ../computer/assets/AppIcon.icns .build/kit.metallib "$app/Contents/Resources/"
 cp .build/release/Nova "$app/Contents/MacOS/"
@@ -42,5 +55,5 @@ case "$mode" in
     export NOVA_PAGE_PORT
     cd ../website
     bunx tsc --project e2e/nova
-    HAUS_DEV_STACK=1 HAUS_E2E_TEST_DIR=./e2e/nova exec bun e2e/run-playwright.ts --grep "$journey" ;;
+    HAUS_DEV_STACK=1 HAUS_E2E_TEST_DIR=./e2e/nova exec bun e2e/run-playwright.ts --grep "$journey" $display ;;
 esac
