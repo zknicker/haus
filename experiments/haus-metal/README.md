@@ -1,4 +1,26 @@
-# Haus Metal Lab
+# Haus native experiments
+
+## Haus Gallery
+
+Run `./gallery.sh open` from this directory to build and launch the standalone component gallery.
+The signed local app is `.build/Haus Gallery.app`. It requires macOS 26+, Xcode with the Metal
+toolchain and Odin. The gallery is offline. Select an example in the sidebar, choose a variant,
+then change the inspector. Command-D toggles theme, Command-R resets controls and Space pauses
+animation when the canvas has focus.
+
+```sh
+./gallery.sh check
+./gallery.sh verify
+./gallery.sh drive Presence Listening Ember Intensity=28 'Show grid'
+./gallery.sh window-check
+```
+
+See the [architecture and Clay comparison](../../docs/internals/native-gallery.md) and the
+[verification skill](.agents/skills/verify-haus-gallery/SKILL.md). To add a component example,
+run `./gallery.sh new 45-badge` and edit its new story. For the layout benchmark run
+`comparison/run.sh`.
+
+## Haus Metal Lab
 
 A standalone Mac experiment in rendering a Haus conversation. No changes to the shipping clients.
 Requires macOS 26+, Xcode with the Metal toolchain, Odin (tested with dev-2026-12) and the
