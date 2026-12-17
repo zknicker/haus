@@ -32,7 +32,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     h := catalog.composer_height(s)
     // Keep the disclosure reachable above the growing composer, including all three details.
     room := b.h-h-(s.sent!=0 ? 37 : 0)
-    top := min(f32(100),room-4*ui.ACTIVITY_HEIGHT-3*24-4)
+    top := min(f32(100),room-4*ui.ACTIVITY_HEIGHT-3*ui.ACTIVITY_DETAIL_HEIGHT-4)
     if top >= 86 {
         ui.readable(c,{b.x,b.y+top-38,b.w,26},summary[s.variant],A.Copy,0,s.variant==2 ? .Danger_Text : .Text)
         ui.menu_item(c,"Copy message",A.Copy,0)
@@ -55,7 +55,7 @@ activity :: proc(c:^ui.Canvas, b:ui.Box, s:catalog.State) {
     log := ui.box(b.x,b.y,min(b.w,576),ui.ACTIVITY_HEIGHT)
     bits := [?]i32{16,32,2}
     h:f32 = 2 + ui.ACTIVITY_HEIGHT*3
-    for bit in bits { if catalog.flag(s,bit) { h += 24 } }
+    for bit in bits { if catalog.flag(s,bit) { h += ui.ACTIVITY_DETAIL_HEIGHT } }
     ui.activity(c,log,name,A.Flag,1,open,h)
     if !open { return }
     titles := [?]cstring{"Read shortcut-groups.ts","Edited shortcut-groups.ts","Ran bun test apps/website/src/features/shortcuts"}
@@ -64,10 +64,10 @@ activity :: proc(c:^ui.Canvas, b:ui.Box, s:catalog.State) {
     row := ui.box(b.x,log.y+log.h,log.w,ui.ACTIVITY_HEIGHT)
     for bit,i in bits {
         expanded := catalog.flag(s,bit)
-        below := row.y + row.h + (expanded ? 24 : 0)
+        below := row.y + row.h + (expanded ? ui.ACTIVITY_DETAIL_HEIGHT : 0)
         remaining := log.y + log.h + h - below
         ui.activity_step(c,row,titles[i],marks[i],i==2 ? nil : "apps/website/src/features/shortcuts",
-            i==2 ? "35s" : "1.0s", A.Flag,bit,expanded,output[i],remaining)
+            i==2 ? "35s" : "1.0s", A.Flag,bit,expanded,output[i],remaining,has_next=i+1<len(bits))
         row.y = below
     }
 }

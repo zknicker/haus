@@ -9,6 +9,17 @@ swatch :: proc(c:^Canvas,b:Box,rgb:i32,radius:f32) {
     push(c,{box=b,kind=.Swatch,value=rgb,radius=radius})
 }
 
+swatch_option :: proc(c:^Canvas,b:Box,name:cstring,rgb:i32,action:$A,selected:bool) {
+    radius := b.h*0.375
+    if selected {
+        swatch(c,b,rgb,radius)
+        fill(c,inset(b,2),.Surface,radius-2)
+    }
+    inset_by:f32 = selected ? 4.3 : 2
+    swatch(c,inset(b,inset_by),rgb,radius-inset_by)
+    target(c,b,name,action,rgb,.Radio,selected,radius=radius)
+}
+
 color_picker :: proc(c:^Canvas,area,track:Box,color:Color,saturation,hue:$A) {
     push(c,{box=area,kind=.Color_Area,value=i32(color.hue*360),radius=8})
     push(c,{box=track,kind=.Hue,radius=8})

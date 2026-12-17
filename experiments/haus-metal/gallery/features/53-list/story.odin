@@ -19,7 +19,9 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     ui.label(c,{p.x,p.y+28,p.w,24},files[s.selection],.Detail,.Muted)
     b := ui.center(r.preview,min(f32(465),r.preview.w-42),319)
     ui.label(c,{b.x,b.y,150,32},"Documents",.Subtitle)
-    ui.button(c,A.Trigger,{b.x+b.w-110,b.y,110,ui.BUTTON_MD},s.trigger==0 ? "Name  ↑" : "Name  ↓",.Outline)
+    sort := ui.box(b.x+b.w-110,b.y,110,ui.BUTTON_MD)
+    ui.button(c,A.Trigger,sort,s.trigger==0 ? "Name  ↑" : "Name  ↓",.Outline,interactive=false)
+    ui.target(c,sort,"Sort by name",A.Trigger)
     per := s.variant==1 ? 6 : 3
     for i in 0..<per {
         n := i+int(s.step)*per
@@ -40,8 +42,8 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
         ui.menu_item(c,"Copy file name",A.Copy,0)
     }
     if per==3 {
-        ui.icon_button(c,{b.x,b.y+276,34,34},"Previous page","chevron.left",A.Step,-1,enabled=s.step>0)
-        ui.label(c,{b.x+44,b.y+276,64,34},s.step==0 ? "1 of 2" : "2 of 2",.Detail,.Muted,.Center)
-        ui.icon_button(c,{b.x+112,b.y+276,34,34},"Next page","chevron.right",A.Step,1,enabled=s.step==0)
+        ui.label(c,{b.x,b.y+276,168,34},s.step==0 ? "Files 1–3 of 6" : "Files 4–6 of 6",.Detail,.Muted)
+        ui.button(c,A.Step,{b.x+b.w-202,b.y+276,108,34},"Previous",.Ghost,disabled=s.step==0,value=-1)
+        ui.button(c,A.Step,{b.x+b.w-86,b.y+276,86,34},"Next",.Ghost,disabled=s.step!=0,value=1)
     }
 }

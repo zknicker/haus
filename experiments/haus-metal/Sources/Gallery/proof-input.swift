@@ -15,6 +15,17 @@ extension Proof {
     }
 
     func choose(_ control: Command, _ title: String) throws {
+        if control.action == .menu {
+            if view.activeMenu?.owner.id != control.id { try click(control) }
+            guard let menu = view.activeMenu, menu.owner.id == control.id,
+                let index = menu.options.firstIndex(where: { $0.title == title && $0.menuEnabled }),
+                menu.surface.visibleRows.contains(index)
+            else { throw GalleryError.failed("Missing visible menu item \(control.title) / \(title)") }
+            try clickMenuRow(menu, index)
+            guard view.activeMenu == nil else { throw GalleryError.failed("Menu didn't commit \(title)") }
+            print("Anchored menu", control.title, title)
+            return
+        }
         let point = view.convert(CGPoint(x: control.bounds.midX, y: control.bounds.midY), to: nil)
         guard
             let event = NSEvent.mouseEvent(
@@ -155,9 +166,13 @@ extension Proof {
         try choose(find("Model"), "GPT-5.6 Sol")
         try choose(find("Device"), "MacBook Pro")
         try choose(find("Project"), "product")
-        guard scene.state.model == 1, scene.state.device == 1, scene.state.project == 1 else {
-            throw GalleryError.failed("Home pickers")
+        for (picker, expected) in [("Model", "GPT-5.6 Sol"), ("Device", "MacBook Pro"), ("Project", "product")] {
+            let control = try find(picker)
+            guard view.elements[control.id]?.accessibilityValue() as? String == expected else {
+                throw GalleryError.failed("Home picker \(picker) did not retain \(expected)")
+            }
         }
+        try checkHomeRepository()
         try press("Start a Task")
         try insert("Compare the two builds", editor: field)
         try enter(field)
@@ -187,6 +202,42 @@ extension Proof {
             !scene.controls.contains(where: { $0.action == .submit })
         else { throw GalleryError.failed("Decision") }
         print("Verified local drafting, picker and context menus, preview focus, Decision and pasteboard")
+    }
+
+    private func checkHomeRepository() throws {
+        let repo = try find("Repository")
+        guard !scene.controls.contains(where: { $0.title == "Base branch" }) else {
+            throw GalleryError.failed("Base branch without a repository")
+        }
+        try choose(repo, "haus/haus")
+        let selectedRepo = try find("Repository")
+        let branch = try find("Base branch")
+        guard scene.focused?.id == selectedRepo.id, branch.bounds.minX >= selectedRepo.bounds.maxX,
+            branch.bounds.midY == selectedRepo.bounds.midY,
+            view.elements[branch.id]?.accessibilityValue() as? String == "main"
+        else { throw GalleryError.failed("Repository selection did not reveal its default branch in the picker row") }
+        try key("@tab")
+        guard scene.focusRing == branch.id else { throw GalleryError.failed("Base branch tab order") }
+        try key("@down")
+        try key("@end")
+        try key("@enter")
+        guard scene.focusRing == branch.id, view.elements[branch.id]?.accessibilityValue() as? String == "preview"
+        else { throw GalleryError.failed("Base branch keyboard selection") }
+        try choose(selectedRepo, "haus/haus")
+        guard view.elements[branch.id]?.accessibilityValue() as? String == "preview" else {
+            throw GalleryError.failed("Reselecting the repository cleared its branch")
+        }
+        try key("@down")
+        try key("@end")
+        try key("@enter")
+        guard scene.focusRing == repo.id, view.elements[repo.id]?.accessibilityValue() as? String == "haus/website",
+            view.elements[branch.id]?.accessibilityValue() as? String == "main"
+        else { throw GalleryError.failed("Changing the repository did not reset its branch and return focus") }
+        try save("Home repository selection")
+        try choose(find("Repository"), "No repo")
+        guard scene.focused?.id == repo.id, !scene.controls.contains(where: { $0.id == branch.id }) else {
+            throw GalleryError.failed("Clearing the repository did not remove Base branch and return focus")
+        }
     }
 
     func checkAccessibility() throws {

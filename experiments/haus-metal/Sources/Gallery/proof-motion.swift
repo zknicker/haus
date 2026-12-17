@@ -23,8 +23,14 @@ extension Proof {
     }
 
     func taskMotion(_ metrics: inout [String: CGFloat]) throws {
-        try open("Task chat", "Complete")
+        let wasReduced = scene.reduceMotion
         let wasPaused = scene.state.paused != 0
+        view.applyMotionPreference(false)
+        defer {
+            if wasPaused != (scene.state.paused != 0) { scene.send(.pause) }
+            view.applyMotionPreference(wasReduced)
+        }
+        try open("Task chat", "Complete")
         if wasPaused { try press("Play") }
         guard let toggle = scene.controls.first(where: { $0.semanticRole == .disclosure }) else {
             throw GalleryError.failed("Missing activity")
@@ -51,6 +57,7 @@ extension Proof {
         guard try find(last.title).selected == 0 else { throw GalleryError.failed("Hidden step took a click") }
         renderer.advanceDisclosure(by: 0.165)
         guard !renderer.revealing else { throw GalleryError.failed("Unsettled activity") }
+        try hover(toggle)
         try save("expanded", crop: crop)
         try click(toggle)
         renderer.advanceDisclosure(by: 0.055)
@@ -75,10 +82,11 @@ extension Proof {
         view.applyMotionPreference(true)
         try save("paused", crop: crop)
         try click(toggle)
-        guard !renderer.revealing else { throw GalleryError.failed("Motion while paused") }
+        guard !renderer.revealing, scene.state.paused == 0 else {
+            throw GalleryError.failed("Reduce Motion should settle the disclosure without pausing playback")
+        }
         try save("reduced", crop: crop)
         try checkRenderedRows(headerHeight: toggle.bounds.maxY - crop.minY)
-        if !wasPaused { try press("Play") }
     }
 
     // Compare the same pixels within this run. A correct height with a missing Metal clip must fail.

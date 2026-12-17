@@ -3,34 +3,64 @@ import "kit:ui"
 import "gallery:catalog"
 
 A :: catalog.Action
-names := [?]cstring{"Tasks","Messages","Files"}
-icons := [?]cstring{"checklist","bubble.left","doc"}
-week := [?]cstring{"Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"}
-days := [?]cstring{"M","T","W","T","F","S","S"}
-values := [?][7]i32{{21,18,34,26,42,30,17},{39,50,45,49,59,23,31},{11,5,13,24,7,20,9}}
+ranges := [?]int{30, 7, 90}
+variants := [?]cstring{"Last 30 days", "Last 7 days", "Last 90 days"}
+icons := [?]cstring{"calendar", "calendar", "calendar"}
+kpi_titles := [?]cstring{"Processed", "Fresh input", "Output", "Cache hit rate"}
+kpi_icons := [?]cstring{"chart.bar", "arrow.down.left", "arrow.up.right", "cylinder.split.1x2"}
+axis_markers := [5]i32{0, 250_000, 500_000, 750_000, 1_000_000}
 
 story :: proc() -> catalog.Example {
-    return {"Usage & charts","chart.bar.xaxis","Inspect a day’s count with the keyboard or pointer and change the metric.",.Content,draw}
+    return {"Usage & charts", "chart.bar.xaxis",
+        "Switch reporting periods and inspect each Captain’s share of daily token usage.", .Content, draw}
 }
 
 draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
-    catalog.variants(c,r,s,names[:],icons[:])
-    p := catalog.inspector(c,r,s,names[:],"Metric")
-    catalog.hint(c,p,"← →","Inspect day")
-    b := ui.center(r.preview,min(f32(444),r.preview.w-40),274)
-    ui.card(c,b)
-    d := ui.inset(b,20)
-    points := values[s.variant]
-    ui.label(c,{d.x,d.y,148,24},names[s.variant],.Label,.Muted)
-    ui.label(c,{d.x+d.w-125,d.y,125,24},week[s.selection],.Detail,.Muted,.Right)
-    ui.value(c,{d.x,d.y+25,122,40},"count",points[s.selection],.Title)
-    for v,i in points {
-        slot := ui.columns({d.x,d.y+78,d.w,154},i,7,10)
-        on := i32(i)==s.selection
-        height := f32(v)*2
-        bar := ui.box(slot.x,slot.y+121-height,slot.w,height)
-        ui.fill(c,bar,on ? .Accent : .Raised,5)
-        ui.label(c,{slot.x,slot.y+128,slot.w,24},days[i],.Caption,on ? .Text : .Muted,.Center)
-        ui.target(c,slot,week[i],A.Select,i32(i),.Radio,on)
+    catalog.variants(c,r,s,variants[:],icons[:])
+    p := ui.inset(r.inspector,20)
+    ui.label(c,{p.x,p.y,p.w,24},"Inspect daily usage",.Label)
+    catalog.hint(c,{p.x,p.y+30,p.w,p.h},"← →","Move between days")
+    catalog.hint(c,{p.x,p.y+30,p.w,p.h},"Esc","Hide day details",1)
+    frame := ui.center(r.preview,min(f32(690),r.preview.w-16),386)
+    ui.label(c,{frame.x,frame.y,frame.w-154,30},"Token usage",.Heading)
+    segment(c,{frame.x+frame.w-134,frame.y,134,30},s.variant)
+    points := ledger[len(ledger)-ranges[s.variant]:]
+    totals := metrics(points)
+    ui.kpi_group(c,{frame.x,frame.y+40,frame.w,76},totals[:])
+    usage_chart(c,{frame.x,frame.y+128,frame.w,258},points,axis_markers,s)
+}
+
+segment :: proc(c:^ui.Canvas, b:ui.Box, active:i32) {
+    names := [?]cstring{"7d","30d","90d"}
+    labels := [?]cstring{"7 days","30 days","90 days"}
+    values := [?]i32{1,0,2}
+    ui.fill(c,b,.Raised,b.h/2)
+    for name,i in names {
+        cell := ui.columns(ui.inset(b,ui.SPACE/2),i,len(names),0)
+        on := values[i] == active
+        if on {
+            ui.fill(c,cell,.Segment,cell.h/2)
+        } else if i > 0 && values[i-1] != active {
+            ui.fill(c,{cell.x,cell.y+cell.h/4,1,cell.h/2},.Outline,0.5)
+        }
+        ui.label(c,cell,name,.Caption,on ? .Text : .Muted,.Center)
+        ui.target(c,cell,labels[i],A.Choose,values[i],.Radio,on,radius=cell.h/2)
+    }
+}
+
+metrics :: proc(points:[]Day) -> [4]ui.KPI {
+    processed, fresh, input, output: i32
+    for day in points {
+        processed += day.tokens[0]+day.tokens[1]+day.tokens[2]
+        fresh += day.fresh
+        input += day.input
+        output += day.output
+    }
+    rate := input == 0 ? 0 : i32((i64(input-fresh)*1000+i64(input)/2)/i64(input))
+    return {
+        {kpi_titles[0],kpi_icons[0],processed,"tokens"},
+        {kpi_titles[1],kpi_icons[1],fresh,"tokens"},
+        {kpi_titles[2],kpi_icons[2],output,"tokens"},
+        {kpi_titles[3],kpi_icons[3],rate,"token-rate"},
     }
 }

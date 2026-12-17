@@ -3,8 +3,8 @@ import "kit:ui"
 import "gallery:catalog"
 
 A :: catalog.Action
-names := [?]cstring{"Files","Image","Uploading","Failed"}
-icons := [?]cstring{"doc.on.doc","photo","arrow.up.doc","exclamationmark.circle"}
+names := [?]cstring{"Files","Image","Uploading","Failed","Media strip"}
+icons := [?]cstring{"doc.on.doc","photo","arrow.up.doc","exclamationmark.circle","rectangle.grid.1x2"}
 files := [?]cstring{"Launch brief.pdf","Cove.png","Checklist.md"}
 details := [?]cstring{"PDF · 1.2 MB","PNG · 160 KB","Markdown · 2 KB"}
 symbols := [?]cstring{"doc.text","photo","checklist"}
@@ -16,10 +16,14 @@ story :: proc() -> catalog.Example {
 
 draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     catalog.variants(c,r,s,names[:],icons[:])
-    p := catalog.inspector(c,r,s,names[:],"Attachment")
+    p := catalog.inspector(c,r,s,names[:],"Attachment",s.variant == 4 ? "Show all media" : nil)
     catalog.hint(c,p,"↩","Preview")
     catalog.hint(c,p,"Esc","Close preview",1)
     catalog.hint(c,p,"⌃↩","File menu",2)
+    if s.variant == 4 {
+        media_strip(c,r,s)
+        return
+    }
     b := ui.center(r.preview,min(r.preview.w-50,f32(418)),228)
     if s.variant >= 2 && s.trigger == 0 {
         failed := s.variant == 3

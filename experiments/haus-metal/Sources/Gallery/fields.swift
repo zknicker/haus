@@ -4,12 +4,16 @@ import AppKit
     let editor = KitEditor(frame: .zero)
     private var generation = -1
     private var input: Input?
+    private var shownHex: String?
     private var target: Command?
     private weak var host: GalleryView?
     let finder: Bool
+    private let local: Bool
+    var id: String? { target?.id }
 
-    init(finder: Bool) {
+    init(finder: Bool, local: Bool = false) {
         self.finder = finder
+        self.local = local
         super.init(frame: .zero)
         borderType = .noBorder
         drawsBackground = false
@@ -21,6 +25,7 @@ import AppKit
         editor.focused = { [weak self] in
             guard let self, let host = self.host else { return }
             host.scene.focus = self.target?.id
+            if self.browserEditingField { host.browserAddress.begin(in: host) }
             host.refreshFocus()
         }
         editor.cancel = { [weak self] in self?.escape() }
@@ -28,10 +33,22 @@ import AppKit
 
     required init?(coder: NSCoder) { nil }
 
+    private var browserEditingField: Bool {
+        !finder && !local && host?.scene.current.title == GalleryBrowserAddress.page
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let hit = super.hitTest(point)
+        if hit != nil, browserEditingField, let host, !host.browserAddress.editing { return host }
+        return hit
+    }
+
     func align(in host: GalleryView, at target: Command?, palette: Palette) {
         self.host = host
         let scene = host.scene
         guard let target else {
+            self.target = nil
+            shownHex = nil
             if window?.firstResponder === editor { window?.makeFirstResponder(host) }
             isHidden = true
             return
@@ -43,34 +60,101 @@ import AppKit
         generation = scene.generation
         isHidden = false
         frame = target.bounds
+        let enabled = target.type != .disabled
+        editor.isEditable = enabled
+        editor.isSelectable = enabled
+        editor.setAccessibilityEnabled(enabled)
+        if !enabled && window?.firstResponder === editor { window?.makeFirstResponder(host) }
         editor.multiline = target.semanticRole == .editor
         editor.minSize = bounds.size
         editor.setFrameSize(CGSize(width: bounds.width, height: max(bounds.height, editor.bounds.height)))
         editor.setAccessibilityLabel(target.title)
-        editor.placeholder = finder ? "Search" : target.title
-        let font = palette.fonts[finder || kind == .hex ? 7 : 0]
+        editor.placeholder = kind == .oneTimeCode || !enabled ? "" : (finder ? "Search" : target.title)
+        if browserEditingField { editor.placeholder = "Search or enter a URL" }
+        let font = kind == .oneTimeCode
+            ? NSFont.monospacedSystemFont(ofSize: 17 * scene.textScale, weight: .semibold)
+            : palette.fonts[finder || kind == .hex ? 7 : 0]
         if editor.font != font { editor.font = font }
-        editor.textColor = palette[.text]
+        editor.textColor = palette[enabled ? .text : .muted]
         editor.insertionPointColor = palette[.text]
         editor.textContainerInset = CGSize(
             width: 0,
-            height: max(1, (min(24, bounds.height) - ceil(font.ascender - font.descender + font.leading)) / 2))
-        let text = finder ? scene.query : scene.draft
+            height: max(1, ((kind == .oneTimeCode ? bounds.height : min(24, bounds.height))
+                - ceil(font.ascender - font.descender + font.leading)) / 2))
+        let text = browserEditingField ? host.browserAddress.display(in: host)
+            : local ? (changed ? "" : editor.string) : finder ? scene.query : scene.draft
+        let updateText = kind != .hex || text != shownHex
+        shownHex = kind == .hex ? text : nil
         if changed { editor.undoManager?.removeAllActions() }
-        if changed || (!editor.hasMarkedText() && editor.string != text) {
+        if changed || (updateText && !editor.hasMarkedText() && editor.string != text) {
             editor.replaceContent(text)
             editor.setSelectedRange(NSRange(location: (text as NSString).length, length: 0))
         }
+        editor.setAccessibilityRole(editor.multiline ? .textArea : .textField)
+        if browserEditingField {
+            configureBrowserEditor()
+        } else if host.formStoryActive {
+            FormStory.configure(editor, target: target, variant: scene.state.variant, count: scene.state.typed)
+        } else {
+            editor.setAccessibilityHelp(nil)
+        }
+        if kind == .oneTimeCode {
+            let slots = scene.items.filter { $0.type == .stroke && target.bounds.contains($0.bounds) }.map(\.bounds)
+            FormStory.layoutCode(editor, slots: slots, font: font)
+        }
+        if !browserEditingField {
+            editor.setAccessibilityExpanded(false)
+            editor.setAccessibilityLinkedUIElements(nil)
+        }
         editor.submit = kind == .notes ? nil : { [weak self] in self?.submit() }
-        if finder || kind == .command || kind == .search {
+        if browserEditingField {
+            editor.handleKey = { [weak host] in
+                guard let host, [51, 117].contains($0.keyCode),
+                    $0.modifierFlags.intersection([.command, .control, .option, .shift]) == .shift
+                else { return false }
+                return host.browserAddress.removeHighlighted(in: host)
+            }
+        } else if kind == .hex {
+            editor.handleKey = { [weak host, weak editor] event in
+                guard let editor else { return false }
+                return host?.handleHexKey(event, in: editor) ?? false
+            }
+        } else {
+            editor.handleKey = nil
+        }
+        if finder || kind == .command || kind == .search || browserEditingField {
             editor.navigate = { [weak self] step in self?.navigate(step) }
         } else {
             editor.navigate = nil
         }
     }
 
+    func textDidEndEditing(_ notification: Notification) {
+        if browserEditingField, let host { host.browserAddress.end(in: host) }
+        if input == .hex, target != nil { host?.commitHex(editor) }
+    }
+
+    func clearLocal() {
+        editor.replaceContent("", resetHistory: true)
+        editor.setSelectedRange(.init(location: 0, length: 0))
+    }
+
     func textDidChange(_ notification: Notification) {
-        guard let scene = host?.scene, !editor.hasMarkedText() else { return }
+        guard let scene = host?.scene, !local, !editor.hasMarkedText() else { return }
+        if input == .hex { return }
+        if browserEditingField, let host {
+            host.browserAddress.edit(editor.string, in: host)
+            return
+        }
+        if input == .oneTimeCode {
+            let value = FormStory.code(editor.string)
+            if value != editor.string {
+                editor.replaceContent(value)
+                editor.setSelectedRange(.init(location: value.utf16.count, length: 0))
+            }
+            scene.edit(value)
+            return
+        }
         if finder {
             scene.filter(editor.string)
             return
@@ -88,11 +172,19 @@ import AppKit
     func textView(_ textView: NSTextView, shouldChangeTextIn affectedCharRange: NSRange, replacementString: String?)
         -> Bool
     {
+        guard textView.isEditable else { return false }
         guard let replacementString, !textView.hasMarkedText() else { return true }
+        if input == .hex {
+            let text = (textView.string as NSString)
+                .replacingCharacters(in: affectedCharRange, with: replacementString)
+            return GalleryState.acceptsHexDraft(text)
+        }
         if input == .oneTimeCode {
-            return replacementString.allSatisfy(\.isNumber)
-                && (textView.string as NSString).length - affectedCharRange.length + replacementString.utf16.count
-                    <= 6
+            let available = FormStory.codeLength - (textView.string.utf16.count - affectedCharRange.length)
+            let value = FormStory.code(replacementString, limit: available)
+            if value == replacementString { return true }
+            if !value.isEmpty { textView.insertText(value, replacementRange: affectedCharRange) }
+            return false
         }
         return editor.multiline || replacementString.rangeOfCharacter(from: .newlines) == nil
     }
@@ -100,13 +192,17 @@ import AppKit
     func submit() {
         guard let host else { return }
         let scene = host.scene
-        if finder, let page = scene.visiblePages.first {
+        if browserEditingField {
+            host.browserAddress.commit(in: host)
+        } else if finder, let page = scene.visiblePages.first {
             scene.filter("")
             host.selectPage(page)
         } else if input == .hex {
-            if scene.state.typed > 0 { host.dismissAll() } else { host.announce("Enter six hexadecimal digits.") }
+            host.commitHex(editor)
         } else if !finder, let send = scene.controls.first(where: { $0.action == .submit }) {
             host.activate(send)
+        } else if host.formStoryActive, let help = editor.accessibilityHelp(), input != .search {
+            host.announce(help)
         } else if !finder, let row = scene.controls.first(where: { $0.semanticRole == .row && $0.action != .open })
         {
             host.activate(row)
@@ -115,6 +211,11 @@ import AppKit
 
     private func escape() {
         guard let host else { return }
+        if browserEditingField {
+            host.browserAddress.escape(in: host)
+            return
+        }
+        if input == .hex { host.commitHex(editor) }
         if finder && !host.scene.query.isEmpty {
             host.scene.filter("")
             return
@@ -126,61 +227,20 @@ import AppKit
         host.cancelOperation(nil)
     }
 
+    private func configureBrowserEditor() {
+        editor.setAccessibilityRole(.comboBox)
+        editor.setAccessibilityHelp("Use arrows to inspect suggestions, Return to open, or Shift-Delete to remove a visit.")
+    }
+
     private func navigate(_ step: Int) {
         guard let host else { return }
+        if browserEditingField {
+            host.browserAddress.move(step, in: host)
+            return
+        }
         let rows = host.scene.controls.filter {
             finder ? $0.action == .open : $0.semanticRole == .row && $0.action != .open
         }
         if let row = step > 0 ? rows.first : rows.last { host.focus(row) }
-    }
-}
-
-extension GalleryView {
-    func installFields() {
-        addSubview(finder)
-        addSubview(field)
-        datePicker.datePickerStyle = .textFieldAndStepper
-        datePicker.datePickerElements = .yearMonthDay
-        datePicker.target = self
-        datePicker.action = #selector(didPickDate)
-        datePicker.isHidden = true
-        addSubview(datePicker)
-        registerForDraggedTypes([.fileURL])
-    }
-
-    func alignFields() {
-        let palette = Palette(scene)
-        let name: NSAppearance.Name = scene.light == 0 ? .darkAqua : .aqua
-        if appearance?.name != name { appearance = NSAppearance(named: name) }
-        if scene.fitReceipt(alignReadable(palette)) { _ = alignReadable(palette) }
-        finder.align(in: self, at: scene.controls.first { $0.action == .search }, palette: palette)
-        field.align(in: self, at: scene.controls.first { $0.action == .edit }, palette: palette)
-        if let date = scene.controls.first(where: { $0.action == .date }) {
-            datePicker.datePickerStyle = date.value == 2 ? .clockAndCalendar : .textFieldAndStepper
-            datePicker.datePickerElements = date.value == 1 ? [.yearMonthDay, .hourMinute] : .yearMonthDay
-            datePicker.frame = date.bounds
-            datePicker.isHidden = false
-            if datePicker.dateValue != scene.date { datePicker.dateValue = scene.date }
-            datePicker.setAccessibilityLabel(date.title)
-        } else {
-            datePicker.isHidden = true
-        }
-    }
-
-    @objc private func didPickDate() { scene.pickDate(datePicker.dateValue) }
-
-    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard scene.controls.contains(where: { $0.action == .attach && $0.value != 0 }) else { return [] }
-        return .copy
-    }
-
-    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        guard draggingEntered(sender) == .copy,
-            let url = sender.draggingPasteboard.readObjects(
-                forClasses: [NSURL.self],
-                options: [.urlReadingFileURLsOnly: true])?.first as? URL
-        else { return false }
-        scene.attach(url.lastPathComponent)
-        return true
     }
 }

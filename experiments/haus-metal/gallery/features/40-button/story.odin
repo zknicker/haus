@@ -12,13 +12,20 @@ story :: proc() -> catalog.Example {
 }
 draw :: proc(c:^ui.Canvas,r:catalog.Regions,s:catalog.State) {
     i := s.variant
-    sizes := [?]f32{ui.BUTTON_SM,ui.BUTTON_MD,38}
-    b := ui.center(r.preview,114+f32(s.size)*12,sizes[s.size])
-    ui.button(c,catalog.Action.Trigger,b,s.trigger == 0 ? actions[i] : receipts[i],tones[i],s.toggle == 0)
+    name := s.trigger == 0 ? actions[i] : receipts[i]
+    b := button_box(c,r.preview,name,s.size)
+    ui.button(c,catalog.Action.Trigger,b,name,tones[i],s.toggle == 0)
     catalog.options(c,r,s,"Enabled",styles[:])
     for _,j in styles {
         tile := catalog.variant(c,r,s,styles[:],j)
-        sample := ui.center(tile,min(tile.w-20,98),ui.BUTTON_MD)
+        sample := button_box(c,tile,actions[j],1)
         ui.button(c,catalog.Action.Trigger,sample,actions[j],tones[j],interactive=false)
     }
+}
+
+button_box :: proc(c:^ui.Canvas, region:ui.Box, title:cstring, size:i32) -> ui.Box {
+    heights := [?]f32{ui.BUTTON_SM,ui.BUTTON_MD,ui.SPACE*10}
+    padding := [?]f32{ui.SPACE*2.25,ui.SPACE*2.75,ui.SPACE*4}
+    width := min(region.w, c.measure(title,13*c.text_scale)+2*padding[size])
+    return ui.center(region,width,heights[size])
 }

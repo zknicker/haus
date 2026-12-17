@@ -52,6 +52,7 @@ extension Surface: NSMenuItemValidation {
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if actions.modal || !viewer.isHidden { return false }
         if !commands.isHidden { return item.action == #selector(showCommands) }
         guard let destination = item.representedObject as? MenuRoute else { return true }
         return destination(scene) != nil
@@ -69,6 +70,7 @@ extension Surface: NSMenuItemValidation {
     }
 
     @objc func activateControl(_ sender: TargetButton) {
+        guard sender.isEnabled else { return }
         let control = scene.controls[sender.tag]
         let row = sidebarRow(sender)
         client.sidebar.drop(save: false)
@@ -113,11 +115,20 @@ extension Surface: NSMenuItemValidation {
         case .forward: navigate(.forward)
         case .reload: reloadChat()
         case .send: client.send()
+        case .attach: attachFiles()
+        case .cancelReply:
+            client.cancelReply()
+            window?.makeFirstResponder(editor)
+        case .latest: client.showLatestMessages()
+        case .retry, .discard:
+            guard let failed = client.failedSends.first else { return }
+            if control.action == .retry { client.retryFailedSend(failed.id) }
+            else { client.discardFailedSend(failed.id) }
         case .newTask: navigate(.go(.home))
         case .pick:
             pickerMenu(sender)?.popUp(positioning: nil, at: .zero, in: sender)
         case .start: client.startTask()
-        case .prompt, .transcript, .editor, .webContent, .divider: preconditionFailure("Native input")
+        case .prompt, .transcript, .editor, .files, .webContent, .divider: preconditionFailure("Native input")
         }
     }
 
@@ -155,9 +166,10 @@ extension Surface: NSMenuItemValidation {
             window?.makeFirstResponder(prompt)
             return
         }
-        window?.makeFirstResponder(editor)
-        if let field = editor.currentEditor() {
-            field.selectedRange = NSRange(location: field.string.utf16.count, length: 0)
+        guard !editorScroll.isHidden else { return }
+        if window?.firstResponder !== editor {
+            window?.makeFirstResponder(editor)
+            editor.setSelectedRange(NSRange(location: editor.string.utf16.count, length: 0))
         }
     }
 
@@ -187,6 +199,7 @@ final class TargetButton: NSButton {
     }
 
     override func mouseEntered(with event: NSEvent) {
+        guard isEnabled else { return }
         surface?.scene.hover = identifier?.rawValue
         surface?.draw()
     }
@@ -198,10 +211,11 @@ final class TargetButton: NSButton {
         }
     }
 
-    override var acceptsFirstResponder: Bool { true }
+    override var acceptsFirstResponder: Bool { isEnabled }
 
     override func becomeFirstResponder() -> Bool {
         guard super.becomeFirstResponder() else { return false }
+        surface?.scene.keyboardNavigation = NSApp.currentEvent?.type != .leftMouseDown
         surface?.scene.focus = identifier?.rawValue
         surface?.draw()
         return true
@@ -215,6 +229,7 @@ final class TargetButton: NSButton {
     }
 
     override func keyDown(with event: NSEvent) {
+        surface?.scene.keyboardNavigation = true
         if surface?.sidebarKey(self, event) != true { super.keyDown(with: event) }
     }
 
@@ -223,9 +238,26 @@ final class TargetButton: NSButton {
     }
 
     override func mouseDown(with event: NSEvent) {
+        guard isEnabled, let owner = surface else { return }
+        let id = identifier
         modifiers = event.modifierFlags
-        defer { modifiers = [] }
+        owner.scene.keyboardNavigation = false
+        owner.scene.pressed = id?.rawValue
+        owner.scene.hover = id?.rawValue
+        owner.draw()
+        defer {
+            modifiers = []
+            owner.scene.pressed = nil
+            owner.draw()
+        }
         super.mouseDown(with: event)
+    }
+
+    override func highlight(_ flag: Bool) {
+        super.highlight(flag)
+        guard let owner = surface else { return }
+        owner.scene.pressed = flag ? identifier?.rawValue : nil
+        owner.draw()
     }
 
     override func otherMouseDown(with event: NSEvent) {

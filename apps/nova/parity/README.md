@@ -39,6 +39,25 @@ relaunch. Inspect `nova-dark.png` from the live exchange, then `nova.png` and `e
 after recovery. Nova captures composite the Metal scene and native controls. Electron uses
 a renderer screenshot. The earlier `ready` file only signals subscription readiness.
 
+## Replies, reactions and files
+
+Run `apps/nova/nova.sh compare` with one of these journey names. Each run uses an
+isolated channel and checks the visible result against the Server.
+
+- [`chat.replies`](../../website/e2e/nova/replies.spec.ts) sends two inline replies to
+  the same message. Check each author, parent, root and chat. Move the parent outside the
+  latest 50 messages, restart, then jump back from the quote in each client.
+- [`chat.reactions`](../../website/e2e/nova/reactions.spec.ts) starts with two reactions
+  from a peer. Use the context picker to add your own thumbs-up. Restart, remove it and
+  restart again. Compare each actor, emoji order, visible labels and checked states. Nova
+  also checks focus through a resize and after removal.
+- [`chat.attachments`](../../website/e2e/nova/attachments.spec.ts) sends two images and
+  three text files per client. Check the pending rows, stored IDs, file hashes, order and
+  type. Reload, traverse the strip and compare viewer navigation and zoom. Inspect
+  `electron-strip-start.png` and `nova-strip-edge.png` at each minimum window width.
+  The result records whether Electron clips the first file. A successful delivery and
+  viewer check alone cannot establish layout parity at minimum width.
+
 ## Start a Task on Home
 
 Run `apps/nova/nova.sh compare shell.home` to [compare Task starts](../../website/e2e/nova/home.spec.ts).

@@ -81,33 +81,13 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
 toolbar :: proc(c:^ui.Canvas,s:catalog.State,b:ui.Box) {
     pill := ui.box(b.x+60,b.y-34,150,30)
     group := ui.reveal(c,{b.x-ui.AVATAR-ui.AVATAR_GAP,pill.y,ui.AVATAR+ui.AVATAR_GAP+max(b.w,212),b.h+34})
-    ui.card(c,pill,15)
-    items := [?]int{0,2,4,45}
-    for i,j in items { catalog.quick_reaction(c,{pill.x+4+f32(j)*23,pill.y+4,22,22},s,i) }
-    ui.fill(c,{pill.x+98,pill.y+7,1,16},.Line)
-    ui.icon_button(c,{pill.x+101,pill.y+4,22,22},"Copy","square.on.square",A.Copy,i32(catalog.Copy.Message),.Muted)
-    ui.icon_button(c,{pill.x+124,pill.y+4,22,22},"Reply","arrowshape.turn.up.left",A.Reply,1,.Muted)
+    ui.message_toolbar(c,pill,s.reactions,A.React,A.Copy,A.Reply,i32(catalog.Copy.Message))
     ui.end_reveal(c,group)
 }
 
 message_menu :: proc(c:^ui.Canvas,r:catalog.Regions,s:catalog.State,bubble:ui.Box) {
     origin := ui.box(bubble.x+s.anchor_x,bubble.y+s.anchor_y,0,0)
-    m := ui.popover(c,catalog.window(r),origin,"Message actions",248,128,false)
-    items := [?]int{0,2,3,16,31,4}
-    for i,j in items { catalog.quick_reaction(c,{m.x+9+f32(j)*34,m.y+7,28,28},s,i) }
-    more := ui.box(m.x+212,m.y+7,28,28)
-    ui.icon_button(c,more,"Add reaction","face.smiling",A.Panel,4,.Muted,role=.Popup)
-    ui.separator(c,ui.inset(m,6),34)
-    choices := [?]struct{label,icon:cstring,action:A,value:i32}{
-        {"Copy message","square.on.square",.Copy,i32(catalog.Copy.Message)},
-        {"Reply","arrowshape.turn.up.left",.Reply,1},
-        {"View turn details","waveform.path.ecg.rectangle",.Panel,5},
-    }
-    for item,i in choices {
-        row := ui.box(m.x+5,m.y+43+f32(i)*27,m.w-10,27)
-        ui.symbol(c,{row.x+6,row.y,16,row.h},item.icon,.Muted,13)
-        ui.label(c,{row.x+31,row.y,row.w-35,row.h},item.label,.Detail)
-        ui.target(c,row,item.label,item.action,item.value,.Row,radius=7)
-    }
+    more := ui.message_menu(c,catalog.window(r),origin,s.reactions,A.React,A.Copy,A.Reply,A.Panel,
+                            i32(catalog.Copy.Message),details=true)
     if s.panel==4 { catalog.reaction_picker(c,r,s,more) }
 }

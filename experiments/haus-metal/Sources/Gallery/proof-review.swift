@@ -6,16 +6,30 @@ extension Proof {
         view.window?.setContentSize(CGSize(width: 1300, height: 836))
         view.window?.contentView?.layoutSubtreeIfNeeded()
         var metrics: [String: CGFloat] = [:]
+        var menuOptions: [String: MenuReviewOptions] = [:]
         func measure(_ name: String, _ box: CGRect) {
             metrics[name + "Width"] = box.width
             metrics[name + "Height"] = box.height
         }
-        func popup(_ name: String, padding: CGFloat = 20) throws -> CGRect {
+        func capturePanel(_ name: String, panel: CGRect, anchor: CGRect, padding: CGFloat) throws {
+            measure(name, panel)
+            metrics[name + "End"] = panel.maxX - anchor.maxX
+            metrics[name + "Above"] = panel.maxY <= anchor.minY ? 1 : 0
+            metrics[name + "Gap"] = max(anchor.minY - panel.maxY, panel.minY - anchor.maxY)
+            metrics[name + "RoomBelow"] = view.bounds.maxY - anchor.maxY
+            metrics[name + "RoomAbove"] = anchor.minY - view.bounds.minY
+            try save(name, crop: panel.union(anchor).insetBy(dx: -padding, dy: -padding))
+        }
+        func popup(_ name: String, padding: CGFloat = 20, anchor: CGRect? = nil) throws -> CGRect {
             guard scene.modal, let card = scene.accessibleItems.first(where: { $0.type == .card }) else {
                 throw GalleryError.failed("Missing in-window popover " + name)
             }
-            measure(name, card.bounds)
-            try save(name, crop: card.bounds.insetBy(dx: -padding, dy: -padding))
+            if let anchor {
+                try capturePanel(name, panel: card.bounds, anchor: anchor, padding: padding)
+            } else {
+                measure(name, card.bounds)
+                try save(name, crop: card.bounds.insetBy(dx: -padding, dy: -padding))
+            }
             return card.bounds
         }
 
@@ -42,7 +56,27 @@ extension Proof {
             metrics[name + "Inset"] = icon.bounds.minX - picker.bounds.minX
             try save(
                 name, crop: CGRect(x: device.bounds.minX - 20, y: picker.bounds.minY - 20, width: 608, height: 65))
+            let menuName = name + "-menu"
+            try click(picker)
+            guard let menu = view.activeMenu, menu.surface.isSelection,
+                let selected = menu.options.first(where: \.menuSelected)?.title
+            else { throw GalleryError.failed("Missing in-window select " + menuName) }
+            let rect = view.convert(menu.surface.panel, from: menu.surface)
+            measure(menuName, rect)
+            metrics[menuName + "Start"] = rect.minX - picker.bounds.minX
+            metrics[menuName + "Gap"] = rect.minY - picker.bounds.maxY
+            menuOptions[menuName] = MenuReviewOptions(items: menu.options.map(\.title), selected: selected)
+            try save(menuName, crop: rect.union(picker.bounds).insetBy(dx: -14, dy: -14))
+            try key("@escape")
+            guard view.activeMenu == nil, scene.focused?.id == picker.id else {
+                throw GalleryError.failed("Select focus return " + menuName)
+            }
         }
+
+        let models = try checkPickers { name, panel, trigger in
+            try capturePanel(name, panel: panel, anchor: trigger, padding: 14)
+        }
+        menuOptions["model"] = MenuReviewOptions(items: models, selected: models[0])
 
         try open("AI chat")
         let message = try find("The unread badges are in.")
@@ -52,8 +86,9 @@ extension Proof {
         try clickText(message, crop: bubble.insetBy(dx: -60, dy: -60))
         try choose(message, "Message actions")
         _ = try popup("context")
-        try press("Add reaction")
-        _ = try popup("reactions", padding: 13)
+        let add = try find("Add reaction")
+        try click(add)
+        _ = try popup("reactions", padding: 13, anchor: add.bounds)
         try key("@escape")
         try key("@escape")
         try key("@context")
@@ -90,9 +125,11 @@ extension Proof {
             !NSColorPanel.sharedColorPanelExists || !NSColorPanel.shared.isVisible
         else { throw GalleryError.failed("Detached color picker") }
         try key("@escape")
+        try reviewControls(measure: measure)
         try JSONEncoder().encode(scene.pages.map(\.title)).write(
             to: destination.appendingPathComponent("pages.json"))
         try JSONEncoder().encode(metrics).write(to: destination.appendingPathComponent("metrics.json"))
+        try JSONEncoder().encode(menuOptions).write(to: destination.appendingPathComponent("menu-options.json"))
     }
 
     func hover(_ target: Command) throws {
@@ -139,4 +176,9 @@ extension Proof {
         }
         text.setSelectedRange(NSRange(location: 0, length: 0))
     }
+}
+
+private struct MenuReviewOptions: Encodable {
+    let items: [String]
+    let selected: String
 }

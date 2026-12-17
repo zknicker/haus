@@ -35,7 +35,11 @@ extension Surface: NSTextViewDelegate {
     }
 
     func textDidChange(_ notification: Notification) {
-        if !prompt.hasMarkedText() { client.home.edit(prompt.string) }
+        if notification.object as? NSTextView === editor {
+            guard !editor.hasMarkedText(), editingChat == client.chatID else { return }
+            client.edit(editor.string)
+            if measureComposer() { refresh() }
+        } else if !prompt.hasMarkedText() { client.home.edit(prompt.string) }
     }
 
     func pickerMenu(_ button: TargetButton) -> NSMenu? {

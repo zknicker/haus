@@ -22,14 +22,13 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
         if s.variant==1 {
             row := ui.box(b.x,b.y+34,b.w,ui.INLINE_HEIGHT)
             catalog.inline_menu(c,&row,"Choose Project",catalog.projects[:],s.project,.Project,"number")
+            ui.menu_item(c,"Archived project",A.Project,enabled=false)
         } else {
             catalog.select_menu(c,{b.x,b.y+34,b.w,38},"Choose Project",catalog.projects[:],s.project,.Project,"number")
         }
     } else if s.variant == 2 {
-        ui.label(c,{b.x,b.y,168,23},"Model",.Label)
-        ui.label(c,{b.x+200,b.y,122,23},"Effort",.Label)
-        catalog.select_menu(c,{b.x,b.y+34,186,38},"Choose model",catalog.models[:],s.model,.Model,"cpu")
-        catalog.select_menu(c,{b.x+200,b.y+34,128,38},"Choose effort",catalog.efforts[:],s.effort,.Effort)
+        ui.label(c,{b.x,b.y,b.w,23},"Model",.Label)
+        catalog.select_menu(c,{b.x,b.y+34,b.w,38},"Choose model",catalog.models[:],s.model,.Model,"cpu")
     } else {
         ui.label(c,{b.x,b.y,b.w,23},"Run on",.Label)
         catalog.select_menu(c,{b.x,b.y+34,b.w,38},"Choose Device",catalog.devices[:],s.device,.Device,"laptopcomputer")

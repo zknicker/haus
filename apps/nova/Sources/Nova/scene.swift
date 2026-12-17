@@ -8,7 +8,7 @@ import WebKit
 enum Action: Int32 {
     case sidebar, reload, transcript, editor, send, selectTab, closeTab, back, forward
     case selectPage, closePage, reloadPage, webContent, divider, newTask, prompt, pick, start
-    case section, toggleSidebar, commands
+    case section, toggleSidebar, commands, attach, files, cancelReply, latest, retry, discard
 }
 extension Command { var action: Action { Action(rawValue: option)! } }
 
@@ -31,7 +31,13 @@ extension Command { var action: Action { Action(rawValue: option)! } }
     private(set) var controls = [Command]()
     private(set) var size = CGSize(width: 1140, height: 762)
     private(set) var light: Int32 = 1
+    var editorHeight: Float = 0
+    var chatNotice: String? {
+        client.draft.attachmentError ?? client.draft.sendError ?? client.messageActionError
+    }
     var focus: String?
+    var keyboardNavigation = true
+    var focusRing: String? { keyboardNavigation ? focus : nil }
     var pressed: String?
     var hover: String?
 
@@ -114,6 +120,14 @@ extension Command { var action: Action { Action(rawValue: option)! } }
             state.branch = home.selected(.repo)?.id == nil ? 0 : home.options(.branch).isEmpty ? 1 : 2
         }
         let draft = client.draft
+        state.read_only = client.selected?.isReadOnly == true ? 1 : 0
+        state.replying = draft.replyTarget == nil ? 0 : 1
+        state.attachments = draft.attachments.isEmpty && !draft.preparingAttachments ? 0 : 1
+        if client.pendingSend != nil && state.messages <= 0 { state.messages = 1 }
+        state.history = client.isBrowsingHistory ? 1 : 0
+        state.recovery = client.failedSends.isEmpty ? 0 : 1
+        state.chat_notice = chatNotice == nil ? 0 : 1
+        state.editor_height = editorHeight
         if draft.failed {
             state.composer = 3
         } else if draft.sending {
@@ -131,7 +145,7 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         }
         sectionScroll = state.section_first
         items = Array(buffer.prefix(Int(count)))
-        controls = items.filter { $0.type == .target }
+        controls = items.filter { $0.type == .target || $0.type == .disabled }
     }
 
     func text(_ item: Command) -> String {
@@ -151,6 +165,11 @@ extension Command { var action: Action { Action(rawValue: option)! } }
             return count > 99 ? "99+" : String(count)
         case "choice": return client.home.label(Home.Picker(rawValue: item.value)!)
         case "notice": return client.home.notice ?? ""
+        case "chat-notice": return chatNotice ?? ""
+        case "reply": return "Replying to \(client.draft.replyTarget?.author.name ?? "")"
+        case "failed":
+            guard let failure = client.failedSends.first else { return "" }
+            return "Couldn’t send · " + (failure.text.isEmpty ? failure.attachments.map(\.filename).joined(separator: ", ") : failure.text)
         case "task":
             guard let task = client.selectedTask else { return "" }
             return "\(task.shortID)   \(task.title)"
@@ -165,6 +184,8 @@ extension Command { var action: Action { Action(rawValue: option)! } }
 
     func label(_ item: Command) -> String {
         switch item.action {
+        case .retry, .discard:
+            item.title + " failed message"
         case .pick:
             Home.Picker(rawValue: item.value)!.title + " · "
                 + client.home.label(Home.Picker(rawValue: item.value)!)

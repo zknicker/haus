@@ -10,7 +10,7 @@ import "feature:browser"
 Action :: enum i32 {
     Sidebar, Reload, Transcript, Editor, Send, Select_Tab, Close_Tab, Back, Forward,
     Select_Page, Close_Page, Reload_Page, Web_Content, Divider, New_Task, Prompt, Pick, Start,
-    Section, Toggle_Sidebar, Commands,
+    Section, Toggle_Sidebar, Commands, Attach, Files, Cancel_Reply, Latest, Retry, Discard,
 }
 Connection :: enum i32 { Starting, Live, Reconnecting, Stopped }
 Workspace :: struct {

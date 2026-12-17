@@ -3,8 +3,8 @@ import "kit:ui"
 import "gallery:catalog"
 
 A :: catalog.Action
-names := [?]cstring{"Projects","Captains","Tasks"}
-icons := [?]cstring{"number","person.2","checklist"}
+names := [?]cstring{"Projects","Captains","Tasks","Workspace"}
+icons := [?]cstring{"number","person.2","checklist","sidebar.left"}
 projects := [?]cstring{"all","product","design"}
 captains := [?]cstring{"Blippy","Tiny","Zach"}
 tasks := [?]cstring{"New sidebar","Unread badges","Review colors"}
@@ -19,6 +19,11 @@ story :: proc() -> catalog.Example {
 draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     catalog.variants(c,r,s,names[:],icons[:])
     p := catalog.inspector(c,r,s,names[:],"Section")
+    if s.variant == 3 {
+        catalog.hint(c,p,"← →","Resize sidebar")
+        workspace(c,r,s)
+        return
+    }
     catalog.hint(c,p,"Space","Lift or drop")
     catalog.hint(c,p,"↑ ↓","Reorder",1)
     catalog.hint(c,p,"Esc","Cancel",2)
@@ -60,4 +65,32 @@ row_menu :: proc(c:^ui.Canvas,i:i32,unread,pinned:bool) {
     if i!=0 { ui.menu_item(c,unread ? "Mark as read" : "Mark unread",A.Flag,1<<u32(i)) }
     ui.menu_item(c,pinned ? "Unpin" : "Pin",A.Flag,8<<u32(i))
     ui.menu_item(c,"Copy name",A.Copy,0)
+}
+
+
+workspace :: proc(c:^ui.Canvas,r:catalog.Regions,s:catalog.State) {
+    b := ui.center(r.preview,r.preview.w-36,250)
+    ui.card(c,b,14,.Workspace)
+    ui.card(c,{b.x+1,b.y+1,b.w-2,43},12,.Surface)
+    open := s.toggle != 0
+    ui.icon_button(c,{b.x+8,b.y+6,32,32},"Toggle sidebar","sidebar.left",A.Toggle,role=.Switch,selected=open)
+    ui.label(c,{b.x+50,b.y+7,b.w-58,30},"Haus workspace",.Label)
+    aside:f32 = 0
+    if open {
+        width := s.split == 0 ? f32(240) : f32(s.split)-b.x
+        aside = clamp(width,208,360)
+        side := ui.box(b.x+1,b.y+44,aside-1,b.h-45)
+        ui.fill(c,side,.Surface,0)
+        ui.push(c,{box=side,kind=.Readout,text="Workspace sidebar",value=i32(aside),role=.Status})
+        ui.label(c,{b.x+14,b.y+58,174,24},"Projects",.Label)
+        for name,i in projects {
+            ui.list_row(c,{b.x+8,b.y+92+f32(i)*35,aside-19,32},name,"number",A.Select,i32(i),s.selection==i32(i))
+        }
+        divider := b.x+aside
+        ui.fill(c,{divider,b.y+44,1,b.h-44},.Outline)
+        ui.target(c,{divider-5,b.y+44,11,b.h-44},"Resize sidebar",A.Split,i32(divider),.Splitter,radius=3)
+    }
+    main := ui.box(b.x+aside+14,b.y+63,b.w-aside-28,b.h-77)
+    ui.label(c,{main.x,main.y,main.w,28},projects[s.selection],.Subtitle)
+    ui.label(c,{main.x,main.y+46,main.w,25},"Chat history",.Detail,.Muted)
 }

@@ -35,35 +35,85 @@ import AppKit
         guard scene.state.variant == 2, view.bounds.width == 1080, window.firstResponder === view else {
             throw GalleryError.failed("Window")
         }
-        print("Offscreen menu, resize, first responder and pointer input passed")
+        scene.send(.theme)
+        scene.send(.typeSize, 1)
+        scene.send(.pause)
+        let saved = GalleryPosition(scene, window: window)
+        menu.performActionForItem(at: menu.index(of: buttons))
+        scene.send(.theme)
+        scene.send(.typeSize, 0)
+        scene.send(.pause)
+        window.setContentSize(.init(width: 1180, height: 742))
+        let bytes = try JSONEncoder().encode(saved)
+        try JSONDecoder().decode(GalleryPosition.self, from: bytes).restore(scene, window: window)
+        guard scene.current.title == "Presence", scene.state.variant == 2, scene.light == saved.light,
+            scene.state.type_size == 1, scene.state.paused == saved.paused, window.frame.size == saved.frame.size
+        else { throw GalleryError.failed("Lost Gallery position on reload") }
+        try open("Dialogs & sheets", "Sheet")
+        try press("Preferences")
+        let obscured = GalleryPosition(scene, window: window)
+        try key("@escape")
+        try open("Home composer")
+        try press("Model")
+        guard let picker = view.activeMenu, let filter = picker.filter,
+            let search = menu.item(withTitle: "Find Component…")
+        else { throw GalleryError.failed("Picker and Find Component") }
+        let point = filter.field.convert(CGPoint(x: 48, y: 12), to: view)
+        guard picker.surface.hitTest(point) != nil else { throw GalleryError.failed("Blocked model filter") }
+        menu.performActionForItem(at: menu.index(of: search))
+        guard view.activeMenu == nil, window.firstResponder === view.finder.editor,
+            picker.surface.hitTest(point) == nil
+        else { throw GalleryError.failed("Find left a picker handling input") }
+        obscured.restore(scene, window: window)
+        guard scene.current.title == "Dialogs & sheets", scene.state.variant == 2, !scene.modal else {
+            throw GalleryError.failed("Reload lost the example behind a sheet")
+        }
+        print("Offscreen menu, resize, first responder, pointer and preview restoration passed")
     }
 
     func click(_ requested: Command, fraction: Double = 0.5, at hit: CGPoint? = nil) throws {
         var control = requested
-        if control.action == .menu { throw GalleryError.failed("Choose a menu item with \(control.title)=>item") }
         if control.action == .open {
             scene.reveal(control)
             control = try find(control.title)
         }
         let rect = control.bounds
         let point = hit ?? CGPoint(x: rect.minX + rect.width * fraction, y: rect.midY)
-        let location = view.convert(point, to: nil)
         guard view.control(at: point)?.id == control.id else {
             throw GalleryError.failed("Occluded \(control.title)")
         }
-        if hit == nil && [.edit, .search, .date].contains(control.action) {
+        if hit == nil && [.edit, .search, .date].contains(control.action),
+            let target = view.hitTest(view.convert(point, to: view.superview)), target !== view
+        {
+            // Validate the native destination before focusing. Sending mouseDown to
+            // TextKit would wait for a real mouse-up in its tracking loop.
+            let owner: NSView = control.action == .date ? view.datePicker :
+                (control.action == .search ? view.finder.editor : view.editor(for: control))
+            guard target === owner || target.isDescendant(of: owner) else {
+                throw GalleryError.failed("Wrong editor under \(control.title): \(type(of: target))")
+            }
             view.focus(control)
             return
+        }
+        try pointerClick(at: point)
+        print("Click", control.title)
+    }
+
+    func pointerClick(at point: CGPoint) throws {
+        let location = view.convert(point, to: nil)
+        let hit = view.hitTest(view.convert(point, to: view.superview))
+        guard let window = view.window, let target = hit, target === view else {
+            throw GalleryError.failed("Pointer missed the canvas on \(scene.current.title) at \(point): \(String(describing: hit))")
         }
         for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
             guard
                 let event = NSEvent.mouseEvent(
-                    with: kind, location: location, modifierFlags: [], timestamp: 0, windowNumber: 0,
+                    with: kind, location: location, modifierFlags: [], timestamp: 0,
+                    windowNumber: window.windowNumber,
                     context: nil, eventNumber: 1, clickCount: 1, pressure: 1)
             else { throw GalleryError.failed("Input") }
-            if kind == .leftMouseDown { view.mouseDown(with: event) } else { view.mouseUp(with: event) }
+            if kind == .leftMouseDown { target.mouseDown(with: event) } else { target.mouseUp(with: event) }
         }
-        print("Click", control.title)
     }
 
     func exerciseControls(on tile: Command, failures: inout Set<String>) throws -> Int {
@@ -87,7 +137,7 @@ import AppKit
                 try click(target, fraction: target.adjustable ? 0.6 : 0.5)
                 checkResult()
             }
-            for item in menus[target.id] ?? [] {
+            for item in menus[target.id] ?? [] where item.menuEnabled {
                 try choose(target, item.title)
                 checkResult()
             }
@@ -99,7 +149,8 @@ import AppKit
         try autoreleasepool {
             let png = try view.renderer.snapshot(
                 scene, time: 1.25,
-                overlays: [view.finder, view.field, view.datePicker] + Array(view.readable.values), crop: crop)
+                overlays: [view.finder, view.field, view.formNote, view.datePicker] + Array(view.readable.values)
+                    + [view.activeMenu?.surface, view.tooltip.surface, view.browserAddress.surface].compactMap { $0 }, crop: crop)
             try png.write(to: destination.appendingPathComponent(name + ".png"))
         }
     }

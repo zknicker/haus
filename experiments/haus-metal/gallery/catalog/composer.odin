@@ -1,10 +1,18 @@
 package catalog
 import "kit:ui"
 
-models := [?]cstring{"GPT-5.6 Terra","GPT-5.6 Sol","Claude Opus"}
+models := [?]cstring{"GPT-5.6 Sol","GPT-5.6 Terra","Opus"}
 projects := [?]cstring{"planning","product","all"}
 devices := [?]cstring{"Studio Mac","MacBook Pro","Cloud","Development Mac"}
-efforts := [?]cstring{"Medium","High","Low"}
+
+// Match the comparison Computer's connected ChatGPT and disconnected Claude accounts.
+model_options :: proc(c:^ui.Canvas, selected:i32) {
+    ui.menu_header(c,"ChatGPT")
+    ui.menu_item(c,models[0],Action.Model,0,selected==0)
+    ui.menu_item(c,models[1],Action.Model,1,selected==1)
+    ui.menu_header(c,"Claude")
+    ui.menu_item(c,models[2],Action.Model,2,enabled=false)
+}
 
 history :: proc(c:^ui.Canvas,r:Regions,s:State) {
     if s.sent<2 || s.panel!=0 && s.panel!=7 { return }
@@ -66,9 +74,6 @@ composer :: proc(c:^ui.Canvas,area:ui.Box,s:State,failed:bool = false,stop:bool 
     ready := !offline && (s.typed > 0 || s.attached != 0)
     stopping := stop && !ready
     state:ui.Prompt_State = stopping ? .Stop : !ready ? .Empty : failed ? .Failed : .Ready
-    ui.prompt(c,b,placeholder,Action.Edit,stopping ? Action.Flag : Action.Submit,i32(Input.Message),state,
-              leading=ui.PROMPT_INSET+ui.PROMPT_ACTION-6,value=stopping ? 8 : 0)
-    attach := ui.box(b.x+ui.PROMPT_INSET,b.y+b.h-ui.PROMPT_INSET-ui.PROMPT_ACTION,ui.PROMPT_ACTION,ui.PROMPT_ACTION)
-    ui.fill(c,attach,.Raised,attach.h/2)
-    ui.icon_button(c,attach,"Attach file","link",Action.Attach,1)
+    ui.message_prompt(c,b,placeholder,Action.Edit,stopping ? Action.Flag : Action.Submit,Action.Attach,
+                      i32(Input.Message),state,value=stopping ? 8 : 0)
 }

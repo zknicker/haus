@@ -144,75 +144,83 @@ and an unreliable folder selector. Wait for the tab strip and read visible file 
 The sections show Server reads. They omit issue editing, Decision answers, browsing
 folders and paging back through Activity. Keep those journeys separate.
 
-### Gallery sprint · 2026-12-17 UTC
+### Gallery interactions · 2026-12-17 UTC
 
-[Haus Gallery](../../experiments/haus-metal/README.md) now opens on AI chat. Its 54 pages
-cover 195 variants from controls through assembled conversation and workspace views.
-[Strata](../../docs/internals/strata.md#native-controls-and-the-gallery) defines the input
-contract. Nova and Gallery share prompt geometry, the Home text editor, tab controls, split
-limits, row selection, badges and generated Haus design tokens. Demo changes stay local.
+[Haus Gallery](../../experiments/haus-metal/README.md) opens on AI chat. Nova and Gallery
+share controls, text editing, menu geometry, reactions, motion and Haus tokens through
+[Haus Kit](../../packages/haus-kit/ui). Gallery stories use local fixtures. They earn no
+connected workflow credit.
 
-- `./gallery.sh verify` traversed both themes, captured 117 images and exercised 1,115
-  individual actions across variants at 1080 × 700 with larger text. This count includes
-  repeated actions. Focused checks exercised marked text, keyboard, menus, pasteboard,
-  drag, modal containment and accessibility actions. `window-check` and the 34 documented
-  example journeys passed offscreen. An attempted click on disabled Done failed as intended.
-- Input review found clipped sends, lost reply and file context, stale menu focus, a cancelled
-  draft returning and ambiguous control names. The host now measures receipts with TextKit,
-  keeps the sent context and restores focus by identity. The driver can address a control
-  and a variant separately.
-- Architecture review found two versions of a tab close control, inconsistent Decision rules
-  and a padding click that reached the editor only in Gallery. Both apps now use Kit hit
-  geometry and tabs. Inbox lists open Decisions for the viewer and removes answered ones.
-  The review also removed a stale Home bridge field and corrected device permissions,
-  unread badges and filters.
-- After `./nova.sh check`, fresh offscreen `chat.all`, `shell.panes`, `shell.home` and
-  `shell.commands` comparisons passed. Review caught that opening a chat can focus the input
-  before the test click. The chat and Home drivers now clear focus, click the padding and
-  require focus to return before typing. The runs compare outcomes. The captures still show different shell geometry and Task
-  details. Bring the gallery's portraits, attachment previews and reply context into the
-  connected transcript in Sprint 3. Gallery stories add no parity inventory credit.
+- Run `./gallery.sh dev --background` for a live preview. A successful build replaces
+  the process. Clicking the new window restores the Dock icon. The preview restores the
+  current example, appearance, size and location. Text drafts and active overlays reset.
+  Launch-time activation was intermittent. Deferring the window until after launch and
+  waiting for user activation before becoming a regular app stopped it in observed reloads.
+- [The catalog](../../docs/internals/native-gallery.md#find-a-component) maps 102 product
+  families to 84 interaction groups. The installed libraries exposed 1,429 runtime exports,
+  including utilities and compound parts. The scan resolved 4,290 static uses. Each row
+  names what its example covers and what is still missing in the product.
+- `./gallery.sh verify` passed on 54 pages and 208 variants in both themes. The 1,330
+  action count includes repeats. The minimum layout with larger text, 22 focused groups,
+  `window-check`, 35 documented examples and rejection of a disabled action passed.
+- [The paired review](../../docs/internals/native-gallery.md#compare-with-haus) captured
+  17 states from actual Haus screens and nine from the isolated HeroUI fixture on 11 pages.
+  The other 43 pages have no paired screenshots yet. The report also includes intermediate
+  and reduced motion frames. The catalog rejected an outdated fingerprint, a missing pair
+  and a truncated PNG in disposable copies. A headless browser checked search, filters,
+  6,765 distinct links, 58 images and layout down to 390 pixels.
 
-Live VoiceOver speech, physical input methods, native popup presentation and foreground
-focus remain unverified in this sprint. Reserve desktop checks for an attended session.
+The first sweep missed real problems. Message text stays selectable without a field ring.
+Right-click, the reaction grid and Escape keep menu focus in order. The Device and repository
+pickers keep their 3.75-point icon insets. The color editor stays at its swatch. Inbox and
+chat Decisions have distinct layouts. A tab owns its portrait and close target. Task activity
+reveals its nested rows in both directions and skips the transition for reduced motion.
 
-### Gallery interaction review · 2026-12-17 UTC
+Independent review reproduced a click reaching an exiting panel, Command-K focusing behind
+a picker, a reload losing the Sheet example and an early click on a hidden disclosure row.
+The host now checks the actual hit view, dismisses the old picker before search, restores
+selection from the whole scene and limits input to revealed rows. We also corrected the
+reaction picker’s viewport clearance to 12 points with a 4-point trigger gap. The Kit check
+covers 365 and 366 points of room and the shorter centered case. The paired button check
+compares the rendered width during a press separately from the stable hit area. The primary button
+measured 76 points on hover in both clients and 74 in Electron versus 73 in Gallery on press.
 
-The first sweep verified that controls worked in isolation. It missed pointer focus on a
-message, cramped picker icons, displaced popovers, static activity and different Decision
-and tab designs. Use the [paired review](../../docs/internals/native-gallery.md#compare-with-haus)
-and [Strata review process](../../docs/internals/strata.md#reviewing-an-interaction) on each change.
+Keep visible differences open for review. Native text, search fields and SF Symbols differ
+from the web controls. Buttons and switches approximate the Haus superellipse with circular
+corners. The reaction examples have different available space and open on opposite sides.
+When neither side can fit the full grid, Kit reduces row spacing to keep the choices visible.
+Check physical input methods, VoiceOver speech, system menus, multiple displays and frame
+pacing with someone at the Mac.
 
-- `./gallery.sh review` records 12 dark states across seven pages against the running
-  Electron app. The other 47 pages have no paired capture yet. Expand the same driver as
-  those surfaces change. A captured state still needs visual and interaction review.
-- `./gallery.sh verify` exercised 1,116 actions across 195 variants and 54 pages. Both
-  themes, 35 example journeys, the window check and disabled-action rejection passed.
-- The Device and repository pickers have 3.75-point insets. Clicking a message preserves
-  selection without a pointer ring. A secondary click opens the in-window actions and emoji
-  grid. Escape returns through the menu to the message. Color editing stays by the swatch.
-  The Decision in chat and the Inbox card use separate layouts. Active tabs contain their
-  mark and close target. Task activity now reveals its rows in both directions.
-  Pixel sampling caught an extra active-tab hover wash and the wrong Decision foreground.
-  Both dark captures now show `#18181B` on the active tab and `#0485F7` on the actions.
-- Independent review caught a double-click masking the first click, unchecked images,
-  duplicate tab focus, misplaced reaction overflow and overlapping activity steps. The
-  checks now record the first gesture, decode every linked image, focus the second of two
-  identically named tabs and exercise the crowded states. The two emoji views share a grid.
-  Follow-up review reproduced two more failures. Closing a selected tab now chooses the right
-  neighbor then the left. At 55 ms a click on a still-hidden step can no longer open it.
-- Differences still open for review include SF Symbols and font rendering, ordinary AppKit
-  menus and the 220 ms Metal easing. The samples use different Captains and adjacent messages,
-  which affect the Inbox tint and grouped corners. Check real input methods, spoken VoiceOver,
-  window focus, system menu placement and frame pacing with someone at the Mac.
-- The four hidden client comparisons cover behavior. The connected client still has a
-  different shell, tab marks and last-tab behavior, lacks rich transcript attachments and
-  omits Task details. This review adds no connected workflow credit.
+### Sprint 3 · Daily chat
+
+[Compare replies, reactions and files](parity/README.md#replies-reactions-and-files) on
+the isolated Server. In both clients an inline reply keeps its parent after reload and
+jumps beyond the latest 50 messages. Adding a reaction, reloading, removing it and reloading
+again preserves the peer’s stickers in order. Two PNGs and three documents go from pending
+to confirmed per client. The journeys check stored identity, order, bytes, visible controls,
+zoom and movement to the second image. The Nova viewer also restores focus on Escape.
+
+Review found that a retry after editing only surrounding whitespace could post the same
+message twice. Compare the submitted text when deciding whether to reuse the nonce. A late
+receipt must leave newer drafts and attempts alone. A media viewer reads files through the
+original message even after that row leaves the page. Confirmation keeps the decoded
+thumbnails and horizontal scroll position. A fractional viewport moved the last file by a
+tenth of a point on confirmation. The strip now aligns to the display grid and the driver
+checks equal offsets across the replacement.
+
+At minimum window width Electron can focus a partially clipped first file after ArrowLeft.
+Inspect `electron-strip-start.png` and the recorded measurement. Nova keeps both ends
+reachable. The clients still differ in shell geometry, tab marks, Task details and viewer
+backdrop. Physical drag and drop, trackpad zoom, save sheets, long offline periods and
+live retry recovery need separate proof. The [Swift tests](Tests/NovaClientTests/chat.swift)
+exercise draft and recovery races locally.
 
 ### Next workspace proof
 
-Five of 42 workflows now have comparison evidence. The remaining workspace work is
-`shell.tabs` and `shell.windows`. For tabs, verify the read marker on a real foreground
-return. For windows, begin with one selected tab crossing between two windows and
-surviving reload. Verify each pane’s order and selected tab against Electron. Leave
-window activation, native sheets and drag checks for an explicitly approved desktop run.
+Nine of 42 inventory journeys have drivers. Seven passed offscreen in this sweep, including
+the four chat journeys, Home, commands and split panes. The earlier sidebar result
+brings the number with evidence to eight. Keep `shell.tabs` pending until a foreground run
+confirms that returning to the chat advances the read marker. Begin `shell.windows` with one
+selected tab crossing between two windows and surviving reload. Check both pane orders
+and selection. Only use foreground runs with explicit permission for desktop focus.

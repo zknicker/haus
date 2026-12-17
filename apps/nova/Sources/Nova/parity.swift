@@ -21,7 +21,8 @@ import AppKit
         let env = ProcessInfo.processInfo.environment
         guard args.count == (foreground ? 8 : 7), args[1] == "--parity",
             ["tabs", "sidebar", "restore"].contains(args[2]) == foreground,
-            ["send", "read", "tabs", "panes", "sidebar", "restore", "home", "commands"].contains(args[2]),
+            ["send", "read", "tabs", "panes", "sidebar", "restore", "home", "commands"].contains(args[2])
+                || ChatStep(rawValue: args[2]) != nil,
             env["NODE_ENV"] == "test", env["HAUS_DEV_STACK"] == "1",
             let run = env["HAUS_E2E_RUN_ID"], !run.isEmpty,
             let port = UInt16(args[3]), args[3] == env["HAUS_SERVER_PORT"],
@@ -56,6 +57,14 @@ import AppKit
         guard let chat = client.selected, chat.isAll, surface.window != nil else {
             throw Failure(reason: "Missing #all window")
         }
+        if let step = ChatStep(rawValue: args[2]) {
+            do { try await Self.chat(step, surface, output: output) }
+            catch {
+                try capture(surface, to: output.appendingPathComponent("nova-failed.png"))
+                throw error
+            }
+            return
+        }
         if args[2] == "panes" {
             return try await panes(
                 surface, draft: args[4], marker: String(args[5].dropFirst(5)), output: output)
@@ -68,14 +77,21 @@ import AppKit
             try await wait("Receive the live Electron message") {
                 visible(in: surface, matching: markers).map(\.content) == [markers[0]]
             }
+            guard let send = surface.buttons.first(where: { $0.accessibilityLabel() == "Send" }),
+                !send.isEnabled, !send.isAccessibilityEnabled(), !send.acceptsFirstResponder
+            else { throw Failure(reason: "Empty composer must expose a disabled Send control") }
             try type(markers[1], in: surface)
             try press("Send", in: surface)
+            guard let pending = surface.transcript.rows.last, pending.message.posted == nil,
+                pending.message.content == markers[1], pending.mine, surface.transcript.view.visibleRect.contains(pending.box),
+                surface.editor.string.isEmpty else { throw Failure(reason: "Missing outgoing transcript bubble") }
+            try capture(surface, to: output.appendingPathComponent("nova-sending.png"))
         }
         try await wait("Read both messages once, in order") {
             visible(in: surface, matching: markers).map(\.content) == markers
         }
         try await wait("Wait for the send receipt") { !client.draft.sending }
-        guard surface.editor.stringValue.isEmpty else {
+        guard surface.editor.string.isEmpty else {
             throw Failure(reason: "Unexpected draft after delivery or relaunch")
         }
         try capture(surface, to: output.appendingPathComponent(sending ? "nova-dark.png" : "nova.png"))
@@ -88,13 +104,13 @@ import AppKit
     static func capture(_ surface: Surface, to url: URL) throws {
         let png = try surface.renderer.snapshot(
             surface.scene, time: surface.time,
-            overlays: [surface.transcript.scroll, surface.editor, surface.promptScroll, surface.commands])
+            overlays: [surface.transcript.scroll, surface.editorScroll, surface.files, surface.promptScroll, surface.commands, surface.actions, surface.viewer])
         try png.write(to: url)
     }
 
     static func clickComposerPadding(_ rect: CGRect, in surface: Surface) throws {
         guard let window = surface.window, window.makeFirstResponder(nil),
-            surface.editor.currentEditor() == nil, window.firstResponder !== surface.prompt
+            window.firstResponder !== surface.editor, window.firstResponder !== surface.prompt
         else { throw Failure(reason: "Composer still focused before padding click") }
         let padding = CGPoint(x: rect.midX, y: rect.minY - 5)
         guard surface.hitTest(surface.convert(padding, to: surface.superview)) === surface,
@@ -107,9 +123,10 @@ import AppKit
     }
 
     static func type(_ text: String, in surface: Surface) throws {
-        try clickComposerPadding(surface.editor.frame, in: surface)
-        guard let field = surface.editor.currentEditor() as? NSTextView else {
-            throw Failure(reason: "No field editor for the composer")
+        try clickComposerPadding(surface.editorScroll.frame, in: surface)
+        let field = surface.editor
+        guard surface.window?.firstResponder === field else {
+            throw Failure(reason: "The composer did not receive focus")
         }
         guard field.string.isEmpty else { throw Failure(reason: "Expected an empty composer") }
         field.insertText(text, replacementRange: field.selectedRange())

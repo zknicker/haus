@@ -1,4 +1,5 @@
 import AppKit
+import HausKit
 import WebKit
 
 extension Parity {
@@ -14,6 +15,15 @@ extension Parity {
             throw Failure(reason: "Missing local page fixture")
         }
         let address = "http://127.0.0.1:\(port)/\(marker)"
+        let source = "`\(address)` [\(address)](mailto:test@example.com) [open](\(address))"
+        let sample = inlineMarkdown(source, palette: Palette(surface.scene))
+        var links: [NSRange] = []
+        sample.enumerateAttribute(.link, in: NSRange(location: 0, length: sample.length)) { value, range, _ in
+            if value != nil { links.append(range) }
+        }
+        guard links == [(sample.string as NSString).range(of: "open")] else {
+            throw Failure(reason: "Code and non-web Markdown link labels must stay inert")
+        }
         let view = surface.transcript.view
         guard let (range, message) = surface.transcript.ranges.first(where: { $0.1.content == address }),
             visible(in: surface, matching: [address]).map(\.id) == [message.id],
@@ -44,13 +54,13 @@ extension Parity {
             guard browser.current === page, page.window === window, !page.isHiddenOrHasHiddenAncestor,
                 page.url == url, !page.isLoading, surface.bounds.contains(page.frame),
                 page.frame.width >= 420, page.frame.height > 0,
-                surface.editor.frame.maxX < page.frame.minX,
+                surface.editorScroll.frame.maxX < page.frame.minX,
                 surface.transcript.scroll.frame.maxX < page.frame.minX,
-                !surface.editor.isHidden, !surface.transcript.scroll.isHidden,
+                !surface.editorScroll.isHidden, !surface.transcript.scroll.isHidden,
                 surface.buttons.contains(where: { $0.title == "Tab #\(name)" }),
                 surface.buttons.contains(where: { $0.title == "Tab Haus field notes" }),
-                surface.editor.placeholderString == "Message #\(name)",
-                surface.editor.stringValue == (name == "all" ? draft : "")
+                surface.editor.accessibilityLabel() == "Message #\(name)",
+                surface.editor.string == (name == "all" ? draft : "")
             else {
                 throw Failure(reason: "Expected live, nonoverlapping panes showing #\(name) and field notes")
             }
@@ -63,7 +73,7 @@ extension Parity {
             overlay.imageScaling = .scaleAxesIndependently
             let png = try surface.renderer.snapshot(
                 surface.scene, time: surface.time,
-                overlays: [surface.transcript.scroll, surface.editor, overlay])
+                overlays: [surface.transcript.scroll, surface.editorScroll, overlay])
             try png.write(to: output.appendingPathComponent(file))
         }
         try await observe("all")
@@ -75,11 +85,11 @@ extension Parity {
         try await observe("all")
         try await snapshot("nova.png")
         let report = PaneReport(
-            chatId: chat.id, messageId: message.id, draft: surface.editor.stringValue,
+            chatId: chat.id, messageId: message.id, draft: surface.editor.string,
             url: page.url?.absoluteString ?? "", title: page.title ?? "", left: left)
         try press("Close Haus field notes", in: surface)
-        guard browser.current == nil, page.superview == nil, surface.editor.frame.maxX > page.frame.minX,
-            surface.editor.stringValue == draft
+        guard browser.current == nil, page.superview == nil, surface.editorScroll.frame.maxX > page.frame.minX,
+            surface.editor.string == draft
         else { throw Failure(reason: "Closing did not restore the draft and width") }
         try duplicateTab(surface, window: window, output: output)
         try JSONEncoder().encode(report).write(to: output.appendingPathComponent("nova.json"))

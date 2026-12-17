@@ -14,6 +14,30 @@ right-click a message, choose Reply, attach the sample and press Return. The rec
 both the reply target and the file. Open the gallery with `./gallery.sh open` only when
 someone wants to use the window. For unattended work, use the commands below.
 
+## Live preview
+
+Run `./gallery.sh dev` for an interactive development session. Add `--background` to keep
+the first launch behind the current app. The [watcher](../../experiments/haus-metal/gallery/dev.ts)
+rebuilds into alternating directories. A successful compile replaces the app in the background.
+Click its window to activate it and restore its Dock icon and Command-Tab entry. The page,
+variant, appearance, type size, playback, frame and minimized state carry over. Drafts, menus
+and sheets reset. A compiler error leaves the last working window in place. Close the window
+or stop the watcher to end the session.
+
+## Find a component
+
+Run `./gallery.sh catalog` after worktree setup. Open `.build/hero-catalog/index.html`
+to search the installed HeroUI and HeroUI Pro exports, find Haus source locations and see
+the native story, interaction, outstanding work and focused check. The same directory has
+`catalog.json` for agents. The scan distinguishes runtime exports, type imports, statically
+recognized use sites and test fixtures. Export counts include utilities and compound parts.
+
+The [maps](../../experiments/haus-metal/catalog/interactions.ts) cover the families in use in
+Haus. When the scanner reports a new family, find its actual product interaction and add it
+to the forms, OSS or Pro map. Leave the page or group absent when it has no example or proof.
+Update the map when the journey changes. A passing group covers its recorded behavior.
+It does not establish visual parity for every control in that group.
+
 ## One change from intent to proof
 
 From `experiments/haus-metal`, use `./gallery.sh new 49-badge`. Edit the resulting
@@ -35,8 +59,10 @@ the minimum 1080 × 700 layout with larger text. Starting each time from a clean
 clicks each available example action or selects its menu items and checks the resulting
 geometry, labels and hit targets. The action count includes repeats across variants. Focused
 journeys separately check outcomes such as retaining both a reply and an attachment.
-Live VoiceOver speech, physical input methods, system menu presentation and frame pacing
-need an attended Mac session.
+For a quick check use one or more group names, such as `./gallery.sh verify menus pickers`.
+Only a successful full sweep publishes a new native check log for the catalog. A source change
+invalidates it. Live VoiceOver speech, physical input methods, system menu presentation and
+frame pacing need an attended Mac session.
 
 ## Compare with Haus
 
@@ -46,16 +72,22 @@ a hidden, unfocusable Electron window and an unshown Gallery. Only Electron uses
 The printed `apps/nova/.build/parity/<run>/index.html` pairs the real crops at their layout
 sizes. Open an image to see the original. The report lists unpaired pages from the current
 Gallery registry. `result.json` records that list, measurements and timed Electron heights.
-A failure leaves the run failed or incomplete even when images exist.
+The driver decodes both sides and records source and artifact fingerprints. A failure leaves
+the run failed or incomplete even when images exist. A successful review refreshes the source
+catalog with the captured pairs. To reattach a specific run, pass
+`./gallery.sh catalog --proof /absolute/path/to/result.json`. The catalog rejects stale sources,
+altered captures and receipts from another checkout.
 
 | Story | Compare |
 | --- | --- |
-| Home composer | Hover the Device and repository pickers. Check the leading mark, label and trailing icon within the hover. |
-| AI chat | Click selectable text, open its context menu and enter the reaction picker. Escape unwinds one layer. |
+| Home composer | Check Device and repository hover insets and menus. Filter models to no results and check that the effort slider stays put. |
+| AI chat | Click selectable text, open its context menu and enter the reaction picker. Compare the 4-point gap and 12-point viewport clearance. Escape unwinds one layer. |
 | Decisions and Inbox | Inspect inline choices, custom reply and the separate Inbox card. |
 | Workspace tabs | Inspect the portrait and close target within the active tab. |
 | Task chat | Open and close the activity. Check the nested rows, intermediate frames, reversal and reduced motion. |
 | Color picker | Inspect the popover at the swatch and its area, slider and editable hex value. |
+| Text fields | Enter four characters in the eight-slot device login code and inspect the separator and focus. |
+| Buttons, Selection and Icon buttons | The isolated [reference fixture](../../apps/website/e2e/nova/controls.tsx) uses installed HeroUI controls and the Haus theme for button, switch and Device card states. Compare the pressed width in the image independently of its hit area. These are separate from product captures. |
 
 The report covers these states only. `captured` means the checks ran and the images are ready
 for [independent review](strata.md#reviewing-an-interaction). Inspect hover, pressed, focus,

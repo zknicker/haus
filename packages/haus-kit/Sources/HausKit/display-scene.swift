@@ -78,12 +78,13 @@ extension DisplayScene {
 
 public enum Kind: Int32 {
     case fill, stroke, text, symbol, shader, target, percent, value, disabled, photo, menuItem, modal,
-        readout, card, candidate, initialText, controlFrame, reveal, swatch, colorArea, hue, disclosureBody
+        readout, card, candidate, initialText, controlFrame, reveal, swatch, colorArea, hue, disclosureBody,
+        controlAppearance, sticker, scrollShadow
 }
 
 public enum ControlRole: Int32 {
     case button, check, toggle, radio, tab, disclosure, slider, popup, field, editor, search, link,
-        row, message, progress, date, movable, splitter, gridCell, colorWell
+        row, message, progress, date, movable, splitter, gridCell, colorWell, status
 }
 
 extension Command {

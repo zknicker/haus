@@ -4,12 +4,17 @@ import HausKit
 import MetalKit
 import NovaClient
 
-@MainActor final class Surface: MTKView, MTKViewDelegate, NSTextFieldDelegate {
+@MainActor final class Surface: MTKView, MTKViewDelegate {
     let scene: Scene
     let renderer: Renderer
     let transcript = Transcript()
     let divider = Divider()
-    let editor = NSTextField()
+    let editor = KitEditor(frame: .zero)
+    let editorScroll = NSScrollView()
+    let files = FileStrip()
+    let actions = MessageActions(frame: .zero)
+    let viewer = ImageViewer(frame: .zero)
+    var editingChat: String?
     let commands = CommandMenu()
     let promptScroll = NSScrollView()
     let prompt = KitEditor(frame: .zero)
@@ -18,6 +23,7 @@ import NovaClient
     private(set) var time: Float = 1.25
     var client: Conversation { scene.client }
     private var wheel: CGFloat = 0
+    private var lastFrame = CACurrentMediaTime()
 
     init(_ scene: Scene, _ renderer: Renderer) {
         self.scene = scene
@@ -25,23 +31,22 @@ import NovaClient
         super.init(frame: CGRect(origin: .zero, size: scene.size), device: renderer.device)
         colorspace = Renderer.colorSpace
         isPaused = true
-        preferredFramesPerSecond = 30
+        preferredFramesPerSecond = 60
         delegate = self
-        editor.font = .systemFont(ofSize: KitMetrics.bodySize)
-        editor.drawsBackground = false
-        editor.isBordered = false
-        editor.usesSingleLineMode = true
-        editor.lineBreakMode = .byClipping
-        editor.delegate = self
         addSubview(transcript.scroll)
-        addSubview(editor)
+        installComposer()
         installPrompt()
         installBrowser()
         addSubview(commands)
+        addSubview(actions)
+        addSubview(viewer)
         transcript.scroll.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(
             self, selector: #selector(viewportChanged), name: NSView.boundsDidChangeNotification,
             object: transcript.scroll.contentView)
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(updateMotion),
+            name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
         client.changed = { [weak self] in self?.refresh() }
         refresh()
     }
@@ -60,43 +65,50 @@ import NovaClient
 
     func draw(in view: MTKView) {
         guard currentRenderPassDescriptor != nil, let drawable = currentDrawable else { return }
-        if !isPaused { time = Float(CACurrentMediaTime().truncatingRemainder(dividingBy: 3600)) }
-        _ = renderer.draw(scene, time: time, target: drawable.texture, drawable: drawable)
+        let now = CACurrentMediaTime()
+        if !isPaused {
+            time = Float(now.truncatingRemainder(dividingBy: 3600))
+            renderer.advanceControls(by: Float(now - lastFrame))
+        }
+        lastFrame = now
+        _ = renderer.draw(scene, time: time, target: drawable.texture, drawable: drawable,
+                          animateControls: motionAllowed)
         submissions += 1
+        updateMotion()
     }
 
-    func updateMotion() {
+    private var motionAllowed: Bool {
+        window?.occlusionState.contains(.visible) == true
+            && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    }
+
+    @objc func updateMotion() {
         let active = client.connection == .starting || client.draft.sending || client.home.submitting
-        isPaused =
-            !active || window?.occlusionState.contains(.visible) != true
-            || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        if !motionAllowed && renderer.controlAnimating { renderer.finishControlMotion() }
+        let pause = !motionAllowed || !(active || renderer.controlAnimating)
+        if pause != isPaused {
+            lastFrame = CACurrentMediaTime()
+            isPaused = pause
+        }
     }
 
     func refresh(scroll: Int32 = 0) {
         if client.tabs.current == nil && !commands.isHidden { commands.close() }
         let focusedChat = focusedSidebarChat
         scene.rebuild(size: bounds.size, appearance: effectiveAppearance, scroll: scroll)
+        if measureComposer() { scene.rebuild(size: bounds.size, appearance: effectiveAppearance) }
         let controls = scene.controls
         alignBrowser()
         alignPrompt()
         let messageArea = controls.first { $0.action == .transcript }
-        transcript.scroll.isHidden = messageArea == nil
-        if let messageArea {
-            transcript.scroll.frame = messageArea.bounds
-            transcript.show(client.messages ?? [], viewer: client.viewerID)
+        if !viewer.isHidden && viewer.chat != client.chatID { viewer.close() }
+        if let id = actions.messageID, actions.frame != bounds || client.messages?.contains(where: { $0.id == id }) != true {
+            actions.close()
         }
-        let composer = controls.first { $0.action == .editor }
-        editor.isHidden = composer == nil
-        if let composer {
-            editor.frame = composer.bounds
-            let placeholder = "Message \(client.selected?.sidebarTitle ?? client.selectedTask?.title ?? "")"
-            editor.placeholderString = placeholder
-            editor.setAccessibilityLabel(placeholder)
-            if editor.isEditable == client.draft.sending { editor.isEditable = !client.draft.sending }
-            if editor.stringValue != client.draft.text { editor.stringValue = client.draft.text }
-        }
+        transcript.show(in: self, frame: messageArea?.bounds)
+        alignComposer()
         let targets = controls.enumerated().filter {
-            ![.prompt, .transcript, .editor, .webContent, .divider].contains($0.element.action)
+            ![.prompt, .transcript, .editor, .files, .webContent, .divider].contains($0.element.action)
         }
         while buttons.count > targets.count { buttons.removeLast().removeFromSuperview() }
         while buttons.count < targets.count {
@@ -108,6 +120,7 @@ import NovaClient
         }
         for (button, (index, target)) in zip(buttons, targets) {
             button.tag = index
+            button.isEnabled = target.type == .target
             button.title = scene.label(target)
             button.identifier = NSUserInterfaceItemIdentifier(scene.identifier(target))
             button.frame = target.bounds
@@ -138,25 +151,23 @@ import NovaClient
     }
 
     var isReadingWindow: Bool {
-        commands.isHidden && NSApp.isActive && window?.isKeyWindow == true
+        commands.isHidden && !actions.modal && viewer.isHidden && NSApp.isActive && window?.isKeyWindow == true
             && window?.occlusionState.contains(.visible) == true
     }
 
     @objc func viewportChanged() {
-        guard let chatID = client.chatID else { return }
+        guard !transcript.updating, let chatID = client.chatID else { return }
+        if !actions.modal { actions.close() }
         let reading = isReadingWindow
         let sequence = reading ? transcript.visibleSequence(in: chatID) : 0
         client.visible(chatID: chatID, sequence: sequence, focused: reading)
     }
 
-    func controlTextDidChange(_ notification: Notification) {
-        client.edit(editor.stringValue)
-    }
-
-    func control(_ control: NSControl, textView: NSTextView, doCommandBy command: Selector) -> Bool {
-        guard command == #selector(NSResponder.insertNewline(_:)) else { return false }
-        if commands.isHidden { client.send() }
-        return true
+    override func accessibilityChildren() -> [Any]? {
+        if actions.modal { return [actions] }
+        if !viewer.isHidden { return [viewer] }
+        if !commands.isHidden { return [commands] }
+        return super.accessibilityChildren()
     }
 
     override var acceptsFirstResponder: Bool { client.sections.current != nil }

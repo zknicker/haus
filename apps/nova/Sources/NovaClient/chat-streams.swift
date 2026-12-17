@@ -27,6 +27,12 @@ extension Conversation {
                     self.refreshChats(readChatID: event.chatID)
                 }
             }
+            group.addTask {
+                try await self.observe(.messageReactionUpdated, scope) { (event: MessageReactionUpdatedEvent) in
+                    guard event.serverID == scope.serverID, event.chatID == self.chatID else { return }
+                    self.transcript.refreshMessage(event.messageID)
+                }
+            }
         }
     }
 

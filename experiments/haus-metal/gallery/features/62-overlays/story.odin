@@ -19,16 +19,14 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     if s.notice != 0 || s.sent != 0 {
         ui.label(c,ui.center(r.preview,312,28,-48),s.sent!=0 ? "Project renamed" : s.variant==1 ? "Project deleted" : "Saved",.Subtitle,.Text,.Center)
         if s.sent!=0 { ui.value(c,ui.center(r.preview,210,32,-8),"submitted",0) }
-        ui.button(c,A.Reset,ui.center(r.preview,140,ui.BUTTON_MD,44),"Start over",.Secondary)
+        ui.button(c,A.Choose,ui.center(r.preview,140,ui.BUTTON_MD,44),"Start over",.Secondary,value=s.variant)
         return
     }
     button := ui.center(r.preview,168,34)
     ui.button(c,A.Panel,button,titles[s.variant],s.variant==1 ? .Danger_Soft : .Secondary,value=1)
     if s.panel==0 { return }
     if s.variant==3 {
-        pop := ui.center(r.preview,278,126,-90)
-        ui.modal(c,{0,0,0,0},"Project details")
-        ui.card(c,pop)
+        pop := ui.popover(c,catalog.window(r),button,"Project details",278,126)
         ui.item(c,{pop.x+16,pop.y+14,pop.w-32,50},"#product","3 members","number",.Accent)
         ui.button(c,A.Panel,{pop.x+16,pop.y+78,100,ui.BUTTON_MD},"Close",.Secondary)
         return

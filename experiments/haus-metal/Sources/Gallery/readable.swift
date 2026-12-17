@@ -21,6 +21,17 @@ import AppKit
         if !presentMenu(event) { super.rightMouseDown(with: event) }
     }
 
+    override func clicked(onLink link: Any, at charIndex: Int) {
+        guard let host, host.scene.current.title == "Markdown & links" else {
+            super.clicked(onLink: link, at: charIndex)
+            return
+        }
+        guard (link as? URL)?.absoluteString == "https://haus.chat",
+            let target = host.scene.controls.first(where: { $0.semanticRole == .link && $0.title == "haus.chat" })
+        else { return }
+        host.activate(target, from: item)
+    }
+
     override func accessibilityPerformShowMenu() -> Bool {
         if let item, let host, host.openContext(item) { return true }
         return super.accessibilityPerformShowMenu()
@@ -82,6 +93,8 @@ extension GalleryView {
                 addSubview(scroll)
                 readable[item.id] = scroll
             }
+            let code = item.copyContent == .snippet
+            let offset = code ? scroll.contentView.bounds.minY : 0
             scroll.frame = item.bounds
             let text = scroll.documentView as! Readable
             text.item = item
@@ -103,13 +116,19 @@ extension GalleryView {
             }
             text.setAccessibilityLabel(item.copyContent == .snippet ? "Code" : "Message")
             text.sizeToFit()
-            if item.copyContent == .sent || item.copyContent == .history, let layout = text.layoutManager,
+            if code || item.copyContent == .sent || item.copyContent == .history, let layout = text.layoutManager,
                 let container = text.textContainer
             {
                 layout.ensureLayout(for: container)
                 let height = ceil(layout.usedRect(for: container).height)
-                if !scene.modal { receiptHeight = Int32(height) }
                 scroll.hasVerticalScroller = height > item.bounds.height
+                if code && scroll.hasVerticalScroller {
+                    text.setFrameSize(NSSize(width: scroll.contentView.bounds.width, height: height))
+                    scroll.contentView.scroll(to: CGPoint(x: 0, y: min(offset, height - item.bounds.height)))
+                    scroll.reflectScrolledClipView(scroll.contentView)
+                } else if !code && !scene.modal {
+                    receiptHeight = Int32(height)
+                }
             }
         }
         return receiptHeight

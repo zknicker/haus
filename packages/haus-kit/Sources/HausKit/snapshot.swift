@@ -3,7 +3,8 @@ import MetalKit
 
 extension Renderer {
     /// A deterministic two-times capture of the same display list and native views as the window.
-    public func snapshot(_ scene: any DisplayScene, time: Float, overlays: [NSView] = [], crop: CGRect? = nil)
+    public func snapshot(_ scene: any DisplayScene, time: Float, overlays: [NSView] = [], crop: CGRect? = nil,
+                         animateControls: Bool = false)
         throws -> Data
     {
         let d = MTLTextureDescriptor.texture2DDescriptor(
@@ -12,7 +13,7 @@ extension Renderer {
         d.usage = [.renderTarget, .shaderRead]
         d.storageMode = .shared
         guard let texture = device.makeTexture(descriptor: d) else { throw RendererError.capture }
-        let buffer = draw(scene, time: time, target: texture)
+        let buffer = draw(scene, time: time, target: texture, animateControls: animateControls)
         buffer.waitUntilCompleted()
         let color = Renderer.colorSpace
         guard buffer.status == .completed,

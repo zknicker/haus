@@ -10,6 +10,7 @@ case "$mode" in
   compare)
     case "${2:-}" in
       chat.all) journey='chat\.all$' ;;
+      chat.reactions|chat.replies|chat.attachments) journey="chat\\.${2#chat.}$" ;;
       shell.home|shell.commands|shell.panes) journey="shell\\.${2#shell.}$" ;;
       shell.sidebar|shell.tabs)
         if [[ ${3:-} != --foreground ]]; then
@@ -18,7 +19,7 @@ case "$mode" in
         fi
         display=--headed
         journey="shell\\.${2#shell.}$" ;;
-      *) echo "Available comparisons: chat.all, shell.home, shell.commands, shell.sidebar, shell.tabs, shell.panes" >&2; exit 2 ;;
+      *) echo "Available comparisons: chat.all, chat.reactions, chat.replies, chat.attachments, shell.home, shell.commands, shell.sidebar, shell.tabs, shell.panes" >&2; exit 2 ;;
     esac ;;
   *) echo "Usage: ./nova.sh [open|check|build|compare <journey> [--foreground]]" >&2; exit 2 ;;
 esac

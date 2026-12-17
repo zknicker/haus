@@ -16,23 +16,17 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     catalog.variants(c,r,s,names[:],icons[:])
     p := catalog.inspector(c,r,s,names[:],"Manage files")
     catalog.hint(c,p,"Space","Select")
+    if s.variant==0 { catalog.hint(c,p,"Esc","Clear selection",1) }
     b := ui.center(r.preview,min(f32(436),r.preview.w-40),290)
     ui.card(c,b)
     d := ui.inset(b,20)
-    ui.item(c,{d.x,d.y,d.w,49},s.variant==0 ? "Product" : "Brief.md",s.variant==0 ? "3 files" : "Markdown",s.variant==0 ? "folder" : "doc.text",.Accent)
-    ui.separator(c,d,62)
     if s.variant==0 {
-        if s.notice==1 {
-            ui.label(c,{d.x,d.y+103,d.w,25},"Moved to Planning",.Label)
-            ui.button(c,A.Notice,{d.x,d.y+166,99,ui.BUTTON_MD},"Undo",.Secondary)
-            return
-        }
-        for name,i in files {
-            bit := i32(1)<<uint(i)
-            ui.choice(c,{d.x,d.y+72+f32(i)*38,d.w,35},name,A.Flag,bit,catalog.flag(s,bit))
-        }
-        ui.button(c,A.Notice,{d.x+d.w-164,d.y+214,164,ui.BUTTON_MD},"Move to Planning",disabled=s.flags==0,value=1)
-    } else if s.variant==1 {
+        selection(c,r,d,s)
+        return
+    }
+    ui.item(c,{d.x,d.y,d.w,49},"Brief.md","Markdown","doc.text",.Accent)
+    ui.separator(c,d,62)
+    if s.variant==1 {
         ui.segments(c,A.Select,{d.x,d.y+83,d.w,34},versions[:],s.selection)
         ui.readable(c,{d.x,d.y+142,d.w,48},s.selection==0 || s.trigger!=0 ? "Invite the first ten testers." : "Invite the first five testers.",A.Copy,0)
         ui.menu_item(c,"Copy text",A.Copy)

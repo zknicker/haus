@@ -3,6 +3,8 @@ import NovaClient
 
 extension Surface {
     @objc func showCommands() {
+        guard viewer.isHidden && !actions.modal else { return }
+        actions.close()
         if commands.isHidden {
             guard client.tabs.current != nil else { return }
             client.sidebar.drop(save: false)
@@ -27,7 +29,6 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
     private let empty = NSTextField(labelWithString: "No matches")
     private var results: [Choice] = []
     private weak var previous: NSResponder?
-    private var selection: NSRange?
     private var surface: Surface? { superview as? Surface }
     override var isFlipped: Bool { true }
 
@@ -66,8 +67,7 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
     required init?(coder: NSCoder) { nil }
 
     func show(in surface: Surface) {
-        selection = surface.editor.currentEditor()?.selectedRange
-        previous = selection == nil ? window?.firstResponder : surface.editor
+        previous = window?.firstResponder
         frame = surface.bounds
         isHidden = false
         search.stringValue = ""
@@ -81,11 +81,7 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
         results = []
         table.reloadData()
         search.stringValue = ""
-        if window?.makeFirstResponder(previous) == true, let selection,
-            let editor = surface?.editor.currentEditor(), NSMaxRange(selection) <= editor.string.utf16.count
-        {
-            editor.selectedRange = selection
-        }
+        window?.makeFirstResponder(previous)
         surface?.viewportChanged()
     }
 
