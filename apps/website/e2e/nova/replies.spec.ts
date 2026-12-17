@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect } from '@playwright/test';
 import { openChannel } from '../support/server.ts';
@@ -9,29 +10,50 @@ import {
     readChatMarkers,
     verifyNovaCaptures,
 } from './chat-journeys.ts';
+import { referenceCorner } from './gallery-corners.ts';
 import { parity, setupPeer } from './journey.ts';
 
 interface ReplyObservation {
     messageID: string;
     parentID: string;
+    selectionPreserved: boolean;
+    keyboardReply: boolean;
+    copiedLink: string;
+    cancelRadius: number;
+    cancelRound: boolean;
 }
 
 parity('chat.replies', (run) =>
     run.electron(async (page, app) => {
         const fixture = await setupPeer();
         const markers = chatMarkers();
+        const linkLabel = 'Link for selection';
+        const linkURL = 'https://example.invalid/link?item=reply#preview';
+        const { id: linkID } = await fixture.send(`[${linkLabel}](${linkURL})`);
         const parentText = 'Reply parent ' + randomUUID();
         const { id: parentID } = await fixture.send(parentText);
         await appendHistory(fixture.send, 12);
         const novaSent = await novaChat<ReplyObservation>(run, 'reply-send', markers, {
             parentID,
             parentText,
+            linkID,
+            linkLabel,
+            linkURL,
             replyText: markers.nova,
         });
-        expect(novaSent.parentID).toBe(parentID);
+        expect(novaSent).toMatchObject({
+            parentID,
+            selectionPreserved: true,
+            keyboardReply: true,
+            copiedLink: linkURL,
+        });
         await fixture.send('Between the two replies ' + randomUUID());
 
         await openChannel(page, 'all');
+        const linkedText = messageRow(page, linkID).getByRole('link', { name: linkLabel });
+        await linkedText.click({ button: 'right' });
+        await expect(page.getByRole('menuitem', { name: 'Copy link' })).toBeVisible();
+        await page.keyboard.press('Escape');
         const parentRow = messageRow(page, parentID);
         const parentBubble = parentRow.getByText(parentText, { exact: true });
         const parentTurn = page
@@ -39,12 +61,41 @@ parity('chat.replies', (run) =>
             .filter({ has: parentRow });
         const composer = page.getByRole('textbox', { name: 'Message all' });
         await parentBubble.hover();
-        await parentTurn.getByRole('button', { exact: true, name: 'Reply' }).click();
+        const replyAction = parentTurn.getByRole('button', { exact: true, name: 'Reply' });
+        await replyAction.focus();
+        await replyAction.press('Enter');
+        await expect(composer).toBeFocused();
         await expect(page.locator('[data-inline-reply-reference]')).toHaveAttribute(
             'title',
             parentText
         );
+        const replyReference = page.locator('[data-inline-reply-reference]');
+        const cancel = replyReference.getByRole('button', { name: 'Cancel reply' });
+        await expect(cancel).toBeVisible();
+        const corner = await referenceCorner('cancel', cancel);
+        expect(corner.cancelCornerExponent).toBe(1.5);
+        expect(novaSent.cancelRound).toBe(false);
+        expect(novaSent.cancelRadius).toBeCloseTo(corner.cancelCornerRadius, 2);
         await composer.fill(markers.electron);
+        const replyInput = page.locator('.prompt-input__shell').filter({ has: composer });
+        await expect(replyInput).toHaveCSS('border-top-left-radius', '0px');
+        await expect(replyInput).toHaveCSS('border-bottom-left-radius', '27px');
+        await page.screenshot({ path: join(run.output, 'electron-reply-draft.png') });
+        writeFileSync(
+            join(run.output, 'reply-boxes.json'),
+            JSON.stringify({
+                header: await replyReference.boundingBox(),
+                cancel: await cancel.boundingBox(),
+                shell: await replyInput.boundingBox(),
+            })
+        );
+        await cancel.click();
+        await expect(replyReference).toHaveCount(0);
+        await expect(composer).toHaveText(markers.electron);
+        await parentBubble.hover();
+        await replyAction.click();
+        await expect(composer).toBeFocused();
+        await expect(replyReference).toHaveAttribute('title', parentText);
         await page.getByRole('button', { exact: true, name: 'Send' }).click();
         const contents = [parentText, markers.nova, markers.electron];
         const read = () => readChatMarkers(fixture, contents);
@@ -140,6 +191,7 @@ parity('chat.replies', (run) =>
                 parentID,
                 parentInitiallyAbsent: true,
                 parentVisible: true,
+                ...corner,
             },
         };
     })

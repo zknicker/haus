@@ -158,14 +158,14 @@ connected workflow credit.
   waiting for user activation before becoming a regular app stopped it in observed reloads.
 - [The catalog](../../docs/internals/native-gallery.md#find-a-component) maps 102 product
   families to 84 interaction groups. The installed libraries exposed 1,429 runtime exports,
-  including utilities and compound parts. The scan resolved 4,290 static uses. Each row
+  including utilities and compound parts. The scan resolved 4,298 static uses. Each row
   names what its example covers and what is still missing in the product.
-- `./gallery.sh verify` passed on 54 pages and 208 variants in both themes. The 1,330
+- `./gallery.sh verify` passed on 54 pages and 208 variants in both themes. The 1,334
   action count includes repeats. The minimum layout with larger text, 22 focused groups,
   `window-check`, 35 documented examples and rejection of a disabled action passed.
 - [The paired review](../../docs/internals/native-gallery.md#compare-with-haus) captured
-  17 states from actual Haus screens and nine from the isolated HeroUI fixture on 11 pages.
-  The other 43 pages have no paired screenshots yet. The report also includes intermediate
+  18 states from actual Haus screens and nine from the isolated HeroUI fixture on 12 pages.
+  The other 42 pages have no paired screenshots yet. The report also includes intermediate
   and reduced motion frames. The catalog rejected an outdated fingerprint, a missing pair
   and a truncated PNG in disposable copies. A headless browser checked search, filters,
   6,765 distinct links, 58 images and layout down to 390 pixels.
@@ -185,9 +185,15 @@ covers 365 and 366 points of room and the shorter centered case. The paired butt
 compares the rendered width during a press separately from the stable hit area. The primary button
 measured 76 points on hover in both clients and 74 in Electron versus 73 in Gallery on press.
 
-Keep visible differences open for review. Native text, search fields and SF Symbols differ
-from the web controls. Buttons and switches approximate the Haus superellipse with circular
-corners. The reaction examples have different available space and open on opposite sides.
+Kit uses the Haus squircle for ordinary buttons, including hover, press and keyboard focus.
+The 10.8-point primary button measured 10.87 at rest and 10.78 on hover from rendered pixels.
+The 8.1-point switch measured 8.26. Keep message bubbles, the compact prompt, Attach, Send,
+sidebar Search and New round. Search and New are 30 points high with a 7.5-point gap.
+The Gallery New menu uses local examples. Nova connects New task to Home. Creating a
+Captain or Project from this menu still needs a connected journey.
+
+Native text, search fields and SF Symbols differ from the web controls. The reaction
+examples have different available space and open on opposite sides.
 When neither side can fit the full grid, Kit reduces row spacing to keep the choices visible.
 Check physical input methods, VoiceOver speech, system menus, multiple displays and frame
 pacing with someone at the Mac.
@@ -212,15 +218,43 @@ checks equal offsets across the replacement.
 At minimum window width Electron can focus a partially clipped first file after ArrowLeft.
 Inspect `electron-strip-start.png` and the recorded measurement. Nova keeps both ends
 reachable. The clients still differ in shell geometry, tab marks, Task details and viewer
-backdrop. Physical drag and drop, trackpad zoom, save sheets, long offline periods and
-live retry recovery need separate proof. The [Swift tests](Tests/NovaClientTests/chat.swift)
-exercise draft and recovery races locally.
+backdrop. Physical drag and drop, trackpad zoom, save sheets and prolonged offline use
+need separate proof.
+
+### Composer, history and typing · 2026-12-17 UTC
+
+The [composer replay](parity/README.md#composer-motion-and-recovery) compares 21 samples
+in each direction, from a 46-point capsule to a 113.5-point expanded squircle. The largest
+layout difference was under 0.008 points. The resting edges differed by at most one pixel
+at 2×. Nova blends the curve during travel and reverses from the current frame. Review
+caught a second application of disabled opacity after collapse. Compare the Send fill
+against Electron during collapse and at rest.
+
+Shift-Return adds a line in both clients. Nova also accepts Command-Return, which left
+one line in the Electron run. Nova collapses on widening and scrolls a 49-line draft.
+Electron stayed expanded after widening and its long draft extended above the window.
+Check marked text with a physical input method and observe pacing on a live display.
+
+Both clients restored a declined send with a human mention, Project link and file,
+retried it once and kept the newer draft. The Server stored one message and the expected
+bytes. Nova opened the posted Project with a pointer action and Return. Back restored
+the draft. Review caught early file cleanup when a refresh confirmed a send beyond the
+reader’s window. [The regression](Tests/NovaClientTests/chat-recovery.swift) checks both
+arrival orders and late confirmation after failure with and without a newer draft.
+Only a new submission can force the transcript to follow a pending row. A late confirmation
+preserves the reader’s anchor. Skill suggestions still need a comparison with a Computer.
+
+[History and typing](parity/README.md#history-and-typing) cover selection through a page
+prepend, a parked viewport, a live reaction picker, the latest-message jump and a Captain
+reply from the recording runner. Review kept Markdown blocks for the history selection
+and Copy code checks, and shared radius steps for the Gallery-wide shape change. Code
+coloring and live model execution remain outside these checks.
 
 ### Next workspace proof
 
-Nine of 42 inventory journeys have drivers. Seven passed offscreen in this sweep, including
-the four chat journeys, Home, commands and split panes. The earlier sidebar result
-brings the number with evidence to eight. Keep `shell.tabs` pending until a foreground run
+Twelve of 43 inventory journeys have drivers. Ten passed offscreen in this sweep, including
+seven chat journeys, Home, commands and split panes. The sidebar organization result
+predates the new header. Keep `shell.tabs` pending until a foreground run
 confirms that returning to the chat advances the read marker. Begin `shell.windows` with one
 selected tab crossing between two windows and surviving reload. Check both pane orders
 and selection. Only use foreground runs with explicit permission for desktop focus.

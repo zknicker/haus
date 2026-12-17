@@ -65,7 +65,7 @@ export function readChatMarkers(fixture: Fixture, markers: string[]) {
 
 export function messageRow(page: Page, messageId: string) {
     assertOpaqueId(messageId);
-    return page.locator(`[data-message-id="${messageId}"]`);
+    return page.locator(`[data-slot="context-menu-trigger"][data-message-id="${messageId}"]`);
 }
 
 export function sqlString(value: string) {

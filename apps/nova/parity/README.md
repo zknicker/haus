@@ -39,6 +39,36 @@ relaunch. Inspect `nova-dark.png` from the live exchange, then `nova.png` and `e
 after recovery. Nova captures composite the Metal scene and native controls. Electron uses
 a renderer screenshot. The earlier `ready` file only signals subscription readiness.
 
+## Composer motion and recovery
+
+Run `apps/nova/nova.sh compare chat.composer`. Open the printed directory's `index.html`.
+Scrub the real screenshots from each client through expansion and collapse. The
+[driver](../../website/e2e/nova/composer.spec.ts) samples both clocks every 15 ms, compares
+the shell, text, Attach and Send positions, and measures rendered edge pixels at rest.
+It checks the shell curve at rest and each action's curve throughout. When a long draft
+clears, compare the disabled Send fill after 45 ms and at rest with Electron's empty
+composer. Nova blends the shape between endpoints. The replay measures layout and rendering at chosen times.
+Display pacing needs an attended run.
+
+Use the evidence links for Shift-Return, Command-Return, a long draft and the
+[recovery case](../../website/e2e/nova/composer-recovery.ts). A disposable Project with
+no assigned Captain rejects the first send. Restore a human mention, Project reference
+and attachment, retry with the same nonce, then recover the newer draft. Check the
+single committed row and attachment bytes. Nova also opens the posted Project by
+link action and Return and verifies that Back restores the draft.
+
+## History and typing
+
+- [`chat.history`](../../website/e2e/nova/history.spec.ts) inserts 120 messages. Select
+  a heading next to nested lists, code and a link. Check the selection and scroll offset
+  after an older page arrives. Compare behavior on incoming messages, a growing draft and
+  Send. Nova also checks Copy code and keeps keyboard focus in the reaction picker when
+  a peer posts. Inspect `nova-history-picker.png` and the two `*-history.png` captures.
+- [`chat.engagements`](../../website/e2e/nova/engagements.spec.ts) uses the isolated
+  Server's recording runner. Check a Captain's typing label, leave and return while it
+  is active, then observe an interim message and the final reply. The `*-engagement-live.png`
+  and `*-engagement-settled.png` captures show the space reserved above the composer.
+
 ## Replies, reactions and files
 
 Run `apps/nova/nova.sh compare` with one of these journey names. Each run uses an
@@ -46,7 +76,8 @@ isolated channel and checks the visible result against the Server.
 
 - [`chat.replies`](../../website/e2e/nova/replies.spec.ts) sends two inline replies to
   the same message. Check each author, parent, root and chat. Move the parent outside the
-  latest 50 messages, restart, then jump back from the quote in each client.
+  latest 50 messages, restart, then jump back from the quote in each client. In Nova,
+  read forward one page without moving the anchor and return to the latest message.
 - [`chat.reactions`](../../website/e2e/nova/reactions.spec.ts) starts with two reactions
   from a peer. Use the context picker to add your own thumbs-up. Restart, remove it and
   restart again. Compare each actor, emoji order, visible labels and checked states. Nova

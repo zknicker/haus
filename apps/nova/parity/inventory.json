@@ -65,16 +65,23 @@
     {
         "id": "chat.composer",
         "sprint": 3,
-        "status": "uncovered",
-        "outcome": "Recover a failed send with its attachments and mentions while preserving a newer draft.",
+        "status": "candidate",
+        "outcome": "Grow and collapse the one-line composer. Recover a failed send with its attachments and mentions while preserving a newer draft.",
         "reference": "docs/features/chat.md"
     },
     {
         "id": "chat.history",
         "sprint": 3,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Hold the linked message in view while older history loads and jump to the latest on send.",
         "reference": "apps/website/e2e/tests/chat-scroll.spec.ts"
+    },
+    {
+        "id": "chat.engagements",
+        "sprint": 3,
+        "status": "candidate",
+        "outcome": "Show the Captain answering #all, recover the live strip after returning, and clear it with the Captain’s final reply without moving the composer.",
+        "reference": "docs/adr/0035-chat-engagement-shows-as-typing.md"
     },
     {
         "id": "chat.replies",

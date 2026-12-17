@@ -27,6 +27,9 @@ export function parity(
     journey:
         | 'gallery.review'
         | 'chat.all'
+        | 'chat.composer'
+        | 'chat.history'
+        | 'chat.engagements'
         | 'chat.reactions'
         | 'chat.replies'
         | 'chat.attachments'
@@ -208,6 +211,10 @@ export function nova(
 }
 
 export type NovaChatStep =
+    | 'composer'
+    | 'composer-recovery'
+    | 'history'
+    | 'engagements'
     | 'reactions'
     | 'reaction-restore'
     | 'reaction-removed'
@@ -251,5 +258,16 @@ export async function setupPeer() {
         expect(message.content).toBe(content);
         return message;
     };
-    return { chatId, client, cursor, owner, peerId: peer.userId, send, serverId, sql, tip };
+    return {
+        chatId,
+        client,
+        cursor,
+        databaseUrl: peer.databaseUrl,
+        owner,
+        peerId: peer.userId,
+        send,
+        serverId,
+        sql,
+        tip,
+    };
 }

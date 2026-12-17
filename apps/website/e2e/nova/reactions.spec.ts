@@ -69,6 +69,7 @@ parity('chat.reactions', (run) =>
             reactions: added,
             beforeStickers,
             stickers: addedStickers,
+            keyboardPicker: true,
         });
         expect(await read()).toEqual(added);
         const novaRestored = await novaChat(run, 'reaction-restore', markers, request);
@@ -90,10 +91,11 @@ parity('chat.reactions', (run) =>
         await expect(bubble).toBeInViewport({ timeout: 15_000 });
         await expectStickers(row, beforeStickers);
         await bubble.click({ button: 'right' });
-        await page
+        const pickerTrigger = page
             .getByRole('toolbar', { name: 'Add reaction' })
-            .getByRole('button', { exact: true, name: 'Add reaction' })
-            .click();
+            .getByRole('button', { exact: true, name: 'Add reaction' });
+        await pickerTrigger.focus();
+        await pickerTrigger.press('Enter');
         const choice = page.getByRole('listbox').locator('[data-key="👍"]');
         await expect(choice).toBeVisible();
         await choice.click();
