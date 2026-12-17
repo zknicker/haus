@@ -1,38 +1,40 @@
-import { suffixProjectKey, suggestProjectKey } from '@haus/api';
+import { availableProjectKey } from '@haus/api';
 import { and, eq } from 'drizzle-orm';
+import { archiveProjectFolder } from '../drive/project-folder.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { violatesConstraint } from '../postgres/constraint-violation.ts';
-import { taskKeysTable } from '../postgres/schema.ts';
+import { projectsTable, taskKeysTable } from '../postgres/schema.ts';
 import { insertTaskKeyEntry, keyHasNumbered } from '../tasks/task-key-ledger.ts';
 import { ProjectKeyError } from './project-errors.ts';
 
-type Reader = Pick<HausDatabase, 'select'>;
-
-export async function allocateProjectKey(db: Reader, serverId: string, name: string) {
-    const rows = await db
-        .select({ key: taskKeysTable.key })
-        .from(taskKeysTable)
-        .where(eq(taskKeysTable.serverId, serverId));
-    const taken = new Set(rows.map((row) => row.key));
-    const base = suggestProjectKey(name);
-    if (base === null) {
-        return firstFree(taken, (n) => `P${n}`);
-    }
-    return taken.has(base) ? firstFree(taken, (n) => suffixProjectKey(base, n)) : base;
-}
-
-export async function insertProjectKey(
-    tx: Pick<HausDatabase, 'insert'>,
-    input: { key: string; serverId: string }
+export async function claimProjectKey(
+    tx: HausDatabase,
+    input: { serverId: string; name: string; key?: string }
 ) {
-    try {
-        return await insertTaskKeyEntry(tx, input);
-    } catch (error) {
-        if (violatesConstraint(error, 'task_keys_server_key_key')) {
-            throw new ProjectKeyError('TASK_KEY_TAKEN', input.key);
-        }
-        throw error;
+    const { serverId } = input;
+    const ledger = await tx
+        .select({ id: taskKeysTable.id, key: taskKeysTable.key, owner: projectsTable.chatId })
+        .from(taskKeysTable)
+        .leftJoin(projectsTable, eq(projectsTable.taskKeyId, taskKeysTable.id))
+        .where(eq(taskKeysTable.serverId, serverId));
+    const key =
+        input.key ??
+        availableProjectKey(
+            input.name,
+            new Set(ledger.filter((row) => row.owner !== null).map((row) => row.key))
+        );
+    if (!key) {
+        throw new ProjectKeyError('TASK_KEY_TAKEN', input.name);
     }
+    const entry = ledger.find((row) => row.key === key);
+    if (entry?.owner) {
+        throw new ProjectKeyError('TASK_KEY_TAKEN', key);
+    }
+    if (entry) {
+        const movedFiles = await archiveProjectFolder(tx, { key, serverId });
+        return { taskKeyId: entry.id, movedFiles };
+    }
+    return { taskKeyId: await insertTaskKeyEntry(tx, { key, serverId }), movedFiles: 0 };
 }
 
 export async function renameProjectKey(
@@ -58,12 +60,4 @@ export async function renameProjectKey(
         }
         throw error;
     }
-}
-
-function firstFree(taken: ReadonlySet<string>, candidate: (n: number) => string) {
-    let n = 2;
-    while (taken.has(candidate(n))) {
-        n += 1;
-    }
-    return candidate(n);
 }

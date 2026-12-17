@@ -64,8 +64,8 @@ An area is identified by `driveAreaIdSchema` (`packages/haus-api/src/drive.ts`).
 or the Agent's handle, and the Server maps a path to its area by that prefix.
 
 Every live path sits in an area. Its first segment is `haus`, `projects`, or `agents`. A path under
-`projects/` names one of the Server's Projects by its key, archived and deleted ones included so
-their files stay reachable, and a path under `agents/` names one of the Server's Agents, active or
+`projects/` names one of the Server's Projects by its key, including archived Projects and those
+awaiting deletion. A path under `agents/` names one of the Server's Agents, active or
 retired. A key compares without case, and the folder takes the key's own spelling
 (`projects/ops/a.md` lands as `projects/OPS/a.md`). A key no Project holds is `INVALID_PATH`
 naming the key. No file sits directly in `projects/` or `agents/`. Any other path is
@@ -76,6 +76,10 @@ the create commits and never over a file already there (`seedProjectRules` in
 `apps/server/src/projects/project-rules.ts`). Changing a Project's key moves its folder to
 `projects/<new key>/` in the same transaction: paths only, deleted files included, with a delete
 and a put in the Project's area for each live file, as a move records them.
+
+When creation reclaims a deleted Project's key, it first moves any remaining files, including
+deleted files, to `haus/archived-<key>-<folder id>/` in the creation transaction. File ids and
+revisions survive. Each live file records a put in the Haus area. The old Project area is gone.
 
 A write stores the area prefix in its canonical spelling, so `HAUS/a.md` lands as `haus/a.md` and
 `Agents/ORBIT/a.md` as `agents/orbit/a.md`. A handle compares without case. Handles are unique only

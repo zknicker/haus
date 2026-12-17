@@ -23,11 +23,18 @@ export function NewProjectDialog({
             errorMessage={createChannel.error?.message ?? null}
             isPending={createChannel.isPending}
             onClose={close}
-            onSubmit={async ({ color, icon, name }) => {
-                const { chat } = await createChannel.mutateAsync({ color, icon, name, serverId });
-                close();
-                onCreated(chat.id);
-            }}
+            serverId={serverId}
+            onSubmit={(input) =>
+                createChannel.mutate(
+                    { ...input, serverId },
+                    {
+                        onSuccess: ({ chat }) => {
+                            close();
+                            onCreated(chat.id);
+                        },
+                    }
+                )
+            }
             open={open}
         />
     );

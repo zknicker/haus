@@ -1,16 +1,35 @@
-import { Button, FieldError, Form, InputGroup, Label, Modal, TextField } from '@heroui/react';
+import { availableProjectKey } from '@haus/api';
+import {
+    Button,
+    FieldError,
+    Input,
+    Form,
+    InputGroup,
+    Label,
+    Modal,
+    TextField,
+} from '@heroui/react';
 import * as React from 'react';
 import { ChannelIconBox } from '../../components/chats/channel-icon-box.tsx';
+import { useProjectKeyLedger } from '../../hooks/projects/use-project-key-ledger.ts';
+import { useProjects } from '../../hooks/projects/use-projects.ts';
 import { SettingsRowError } from '../settings/layout/settings-text.tsx';
 import type { ChannelAppearance } from './channel-appearance-fields.tsx';
 import { ChannelAppearancePicker } from './channel-appearance-picker.tsx';
 import { channelHandleIssue } from './channel-handle.ts';
+import { normalizeProjectKey, projectKeyIssue } from './project-key.ts';
 
 interface ChannelCreateDialogProps {
     errorMessage: string | null;
     isPending: boolean;
     onClose: () => void;
-    onSubmit: (input: { color: string | null; icon: string | null; name: string }) => Promise<void>;
+    serverId: string;
+    onSubmit: (input: {
+        color: string | null;
+        icon: string | null;
+        name: string;
+        key: string;
+    }) => void;
     open: boolean;
 }
 
@@ -33,7 +52,12 @@ export function ChannelCreateDialog({ open, onClose, ...form }: ChannelCreateDia
 
 type ChannelCreateFormProps = Omit<ChannelCreateDialogProps, 'onClose' | 'open'>;
 
-function ChannelCreateForm({ errorMessage, isPending, onSubmit }: ChannelCreateFormProps) {
+function ChannelCreateForm({
+    errorMessage,
+    isPending,
+    onSubmit,
+    serverId,
+}: ChannelCreateFormProps) {
     const [name, setName] = React.useState('');
     const [appearance, setAppearance] = React.useState<ChannelAppearance>({
         color: null,
@@ -41,16 +65,21 @@ function ChannelCreateForm({ errorMessage, isPending, onSubmit }: ChannelCreateF
     });
     const trimmedName = name.trim();
     const handleIssue = channelHandleIssue(name);
-    const canSubmit = trimmedName.length > 0 && !handleIssue && !isPending;
+    const { key, suggestion, keyIssue, override, setOverride } = useDraftProjectKey(
+        serverId,
+        handleIssue ? '' : trimmedName
+    );
+    const canSubmit = trimmedName.length > 0 && !handleIssue && !isPending && !!key && !keyIssue;
 
-    async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
         if (!canSubmit) {
             return;
         }
 
-        await onSubmit({
+        onSubmit({
+            key,
             color: appearance.color,
             icon: appearance.icon,
             name: trimmedName,
@@ -67,31 +96,61 @@ function ChannelCreateForm({ errorMessage, isPending, onSubmit }: ChannelCreateF
             </Modal.Header>
             <Modal.Body>
                 <Form
-                    className="flex flex-col gap-6"
+                    className="flex flex-col gap-3"
                     id="channel-create-form"
                     onSubmit={handleSubmit}
                 >
-                    <TextField
-                        fullWidth
-                        isInvalid={Boolean(handleIssue)}
-                        onChange={setName}
-                        value={name}
-                        variant="secondary"
-                    >
-                        <Label>Project name</Label>
-                        <InputGroup className="channel-name-field" fullWidth variant="secondary">
-                            <InputGroup.Prefix className="ps-1">
-                                <ChannelAppearancePicker
-                                    appearance={appearance}
-                                    isDisabled={isPending}
-                                    onChange={setAppearance}
-                                />
-                            </InputGroup.Prefix>
-                            <InputGroup.Input autoFocus placeholder="planning" type="text" />
-                        </InputGroup>
-                        {handleIssue ? <FieldError>{handleIssue}</FieldError> : null}
-                    </TextField>
-                    <SettingsRowError>{errorMessage}</SettingsRowError>
+                    <div className="grid grid-cols-[minmax(0,1fr)_6rem] items-start gap-3">
+                        <TextField
+                            fullWidth
+                            isInvalid={Boolean(handleIssue)}
+                            onChange={setName}
+                            value={name}
+                            variant="secondary"
+                        >
+                            <Label>Project name</Label>
+                            <InputGroup
+                                className="channel-name-field"
+                                fullWidth
+                                variant="secondary"
+                            >
+                                <InputGroup.Prefix className="ps-1">
+                                    <ChannelAppearancePicker
+                                        appearance={appearance}
+                                        isDisabled={isPending}
+                                        onChange={setAppearance}
+                                    />
+                                </InputGroup.Prefix>
+                                <InputGroup.Input autoFocus placeholder="planning" type="text" />
+                            </InputGroup>
+                            {handleIssue ? <FieldError>{handleIssue}</FieldError> : null}
+                        </TextField>
+                        <TextField
+                            fullWidth
+                            isInvalid={!!keyIssue}
+                            isDisabled={isPending}
+                            onBlur={() => {
+                                if (override === '') {
+                                    setOverride(null);
+                                }
+                            }}
+                            onChange={(value) => setOverride(normalizeProjectKey(value))}
+                            value={key}
+                            variant="secondary"
+                        >
+                            <Label>Issue key</Label>
+                            <Input
+                                autoComplete="off"
+                                placeholder={suggestion || 'PLAN'}
+                                spellCheck={false}
+                            />
+                        </TextField>
+                    </div>
+                    <ProjectKeyHint
+                        serverId={serverId}
+                        issueKey={keyIssue || errorMessage || handleIssue ? '' : key}
+                    />
+                    <SettingsRowError>{keyIssue ?? errorMessage}</SettingsRowError>
                 </Form>
             </Modal.Body>
             <Modal.Footer>
@@ -108,5 +167,34 @@ function ChannelCreateForm({ errorMessage, isPending, onSubmit }: ChannelCreateF
                 </Button>
             </Modal.Footer>
         </>
+    );
+}
+
+function useDraftProjectKey(serverId: string, name: string) {
+    const projects = useProjects(serverId);
+    const [override, setOverride] = React.useState<string | null>(null);
+    const taken = new Set(projects.data?.map((project) => project.key));
+    const suggestion = name && projects.data ? availableProjectKey(name, taken) : '';
+    const key = override ?? suggestion ?? '';
+    const keyIssue =
+        projectKeyIssue(key) ??
+        (taken.has(key) ? key + ' is already in use.' : null) ??
+        (projects.data ? null : projects.error?.message);
+
+    return { key, suggestion, keyIssue, override, setOverride };
+}
+
+function ProjectKeyHint({ serverId, issueKey }: { serverId: string; issueKey: string }) {
+    const ledger = useProjectKeyLedger(serverId);
+    if (!ledger.data || !issueKey) {
+        return null;
+    }
+    const next = ledger.data.find((entry) => entry.key === issueKey)?.nextNumber ?? 1;
+    return (
+        <p className="text-muted text-sm" aria-live="polite">
+            {next > 1
+                ? `Numbering continues at ${issueKey}-${next}. This key is fixed.`
+                : `Numbering starts at ${issueKey}-1.`}
+        </p>
     );
 }

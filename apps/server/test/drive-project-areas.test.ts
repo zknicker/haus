@@ -206,3 +206,46 @@ async function memberPublish(query: Record<string, string>, text: string) {
         method: 'PUT',
     });
 }
+
+test('recreating a deleted Project continues numbering with fresh rules and keeps old files', async () => {
+    const { owner, serverId } = fixture;
+    const create = () => owner.trpc.project.create.mutate({ name: 'technology', serverId });
+    const original = await create();
+    const first = await owner.trpc.issue.create.mutate({
+        projectId: original.chat.id,
+        serverId,
+        title: 'Original',
+    });
+    expect(first.issue.code).toBe('TECH-1');
+    const oldRules = await byPath('projects/TECH/AGENTS.md');
+    expect((await memberPublish({ path: 'projects/TECH/notes.md' }, 'Old notes')).ok).toBe(true);
+    await owner.trpc.chat.deleteChannel.mutate({
+        chatId: original.chat.id,
+        confirmation: 'technology',
+        serverId,
+    });
+    const next = await create();
+    expect(next.project).toMatchObject({
+        key: 'TECH',
+        taskKeyId: original.project.taskKeyId,
+        keyEditable: false,
+    });
+    expect(next.chat.id).not.toBe(original.chat.id);
+    const rules = await byPath('projects/TECH/AGENTS.md');
+    expect(rules.artifact_id).not.toBe(oldRules.artifact_id);
+    const changes = await owner.trpc.drive.changes.query({ serverId });
+    const archived = changes.changes.find(
+        (c) => c.area === 'haus' && c.change === 'put' && c.artifact_id === oldRules.artifact_id
+    );
+    expect(archived?.path).toMatch(/^haus\/archived-TECH-.*\/AGENTS\.md$/u);
+    expect(await textOf(await byPath(archived?.path.replace('AGENTS.md', 'notes.md') ?? ''))).toBe(
+        'Old notes'
+    );
+    const second = await owner.trpc.issue.create.mutate({
+        projectId: next.chat.id,
+        serverId,
+        title: 'New',
+    });
+    expect(second.issue.code).toBe('TECH-2');
+    await expect(owner.trpc.issue.get.query({ serverId, code: 'TECH-1' })).rejects.toThrow();
+});

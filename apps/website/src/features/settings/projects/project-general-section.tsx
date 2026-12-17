@@ -158,8 +158,8 @@ function ProjectKeyRow({
         return (
             <ItemCard>
                 <ItemCard.Content>
-                    <ItemCard.Title>Task key</ItemCard.Title>
-                    <ItemCard.Description>{taskKeyDescription}</ItemCard.Description>
+                    <ItemCard.Title>Issue key</ItemCard.Title>
+                    <ItemCard.Description>{issueKeyDescription}</ItemCard.Description>
                 </ItemCard.Content>
                 <ItemCard.Action>
                     <SettingsFact>{project.key}</SettingsFact>
@@ -170,13 +170,13 @@ function ProjectKeyRow({
     return (
         <ItemCard>
             <ItemCard.Content>
-                <ItemCard.Title>Task key</ItemCard.Title>
-                <ItemCard.Description>{taskKeyDescription}</ItemCard.Description>
+                <ItemCard.Title>Issue key</ItemCard.Title>
+                <ItemCard.Description>{issueKeyDescription}</ItemCard.Description>
                 <SettingsRowError>{issue ?? update.error?.message}</SettingsRowError>
             </ItemCard.Content>
             <ItemCard.Action>
                 <TextField
-                    aria-label="Task key"
+                    aria-label="Issue key"
                     className="w-24"
                     isDisabled={isDisabled || update.isPending}
                     isInvalid={Boolean(issue)}
@@ -195,7 +195,7 @@ function ProjectKeyRow({
     );
 }
 
-const taskKeyDescription = 'Prefixes Task numbers. Fixed after the first Task.';
+const issueKeyDescription = 'Prefixes issue numbers. Fixed once used.';
 
 function blurOnEnter(event: React.KeyboardEvent) {
     if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {

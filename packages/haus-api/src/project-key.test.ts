@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { suffixProjectKey, suggestProjectKey } from './project-key.ts';
+import { availableProjectKey, suffixProjectKey, suggestProjectKey } from './project-key.ts';
 import { TASK_KEY_PREFIX_PATTERN } from './task-key-ledger.ts';
 
 test('a Project key takes the first four letters and digits of its name, uppercased', () => {
@@ -19,6 +19,14 @@ test('a short name pads with X and a digit-first name takes a P prefix', () => {
 test('a name with no letter or digit has no base', () => {
     expect(suggestProjectKey('---')).toBeNull();
     expect(suggestProjectKey('_')).toBeNull();
+});
+
+test('the first available key fills suffix gaps and handles names without a base', () => {
+    const taken = new Set(['TECH', 'TECH3', 'P2']);
+    expect(availableProjectKey('tech', taken)).toBe('TECH2');
+    expect(availableProjectKey('--', taken)).toBe('P3');
+    taken.delete('TECH');
+    expect(availableProjectKey('tech', taken)).toBe('TECH');
 });
 
 test('a collision suffix trims the base so the key stays within five characters', () => {

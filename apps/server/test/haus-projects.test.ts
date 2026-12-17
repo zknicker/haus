@@ -62,7 +62,7 @@ test('a person creates a Project with a chosen key or one the key rule allocates
     ]);
 });
 
-test('a key already in the ledger is TASK_KEY_TAKEN on create and on update', async () => {
+test('a key another Project owns is TASK_KEY_TAKEN on create and on update', async () => {
     await owner.trpc.project.create.mutate({ key: 'GEN', name: 'general', serverId });
     await expect(
         owner.trpc.project.create.mutate({ key: 'GEN', name: 'general-two', serverId })
@@ -203,4 +203,48 @@ test('a taken channel name refuses create and rename', async () => {
     await expect(
         owner.trpc.project.update.mutate({ chatId: a.chat.id, name: 'collide-b', serverId })
     ).rejects.toThrow('A channel already uses that name.');
+});
+
+test('archiving reserves the key and deletion makes the same ledger available to a custom key', async () => {
+    const first = await owner.trpc.project.create.mutate({
+        name: 'retiring',
+        key: 'LIFE',
+        serverId,
+    });
+    await owner.trpc.chat.archiveChannel.mutate({ chatId: first.chat.id, serverId });
+    const other = await owner.trpc.project.create.mutate({ name: 'lifestyle', serverId });
+    expect(other.project.key).toBe('LIFE2');
+    const custom = { name: 'personal', key: 'LIFE', serverId };
+    await expect(owner.trpc.project.create.mutate(custom)).rejects.toEqual(
+        refusedWith('TASK_KEY_TAKEN')
+    );
+    await owner.trpc.chat.deleteChannel.mutate({
+        chatId: first.chat.id,
+        confirmation: 'retiring',
+        serverId,
+    });
+    const next = await owner.trpc.project.create.mutate(custom);
+    expect(next.project).toMatchObject({
+        key: 'LIFE',
+        taskKeyId: first.project.taskKeyId,
+        keyEditable: true,
+    });
+});
+
+test('concurrent creations can only reclaim a deleted key once', async () => {
+    const old = await owner.trpc.project.create.mutate({ name: 'alpine', serverId });
+    await owner.trpc.chat.deleteChannel.mutate({
+        chatId: old.chat.id,
+        confirmation: 'alpine',
+        serverId,
+    });
+    const created = await Promise.all(
+        ['alpine-one', 'alpine-two'].map((name) =>
+            owner.trpc.project.create.mutate({ name, serverId })
+        )
+    );
+    expect(created.map(({ project }) => project.key).sort()).toEqual(['ALPI', 'ALPI2']);
+    expect(created.find(({ project }) => project.key === 'ALPI')?.project.taskKeyId).toBe(
+        old.project.taskKeyId
+    );
 });
