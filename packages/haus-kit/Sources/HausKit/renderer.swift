@@ -6,22 +6,22 @@ struct Quad {
     var params: SIMD4<Float>
 }
 
-@MainActor final class Renderer {
-    let device: MTLDevice
+@MainActor public final class Renderer {
+    public let device: MTLDevice
     let queue: MTLCommandQueue
     let pipeline: MTLRenderPipelineState
     private var page: MTLTexture?
     private var batch: [Quad] = []
 
-    init() throws {
+    public init() throws {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else {
-            throw GalleryError.noGPU
+            throw RendererError.noGPU
         }
         self.device = device
         self.queue = queue
         let url =
-            Bundle.main.url(forResource: "gallery", withExtension: "metallib")
-            ?? URL(fileURLWithPath: ".build/gallery.metallib")
+            Bundle.main.url(forResource: "kit", withExtension: "metallib")
+            ?? URL(fileURLWithPath: ".build/kit.metallib")
         let library = try device.makeLibrary(URL: url)
         let d = MTLRenderPipelineDescriptor()
         d.vertexFunction = library.makeFunction(name: "place")
@@ -36,9 +36,9 @@ struct Quad {
         pipeline = try device.makeRenderPipelineState(descriptor: d)
     }
 
-    func invalidate() { page = nil }
+    public func invalidate() { page = nil }
 
-    func draw(_ scene: Scene, time: Float, target: MTLTexture, drawable: CAMetalDrawable? = nil)
+    public func draw(_ scene: any DisplayScene, time: Float, target: MTLTexture, drawable: CAMetalDrawable? = nil)
         -> MTLCommandBuffer
     {
         let width = Float(scene.size.width)
@@ -62,9 +62,9 @@ struct Quad {
         }
         var quads = batch
         for target in scene.controls {
-            let focus = target.id == scene.focus
-            let down = target.id == scene.pressed
-            if focus || down || target.id == scene.hover {
+            let focus = scene.identifier(target) == scene.focus
+            let down = scene.identifier(target) == scene.pressed
+            if focus || down || scene.identifier(target) == scene.hover {
                 let b = target.box
                 quads.append(
                     Quad(
@@ -72,7 +72,7 @@ struct Quad {
                         params: [5, focus ? 1 : 0, down ? 1 : 0, 0]))
             }
         }
-        var frame = SIMD4<Float>(width, height, time, Float(scene.state.light))
+        var frame = SIMD4<Float>(width, height, time, Float(scene.light))
         let command = queue.makeCommandBuffer()!
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = target

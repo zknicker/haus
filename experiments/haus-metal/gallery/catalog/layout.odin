@@ -1,9 +1,8 @@
-package ui
-
-Box :: struct { x, y, w, h: f32 }
+package catalog
+import "kit:ui"
 
 Regions :: struct {
-    rail, bar, preview, inspector, variants: Box,
+    rail, bar, preview, inspector, variants: ui.Box,
 }
 
 regions :: proc(w, h: f32) -> Regions {

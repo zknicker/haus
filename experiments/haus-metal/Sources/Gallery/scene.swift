@@ -4,14 +4,7 @@ enum Action: Int32 {
     case none, open, theme, pause, reset, variant, palette, amount, toggle, trigger, size, speed, choose
 }
 
-enum Kind: Int32 { case fill, stroke, text, symbol, shader, target, percent }
-
 extension Command {
-    var type: Kind { Kind(rawValue: kind)! }
-    var bounds: CGRect {
-        CGRect(x: CGFloat(box.x), y: CGFloat(box.y), width: CGFloat(box.w), height: CGFloat(box.h))
-    }
-    var title: String { String(cString: text) }
     var action: Action { Action(rawValue: option)! }
     var id: String {
         if [.pause, .trigger].contains(action) { return String(option) }
@@ -19,7 +12,10 @@ extension Command {
     }
 }
 
-@MainActor final class Scene {
+@MainActor final class Scene: DisplayScene {
+    var light: Int32 { state.light }
+    func identifier(_ item: Command) -> String { item.id }
+    func text(_ item: Command) -> String { item.title }
     private(set) var state = GalleryState()
     private(set) var items: [Command] = []
     private(set) var controls: [Command] = []

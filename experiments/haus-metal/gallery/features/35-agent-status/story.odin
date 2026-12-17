@@ -1,11 +1,12 @@
 package agent_status
-import "gallery:ui"
+import "kit:ui"
+import "gallery:catalog"
 
-story :: proc() -> ui.Example {
+story :: proc() -> catalog.Example {
     return {"Agent status","person.2","One activity state shared by the directory and its compact indicator.",.Agents,draw}
 }
 
-draw :: proc(c:^ui.Canvas, r:ui.Regions, s:ui.State) {
+draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     names := [?]cstring{"Luna","Rowan","Sage"}
     roles := [?]cstring{"Product design","Engineering","Research"}
     list := ui.center(r.preview,min(444,r.preview.w-64),240)
@@ -17,10 +18,10 @@ draw :: proc(c:^ui.Canvas, r:ui.Regions, s:ui.State) {
     }
     b := ui.inset(r.inspector,20)
     ui.label(c,{b.x,b.y,b.w,24},"Avatar material",.Label)
-    ui.palette(c,{b.x,b.y+36,b.w,36},s.palette)
-    ui.switcher(c,{b.x,b.y+100,b.w,40},"Show labels",s.toggle != 0)
+    ui.palette(c,catalog.Action.Palette,{b.x,b.y+36,b.w,36},s.palette)
+    ui.switcher(c,catalog.Action.Toggle,{b.x,b.y+100,b.w,40},"Show labels",s.toggle != 0)
     for _,i in ui.activity_labels {
-        tile := ui.variant(c,r,s,ui.activity_labels[:],int(i))
+        tile := catalog.variant(c,r,s,ui.activity_labels[:],int(i))
         ui.status(c,tile,ui.Activity(i),true)
     }
 }

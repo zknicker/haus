@@ -1,10 +1,10 @@
 package shell
 import "core:testing"
-import "gallery:ui"
+import "gallery:catalog"
 
 @(test)
 navigation_resets_local_controls :: proc(t:^testing.T) {
-    s := ui.State{}
+    s := catalog.State{}
     gallery_event(&s,.Theme,0)
     gallery_event(&s,.Pause,0)
     gallery_event(&s,.Palette,3)
@@ -19,7 +19,7 @@ navigation_resets_local_controls :: proc(t:^testing.T) {
 
 @(test)
 changing_variant_clears_receipt :: proc(t:^testing.T) {
-    s := ui.State{}
+    s := catalog.State{}
     gallery_event(&s,.Trigger,0)
     testing.expect(t,s.trigger == 1)
     gallery_event(&s,.Choose,1)

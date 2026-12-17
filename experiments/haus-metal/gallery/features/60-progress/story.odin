@@ -1,14 +1,15 @@
 package progress
-import "gallery:ui"
+import "kit:ui"
+import "gallery:catalog"
 
 states := [?]cstring{"Running","Waiting","Complete","Failed"}
 colors := [?]ui.Ink{.Accent,.Warning,.Success,.Danger}
 
-story :: proc() -> ui.Example {
+story :: proc() -> catalog.Example {
     return {"Progress","chart.bar","Track a task through completion and recovery.",.Controls,draw}
 }
 
-draw :: proc(c:^ui.Canvas,r:ui.Regions,s:ui.State) {
+draw :: proc(c:^ui.Canvas,r:catalog.Regions,s:catalog.State) {
     p := ui.center(r.preview,r.preview.w*0.66,8)
     ui.label(c,{p.x,p.y-42,p.w,24},"Indexing files",.Label)
     ui.label(c,{p.x,p.y-42,p.w,24},states[s.variant],.Label,colors[s.variant],.Right)
@@ -20,10 +21,10 @@ draw :: proc(c:^ui.Canvas,r:ui.Regions,s:ui.State) {
     }
     b := ui.inset(r.inspector,20)
     ui.label(c,{b.x,b.y,b.w,24},"Completion",.Label)
-    ui.slider(c,{b.x,b.y+30,b.w,40},s.amount,"Completion")
-    ui.switcher(c,{b.x,b.y+94,b.w,36},"Animate progress",s.toggle != 0)
+    ui.slider(c,catalog.Action.Amount,{b.x,b.y+30,b.w,40},s.amount,"Completion")
+    ui.switcher(c,catalog.Action.Toggle,{b.x,b.y+94,b.w,36},"Animate progress",s.toggle != 0)
     for _,i in states {
-        tile := ui.variant(c,r,s,states[:],i)
+        tile := catalog.variant(c,r,s,states[:],i)
         bar := ui.center(tile,tile.w-56,6)
         ui.fill(c,bar,.Raised,3)
         if i != 2 { bar.w *= 0.65 }

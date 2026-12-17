@@ -1,16 +1,17 @@
 package message
-import "gallery:ui"
+import "kit:ui"
+import "gallery:catalog"
 
 modes := [?]cstring{"Draft","Review","Approved","Blocked"}
 copy := [?]cstring{"The first draft is ready.","Can you review the changes?","The changes are approved.","I need access to the file."}
 icons := [?]cstring{"doc","eye","checkmark.circle","lock"}
 inks := [?]ui.Ink{.Muted,.Accent,.Success,.Danger}
 
-story :: proc() -> ui.Example {
+story :: proc() -> catalog.Example {
     return {"Messages","bubble.left.and.bubble.right","A conversation with a decision that stays in context.",.Agents,draw}
 }
 
-draw :: proc(c:^ui.Canvas, r:ui.Regions, s:ui.State) {
+draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     b := ui.center(r.preview,min(r.preview.w-64,460),206)
     i := s.variant
     ui.fill(c,{b.x+b.w-259,b.y,259,42},.Raised,16)
@@ -24,9 +25,9 @@ draw :: proc(c:^ui.Canvas, r:ui.Regions, s:ui.State) {
         ui.label(c,{b.x+109,b.y+132,156,62},"Release notes",.Label)
         ui.label(c,{b.x+b.w-112,b.y+132,94,62},modes[i],.Label,inks[i],.Right)
     }
-    ui.settings(c,r,s,"Avatar intensity","Show attachment")
+    catalog.settings(c,r,s,"Avatar intensity","Show attachment")
     for _,j in modes {
-        tile := ui.variant(c,r,s,modes[:],j)
+        tile := catalog.variant(c,r,s,modes[:],j)
         ui.symbol(c,tile,icons[j],inks[j],26)
     }
 }

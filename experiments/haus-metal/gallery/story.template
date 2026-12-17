@@ -1,17 +1,18 @@
 package STORY_PACKAGE
-import "gallery:ui"
+import "kit:ui"
+import "gallery:catalog"
 
 names := [?]cstring{"Default","Active"}
 
-story :: proc() -> ui.Example {
+story :: proc() -> catalog.Example {
     return {"STORY_TITLE","square","Compare resting and active states.",.Controls,draw}
 }
 
-draw :: proc(c:^ui.Canvas, r:ui.Regions, s:ui.State) {
+draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     sample(c,r.preview,s.variant)
     ui.label(c,ui.inset(r.inspector,20),"STORY_TITLE",.Subtitle)
     for _,i in names {
-        tile := ui.variant(c,r,s,names[:],i)
+        tile := catalog.variant(c,r,s,names[:],i)
         sample(c,tile,i32(i))
     }
 }

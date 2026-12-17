@@ -1,11 +1,4 @@
-#include <stdint.h>
-typedef struct { float x,y,w,h; } RectF;
-typedef struct {
-    RectF box;
-    int32_t kind, ink, option, value;
-    float radius;
-    const char *text;
-} Command;
+#include "../../../packages/haus-kit/Sources/Display/include/display.h"
 typedef struct {
     int32_t page, light, paused, variant, palette, amount, toggle, trigger, size, speed;
 } GalleryState;

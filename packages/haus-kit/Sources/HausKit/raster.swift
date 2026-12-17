@@ -17,7 +17,7 @@ import Metal
         .systemFont(ofSize: 19, weight: .semibold), .monospacedSystemFont(ofSize: 13, weight: .medium),
     ]
 
-    static func draw(_ scene: Scene, texture: MTLTexture) {
+    static func draw(_ scene: any DisplayScene, texture: MTLTexture) {
         let w = texture.width
         let h = texture.height
         let context = CGContext(
@@ -28,7 +28,7 @@ import Metal
         NSGraphicsContext.saveGraphicsState()
         defer { NSGraphicsContext.restoreGraphicsState() }
         NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: true)
-        let inks = (scene.state.light == 0 ? dark : light).map { rgb in
+        let inks = (scene.light == 0 ? dark : light).map { rgb in
             NSColor(
                 deviceRed: CGFloat(rgb >> 16) / 255, green: CGFloat(rgb >> 8 & 255) / 255,
                 blue: CGFloat(rgb & 255) / 255, alpha: 1)
@@ -48,15 +48,15 @@ import Metal
                 ("\(cmd.value)%" as NSString).draw(
                     in: rect,
                     withAttributes: [.font: fonts[6], .foregroundColor: ink, .paragraphStyle: style])
-            case .text:
+            case .text, .value:
                 let font = fonts[Int(cmd.option)]
                 let paragraph = NSMutableParagraphStyle()
                 paragraph.lineBreakMode = .byTruncatingTail
-                paragraph.alignment = [.left, .center, .right][Int(cmd.value)]
+                paragraph.alignment = cmd.type == .value ? .left : [.left, .center, .right][Int(cmd.value)]
                 let line = ceil(font.ascender - font.descender + font.leading)
                 let b = CGRect(
                     x: rect.minX, y: round(rect.midY - line / 2), width: rect.width, height: line + 3)
-                (cmd.title as NSString).draw(
+                (scene.text(cmd) as NSString).draw(
                     in: b, withAttributes: [.font: font, .foregroundColor: ink, .paragraphStyle: paragraph])
             case .symbol:
                 let config = NSImage.SymbolConfiguration(pointSize: CGFloat(cmd.radius), weight: .medium)

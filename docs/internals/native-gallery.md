@@ -8,7 +8,7 @@ read_when:
 # Haus Gallery
 
 [Open the project](../../experiments/haus-metal). The gallery is a separate executable alongside
-the conversation experiment. Shipping Haus has no dependency on either. The gallery uses local
+the conversation experiment. [Haus Nova and the gallery](strata.md) share Haus Kit. The gallery uses local
 fixtures, including simulated voice and agent activity.
 
 ## One change from intent to proof
@@ -18,7 +18,8 @@ From `experiments/haus-metal`, use `./gallery.sh new 45-badge`. Edit the resulti
 symbol, description and typed draw procedure. The folder prefix orders siblings within a group.
 The shell builds sidebar rows and the AppKit menu from the same discovery result. No shared
 route table needs editing. For a new product control, put its rendering in the feature until it
-has a reusable contract, then put that contract in `gallery/kit/ui`.
+has a reusable contract, then put that contract in [Haus Kit](../../packages/haus-kit/ui). The gallery owns example state, inspector
+compositions and layout regions in `gallery/catalog`.
 
 Run `./gallery.sh drive Badge Active` to capture the generated sample. After replacing the
 sample, use the new control names. Run `./gallery.sh verify` to navigate all discovered pages.
@@ -35,7 +36,7 @@ check establishes refresh rate, live motion quality or a complete VoiceOver expe
 | UI kit | Typed roles, geometry and component values | Drawing commands and interaction targets |
 | Shell | Discovered examples and actions | Next gallery state and a display list |
 | AppKit host | Pointer, keyboard, accessibility and menu events | Target selection, pointer capture, focus and action dispatch |
-| Metal renderer | Static page texture, effect instances, time | A drawable or an offscreen texture |
+| Haus Kit Metal renderer | Static page texture, effect instances, time | A drawable or an offscreen texture |
 
 The reducer owns page selection, variants, inspector values, theme and playback. A page change
 resets its inspector and preserves theme and pause. Focus, hover and pointer capture stay beside

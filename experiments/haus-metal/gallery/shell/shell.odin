@@ -1,13 +1,14 @@
 package shell
-import "gallery:ui"
+import "kit:ui"
+import "gallery:catalog"
 import "base:runtime"
 import "registry:examples"
 
 @(export)
-gallery_scene :: proc "c" (s:^ui.State, w,h:f32, commands:[^]ui.Command, capacity:i32) -> i32 {
+gallery_scene :: proc "c" (s:^catalog.State, w,h:f32, commands:[^]ui.Command, capacity:i32) -> i32 {
     context = runtime.default_context()
     c := ui.Canvas{output=commands[:capacity]}
-    r := ui.regions(w,h)
+    r := catalog.regions(w,h)
     list := examples.all()
     page := list[s.page]
     ui.fill(&c,{0,0,w,h},.Base)
@@ -28,7 +29,7 @@ gallery_scene :: proc "c" (s:^ui.State, w,h:f32, commands:[^]ui.Command, capacit
             if active { ui.fill(&c,b,.Soft,9) }
             ui.symbol(&c,{23,y,22,spacing-4},item.icon,active ? .Accent : .Muted)
             ui.label(&c,{55,y,132,spacing-4},item.title,.Label,active ? .Accent : .Text)
-            ui.target(&c,b,item.title,.Open,i32(i))
+            ui.target(&c,b,item.title,catalog.Action.Open,i32(i))
             y += spacing
         }
         y += 20
@@ -54,7 +55,7 @@ gallery_scene :: proc "c" (s:^ui.State, w,h:f32, commands:[^]ui.Command, capacit
     return i32(c.count)
 }
 
-tool :: proc(c:^ui.Canvas,x:f32,icon,name:cstring, action:ui.Action) {
+tool :: proc(c:^ui.Canvas,x:f32,icon,name:cstring, action:catalog.Action) {
     b := ui.box(x,12,36,36)
     ui.symbol(c,b,icon,.Text,15)
     ui.target(c,b,name,action)

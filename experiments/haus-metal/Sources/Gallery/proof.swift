@@ -1,5 +1,4 @@
 import AppKit
-import MetalKit
 
 @MainActor struct Proof {
     let view: GalleryView
@@ -39,20 +38,7 @@ import MetalKit
     }
 
     func save(_ name: String) throws {
-        let d = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: .bgra8Unorm, width: Int(scene.size.width * 2), height: Int(scene.size.height * 2),
-            mipmapped: false)
-        d.usage = [.renderTarget, .shaderRead]
-        d.storageMode = .shared
-        let texture = view.renderer.device.makeTexture(descriptor: d)!
-        let buffer = view.renderer.draw(scene, time: 1.25, target: texture)
-        buffer.waitUntilCompleted()
-        let color = CGColorSpaceCreateDeviceRGB()
-        guard buffer.status == .completed,
-            let image = CIImage(mtlTexture: texture, options: [.colorSpace: color])?.oriented(.downMirrored)
-        else { throw GalleryError.failed("Render \(name)") }
-        try CIContext().writePNGRepresentation(
-            of: image, to: destination.appendingPathComponent(name + ".png"), format: .RGBA8,
-            colorSpace: color)
+        let png = try view.renderer.snapshot(scene, time: 1.25)
+        try png.write(to: destination.appendingPathComponent(name + ".png"))
     }
 }

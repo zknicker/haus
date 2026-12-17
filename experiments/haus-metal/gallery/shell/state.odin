@@ -1,9 +1,9 @@
 package shell
 import "base:runtime"
-import "gallery:ui"
+import "gallery:catalog"
 
 @(export)
-gallery_event :: proc "c" (s:^ui.State, action:ui.Action, value:i32) {
+gallery_event :: proc "c" (s:^catalog.State, action:catalog.Action, value:i32) {
     context = runtime.default_context()
     switch action {
     case .None:
