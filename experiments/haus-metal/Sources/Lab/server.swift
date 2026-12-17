@@ -2,19 +2,6 @@ import Foundation
 import HausModels
 import HausTransport
 
-private actor MemoryCredentials: NativeCredentialStore {
-  private var credentials: NativeAuthCredentials?
-  private var revision: UInt64 = 0
-  func load() -> NativeAuthCredentials? { credentials }
-  func advance(revision: UInt64) { self.revision = max(self.revision, revision) }
-  func save(_ credentials: NativeAuthCredentials, revision: UInt64) {
-    if self.revision == revision { self.credentials = credentials }
-  }
-  func clear(revision: UInt64) {
-    if self.revision == revision { credentials = nil }
-  }
-}
-
 @MainActor final class LocalServer {
   let client: TRPCClient
   let auth: NativeAuthClient
@@ -27,7 +14,7 @@ private actor MemoryCredentials: NativeCredentialStore {
   init(port: UInt16, app: Workbench) {
     let origin = URL(string: "http://127.0.0.1:\(port)")!
     let auth = NativeAuthClient(
-      serverOrigin: origin, development: true, credentialStore: MemoryCredentials())
+      serverOrigin: origin, development: true, credentialStore: InMemoryNativeCredentialStore())
     self.auth = auth
     self.app = app
     client = TRPCClient(

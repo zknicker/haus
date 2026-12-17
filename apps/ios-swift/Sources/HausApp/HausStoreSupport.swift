@@ -94,38 +94,6 @@ struct ChatMessagesInput: Encodable, Sendable {
     }
 }
 
-struct ChatSendInput: Encodable, Sendable {
-    let serverId: String
-    let chatId: String
-    let content: String
-    let nonce: String
-    let attachmentIds: [String]
-    let replyToMessageId: String?
-    /// How a Task chat's message reaches its working agent; nil everywhere else.
-    var delivery: TaskDeliveryMode?
-
-    private enum CodingKeys: String, CodingKey {
-        case attachmentIds
-        case chatId
-        case content
-        case delivery
-        case nonce
-        case replyToMessageId
-        case serverId
-    }
-
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(attachmentIds, forKey: .attachmentIds)
-        try container.encode(chatId, forKey: .chatId)
-        try container.encode(content, forKey: .content)
-        try container.encodeIfPresent(delivery, forKey: .delivery)
-        try container.encode(nonce, forKey: .nonce)
-        try container.encodeIfPresent(replyToMessageId, forKey: .replyToMessageId)
-        try container.encode(serverId, forKey: .serverId)
-    }
-}
-
 struct AttachmentReserveInput: Encodable, Sendable {
     let chatId: String
     let filename: String
