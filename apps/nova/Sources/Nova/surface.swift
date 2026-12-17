@@ -10,6 +10,7 @@ import NovaClient
     let transcript = Transcript()
     let divider = Divider()
     let editor = NSTextField()
+    let commands = CommandMenu()
     let promptScroll = NSTextView.scrollableTextView()
     private(set) var buttons: [TargetButton] = []
     private(set) var submissions = 0
@@ -34,6 +35,7 @@ import NovaClient
         addSubview(editor)
         installPrompt()
         installBrowser()
+        addSubview(commands)
         transcript.scroll.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(
             self, selector: #selector(viewportChanged), name: NSView.boundsDidChangeNotification,
@@ -69,6 +71,7 @@ import NovaClient
     }
 
     func refresh(scroll: Int32 = 0) {
+        if client.tabs.current == nil && !commands.isHidden { commands.close() }
         let focusedChat = focusedSidebarChat
         scene.rebuild(size: bounds.size, appearance: effectiveAppearance, scroll: scroll)
         let controls = scene.controls
@@ -99,7 +102,7 @@ import NovaClient
             button.isBordered = false
             button.isTransparent = true
             buttons.append(button)
-            addSubview(button)
+            addSubview(button, positioned: .below, relativeTo: commands)
         }
         for (button, (index, target)) in zip(buttons, targets) {
             button.tag = index
@@ -111,6 +114,7 @@ import NovaClient
             button.setAccessibilityValue(unread > 0 ? "\(unread) unread" : nil)
             button.setAccessibilitySelected(
                 (row?.destination != nil && row?.destination == client.destination)
+                    || (target.action == .section && client.sections.current?.railItem.rawValue == target.value)
                     || (target.action == .selectTab && scene.tabs.active == Int(target.value))
                     || (target.action == .selectPage && scene.browser.active == Int(target.value)))
             button.toolTip = button.title
@@ -127,7 +131,7 @@ import NovaClient
     }
 
     var isReadingWindow: Bool {
-        NSApp.isActive && window?.isKeyWindow == true && window?.occlusionState.contains(.visible) == true
+        commands.isHidden && NSApp.isActive && window?.isKeyWindow == true && window?.occlusionState.contains(.visible) == true
     }
 
     @objc func viewportChanged() {
@@ -143,20 +147,37 @@ import NovaClient
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy command: Selector) -> Bool {
         guard command == #selector(NSResponder.insertNewline(_:)) else { return false }
-        client.send()
+        if commands.isHidden { client.send() }
         return true
+    }
+
+    override var acceptsFirstResponder: Bool { client.sections.current != nil }
+
+    override func keyDown(with event: NSEvent) {
+        guard client.sections.current != nil else { return super.keyDown(with: event) }
+        let rows = Int32(scene.items.filter { $0.type == .value && $0.title == "entry" }.count)
+        switch event.keyCode {
+        case 125: scene.sectionScroll += 1
+        case 126: scene.sectionScroll -= 1
+        case 121: scene.sectionScroll += rows
+        case 116: scene.sectionScroll -= rows
+        default: return super.keyDown(with: event)
+        }
+        refresh()
     }
 
     override func scrollWheel(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
-        guard let sidebar = scene.controls.first(where: { $0.action == .sidebar }),
-            point.x < sidebar.bounds.maxX
-        else { return }
-        wheel -= event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 36)
-        let steps = Int32(wheel / 36)
+        let sidebar = scene.controls.first { $0.action == .sidebar }
+        let overSidebar = sidebar.map { point.x >= $0.bounds.minX && point.x < $0.bounds.maxX } ?? false
+        guard overSidebar || client.sections.current != nil else { return }
+        let row: CGFloat = overSidebar ? 36 : 60
+        wheel -= event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : row)
+        let steps = Int32(wheel / row)
         if steps != 0 {
-            wheel -= CGFloat(steps) * 36
-            refresh(scroll: steps)
+            wheel -= CGFloat(steps) * row
+            if !overSidebar { scene.sectionScroll += steps }
+            refresh(scroll: overSidebar ? steps : 0)
         }
     }
 }

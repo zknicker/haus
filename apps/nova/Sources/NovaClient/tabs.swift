@@ -2,6 +2,7 @@ import Foundation
 
 package enum Destination: Hashable, Sendable {
     case home
+    case section(Section)
     case chat(String)
     case task(String)
 }

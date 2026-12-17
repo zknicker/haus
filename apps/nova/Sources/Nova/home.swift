@@ -31,7 +31,7 @@ extension Surface: NSTextViewDelegate {
         guard let field else { return }
         promptScroll.frame = field.bounds
         if prompt.isEditable == home.submitting { prompt.isEditable = !home.submitting }
-        if appearing && !scene.webFocused { window?.makeFirstResponder(prompt) }
+        if appearing && !scene.webFocused && commands.isHidden { window?.makeFirstResponder(prompt) }
     }
 
     func textDidChange(_ notification: Notification) {

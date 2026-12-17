@@ -7,6 +7,7 @@ extension Surface {
     }
 
     @objc func focusSidebar() {
+        if scene.sidebarHidden { toggleSidebar() }
         if let first = buttons.first(where: { scene.controls[$0.tag].action == .sidebar }) {
             window?.makeFirstResponder(first)
         }

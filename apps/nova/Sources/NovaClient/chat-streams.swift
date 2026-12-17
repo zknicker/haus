@@ -8,7 +8,9 @@ extension Conversation {
             for stream in [RealtimeStream.taskCreated, .taskUpdated] {
                 group.addTask {
                     try await self.observe(stream, scope) { (event: TaskChangedEvent) in
-                        if event.serverID == scope.serverID { self.refreshTasks() }
+                        guard event.serverID == scope.serverID else { return }
+                        self.refreshTasks()
+                        if self.sections.current == .tasks { self.sections.show(.tasks, chats: self.chats) }
                     }
                 }
             }

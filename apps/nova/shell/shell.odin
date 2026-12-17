@@ -3,12 +3,14 @@ import "base:runtime"
 import "kit:ui"
 import "feature:chat"
 import "feature:home"
+import "feature:sections"
 import "feature:sidebar"
 import "feature:browser"
 
 Action :: enum i32 {
     Sidebar, Reload, Transcript, Editor, Send, Select_Tab, Close_Tab, Back, Forward,
     Select_Page, Close_Page, Reload_Page, Web_Content, Divider, New_Task, Prompt, Pick, Start,
+    Section, Toggle_Sidebar, Commands,
 }
 Connection :: enum i32 { Starting, Live, Reconnecting, Stopped }
 Workspace :: struct {
@@ -21,27 +23,24 @@ Workspace :: struct {
     divider, minimum_width: f32,
     is_home: i32,
     home: home.View,
+    hidden: i32,
+    rail: sections.Route,
+    section: sections.View,
 }
 
 @(export)
 nova_scene :: proc "c" (s:^Workspace, rows:[^]sidebar.Row, w,h:f32, commands:[^]ui.Command, capacity:i32) -> i32 {
     context = runtime.default_context()
     c := ui.Canvas{output=commands[:capacity]}
-    rail := clamp(w*0.20,f32(204),f32(258))
     ui.fill(&c,{0,0,w,h},.Base)
     working := s.connection == .Starting || s.chat.composer == .Sending || s.home.sending != 0
-    ui.effect(&c,{7,8,54,54},.Orb,0,working ? 0 : 3,0.8)
-    ui.value(&c,{64,13,rail-80,24},"server",0,.Subtitle)
-    states := [?]cstring{"Connecting…","Connected","Reconnecting…","Disconnected"}
-    ui.label(&c,{64,36,rail-80,19},states[s.connection],.Caption,.Muted)
-    sidebar.draw(&c, &s.sidebar, {0,73,rail,h-73}, rows, Action.Sidebar)
+    rail := draw_rail(&c,s,rows,w,h,working)
 
     s.minimum_width = 720
     if s.tabs.count > 0 {
         width := w-rail
         if s.pages > 0 {
-            // Both panes keep 420 pt and the sidebar takes a fifth of the window.
-            s.minimum_width = 1052
+            s.minimum_width = s.hidden != 0 ? 895 : 1106
             minimum := min(f32(420),(w-rail-1)/2)
             x := s.divider > 0 ? s.divider : (w+rail)/2
             x = clamp(x,rail+minimum,w-minimum-1)
@@ -53,7 +52,9 @@ nova_scene :: proc "c" (s:^Workspace, rows:[^]sidebar.Row, w,h:f32, commands:[^]
         }
         draw_tabs(&c,{rail,0,width,58},s.tabs,false,s.web_focused == 0)
         area := ui.box(rail,58,width,h-58)
-        if s.is_home != 0 {
+        if s.section.route != .None {
+            sections.draw(&c,area,&s.section)
+        } else if s.is_home != 0 {
             home.draw(&c,area,s.home,Action)
         } else {
             chat.draw(&c,area,s.chat,Action)

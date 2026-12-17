@@ -3,18 +3,27 @@ import NovaClient
 import WebKit
 
 extension Surface: NSMenuItemValidation {
-    private typealias Destination = (Scene) -> Navigation?
+    private typealias MenuRoute = (Scene) -> Navigation?
 
     func installNavigation(go: NSMenu, tab: NSMenu) {
         func add(
             _ menu: NSMenu, _ title: String, _ key: String, _ modifiers: NSEvent.ModifierFlags = .command,
-            _ destination: @escaping Destination
+            _ destination: @escaping MenuRoute
         ) {
             let item = menu.addItem(
                 withTitle: title, action: #selector(performNavigation), keyEquivalent: key)
             item.keyEquivalentModifierMask = modifiers
             item.target = self
             item.representedObject = destination
+        }
+        go.addItem(withTitle: "Command menu", action: #selector(showCommands), keyEquivalent: "k").target = self
+        let toggle = go.addItem(withTitle: "Toggle Sidebar", action: #selector(toggleSidebar), keyEquivalent: "s")
+        toggle.keyEquivalentModifierMask = [.command, .control]
+        toggle.target = self
+        for section in Section.allCases {
+            add(go, section.title, String(section.rawValue + 1), [.command, .option]) {
+                $0.tabs.current == nil || $0.webFocused ? nil : .go(.section(section))
+            }
         }
         go.addItem(withTitle: "Focus Sidebar", action: #selector(focusSidebar), keyEquivalent: "").target =
             self
@@ -43,12 +52,13 @@ extension Surface: NSMenuItemValidation {
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        guard let destination = item.representedObject as? Destination else { return true }
+        if !commands.isHidden { return item.action == #selector(showCommands) }
+        guard let destination = item.representedObject as? MenuRoute else { return true }
         return destination(scene) != nil
     }
 
     @objc private func performNavigation(_ item: NSMenuItem) {
-        guard let destination = item.representedObject as? Destination,
+        guard let destination = item.representedObject as? MenuRoute,
             let action = destination(scene)
         else { return }
         switch action {
@@ -63,26 +73,29 @@ extension Surface: NSMenuItemValidation {
         let row = sidebarRow(sender)
         client.sidebar.drop(save: false)
         let index = Int(control.value)
+        let destination: Destination? = control.action == .section
+            ? .section(Section(rawValue: control.value)!) : row?.destination
         if sender.middle {
             switch control.action {
             case .selectTab, .closeTab: navigate(.close(index))
             case .selectPage, .closePage: closePage(index)
-            case .sidebar:
-                if let id = row?.destination { client.navigate(.open(id, background: true)) }
+            case .sidebar, .section:
+                if let id = destination { client.navigate(.open(id, background: true)) }
             default: break
             }
             return
         }
         switch control.action {
-        case .sidebar:
-            guard let row else { return }
+        case .commands: showCommands()
+        case .toggleSidebar: toggleSidebar()
+        case .section, .sidebar:
             switch row {
-            case .chat, .task: break
+            case .chat, .task, nil: break
             case .captains: return client.sidebar.toggle("captains")
             case .tasks: return client.sidebar.toggle("tasks")
             case .folder(let folder): return client.sidebar.toggle(folder.id)
             }
-            guard let id = row.destination else { return }
+            guard let id = destination else { return }
             if sender.modifiers.contains(.shift) {
                 navigate(.open(id, background: false))
             } else if sender.modifiers.contains(.command) {
@@ -126,7 +139,17 @@ extension Surface: NSMenuItemValidation {
         focusComposer()
     }
 
+    @objc func toggleSidebar() {
+        client.sidebar.drop(save: false)
+        scene.sidebarHidden.toggle()
+        refresh()
+    }
+
     func focusComposer() {
+        if client.sections.current != nil {
+            window?.makeFirstResponder(self)
+            return
+        }
         if client.destination == .home {
             window?.makeFirstResponder(prompt)
             return

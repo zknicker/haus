@@ -40,6 +40,7 @@ import HausTransport
 
     package let sidebar: Sidebar
     package let home: Home
+    package let sections: Sections
     let scope = ServerScope()
     var listingTasks: Task<Void, Never>?
     let client: TRPCClient
@@ -67,6 +68,8 @@ import HausTransport
             decoder: HausJSON.decoder())
         sidebar = Sidebar(client, scope: scope, preferences: preferences)
         home = Home(client, scope: scope)
+        sections = Sections(client, scope: scope)
+        sections.changed = { [weak self] in self?.changed() }
         home.changed = { [weak self] in self?.changed() }
         sidebar.changed = { [weak self] in self?.changed() }
     }
@@ -111,6 +114,7 @@ import HausTransport
         scope.activate(nil)
         sidebar.reset()
         home.reset()
+        sections.show(nil, chats: [])
         listingTasks?.cancel()
         transcripts = TranscriptStore()
         ledger = ChatReadLedger()
@@ -123,9 +127,14 @@ import HausTransport
         if destination != previous { didSelect() } else { changed() }
     }
 
+    package var availablePages: [Destination] {
+        let pages: [Destination] = [.home] + Section.allCases.map(Destination.section)
+        return pages + chats.map { .chat($0.id) } + sidebar.tasks.map { .task($0.id) }
+    }
+
     func reconcileTabs() {
         let previous = destination
-        tabs.reconcile([.home] + chats.map { .chat($0.id) } + sidebar.tasks.map { .task($0.id) })
+        tabs.reconcile(availablePages)
         if previous != nil && previous != destination { didSelect() } else { changed() }
     }
 
@@ -133,8 +142,7 @@ import HausTransport
         focused = false
         markerFailed = false
         transcriptFailed = false
-        if destination == .home { home.refresh(chats: chats) }
-        loadMessages()
+        refreshPage()
         changed()
     }
 
@@ -142,9 +150,15 @@ import HausTransport
         sidebar.refresh()
         refreshTasks()
         refreshChats()
-        if destination == .home { home.refresh(chats: chats) }
-        loadMessages()
+        refreshPage()
         acknowledge()
+    }
+
+    private func refreshPage() {
+        if destination == .home { home.refresh(chats: chats) }
+        let section: Section? = if case .section(let section) = destination { section } else { nil }
+        sections.show(section, chats: chats)
+        loadMessages()
     }
 
     func loadMessages() {

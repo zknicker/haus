@@ -75,6 +75,16 @@ on this device per Server and viewer. A keyboard move is a preview until drop. T
 retains focus by chat ID across a reorder, even when an existing button now shows another row.
 The [Odin feature](../../apps/nova/features/sidebar/sidebar.odin) places the visible rows.
 
+The [rail](../../apps/nova/shell/rail.odin) and the [command menu](../../apps/nova/Sources/Nova/commands.swift)
+open the same typed destinations as keyboard shortcuts. Keep one tab history. Project
+the current section to one selected rail item for drawing and accessibility. While the
+menu is open, typing belongs to search. A covered transcript cannot advance a read.
+On dismissal, restore the editor that owned the insertion point.
+
+[Section reads](../../apps/nova/Sources/NovaClient/sections.swift) use the active Server
+scope. Cancel on navigation and reject late results. Find tasks reads `task.list` and
+the sidebar reads `task.listActive`. The same Task events refresh both when visible.
+
 ### Home and Task starts
 
 The [Home feature](../../apps/nova/features/home/home.odin) owns picker and prompt geometry.

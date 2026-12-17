@@ -8,6 +8,7 @@ import WebKit
 enum Action: Int32 {
     case sidebar, reload, transcript, editor, send, selectTab, closeTab, back, forward
     case selectPage, closePage, reloadPage, webContent, divider, newTask, prompt, pick, start
+    case section, toggleSidebar, commands
 }
 extension Command { var action: Action { Action(rawValue: option)! } }
 
@@ -16,6 +17,8 @@ extension Command { var action: Action { Action(rawValue: option)! } }
     var tabs: Tabs { client.tabs }
     let browser = Browser()
     var webFocused = false
+    var sidebarHidden = false
+    var sectionScroll: Int32 = 0
     var tabCount: Int { webFocused ? browser.pages.count : tabs.pages.count }
     var activeTab: Int { webFocused ? browser.active : tabs.active }
     var canBack: Bool { webFocused ? browser.current?.canGoBack == true : tabs.canBack }
@@ -87,6 +90,15 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         state.read_failed = client.readFailed ? 1 : 0
         state.task = client.selectedTask != nil ? 1 : 0
         state.is_home = client.destination == .home ? 1 : 0
+        state.hidden = sidebarHidden ? 1 : 0
+        let sections = client.sections
+        let route = sections.current?.rawValue ?? -1
+        if state.route != route { sectionScroll = 0 }
+        state.rail = sections.current?.railItem.rawValue ?? -1
+        state.route = route
+        state.section_rows = Int32(sections.rows?.count ?? -1)
+        state.section_first = sectionScroll
+        state.section_failed = sections.failed ? 1 : 0
         let home = client.home
         state.sending = home.submitting ? 1 : 0
         if client.destination == .home {
@@ -112,6 +124,7 @@ extension Command { var action: Action { Action(rawValue: option)! } }
             buffer = [Command](repeating: Command(), count: Int(count))
             _ = nova_scene(&state, entries, Float(size.width), Float(size.height), &buffer, capacity)
         }
+        sectionScroll = state.section_first
         items = Array(buffer.prefix(Int(count)))
         controls = items.filter { $0.type == .target }
     }
@@ -122,6 +135,9 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         case "row":
             let row = rows[Int(item.value)]
             return row.chat?.kind == .channel ? row.chat?.name ?? row.title : row.title
+        case "section": return Section(rawValue: item.value)!.title
+        case "entry": return client.sections.rows![Int(item.value)].title
+        case "detail": return client.sections.rows![Int(item.value)].detail
         case "tab": return tabName(Int(item.value))
         case "page": return browser.pages[Int(item.value)].label
         case "address": return browser.current?.url?.absoluteString ?? "Loading…"
@@ -143,6 +159,7 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         case .pick:
             Home.Picker(rawValue: item.value)!.title + " · "
                 + client.home.label(Home.Picker(rawValue: item.value)!)
+        case .section: Section(rawValue: item.value)!.title
         case .sidebar: rows[Int(item.value)].title
         case .selectPage, .closePage: item.title + " " + browser.pages[Int(item.value)].label
         case .selectTab, .closeTab: item.title + " " + tabName(Int(item.value))
@@ -153,6 +170,7 @@ extension Command { var action: Action { Action(rawValue: option)! } }
     private func tabName(_ index: Int) -> String {
         switch tabs.pages[index].destination {
         case .home: "Home"
+        case .section(let section): section.title
         case .chat(let id): client.chats.first { $0.id == id }?.sidebarTitle ?? id
         case .task(let id): client.sidebar.tasks.first { $0.id == id }?.title ?? id
         }
