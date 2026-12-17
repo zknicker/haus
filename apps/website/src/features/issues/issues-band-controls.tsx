@@ -1,6 +1,7 @@
 import { Button, Dropdown, Header, Label, Separator } from '@heroui/react';
 import {
     ArrowDown01Icon,
+    EyeIcon,
     KanbanIcon,
     LabelIcon,
     ListViewIcon,
@@ -141,6 +142,7 @@ function IssueViewMenu({
                             selectionMode="multiple"
                         >
                             <Dropdown.Item id="closed" textValue="Show completed">
+                                <Icon aria-hidden="true" icon={EyeIcon} size={16} />
                                 <Label>Show completed</Label>
                                 <Dropdown.ItemIndicator />
                             </Dropdown.Item>
