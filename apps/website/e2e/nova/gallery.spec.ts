@@ -9,6 +9,13 @@ import {
     openNewMenuItem,
     runPsql,
 } from '../support/server.ts';
+import { reviewControls } from './gallery-controls.ts';
+import {
+    captureReviewModel,
+    captureReviewPicker,
+    type ReviewMenuOptions,
+    seedReviewPickers,
+} from './gallery-picker-review.ts';
 import { reviewGallery } from './gallery-report.ts';
 import { parity } from './journey.ts';
 
@@ -33,6 +40,7 @@ parity('gallery.review', async (run) => {
             token: accessToken,
             channelName: 'all',
         });
+        seedReviewPickers(sql, serverId, agent.computerId);
         await agent.send(message, 'review-message');
         await agent.ask({
             addresseeHandle: 'reviewer',
@@ -43,9 +51,11 @@ parity('gallery.review', async (run) => {
             recommendedIndex: 0,
         });
 
+        await page.reload();
         await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
         const metrics: Record<string, number> = {};
-        const capture = async (name: string, target: Locator, padding = 20) => {
+        const menus: Record<string, ReviewMenuOptions> = {};
+        const capture = async (name: string, target: Locator, padding = 20, anchor?: Locator) => {
             await expect(target).toBeInViewport();
             await page.evaluate(async () => {
                 await new Promise(requestAnimationFrame);
@@ -60,9 +70,23 @@ parity('gallery.review', async (run) => {
             if (!rect) {
                 throw new Error('Missing rendered ' + name);
             }
-            metrics[name + 'Width'] = rect.width;
-            metrics[name + 'Height'] = rect.height;
-            const clip = await bounds(page, rect, padding);
+            const origin = await anchor?.boundingBox();
+            if (origin && (name === 'reactions' || name.startsWith('model'))) {
+                metrics[name + 'End'] = rect.x + rect.width - origin.x - origin.width;
+                metrics[name + 'Above'] = Number(rect.y + rect.height <= origin.y);
+                metrics[name + 'Gap'] = Math.max(
+                    origin.y - rect.y - rect.height,
+                    rect.y - origin.y - origin.height
+                );
+                metrics[name + 'RoomBelow'] =
+                    (await page.evaluate(() => innerHeight)) - origin.y - origin.height;
+                metrics[name + 'RoomAbove'] = origin.y;
+            }
+            const content = origin ? union(rect, origin) : rect;
+            const measured = name === 'code' ? content : rect;
+            metrics[name + 'Width'] = measured.width;
+            metrics[name + 'Height'] = measured.height;
+            const clip = await bounds(page, content, padding);
             await page.screenshot({ path: join(run.output, name + '.png'), clip, scale: 'css' });
         };
         await captainRow(page, 'Blippy').click();
@@ -76,11 +100,11 @@ parity('gallery.review', async (run) => {
         await openChannel(page, 'product');
         await openNewMenuItem(page, 'New task');
         const home = page.locator('.home-composer__pickers');
-        for (const [name, label] of [
-            ['home', 'No repo'],
-            ['device', 'Development Mac'],
-        ]) {
-            const picker = home.getByRole('button').filter({ hasText: label });
+        for (const [name, items] of [
+            ['home', ['No repo', 'haus/haus', 'haus/website']],
+            ['device', ['Development Mac', 'Studio Mac', 'MacBook Pro', 'Cloud']],
+        ] as const) {
+            const picker = home.getByRole('button').filter({ hasText: items[0] });
             await picker.hover();
             await capture(name, home);
             metrics[name + 'Inset'] = await picker.evaluate((el) => {
@@ -90,7 +114,17 @@ parity('gallery.review', async (run) => {
                 }
                 return icon.getBoundingClientRect().left - el.getBoundingClientRect().left;
             });
+            const menu = name + '-menu';
+            menus[menu] = await captureReviewPicker({
+                capture,
+                items: [...items],
+                metrics,
+                name: menu,
+                page,
+                picker,
+            });
         }
+        menus.model = await captureReviewModel(page, capture);
         await openChannel(page, 'all');
         const bubble = page.getByText(message, { exact: true });
         await bubble.click();
@@ -103,13 +137,15 @@ parity('gallery.review', async (run) => {
         await expect(menu).toBeVisible();
         const quick = page.getByRole('toolbar', { name: 'Add reaction' });
         await capture('context', page.getByRole('dialog').filter({ has: quick }));
-        await quick.getByRole('button', { name: 'Add reaction' }).click();
+        const add = quick.getByRole('button', { name: 'Add reaction' });
+        await add.click();
         const grid = page.getByRole('listbox').filter({ has: page.locator('[data-key="😍"]') });
         await expect(grid).toBeVisible();
         await capture(
             'reactions',
             page.locator('.emoji-picker__popover').filter({ has: grid }),
-            13
+            13,
+            add
         );
         await page.keyboard.press('Escape');
         await expect(grid).toHaveCount(0);
@@ -147,7 +183,8 @@ parity('gallery.review', async (run) => {
         await capture('color', page.locator('.color-picker__popover'), 42);
         await page.keyboard.press('Escape');
         await expect(hex).toBeHidden();
-        return reviewGallery(run.output, { metrics, opening, closing }, app);
+        await reviewControls(page, capture);
+        return reviewGallery(run.output, { metrics, menus, opening, closing }, app);
     });
 });
 
@@ -194,11 +231,7 @@ async function trace(activity: Locator, target: Locator) {
     return samples;
 }
 
-async function bounds(
-    page: Page,
-    rect: { x: number; y: number; width: number; height: number },
-    padding: number
-) {
+async function bounds(page: Page, rect: Rect, padding: number) {
     const size = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
     const x = Math.max(0, Math.floor(rect.x - padding));
     const y = Math.max(0, Math.floor(rect.y - padding));
@@ -207,5 +240,23 @@ async function bounds(
         y,
         width: Math.min(size.w, Math.ceil(rect.x + rect.width + padding)) - x,
         height: Math.min(size.h, Math.ceil(rect.y + rect.height + padding)) - y,
+    };
+}
+
+interface Rect {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
+
+function union(a: Rect, b: Rect) {
+    const x = Math.min(a.x, b.x);
+    const y = Math.min(a.y, b.y);
+    return {
+        x,
+        y,
+        width: Math.max(a.x + a.width, b.x + b.width) - x,
+        height: Math.max(a.y + a.height, b.y + b.height) - y,
     };
 }

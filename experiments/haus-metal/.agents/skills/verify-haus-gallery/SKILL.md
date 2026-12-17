@@ -11,6 +11,9 @@ From the checkout root run `cd experiments/haus-metal`. Use macOS 26+ with Xcode
 toolchain and Odin. `./gallery.sh build` compiles the stories and runs Odin tests before signing
 the app. A successful build leaves `.build/Haus Gallery.app`. `./gallery.sh open` builds and
 launches a visible window on AI chat. Use this only when someone asks to see the app.
+For a requested live app, `./gallery.sh dev --background` starts a continuously rebuilt preview.
+A successful rebuild relaunches the selected page and variant in the background. An error
+leaves the last good app open. Use `./gallery.sh open` for a one-time launch.
 The standalone app uses no Server, account or ports. Run `bun scripts/agent-html-tokens/generate-haus-kit.ts --check`
 from the checkout root after changing the theme or reaction catalog.
 
@@ -29,6 +32,9 @@ Use `Intensity=28` for a slider, `'Model=>GPT-5.6 Sol'` for a menu and `'@type=H
 focusing a field. Keys go to the current first responder. Use `@tab`, `@back` (Shift-Tab),
 `@escape`, `@enter`, `@newline` (Shift-Return), `@context` (Control-Return), `@up`, `@down`, `@left`, `@right`, `@space`, `@1` or `@2`.
 
+Use `./gallery.sh catalog` to find a Haus component's source references, native page, named
+check and remaining differences. Run the suggested group with `./gallery.sh verify pickers`
+or pass several group names. Only a full sweep updates the catalog’s native proof.
 Run `./gallery.sh verify` for the whole catalog. It visits every page and variant in both themes
 and checks layouts, pointer input, keyboard, native editing, menu actions and accessibility.
 Run `./gallery.sh window-check` for resize, first responder and app menu changes. All proofs

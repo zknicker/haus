@@ -4,6 +4,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type ElectronApplication, expect } from '@playwright/test';
 import { z } from 'zod';
+import { measureButtonWidths } from './gallery-controls.ts';
+import { galleryArtifactFingerprint } from './gallery-fingerprint.ts';
+import { isFixture, pairs } from './gallery-pairs.ts';
+import type { ReviewMenuOptions } from './gallery-picker-review.ts';
 
 const gallery = fileURLToPath(
     new URL(
@@ -11,81 +15,12 @@ const gallery = fileURLToPath(
         import.meta.url
     )
 );
-const pairs = [
-    [
-        'home',
-        'Home composer',
-        'Repository picker',
-        'Hover No repo. Compare the icon insets, label baseline and gap to the chevron.',
-    ],
-    [
-        'device',
-        'Home composer',
-        'Device picker',
-        'Hover Development Mac. Check both sides of the laptop icon.',
-    ],
-    [
-        'message',
-        'AI chat',
-        'Message click',
-        'A click must leave selectable text without a field outline. Check the hover actions and the avatar.',
-    ],
-    [
-        'context',
-        'AI chat',
-        'Secondary click',
-        'Compare the six quick reactions, then Copy, Reply and View turn details.',
-    ],
-    [
-        'reactions',
-        'AI chat',
-        'Add reaction',
-        'Compare the anchored grid, order and spacing. Escape returns to the parent menu.',
-    ],
-    [
-        'decision',
-        'Decisions',
-        'Decision in chat',
-        'Check the question, evidence, recommended answer and custom reply.',
-    ],
-    [
-        'answer',
-        'Decisions',
-        'Writing a reply',
-        'Check the compact composer, empty send state and Cancel.',
-    ],
-    [
-        'inbox',
-        'Inbox',
-        'Decision in Inbox',
-        'Compare the Captain header, Open chat action and numbered choices.',
-    ],
-    [
-        'tabs',
-        'Workspace tabs',
-        'Active workspace tab',
-        'Check the embedded portrait, close target and adjacent plus.',
-    ],
-    ['task', 'Task chat', 'Task activity', 'Inspect the collapsed header and trailing chevron.'],
-    [
-        'expanded',
-        'Task chat',
-        'Expanded activity',
-        'Compare the three steps, metadata and nested disclosures.',
-    ],
-    [
-        'color',
-        'Color picker',
-        'Accent color',
-        'Check the swatch anchor, spectrum, hue and hex field. Escape returns to the swatch.',
-    ],
-] as const;
-
 interface Sample {
     ms: number;
     height: number;
 }
 interface Reference {
+    menus: Record<string, ReviewMenuOptions>;
     metrics: Record<string, number>;
     opening: Sample[];
     closing: Sample[];
@@ -105,6 +40,10 @@ export async function reviewGallery(
     const metrics = z
         .record(z.string(), z.number())
         .parse(JSON.parse(readFileSync(join(native, 'metrics.json'), 'utf8')));
+    const menus = z
+        .record(z.string(), z.object({ items: z.array(z.string()), selected: z.string() }))
+        .parse(JSON.parse(readFileSync(join(native, 'menu-options.json'), 'utf8')));
+    expect(menus, 'Gallery and Haus picker options and selected values').toEqual(reference.menus);
     const pages = z
         .array(z.string())
         .parse(JSON.parse(readFileSync(join(native, 'pages.json'), 'utf8')));
@@ -127,6 +66,8 @@ export async function reviewGallery(
         files.map((name) => join(output, name))
     );
     expect(invalid, 'Missing, corrupt or blank Gallery evidence').toEqual([]);
+    const primaryButton = await measureButtonWidths(app, output);
+    expect(metrics.pressWidth).toBe(metrics.hoverWidth);
 
     for (const [component, tolerance] of Object.entries({
         tabs: 1,
@@ -137,6 +78,15 @@ export async function reviewGallery(
         decision: 2,
         answer: 2,
         inbox: 2,
+        button: 1,
+        disabled: 1,
+        focus: 1,
+        hover: 1,
+        switch: 1,
+        off: 1,
+        code: 1,
+        'device-hover': 1,
+        'device-press': 1,
     })) {
         for (const dimension of ['Width', 'Height']) {
             const key = component + dimension;
@@ -150,11 +100,41 @@ export async function reviewGallery(
     for (const key of ['homeInset', 'deviceInset']) {
         expect(Math.abs(metrics[key] - reference.metrics[key])).toBeLessThanOrEqual(0.5);
     }
+    for (const name of ['home-menu', 'device-menu']) {
+        for (const dimension of ['Width', 'Height', 'Start', 'Gap']) {
+            const key = name + dimension;
+            expect(Math.abs(metrics[key] - reference.metrics[key]), key).toBeLessThanOrEqual(2);
+        }
+    }
+    for (const name of ['model', 'model-empty', 'reactions']) {
+        for (const dimension of ['Width', 'Height', 'End', 'Gap']) {
+            const key = name + dimension;
+            expect(
+                Math.abs(metrics[key] - reference.metrics[key]),
+                key + ' ' + metrics[key] + ' / ' + reference.metrics[key]
+            ).toBeLessThanOrEqual(1);
+        }
+        for (const sample of [reference.metrics, metrics]) {
+            const below = sample[name + 'RoomBelow'];
+            const needsFlip =
+                below < sample[name + 'Height'] + 16 && sample[name + 'RoomAbove'] > below;
+            const above = name !== 'reactions' || needsFlip;
+            expect(sample[name + 'Above'], name + ' placement').toBe(Number(above));
+        }
+    }
     const activityHeight = reference.metrics.expandedHeight - reference.metrics.taskHeight;
     expect(Math.abs(metrics.activityHeight - activityHeight)).toBeLessThanOrEqual(1);
     writeFileSync(html, body);
     console.log('Gallery review', html);
-    return { reference, native: metrics, coverage };
+    return {
+        artifactFingerprint: galleryArtifactFingerprint(output),
+        primaryButton,
+        reference,
+        native: metrics,
+        menus,
+        coverage,
+        captures: pairs.map(([id, page]) => ({ id, page })),
+    };
 }
 
 function report(
@@ -173,7 +153,7 @@ function report(
         .map(
             ([key, page, title, detail]) =>
                 `<article id="${key}"><h2>${title}</h2><p>${detail}${key === 'home' || key === 'device' ? ` The inset is ${reference.metrics[key + 'Inset']} px in Haus and ${metrics[key + 'Inset']} pt in Gallery.` : ''}</p>
-        <div><figure><figcaption>Haus · Electron</figcaption>${capture(key, title + ' in Haus')}</figure>
+        <div><figure><figcaption>${isFixture(key) ? 'HeroUI fixture · Haus theme' : 'Haus · Electron'}</figcaption>${capture(key, title + (isFixture(key) ? ' in the HeroUI fixture' : ' in Haus'))}</figure>
         <figure><figcaption>Gallery · ${page}</figcaption>${capture(key, title + ' in Gallery', true)}</figure></div></article>`
         )
         .join('');
@@ -203,6 +183,7 @@ function report(
     </style><header><small>Haus Nova &nbsp; / &nbsp; Awaiting visual review</small>
     <h1>Gallery interaction review</h1>
     <p><strong>${pairs.length} dark states from ${coverage.total - coverage.missing.length} of ${coverage.total} pages.</strong> Select a crop to inspect its original. <a href="result.json">View the measurements</a>.</p>
+    <p>${pairs.filter(([id]) => isFixture(id)).length} reference crops use the installed HeroUI components with the Haus theme in an isolated page. The remaining crops come from the running Haus app.</p>
     <p>Haus shows Orbit in #all. Gallery uses the same portrait for Blippy in #product, local fixtures and SF Symbols. Grouping changes the chat bubble corners. The Captain determines the Inbox tint.</p>
     <details><summary>${coverage.missing.length} pages without a paired capture</summary><p>${missing}</p></details>
     </header>${rows}

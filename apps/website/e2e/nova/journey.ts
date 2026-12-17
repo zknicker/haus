@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -8,6 +8,7 @@ import { _electron, expect, type Page, type ElectronApplication, test } from '@p
 import electronPath from 'electron';
 import { createAppTestFixture } from '../support/app-session.ts';
 import { assertOpaqueId, createClient, runPsql } from '../support/server.ts';
+import { galleryReviewFingerprint } from './gallery-fingerprint.ts';
 
 const website = fileURLToPath(new URL('../../', import.meta.url));
 const build = join(website, '../nova/.build');
@@ -26,6 +27,9 @@ export function parity(
     journey:
         | 'gallery.review'
         | 'chat.all'
+        | 'chat.reactions'
+        | 'chat.replies'
+        | 'chat.attachments'
         | 'shell.tabs'
         | 'shell.panes'
         | 'shell.sidebar'
@@ -64,16 +68,43 @@ export function parity(
             );
         report({ status: 'incomplete' });
         try {
+            const sourceFingerprint =
+                journey === 'gallery.review'
+                    ? galleryReviewFingerprint(undefined, true)
+                    : undefined;
             const result = await compare({
                 output,
                 port,
                 foreground,
                 electron: (step) => withElectron(baseURL, runId, output, foreground, step),
             });
-            report({ status: journey === 'gallery.review' ? 'captured' : 'passed', ...result });
+            if (
+                sourceFingerprint &&
+                sourceFingerprint !== galleryReviewFingerprint(undefined, true)
+            ) {
+                throw new Error(
+                    'Gallery review sources changed during capture. Run a fresh paired review.'
+                );
+            }
+            report({
+                ...result,
+                status: journey === 'gallery.review' ? 'captured' : 'passed',
+                ...(sourceFingerprint && { sourceFingerprint }),
+            });
         } catch (error) {
             report({ status: 'failed', error: String(error) });
             throw error;
+        }
+        if (journey === 'gallery.review') {
+            execFileSync(
+                'bun',
+                [
+                    join(website, '../../experiments/haus-metal/catalog/generate.ts'),
+                    '--proof',
+                    join(output, 'result.json'),
+                ],
+                { stdio: 'inherit' }
+            );
         }
     });
 }
@@ -143,7 +174,16 @@ async function withElectron<T>(
 
 export function nova(
     run: Run,
-    step: 'send' | 'read' | 'tabs' | 'panes' | 'sidebar' | 'restore' | 'home' | 'commands',
+    step:
+        | NovaChatStep
+        | 'send'
+        | 'read'
+        | 'tabs'
+        | 'panes'
+        | 'sidebar'
+        | 'restore'
+        | 'home'
+        | 'commands',
     draft: string,
     incoming: string,
     signal: AbortSignal
@@ -166,6 +206,15 @@ export function nova(
         { timeout: 30_000, signal }
     );
 }
+
+export type NovaChatStep =
+    | 'reactions'
+    | 'reaction-restore'
+    | 'reaction-removed'
+    | 'reply-send'
+    | 'reply-restore'
+    | 'attachments-send'
+    | 'attachments-restore';
 
 export async function setupPeer() {
     const peer = await createAppTestFixture('peer');
@@ -190,8 +239,9 @@ export async function setupPeer() {
             )
         );
     const tip = () => Number(sql(`select last_message_sequence from chats where id='${chatId}'`));
+    const client = createClient(peer.accessToken);
     const send = async (content: string) => {
-        const { message } = await createClient(peer.accessToken).chat.send.mutate({
+        const { message } = await client.chat.send.mutate({
             serverId,
             chatId,
             content,
@@ -201,5 +251,5 @@ export async function setupPeer() {
         expect(message.content).toBe(content);
         return message;
     };
-    return { chatId, cursor, tip, send, sql };
+    return { chatId, client, cursor, owner, peerId: peer.userId, send, serverId, sql, tip };
 }

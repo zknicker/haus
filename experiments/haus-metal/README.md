@@ -8,6 +8,13 @@ toolchain and Odin. The gallery opens to AI chat. Right-click Blippy’s message
 react. Type in the composer, drop a file or press Return to send locally. The gallery uses
 sample content. It never contacts a Server, reads dropped file contents or records audio.
 
+For a live preview run `./gallery.sh dev`. Use `./gallery.sh dev --background` to leave the
+current app in front on the first launch too. An edit rebuilds the native app and replaces
+the window after compilation succeeds. It keeps the page, variant, theme, type size, pause
+setting, frame and minimized state. Drafts and open menus reset. Click the refreshed window
+to bring back its Dock icon and Command-Tab entry. Close it to stop watching. A build failure
+leaves the last working preview available.
+
 Use Command-K to search for examples, Command-D to switch themes and Command-R to reset.
 Tab moves between controls. Arrows move within groups. Control-Return opens contextual
 actions. Space pauses the animation when the canvas has focus. The following checks leave
@@ -15,6 +22,8 @@ the desktop alone.
 
 ```sh
 ./gallery.sh check
+./gallery.sh catalog  # Local HeroUI and HeroUI Pro source inventory
+./gallery.sh verify pickers overlays  # Focused input checks
 ./gallery.sh verify
 ./gallery.sh review  # Paired Electron and Gallery crops with a disposable test Server
 ./gallery.sh drive 'AI chat' 'The unread badges are in.=>Reply' '@type=Looks good' @enter
