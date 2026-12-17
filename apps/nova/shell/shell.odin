@@ -2,14 +2,21 @@ package shell
 import "base:runtime"
 import "kit:ui"
 import "feature:chat"
+import "feature:browser"
 
-Action :: enum i32 { Channel, Reload, Transcript, Editor, Send, Select_Tab, Close_Tab, Back, Forward }
+Action :: enum i32 {
+    Channel, Reload, Transcript, Editor, Send, Select_Tab, Close_Tab, Back, Forward,
+    Select_Page, Close_Page, Reload_Page, Web_Content, Divider,
+}
 Connection :: enum i32 { Starting, Live, Reconnecting, Stopped }
 Workspace :: struct {
     selected, channels, first: i32,
     connection: Connection,
     tabs: Tab_Row,
     chat: chat.View,
+    pages, page, web_focused: i32,
+    browser: browser.View,
+    divider, minimum_width: f32,
 }
 
 @(export)
@@ -45,10 +52,23 @@ nova_scene :: proc "c" (s:^Workspace, unread:[^]i32, w,h:f32, commands:[^]ui.Com
         ui.target(&c,b,"Channel",Action.Channel,i)
     }
 
+    s.minimum_width = 720
     if s.selected >= 0 {
-        header := ui.box(rail,0,w-rail,58)
-        draw_tabs(&c,header,s.tabs)
-        chat.draw(&c,{rail,header.h,w-rail,h-header.h},s.chat,Action)
+        width := w-rail
+        if s.pages > 0 {
+            // Both panes keep 420 pt and the sidebar takes a fifth of the window.
+            s.minimum_width = 1052
+            minimum := min(f32(420),(w-rail-1)/2)
+            x := s.divider > 0 ? s.divider : (w+rail)/2
+            x = clamp(x,rail+minimum,w-minimum-1)
+            width = x-rail
+            ui.fill(&c,{x,0,1,h},.Line)
+            ui.target(&c,{x-4,0,9,h},"Resize panes",Action.Divider)
+            draw_tabs(&c,{x+1,0,w-x-1,58},{s.pages,s.page,0,0},true,s.web_focused != 0)
+            browser.draw(&c,{x+1,58,w-x-1,h-58},s.browser,Action)
+        }
+        draw_tabs(&c,{rail,0,width,58},s.tabs,false,s.web_focused == 0)
+        chat.draw(&c,{rail,58,width,h-58},s.chat,Action)
     } else {
         b := ui.box(rail,0,w-rail,h)
         if s.connection == .Stopped {

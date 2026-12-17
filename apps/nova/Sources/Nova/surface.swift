@@ -8,6 +8,7 @@ import NovaClient
     let scene: Scene
     let renderer: Renderer
     let transcript = Transcript()
+    let divider = Divider()
     let editor = NSTextField()
     private(set) var buttons: [NSButton] = []
     private(set) var submissions = 0
@@ -30,6 +31,7 @@ import NovaClient
         editor.delegate = self
         addSubview(transcript.scroll)
         addSubview(editor)
+        installBrowser()
         transcript.scroll.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(
             self, selector: #selector(viewportChanged), name: NSView.boundsDidChangeNotification,
@@ -67,6 +69,7 @@ import NovaClient
     func refresh(scroll: Int32 = 0) {
         scene.rebuild(size: bounds.size, appearance: effectiveAppearance, scroll: scroll)
         let controls = scene.controls
+        alignBrowser()
         let messageArea = controls.first { $0.action == .transcript }
         transcript.scroll.isHidden = messageArea == nil
         if let messageArea {
@@ -83,7 +86,9 @@ import NovaClient
             if editor.isEditable == client.draft.sending { editor.isEditable = !client.draft.sending }
             if editor.stringValue != client.draft.text { editor.stringValue = client.draft.text }
         }
-        let targets = controls.enumerated().filter { ![.transcript, .editor].contains($0.element.action) }
+        let targets = controls.enumerated().filter {
+            ![.transcript, .editor, .webContent, .divider].contains($0.element.action)
+        }
         while buttons.count > targets.count { buttons.removeLast().removeFromSuperview() }
         while buttons.count < targets.count {
             let button = TargetButton(title: "", target: self, action: #selector(activateControl))
@@ -100,7 +105,8 @@ import NovaClient
             let unread = target.action == .channel ? client.channels[Int(target.value)].unreadCount : 0
             button.setAccessibilityValue(unread > 0 ? "\(unread) unread" : nil)
             button.setAccessibilitySelected(
-                target.action == .selectTab && scene.tabs.active == Int(target.value))
+                (target.action == .selectTab && scene.tabs.active == Int(target.value))
+                    || (target.action == .selectPage && scene.browser.active == Int(target.value)))
             button.toolTip = button.title
         }
         renderer.invalidate()
@@ -118,51 +124,6 @@ import NovaClient
         let reading = isReadingWindow
         let sequence = reading ? transcript.visibleSequence(in: chat.id) : 0
         client.visible(chatID: chat.id, sequence: sequence, focused: reading)
-    }
-
-    @objc private func activateControl(_ sender: TargetButton) {
-        let control = scene.controls[sender.tag]
-        let index = Int(control.value)
-        if sender.middle {
-            switch control.action {
-            case .selectTab, .closeTab: navigate(.close(index))
-            case .channel: client.navigate(.open(client.channels[index].id, background: true))
-            default: break
-            }
-            return
-        }
-        switch control.action {
-        case .channel:
-            let id = client.channels[index].id
-            if sender.modifiers.contains(.shift) {
-                navigate(.open(id, background: false))
-            } else if sender.modifiers.contains(.command) {
-                client.navigate(.open(id, background: true))
-            } else {
-                navigate(.go(id))
-            }
-        case .selectTab: navigate(.select(index))
-        case .closeTab: navigate(.close(index))
-        case .back: navigate(.back)
-        case .forward: navigate(.forward)
-        case .reload: reload()
-        case .send: client.send()
-        case .transcript, .editor: preconditionFailure("Native input")
-        }
-    }
-
-    func navigate(_ action: Navigation) {
-        let previous = client.tabs.current?.id
-        client.navigate(action)
-        if case .close = action, previous == client.tabs.current?.id { return }
-        window?.makeFirstResponder(editor)
-        if let field = editor.currentEditor() {
-            field.selectedRange = NSRange(location: field.string.utf16.count, length: 0)
-        }
-    }
-
-    @objc func reload() {
-        if client.connection == .stopped { Task { await client.start() } } else { client.refresh() }
     }
 
     func controlTextDidChange(_ notification: Notification) {

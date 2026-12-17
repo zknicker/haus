@@ -1,21 +1,32 @@
 import AppKit
 import HausModels
 
-@MainActor final class Transcript {
+@MainActor final class Transcript: NSObject, NSTextViewDelegate {
+    var openLink: (URL) -> Void = { _ in }
+    private let links = try! NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+
     let scroll = NSTextView.scrollableTextView()
     var view: NSTextView { scroll.documentView as! NSTextView }
     private var displayed: [ChatMessage] = []
     private(set) var ranges: [(NSRange, ChatMessage)] = []
 
-    init() {
+    override init() {
+        super.init()
+        view.delegate = self
         scroll.drawsBackground = false
         scroll.borderType = .noBorder
         view.isEditable = false
+        view.linkTextAttributes = [.cursor: NSCursor.pointingHand]
         view.drawsBackground = false
         view.textContainerInset = CGSize(width: 0, height: 18)
         view.textContainer?.lineFragmentPadding = 15
         view.textContainer?.replaceLayoutManager(BubbleLayout())
         view.setAccessibilityLabel("Messages")
+    }
+
+    func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
+        if let url = link as? URL, url.isWebLink { openLink(url) }
+        return true
     }
 
     func visibleSequence(in id: String) -> Int {
@@ -93,6 +104,20 @@ import HausModels
             text.addAttribute(
                 .backgroundColor, value: mine ? NSColor.systemBlue : NSColor.quaternaryLabelColor,
                 range: range)
+            if body.contains("://") {
+                for match in links.matches(in: body, range: NSRange(location: 0, length: range.length)) {
+                    let raw = (body as NSString).substring(with: match.range).lowercased()
+                    guard raw.hasPrefix("https://") || raw.hasPrefix("http://"),
+                        let url = match.url, url.isWebLink
+                    else { continue }
+                    let link = NSRange(
+                        location: range.location + match.range.location, length: match.range.length)
+                    text.addAttribute(.link, value: url, range: link)
+                    text.addAttribute(
+                        .foregroundColor, value: mine ? NSColor.white : NSColor.linkColor, range: link)
+                    text.addAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue, range: link)
+                }
+            }
             ranges.append((range, message))
         }
         view.textStorage?.setAttributedString(text)

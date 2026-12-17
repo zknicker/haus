@@ -1,8 +1,9 @@
 import AppKit
 import NovaClient
+import WebKit
 
 extension Surface: NSMenuItemValidation {
-    private typealias Destination = (Tabs) -> Navigation?
+    private typealias Destination = (Scene) -> Navigation?
 
     func installNavigation(go: NSMenu, tab: NSMenu) {
         func add(
@@ -17,35 +18,106 @@ extension Surface: NSMenuItemValidation {
         }
         add(go, "Back", "[") { $0.canBack ? .back : nil }
         add(go, "Forward", "]") { $0.canForward ? .forward : nil }
-        add(tab, "Close Tab", "w") { $0.pages.count > 1 ? .close($0.active) : nil }
-        add(tab, "Reopen Closed Tab", "t", [.command, .shift]) { $0.canReopen ? .reopen : nil }
+        add(tab, "Close Tab", "w") { $0.webFocused || $0.tabCount > 1 ? .close($0.activeTab) : nil }
+        add(tab, "Reopen Closed Tab", "t", [.command, .shift]) {
+            !$0.webFocused && $0.tabs.canReopen ? .reopen : nil
+        }
         tab.addItem(.separator())
         for (title, key, step) in [
             ("Select Next Tab", NSRightArrowFunctionKey, 1),
             ("Select Previous Tab", NSLeftArrowFunctionKey, -1),
         ] {
-            add(tab, title, String(UnicodeScalar(key)!), [.command, .option]) { tabs in
-                let count = tabs.pages.count
-                return count > 1 ? .select((tabs.active + count + step) % count) : nil
+            add(tab, title, String(UnicodeScalar(key)!), [.command, .option]) { scene in
+                let count = scene.tabCount
+                return count > 1 ? .select((scene.activeTab + count + step) % count) : nil
             }
         }
         tab.addItem(.separator())
         for i in 1...8 {
-            add(tab, "Select Tab \(i)", String(i)) { $0.pages.count >= i ? .select(i - 1) : nil }
+            add(tab, "Select Tab \(i)", String(i)) { $0.tabCount >= i ? .select(i - 1) : nil }
         }
-        add(tab, "Select Last Tab", "9") { $0.pages.count > 1 ? .select($0.pages.count - 1) : nil }
+        add(tab, "Select Last Tab", "9") { $0.tabCount > 1 ? .select($0.tabCount - 1) : nil }
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         guard let destination = item.representedObject as? Destination else { return true }
-        return destination(client.tabs) != nil
+        return destination(scene) != nil
     }
 
     @objc private func performNavigation(_ item: NSMenuItem) {
         guard let destination = item.representedObject as? Destination,
-            let action = destination(client.tabs)
+            let action = destination(scene)
         else { return }
-        navigate(action)
+        switch action {
+        case .select(let index) where scene.webFocused: selectPage(index)
+        case .close(let index) where scene.webFocused: closePage(index)
+        default: navigate(action)
+        }
+    }
+
+    @objc func activateControl(_ sender: TargetButton) {
+        let control = scene.controls[sender.tag]
+        let index = Int(control.value)
+        if sender.middle {
+            switch control.action {
+            case .selectTab, .closeTab: navigate(.close(index))
+            case .selectPage, .closePage: closePage(index)
+            case .channel: client.navigate(.open(client.channels[index].id, background: true))
+            default: break
+            }
+            return
+        }
+        switch control.action {
+        case .channel:
+            let id = client.channels[index].id
+            if sender.modifiers.contains(.shift) {
+                navigate(.open(id, background: false))
+            } else if sender.modifiers.contains(.command) {
+                client.navigate(.open(id, background: true))
+            } else {
+                navigate(.go(id))
+            }
+        case .selectPage: selectPage(index)
+        case .closePage: closePage(index)
+        case .reloadPage: scene.browser.reload()
+        case .selectTab: navigate(.select(index))
+        case .closeTab: navigate(.close(index))
+        case .back: navigate(.back)
+        case .forward: navigate(.forward)
+        case .reload: reloadChat()
+        case .send: client.send()
+        case .transcript, .editor, .webContent, .divider: preconditionFailure("Native input")
+        }
+    }
+
+    func navigate(_ action: Navigation) {
+        if scene.webFocused, let page = scene.browser.current {
+            switch action {
+            case .back:
+                page.goBack()
+                return
+            case .forward:
+                page.goForward()
+                return
+            default: break
+            }
+        }
+        scene.webFocused = false
+        let previous = client.tabs.current?.id
+        client.navigate(action)
+        if case .close = action, previous == client.tabs.current?.id { return }
+        window?.makeFirstResponder(editor)
+        if let field = editor.currentEditor() {
+            field.selectedRange = NSRange(location: field.string.utf16.count, length: 0)
+        }
+    }
+
+    @objc func reload() {
+        if scene.webFocused { scene.browser.reload() } else { reloadChat() }
+    }
+
+    private func reloadChat() {
+        if client.connection == .stopped { Task { await client.start() } } else { client.refresh() }
     }
 }
 

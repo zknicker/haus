@@ -5,6 +5,7 @@ import NovaClient
 @MainActor final class Lifetime: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func applicationDidBecomeActive(_ notification: Notification) { surface.viewportChanged() }
     func applicationDidResignActive(_ notification: Notification) { surface.viewportChanged() }
+    func windowDidUpdate(_ notification: Notification) { surface.trackPaneFocus() }
     func windowWillClose(_ notification: Notification) { NSApp.terminate(nil) }
     func windowDidBecomeKey(_ notification: Notification) { surface.viewportChanged() }
     func windowDidResignKey(_ notification: Notification) { surface.viewportChanged() }

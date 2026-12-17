@@ -3,15 +3,25 @@ import Bridge
 import Display
 import HausKit
 import NovaClient
+import WebKit
 
 enum Action: Int32 {
     case channel, reload, transcript, editor, send, selectTab, closeTab, back, forward
+    case selectPage, closePage, reloadPage, webContent, divider
 }
 extension Command { var action: Action { Action(rawValue: option)! } }
 
 @MainActor final class Scene: DisplayScene {
     let client: Conversation
     var tabs: Tabs { client.tabs }
+    let browser = Browser()
+    var webFocused = false
+    var tabCount: Int { webFocused ? browser.pages.count : tabs.pages.count }
+    var activeTab: Int { webFocused ? browser.active : tabs.active }
+    var canBack: Bool { webFocused ? browser.current?.canGoBack == true : tabs.canBack }
+    var canForward: Bool { webFocused ? browser.current?.canGoForward == true : tabs.canForward }
+    var minimumWidth: CGFloat { CGFloat(state.minimum_width) }
+    var divider: Float = 0
     private var state = Workspace()
     private(set) var items = [Command]()
     private(set) var controls = [Command]()
@@ -31,8 +41,15 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         state.first += scroll
         state.tabs = Int32(tabs.pages.count)
         state.active = Int32(tabs.active)
-        state.back = tabs.canBack ? 1 : 0
-        state.forward = tabs.canForward ? 1 : 0
+        let page = browser.current
+        state.pages = Int32(browser.pages.count)
+        state.page = Int32(browser.active)
+        state.web_focused = webFocused ? 1 : 0
+        state.page_loading = page?.isLoading == true ? 1 : 0
+        state.page_failed = page?.failed == true ? 1 : 0
+        state.divider = divider
+        state.back = canBack ? 1 : 0
+        state.forward = canForward ? 1 : 0
         state.connection =
             switch client.connection {
             case .starting: 0
@@ -68,6 +85,8 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         switch item.title {
         case "channel": return channelName(Int(item.value))
         case "tab": return tabName(Int(item.value))
+        case "page": return browser.pages[Int(item.value)].label
+        case "address": return browser.current?.url?.absoluteString ?? "Loading…"
         case "unread":
             let count = client.channels[Int(item.value)].unreadCount
             return count > 99 ? "99+" : String(count)
@@ -79,6 +98,7 @@ extension Command { var action: Action { Action(rawValue: option)! } }
     func identifier(_ item: Command) -> String {
         switch item.action {
         case .channel: "#" + channelName(Int(item.value))
+        case .selectPage, .closePage: item.title + " " + browser.pages[Int(item.value)].label
         case .selectTab, .closeTab: item.title + " #" + tabName(Int(item.value))
         default: item.title
         }

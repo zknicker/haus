@@ -26,7 +26,7 @@ Server contracts and accepted Haus product decisions govern any conflict with th
 | --- | --- | --- |
 | Haus Server | Durable collaboration state | Existing Haus API |
 | Swift client | Tab histories, successful reads, drafts and pending writes scoped by Server and viewer | Shared Apple models, transport and app model |
-| Mac host | Window, input, native editing, accessibility and app lifecycle | Client, shell bridge, Haus Kit |
+| Mac host | Window, web views, input, native editing, accessibility and app lifecycle | Client, shell bridge, Haus Kit |
 | Odin shell | Navigation controls, rail position and composition of features | Feature entry points, kit |
 | Odin feature | Its view and local presentation decisions | Value inputs, kit |
 | Haus Kit | Component geometry, hit targets, drawing commands and GPU resources | Platform drawing APIs |
@@ -67,6 +67,21 @@ A loaded page alone says nothing about what someone saw. The host reports the ne
 message inside the visible transcript while its window has focus. The shared Apple
 `ChatReadLedger` tracks progress. Only the client writes `chat.markRead`. A hidden
 chat can gain an unread badge through a channel list refresh without opening its page.
+
+### Native web pages
+
+The [Mac host](../../apps/nova/Sources/Nova/browser.swift) owns each live WebKit view,
+its website history and the selected page on the right. The host turns explicit web
+links in native text into page opens. The sidebar still navigates the chat on the left.
+Odin owns [the two rows](../../apps/nova/shell/tabs.odin), the divider limits and
+[page bounds](../../apps/nova/features/browser/browser.odin). A redraw or a change
+of channel repositions the existing view. Only a navigation loads a page.
+
+Use a dedicated [WebKit data store](https://developer.apple.com/documentation/webkit/wkwebsitedatastore)
+for websites and a temporary one for comparisons. Keep Haus credentials, native message
+handlers and Computer access out of the page. Restrict navigation to HTTP(S). Check
+[desktop browser ownership](../features/browser-tabs.md#desktop-ownership) before
+expanding this boundary. Review new permissions and downloads separately.
 
 ### Events and recovery
 
