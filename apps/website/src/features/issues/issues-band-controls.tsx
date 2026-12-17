@@ -1,11 +1,5 @@
 import { Button, Dropdown, Header, Label, Separator } from '@heroui/react';
-import {
-    ArrowDown01Icon,
-    EyeIcon,
-    KanbanIcon,
-    LabelIcon,
-    ListViewIcon,
-} from '@hugeicons-pro/core-stroke-rounded';
+import { ArrowDown01Icon, KanbanIcon, ListViewIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Icon } from '../../components/ui/icon.tsx';
@@ -101,7 +95,7 @@ function IssueViewMenu({
                             selectedKeys={new Set([view])}
                             selectionMode="single"
                         >
-                            <Header>Show</Header>
+                            <Header>Issues</Header>
                             {issueViews.map(({ id, label }) => (
                                 <Dropdown.Item id={id} key={id} textValue={label}>
                                     <Label>{label}</Label>
@@ -120,16 +114,14 @@ function IssueViewMenu({
                             selectedKeys={new Set([layout])}
                             selectionMode="single"
                         >
-                            <Header>Layout</Header>
-                            {Object.entries(layouts).map(([id, { icon, label }]) => (
+                            <Header>Display</Header>
+                            {Object.entries(layouts).map(([id, { label }]) => (
                                 <Dropdown.Item id={id} key={id} textValue={label}>
-                                    <Icon aria-hidden="true" icon={icon} size={16} />
                                     <Label>{label}</Label>
                                     <Dropdown.ItemIndicator />
                                 </Dropdown.Item>
                             ))}
                         </Dropdown.Section>
-                        <Separator />
                         <Dropdown.Section
                             aria-label="Visibility"
                             onSelectionChange={(keys) =>
@@ -142,7 +134,6 @@ function IssueViewMenu({
                             selectionMode="multiple"
                         >
                             <Dropdown.Item id="closed" textValue="Show completed">
-                                <Icon aria-hidden="true" icon={EyeIcon} size={16} />
                                 <Label>Show completed</Label>
                                 <Dropdown.ItemIndicator />
                             </Dropdown.Item>
@@ -153,10 +144,10 @@ function IssueViewMenu({
                                 <Dropdown.Item
                                     id="labels"
                                     onAction={() => setLabelsOpen(true)}
-                                    textValue="Manage labels"
+                                    textValue="Manage labels…"
                                 >
-                                    <Icon aria-hidden="true" icon={LabelIcon} size={16} />
-                                    <Label>Manage labels</Label>
+                                    <Label>Manage labels…</Label>
+                                    <Dropdown.ItemIndicator />
                                 </Dropdown.Item>
                             </>
                         ) : null}
