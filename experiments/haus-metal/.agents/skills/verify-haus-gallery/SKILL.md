@@ -11,7 +11,7 @@ From the checkout root run `cd experiments/haus-metal`. Use macOS 26+ with Xcode
 toolchain and Odin. `./gallery.sh build` compiles the stories and runs Odin tests before signing
 the app. A successful build leaves `.build/Haus Gallery.app`. `./gallery.sh open` builds and
 launches a visible window on AI chat. Use this only when someone asks to see the app.
-No Server, account or ports are used. Run `bun scripts/agent-html-tokens/generate-haus-kit.ts --check`
+The standalone app uses no Server, account or ports. Run `bun scripts/agent-html-tokens/generate-haus-kit.ts --check`
 from the checkout root after changing the theme or reaction catalog.
 
 ## Doctor
@@ -27,12 +27,23 @@ Quote labels with spaces. A page wins over an identically named control, then a 
 over a variant. Use `page:Drive`, `control:Reply` and `variant:Reply` to disambiguate.
 Use `Intensity=28` for a slider, `'Model=>GPT-5.6 Sol'` for a menu and `'@type=Hello'` after
 focusing a field. Keys go to the current first responder. Use `@tab`, `@back` (Shift-Tab),
-`@escape`, `@enter`, `@newline` (Shift-Return), `@up`, `@down`, `@left`, `@right`, `@space`, `@1` or `@2`.
+`@escape`, `@enter`, `@newline` (Shift-Return), `@context` (Control-Return), `@up`, `@down`, `@left`, `@right`, `@space`, `@1` or `@2`.
 
 Run `./gallery.sh verify` for the whole catalog. It visits every page and variant in both themes
 and checks layouts, pointer input, keyboard, native editing, menu actions and accessibility.
 Run `./gallery.sh window-check` for resize, first responder and app menu changes. All proofs
 use an unshown AppKit window with WindowServer and a private clipboard.
+
+## Paired review
+
+For interaction and visual changes run `./gallery.sh review`. This one command needs the Haus
+E2E dependencies. It opens an isolated Server and a hidden Electron client to collect the
+[reference states](../../../../../docs/internals/native-gallery.md#compare-with-haus), then
+drives Gallery. Follow the printed `index.html` path. Inspect the paired crops and intermediate
+motion frames at layout size and open the originals when a detail is unclear. Verify the
+specific target, padding, visible focus, dismissal and interrupted state. A green command
+with `status: captured` still needs review. Name gaps and seek approval for intentional
+departures in the Nova sprint plan. Check uncovered states against Haus before adding them.
 
 ## Evidence
 
@@ -40,7 +51,7 @@ Drive and verify print an isolated directory in `.build`. Inspect actions.log an
 from before and after the action. Commands return nonzero for missing controls or failed checks.
 Verify captures page defaults and selected interactions with Metal at a fixed time. Drive
 records every step. Inspect both themes for changed controls and name the visible result.
-Menu checks construct and dispatch the AppKit items. A visible popover, VoiceOver output,
+Standard menu checks dispatch the AppKit items. Gallery popovers appear in captures. System menus, VoiceOver output,
 physical input methods and live motion require a separate attended check. Use Nova’s
 offscreen comparisons for the actual client. Gallery fixtures carry no Server parity credit.
 

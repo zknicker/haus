@@ -17,6 +17,12 @@ case "${1:-open}" in
   check) exec gallery/check.sh ;;
   build) exec gallery/build.sh ;;
   open) gallery/build.sh; exec open "$app" ;;
+  review)
+    if ! "$0" doctor; then gallery/build.sh; fi
+    cd ../../apps/website
+    mkdir -p ../nova/.build
+    bunx tsc --project e2e/nova --incremental --tsBuildInfoFile ../nova/.build/e2e.tsbuildinfo
+    HAUS_DEV_STACK=1 HAUS_E2E_TEST_DIR=./e2e/nova exec bun e2e/run-playwright.ts --grep "gallery\.review$" ;;
   verify|drive|window-check)
     mode=$1
     shift
@@ -35,5 +41,5 @@ case "${1:-open}" in
     title=$(echo "${name:3}" | awk -F- '{for(i=1;i<=NF;i++) printf "%s%s%s",(i>1?" ":""),toupper(substr($i,1,1)),substr($i,2)}')
     sed "s/STORY_PACKAGE/feature_${name//-/_}/g;s/STORY_TITLE/$title/g" gallery/story.template > "$dir/story.odin"
     echo "Edit $dir/story.odin, then run ./gallery.sh drive '$title' Active" ;;
-  *) echo "Usage: ./gallery.sh [open|doctor|check|build|verify|window-check|drive [control ...]|new NN-slug]"; exit 1 ;;
+  *) echo "Usage: ./gallery.sh [open|doctor|check|build|verify|review|window-check|drive [control ...]|new NN-slug]"; exit 1 ;;
 esac

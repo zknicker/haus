@@ -35,7 +35,32 @@ the minimum 1080 × 700 layout with larger text. Starting each time from a clean
 clicks each available example action or selects its menu items and checks the resulting
 geometry, labels and hit targets. The action count includes repeats across variants. Focused
 journeys separately check outcomes such as retaining both a reply and an attachment.
-Native popovers, VoiceOver, physical input methods and animation cadence need a live Mac session.
+Live VoiceOver speech, physical input methods, system menu presentation and frame pacing
+need an attended Mac session.
+
+## Compare with Haus
+
+Run `./gallery.sh review` from `experiments/haus-metal` with the Haus development dependencies.
+The [driver](../../apps/website/e2e/nova/gallery.spec.ts) starts a disposable test Server,
+a hidden, unfocusable Electron window and an unshown Gallery. Only Electron uses the Server.
+The printed `apps/nova/.build/parity/<run>/index.html` pairs the real crops at their layout
+sizes. Open an image to see the original. The report lists unpaired pages from the current
+Gallery registry. `result.json` records that list, measurements and timed Electron heights.
+A failure leaves the run failed or incomplete even when images exist.
+
+| Story | Compare |
+| --- | --- |
+| Home composer | Hover the Device and repository pickers. Check the leading mark, label and trailing icon within the hover. |
+| AI chat | Click selectable text, open its context menu and enter the reaction picker. Escape unwinds one layer. |
+| Decisions and Inbox | Inspect inline choices, custom reply and the separate Inbox card. |
+| Workspace tabs | Inspect the portrait and close target within the active tab. |
+| Task chat | Open and close the activity. Check the nested rows, intermediate frames, reversal and reduced motion. |
+| Color picker | Inspect the popover at the swatch and its area, slider and editable hex value. |
+
+The report covers these states only. `captured` means the checks ran and the images are ready
+for [independent review](strata.md#reviewing-an-interaction). Inspect hover, pressed, focus,
+dismissal and placement in context. Record differences including platform choices. A story
+can work locally while the connected Nova feature is still missing.
 
 ## Boundaries
 
@@ -59,7 +84,9 @@ must have static lifetime. The Odin declarations, C header and Swift interpretat
 fixed-width ABI. Change all three together when adding an operation. The static page contains
 AppKit text, SF Symbols and surfaces. The Metal pass draws that page, effects and interaction
 feedback in one instanced submission. Static pages, paused playback and hidden windows suspend
-the display link. Changing state rebuilds the page texture. This trades cheap animation for
+the display link. A disclosure identifies its body bounds in both states. Metal clips the
+previous page against the new one for the transition and releases it at rest. Hit testing and
+focus rings follow the moving clip. Keep native text views outside the moving region. Changing state rebuilds the page texture. This trades cheap animation for
 more work while dragging a control. Profile that cost before using the same strategy in a chat.
 
 ## Reuse and references
@@ -75,7 +102,8 @@ captures. Use the real Electron and Nova journeys to judge product behavior.
   handles marked text, drop events and native menus at the AppKit boundary. Haus uses
   [NSTextView](https://developer.apple.com/documentation/appkit/nstextview) for editing and selection
   and [NSView menus](https://developer.apple.com/documentation/appkit/nsview/menu%28for%3A%29)
-  for contextual actions. Return submits, Shift-Return inserts a newline and an active input
+  for standard contextual actions. The message menu and emoji grid share the window with
+  the transcript. Return submits, Shift-Return inserts a newline and an active input
   method gets the keystroke first.
 - [Alicorn's accessibility notes](https://github.com/Carnival-Science/Alicorn/blob/main/docs/guide.md#accessibility-status)
   informed stable identity and composite focus. In Haus, Tab enters a radio group or reaction grid

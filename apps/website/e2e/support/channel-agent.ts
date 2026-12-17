@@ -39,7 +39,6 @@ export async function createChannelAgent(input: {
         computerId: agentComputerId,
         displayName,
         handle: displayName.toLowerCase(),
-        homeProjectId: chatId,
         modelId: 'gpt-5.6-sol',
         runtimeId: 'codex',
         serverId: input.serverId,

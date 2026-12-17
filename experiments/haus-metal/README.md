@@ -16,6 +16,7 @@ the desktop alone.
 ```sh
 ./gallery.sh check
 ./gallery.sh verify
+./gallery.sh review  # Paired Electron and Gallery crops with a disposable test Server
 ./gallery.sh drive 'AI chat' 'The unread badges are in.=>Reply' '@type=Looks good' @enter
 ./gallery.sh drive Presence Listening Ember Intensity=28 'Show grid'
 ./gallery.sh window-check

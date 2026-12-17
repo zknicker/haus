@@ -18,4 +18,6 @@ Start with the root instructions. This directory builds two independent Mac apps
 - Read [the architecture and decisions](../../docs/internals/native-gallery.md) when moving boundaries.
   Use [verify-haus-gallery](.agents/skills/verify-haus-gallery/SKILL.md) for proof.
   Run `./gallery.sh verify` after changes and inspect the relevant PNGs.
+  For appearance or interaction changes run `./gallery.sh review` and inspect both sides
+  per [Strata](../../docs/internals/strata.md#reviewing-an-interaction).
   For window changes also run `./gallery.sh window-check`.

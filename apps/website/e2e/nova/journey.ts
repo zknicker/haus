@@ -24,6 +24,7 @@ interface Journey extends Run {
 
 export function parity(
     journey:
+        | 'gallery.review'
         | 'chat.all'
         | 'shell.tabs'
         | 'shell.panes'
@@ -69,7 +70,7 @@ export function parity(
                 foreground,
                 electron: (step) => withElectron(baseURL, runId, output, foreground, step),
             });
-            report({ status: 'passed', ...result });
+            report({ status: journey === 'gallery.review' ? 'captured' : 'passed', ...result });
         } catch (error) {
             report({ status: 'failed', error: String(error) });
             throw error;
@@ -94,6 +95,7 @@ async function withElectron<T>(
     const app = await _electron.launch({
         args: [
             '--disable-http-cache',
+            '--force-color-profile=srgb',
             foreground ? 'electron/main.cjs' : 'e2e/nova/background.cjs',
         ],
         cwd: website,

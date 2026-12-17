@@ -64,9 +64,12 @@ the app so a Mac build can run offline.
 - [Haus Kit](../../packages/haus-kit/ui) owns the visuals and targets for prompts, tabs, splits
   and other primitives. Emit a role, accessible label, enabled state and selection with each
   target. A disabled control stays readable and cannot be invoked. Place contextual items after
-  their owner. Prefer AppKit for text, selection, menus, color and date input.
+  their owner. Use AppKit for text selection, editing, system menus and date input. A control
+  Haus keeps beside its trigger, such as a reaction grid or color picker, stays in the window.
+  Let Kit own its surface and hit targets. Reuse native editing and accessibility inside it.
 - The host installs the editor inside the Kit field. `DisplayScene.hit` makes the padding focus
-  the editor while preserving adjacent actions. Leave marked text alone during a redraw.
+  the editor while preserving adjacent actions. For animated disclosures use `Renderer.hit` so
+  clicks follow the visible rows. Leave marked text alone during a redraw.
   Use the same action from a shortcut, a contextual menu and an accessibility request.
   Keep focus on a stable identity across a reorder. Scope traversal to an open modal, then
   return to the invoking control.
@@ -74,6 +77,22 @@ the app so a Mac build can run offline.
   values from each client. Keep the fixture, inspector and gallery actions out of Nova.
   Exercise a shared change in the gallery and the affected Nova journeys. Gallery captures
   alone earn no credit in the parity inventory.
+
+### Reviewing an interaction
+
+1. Find the control in the running Haus app. Record its source, start state, trigger, visible
+   response, dismissal and focus destination. A HeroUI component name alone omits the way
+   Haus composes it. Include a frame during motion when timing matters.
+2. Recreate that sequence in Gallery. Use the shared control and the same input path as a
+   person, including hit testing through any native child view. Check the smallest layout,
+   larger text, both themes, keyboard and accessibility actions. Try interrupting the action.
+3. Run [the paired review](native-gallery.md#compare-with-haus) for the affected states.
+   Inspect both originals. Add a missing reference to the same driver when a change needs it.
+   Keep unpaired states marked as such. A successful capture starts visual review.
+4. Give the reviewer both sides and the interaction to challenge. Record each material
+   difference in the sprint plan with its reason and disposition. Match Haus by default.
+   Get explicit product approval before treating a different interaction or design as accepted.
+   Reopen review when the reference, component or input path changes.
 
 ### Navigation and attention
 

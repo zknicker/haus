@@ -176,6 +176,39 @@ limits, row selection, badges and generated Haus design tokens. Demo changes sta
 Live VoiceOver speech, physical input methods, native popup presentation and foreground
 focus remain unverified in this sprint. Reserve desktop checks for an attended session.
 
+### Gallery interaction review · 2026-12-17 UTC
+
+The first sweep verified that controls worked in isolation. It missed pointer focus on a
+message, cramped picker icons, displaced popovers, static activity and different Decision
+and tab designs. Use the [paired review](../../docs/internals/native-gallery.md#compare-with-haus)
+and [Strata review process](../../docs/internals/strata.md#reviewing-an-interaction) on each change.
+
+- `./gallery.sh review` records 12 dark states across seven pages against the running
+  Electron app. The other 47 pages have no paired capture yet. Expand the same driver as
+  those surfaces change. A captured state still needs visual and interaction review.
+- `./gallery.sh verify` exercised 1,116 actions across 195 variants and 54 pages. Both
+  themes, 35 example journeys, the window check and disabled-action rejection passed.
+- The Device and repository pickers have 3.75-point insets. Clicking a message preserves
+  selection without a pointer ring. A secondary click opens the in-window actions and emoji
+  grid. Escape returns through the menu to the message. Color editing stays by the swatch.
+  The Decision in chat and the Inbox card use separate layouts. Active tabs contain their
+  mark and close target. Task activity now reveals its rows in both directions.
+  Pixel sampling caught an extra active-tab hover wash and the wrong Decision foreground.
+  Both dark captures now show `#18181B` on the active tab and `#0485F7` on the actions.
+- Independent review caught a double-click masking the first click, unchecked images,
+  duplicate tab focus, misplaced reaction overflow and overlapping activity steps. The
+  checks now record the first gesture, decode every linked image, focus the second of two
+  identically named tabs and exercise the crowded states. The two emoji views share a grid.
+  Follow-up review reproduced two more failures. Closing a selected tab now chooses the right
+  neighbor then the left. At 55 ms a click on a still-hidden step can no longer open it.
+- Differences still open for review include SF Symbols and font rendering, ordinary AppKit
+  menus and the 220 ms Metal easing. The samples use different Captains and adjacent messages,
+  which affect the Inbox tint and grouped corners. Check real input methods, spoken VoiceOver,
+  window focus, system menu placement and frame pacing with someone at the Mac.
+- The four hidden client comparisons cover behavior. The connected client still has a
+  different shell, tab marks and last-tab behavior, lacks rich transcript attachments and
+  omits Task details. This review adds no connected workflow credit.
+
 ### Next workspace proof
 
 Five of 42 workflows now have comparison evidence. The remaining workspace work is
