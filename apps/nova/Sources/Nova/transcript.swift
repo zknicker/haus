@@ -46,7 +46,7 @@ import HausModels
         guard displayed != messages else { return }
         let follow =
             displayed.last?.chatID != messages.last?.chatID
-            || view.visibleRect.maxY >= view.bounds.maxY - 12
+            || view.visibleRect.maxY >= view.bounds.maxY - view.textContainerInset.height
         displayed = messages
         ranges.removeAll(keepingCapacity: true)
         let text = NSMutableAttributedString()
