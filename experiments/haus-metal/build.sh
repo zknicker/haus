@@ -2,10 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p .build
-odin build engine -build-mode:static -out:.build/libhaus.a -o:speed
+odin build engine -build-mode:obj -no-entry-point -out:.build/haus.o -o:speed
 xcrun metal -c surface.metal -o .build/surface.air
 xcrun metallib .build/surface.air -o .build/surface.metallib
-swift build -c release -Xlinker "$PWD/.build/libhaus.a"
+swift build -c release -Xlinker "$PWD/.build/haus.o"
 
 bundle=".build/Haus Metal Lab.app"
 mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
