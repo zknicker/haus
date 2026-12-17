@@ -10,6 +10,7 @@ typedef struct {
     int32_t pages, page, web_focused, page_loading, page_failed;
     float divider, minimum_width;
     int32_t is_home, enabled, sending, notice, effort, branch;
+    float picker_widths[6];
     int32_t hidden, rail, route, section_rows, section_first, section_failed;
 } Workspace;
 

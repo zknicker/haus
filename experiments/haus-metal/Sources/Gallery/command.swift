@@ -4,12 +4,12 @@ enum Action: Int32 {
     case none, open, theme, pause, reset, variant, palette, amount, toggle, trigger, size, speed, choose
     case select, flag, panel, notice, menu, edit, clear, submit, attach, copy, model, project, device
     case typeSize, search, date, reply, order, remove, step, effort, lift, move, drop, cancel, split, react, color,
-        tint, peek, preview, answer, closeTab
+        tint, peek, preview, answer, closeTab, openTab, saturation, hue
 }
 
 enum Input: Int32 { case field, notes, message, prompt, search, command, answer, code, oneTimeCode, hex }
 
-enum Copy: Int32 { case target, snippet, sent, link, color, name, draft, markdown, history }
+enum Copy: Int32 { case target, snippet, sent, link, color, name, draft, markdown, history, message }
 
 extension Command {
     var copyContent: Copy? { action == .copy ? Copy(rawValue: value) : nil }
@@ -17,7 +17,7 @@ extension Command {
     var adjustable: Bool { semanticRole == .slider || semanticRole == .splitter }
     var id: String {
         switch action {
-        case .submit, .search, .split: return String(option)
+        case .submit, .search, .split, .hue, .saturation: return String(option)
         case .order: return "\(option)/\(title)"
         case .react: return "\(option)/\(role)/\(value)"
         case .amount: return semanticRole == .slider ? String(option) : "\(option)/button"
@@ -44,6 +44,7 @@ extension Scene {
         case "sent context": return sentContext
         case "attachment": return attachment
         case "draft": return draft
+        case "tint": return state.colorHex
         case "date": return date.formatted(date: .abbreviated, time: state.variant == 1 ? .shortened : .omitted)
         case "points": return String(format: "%g pt", Double(item.value) / 1000)
         case "count": return item.value > 99 ? "99+" : String(item.value)

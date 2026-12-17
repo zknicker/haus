@@ -4,7 +4,7 @@ import AppKit
 /// so an old accessibility reference can never dispatch to a replacement story.
 final class AccessibleControl: NSAccessibilityElement {
     nonisolated let dispatch: @MainActor @Sendable (Request) -> Bool
-    enum Request { case press, increase, decrease, menu, focus }
+    enum Request { case press, increase, decrease, brighter, dimmer, menu, focus }
 
     @MainActor init(view: GalleryView, id: String) {
         let generation = view.scene.generation
@@ -12,6 +12,7 @@ final class AccessibleControl: NSAccessibilityElement {
             guard let view, view.scene.generation == generation,
                 let item = view.scene.controls.first(where: { $0.id == id })
             else { return false }
+            view.scene.keyboardNavigation = true
             switch request {
             case .press:
                 guard !item.adjustable else { return false }
@@ -19,6 +20,9 @@ final class AccessibleControl: NSAccessibilityElement {
             case .increase, .decrease:
                 guard item.adjustable else { return false }
                 view.scene.adjust(item, by: request == .increase ? 1 : -1)
+            case .brighter, .dimmer:
+                guard item.action == .saturation else { return false }
+                view.scene.adjust(item, by: request == .brighter ? 1 : -1, vertical: true)
             case .menu:
                 guard view.contextMenu(for: item) != nil else { return false }
                 view.showMenu(for: item)
@@ -81,10 +85,6 @@ extension GalleryView {
                     children.append(field.editor)
                     continue
                 }
-                if control.action == .color {
-                    children.append(colorWell)
-                    continue
-                }
                 if control.action == .date {
                     children.append(datePicker)
                     continue
@@ -107,12 +107,33 @@ extension GalleryView {
                     child.setAccessibilityValue(Int(control.value))
                 case .editor: child.setAccessibilityRole(.textArea)
                 case .field: child.setAccessibilityRole(.textField)
+                case .colorWell:
+                    child.setAccessibilityRole(.button)
+                    child.setAccessibilityValue(scene.state.colorHex)
+                    child.setAccessibilityHelp("Open the color picker.")
                 case .slider, .progress:
                     child.setAccessibilityRole(control.semanticRole == .slider ? .slider : .progressIndicator)
                     child.setAccessibilityMinValue(0)
-                    child.setAccessibilityMaxValue(100)
+                    child.setAccessibilityMaxValue(control.action == .hue ? 360 : 100)
                     child.setAccessibilityValue(Int(control.value))
-                    child.setAccessibilityValueDescription("\(control.value)%")
+                    if control.action == .saturation {
+                        let level = Int((scene.state.color.brightness * 100).rounded())
+                        child.setAccessibilityValueDescription("\(control.value)% saturation, \(level)% brightness")
+                        child.setAccessibilityHelp(
+                            "Left or right changes saturation. Up or down changes brightness.")
+                        let dispatch = child.dispatch
+                        child.setAccessibilityCustomActions([
+                            NSAccessibilityCustomAction(name: "Increase brightness") {
+                                MainActor.assumeIsolated { dispatch(.brighter) }
+                            },
+                            NSAccessibilityCustomAction(name: "Decrease brightness") {
+                                MainActor.assumeIsolated { dispatch(.dimmer) }
+                            },
+                        ])
+                    } else {
+                        child.setAccessibilityValueDescription(
+                            control.action == .hue ? "\(control.value)°" : "\(control.value)%")
+                    }
                 case .radio, .tab, .check, .toggle, .gridCell:
                     child.setAccessibilityRole(
                         [ControlRole.radio, .tab].contains(control.semanticRole) ? .radioButton : .checkBox)

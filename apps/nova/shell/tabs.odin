@@ -17,9 +17,9 @@ draw_tabs :: proc(c:^ui.Canvas, row:ui.Box, tabs:Tab_Row, web, focused:bool) {
     area := row.w-start-(web ? 12 : 88)
     visible := clamp(i32(area/38),1,tabs.count)
     first := clamp(tabs.active-visible/2,0,tabs.count-visible)
-    width := min(f32(184),area/f32(visible))
+    width := min(f32(ui.TAB_WIDTH+ui.TAB_GAP),area/f32(visible))
     for i in first..<first+visible {
-        tab := ui.box(x+start+f32(i-first)*width,y,width-4,34)
+        tab := ui.box(x+start+f32(i-first)*width,y+3,width-ui.TAB_GAP,ui.TAB_HEIGHT)
         active := i == tabs.active
         closable := (web || tabs.count > 1) && (tab.w >= 110 || active && tab.w >= 66)
         ui.tab(c,tab,"Tab",web ? "globe" : nil,web ? Action.Select_Page : Action.Select_Tab,

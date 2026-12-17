@@ -28,6 +28,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     }
     if s.variant==0 {
         ui.disclosure(c,{b.x,b.y+48,b.w,37},"Release",A.Trigger,0,s.trigger==0)
+        ui.disclosure_body(c,{b.x,b.y+85,b.w,165},A.Trigger,0)
         if s.trigger != 0 { return }
     }
     for name,i in files {

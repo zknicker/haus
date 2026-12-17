@@ -21,7 +21,16 @@ extension Proof {
                 with: .rightMouseDown, location: point,
                 modifierFlags: [], timestamp: 0, windowNumber: view.window!.windowNumber,
                 context: nil, eventNumber: 1, clickCount: 1, pressure: 1),
-            let menu = (view.readable[control.id]?.documentView ?? view).menu(for: event),
+            let hit = view.hitTest(view.superview?.convert(point, from: nil) ?? point)
+        else { throw GalleryError.failed("Menu target") }
+        if view.scene.menus[control.id]?.contains(where: { $0.semanticRole == .popup }) == true {
+            guard hit is Readable else { throw GalleryError.failed("Missed the selectable text") }
+            hit.rightMouseDown(with: event)
+            guard scene.modal else { throw GalleryError.failed("Context did not open") }
+            if title != "Message actions" { try press(title) }
+            return
+        }
+        guard let menu = (view.readable[control.id]?.documentView ?? view).menu(for: event),
             let item = menu.item(withTitle: title), item.isEnabled
         else {
             throw GalleryError.failed("Missing menu item \(control.title) / \(title)")
@@ -48,9 +57,11 @@ extension Proof {
     func checkTextAndMenus() throws {
         try open("AI chat")
         let answer = try find("The unread badges are in.")
-        try choose(answer, "Pin message")
-        guard scene.state.flags & 2 != 0 else { throw GalleryError.failed("Right-click pin") }
-        try choose(answer, "Add reaction…")
+        try choose(answer, "Copy message")
+        guard view.clipboard.string(forType: .string) == answer.title, !scene.modal else {
+            throw GalleryError.failed("Copy message from menu")
+        }
+        try choose(answer, "Add reaction")
         try validateControls()
         try save("Reaction picker")
         try key("@right")
@@ -68,7 +79,9 @@ extension Proof {
         try press("Attach file")
         _ = try find("Remove attachment")
         try press("Remove attachment")
-        try choose(answer, "Add reaction…")
+        try choose(answer, "Add reaction")
+        try key("@escape")
+        guard scene.modal, scene.focused?.title == "Add reaction" else { throw GalleryError.failed("Parent menu") }
         try key("@escape")
         guard scene.focused?.id == answer.id else { throw GalleryError.failed("Menu focus return") }
         let field = view.field.editor
@@ -167,9 +180,9 @@ extension Proof {
         try choose(find("AI chat"), "Copy name")
         _ = try find("Friday afternoon")
         try open("Decisions", "Custom answer")
-        try press("Write your answer")
+        try press("Reply to Blippy")
         try insert("Monday at 10", editor: field)
-        try press("Send")
+        try press("Send answer")
         guard scene.submitted == "Monday at 10", view.field.isHidden,
             !scene.controls.contains(where: { $0.action == .submit })
         else { throw GalleryError.failed("Decision") }

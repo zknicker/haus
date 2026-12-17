@@ -102,6 +102,12 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         let home = client.home
         state.sending = home.submitting ? 1 : 0
         if client.destination == .home {
+            withUnsafeMutableBytes(of: &state.picker_widths) { buffer in
+                let widths = buffer.bindMemory(to: Float.self)
+                for choice in Home.Picker.allCases {
+                    widths[Int(choice.rawValue)] = KitMetrics.labelWidth(home.label(choice))
+                }
+            }
             state.enabled = home.canStart ? 1 : 0
             state.notice = home.notice == nil ? 0 : home.failure == nil ? 1 : 2
             state.effort = home.options(.effort).count > 1 ? 1 : 0
@@ -154,6 +160,10 @@ extension Command { var action: Action { Action(rawValue: option)! } }
     }
 
     func identifier(_ item: Command) -> String {
+        "\(item.option)/\(item.value)/\(item.title)"
+    }
+
+    func label(_ item: Command) -> String {
         switch item.action {
         case .pick:
             Home.Picker(rawValue: item.value)!.title + " · "

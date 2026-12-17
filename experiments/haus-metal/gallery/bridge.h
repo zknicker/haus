@@ -6,7 +6,10 @@ typedef struct {
     struct { int32_t rows[3], before[3], lifted; } sorting;
     uint64_t reactions;
     int32_t preview, copied, receipt_height, has_context;
+    float anchor_x, anchor_y;
+    struct { int32_t rgb; float hue, saturation, brightness; } color;
 } GalleryState;
 void gallery_event(GalleryState *, int32_t action, int32_t value);
 int32_t gallery_index(Command *, int32_t capacity);
-int32_t gallery_scene(const GalleryState *, float width, float height, const int32_t *rows, int32_t count, int32_t first, Command *, int32_t capacity);
+int32_t gallery_scene(const GalleryState *, float width, float height, const int32_t *rows, int32_t count, int32_t first,
+                      Command *, int32_t capacity, float (*measure)(const char *, float));

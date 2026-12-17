@@ -1,5 +1,12 @@
 import AppKit
 
+extension KitMetrics {
+    public static func labelWidth(_ title: String, points: CGFloat = 13) -> Float {
+        let font = NSFont.systemFont(ofSize: points)
+        return Float(ceil((title as NSString).size(withAttributes: [.font: font]).width))
+    }
+}
+
 @MainActor struct Palette {
     let colors: [NSColor]
     let fonts: [NSFont]

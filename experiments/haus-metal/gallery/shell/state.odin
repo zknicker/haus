@@ -6,7 +6,8 @@ import "gallery:catalog"
 gallery_event :: proc "c" (s:^catalog.State, action:catalog.Action, value:i32) {
     context = runtime.default_context()
     switch action {
-    case .None, .Menu, .Edit, .Clear, .Search, .Date, .Color, .Tint:
+    case .None, .Menu, .Edit, .Clear, .Search, .Date, .Tint, .Hue, .Saturation:
+    case .Color: s.panel = 1
     case .Copy: s.copied = 1
     case .Open, .Reset, .Variant, .Choose:
         page := action == .Open ? value : s.page
@@ -27,6 +28,10 @@ gallery_event :: proc "c" (s:^catalog.State, action:catalog.Action, value:i32) {
     case .Theme: s.light = 1-s.light
     case .Pause: s.paused = 1-s.paused
     case .Type_Size: s.type_size = clamp(value,-1,2)
+    case .Open_Tab:
+        if value==3 { s.step = 1 }
+        s.flags &~= 1<<u32(value)
+        s.selection = value
     case .Close_Tab: s.flags |= 1<<u32(value)
     case .Select: s.selection = value
     case .React:
@@ -44,7 +49,7 @@ gallery_event :: proc "c" (s:^catalog.State, action:catalog.Action, value:i32) {
     case .Project: s.project = value
     case .Device: s.device = value
     case .Effort: s.effort = value
-    case .Reply: s.reply = value
+    case .Reply: s.reply, s.panel = value, 0
     case .Order: s.order = value
     case .Remove: s.removed |= value
     case .Step: s.step = max(0,s.step+value)

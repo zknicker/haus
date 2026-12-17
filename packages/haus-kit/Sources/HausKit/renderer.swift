@@ -7,11 +7,15 @@ struct Quad {
 }
 
 @MainActor public final class Renderer {
+    public static let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
     public let device: MTLDevice
     let queue: MTLCommandQueue
     let pipeline: MTLRenderPipelineState
-    private var page: MTLTexture?
+    var page: MTLTexture?
+    var disclosure: Disclosure?
     private var batch: [Quad] = []
+    private var hidden = IndexSet()
+    private var highlighted: CGRect?
 
     public init() throws {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else {
@@ -45,12 +49,23 @@ struct Quad {
     {
         let width = Float(scene.size.width)
         let height = Float(scene.size.height)
+        let next = scene.hiddenItems
+        let highlight = scene.hover.flatMap { id in
+            scene.controls.first {
+                [.popup, .disclosure, .tab].contains($0.semanticRole) && scene.identifier($0) == id
+            }?.bounds
+        }
+        if hidden != next || highlighted != highlight {
+            highlighted = highlight
+            hidden = next
+            invalidate()
+        }
         if page?.width != target.width || page?.height != target.height {
             let desc = MTLTextureDescriptor.texture2DDescriptor(
                 pixelFormat: .rgba8Unorm, width: target.width, height: target.height, mipmapped: false)
             desc.storageMode = .shared
             page = device.makeTexture(descriptor: desc)!
-            Raster.draw(scene, texture: page!)
+            Raster.draw(scene, texture: page!, hidden: hidden, highlighted: highlighted)
             batch = [Quad(rect: [0, 0, width, height], params: [-1, 0, 0, 0])]
             // Overlays cover underlying effects as well as raster content.
             let start = scene.items.lastIndex { $0.type == .modal } ?? 0
@@ -65,19 +80,24 @@ struct Quad {
             }
         }
         var quads = batch
+        if let disclosure { quads.append(disclosure.cover) }
         for target in scene.controls {
-            let focus = scene.identifier(target) == scene.focus
+            let id = scene.identifier(target)
+            let focus = id == scene.focusRing
             if !focus && [.editor, .message, .field, .search, .date].contains(target.semanticRole) {
                 continue
             }
-            let down = scene.identifier(target) == scene.pressed
-            if focus || down || scene.identifier(target) == scene.hover {
-                let frame =
-                    scene.items.last { $0.type == .fieldFrame && $0.option == target.option } ?? target
-                let b = frame.box
+            let down = id == scene.pressed
+            let hover = id == scene.hover && !(target.semanticRole == .tab && target.selected != 0)
+            if focus || down || hover {
+                let frame = scene.controlFrame(target)
+                let box = disclosure?.projected(frame.bounds) ?? frame.bounds
+                if box.isEmpty { continue }
                 quads.append(
                     Quad(
-                        rect: [b.x - 3, b.y - 3, b.w + 6, b.h + 6],
+                        rect: [
+                            Float(box.minX) - 3, Float(box.minY) - 3, Float(box.width) + 6, Float(box.height) + 6,
+                        ],
                         params: [7, focus ? (scene.highContrast ? 2 : 1) : 0, down ? 1 : 0, frame.radius]))
             }
         }
@@ -93,6 +113,7 @@ struct Quad {
         enc.setVertexBytes(&frame, length: 16, index: 1)
         enc.setFragmentBytes(&frame, length: 16, index: 1)
         enc.setFragmentTexture(page, index: 0)
+        enc.setFragmentTexture(disclosure?.previous ?? page, index: 1)
         enc.drawPrimitives(
             type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: quads.count)
         enc.endEncoding()

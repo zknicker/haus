@@ -12,7 +12,7 @@ enum GalleryError: Error {
 }
 
 let checkingWindow = CommandLine.arguments.contains("--window-check")
-let proving = CommandLine.arguments.contains("--verify") || CommandLine.arguments.contains("--drive")
+let proving = !Set(CommandLine.arguments).isDisjoint(with: ["--verify", "--drive", "--review"])
 let app = NSApplication.shared
 app.setActivationPolicy(proving || checkingWindow ? .accessory : .regular)
 let scene = Scene()

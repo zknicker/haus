@@ -10,12 +10,15 @@ public enum KitMetrics {
 
 enum Theme {
     enum Ink: Int {
-        case base, rail, surface, raised, line, text, muted, accent, soft, on_accent, success, danger, warning, focus, outline, segment, secondary, danger_text, danger_wash, success_text, success_wash, warning_text, warning_wash, accent_text, on_danger, disabled_accent, disabled_danger
+        case base, rail, surface, workspace, agent_bubble, decision_option, raised, line, text, muted, accent, soft, on_accent, success, danger, warning, focus, outline, segment, secondary, danger_text, danger_wash, success_text, success_wash, warning_text, warning_wash, accent_text, on_danger, disabled_accent, disabled_on_accent, disabled_danger
     }
     static let dark: [UInt32] = [
         0x060607ff, // --background
         0x020203ff, // --sidebar-surface
         0x18181bff, // --surface
+        0x0e0e10ff, // --shell-card
+        0x1f1f21ff, // --surface-secondary
+        0x262728ff, // --surface-tertiary
         0x27272aff, // --default
         0x28282cff, // --border
         0xfcfcfcff, // --foreground
@@ -39,11 +42,15 @@ enum Theme {
         0x61a8fbff, // --accent-soft-foreground
         0xfcfcfcff, // --danger-foreground
         0x0485f780, // --accent
+        0xfcfcfc80, // --accent-foreground
         0xdb3b3e80, // --danger
     ]
     static let light: [UInt32] = [
         0xf5f5f6ff, // --background
         0xefeff0ff, // --sidebar-surface
+        0xffffffff, // --surface
+        0xffffffff, // --shell-card
+        0xe9e9eaff, // --surface-secondary
         0xffffffff, // --surface
         0xebebecff, // --default
         0xdededeff, // --border
@@ -68,6 +75,7 @@ enum Theme {
         0x1e63aeff, // --accent-soft-foreground
         0xfcfcfcff, // --danger-foreground
         0x0485f780, // --accent
+        0xfcfcfc80, // --accent-foreground
         0xff383c80, // --danger
     ]
     static let sizes: [CGFloat] = [14, 12, 13, 24, 18, 20, 13, 13, 12]

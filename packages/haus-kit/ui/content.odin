@@ -52,6 +52,11 @@ disclosure :: proc(c:^Canvas, b:Box, title:cstring, action:$A, value:i32, expand
     target(c,b,title,action,value,.Disclosure,expanded)
 }
 
+// Describes the content height in both states. The host clips it while the disclosure moves.
+disclosure_body :: proc(c:^Canvas, b:Box, action:$A, value:i32, following:f32 = 0) {
+    push(c, {box=b,kind=.Disclosure_Body,option=i32(action),value=value,radius=following})
+}
+
 key :: proc(c:^Canvas, b:Box, name:cstring) {
     fill(c,b,.Raised,5)
     label(c,b,name,.Caption,.Muted,.Center)

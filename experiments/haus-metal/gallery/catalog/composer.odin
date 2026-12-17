@@ -3,7 +3,7 @@ import "kit:ui"
 
 models := [?]cstring{"GPT-5.6 Terra","GPT-5.6 Sol","Claude Opus"}
 projects := [?]cstring{"planning","product","all"}
-devices := [?]cstring{"Studio Mac","MacBook Pro","Cloud"}
+devices := [?]cstring{"Studio Mac","MacBook Pro","Cloud","Development Mac"}
 efforts := [?]cstring{"Medium","High","Low"}
 
 history :: proc(c:^ui.Canvas,r:Regions,s:State) {

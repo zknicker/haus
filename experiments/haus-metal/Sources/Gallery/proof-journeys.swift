@@ -40,13 +40,18 @@ extension Proof {
                 guard control.semanticRole == .slider, let value = Double(step[step.index(after: split)...]),
                     (0...100).contains(value)
                 else { throw GalleryError.failed(step) }
-                let width = control.bounds.width
-                try click(control, fraction: (7 + (width - 14) * value / 100) / width)
-                guard scene.state.amount == Int32(value.rounded()) else { throw GalleryError.failed(step) }
+                if control.action == .amount {
+                    let width = control.bounds.width
+                    try click(control, fraction: (7 + (width - 14) * value / 100) / width)
+                    guard scene.state.amount == Int32(value.rounded()) else { throw GalleryError.failed(step) }
+                } else {
+                    try click(control, fraction: min(value / 100, 0.99999))
+                }
             } else {
                 try press(step)
             }
             try validateControls()
+            view.renderer.finishDisclosure()
             try save(String(format: "%02d-step", i + 1))
         }
         print("Available controls", scene.controls.map(\.title))
@@ -57,12 +62,14 @@ extension Proof {
             "@1": (18, "1"), "@2": (19, "2"), "@up": (126, "\u{F700}"), "@down": (125, "\u{F701}"),
             "@left": (123, "\u{F702}"), "@right": (124, "\u{F703}"),
             "@tab": (48, "\t"), "@back": (48, "\t"), "@enter": (36, "\r"), "@newline": (36, "\r"),
-            "@space": (49, " "), "@escape": (53, "\u{1B}"),
+            "@space": (49, " "), "@escape": (53, "\u{1B}"), "@context": (36, "\r"),
         ]
+        let modifiers: NSEvent.ModifierFlags =
+            name == "@context" ? .control : ["@back", "@newline"].contains(name) ? .shift : []
         guard let (code, chars) = keys[name], let window = view.window, let responder = window.firstResponder,
             let event = NSEvent.keyEvent(
                 with: .keyDown, location: .zero,
-                modifierFlags: ["@back", "@newline"].contains(name) ? .shift : [], timestamp: 0,
+                modifierFlags: modifiers, timestamp: 0,
                 windowNumber: window.windowNumber,
                 context: nil, characters: chars, charactersIgnoringModifiers: chars, isARepeat: false, keyCode: code
             )
@@ -136,6 +143,7 @@ extension Proof {
             scene.send(.typeSize, size.height == 700 ? 2 : 0)
             view.setFrameSize(size)
             scene.resize(size)
+            if size.height == 800 { try crowdedTask() }
             for page in scene.pages {
                 try click(page)
                 for tile in scene.controls where tile.action == .variant {
@@ -155,7 +163,9 @@ extension Proof {
         try checkWorkspace()
         try click(find("Presence"))
         try save("Wide")
-        print("Verified \(scene.pages.count) pages, \(variantCount) variants, \(actionCount) actions, both themes and responsive layout")
+        print(
+            "Verified \(scene.pages.count) pages, \(variantCount) variants, \(actionCount) actions, both themes and responsive layout"
+        )
     }
 
     func validateControls() throws {

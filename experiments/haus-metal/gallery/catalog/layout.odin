@@ -5,6 +5,8 @@ Regions :: struct {
     rail, bar, preview, inspector, variants: ui.Box,
 }
 
+window :: proc(r:Regions) -> ui.Box { return {0,0,r.bar.x+r.bar.w,r.rail.h} }
+
 regions :: proc(w, h: f32) -> Regions {
     rail: f32 = 208
     inset: f32 = 32

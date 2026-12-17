@@ -28,6 +28,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     ui.card(c,b)
     ui.fill(c,{b.x+246,b.y,0.5,b.h},.Outline)
     ui.disclosure(c,{b.x+18,b.y+14,210,32},names[s.variant],A.Trigger,0,s.trigger==0)
+    ui.disclosure_body(c,{b.x+6,b.y+46,234,136},A.Trigger,0)
     if s.trigger == 0 {
         for i,j in s.sorting.rows {
             y := b.y+56+f32(j)*40

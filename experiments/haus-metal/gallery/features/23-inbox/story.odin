@@ -21,5 +21,8 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     } else if s.variant==3 && !catalog.flag(s,1) {
         ui.empty(c,b,"wifi.slash","Couldn’t load Inbox","Please try again.")
         ui.button(c,A.Flag,ui.center(b,110,ui.BUTTON_MD,99),"Try again",.Secondary,value=1)
-    } else { catalog.decision(c,b,s,s.variant==1 ? .Writing : .Open,true) }
+    } else if s.selection==1 {
+        ui.button(c,A.Select,{r.preview.x+16,r.preview.y+14,122,ui.BUTTON_MD},"Back to Inbox",.Ghost)
+        catalog.decision(c,r.preview,s,.Open)
+    } else { catalog.inbox_decision(c,r.preview,s) }
 }

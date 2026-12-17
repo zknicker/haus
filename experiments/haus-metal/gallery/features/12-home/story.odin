@@ -16,21 +16,23 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     catalog.hint(c,p,"↩","Start Task")
     catalog.hint(c,p,"⇧↩","New line",1)
     b := ui.center(r.preview,min(f32(600),r.preview.w-46),94,-24)
-    catalog.select_menu(c,{b.x+4,b.y-42,142,34},"Project",catalog.projects[:],s.project,.Project,"number",false)
+    row := ui.box(b.x+14-ui.INLINE_EDGE,b.y-ui.INLINE_HEIGHT-8,b.w,ui.INLINE_HEIGHT)
+    catalog.inline_menu(c,&row,"Project",catalog.projects[:],s.project,.Project,"number")
     ui.prompt(c,b,"Start a Task",A.Edit,A.Submit,i32(catalog.Input.Prompt),s.typed>0 ? .Ready : .Empty,large=true)
-    y := b.y+b.h+6
-    catalog.select_menu(c,{b.x,y,149,34},"Device",catalog.devices[:],s.device,.Device,"laptopcomputer",false)
-    catalog.select_menu(c,{b.x+151,y,155,34},"Model",catalog.models[:],s.model,.Model,"cpu",false)
+    row.x, row.y = b.x+14-ui.INLINE_EDGE,b.y+b.h+7
+    catalog.inline_menu(c,&row,"Device",catalog.devices[:],s.device,.Device,"laptopcomputer")
+    catalog.inline_menu(c,&row,"Model",catalog.models[:],s.model,.Model,"cpu")
     if s.variant == 3 {
-        catalog.select_menu(c,{b.x+308,y,136,34},"Effort",catalog.efforts[:],s.effort,.Effort,"gauge.medium",false)
+        catalog.inline_menu(c,&row,"Effort",catalog.efforts[:],s.effort,.Effort,"gauge.medium")
     } else if s.variant == 1 {
-        ui.switcher(c,A.Toggle,{b.x+316,y,134,34},"Plan first",s.toggle != 0)
+        ui.switcher(c,A.Toggle,{row.x,row.y-5,124,34},"Plan first",s.toggle != 0)
     } else {
         repos := [?]cstring{"No repo","haus","website"}
-        catalog.select_menu(c,{b.x+308,y,128,34},"Repository",repos[:],s.selection,.Select,"chevron.left.forwardslash.chevron.right",false)
+        catalog.inline_menu(c,&row,"Repository",repos[:],s.selection,.Select,"chevron.left.forwardslash.chevron.right")
         if s.variant == 2 && s.selection != 0 {
             branches := [?]cstring{"main","dev","preview"}
-            catalog.select_menu(c,{b.x+4,y+40,145,32},"Branch",branches[:],s.order,.Order,"arrow.triangle.branch",false)
+            if row.x+124 > b.x+b.w { row.x,row.y = b.x+14-ui.INLINE_EDGE,row.y+32 }
+            catalog.inline_menu(c,&row,"Branch",branches[:],s.order,.Order,"arrow.triangle.branch")
         }
     }
     if s.sent != 0 {

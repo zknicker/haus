@@ -7,6 +7,9 @@ const inks = {
     Base: 'background',
     Rail: 'sidebar-surface',
     Surface: 'surface',
+    Workspace: 'shell-card',
+    Agent_Bubble: 'surface-secondary',
+    Decision_Option: 'surface-tertiary',
     Raised: 'default',
     Line: 'border',
     Text: 'foreground',
@@ -30,6 +33,7 @@ const inks = {
     Accent_Text: 'accent-soft-foreground',
     On_Danger: 'danger-foreground',
     Disabled_Accent: 'accent',
+    Disabled_On_Accent: 'accent-foreground',
     Disabled_Danger: 'danger',
 };
 
@@ -44,6 +48,14 @@ const metrics = {
     AVATAR: 'transcript-avatar-size',
     BUBBLE_X: 'transcript-bubble-padding-inline',
     BUBBLE_Y: 'transcript-bubble-padding-block',
+    TAB_HEIGHT: 'shell-tab-height',
+    TAB_WIDTH: 'shell-tab-width',
+    TAB_RADIUS: 'shell-tab-radius',
+    TAB_GAP: 'shell-tab-gap',
+    TAB_MARK: 'shell-tab-mark-size',
+    TAB_GUTTER: 'shell-tab-content-gap',
+    TAB_CLOSE: 'shell-tab-close-size',
+    TAB_GLYPH: 'shell-tab-close-glyph',
 };
 const header =
     '// Generated from Haus desktop CSS with bun scripts/agent-html-tokens/generate-haus-kit.ts';
@@ -61,14 +73,22 @@ function values(scheme: Scheme) {
         return Number(match[1]) * (match[2] === 'rem' ? 16 : 1);
     };
     const opacity = Number(resolve('disabled-opacity')) * 100;
-    const palette = Object.entries(inks).map(([ink, key]) => {
-        const hex = ink.startsWith('Disabled_')
-            ? resolveExpression(
-                  cascade,
-                  ink,
-                  `color-mix(in srgb, var(--${key}) ${opacity}%, transparent)`
-              )
-            : resolve(key);
+    const palette = Object.entries(inks).map(([ink, token]) => {
+        const key = ink === 'Decision_Option' && scheme === 'light' ? 'surface' : token;
+        let hex = resolve(key);
+        if (ink.startsWith('Disabled_')) {
+            hex = resolveExpression(
+                cascade,
+                ink,
+                `color-mix(in srgb, var(--${key}) ${opacity}%, transparent)`
+            );
+        } else if (ink === 'Agent_Bubble' && scheme === 'dark') {
+            hex = resolveExpression(
+                cascade,
+                ink,
+                'color-mix(in oklab, var(--foreground) var(--transcript-agent-bubble-lift), var(--shell-card))'
+            );
+        }
         if (!/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(hex)) {
             throw new Error(`Unexpected color for ${key} (${hex})`);
         }
@@ -88,9 +108,9 @@ const sources = {
     'ui/reaction-catalog.odin': `// Generated from the Haus emoji catalog with bun scripts/agent-html-tokens/generate-haus-kit.ts
 package ui
 
-Reaction :: struct { emoji, name: cstring }
+Reaction :: struct { emoji, name, action: cstring }
 reactions := [?]Reaction{
-${reactionEmojiCatalog.map(({ emoji, name }) => `    {"${emoji}", "${name.charAt(0).toUpperCase()}${name.slice(1)}"},`).join('\n')}
+${reactionEmojiCatalog.map(({ emoji, name }) => `    {"${emoji}", "${name.charAt(0).toUpperCase()}${name.slice(1)}", "React with ${emoji}"},`).join('\n')}
 }
 `,
     'ui/theme.odin': `${header}

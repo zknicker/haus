@@ -14,7 +14,7 @@ import AppKit
 
 extension GalleryView {
     override func menu(for event: NSEvent) -> NSMenu? {
-        guard let control = scene.hit(convert(event.locationInWindow, from: nil)) else { return nil }
+        guard let control = self.control(at: convert(event.locationInWindow, from: nil)) else { return nil }
         return contextMenu(for: control)
     }
 
@@ -40,7 +40,19 @@ extension GalleryView {
         return menu
     }
 
-    func showMenu(for control: Command) {
+    func openContext(_ control: Command, at point: CGPoint? = nil) -> Bool {
+        guard let popup = scene.menus[control.id]?.first(where: { $0.semanticRole == .popup }) else {
+            return false
+        }
+        let bounds = control.bounds
+        scene.keyboardNavigation = point == nil
+        scene.setMenuAnchor(point ?? CGPoint(x: bounds.midX, y: bounds.maxY), in: control)
+        activate(popup, from: control)
+        return true
+    }
+
+    func showMenu(for control: Command, at point: CGPoint? = nil) {
+        if openContext(control, at: point) { return }
         guard window?.isVisible == true, let menu = contextMenu(for: control) else { return }
         menu.popUp(positioning: nil, at: CGPoint(x: control.bounds.minX, y: control.bounds.maxY + 3), in: self)
     }
@@ -49,7 +61,9 @@ extension GalleryView {
         guard let choice = item.representedObject as? MenuChoice, choice.generation == scene.generation,
             let owner = scene.controls.first(where: { $0.id == choice.owner })
         else { return }
-        if choice.command.action == .copy {
+        if choice.command.semanticRole == .popup {
+            _ = openContext(owner)
+        } else if choice.command.action == .copy {
             copyValue(choice.command.value, owner: owner)
         } else {
             activate(choice.command, from: owner)
@@ -66,6 +80,11 @@ extension GalleryView {
                 ? scene.controls.first { $0.semanticRole == .movable && $0.value == owner.value }?.title
                     ?? owner.title
                 : owner.title
+        case .message:
+            text =
+                scene.items.first {
+                    $0.type == .target && $0.semanticRole == .message && $0.copyContent == .message
+                }?.title ?? ""
         case .snippet:
             text = scene.controls.first { $0.semanticRole == .message && $0.copyContent == .snippet }?.title ?? ""
         case .sent: text = scene.submitted
@@ -96,7 +115,7 @@ extension GalleryView: NSViewToolTipOwner {
     func view(
         _ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData: UnsafeMutableRawPointer?
     ) -> String {
-        guard let control = scene.hit(point) else { return "" }
+        guard let control = self.control(at: point) else { return "" }
         if control.action == .open { return control.title }
         return scene.menus[control.id] == nil || control.action == .menu
             ? control.title : control.title + "  ·  Right-click for options"

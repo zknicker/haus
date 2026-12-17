@@ -31,6 +31,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
         ui.button(c,A.Step,{d.x+d.w-122,d.y+134,122,ui.BUTTON_MD},"Test locally",.Secondary,disabled=s.toggle==0,value=1)
     }
     ui.disclosure(c,{d.x,d.y+188,d.w-68,35},"History",A.Trigger,0,s.trigger==1)
+    ui.disclosure_body(c,{d.x,d.y+223,d.w,68},A.Trigger,0)
     ui.value(c,{d.x+d.w-49,d.y+188,44,35},"count",s.step+1,.Mono,.Muted)
     if s.trigger!=0 {
         ui.item(c,{d.x+12,d.y+234,d.w-16,52},s.step>0 ? "Local test" : "Last run",s.step>0 ? "Received just now" : "Completed · 9 AM","checkmark",.Success)

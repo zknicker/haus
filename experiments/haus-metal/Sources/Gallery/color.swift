@@ -1,34 +1,55 @@
 import AppKit
 
-extension Scene {
-    var tint: NSColor? {
-        let digits = draft.hasPrefix("#") ? draft.dropFirst() : draft[...]
-        guard digits.count == 6, digits.allSatisfy(\.isHexDigit), let value = UInt32(digits, radix: 16) else {
-            return nil
-        }
-        return NSColor(
-            srgbRed: CGFloat(value >> 16) / 255, green: CGFloat(value >> 8 & 255) / 255,
-            blue: CGFloat(value & 255) / 255, alpha: 1)
-    }
-}
+extension GalleryState {
+    var colorHex: String { String(format: "#%06X", color.rgb) }
 
-extension GalleryView {
-    func alignColor() {
-        guard let command = scene.controls.first(where: { $0.action == .color }) else {
-            if colorWell.isActive { colorWell.deactivate() }
-            colorWell.isHidden = true
-            return
-        }
-        colorWell.frame = command.bounds
-        colorWell.isHidden = false
-        colorWell.setAccessibilityLabel(command.title)
-        if let color = scene.tint, colorWell.color != color { colorWell.color = color }
+    mutating func readHex(_ value: String) -> Bool {
+        let digits = value.hasPrefix("#") ? value.dropFirst() : value[...]
+        guard digits.count == 6, digits.allSatisfy(\.isHexDigit), let rgb = Int32(digits, radix: 16)
+        else { return false }
+        guard color.rgb != rgb else { return true }
+        color.rgb = rgb
+        let sample = NSColor(
+            srgbRed: CGFloat(rgb >> 16) / 255, green: CGFloat(rgb >> 8 & 255) / 255,
+            blue: CGFloat(rgb & 255) / 255, alpha: 1)
+        if sample.saturationComponent > 0 { color.hue = Float(sample.hueComponent) }
+        if sample.brightnessComponent > 0 { color.saturation = Float(sample.saturationComponent) }
+        color.brightness = Float(sample.brightnessComponent)
+        return true
     }
 
-    @objc func pickedColor() {
-        guard let color = colorWell.color.usingColorSpace(.sRGB) else { return }
-        let components = [color.redComponent, color.greenComponent, color.blueComponent]
-        scene.edit(
-            "#" + components.map { String(format: "%02X", Int((max(0, min(1, $0)) * 255).rounded())) }.joined())
+    mutating func pick(_ control: Command, at point: CGPoint) {
+        let b = control.bounds
+        let x = Float((point.x - b.minX) / b.width)
+        if control.action == .hue {
+            color.hue = x
+        } else {
+            color.saturation = x
+            color.brightness = Float((b.maxY - point.y) / b.height)
+        }
+        updateRGB()
+    }
+
+    mutating func nudge(_ channel: Action, by step: Int32, vertical: Bool) {
+        if channel == .hue {
+            color.hue += Float(step) / 360
+        } else if vertical {
+            color.brightness += Float(step) / 100
+        } else {
+            color.saturation += Float(step) / 100
+        }
+        updateRGB()
+    }
+
+    private mutating func updateRGB() {
+        color.hue = min(1, max(0, color.hue))
+        color.saturation = min(1, max(0, color.saturation))
+        color.brightness = min(1, max(0, color.brightness))
+        let sample = NSColor(
+            hue: CGFloat(color.hue), saturation: CGFloat(color.saturation),
+            brightness: CGFloat(color.brightness), alpha: 1)
+        func channel(_ value: CGFloat) -> Int32 { Int32((value * 255).rounded()) }
+        color.rgb =
+            channel(sample.redComponent) << 16 | channel(sample.greenComponent) << 8 | channel(sample.blueComponent)
     }
 }

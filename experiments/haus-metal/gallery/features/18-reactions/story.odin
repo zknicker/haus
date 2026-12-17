@@ -17,20 +17,22 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     catalog.hint(c,p,"Space","Toggle",1)
     single := s.variant==1
     if s.variant==2 {
-        ui.button(c,A.Panel,ui.center(r.preview,145,ui.BUTTON_MD,-20),"Add reaction",.Secondary,value=1)
-        catalog.reaction_strip(c,ui.center(r.preview,396,26,44),s)
-        if s.panel!=0 { catalog.reaction_picker(c,r,s) }
+        trigger := ui.center(r.preview,145,ui.BUTTON_MD,-20)
+        ui.button(c,A.Panel,trigger,"Add reaction",.Secondary,value=2)
+        more := catalog.reaction_strip(c,ui.center(r.preview,396,26,44),s)
+        if s.panel!=0 { catalog.reaction_picker(c,r,s,s.panel==1 ? more : trigger) }
         return
     }
-    b := ui.center(r.preview,382,360)
+    b := ui.center(r.preview,382,390)
+    more:ui.Box
     if single {
         ui.photo(c,{b.x,b.y,38,38},"tiny",12)
         ui.label(c,{b.x+55,b.y,122,38},"Tiny",.Subtitle)
         ui.label(c,{b.x+97,b.y,40,38},ui.reactions[s.selection].emoji,.Heading,.Text,.Center)
     } else {
         ui.label(c,{b.x,b.y,b.w,23},"Ready for review!",.Label)
-        catalog.reaction_strip(c,{b.x,b.y+30,b.w,26},s)
+        more = catalog.reaction_strip(c,{b.x,b.y+30,b.w,26},s)
     }
-    catalog.reaction_grid(c,{b.x,b.y+76,b.w,280},s,single)
-    if s.panel!=0 { catalog.reaction_picker(c,r,s) }
+    catalog.reaction_grid(c,ui.center(b,256,304,34),s,single)
+    if s.panel!=0 { catalog.reaction_picker(c,r,s,more) }
 }

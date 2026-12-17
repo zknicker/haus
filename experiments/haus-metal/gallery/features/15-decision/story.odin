@@ -13,6 +13,5 @@ story :: proc() -> catalog.Example {
 draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     catalog.variants(c,r,s,names[:],icons[:])
     _ = catalog.inspector(c,r,s,names[:],"Decision")
-    b := ui.center(r.preview,min(f32(444),r.preview.w-48),306)
-    catalog.decision(c,b,s,catalog.Decision(s.variant))
+    catalog.decision(c,r.preview,s,catalog.Decision(s.variant))
 }

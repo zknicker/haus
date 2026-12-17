@@ -1,7 +1,7 @@
 package ui
 
 Box :: struct { x, y, w, h: f32 }
-Kind :: enum i32 { Fill, Stroke, Text, Symbol, Shader, Target, Percent, Value, Disabled, Photo, Menu_Item, Modal, Readout, Card, Candidate, Initial_Text, Field_Frame }
+Kind :: enum i32 { Fill, Stroke, Text, Symbol, Shader, Target, Percent, Value, Disabled, Photo, Menu_Item, Modal, Readout, Card, Candidate, Initial_Text, Control_Frame, Reveal, Swatch, Color_Area, Hue, Disclosure_Body }
 Role :: enum i32 { Button, Check, Switch, Radio, Tab, Disclosure, Slider, Popup, Field, Editor, Search, Link, Row, Message, Progress, Date, Movable, Splitter, Grid_Cell, Color_Well }
 Effect :: enum i32 { Orb, Wave, Swatch, Grid, Pulse, Spinner, Thinking }
 Style :: enum i32 { Body, Caption, Label, Title, Subtitle, Heading, Mono, Detail, Badge }
@@ -22,6 +22,8 @@ Command :: struct {
 Canvas :: struct {
     output: []Command,
     count: int,
+    measure: proc "c" (label:cstring, points:f32) -> f32,
+    text_scale: f32,
 }
 
 push :: proc(c: ^Canvas, cmd: Command) {
@@ -60,14 +62,25 @@ target :: proc(c:^Canvas, b:Box, name:cstring, action:$A, value:i32 = 0, role:Ro
     push(c, {b,enabled ? .Target : .Disabled,.Base,i32(action),value,radius,name,role,i32(selected)})
 }
 
-// The entire field takes focus. A smaller target positions the native text surface.
-field_frame :: proc(c:^Canvas, b:Box, action:$A, radius:f32) {
-    push(c, {box=b,kind=.Field_Frame,option=i32(action),radius=radius})
+// Keep the actions in keyboard and accessibility order while the pointer is elsewhere.
+reveal :: proc(c:^Canvas, bounds:Box) -> int {
+    start := c.count
+    push(c,{box=bounds,kind=.Reveal})
+    return start
+}
+
+end_reveal :: proc(c:^Canvas, start:int) {
+    if start < len(c.output) { c.output[start].value = i32(c.count-start-1) }
+}
+
+// The next target owns the full outline and padding. Nested controls keep their own hits.
+control_frame :: proc(c:^Canvas, b:Box, action:$A, radius:f32) {
+    push(c, {box=b,kind=.Control_Frame,option=i32(action),radius=radius})
 }
 
 // Items belong to the preceding target. Keyboard, secondary click and accessibility share the list.
-menu_item :: proc(c:^Canvas, title:cstring, action:$A, value:i32 = 0, checked:bool = false) {
-    push(c, {kind=.Menu_Item,text=title,option=i32(action),value=value,selected=i32(checked)})
+menu_item :: proc(c:^Canvas, title:cstring, action:$A, value:i32 = 0, checked:bool = false, popup:bool = false) {
+    push(c, {kind=.Menu_Item,text=title,option=i32(action),value=value,selected=i32(checked),role=popup ? .Popup : .Button})
 }
 
 candidate :: proc(c:^Canvas, title:cstring, index:i32) {
@@ -78,8 +91,8 @@ photo :: proc(c:^Canvas, b:Box, name:cstring, radius:f32 = 6) {
     push(c, {box=b,kind=.Photo,text=name,radius=radius})
 }
 
-card :: proc(c:^Canvas, b:Box, radius:f32 = RADIUS*3) {
-    push(c, {box=b,kind=.Card,ink=.Surface,radius=radius})
+card :: proc(c:^Canvas, b:Box, radius:f32 = RADIUS*3, ink:Ink = .Surface) {
+    push(c, {box=b,kind=.Card,ink=ink,radius=radius})
 }
 
 modal :: proc(c:^Canvas, b:Box, name:cstring) {

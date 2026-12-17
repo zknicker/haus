@@ -48,7 +48,7 @@ import AppKit
         editor.setFrameSize(CGSize(width: bounds.width, height: max(bounds.height, editor.bounds.height)))
         editor.setAccessibilityLabel(target.title)
         editor.placeholder = finder ? "Search" : target.title
-        let font = palette.fonts[finder ? 7 : 0]
+        let font = palette.fonts[finder || kind == .hex ? 7 : 0]
         if editor.font != font { editor.font = font }
         editor.textColor = palette[.text]
         editor.insertionPointColor = palette[.text]
@@ -103,6 +103,8 @@ import AppKit
         if finder, let page = scene.visiblePages.first {
             scene.filter("")
             host.selectPage(page)
+        } else if input == .hex {
+            if scene.state.typed > 0 { host.dismissAll() } else { host.announce("Enter six hexadecimal digits.") }
         } else if !finder, let send = scene.controls.first(where: { $0.action == .submit }) {
             host.activate(send)
         } else if !finder, let row = scene.controls.first(where: { $0.semanticRole == .row && $0.action != .open })
@@ -143,10 +145,6 @@ extension GalleryView {
         datePicker.action = #selector(didPickDate)
         datePicker.isHidden = true
         addSubview(datePicker)
-        colorWell.target = self
-        colorWell.action = #selector(pickedColor)
-        colorWell.isHidden = true
-        addSubview(colorWell)
         registerForDraggedTypes([.fileURL])
     }
 
@@ -155,7 +153,6 @@ extension GalleryView {
         let name: NSAppearance.Name = scene.light == 0 ? .darkAqua : .aqua
         if appearance?.name != name { appearance = NSAppearance(named: name) }
         if scene.fitReceipt(alignReadable(palette)) { _ = alignReadable(palette) }
-        alignColor()
         finder.align(in: self, at: scene.controls.first { $0.action == .search }, palette: palette)
         field.align(in: self, at: scene.controls.first { $0.action == .edit }, palette: palette)
         if let date = scene.controls.first(where: { $0.action == .date }) {

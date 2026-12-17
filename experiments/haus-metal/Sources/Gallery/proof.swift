@@ -11,7 +11,9 @@ import AppKit
     }
     func run() throws {
         try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
-        if let index = CommandLine.arguments.firstIndex(of: "--drive") {
+        if CommandLine.arguments.contains("--review") {
+            try review()
+        } else if let index = CommandLine.arguments.firstIndex(of: "--drive") {
             try drive(Array(CommandLine.arguments.dropFirst(index + 1)))
         } else {
             try verify()
@@ -46,10 +48,10 @@ import AppKit
         let rect = control.bounds
         let point = hit ?? CGPoint(x: rect.minX + rect.width * fraction, y: rect.midY)
         let location = view.convert(point, to: nil)
-        guard scene.hit(point)?.id == control.id else {
+        guard view.control(at: point)?.id == control.id else {
             throw GalleryError.failed("Occluded \(control.title)")
         }
-        if hit == nil && [.edit, .search, .date, .color].contains(control.action) {
+        if hit == nil && [.edit, .search, .date].contains(control.action) {
             view.focus(control)
             return
         }
@@ -67,8 +69,9 @@ import AppKit
     func exerciseControls(on tile: Command, failures: inout Set<String>) throws -> Int {
         var count = 0
         func checkResult() {
-            do { try validateControls() }
-            catch { failures.insert("\(scene.current.title) / \(tile.title) · \(error)") }
+            do { try validateControls() } catch {
+                failures.insert("\(scene.current.title) / \(tile.title) · \(error)")
+            }
             count += 1
             scene.send(.reset)
             scene.send(tile)
@@ -76,7 +79,7 @@ import AppKit
         let menus = scene.menus
         for target in scene.controls {
             switch target.action {
-            case .open, .search, .pause, .theme, .reset, .choose, .variant, .date, .color, .edit: continue
+            case .open, .search, .pause, .theme, .reset, .choose, .variant, .date, .edit: continue
             case .menu where menus[target.id]?.first?.action == .typeSize: continue
             default: break
             }
@@ -92,11 +95,11 @@ import AppKit
         return count
     }
 
-    func save(_ name: String) throws {
+    func save(_ name: String, crop: CGRect? = nil) throws {
         try autoreleasepool {
             let png = try view.renderer.snapshot(
                 scene, time: 1.25,
-                overlays: [view.finder, view.field, view.datePicker, view.colorWell] + Array(view.readable.values))
+                overlays: [view.finder, view.field, view.datePicker] + Array(view.readable.values), crop: crop)
             try png.write(to: destination.appendingPathComponent(name + ".png"))
         }
     }

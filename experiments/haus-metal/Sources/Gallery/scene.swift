@@ -24,6 +24,9 @@ import AppKit
     private var rows: [Int32] = []
     let pages: [Command]
     var focus: String?
+    var keyboardNavigation = false
+    var focusRing: String? { keyboardNavigation ? focus : nil }
+    var pointer: CGPoint?
     var hover: String?
     var pressed: String?
     var changed: () -> Void = {}
@@ -94,8 +97,8 @@ import AppKit
         draft = value
         if items.contains(where: { $0.type == .candidate }) { state.selection = 0 }
         state.typed = Int32(clamping: value.trimmingCharacters(in: .whitespacesAndNewlines).count)
-        if controls.contains(where: { $0.action == .color }) {
-            state.typed = tint == nil ? 0 : 7
+        if items.contains(where: { $0.type == .target && $0.action == .color }) {
+            state.typed = state.readHex(value) ? 7 : 0
             state.copied = 0
         }
         state.lines = Int32(min(4, lines))
@@ -126,6 +129,12 @@ import AppKit
         send(.attach, 1)
     }
 
+    func setMenuAnchor(_ point: CGPoint, in control: Command) {
+        let rect = controlFrame(control).bounds
+        state.anchor_x = Float(point.x - rect.minX)
+        state.anchor_y = Float(point.y - rect.minY)
+    }
+
     func send(_ control: Command) { send(control.action, control.value) }
 
     func send(_ action: Action, _ value: Int32 = 0) {
@@ -139,6 +148,7 @@ import AppKit
                 }
             }
             generation += 1
+            pointer = nil
             hover = nil
             draft = ""
             sent.removeAll()
@@ -154,7 +164,15 @@ import AppKit
             draft = ""
             state.typed = 0
             state.lines = 0
+        case .panel
+        where value == 0 && controls.contains(where: { $0.action == .edit && $0.value == Input.hex.rawValue }):
+            draft = state.colorHex
+            state.typed = 7
         case .panel where value == 0 && modal && controls.contains(where: { $0.action == .edit }):
+            draft = ""
+            state.typed = 0
+            state.lines = 0
+        case .trigger where controls.contains(where: { $0.action == .edit && $0.value == Input.answer.rawValue }):
             draft = ""
             state.typed = 0
             state.lines = 0
@@ -188,7 +206,10 @@ import AppKit
         let capacity = Int32(commands.count)
         let count = gallery_scene(
             &state, Float(size.width), Float(size.height), rows, Int32(rows.count),
-            Int32(first), &commands, capacity)
+            Int32(first), &commands, capacity
+        ) { title, points in
+            KitMetrics.labelWidth(String(cString: title!), points: CGFloat(points))
+        }
         precondition(count >= 0 && count <= capacity)
         items = Array(commands.prefix(Int(count)))
         menus.removeAll(keepingCapacity: true)
@@ -201,12 +222,23 @@ import AppKit
         if let hover, !controls.contains(where: { $0.id == hover }) { self.hover = nil }
     }
 
-    func adjust(_ control: Command, by step: Int32) {
+    func adjust(_ control: Command, by step: Int32, vertical: Bool = false) {
+        if control.action == .saturation || control.action == .hue {
+            state.nudge(control.action, by: step, vertical: vertical)
+            edit(state.colorHex)
+            return
+        }
         let delta: Int32 = control.semanticRole == .splitter ? 16 : 5
         send(control.action, control.value + step * delta)
     }
 
-    func drag(_ control: Command, to x: CGFloat) {
+    func drag(_ control: Command, to point: CGPoint) {
+        if control.action == .saturation || control.action == .hue {
+            state.pick(control, at: point)
+            edit(state.colorHex)
+            return
+        }
+        let x = point.x
         if control.action == .split {
             send(.split, Int32(x.rounded()))
             return

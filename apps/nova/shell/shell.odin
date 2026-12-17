@@ -32,7 +32,7 @@ Workspace :: struct {
 nova_scene :: proc "c" (s:^Workspace, rows:[^]sidebar.Row, w,h:f32, commands:[^]ui.Command, capacity:i32) -> i32 {
     context = runtime.default_context()
     c := ui.Canvas{output=commands[:capacity]}
-    ui.fill(&c,{0,0,w,h},.Base)
+    ui.fill(&c,{0,0,w,h},.Workspace)
     working := s.connection == .Starting || s.chat.composer == .Sending || s.home.sending != 0
     rail := draw_rail(&c,s,rows,w,h,working)
 

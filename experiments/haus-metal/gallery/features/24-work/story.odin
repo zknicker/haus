@@ -45,6 +45,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
             ui.button(c,A.Trigger,{row.x,b.y+218,126,ui.BUTTON_MD},s.trigger==1 ? "Following" : "Follow",.Secondary)
         } else {
             ui.disclosure(c,{row.x,b.y+155,row.w,38},"Related Tasks",A.Trigger,0,s.trigger==1)
+            ui.disclosure_body(c,{row.x,b.y+193,row.w,68},A.Trigger,0)
             if s.trigger==1 { ui.item(c,{row.x+16,b.y+203,row.w-16,54},"Verify keyboard order","Complete","checkmark",.Success) }
         }
     }

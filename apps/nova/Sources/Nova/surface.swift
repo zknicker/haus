@@ -23,6 +23,7 @@ import NovaClient
         self.scene = scene
         self.renderer = renderer
         super.init(frame: CGRect(origin: .zero, size: scene.size), device: renderer.device)
+        colorspace = Renderer.colorSpace
         isPaused = true
         preferredFramesPerSecond = 30
         delegate = self
@@ -107,7 +108,8 @@ import NovaClient
         }
         for (button, (index, target)) in zip(buttons, targets) {
             button.tag = index
-            button.title = scene.identifier(target)
+            button.title = scene.label(target)
+            button.identifier = NSUserInterfaceItemIdentifier(scene.identifier(target))
             button.frame = target.bounds
             button.setAccessibilityLabel(button.title)
             let row = target.action == .sidebar ? scene.rows[Int(target.value)] : nil
@@ -119,6 +121,10 @@ import NovaClient
                     || (target.action == .selectTab && scene.tabs.active == Int(target.value))
                     || (target.action == .selectPage && scene.browser.active == Int(target.value)))
             button.toolTip = button.title
+        }
+        scene.focus = (window?.firstResponder as? TargetButton)?.identifier?.rawValue
+        if let hover = scene.hover, !buttons.contains(where: { $0.identifier?.rawValue == hover }) {
+            scene.hover = nil
         }
         if let focusedChat, focusedChat != focusedSidebarChat,
             let button = buttons.first(where: { sidebarRow($0)?.chat?.id == focusedChat })
@@ -132,7 +138,8 @@ import NovaClient
     }
 
     var isReadingWindow: Bool {
-        commands.isHidden && NSApp.isActive && window?.isKeyWindow == true && window?.occlusionState.contains(.visible) == true
+        commands.isHidden && NSApp.isActive && window?.isKeyWindow == true
+            && window?.occlusionState.contains(.visible) == true
     }
 
     @objc func viewportChanged() {

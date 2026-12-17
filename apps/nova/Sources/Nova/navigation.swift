@@ -73,7 +73,8 @@ extension Surface: NSMenuItemValidation {
         let row = sidebarRow(sender)
         client.sidebar.drop(save: false)
         let index = Int(control.value)
-        let destination: Destination? = control.action == .section
+        let destination: Destination? =
+            control.action == .section
             ? .section(Section(rawValue: control.value)!) : row?.destination
         if sender.middle {
             switch control.action {
@@ -174,12 +175,34 @@ final class TargetButton: NSButton {
     var middle = false
 
     private var surface: Surface? { superview as? Surface }
+    private var hoverArea: NSTrackingArea?
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let hoverArea { removeTrackingArea(hoverArea) }
+        let area = NSTrackingArea(
+            rect: .zero, options: [.activeInKeyWindow, .mouseEnteredAndExited, .inVisibleRect], owner: self)
+        addTrackingArea(area)
+        hoverArea = area
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        surface?.scene.hover = identifier?.rawValue
+        surface?.draw()
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        if surface?.scene.hover == identifier?.rawValue {
+            surface?.scene.hover = nil
+            surface?.draw()
+        }
+    }
 
     override var acceptsFirstResponder: Bool { true }
 
     override func becomeFirstResponder() -> Bool {
         guard super.becomeFirstResponder() else { return false }
-        surface?.scene.focus = title
+        surface?.scene.focus = identifier?.rawValue
         surface?.draw()
         return true
     }

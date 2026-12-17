@@ -81,7 +81,30 @@ extension Parity {
         guard browser.current == nil, page.superview == nil, surface.editor.frame.maxX > page.frame.minX,
             surface.editor.stringValue == draft
         else { throw Failure(reason: "Closing did not restore the draft and width") }
+        try duplicateTab(surface, window: window, output: output)
         try JSONEncoder().encode(report).write(to: output.appendingPathComponent("nova.json"))
+    }
+
+    private static func duplicateTab(_ surface: Surface, window: NSWindow, output: URL) throws {
+        let row = try target("#all", in: surface)
+        let point = surface.convert(CGPoint(x: row.frame.midX, y: row.frame.midY), to: nil)
+        // NSEvent.mouseEvent assigns button zero even for .otherMouseDown.
+        guard
+            let event = CGEvent(
+                mouseEventSource: nil, mouseType: .otherMouseDown, mouseCursorPosition: point, mouseButton: .center),
+            let click = NSEvent(cgEvent: event), click.buttonNumber == 2
+        else { throw Failure(reason: "Missing middle click") }
+        row.otherMouseDown(with: click)
+        let duplicates = surface.buttons.filter { $0.title == "Tab #all" }
+        guard duplicates.count == 2 else {
+            throw Failure(reason: "Expected two #all tabs, got \(duplicates.count)")
+        }
+        guard window.makeFirstResponder(duplicates[1]),
+            let focus = surface.scene.focus,
+            surface.scene.controls.filter({ surface.scene.identifier($0) == focus }).count == 1,
+            duplicates[1].identifier?.rawValue == focus
+        else { throw Failure(reason: "Two tabs with the same title shared focus") }
+        try capture(surface, to: output.appendingPathComponent("nova-duplicate.png"))
     }
 
     private static func resize(_ surface: Surface, page: WKWebView, window: NSWindow) throws {

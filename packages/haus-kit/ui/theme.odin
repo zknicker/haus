@@ -5,6 +5,9 @@ Ink :: enum i32 {
     Base,
     Rail,
     Surface,
+    Workspace,
+    Agent_Bubble,
+    Decision_Option,
     Raised,
     Line,
     Text,
@@ -28,6 +31,7 @@ Ink :: enum i32 {
     Accent_Text,
     On_Danger,
     Disabled_Accent,
+    Disabled_On_Accent,
     Disabled_Danger,
 }
 
@@ -41,3 +45,11 @@ AVATAR_GAP :: 12
 AVATAR :: 30
 BUBBLE_X :: 14.0625
 BUBBLE_Y :: 8
+TAB_HEIGHT :: 28
+TAB_WIDTH :: 240
+TAB_RADIUS :: 10
+TAB_GAP :: 4
+TAB_MARK :: 20
+TAB_GUTTER :: 8
+TAB_CLOSE :: 20
+TAB_GLYPH :: 14

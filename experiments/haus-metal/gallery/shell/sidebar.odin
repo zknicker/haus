@@ -25,7 +25,7 @@ sidebar :: proc(c:^ui.Canvas,s:^catalog.State,b:ui.Box,rows:[]i32,first:i32) {
     ui.label(c,{49,14,140,28},"Haus",.Heading)
     ui.fill(c,{12,56,b.w-24,31},.Raised,16)
     ui.symbol(c,{20,56,18,31},"magnifyingglass",.Muted,13)
-    ui.field_frame(c,{12,56,b.w-24,31},catalog.Action.Search,16)
+    ui.control_frame(c,{12,56,b.w-24,31},catalog.Action.Search,16)
     ui.target(c,{44,60,b.w-99,23},"Find component",catalog.Action.Search,0,.Search)
     ui.label(c,{b.w-51,56,30,31},"⌘K",.Caption,.Muted,.Right)
     y:f32 = 98

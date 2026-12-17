@@ -66,9 +66,16 @@ float4 globe(float2 p, int palette, int state, float t, float gain, float light)
 }
 
 fragment float4 paint(Vertex v [[stage_in]], constant float4 &frame [[buffer(1)]],
-                      texture2d<float> page [[texture(0)]]) {
+                      texture2d<float> page [[texture(0)]], texture2d<float> previous [[texture(1)]]) {
     constexpr sampler s(filter::linear);
     int kind = int(v.params.x);
+    if (kind == -2) {
+        // The open texture supplies the revealed rows. Move the closed texture's siblings below them.
+        bool expanded = v.uv.y * v.size.y < v.params.y;
+        float2 pt = v.position.xy / float2(page.get_width(),page.get_height());
+        if (!expanded && v.params.w > 0) pt.y -= v.params.y / frame.y;
+        return expanded == (v.params.z == 1) ? page.sample(s,pt) : previous.sample(s,pt);
+    }
     if (kind < 0) return page.sample(s,v.uv);
     float2 uv = v.uv, p = uv*2-1;
     int palette = int(v.params.y), state = int(v.params.z);

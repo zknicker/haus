@@ -19,7 +19,12 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     b := ui.center(r.preview,328,96)
     if s.variant < 2 {
         ui.label(c,{b.x,b.y,b.w,23},"Project",.Label)
-        catalog.select_menu(c,{b.x,b.y+34,s.variant==1 ? 166 : b.w,38},"Choose Project",catalog.projects[:],s.project,.Project,"number",s.variant==0)
+        if s.variant==1 {
+            row := ui.box(b.x,b.y+34,b.w,ui.INLINE_HEIGHT)
+            catalog.inline_menu(c,&row,"Choose Project",catalog.projects[:],s.project,.Project,"number")
+        } else {
+            catalog.select_menu(c,{b.x,b.y+34,b.w,38},"Choose Project",catalog.projects[:],s.project,.Project,"number")
+        }
     } else if s.variant == 2 {
         ui.label(c,{b.x,b.y,168,23},"Model",.Label)
         ui.label(c,{b.x+200,b.y,122,23},"Effort",.Label)

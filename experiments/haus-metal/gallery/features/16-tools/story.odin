@@ -22,6 +22,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     h := ui.box(b.x,b.y+46,b.w,40)
     titles := [?]cstring{"Ran a command · 2s","Worked for 38s · 3 steps","2 sources","Command failed · 2s"}
     ui.disclosure(c,h,titles[s.variant],A.Trigger,0,s.trigger == 0)
+    if s.variant==1 || s.variant==2 { ui.disclosure_body(c,{b.x,h.y+h.h,b.w,s.variant==1 ? 172 : 154},A.Trigger,0) }
     if s.trigger != 0 { return }
     y := h.y+50
     if s.variant == 1 {

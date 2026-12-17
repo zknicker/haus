@@ -1,0 +1,26 @@
+package ui
+
+Color :: struct {
+    rgb: i32,
+    hue, saturation, brightness: f32,
+}
+
+swatch :: proc(c:^Canvas,b:Box,rgb:i32,radius:f32) {
+    push(c,{box=b,kind=.Swatch,value=rgb,radius=radius})
+}
+
+color_picker :: proc(c:^Canvas,area,track:Box,color:Color,saturation,hue:$A) {
+    push(c,{box=area,kind=.Color_Area,value=i32(color.hue*360),radius=8})
+    push(c,{box=track,kind=.Hue,radius=8})
+    color_thumb(c,area.x+area.w*color.saturation,area.y+area.h*(1-color.brightness),color.rgb)
+    color_thumb(c,track.x+track.w*color.hue,track.y+track.h/2,color.rgb)
+    target(c,area,"Saturation and brightness",saturation,i32(color.saturation*100+0.5),.Slider,radius=8)
+    target(c,track,"Hue",hue,i32(color.hue*360+0.5),.Slider,radius=8)
+}
+
+color_thumb :: proc(c:^Canvas,x,y:f32,rgb:i32) {
+    b := box(x-8,y-8,16,16)
+    fill(c,b,.On_Accent,8)
+    stroke(c,b,.Outline,8)
+    swatch(c,inset(b,3),rgb,5)
+}

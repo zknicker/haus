@@ -5,6 +5,27 @@ import AppKit
     weak var host: GalleryView?
     var item: Command?
 
+    override func mouseDown(with event: NSEvent) {
+        if event.modifierFlags.contains(.control), presentMenu(event) { return }
+        host?.scene.keyboardNavigation = false
+        host?.refreshFocus()
+        super.mouseDown(with: event)
+    }
+
+    private func presentMenu(_ event: NSEvent) -> Bool {
+        guard selectedRange().length == 0, let host, let item else { return false }
+        return host.openContext(item, at: host.convert(event.locationInWindow, from: nil))
+    }
+
+    override func rightMouseDown(with event: NSEvent) {
+        if !presentMenu(event) { super.rightMouseDown(with: event) }
+    }
+
+    override func accessibilityPerformShowMenu() -> Bool {
+        if let item, let host, host.openContext(item) { return true }
+        return super.accessibilityPerformShowMenu()
+    }
+
     override func menu(for event: NSEvent) -> NSMenu? {
         let system = super.menu(for: event)
         guard let item, let extra = host?.contextMenu(for: item) else { return system }
@@ -48,6 +69,8 @@ extension GalleryView {
                 let text = Readable(frame: item.bounds)
                 text.host = self
                 text.isEditable = false
+                text.isSelectable = true
+                text.focusRingType = .none
                 text.drawsBackground = false
                 text.isVerticallyResizable = true
                 text.autoresizingMask = [.width]
@@ -72,6 +95,11 @@ extension GalleryView {
                 if text.string != value { text.string = value }
                 text.font = palette.fonts[item.copyContent == .snippet ? 6 : 0]
                 text.textColor = palette.colors[Int(item.ink)]
+            }
+            let bubble = scene.controlFrame(item).type == .controlFrame
+            if let font = text.font {
+                let line = ceil(font.ascender - font.descender + font.leading)
+                text.textContainerInset.height = bubble ? max(0, (21 - line) / 2) : 0
             }
             text.setAccessibilityLabel(item.copyContent == .snippet ? "Code" : "Message")
             text.sizeToFit()

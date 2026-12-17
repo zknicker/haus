@@ -5,10 +5,11 @@ readable :: proc(c:^Canvas,b:Box,text:cstring,action:$A,value:i32,ink:Ink = .Tex
     push(c,{b,.Target,ink,i32(action),value,5,text,.Message,0})
 }
 
-bubble :: proc(c:^Canvas,b:Box,text:cstring,action:$A,value:i32,mine:bool) {
-    fill(c,b,mine ? .Accent : .Raised,BUBBLE_RADIUS)
+bubble :: proc(c:^Canvas,b:Box,text:cstring,action:$A,value:i32,mine:bool, contextual:bool = false) {
+    fill(c,b,mine ? .Accent : .Agent_Bubble,BUBBLE_RADIUS)
+    control_frame(c,b,action,BUBBLE_RADIUS)
     readable(c,{b.x+BUBBLE_X,b.y+BUBBLE_Y,b.w-2*BUBBLE_X,b.h-2*BUBBLE_Y},text,action,value,mine ? .On_Accent : .Text)
-    menu_item(c,"Copy message",action,value)
+    if !contextual { menu_item(c,"Copy message",action,value) }
 }
 
 attachment :: proc(c:^Canvas,b:Box,name,detail,icon:cstring,action:$A,index:i32) {
@@ -18,15 +19,11 @@ attachment :: proc(c:^Canvas,b:Box,name,detail,icon:cstring,action:$A,index:i32)
     target(c,b,name,action,index,radius=14)
 }
 
-reaction :: proc(c:^Canvas,b:Box,name,emoji:cstring,action:$A,value:i32,selected:bool,count:cstring = nil) {
+reaction :: proc(c:^Canvas,b:Box,name,emoji:cstring,action:$A,value:i32,selected:bool,count:cstring) {
     fill(c,b,selected ? .Soft : .Raised,b.h/2)
-    mark := b
-    if count != nil {
-        mark.w -= 16
-        label(c,{mark.x+mark.w-2,b.y,16,b.h},count,.Badge,selected ? .Accent_Text : .Text)
-    }
-    label(c,mark,emoji,count == nil ? .Heading : .Body,.Text,.Center)
-    target(c,b,name,action,value,count == nil ? .Grid_Cell : .Check,selected,radius=b.h/2)
+    label(c,{b.x,b.y,b.w-16,b.h},emoji,.Body,.Text,.Center)
+    label(c,{b.x+b.w-18,b.y,16,b.h},count,.Badge,selected ? .Accent_Text : .Text,.Center)
+    target(c,b,name,action,value,.Check,selected,radius=b.h/2)
 }
 
 divider :: proc(c:^Canvas,b:Box,title:cstring) {

@@ -2,12 +2,12 @@ import AppKit
 import Metal
 
 @MainActor enum Raster {
-    static func draw(_ scene: any DisplayScene, texture: MTLTexture) {
+    static func draw(_ scene: any DisplayScene, texture: MTLTexture, hidden: IndexSet, highlighted: CGRect?) {
         let w = texture.width
         let h = texture.height
         let context = CGContext(
             data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
-            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            space: Renderer.colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         context.translateBy(x: 0, y: CGFloat(h))
         context.scaleBy(x: CGFloat(w) / scene.size.width, y: -CGFloat(h) / scene.size.height)
         NSGraphicsContext.saveGraphicsState()
@@ -18,10 +18,14 @@ import Metal
         let fonts = palette.fonts
         let overlay = scene.items.lastIndex { $0.type == .modal } ?? 0
         for (index, cmd) in scene.items.enumerated() {
+            if hidden.contains(index) { continue }
             let rect = cmd.bounds
-            let ink = inks[Int(cmd.ink)]
+            let bright = cmd.ink == Theme.Ink.muted.rawValue && highlighted?.contains(rect) == true
+            let ink = bright ? palette[.text] : inks[Int(cmd.ink)]
             ink.set()
             switch cmd.type {
+            case .swatch, .colorArea, .hue:
+                drawSpectrum(cmd, in: context)
             case .card:
                 let shape = NSBezierPath(
                     roundedRect: rect, xRadius: CGFloat(cmd.radius), yRadius: CGFloat(cmd.radius))
@@ -83,9 +87,10 @@ import Metal
                     let image = NSImage(systemSymbolName: cmd.title, accessibilityDescription: nil)?
                         .withSymbolConfiguration(config)
                 else { preconditionFailure(cmd.title) }
-                let b = CGRect(
-                    x: round(rect.midX - image.size.width / 2), y: round(rect.midY - image.size.height / 2),
-                    width: image.size.width, height: image.size.height)
+                let fit = min(1, rect.width / image.size.width, rect.height / image.size.height)
+                let w = image.size.width * fit
+                let h = image.size.height * fit
+                let b = CGRect(x: rect.midX - w / 2, y: rect.midY - h / 2, width: w, height: h)
                 image.draw(
                     in: b, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
             case .target
@@ -93,10 +98,11 @@ import Metal
                 let message = cmd.semanticRole == .message
                 let font = fonts[cmd.semanticRole == .search ? 7 : 0]
                 let color = message ? ink : palette[.muted]
-                let pad: CGFloat = message ? 0 : 3
+                let pad: CGFloat = message ? (scene.controlFrame(cmd).type == .controlFrame ? 2 : 0) : 3
                 (scene.text(cmd) as NSString).draw(
                     in: rect.insetBy(dx: 0, dy: pad), withAttributes: [.font: font, .foregroundColor: color])
-            case .target, .shader, .menuItem, .disabled, .readout, .candidate, .initialText, .fieldFrame:
+            case .target, .shader, .menuItem, .disabled, .readout, .candidate, .initialText, .controlFrame, .reveal,
+                .disclosureBody:
                 continue
             }
         }

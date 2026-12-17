@@ -33,9 +33,17 @@ hint :: proc(c:^ui.Canvas,b:ui.Box,key,action:cstring,index:int = 0) {
 }
 
 select_menu :: proc(c:^ui.Canvas, b:ui.Box, name:cstring, items:[]cstring, active:i32,
-                    action:Action, icon:cstring = nil, framed:bool = true) {
-    ui.picker(c,b,name,items[active],Action.Menu,i32(action),icon,framed)
+                    action:Action, icon:cstring = nil) {
+    ui.picker(c,b,name,items[active],Action.Menu,i32(action),icon)
     for item,i in items { ui.menu_item(c,item,action,i32(i),i32(i)==active) }
+}
+
+inline_menu :: proc(c:^ui.Canvas,row:^ui.Box,title:cstring,choices:[]cstring,selected:i32,action:Action,icon:cstring) {
+    b := row^
+    b.w = ui.inline_width(c.measure(choices[selected],13*c.text_scale))
+    ui.inline_picker(c,b,title,icon,Action.Menu,i32(action),choices[selected],model=action==.Model)
+    for name,i in choices { ui.menu_item(c,name,action,i32(i),i32(i)==selected) }
+    row.x += b.w+ui.INLINE_GAP
 }
 
 edit :: proc(c:^ui.Canvas,b:ui.Box,name:cstring,input:Input,role:ui.Role = .Field,

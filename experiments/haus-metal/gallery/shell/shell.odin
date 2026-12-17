@@ -5,9 +5,9 @@ import "base:runtime"
 import "registry:examples"
 
 @(export)
-gallery_scene :: proc "c" (s:^catalog.State, w,h:f32, rows:[^]i32, count,first:i32, commands:[^]ui.Command, capacity:i32) -> i32 {
+gallery_scene :: proc "c" (s:^catalog.State, w,h:f32, rows:[^]i32, count,first:i32, commands:[^]ui.Command, capacity:i32, measure:proc "c" (label:cstring, points:f32) -> f32) -> i32 {
     context = runtime.default_context()
-    c := ui.Canvas{output=commands[:capacity]}
+    c := ui.Canvas{output=commands[:capacity],measure=measure,text_scale=f32(13+s.type_size)/13}
     r := catalog.regions(w,h)
     page := examples.all()[s.page]
     ui.fill(&c,{0,0,w,h},.Base)
@@ -25,7 +25,7 @@ gallery_scene :: proc "c" (s:^catalog.State, w,h:f32, rows:[^]i32, count,first:i
     tool(&c,w-72,s.light != 0 ? "moon" : "sun.max","Change theme",.Theme)
     if h >= 800 { ui.label(&c,{x,64,w-x-40,32},page.title,.Title) }
     ui.label(&c,{x,r.preview.y-40,w-x-40,24},page.summary,.Body,.Muted)
-    ui.card(&c,r.preview)
+    ui.card(&c,r.preview,ink=page.group == .Chat || page.group == .Workspace ? .Workspace : .Surface)
     ui.card(&c,r.inspector)
     if h >= 800 { ui.label(&c,{x,r.variants.y-42,270,28},"Variants",.Subtitle) }
     page.draw(&c,r,s^)

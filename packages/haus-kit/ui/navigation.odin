@@ -1,28 +1,38 @@
 package ui
 
-// A tab and its close affordance never claim the same input rectangle.
+TAB_EDGE :: (TAB_HEIGHT-TAB_MARK)/2
+
 tab :: proc(c:^Canvas, bounds:Box, title,icon:cstring, select,close:$A,index:i32,
-            active,closable:bool, focused:bool = true, source:cstring = nil, close_name:cstring = "Close") {
-    if active { fill(c,bounds,focused ? .Segment : .Surface,12) }
+            active,closable:bool, focused:bool = true, source:cstring = nil, close_name:cstring = "Close",
+            portrait:cstring = nil) {
+    if active && focused { card(c,bounds,TAB_RADIUS) }
+    else if active { fill(c,bounds,.Raised,TAB_RADIUS) }
     b := bounds
     if closable {
-        b.w -= 30
-        x := box(b.x+b.w,b.y,30,b.h)
-        symbol(c,x,"xmark",.Muted,10)
-        target(c,x,close_name,close,index)
+        b.w -= TAB_CLOSE+TAB_EDGE*2
+        x := box(b.x+b.w+TAB_EDGE,b.y+TAB_EDGE,TAB_CLOSE,TAB_CLOSE)
+        group := active ? -1 : reveal(c,bounds)
+        symbol(c,x,"xmark",.Text,TAB_GLYPH-2)
+        if !active { end_reveal(c,group) }
+        target(c,x,close_name,close,index,radius=RADIUS)
     }
-    left:f32 = 12
-    if icon != nil || b.w < 64 {
-        mark := b.w < 64 ? b : box(b.x+8,b.y,19,b.h)
-        symbol(c,mark,icon != nil ? icon : "bubble.left",active ? .Text : .Muted,13)
-        left = 32
+    left:f32 = TAB_GUTTER
+    marked := portrait != nil || icon != nil
+    if marked { left += TAB_EDGE+TAB_MARK }
+    compact := b.w < 64 || (source == nil && c.measure != nil &&
+        c.measure(title,13*c.text_scale) > b.w-left-TAB_EDGE)
+    if marked || compact {
+        mark := compact ? center(b,TAB_MARK,TAB_MARK) : box(b.x+TAB_EDGE,b.y+TAB_EDGE,TAB_MARK,TAB_MARK)
+        if portrait != nil { photo(c,mark,portrait,TAB_MARK*0.3) }
+        else { symbol(c,mark,icon != nil ? icon : "bubble.left",active ? .Text : .Muted,13) }
     }
-    if b.w >= 64 {
-        text := box(b.x+left,b.y,b.w-left-4,b.h)
-        if source != nil { value(c,text,source,index,.Label,active ? .Text : .Muted) }
-        else { label(c,text,title,.Label,active ? .Text : .Muted) }
+    if !compact {
+        text := box(b.x+left,b.y,b.w-left-TAB_EDGE,b.h)
+        if source != nil { value(c,text,source,index,.Detail,active ? .Text : .Muted) }
+        else { label(c,text,title,.Detail,active ? .Text : .Muted) }
     }
-    target(c,b,title,select,index,.Tab,active)
+    if closable { control_frame(c,bounds,select,TAB_RADIUS) }
+    target(c,b,title,select,index,.Tab,active,radius=TAB_RADIUS)
 }
 
 // Absolute position keeps the leading pane stable when the window resizes.

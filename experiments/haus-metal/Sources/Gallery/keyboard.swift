@@ -18,13 +18,13 @@ extension GalleryView {
         case .edit: window?.makeFirstResponder(field.editor)
         case .search: window?.makeFirstResponder(finder.editor)
         case .date: window?.makeFirstResponder(datePicker)
-        case .color: window?.makeFirstResponder(colorWell)
         default: window?.makeFirstResponder(self)
         }
         refreshFocus()
     }
 
     func moveFocus(backwards: Bool) {
+        scene.keyboardNavigation = true
         let controls = scene.controls.filter { item in
             switch item.semanticRole {
             case .tab, .radio: return item.selected != 0 || item.id == scene.focus
@@ -46,25 +46,44 @@ extension GalleryView {
     }
 
     func selectPage(_ page: Command) {
+        renderer.finishDisclosure()
         scene.send(page)
         focus(scene.visiblePages.first { $0.value == page.value })
     }
 
     func activate(_ item: Command, from origin: Command? = nil) {
+        renderer.toggle(item, in: scene, reduceMotion: scene.state.paused != 0)
+        if item.semanticRole == .message {
+            focus(item)
+            return
+        }
         switch item.action {
         case .open: selectPage(item)
-        case .edit, .date, .search, .color: focus(item)
+        case .edit, .date, .search: focus(item)
         case .menu: showMenu(for: item)
-        case .copy: copyValue(item.value, owner: item)
+        case .copy:
+            copyValue(item.value, owner: origin ?? item)
+            if item.copyContent == .message && scene.modal { dismissAll() }
         default:
             let wasModal = scene.modal
+            let panel = scene.state.panel
             let hadEditor = scene.controls.contains { $0.action == .edit }
             scene.send(item)
-            if !wasModal && scene.modal {
-                returnFocus = (origin ?? item).id
+            if scene.modal && (!wasModal || panel != scene.state.panel) {
+                if !wasModal { returnFocus.removeAll() }
+                returnFocus.append(((origin ?? item).id, panel))
                 focus(scene.controls.first)
             } else if wasModal && !scene.modal {
-                restoreFocus()
+                if item.action == .reply {
+                    returnFocus.removeAll()
+                    focus(scene.controls.first { $0.action == .edit })
+                } else {
+                    restoreFocus()
+                }
+            } else if item.action == .closeTab || item.action == .openTab {
+                focus(
+                    scene.controls.first { $0.action == .select && $0.selected != 0 }
+                        ?? scene.controls.first { $0.action == .openTab })
             } else if !hadEditor || [.reply, .clear, .submit].contains(item.action),
                 let editor = scene.controls.first(where: { $0.action == .edit })
             {
@@ -74,9 +93,14 @@ extension GalleryView {
     }
 
     private func restoreFocus() {
-        let target = scene.controls.first { $0.id == returnFocus }
-        returnFocus = nil
+        let target = scene.controls.first { $0.id == returnFocus.first?.id }
+        returnFocus.removeAll()
         focus(target)
+    }
+
+    func dismissAll() {
+        scene.send(.panel)
+        restoreFocus()
     }
 
     func lift(_ item: Command) {
@@ -109,15 +133,19 @@ extension GalleryView {
         {
             scene.edit("")
             focus(search)
+        } else if scene.modal && returnFocus.count > 1 {
+            let parent = returnFocus.removeLast()
+            scene.send(.panel, parent.panel)
+            focus(scene.controls.first { $0.id == parent.id })
         } else if scene.state.panel != 0 {
-            scene.send(.panel)
-            restoreFocus()
+            dismissAll()
         } else {
             focus(nil)
         }
     }
 
     override func keyDown(with event: NSEvent) {
+        scene.keyboardNavigation = true
         let focused = scene.focused
         if event.modifierFlags.intersection([.command, .control, .option]).isEmpty,
             let key = event.characters, let index = Int32(key),
@@ -170,10 +198,17 @@ extension GalleryView {
                 let columns = cells.prefix(while: { $0.bounds.minY == cells.first!.bounds.minY }).count
                 let next = i + ([125, 126].contains(event.keyCode) ? columns : 1) * step
                 if cells.indices.contains(next) { focus(cells[next]) }
+            } else if let focused, scene.modal, scene.controls.contains(where: { $0.semanticRole == .row }),
+                let i = scene.controls.firstIndex(where: { $0.id == focused.id })
+            {
+                let count = scene.controls.count
+                focus(scene.controls[(i + step + count) % count])
             } else if let focused, focused.adjustable {
                 scene.adjust(
                     focused,
-                    by: Int32(focused.semanticRole == .slider && [125, 126].contains(event.keyCode) ? -step : step))
+                    by: Int32(
+                        focused.semanticRole == .slider && [125, 126].contains(event.keyCode) ? -step : step),
+                    vertical: [125, 126].contains(event.keyCode))
             } else if let focused, focused.action == .open {
                 if let next = scene.adjacentPage(focused, step: step) { selectPage(next) }
             } else {

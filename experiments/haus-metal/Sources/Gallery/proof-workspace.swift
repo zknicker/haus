@@ -40,9 +40,15 @@ extension Proof {
         try choose(find("product"), "Mark as read")
         guard scene.state.flags & 2 != 0 else { throw GalleryError.failed("Row menu") }
         try open("Workspace tabs", "Split view")
+        try press("product")
         try choose(find("product"), "Close tab")
+        guard try find("control:Home").selected != 0, scene.focused?.title == "Home"
+        else { throw GalleryError.failed("Wrong neighbor after close") }
         try choose(find("Reopen tab"), "product")
+        try press("Home")
         try press("Close Home")
+        guard try find("product").selected != 0, scene.focused?.title == "product"
+        else { throw GalleryError.failed("Wrong neighbor at right edge") }
         try choose(find("Reopen tab"), "Home")
         let divider = try find("Resize panes")
         let x = divider.bounds.midX + 48
@@ -100,13 +106,49 @@ extension Proof {
             throw GalleryError.failed("Calendar")
         }
         try save("Calendar")
+        try checkColors()
+        try open("Emoji & reactions")
+        for cell in scene.controls.filter({ $0.semanticRole == .gridCell }).prefix(10) { try click(cell) }
+        let more = try find("More reactions")
+        try click(more)
+        guard let picker = scene.accessibleItems.first(where: { $0.type == .card }),
+            abs(picker.bounds.maxX - more.bounds.maxX) < 1
+        else { throw GalleryError.failed("Overflow reactions lost their anchor") }
+        try key("@escape")
+        print("Verified sidebar moves, context actions, tabs and splits, Drive, forms, commands and dates")
+    }
+
+    private func checkColors() throws {
         try open("Color picker")
-        view.colorWell.color = NSColor(srgbRed: 1, green: 0.5, blue: 0, alpha: 1)
-        guard view.colorWell.sendAction(view.colorWell.action, to: view.colorWell.target),
-            view.field.editor.string == "#FF8000"
-        else { throw GalleryError.failed("Color field") }
+        try press("Choose color")
+        let hue = try find("Hue")
+        let area = try find("Saturation and brightness")
+        try drag(hue, to: CGPoint(x: hue.bounds.minX + hue.bounds.width / 12, y: hue.bounds.midY))
+        try drag(area, to: CGPoint(x: area.bounds.maxX, y: area.bounds.minY))
+        let editor = view.field.editor
+        guard editor.string == "#FF8000",
+            let swatch = view.elements[area.id],
+            swatch.accessibilityCustomActions()?.last?.handler?() == true,
+            scene.state.color.brightness < 1
+        else { throw GalleryError.failed("Color adjustment") }
+        try key("@up")
+        guard editor.string == "#FF8000" else { throw GalleryError.failed("Color keyboard adjustment") }
+        try press("Hex color")
+        editor.selectAll(nil)
+        try insert("#zz", editor: editor)
+        try enter(editor)
+        guard scene.modal, scene.state.colorHex == "#FF8000" else {
+            throw GalleryError.failed("Invalid hex committed")
+        }
+        try key("@escape")
+        guard scene.focused?.title == "Choose color" else { throw GalleryError.failed("Picker focus") }
         try press("Copy")
         guard view.clipboard.string(forType: .string) == "#FF8000" else { throw GalleryError.failed("Copy hex") }
-        print("Verified sidebar moves, context actions, tabs and splits, Drive, forms, commands and dates")
+        try press("Choose color")
+        try press("Hex color")
+        editor.selectAll(nil)
+        try insert("123AbC", editor: editor)
+        try enter(editor)
+        guard !scene.modal, scene.state.colorHex == "#123ABC" else { throw GalleryError.failed("Valid hex") }
     }
 }
