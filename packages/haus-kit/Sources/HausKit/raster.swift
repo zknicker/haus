@@ -2,21 +2,6 @@ import AppKit
 import Metal
 
 @MainActor enum Raster {
-    static let dark = [
-        0x09090b, 0x111114, 0x16161a, 0x232327, 0x313136, 0xfcfcfc, 0xa0a0a9, 0x0485f7, 0x10253d, 0xffffff,
-        0x17c964, 0xdb3b3e, 0xf7b750, 0x72bbff,
-    ]
-    static let light = [
-        0xffffff, 0xf6f6f8, 0xfafafc, 0xececf0, 0xdadade, 0x121216, 0x66666e, 0x006ccd, 0xe4f1ff, 0xffffff,
-        0x09884b, 0xcb3039, 0xba6800, 0x006dcc,
-    ]
-    static let fonts: [NSFont] = [
-        .systemFont(ofSize: 14), .systemFont(ofSize: 12, weight: .medium),
-        .systemFont(ofSize: 13, weight: .medium),
-        .systemFont(ofSize: 29, weight: .bold), .systemFont(ofSize: 16, weight: .semibold),
-        .systemFont(ofSize: 19, weight: .semibold), .monospacedSystemFont(ofSize: 13, weight: .medium),
-    ]
-
     static func draw(_ scene: any DisplayScene, texture: MTLTexture) {
         let w = texture.width
         let h = texture.height
@@ -28,19 +13,50 @@ import Metal
         NSGraphicsContext.saveGraphicsState()
         defer { NSGraphicsContext.restoreGraphicsState() }
         NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: true)
-        let inks = (scene.light == 0 ? dark : light).map { rgb in
-            NSColor(
-                deviceRed: CGFloat(rgb >> 16) / 255, green: CGFloat(rgb >> 8 & 255) / 255,
-                blue: CGFloat(rgb & 255) / 255, alpha: 1)
-        }
-        for cmd in scene.items {
+        let palette = Palette(scene)
+        let inks = palette.colors
+        let fonts = palette.fonts
+        let overlay = scene.items.lastIndex { $0.type == .modal } ?? 0
+        for (index, cmd) in scene.items.enumerated() {
             let rect = cmd.bounds
             let ink = inks[Int(cmd.ink)]
             ink.set()
             switch cmd.type {
+            case .card:
+                let shape = NSBezierPath(
+                    roundedRect: rect, xRadius: CGFloat(cmd.radius), yRadius: CGFloat(cmd.radius))
+                NSGraphicsContext.saveGraphicsState()
+                let shadow = NSShadow()
+                shadow.shadowOffset = CGSize(width: 0, height: -1)
+                shadow.shadowBlurRadius = 3
+                shadow.shadowColor = NSColor.black.withAlphaComponent(0.065)
+                shadow.set()
+                shape.fill()
+                NSGraphicsContext.restoreGraphicsState()
+                palette[.outline].setStroke()
+                shape.lineWidth = scene.highContrast ? 1 : 0.5
+                shape.stroke()
+            case .photo:
+                guard let image = NSImage(named: cmd.title) else { preconditionFailure(cmd.title) }
+                NSGraphicsContext.saveGraphicsState()
+                let r = CGFloat(cmd.radius)
+                NSBezierPath(roundedRect: rect, xRadius: r, yRadius: r).addClip()
+                let side = min(image.size.width / rect.width, image.size.height / rect.height)
+                let source = CGRect(
+                    x: (image.size.width - rect.width * side) / 2,
+                    y: (image.size.height - rect.height * side) / 2,
+                    width: rect.width * side, height: rect.height * side)
+                image.draw(
+                    in: rect, from: source, operation: .sourceOver, fraction: 1, respectFlipped: true,
+                    hints: nil)
+                NSGraphicsContext.restoreGraphicsState()
+            case .modal:
+                NSColor.black.withAlphaComponent(0.42).setFill()
+                rect.fill()
             case .fill, .stroke:
                 let r = CGFloat(cmd.radius)
                 let path = NSBezierPath(roundedRect: rect, xRadius: r, yRadius: r)
+                path.lineWidth = scene.highContrast ? 1.5 : 1
                 if cmd.type == .fill { path.fill() } else { path.stroke() }
             case .percent:
                 let style = NSMutableParagraphStyle()
@@ -52,7 +68,9 @@ import Metal
                 let font = fonts[Int(cmd.option)]
                 let paragraph = NSMutableParagraphStyle()
                 paragraph.lineBreakMode = .byTruncatingTail
-                paragraph.alignment = cmd.type == .value ? .left : [.left, .center, .right][Int(cmd.value)]
+                paragraph.alignment =
+                    cmd.type == .value
+                    ? (cmd.selected == 1 ? .center : .left) : [.left, .center, .right][Int(cmd.value)]
                 let line = ceil(font.ascender - font.descender + font.leading)
                 let b = CGRect(
                     x: rect.minX, y: round(rect.midY - line / 2), width: rect.width, height: line + 3)
@@ -70,10 +88,20 @@ import Metal
                     width: image.size.width, height: image.size.height)
                 image.draw(
                     in: b, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
-            case .target, .shader: continue
+            case .target
+            where index < overlay && [.field, .editor, .search, .message].contains(cmd.semanticRole):
+                let message = cmd.semanticRole == .message
+                let font = fonts[cmd.semanticRole == .search ? 7 : 0]
+                let color = message ? ink : palette[.muted]
+                let pad: CGFloat = message ? 0 : 3
+                (scene.text(cmd) as NSString).draw(
+                    in: rect.insetBy(dx: 0, dy: pad), withAttributes: [.font: font, .foregroundColor: color])
+            case .target, .shader, .menuItem, .disabled, .readout, .candidate, .initialText, .fieldFrame:
+                continue
             }
         }
         texture.replace(
-            region: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0, withBytes: context.data!, bytesPerRow: w * 4)
+            region: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0, withBytes: context.data!,
+            bytesPerRow: w * 4)
     }
 }

@@ -13,9 +13,8 @@ draw :: proc(c:^ui.Canvas,r:catalog.Regions,s:catalog.State) {
     p := ui.center(r.preview,r.preview.w*0.66,8)
     ui.label(c,{p.x,p.y-42,p.w,24},"Indexing files",.Label)
     ui.label(c,{p.x,p.y-42,p.w,24},states[s.variant],.Label,colors[s.variant],.Right)
-    ui.fill(c,p,.Raised,4)
-    p.w *= s.variant == 2 ? 1 : f32(s.amount)/100
-    ui.fill(c,p,colors[s.variant],4)
+    ui.progress(c,p,"Indexing files",s.variant == 2 ? 100 : s.amount,colors[s.variant])
+    p.w *= f32(s.amount)/100
     if s.toggle != 0 && s.variant == 0 {
         ui.effect(c,p,.Pulse,s.palette)
     }

@@ -28,7 +28,7 @@ case "${1:-open}" in
   new)
     name=${2:-}
     if [[ ! "$name" =~ ^[0-9]{2}-[a-z][a-z0-9-]*$ ]]; then
-      echo "Use a two-digit order and a slug, e.g. 45-badge"; exit 1
+      echo "Use a two-digit order and a slug, e.g. 49-badge"; exit 1
     fi
     dir="gallery/features/$name"
     mkdir "$dir"

@@ -6,7 +6,7 @@ Presence, simulated voice, message attachments and shared activity indicators.
 
 ## How to get to it (user POV)
 
-Select Presence, Voice, Messages or Agent status under Agents. Choose a variant below the preview.
+Select Presence, Voice or Agent status under Motion. Messages is in Conversation.
 The right inspector changes appearance and playback.
 
 ## Driving it with gallery.sh

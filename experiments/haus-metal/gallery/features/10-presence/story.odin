@@ -18,6 +18,6 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     catalog.settings(c,r,s,"Intensity","Show grid")
     for _,i in states {
         tile := catalog.variant(c,r,s,states[:],i)
-        ui.effect(c,ui.center(tile,120,120),.Orb,s.palette,i32(i),f32(s.amount)/100)
+        ui.effect(c,ui.center(tile,tile.h,tile.h),.Orb,s.palette,i32(i),f32(s.amount)/100)
     }
 }

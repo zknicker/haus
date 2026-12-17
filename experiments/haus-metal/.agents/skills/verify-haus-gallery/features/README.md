@@ -1,10 +1,13 @@
 # Feature map
 
-- [Agent identity, activity and voice](agents.md)
-- [Buttons, selection and progress](controls.md)
-- [Colors, type, materials and navigation](foundations.md)
+- [Conversation, AI chat, input and rich content](conversation.md)
+- [Workspace, navigation, files and collaboration](workspace.md)
+- [Controls, content and feedback](controls.md)
+- [Colors, type, spacing and materials](foundations.md)
+- [Motion, identity and voice](agents.md)
 
-The sidebar and the Gallery menu open the same pages. Command-1 through Command-0 follow sidebar
-order. Command-D changes theme. Command-R resets the current example. Tab moves focus, Shift-Tab
-moves backwards and Escape returns to the canvas. With no control focused, arrows step through
-variants and Space toggles playback.
+Use Command-K to search by title. The Gallery menu lists the same pages. Command-1 through
+Command-0 open the first ten. Command-D changes theme. Command-R resets the example.
+Tab and Shift-Tab move focus. Arrows navigate groups. Control-Return or Shift-F10 opens
+contextual actions. Escape dismisses the top layer. With no focus, arrows select variants
+and Space toggles animation. All examples use local fixtures that reset on navigation.

@@ -4,20 +4,26 @@
 
 Run `./gallery.sh open` from this directory to build and launch the standalone component gallery.
 The signed local app is `.build/Haus Gallery.app`. It requires macOS 26+, Xcode with the Metal
-toolchain and Odin. The gallery is offline. Select an example in the sidebar, choose a variant,
-then change the inspector. Command-D toggles theme, Command-R resets controls and Space pauses
-animation when the canvas has focus.
+toolchain and Odin. The gallery opens to AI chat. Right-click Blippy’s message to reply or
+react. Type in the composer, drop a file or press Return to send locally. The gallery uses
+sample content. It never contacts a Server, reads dropped file contents or records audio.
+
+Use Command-K to search for examples, Command-D to switch themes and Command-R to reset.
+Tab moves between controls. Arrows move within groups. Control-Return opens contextual
+actions. Space pauses the animation when the canvas has focus. The following checks leave
+the desktop alone.
 
 ```sh
 ./gallery.sh check
 ./gallery.sh verify
+./gallery.sh drive 'AI chat' 'The unread badges are in.=>Reply' '@type=Looks good' @enter
 ./gallery.sh drive Presence Listening Ember Intensity=28 'Show grid'
 ./gallery.sh window-check
 ```
 
 See the [architecture and Clay comparison](../../docs/internals/native-gallery.md) and the
 [verification skill](.agents/skills/verify-haus-gallery/SKILL.md). To add a component example,
-run `./gallery.sh new 45-badge` and edit its new story. For the layout benchmark run
+run `./gallery.sh new 49-badge` and edit its new story. For the layout benchmark run
 `comparison/run.sh`.
 
 ## Haus Metal Lab

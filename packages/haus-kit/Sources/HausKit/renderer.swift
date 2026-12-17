@@ -38,7 +38,9 @@ struct Quad {
 
     public func invalidate() { page = nil }
 
-    public func draw(_ scene: any DisplayScene, time: Float, target: MTLTexture, drawable: CAMetalDrawable? = nil)
+    public func draw(
+        _ scene: any DisplayScene, time: Float, target: MTLTexture, drawable: CAMetalDrawable? = nil
+    )
         -> MTLCommandBuffer
     {
         let width = Float(scene.size.width)
@@ -50,7 +52,9 @@ struct Quad {
             page = device.makeTexture(descriptor: desc)!
             Raster.draw(scene, texture: page!)
             batch = [Quad(rect: [0, 0, width, height], params: [-1, 0, 0, 0])]
-            for item in scene.items where item.type == .shader && item.box.w > 0 {
+            // Overlays cover underlying effects as well as raster content.
+            let start = scene.items.lastIndex { $0.type == .modal } ?? 0
+            for item in scene.items[start...] where item.type == .shader && item.box.w > 0 {
                 let b = item.box
                 batch.append(
                     Quad(
@@ -63,13 +67,18 @@ struct Quad {
         var quads = batch
         for target in scene.controls {
             let focus = scene.identifier(target) == scene.focus
+            if !focus && [.editor, .message, .field, .search, .date].contains(target.semanticRole) {
+                continue
+            }
             let down = scene.identifier(target) == scene.pressed
             if focus || down || scene.identifier(target) == scene.hover {
-                let b = target.box
+                let frame =
+                    scene.items.last { $0.type == .fieldFrame && $0.option == target.option } ?? target
+                let b = frame.box
                 quads.append(
                     Quad(
-                        rect: [b.x - 2, b.y - 2, b.w + 4, b.h + 4],
-                        params: [5, focus ? 1 : 0, down ? 1 : 0, 0]))
+                        rect: [b.x - 3, b.y - 3, b.w + 6, b.h + 6],
+                        params: [7, focus ? (scene.highContrast ? 2 : 1) : 0, down ? 1 : 0, frame.radius]))
             }
         }
         var frame = SIMD4<Float>(width, height, time, Float(scene.light))
@@ -84,7 +93,8 @@ struct Quad {
         enc.setVertexBytes(&frame, length: 16, index: 1)
         enc.setFragmentBytes(&frame, length: 16, index: 1)
         enc.setFragmentTexture(page, index: 0)
-        enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: quads.count)
+        enc.drawPrimitives(
+            type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: quads.count)
         enc.endEncoding()
         if let drawable { command.present(drawable) }
         command.commit()

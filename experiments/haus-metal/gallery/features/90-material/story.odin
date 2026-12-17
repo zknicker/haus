@@ -15,6 +15,6 @@ draw :: proc(c:^ui.Canvas,r:catalog.Regions,s:catalog.State) {
     catalog.settings(c,r,s,"Reflection","Show grid")
     for _,i in styles {
         tile := catalog.variant(c,r,s,styles[:],i)
-        ui.effect(c,ui.center(tile,124,124),.Orb,s.palette,4+i32(i),f32(s.amount)/100)
+        ui.effect(c,ui.center(tile,tile.h,tile.h),.Orb,s.palette,4+i32(i),f32(s.amount)/100)
     }
 }

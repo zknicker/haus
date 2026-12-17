@@ -12,19 +12,20 @@ extern void custom_layout(float, float, Box *);
 #define VISIBLE .backgroundColor = {255,255,255,255}
 
 static void clay_layout(float w, float h, Box *out) {
+    int compact = h < 800;
     Clay_SetLayoutDimensions((Clay_Dimensions){w,h});
     Clay_BeginLayout();
     CLAY({.layout = {.sizing = {G,G}}}) {
         CLAY({.layout = {.sizing = {F(208),G}}, VISIBLE}) {}
         CLAY({.layout = {.sizing = {G,G}, .layoutDirection = CLAY_TOP_TO_BOTTOM}}) {
-            CLAY({.layout = {.sizing = {G,F(60)}}, VISIBLE}) {}
-            CLAY({.layout = {.sizing = {G,G}, .padding = {32,32,100,32},
-                .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 56}}) {
+            CLAY({.layout = {.sizing = {G,F(50)}}, VISIBLE}) {}
+            CLAY({.layout = {.sizing = {G,G}, .padding = {32,32,compact ? 48 : 86,24},
+                .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = compact ? 18 : 56}}) {
                 CLAY({.layout = {.sizing = {G,G}, .childGap = 20}}) {
                     CLAY({.layout = {.sizing = {G,G}}, VISIBLE}) {}
                     CLAY({.layout = {.sizing = {F(256),G}}, VISIBLE}) {}
                 }
-                CLAY({.layout = {.sizing = {G,F(162)}}, VISIBLE}) {}
+                CLAY({.layout = {.sizing = {G,F(compact ? 106 : 134)}}, VISIBLE}) {}
             }
         }
     }
@@ -51,8 +52,8 @@ int main(void) {
         (Clay_Dimensions){1200,820},(Clay_ErrorHandler){0});
     for(int i=0;i<4600;i++) {
         Box a[5], b[5];
-        custom_layout(1080+i%460,800+i%200,a);
-        clay_layout(1080+i%460,800+i%200,b);
+        custom_layout(1080+i%460,700+i%300,a);
+        clay_layout(1080+i%460,700+i%300,b);
         if(memcmp(a,b,sizeof(a))) return 1;
     }
     printf("Matched 4600 layouts, Clay default arena %u bytes\n",size);

@@ -1,22 +1,18 @@
-# Controls
+# Controls, content and feedback
 
-## Sub-features
+Choose a variant below the preview or in the inspector. Use Tab to enter a group and arrows
+to change selection. Text size is in the top toolbar. Inspect the resulting PNGs, including
+the focus ring after a key press.
 
-Button receipts, enabled state, switch, checkbox, radio choice and task progress.
-
-## How to get to it (user POV)
-
-Open Buttons, Selection or Progress in the sidebar or Gallery menu. Click the center control,
-a variant tile or the inspector. The inspector repeats variant choices on some pages.
-
-## Driving it with gallery.sh
-
-- `./gallery.sh drive Buttons Continue Enabled` shows Done and then a disabled button.
-  Adding Done as a fourth action must fail because the disabled button has no hit target.
-- `./gallery.sh drive Selection Checkbox 'Agent notifications'` clears the box and its inspector switch.
-- `./gallery.sh drive Progress Completion=45 Waiting` shows an amber bar at 45%.
-
-## Gotchas
-
-Labels with two targets resolve to the first. Arrow keys with no focus use the variant tiles.
-Complete always fills the progress bar. Reset restores defaults without changing theme.
+| Examples | Try with `./gallery.sh drive` | Check |
+| --- | --- | --- |
+| Buttons, Icon buttons | `Buttons Continue Enabled` | Done becomes disabled. Appending Done must fail. |
+| Text fields, Selection | `'Text fields' Validation 'Enter at least 3 characters' @type=abc Save` | The validation error clears and the field saves. |
+| Search & commands | `'Search & commands' 'Search or run a command…' @type=wor @down @enter @escape` | Work opens. Escape clears search. |
+| Select & menus, Tags & filters | `'Tags & filters' Filters Done 'Clear all'` | Only completed work remains, then all three rows return. |
+| Sliders & steppers, Date & time, Color picker | `'Color picker' 'control:Warning' Copy` | The color well and hex field agree. |
+| Cards, Avatars & badges, Hover cards | `Cards 'Card menu=>Pin' Follow` | The pin appears and Follow changes to Following. |
+| Data grid, Usage & charts | `'Data grid' 'Cove.png'` | Selected file changes in the inspector. |
+| Alerts & toasts, Context menus | `'Context menus' 'More actions=>Pin' 'product=>Archive'` | Both menu owners act on the same row. |
+| Dialogs & sheets | `'Dialogs & sheets' 'Rename Project' @type=Roadmap @tab @tab @enter` | Save replaces the dialog with the result. |
+| Empty & loading, Activity marks, Progress | `Progress Completion=45 Waiting` | The progress bar is amber at 45%. |

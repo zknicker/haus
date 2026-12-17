@@ -1,76 +1,158 @@
 import AppKit
 
-@MainActor final class AccessibleControl: NSAccessibilityElement {
-    nonisolated let activate: (@MainActor @Sendable () -> Void)?
-    nonisolated let adjust: (@MainActor @Sendable (Int32) -> Void)?
-    init(scene: Scene, control: Command) {
-        let action = control.action
-        let value = control.value
-        if action == .amount {
-            activate = nil
-            adjust = { [weak scene] step in
-                if let scene { scene.send(.amount, scene.state.amount + step) }
+/// AppKit invokes the action methods on the main thread. Look up the current item by ID,
+/// so an old accessibility reference can never dispatch to a replacement story.
+final class AccessibleControl: NSAccessibilityElement {
+    nonisolated let dispatch: @MainActor @Sendable (Request) -> Bool
+    enum Request { case press, increase, decrease, menu, focus }
+
+    @MainActor init(view: GalleryView, id: String) {
+        let generation = view.scene.generation
+        dispatch = { [weak view] request in
+            guard let view, view.scene.generation == generation,
+                let item = view.scene.controls.first(where: { $0.id == id })
+            else { return false }
+            switch request {
+            case .press:
+                guard !item.adjustable else { return false }
+                view.activate(item)
+            case .increase, .decrease:
+                guard item.adjustable else { return false }
+                view.scene.adjust(item, by: request == .increase ? 1 : -1)
+            case .menu:
+                guard view.contextMenu(for: item) != nil else { return false }
+                view.showMenu(for: item)
+            case .focus: view.focus(item)
             }
-        } else {
-            adjust = nil
-            let key = control.id
-            activate = { [weak scene] in
-                guard let scene, scene.controls.contains(where: { $0.id == key }) else { return }
-                scene.send(action, value)
-            }
+            return true
         }
         super.init()
     }
+
     override func accessibilityPerformPress() -> Bool {
-        guard let activate else { return false }
-        Task { @MainActor in activate() }
-        return true
+        MainActor.assumeIsolated { [dispatch] in dispatch(.press) }
     }
     override func accessibilityPerformIncrement() -> Bool {
-        guard let adjust else { return false }
-        Task { @MainActor in adjust(5) }
-        return true
+        MainActor.assumeIsolated { [dispatch] in dispatch(.increase) }
     }
     override func accessibilityPerformDecrement() -> Bool {
-        guard let adjust else { return false }
-        Task { @MainActor in adjust(-5) }
-        return true
+        MainActor.assumeIsolated { [dispatch] in dispatch(.decrease) }
     }
+    override func accessibilityPerformShowMenu() -> Bool {
+        MainActor.assumeIsolated { [dispatch] in dispatch(.menu) }
+    }
+    override func setAccessibilityFocused(_ value: Bool) {
+        if value { _ = MainActor.assumeIsolated { [dispatch] in dispatch(.focus) } }
+    }
+    func updateFocus(_ focused: Bool) { super.setAccessibilityFocused(focused) }
 }
 
 extension GalleryView {
     func updateAccessibility() {
         guard let window else { return }
         setAccessibilityElement(false)
-        let children = scene.controls.map { control in
-            let element = AccessibleControl(scene: scene, control: control)
-            element.setAccessibilityParent(self)
-            element.setAccessibilityLabel(control.title)
-            element.setAccessibilityFrame(window.convertToScreen(convert(control.bounds, to: nil)))
-            element.setAccessibilityRole(.button)
-            element.setAccessibilityEnabled(true)
-            if control.action == .amount {
-                element.setAccessibilityRole(.slider)
-                element.setAccessibilityMinValue(0)
-                element.setAccessibilityMaxValue(100)
-                element.setAccessibilityValue(Int(scene.state.amount))
-
-            } else {
-                if control.action == .toggle {
-                    element.setAccessibilityRole(.checkBox)
-                    element.setAccessibilityValue(Int(scene.state.toggle))
+        let replace = axGeneration != scene.generation
+        var next: [String: AccessibleControl] = [:]
+        var children: [Any] = []
+        let items = scene.accessibleItems
+        let labelled = Set(items.filter { $0.type == .target || $0.type == .disabled }.map(\.title))
+        for (index, control) in items.enumerated() {
+            let rect = window.convertToScreen(convert(control.bounds, to: nil))
+            switch control.type {
+            case .text, .value:
+                let text = scene.text(control)
+                if text.isEmpty || labelled.contains(text) { continue }
+                let element = NSAccessibilityElement()
+                element.setAccessibilityRole(.staticText)
+                element.setAccessibilityParent(self)
+                element.setAccessibilityFrame(rect)
+                element.setAccessibilityValue(text)
+                children.append(element)
+            case .target, .disabled, .readout:
+                if let text = readable[control.id]?.documentView {
+                    children.append(text)
+                    continue
                 }
-                switch control.action {
-                case .open: element.setAccessibilitySelected(control.value == scene.state.page)
-                case .variant, .choose: element.setAccessibilitySelected(control.value == scene.state.variant)
-                case .palette: element.setAccessibilitySelected(control.value == scene.state.palette)
-                case .size: element.setAccessibilitySelected(control.value == scene.state.size)
-                case .speed: element.setAccessibilitySelected(control.value == scene.state.speed)
-                default: break
+                if control.action == .search {
+                    children.append(finder.editor)
+                    continue
                 }
+                if control.action == .edit && control.type == .target {
+                    children.append(field.editor)
+                    continue
+                }
+                if control.action == .color {
+                    children.append(colorWell)
+                    continue
+                }
+                if control.action == .date {
+                    children.append(datePicker)
+                    continue
+                }
+                let key = control.type == .readout ? "readout/\(index)" : control.id
+                let child = (replace ? nil : elements[key]) ?? AccessibleControl(view: self, id: key)
+                child.setAccessibilityParent(self)
+                child.setAccessibilityIdentifier(key)
+                child.setAccessibilityFrame(rect)
+                child.setAccessibilityLabel(control.title)
+                child.setAccessibilityEnabled(control.type != .disabled)
+                child.updateFocus(scene.focus == key)
+                let previous = child.accessibilityValue() as? Int
+                let selected = control.selected != 0
+                child.setAccessibilitySelected(selected)
+                switch control.semanticRole {
+                case .splitter:
+                    child.setAccessibilityRole(.splitter)
+                    child.setAccessibilityOrientation(.vertical)
+                    child.setAccessibilityValue(Int(control.value))
+                case .editor: child.setAccessibilityRole(.textArea)
+                case .field: child.setAccessibilityRole(.textField)
+                case .slider, .progress:
+                    child.setAccessibilityRole(control.semanticRole == .slider ? .slider : .progressIndicator)
+                    child.setAccessibilityMinValue(0)
+                    child.setAccessibilityMaxValue(100)
+                    child.setAccessibilityValue(Int(control.value))
+                    child.setAccessibilityValueDescription("\(control.value)%")
+                case .radio, .tab, .check, .toggle, .gridCell:
+                    child.setAccessibilityRole(
+                        [ControlRole.radio, .tab].contains(control.semanticRole) ? .radioButton : .checkBox)
+                    child.setAccessibilityValue(Int(control.selected))
+                case .popup:
+                    child.setAccessibilityRole(.popUpButton)
+                    child.setAccessibilityValue(scene.menus[key]?.first { $0.selected != 0 }?.title)
+                case .disclosure:
+                    child.setAccessibilityRole(.disclosureTriangle)
+                    child.setAccessibilityExpanded(selected)
+                    child.setAccessibilityValue(Int(control.selected))
+                case .link: child.setAccessibilityRole(.link)
+                case .row, .movable:
+                    if control.semanticRole == .movable {
+                        child.setAccessibilityHelp(
+                            "Space to lift, arrows to move, Space to drop, Escape to cancel.")
+                    }
+                    child.setAccessibilityRole(.button)
+                    child.setAccessibilityValueDescription(selected ? "Selected" : nil)
+                default: child.setAccessibilityRole(.button)
+                }
+                if scene.menus[key] != nil && control.semanticRole != .movable {
+                    child.setAccessibilityHelp("Control-Return for options.")
+                }
+                if let previous, previous != child.accessibilityValue() as? Int {
+                    NSAccessibility.post(element: child, notification: .valueChanged)
+                }
+                next[key] = child
+                children.append(child)
+            default: continue
             }
-            return element
         }
+        let changed = replace || next.keys != elements.keys
+        elements = next
+        axGeneration = scene.generation
         setAccessibilityChildren(children)
+        if changed { NSAccessibility.post(element: self, notification: .layoutChanged) }
+        if replace || announcedFocus != scene.focus, let id = scene.focus, let focused = next[id] {
+            NSAccessibility.post(element: focused, notification: .focusedUIElementChanged)
+        }
+        announcedFocus = scene.focus
     }
 }

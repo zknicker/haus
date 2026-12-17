@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 mkdir -p .build/examples
 features=(gallery/features/*/story.odin)
 for entry in "${features[@]}"; do
-  odin check "$(dirname "$entry")" -no-entry-point -collection:kit=../../packages/haus-kit -collection:gallery=gallery
+  odin check "$(dirname "$entry")" -no-entry-point -vet -warnings-as-errors -collection:kit=../../packages/haus-kit -collection:gallery=gallery
 done
 {
   echo 'package examples'

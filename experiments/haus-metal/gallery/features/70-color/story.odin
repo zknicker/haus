@@ -4,7 +4,7 @@ import "gallery:catalog"
 
 styles := [?]cstring{"Accent","Success","Warning","Danger"}
 tones := [?]ui.Ink{.Accent,.Success,.Warning,.Danger}
-dark := [?]cstring{"#0485F7","#17C964","#F7B750","#DB3B3E"}
+
 
 story :: proc() -> catalog.Example {
     return {"Color","paintpalette","Semantic color roles on the active Haus surface.",.Foundations,draw}
@@ -12,7 +12,8 @@ story :: proc() -> catalog.Example {
 draw :: proc(c:^ui.Canvas,r:catalog.Regions,s:catalog.State) {
     b := ui.inset(r.preview,32)
     ui.fill(c,b,tones[s.variant],14)
-    ui.label(c,ui.inset(b,20),styles[s.variant],.Title,.Base,.Center)
+    ui.label(c,ui.center(b,b.w,40,-16),styles[s.variant],.Title,s.variant==0 || s.variant==3 ? .On_Accent : .Base,.Center)
+    ui.button(c,catalog.Action.Copy,ui.center(b,146,ui.BUTTON_MD,35),s.copied != 0 ? "Copied" : "Copy hex",.Secondary,value=i32(catalog.Copy.Color))
     panel := ui.inset(r.inspector,20)
     rows := [?]cstring{"Background","Surface","Raised","Border","Text","Muted"}
     inks := [?]ui.Ink{.Base,.Surface,.Raised,.Line,.Text,.Muted}
@@ -26,6 +27,6 @@ draw :: proc(c:^ui.Canvas,r:catalog.Regions,s:catalog.State) {
     for _,i in styles {
         tile := catalog.variant(c,r,s,styles[:],i)
         ui.fill(c,ui.center(tile,tile.w-44,72),tones[i],10)
-        if s.light == 0 { ui.label(c,tile,dark[i],.Mono,.Base,.Center) }
+        ui.value(c,{tile.x+tile.w/2-36,tile.y+tile.h/2-12,88,24},"hex",i32(i),.Mono,i==0 || i==3 ? .On_Accent : .Base)
     }
 }

@@ -74,11 +74,30 @@ fragment float4 paint(Vertex v [[stage_in]], constant float4 &frame [[buffer(1)]
     int palette = int(v.params.y), state = int(v.params.z);
     float gain = v.params.w, t = frame.z;
     if (kind == 5) {
-        float2 q = abs(p)*v.size*.5-v.size*.5+10;
-        float dist = 10-length(max(q,0.));
-        float mask = saturate(dist*2.);
-        if (palette == 1) return float4(.20,.62,1,1)*mask*saturate(2.5-dist);
-        float alpha = mask*(state == 1 ? .15 : .065);
+        float a = atan2(p.y,p.x) * 1.27323954;
+        float angle = round(a) * 0.78539816;
+        float2 dir = float2(cos(angle),sin(angle));
+        float d = length(p-dir*clamp(dot(p,dir),.49,.84));
+        float alpha = (.23+.77*fract((round(a)-floor(t*10.))/8.))*(1.-smoothstep(.07,.16,d));
+        return float4(float3(1-frame.w)*alpha,alpha);
+    }
+    if (kind == 6) {
+        float k = round(p.x*1.5);
+        float a = .5+.5*sin(t*5.-k*1.4);
+        float d = length(float2(3.*(p.x-k/1.5),p.y+.18*a));
+        float alpha = (.36+.64*a)*(1.-smoothstep(.38,.53,d));
+        return float4(float3(1-frame.w)*alpha,alpha);
+    }
+    if (kind == 7) {
+        float r = min(gain+3., min(v.size.x,v.size.y)*.5);
+        float2 q = abs(p)*v.size*.5-v.size*.5+r;
+        float dist = r-length(max(q,0.))-min(max(q.x,q.y),0.);
+        if (palette > 0 && dist < 2.5) {
+            float ink = palette == 2 ? 1-frame.w : mix(.68, .30, frame.w);
+            float edge = saturate(dist*2.) * saturate((2.5-dist)*2.);
+            return float4(float3(ink),1)*edge;
+        }
+        float alpha = saturate((dist-3.)*2.)*(state == 1 ? .15 : palette > 0 ? 0. : .065);
         return float4(float3(1-frame.w)*alpha,alpha);
     }
     if (kind == 0) return globe(p,palette,state,t,gain,frame.w);

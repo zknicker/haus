@@ -5,11 +5,22 @@ import MetalKit
     let scene: Scene
     let renderer: Renderer
     private var display: CADisplayLink?
-    private(set) var successfulDraws = 0
     private var previous = CACurrentMediaTime()
     private var elapsed: Float = 0
     private var tracking: NSTrackingArea?
     private var capture: Command?
+    private var anchor: CGPoint = .zero
+    private var wheel: CGFloat = 0
+    var readable: [String: NSScrollView] = [:]
+    let finder = Field(finder: true)
+    let field = Field(finder: false)
+    let datePicker = NSDatePicker()
+    let colorWell = NSColorWell()
+    var clipboard = NSPasteboard.general
+    var returnFocus: String?
+    var elements: [String: AccessibleControl] = [:]
+    var axGeneration = -1
+    var announcedFocus: String?
 
     init(_ scene: Scene, _ renderer: Renderer) {
         self.renderer = renderer
@@ -18,7 +29,12 @@ import MetalKit
         delegate = self
         isPaused = true
         wantsLayer = true
+        installFields()
         scene.changed = { [weak self] in self?.refresh() }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(preferencesChanged),
+            name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
+        refresh()
     }
 
     required init(coder: NSCoder) { fatalError("No storyboard") }
@@ -35,12 +51,23 @@ import MetalKit
         refresh()
     }
 
+    @objc private func preferencesChanged() {
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion && scene.state.paused == 0 {
+            scene.send(.pause)
+        } else {
+            refresh()
+        }
+    }
+
     func refresh() {
+        alignFields()
+        installToolTips()
+        window?.invalidateCursorRects(for: self)
         renderer.invalidate()
         if display?.isPaused == true { previous = CACurrentMediaTime() }
         display?.isPaused = !scene.animated || window?.occlusionState.contains(.visible) != true
         display?.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 120, preferred: 60)
-        if window != nil { draw() }
+        if window?.isVisible == true { draw() }
         updateAccessibility()
     }
 
@@ -52,7 +79,7 @@ import MetalKit
     }
 
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
-        if bounds.width >= 1080 && bounds.height >= 800 {
+        if bounds.width >= 1080 && bounds.height >= 700 {
             scene.resize(bounds.size)
             refresh()
         }
@@ -61,7 +88,6 @@ import MetalKit
     func draw(in view: MTKView) {
         guard currentRenderPassDescriptor != nil, let drawable = currentDrawable else { return }
         _ = renderer.draw(scene, time: elapsed, target: drawable.texture, drawable: drawable)
-        successfulDraws += 1
     }
 
     override func updateTrackingAreas() {
@@ -76,83 +102,101 @@ import MetalKit
 
     private func point(_ event: NSEvent) -> CGPoint { convert(event.locationInWindow, from: nil) }
 
-    override func mouseMoved(with event: NSEvent) {
-        let id = scene.hit(point(event))?.id
-        guard id != scene.hover else { return }
-        scene.hover = id
-        if window != nil { draw() }
+    override func resetCursorRects() {
+        super.resetCursorRects()
+        for item in scene.controls {
+            if item.semanticRole == .splitter { addCursorRect(item.bounds, cursor: .resizeLeftRight) }
+            if item.semanticRole == .movable { addCursorRect(item.bounds, cursor: .openHand) }
+        }
     }
+
+    override func mouseMoved(with event: NSEvent) {
+        let item = scene.hit(point(event))
+        guard item?.id != scene.hover else { return }
+        scene.hover = item?.id
+        preview(item)
+        if window?.isVisible == true { draw() }
+    }
+    func preview(_ control: Command?) {
+        let new: Int32 = control?.action == .peek ? control!.value : 0
+        if scene.state.preview != new { scene.send(.preview, new) }
+    }
+
     override func mouseExited(with event: NSEvent) {
         scene.hover = nil
-        if window != nil { draw() }
+        preview(scene.focused)
+        if window?.isVisible == true { draw() }
     }
     override func mouseDown(with event: NSEvent) {
         let p = point(event)
+        if event.modifierFlags.contains(.control) {
+            if let item = scene.hit(p) { showMenu(for: item) }
+            return
+        }
+        window?.makeFirstResponder(self)
+        if scene.state.sorting.lifted >= 0 { finishMove(cancel: true) }
+        anchor = p
         capture = scene.hit(p)
+        if capture == nil && scene.modal {
+            if !scene.accessibleItems.contains(where: { $0.type == .card && $0.bounds.contains(p) }) {
+                cancelOperation(nil)
+            } else {
+                focus(scene.focused)
+            }
+            return
+        }
         scene.pressed = capture?.id
         scene.focus = nil
-        if let capture, capture.action == .amount {
+        if let capture, capture.adjustable {
             scene.drag(capture, to: p.x)
-        } else if window != nil {
+        } else if window?.isVisible == true {
             draw()
         }
     }
     override func mouseDragged(with event: NSEvent) {
         guard let capture else { return }
-        if capture.action == .amount {
+        if capture.semanticRole == .movable {
+            let p = point(event)
+            if scene.state.sorting.lifted < 0 && abs(p.y - anchor.y) >= 4 { lift(capture) }
+            if scene.state.sorting.lifted >= 0,
+                let next = scene.controls.first(where: {
+                    $0.semanticRole == .movable && $0.bounds.insetBy(dx: 0, dy: -2).contains(p)
+                }),
+                next.value != capture.value
+            {
+                scene.send(.move, next.value)
+            }
+        } else if capture.adjustable {
             scene.drag(capture, to: point(event).x)
         } else {
-            scene.pressed = capture.bounds.contains(point(event)) ? capture.id : nil
-            if window != nil { draw() }
+            scene.pressed = scene.hit(point(event))?.id == capture.id ? capture.id : nil
+            if window?.isVisible == true { draw() }
         }
     }
     override func mouseUp(with event: NSEvent) {
         let control = capture
         capture = nil
         scene.pressed = nil
-        if let control, control.action != .amount, control.bounds.contains(point(event)) {
-            scene.send(control)
-        } else if window != nil {
+        if scene.state.sorting.lifted >= 0 {
+            finishMove(cancel: !bounds.contains(point(event)))
+        } else if let control, !control.adjustable, scene.hit(point(event))?.id == control.id {
+            if scene.controls.contains(where: { $0.id == control.id }) {
+                activate(control)
+                if control.action == .open { focus(nil) }
+            }
+        } else if window?.isVisible == true {
             draw()
         }
     }
 
-    override func keyDown(with event: NSEvent) {
-        let focused = scene.controls.first { $0.id == scene.focus }
-        switch event.keyCode {
-        case 48: scene.moveFocus(backwards: event.modifierFlags.contains(.shift))
-        case 53:
-            scene.focus = nil
-            refresh()
-        case 36, 49:
-            if let focused, focused.action != .amount {
-                scene.send(focused)
-            } else if focused == nil {
-                scene.send(.pause)
-            }
-        case 123, 124, 125, 126:
-            let step: Int32 = [124, 125].contains(event.keyCode) ? 1 : -1
-            if focused?.action == .amount {
-                scene.send(.amount, scene.state.amount + step * 5)
-            } else {
-                if let focused,
-                    ![Action.open, .variant, .palette, .size, .speed, .choose].contains(focused.action)
-                {
-                    return
-                }
-                let group = scene.controls.filter { $0.action == (focused?.action ?? .variant) }
-                if let i = group.firstIndex(where: {
-                    $0.id == focused?.id || (focused == nil && $0.value == scene.state.variant)
-                }) {
-                    let next = group[(i + Int(step) + group.count) % group.count]
-                    scene.send(next)
-                    if focused != nil {
-                        scene.focus = next.id
-                        refresh()
-                    }
-                }
-            }
-        default: super.keyDown(with: event)
+    override func scrollWheel(with event: NSEvent) {
+        guard point(event).x < 208 && !scene.modal else {
+            super.scrollWheel(with: event)
+            return
         }
+        wheel -= event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 33)
+        let rows = Int(wheel / 33)
+        wheel -= CGFloat(rows * 33)
+        if rows != 0 { scene.scroll(rows) }
     }
 }

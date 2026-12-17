@@ -3,7 +3,7 @@
 Start with the root instructions. This directory builds two independent Mac apps.
 
 - Gallery work starts in `gallery/features/<order>-<name>/story.odin`. Run
-  `./gallery.sh new 45-badge` for a new example. Use the order and slug you need.
+  `./gallery.sh new 49-badge` for a new example. Use the order and slug you need.
   The build discovers stories. Each folder owns its variants, fixtures and composition.
 - Reusable controls and layout live in `../../packages/haus-kit/ui`. Feed them values. Emit a target
   with the same box as its visual. The catalog in `gallery/catalog` owns demo state and layout.

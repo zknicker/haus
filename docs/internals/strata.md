@@ -53,6 +53,28 @@ The gallery and Nova are separate clients of the kit. Neither can import the oth
 - Invalidation follows change. Suspend continuous drawing on static, hidden and paused views.
   One component never starts a timer or subscribes to a Server stream on its own.
 
+### Native controls and the gallery
+
+Start with the [existing Haus theme](../../apps/website/src/styles/default-theme.css) and the
+corresponding Haus interaction. [Generate Kit tokens](../../scripts/agent-html-tokens/generate-haus-kit.ts)
+when colors, typography, control geometry or the reaction catalog change. Check the result with
+`bun scripts/agent-html-tokens/generate-haus-kit.ts --check`. The generated values travel with
+the app so a Mac build can run offline.
+
+- [Haus Kit](../../packages/haus-kit/ui) owns the visuals and targets for prompts, tabs, splits
+  and other primitives. Emit a role, accessible label, enabled state and selection with each
+  target. A disabled control stays readable and cannot be invoked. Place contextual items after
+  their owner. Prefer AppKit for text, selection, menus, color and date input.
+- The host installs the editor inside the Kit field. `DisplayScene.hit` makes the padding focus
+  the editor while preserving adjacent actions. Leave marked text alone during a redraw.
+  Use the same action from a shortcut, a contextual menu and an accessibility request.
+  Keep focus on a stable identity across a reorder. Scope traversal to an open modal, then
+  return to the invoking control.
+- [Gallery stories](native-gallery.md) are local examples. A reusable component takes typed
+  values from each client. Keep the fixture, inspector and gallery actions out of Nova.
+  Exercise a shared change in the gallery and the affected Nova journeys. Gallery captures
+  alone earn no credit in the parity inventory.
+
 ### Navigation and attention
 
 Each window’s client keeps [tab histories](../../apps/nova/Sources/NovaClient/tabs.swift) by destination ID.

@@ -18,10 +18,10 @@ settings :: proc(c:^ui.Canvas, r:Regions, s:State, amount, toggle:cstring) {
 variant :: proc(c:^ui.Canvas, r:Regions, s:State, names:[]cstring, i:int) -> ui.Box {
     b := ui.columns(r.variants,i,len(names),14)
     active := i32(i) == s.variant
-    ui.fill(c,b,active ? .Soft : .Surface,14)
-    ui.stroke(c,b,active ? .Accent : .Line,14)
-    ui.label(c,{b.x,b.y+b.h-43,b.w,25},names[i],.Label,active ? .Accent : .Text,.Center)
-    ui.target(c,b,names[i],Action.Variant,i32(i))
+    ui.fill(c,b,active ? .Raised : .Surface,16)
+    ui.stroke(c,b,active ? .Focus : .Line,16)
+    ui.label(c,{b.x,b.y+b.h-43,b.w,25},names[i],.Label,active ? .Text : .Muted,.Center)
+    ui.target(c,b,names[i],Action.Variant,i32(i),.Tab,active,radius=16)
     return {b.x,b.y,b.w,b.h-32}
 }
 
@@ -36,8 +36,8 @@ options :: proc(c:^ui.Canvas, r:Regions, s:State, toggle:cstring, choices:[]cstr
     for name,i in choices {
         row := ui.box(b.x,b.y+198+f32(i)*34,b.w,32)
         active := i32(i) == s.variant
-        ui.symbol(c,{b.x,row.y,17,32},active ? "checkmark.circle.fill" : "circle",active ? .Accent : .Muted,14)
+        ui.symbol(c,{b.x,row.y,17,32},active ? "checkmark.circle.fill" : "circle",active ? .Text : .Muted,14)
         ui.label(c,{b.x+26,row.y,b.w-26,32},name)
-        ui.target(c,row,name,Action.Choose,i32(i))
+        ui.target(c,row,name,Action.Choose,i32(i),.Radio,active)
     }
 }

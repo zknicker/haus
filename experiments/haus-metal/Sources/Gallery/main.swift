@@ -2,7 +2,6 @@ import AppKit
 import MetalKit
 
 enum GalleryError: Error {
-    case noGPU
     case failed(String)
 }
 
@@ -12,20 +11,14 @@ enum GalleryError: Error {
     func windowWillClose(_ notification: Notification) { NSApp.terminate(nil) }
 }
 
+let checkingWindow = CommandLine.arguments.contains("--window-check")
+let proving = CommandLine.arguments.contains("--verify") || CommandLine.arguments.contains("--drive")
 let app = NSApplication.shared
+app.setActivationPolicy(proving || checkingWindow ? .accessory : .regular)
 let scene = Scene()
 let renderer = try Renderer()
 let surface = GalleryView(scene, renderer)
-if CommandLine.arguments.contains("--verify") || CommandLine.arguments.contains("--drive") {
-    do {
-        try Proof(surface).run()
-        exit(0)
-    } catch {
-        print(error)
-        exit(1)
-    }
-}
-app.setActivationPolicy(.regular)
+
 let menu = NSMenu()
 @MainActor func menuGroup(_ title: String) -> NSMenu {
     let group = NSMenu(title: title)
@@ -35,14 +28,31 @@ let menu = NSMenu()
 let applicationMenu = menuGroup("Haus Gallery")
 applicationMenu.addItem(
     withTitle: "Quit Haus Gallery", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+let edit = menuGroup("Edit")
+edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+edit.addItem(.separator())
+edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
 
-@MainActor final class Navigation: NSObject {
-    @objc func open(_ sender: NSMenuItem) { scene.send(scene.pages[sender.tag]) }
+@MainActor final class Navigation: NSObject, NSMenuItemValidation {
+    @objc func open(_ sender: NSMenuItem) { surface.selectPage(scene.pages[sender.tag]) }
     @objc func reset() { scene.send(.reset) }
     @objc func theme() { scene.send(.theme) }
+    @objc func find() {
+        surface.focus(scene.controls.first { $0.action == .search })
+        surface.finder.editor.selectAll(nil)
+    }
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool { !scene.modal }
 }
+
 let navigation = Navigation()
 let pages = menuGroup("Gallery")
+pages.addItem(withTitle: "Find Component…", action: #selector(Navigation.find), keyEquivalent: "k").target =
+    navigation
+pages.addItem(.separator())
 for (index, page) in scene.pages.enumerated() {
     let item = pages.addItem(
         withTitle: page.title, action: #selector(Navigation.open(_:)),
@@ -62,39 +72,25 @@ let window = NSWindow(
 let lifetime = Lifetime()
 window.delegate = lifetime
 window.title = "Haus Gallery"
-window.contentMinSize = CGSize(width: 1080, height: max(800, 312 + scene.pages.count * 34))
+window.contentMinSize = CGSize(width: 1080, height: 700)
 window.contentView = surface
-let checkingWindow = CommandLine.arguments.contains("--window-check")
-if !checkingWindow { window.setFrameAutosaveName("HausGallery") }
+if proving || checkingWindow {
+    window.makeFirstResponder(surface)
+    surface.clipboard = NSPasteboard.withUniqueName()
+    do {
+        let proof = Proof(surface)
+        if checkingWindow { try proof.checkWindow(pages) } else { try proof.run() }
+        guard !window.isVisible && !app.isActive else { throw GalleryError.failed("Offscreen window") }
+        surface.clipboard.releaseGlobally()
+        exit(0)
+    } catch {
+        print(error)
+        exit(1)
+    }
+}
 window.center()
+window.setFrameAutosaveName("HausGallery")
 window.makeKeyAndOrderFront(nil)
 window.makeFirstResponder(surface)
-if checkingWindow {
-    Task {
-        do {
-            try await Task.sleep(for: .milliseconds(300))
-            guard let buttons = pages.item(withTitle: "Buttons"),
-                let presence = pages.item(withTitle: "Presence")
-            else { throw GalleryError.failed("Menu") }
-            pages.performActionForItem(at: pages.index(of: buttons))
-            let proof = Proof(surface)
-            try proof.click(proof.find("Continue"))
-            _ = try proof.find("Done")
-            window.setContentSize(CGSize(width: 1080, height: 800))
-            pages.performActionForItem(at: pages.index(of: presence))
-            try await Task.sleep(for: .milliseconds(250))
-            try proof.click(proof.find("Speaking"))
-            guard scene.state.variant == 2, scene.size.width == 1080, window.firstResponder === surface,
-                surface.successfulDraws > 0
-            else { throw GalleryError.failed("Window") }
-            print("Menu, resize, focus, input and drawable submission passed")
-            exit(0)
-        } catch {
-            print(error)
-            exit(1)
-        }
-    }
-} else {
-    app.activate()
-}
+app.activate()
 app.run()

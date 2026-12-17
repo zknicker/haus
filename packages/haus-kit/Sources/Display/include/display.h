@@ -6,4 +6,5 @@ typedef struct {
     int32_t kind, ink, option, value;
     float radius;
     const char *text;
+    int32_t role, selected;
 } Command;
