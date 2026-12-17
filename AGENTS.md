@@ -85,6 +85,11 @@ so `docs:list` routes future agents correctly.
 - Events are live notifications; React Query owns recovery. Each App stream hook owns its tRPC
   subscription and the exact React Query invalidation or cache update.
 
+## Haus Nova
+
+For the native Mac client, shared Haus Kit, gallery and Electron parity work, follow
+[Strata](docs/internals/strata.md). The [Nova sprint plan](apps/nova/PLAN.md) tracks scope and proof.
+
 ## Haus App UI
 
 - React structure, behavior, data flow, or state: before editing, use

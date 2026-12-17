@@ -1,0 +1,100 @@
+---
+summary: Strata is the architecture contract for Haus Nova, the native Mac client. It defines feature ownership, components, input, parity, lint and independent review.
+read_when:
+  - changing Haus Nova, Haus Kit, the native gallery or the Electron versus Nova parity driver
+  - reviewing a native sprint or deciding where a Mac feature, state change, lint rule or test belongs
+---
+
+# Strata
+
+**Haus Nova** is the native Mac client for Haus. **Strata** is the architecture it follows.
+**Haus Kit** is the shared Odin component library and Metal renderer. The gallery exercises
+the kit independently. [Run Nova](../../apps/nova/README.md) or pick up the
+[sprint plan](../../apps/nova/PLAN.md).
+Change this document in the same diff as a new boundary. Keep local instructions as pointers.
+
+## Start with an observable outcome
+
+Pick one journey from the [parity inventory](../../apps/nova/parity/inventory.json). Run it in
+Electron. Identify the visible result, the durable effect and the existing API that owns it.
+Use the same Server contract in Nova. Agree on what would disprove the change before coding.
+Server contracts and accepted Haus product decisions govern any conflict with the reference app.
+
+## Dependency direction
+
+| Owner | Writes | Can use |
+| --- | --- | --- |
+| Haus Server | Durable collaboration state | Existing Haus API |
+| Swift client | Active chat ID, successful reads, drafts and pending writes scoped by Server and viewer | Shared Apple models, transport and app model |
+| Mac host | Window, input, native editing, accessibility and app lifecycle | Client, shell bridge, Haus Kit |
+| Odin shell | Navigation controls, rail position and composition of features | Feature entry points, kit |
+| Odin feature | Its view and local presentation decisions | Value inputs, kit |
+| Haus Kit | Component geometry, hit targets, drawing commands and GPU resources | Platform drawing APIs |
+
+Dependencies point down from the Mac host into the shell and from shell to features to kit.
+The client has no rendering dependency. Features never import sibling internals. A shell
+composition change is the only reason to change a shell file for a new destination.
+The gallery and Nova are separate clients of the kit. Neither can import the other.
+
+### Feature and component shape
+
+- Start in `apps/nova/features/<noun>/`. Export a small draw procedure taking the current
+  projection and available bounds. Keep logic near the feature. Add another file when it
+  has a separate responsibility. No mandatory empty layers.
+- A component takes values, emits draw commands and declares actions using the geometry it
+  just drew. Derive hit testing, keyboard actions and automation from the same control.
+  Use a native control for an OS editing or accessibility behavior that already exists.
+- A feature owns specific layout. Promote a control to `packages/haus-kit/ui` when more than
+  one real surface needs it, or when it is already a platform primitive. Shared controls get
+  an isolated gallery story with named states. Use semantic ink, type and spacing from the kit.
+- Treat the bridge as a synchronous borrow. Keep identity strings, user text and sessions in
+  Swift. Use frame-local indices only for rendering. Resolve a target to a durable ID before
+  asynchronous work. Frame rendering takes time as an input and never initiates I/O.
+- Invalidation follows change. Suspend continuous drawing on static, hidden and paused views.
+  One component never starts a timer or subscribes to a Server stream on its own.
+
+### Events and recovery
+
+A user action has one handler and one writer for each value. The shell handles presentation.
+The Swift client owns effects. Events from the Server follow [focused realtime events](../../specs/realtime-events.md).
+Refresh authoritative reads on reconnect. Discard late reads for an abandoned selection.
+Keep pending rows separate from durable history. Reuse a send nonce across a retry and retain
+the draft on failure. A Computer outage must not hide synced content. Clients never invent
+execution routing or contact a Computer to send a message.
+
+Follow [Send](../../apps/nova/features/chat/chat.odin) through the
+[Mac controls](../../apps/nova/Sources/Nova/surface.swift) to
+[Conversation](../../apps/nova/Sources/NovaClient/conversation.swift). The receipt acknowledges
+the write. The message-created event triggers a fresh read. Only the Server page populates
+the visible transcript. A new feature should have an equally short, traceable path.
+
+## Checks, lint and review
+
+1. Keep a violation hard to express. Use typed actions and Swift package boundaries. Check
+   each Odin feature with just its own package and kit collection before assembling the app.
+   [`nova.sh check`](../../apps/nova/nova.sh) runs Odin with `-vet` and treats Swift and Odin
+   warnings as errors. Prefer removing an obsolete path to maintaining a second version.
+2. Run `bun run lint`. TypeScript conventions belong in the repo Oxlint plugin or
+   `@zknicker/lint`, with valid and invalid cases per rule. Never assert source text or file
+   shape in behavior tests. Use native compiler checks for Odin and Swift. No new CI jobs.
+3. Pick the smallest proof for a named regression. A pure test is appropriate for a state
+   transition that cannot be seen cheaply. A cross-client journey owns the integration.
+   Avoid repeating it in each layer. Compare semantics and inspect images separately.
+4. Before pushing, give a fresh, read-only reviewer the sprint goal, base revision, diff,
+   this contract and proof commands. Ask them to falsify the result independently. They
+   should trace one user action to the writer, try an adverse case, inspect the result, and
+   name the largest removable piece. They must distinguish observed failures from speculation.
+5. The lead resolves findings, reruns affected checks and records scope, evidence, review
+   disposition and open risks in the sprint plan. A known false pass, broken boundary,
+   data-loss bug or untested claim blocks parity credit. Review suggestions require a
+   concrete benefit to the current journey. Split independent changes by intent.
+
+## What counts as parity
+
+A candidate in the inventory names an executable journey. Only a fresh successful run is
+evidence for the exact behavior exercised. It must use the real Electron shell, real Nova
+host and the same isolated fixture, with a unique run directory. Exercise controls through
+each client's input path. Compare user-visible outcomes and, for writes, Server identity,
+ordering and multiplicity after a fresh read. Retain both images, observations and a result.
+Missing clients, unavailable fixtures and stale or absent results never become a pass.
+No automated sends into a personal, development or production workspace.
