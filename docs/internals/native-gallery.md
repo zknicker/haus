@@ -78,8 +78,14 @@ catalog with the captured pairs. To reattach a specific run, pass
 `./gallery.sh catalog --proof /absolute/path/to/result.json`. The catalog rejects stale sources,
 altered captures and receipts from another checkout.
 
+Use the corner table to compare effective radii and curves at the named controls. A CSS
+capsule radius is bounded by half the smaller dimension. The separate contour table samples
+the pixels of resting and hovered buttons and a switch along three angles. To inspect a
+compact composer as it grows, use the [Nova replay](../../apps/nova/parity/README.md#composer-motion-and-recovery).
+
 | Story | Compare |
 | --- | --- |
+| Sidebar → Workspace | Compare the height, gap and circular ends of Search and New. Try filtering and opening an item with Return in the local example. |
 | Home composer | Check Device and repository hover insets and menus. Filter models to no results and check that the effort slider stays put. |
 | AI chat | Click selectable text, open its context menu and enter the reaction picker. Compare the 4-point gap and 12-point viewport clearance. Escape unwinds one layer. |
 | Decisions and Inbox | Inspect inline choices, custom reply and the separate Inbox card. |

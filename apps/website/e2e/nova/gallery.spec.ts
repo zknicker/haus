@@ -10,6 +10,7 @@ import {
     runPsql,
 } from '../support/server.ts';
 import { reviewControls } from './gallery-controls.ts';
+import { referenceCorner, sidebarCorners } from './gallery-corners.ts';
 import {
     captureReviewModel,
     captureReviewPicker,
@@ -66,6 +67,9 @@ parity('gallery.review', async (run) => {
                         .map((a) => a.finished)
                 );
             });
+            if (['tabs', 'message', 'decision', 'inbox', 'reactions', 'color'].includes(name)) {
+                Object.assign(metrics, await referenceCorner(name, target));
+            }
             const rect = await target.boundingBox();
             if (!rect) {
                 throw new Error('Missing rendered ' + name);
@@ -89,6 +93,9 @@ parity('gallery.review', async (run) => {
             const clip = await bounds(page, content, padding);
             await page.screenshot({ path: join(run.output, name + '.png'), clip, scale: 'css' });
         };
+        const header = page.locator('.capy-sidebar-header');
+        await capture('sidebar', header, 0);
+        Object.assign(metrics, await sidebarCorners(header));
         await captainRow(page, 'Blippy').click();
         const active = page
             .locator('.workspace-tab[data-active=true]')
@@ -96,6 +103,14 @@ parity('gallery.review', async (run) => {
         await expect(active.locator('img')).toBeVisible();
         await active.hover();
         await capture('tabs', active, 38);
+        Object.assign(
+            metrics,
+            await referenceCorner('tabClose', active.locator('.workspace-tab__action .button')),
+            await referenceCorner(
+                'tabMark',
+                active.locator('.workspace-tab__mark > *').filter({ has: page.locator('img') })
+            )
+        );
 
         await openChannel(page, 'product');
         await openNewMenuItem(page, 'New task');
@@ -155,12 +170,27 @@ parity('gallery.review', async (run) => {
         const decision = page.locator('.transcript-bubble').filter({ hasText: question });
         await page.mouse.move(0, 0);
         await capture('decision', decision);
+        Object.assign(
+            metrics,
+            await referenceCorner(
+                'decisionAction',
+                decision.getByRole('button', { name: /Friday afternoon/ })
+            )
+        );
         await decision.getByRole('button', { name: 'Write a reply' }).click();
         await capture('answer', decision);
         await decision.getByRole('button', { name: 'Cancel' }).click();
         await page.keyboard.press('Alt+Meta+Digit1');
         const inbox = page.locator('.decision-card').filter({ hasText: question });
         await capture('inbox', inbox);
+        Object.assign(
+            metrics,
+            await referenceCorner('inboxBand', inbox.locator('.card__header')),
+            await referenceCorner(
+                'inboxAction',
+                inbox.getByRole('button', { name: /Friday afternoon/ })
+            )
+        );
         await page
             .locator('[data-slot="hover-card-trigger"]')
             .filter({ hasText: 'Finished turns: add keyboard shortcuts to the Inbox' })
@@ -183,7 +213,7 @@ parity('gallery.review', async (run) => {
         await capture('color', page.locator('.color-picker__popover'), 42);
         await page.keyboard.press('Escape');
         await expect(hex).toBeHidden();
-        await reviewControls(page, capture);
+        Object.assign(metrics, await reviewControls(page, capture));
         return reviewGallery(run.output, { metrics, menus, opening, closing }, app);
     });
 });

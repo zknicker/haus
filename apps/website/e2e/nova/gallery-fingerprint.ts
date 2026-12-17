@@ -20,6 +20,7 @@ const files = [
     'apps/website/e2e/nova/controls.html',
     'apps/website/e2e/nova/controls.tsx',
     'apps/website/e2e/nova/gallery-controls.ts',
+    'apps/website/e2e/nova/gallery-corners.ts',
     'apps/website/e2e/nova/gallery-fingerprint.ts',
     'apps/website/e2e/nova/gallery-pairs.ts',
     'apps/website/e2e/nova/gallery-picker-review.ts',

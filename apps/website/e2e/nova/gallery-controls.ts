@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { type ElectronApplication, expect, type Locator, type Page } from '@playwright/test';
+import { referenceCorner } from './gallery-corners.ts';
 
 type Capture = (name: string, target: Locator, padding?: number, anchor?: Locator) => Promise<void>;
 
@@ -32,6 +33,7 @@ export async function reviewControls(page: Page, capture: Capture) {
     await expect(disabled).toBeDisabled();
     await page.mouse.move(8, 8);
     await capture('button', action, 8);
+    const buttonCorner = await referenceCorner('button', action);
     await capture('disabled', disabled, 8);
     await page.keyboard.press('Tab');
     await expect(action).toBeFocused();
@@ -49,11 +51,13 @@ export async function reviewControls(page: Page, capture: Capture) {
     await expect(toggle).not.toBeChecked();
     await toggle.blur();
     await capture('off', track, 8);
+    const switchCorner = await referenceCorner('switch', track);
     await track.click();
     await expect(toggle).toBeChecked();
 
     await action.hover();
     await capture('hover', action, 8);
+    const hoverCorner = await referenceCorner('hover', action);
     await page.mouse.down();
     await expect(action).toHaveAttribute('data-pressed', 'true');
     await capture('press', action, 8);
@@ -73,6 +77,7 @@ export async function reviewControls(page: Page, capture: Capture) {
     await capture('device-press', device, 10);
     await page.mouse.up();
     await expect(page).toHaveURL(/#device$/u);
+    return { ...buttonCorner, ...switchCorner, ...hoverCorner };
 }
 
 export async function measureButtonWidths(app: ElectronApplication, output: string) {

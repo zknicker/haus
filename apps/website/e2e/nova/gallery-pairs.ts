@@ -1,5 +1,11 @@
 const product = [
     [
+        'sidebar',
+        'Sidebar',
+        'Search and New',
+        'Compare the Search pill, shortcut, gap, and circular New button. The sidebar width is adjustable.',
+    ],
+    [
         'home',
         'Home composer',
         'Repository picker',
