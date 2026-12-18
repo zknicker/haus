@@ -8,8 +8,7 @@ import {
     issueWaitsTable,
     tasksTable,
 } from '../postgres/schema.ts';
-import { forgePilotAgentId, forgePilotEnabled, isForgePilotAgent } from './forge-pilot-config.ts';
-import { forgePickupKey } from './forge-pilot-pickup.ts';
+import { idlePickupKey } from './idle-issue-pickup.ts';
 import { actorFromColumns } from './issue-actor.ts';
 
 type Reader = Pick<HausDatabase, 'select'>;
@@ -20,10 +19,7 @@ export async function readIssuePilot(
     events: readonly IssueEvent[],
     viewerUserId: string | null = null
 ) {
-    if (!forgePilotEnabled(issue.id)) {
-        return null;
-    }
-    const assignment = assignmentForForge(issue, events);
+    const assignment = assignmentForCaptain(issue, events);
     if (!assignment) {
         if (issue.assignee?.kind !== 'task') {
             return null;
@@ -38,8 +34,14 @@ export async function readIssuePilot(
             : null;
     }
     const [seen, task, wait] = await Promise.all([
-        readAssignmentSeenAt(db, issue.serverId, issue.id, assignment.version),
-        readStartedTask(db, issue, assignment.assignedAt),
+        readAssignmentSeenAt(
+            db,
+            issue.serverId,
+            issue.id,
+            assignment.assignedTo.agentId,
+            assignment.version
+        ),
+        readStartedTask(db, issue, assignment.assignedTo.agentId, assignment.assignedAt),
         readIssueWait(db, issue, viewerUserId),
     ]);
     return {
@@ -52,12 +54,12 @@ export async function readIssuePilot(
     } satisfies IssuePilot;
 }
 
-function assignmentForForge(issue: Issue, events: readonly IssueEvent[]) {
+function assignmentForCaptain(issue: Issue, events: readonly IssueEvent[]) {
     const assignments = events.filter((entry) => entry.change.kind === 'assignee_changed');
     const current = issue.assignee;
     const assignedTo =
         current?.kind === 'task' ? captainBeforeTask(assignments.pop(), current.taskId) : current;
-    if (assignedTo?.kind !== 'captain' || !isForgePilotAgent(assignedTo.agentId)) {
+    if (assignedTo?.kind !== 'captain') {
         return null;
     }
     const event = assignments.at(-1);
@@ -88,9 +90,10 @@ async function readAssignmentSeenAt(
     db: Reader,
     serverId: string,
     issueId: string,
+    agentId: string,
     assignmentVersion: number | null
 ) {
-    const keys = [forgePickupKey(issueId, assignmentVersion ?? 1)];
+    const keys = [idlePickupKey(issueId, assignmentVersion ?? 1)];
     if (assignmentVersion !== null) {
         keys.push(`issue-assign:${issueId}:${assignmentVersion}`);
     }
@@ -100,7 +103,7 @@ async function readAssignmentSeenAt(
         .where(
             and(
                 eq(agentInboxTable.serverId, serverId),
-                eq(agentInboxTable.agentId, forgePilotAgentId),
+                eq(agentInboxTable.agentId, agentId),
                 eq(agentInboxTable.source, 'issue_assignment'),
                 isNotNull(agentInboxTable.seenAt),
                 inArray(agentInboxTable.dedupeKey, keys)
@@ -111,7 +114,12 @@ async function readAssignmentSeenAt(
     return row?.seenAt ?? null;
 }
 
-async function readStartedTask(db: Reader, issue: Issue, assignedAt: string | null) {
+async function readStartedTask(
+    db: Reader,
+    issue: Issue,
+    agentId: string,
+    assignedAt: string | null
+) {
     const taskId = issue.assignee?.kind === 'task' ? issue.assignee.taskId : null;
     if (!taskId || !assignedAt) {
         return null;
@@ -135,7 +143,7 @@ async function readStartedTask(db: Reader, issue: Issue, assignedAt: string | nu
             and(
                 eq(issueTaskLinksTable.serverId, issue.serverId),
                 eq(issueTaskLinksTable.issueId, issue.id),
-                eq(tasksTable.createdByAgentId, forgePilotAgentId),
+                eq(tasksTable.createdByAgentId, agentId),
                 gte(tasksTable.createdAt, new Date(assignedAt)),
                 eq(tasksTable.id, taskId)
             )

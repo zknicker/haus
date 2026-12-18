@@ -23,7 +23,7 @@ function pickupGuidance(code: string, channelName: string) {
     const channel = '#' + flattened(channelName);
     return [
         `${code} is an idle pickup in ${channel}. Check current ownership, linked work and approvals first.`,
-        `When you start a new Task without an existing conversation, one message in ${channel} with ${code}, the Task link and your first step lets people follow along.`,
+        `People can follow routine progress on ${code} and its linked Task. Post in ${channel} only when others need to act or change plans. Before closing ${code}, make sure any remaining work has an owner on an open Issue. A direct request from a person takes priority at the next safe stopping point.`,
     ].join(' ');
 }
 

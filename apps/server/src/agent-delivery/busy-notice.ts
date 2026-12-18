@@ -1,5 +1,6 @@
 import type { AgentCommand, AgentIssueWakeNotice } from '@haus/api';
-import { and, inArray } from 'drizzle-orm';
+import { and, inArray, notLike } from 'drizzle-orm';
+import { idlePickupPrefix } from '../issues/idle-issue-pickup.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentInboxTable } from '../postgres/schema.ts';
 import { chatIdsOf, maxDrainRows, noticeWindow } from './drain-selection.ts';
@@ -53,7 +54,13 @@ async function readBatchedNotice(tx: HausDatabase, agentId: string, sources: rea
             noticeRunId: agentInboxTable.noticeRunId,
         })
         .from(agentInboxTable)
-        .where(and(store.queuedFor(agentId), inArray(agentInboxTable.source, [...sources])))
+        .where(
+            and(
+                store.queuedFor(agentId),
+                inArray(agentInboxTable.source, [...sources]),
+                notLike(agentInboxTable.dedupeKey, `${idlePickupPrefix}%`)
+            )
+        )
         .orderBy(...store.inboxOrder());
     if (rows.length === 0) {
         return null;

@@ -260,3 +260,20 @@ test('only a human Owner or Admin adds a connection to a Project in the App', as
     });
     expect(await readGrants(projectId)).toEqual([]);
 });
+
+test('proactive work defaults on and only managers can pause it', async () => {
+    const { serverId, orbitAgentId: agentId } = fixture;
+    const read = async () =>
+        (await fixture.owner.trpc.agent.list.query({ serverId })).find(
+            (agent) => agent.id === agentId
+        )?.proactiveWork;
+    const pause = { serverId, agentId, proactiveWork: false };
+    expect(await read()).toBe(true);
+    await expect(member.trpc.agent.setProactiveWork.mutate(pause)).rejects.toThrow(
+        /Owner or Admin/u
+    );
+    await fixture.owner.trpc.agent.setProactiveWork.mutate(pause);
+    expect(await read()).toBe(false);
+    await fixture.owner.trpc.agent.setProactiveWork.mutate({ ...pause, proactiveWork: true });
+    expect(await read()).toBe(true);
+});

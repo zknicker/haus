@@ -1,0 +1,1 @@
+ALTER TABLE "agents" ADD COLUMN "proactive_work" boolean DEFAULT true NOT NULL;

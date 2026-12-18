@@ -52,7 +52,7 @@ Following the link from Issue Activity selects that exact open card. If the Deci
 withdrawn or addressed to another person, the link is hidden and the Inbox does not fall through
 to an unrelated card.
 
-For an Issue held by the pilot Captain or its crew, `haus decision ask --issue <code>` creates
+For an Issue held by a Captain or its crew, `haus decision ask --issue <code>` creates
 the link and schedules a review in one transaction. A rejected link leaves no question or
 notification. The asker receives both the Decision ID and Message ID. Answering, withdrawing
 or auto-closing the Decision cancels the outstanding review.

@@ -30,6 +30,7 @@ import { setAgentColorProcedure } from './set-color.ts';
 import { setAgentConnectionAdminProcedure } from './set-connection-admin.ts';
 import { setAgentCrewDefaultsProcedure } from './set-crew-defaults.ts';
 import { setAgentHomeProcedure } from './set-home.ts';
+import { setAgentProactiveWorkProcedure } from './set-proactive-work.ts';
 import {
     agentSkillFileProcedure,
     deleteAgentSkillFileProcedure,
@@ -75,6 +76,7 @@ export const agentRouter = createRouter({
     sessionRotation: agentSessionRotationProcedure,
     setColor: setAgentColorProcedure,
     setConnectionAdmin: setAgentConnectionAdminProcedure,
+    setProactiveWork: setAgentProactiveWorkProcedure,
     setCrewDefaults: setAgentCrewDefaultsProcedure,
     setHome: setAgentHomeProcedure,
     setMachine: setAgentMachineProcedure,

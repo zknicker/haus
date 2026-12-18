@@ -1,4 +1,5 @@
 import type { AgentDelivery } from './delivery.ts';
+import type { DispatchOptions } from './dispatch-plan.ts';
 
 export interface DispatchFailure {
     agentId: string;
@@ -15,12 +16,13 @@ export class DeliverySweepError extends Error {
 
 export async function dispatchEach(
     delivery: Pick<AgentDelivery, 'dispatchAgent'>,
-    candidates: { agentId: string; serverId: string }[]
+    candidates: { agentId: string; serverId: string }[],
+    options?: DispatchOptions
 ) {
     const failures: DispatchFailure[] = [];
     for (const candidate of candidates) {
         try {
-            await delivery.dispatchAgent(candidate.agentId, candidate.serverId);
+            await delivery.dispatchAgent(candidate.agentId, candidate.serverId, options);
         } catch (cause) {
             failures.push({
                 agentId: candidate.agentId,

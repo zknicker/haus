@@ -16,10 +16,8 @@ let cluster: TestDatabase;
 let connection: HausConnection;
 let board: TaskBoard;
 let forgeRunner: ResolvedRunner;
-const previousPilotFlag = process.env.HAUS_FORGE_PILOT;
 
 beforeAll(async () => {
-    process.env.HAUS_FORGE_PILOT = '1';
     cluster = await startMigratedDatabase();
     connection = await connectHausDatabase(cluster.databaseUrl);
     board = await seedTaskBoard(connection.db);
@@ -61,16 +59,11 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-    if (previousPilotFlag === undefined) {
-        delete process.env.HAUS_FORGE_PILOT;
-    } else {
-        process.env.HAUS_FORGE_PILOT = previousPilotFlag;
-    }
     await connection?.close();
     await cluster?.stop();
 });
 
-test('wait writes reject disabled, reassigned, parked, closed, and resolved dependency work', async () => {
+test('wait writes reject other Captains, reassigned, parked, closed, and resolved dependency work', async () => {
     const dependency = await createIssue(
         connection.db,
         { kind: 'user', userId: board.seed.userId },
@@ -98,15 +91,13 @@ test('wait writes reject disabled, reassigned, parked, closed, and resolved depe
         reason: 'Checking wait authorization.',
     } as const;
 
-    process.env.HAUS_FORGE_PILOT = `${forgePilotAgentId}:${dependency.issue.id}`;
-    await expect(writeAgentIssueWait(connection.db, forgeRunner, waitInput)).rejects.toThrow(
-        'enabled pilot Captain'
-    );
-    process.env.HAUS_FORGE_PILOT = '0';
-    await expect(writeAgentIssueWait(connection.db, forgeRunner, waitInput)).rejects.toThrow(
-        'enabled pilot Captain'
-    );
-    process.env.HAUS_FORGE_PILOT = '1';
+    await expect(
+        writeAgentIssueWait(
+            connection.db,
+            { ...forgeRunner, agentId: board.seed.agentId },
+            waitInput
+        )
+    ).rejects.toThrow('assigned to this Issue');
 
     await expect(writeAgentIssueWait(connection.db, forgeRunner, waitInput)).rejects.toThrow(
         'already resolved'
@@ -122,7 +113,7 @@ test('wait writes reject disabled, reassigned, parked, closed, and resolved depe
         }
     );
     await expect(writeAgentIssueWait(connection.db, forgeRunner, waitInput)).rejects.toThrow(
-        'enabled pilot Captain'
+        'assigned to this Issue'
     );
 
     const parked = await createIssue(

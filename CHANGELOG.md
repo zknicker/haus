@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.32.0 - 2026-12-18
+
+- Captains now pick up assigned Todos one at a time when idle. Messages waiting in the Inbox go first. Owners and Admins can pause Proactive work in each Captain’s Permissions.
+- Haus Agent 18.18.0 keeps routine updates on the Issue and linked Task. Captains call out changes in the Project channel when others need to act or adjust their plans.
+
 ## v31.31.0 - 2026-12-18
 
 - In the idle pickup pilot, Haus Agent 18.17.0 can pick up a selected Todo when the Captain is free. Issue activity shows when the Captain saw it and what’s holding up the work.

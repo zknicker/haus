@@ -35,8 +35,7 @@ export const DECISION_SUBCOMMANDS: SubCommand[] = [
                 valueName: '<target>',
             },
             {
-                description:
-                    'Link your assigned Issue and schedule a review in 24 hours for a pilot Captain or its crew',
+                description: 'Link your assigned Issue and schedule a review in 24 hours',
                 name: '--issue',
                 valueName: '<code>',
             },

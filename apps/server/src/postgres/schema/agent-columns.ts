@@ -32,6 +32,7 @@ export const agentColumns = {
     brief: text('brief'),
     color: text('color').$type<AgentColor>(),
     connectionAdmin: boolean('connection_admin').notNull().default(false),
+    proactiveWork: boolean('proactive_work').notNull().default(true),
     creationNonce: text('creation_nonce'),
     creationRequestHash: text('creation_request_hash'),
     computerId: text('computer_id'),

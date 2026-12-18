@@ -51,6 +51,7 @@ export const agentSchema = z
          * access on and off for any Agent on the Server (`haus connection`).
          */
         connectionAdmin: z.boolean().default(false),
+        proactiveWork: z.boolean().default(true),
         createdAt: timestampSchema,
         createdByAgentId: z.string().nullable(),
         createdByUserId: z.string().nullable(),

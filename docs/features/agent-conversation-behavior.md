@@ -216,25 +216,25 @@ Project's board as an Issue assigned to one of its Captains (`haus issue create 
 - Guards: `task-instructions.test.ts`, `automation-instructions.test.ts`;
   `packages/agent-manual/src/work-topics.test.ts` and the `lookup`, `lookup-crew` and `code` evals.
 
-## 9a. Idle Issue pickup starts in the Issue's Project
+## 9a. Idle Issue pickup
 
-An opt-in Captain can receive one eligible assigned `Todo` Issue from its existing Agent Inbox
-when it is idle. The Server chooses deterministically by human priority and age, preserves normal
+A Captain with Proactive work enabled (the default) can receive one eligible assigned `Todo` Issue from its existing Agent Inbox
+when it is idle. The Server chooses deterministically by Issue priority and age, preserves normal
 assignment and claim semantics, and does not poll from a model turn. Backlog, active, claimed,
 waiting and sub-issue work stays out of this lane. Each assignment gets at most one idle pickup.
 
-After a successful claim creates the live Task, the pickup guidance asks the Captain for one ordinary message in
-the receiving Project channel explaining the first step in its own words, naming the Issue code and
-linking that Task. The message is never synthetic, never posted before the Task exists, and never
-duplicates an existing conversation origin. Progress and follow-up belong in the Task.
+The Issue and linked Task show routine starts, progress and completion. The Captain posts in
+the Project channel when others need to act or change plans. A finding that still needs work
+stays on an open Issue with an owner. A person’s direct request comes first at the next safe
+stopping point. A message deliberately queued for later waits for the current turn to finish.
 
-- Owner: `apps/server/src/issues/forge-pilot-pickup.ts` and the idle-pickup line in
+- Owner: `apps/server/src/issues/idle-issue-pickup.ts` and the idle-pickup line in
   `packages/agent-prompt/src/inbox-issue-format.ts`.
 - Guard: the focused pickup delivery tests plus the issue-assignment and prompt-contract suites.
 
 ### Decisions on assigned work
 
-A pilot Captain or its assigned crew Task asks the person for consequential approval where
+A Captain or its assigned crew Task asks the person for consequential approval where
 the work lives. One Decision linked to the Issue gives the person the evidence, options and
 recommendation, including a way to decline. The Issue stays assigned while the answer is pending. A request for clarification
 or a review date gives no permission to act. A dependency alone needs a timed wait and no human

@@ -27,6 +27,7 @@ export interface ConfiguredAgentRow extends Pick<
     computerHealth: 'degraded' | 'healthy' | 'offline' | 'update-required';
     computerId: string | null;
     connectionAdmin: boolean;
+    proactiveWork: boolean;
     createdAt: Date;
     createdByAgentId: string | null;
     createdByUserId: string | null;
@@ -99,6 +100,7 @@ export function toAgent(row: ConfiguredAgentRow) {
         color: row.color,
         computerId: row.computerId,
         connectionAdmin: row.connectionAdmin,
+        proactiveWork: row.proactiveWork,
         createdAt: row.createdAt.toISOString(),
         createdByAgentId: row.createdByAgentId ?? null,
         createdByUserId: row.createdByUserId ?? null,

@@ -57,6 +57,7 @@ test('ten assignments to an idle Captain wake it once, by priority then age', as
     expect(start?.issueAssignments?.[1]).toEqual({
         by: `@${seed.humanHandle}`,
         byAgent: false,
+        canWait: true,
         code: 'GEN-1',
         id: `issue-assign:${results[0]?.issue.id}:1`,
         issueId: results[0]?.issue.id ?? '',

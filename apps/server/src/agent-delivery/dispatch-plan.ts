@@ -1,6 +1,7 @@
 import type { AgentActivityEvent, AgentCommand } from '@haus/api';
 import { machineChangeHolds } from '../agent-machine/machine-change-read.ts';
 import { revokeRunnerCredentialsForRun } from '../computers/runner-credentials.ts';
+import { enqueueIdlePickup } from '../issues/idle-issue-pickup.ts';
 import { planAfterYield, yieldMemoryTidy } from '../memory-tidy/memory-tidy-yield.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
@@ -39,6 +40,7 @@ export interface DispatchPlan {
 }
 
 export interface DispatchOptions {
+    idlePickup?: boolean;
     resendActive?: boolean;
 }
 
@@ -88,6 +90,9 @@ const planDispatchFrame: PlanDispatchFrame = async (tx, route, transport, agentI
     }
     if (await holdsNewRun(tx, transport, state)) {
         return null;
+    }
+    if (options?.idlePickup) {
+        await enqueueIdlePickup(tx, agentId);
     }
     return await planNewRun(tx, state, config);
 };

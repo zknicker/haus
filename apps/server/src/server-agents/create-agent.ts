@@ -178,6 +178,7 @@ export async function createAgentInTransaction(
             pausedAt: null,
             retryAfter: null,
             connectionAdmin: false,
+            proactiveWork: true,
             modelConnectionId: null,
             createdAt: new Date(),
             createdByAgentId,

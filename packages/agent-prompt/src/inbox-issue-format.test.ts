@@ -39,7 +39,7 @@ test('an assignment run lists each Issue and teaches the queue once', () => {
     );
 });
 
-test('an idle pickup teaches the post-claim Project note without inventing delivery', () => {
+test('an idle pickup keeps routine progress on the Issue and Task', () => {
     const guidance = composeIssueAssignmentInput(
         [{ ...assignment, pickup: { channelId: 'cht_tech', channelName: 'tech' } }],
         'captain'
@@ -47,7 +47,8 @@ test('an idle pickup teaches the post-claim Project note without inventing deliv
     expect(guidance).toContain('idle pickup');
     expect(guidance).toContain('GEN-12 is an idle pickup in #tech');
     expect(guidance).toContain('haus issue wait GEN-12');
-    expect(guidance).toContain('one message in #tech');
+    expect(guidance).toContain('routine progress on GEN-12 and its linked Task');
+    expect(guidance).toContain('Post in #tech only when others need to act or change plans');
 });
 
 test('an event run quotes a comment and names state changes and closed sub-issues', () => {
@@ -103,7 +104,7 @@ test('a busy notice counts Issue items without their content', () => {
     );
 });
 
-test('the pilot crew can ask for an Issue decision without a Captain pickup announcement', () => {
+test('the crew can ask for an Issue decision without a Captain pickup announcement', () => {
     const crew = composeIssueAssignmentInput([{ ...assignment, canWait: true }], 'task');
     expect(crew).toContain('haus decision ask --issue GEN-12');
     expect(crew).toContain('--dependency');

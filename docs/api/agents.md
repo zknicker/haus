@@ -21,6 +21,11 @@ Agent's workspace, skills, queue, session process, execution runtime, model acce
 execution state. Each Computer report carries the applied runtime, model, and reasoning effort;
 Server keeps that effective snapshot separate from the operator's desired configuration.
 
+Owners and Admins can call `agent.setProactiveWork({ serverId, agentId, proactiveWork })`
+for an active Captain. The boolean defaults to true. The mutation returns the Agent ID and
+setting and announces `agent.onUpdated`. Turning it off stops new idle Todo pickups while
+preserving direct requests, active runs, scheduled reviews and assignment delivery.
+
 Each turn's start frame carries the current profile name in `agentDisplayName`.
 The Captain introduces itself with that name. The separate `agentName` field carries
 the handle for @mentions and `drive/agents/<handle>/`. A display rename leaves

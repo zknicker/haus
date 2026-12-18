@@ -138,6 +138,7 @@ export * from './computer-secrets.ts';
 export * from './computer-system-events.ts';
 export * from './computer-update.ts';
 export * from './connection-admin.ts';
+export * from './proactive-work.ts';
 export * from './connection-chips.ts';
 export * from './connection-presets.ts';
 export * from './development-chat-demos.ts';

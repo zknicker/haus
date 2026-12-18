@@ -33,10 +33,8 @@ let board: TaskBoard;
 let forgeChatId: string;
 let forgeRunner: ResolvedRunner;
 let forgeDelivery: ReturnType<typeof offlineDelivery>;
-const previousPilotFlag = process.env.HAUS_FORGE_PILOT;
 
 beforeAll(async () => {
-    process.env.HAUS_FORGE_PILOT = '1';
     cluster = await startMigratedDatabase();
     connection = await connectHausDatabase(cluster.databaseUrl);
     board = await seedTaskBoard(connection.db);
@@ -92,11 +90,6 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-    if (previousPilotFlag === undefined) {
-        delete process.env.HAUS_FORGE_PILOT;
-    } else {
-        process.env.HAUS_FORGE_PILOT = previousPilotFlag;
-    }
     await connection?.close();
     await cluster?.stop();
 });
