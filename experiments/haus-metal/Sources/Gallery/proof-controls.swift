@@ -7,6 +7,7 @@ extension Proof {
             try checkButtonFeedback(scheme)
             try checkSelectionFeedback(scheme)
             try checkPressableFeedback(scheme)
+            try checkSplitButton()
             scene.send(.theme)
         }
         print("Controls passed hover, press, drag cancellation and return, keyboard focus, disabled input and AX")
@@ -75,6 +76,12 @@ extension Proof {
         try space(.keyUp)
         guard scene.state.trigger == 0, scene.pressed == nil else {
             throw GalleryError.failed("Keyboard Space did not activate exactly once on release")
+        }
+        try space(.keyDown)
+        try key("@escape")
+        try space(.keyUp)
+        guard scene.state.trigger == 0, scene.pressed == nil, scene.focusRing == done.id else {
+            throw GalleryError.failed("Escape did not cancel a held keyboard press")
         }
 
         try click(find("Enabled"))
@@ -167,14 +174,23 @@ extension Proof {
 
         try open("Icon buttons", "Formatting")
         let bold = try find("Bold")
-        guard !bold.isNativeToggle, view.nativeToggles[bold.id] == nil else {
-            throw GalleryError.failed("Formatting stays on the canvas")
+        let boldNative = try nativeToggle(bold)
+        guard view.elements[bold.id] == nil, boldNative.isEnabled else {
+            throw GalleryError.failed("Formatting is not one native toggle")
         }
-        try click(bold)
+        try clickNative(bold, at: CGPoint(x: bold.bounds.midX, y: bold.bounds.midY))
         guard try find("Bold").selected != 0, let toggleElement = try axElement(bold),
             toggleElement.accessibilityValue() as? Int == 1, toggleElement.accessibilityPerformPress(),
-            try find("Bold").selected == 0
+            try find("Bold").selected == 0, try nativeToggle(find("Bold")) === boldNative
         else { throw GalleryError.failed("Formatting toggle selection") }
+        view.focus(try find("Italic"))
+        try key("@space")
+        guard try find("Italic").selected != 0, view.window?.firstResponder === (try nativeToggle(find("Italic")))
+        else { throw GalleryError.failed("Formatting Space did not toggle once") }
+        try press("Enabled")
+        guard let boldCell = boldNative.cell, !boldNative.isEnabled, !boldCell.isAccessibilityEnabled(),
+            !boldCell.accessibilityPerformPress(), boldNative === view.nativeToggles[bold.id]
+        else { throw GalleryError.failed("Disabled Formatting toggle stayed active") }
     }
 
     private func checkPressableFeedback(_ scheme: String) throws {

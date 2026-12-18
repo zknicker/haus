@@ -7,6 +7,7 @@ enum Action: Int32 {
         tint, peek, preview, answer, closeTab, openTab, saturation, hue
     case boardCard, boardHandle, boardLift, boardPreview, boardLane, boardCancel
     case dueDate, calendarMonth, calendarDay, calendarClear, repository, openProject, nativePicker
+    case saveMode
 }
 
 enum Input: Int32 { case field, notes, message, prompt, search, command, answer, code, oneTimeCode, hex }

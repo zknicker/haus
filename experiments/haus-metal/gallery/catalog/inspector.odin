@@ -33,8 +33,11 @@ options :: proc(c:^ui.Canvas, r:Regions, s:State, toggle:cstring, choices:[]cstr
     ui.switcher(c,Action.Toggle,{b.x,b.y+92,b.w,40},toggle,s.toggle != 0)
     ui.fill(c,{b.x,b.y+150,b.w,1},.Line)
     ui.label(c,{b.x,b.y+168,b.w,24},"Variant",.Label)
+    // Keep the 34pt pitch while it fits. Many variants tighten it so the last row stays inside the inspector.
+    pitch := f32(34)
+    if len(choices) > 1 { pitch = clamp(f32(int((b.h-198-32)/f32(len(choices)-1))),28,34) }
     for name,i in choices {
-        row := ui.box(b.x,b.y+198+f32(i)*34,b.w,32)
+        row := ui.box(b.x,b.y+198+f32(i)*pitch,b.w,min(f32(32),pitch))
         active := i32(i) == s.variant
         ui.symbol(c,{b.x,row.y,17,32},active ? "checkmark.circle.fill" : "circle",active ? .Text : .Muted,14)
         ui.label(c,{b.x+26,row.y,b.w-26,32},name)

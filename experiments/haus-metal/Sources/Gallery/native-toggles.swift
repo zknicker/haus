@@ -1,7 +1,7 @@
 import AppKit
 
 extension Command {
-    /// A switch or a `ui.checkbox`. `ui.choice`, icon toggles and tags stay canvas targets.
+    /// A switch, an icon toggle or a `ui.checkbox`. `ui.choice`, chips, file rows and tags stay canvas targets.
     var isNativeToggle: Bool {
         (type == .target || type == .disabled) && (semanticRole == .toggle || semanticRole == .checkbox)
     }

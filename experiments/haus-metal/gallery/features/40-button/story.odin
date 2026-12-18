@@ -2,10 +2,12 @@ package button
 import "kit:ui"
 import "gallery:catalog"
 
-styles := [?]cstring{"Primary","Secondary","Outline","Danger","Ghost","Soft danger","Tertiary"}
-tones := [?]ui.Button{.Primary,.Secondary,.Outline,.Danger,.Ghost,.Danger_Soft,.Tertiary}
-actions := [?]cstring{"Continue","Save draft","Preview","Remove","More","Archive","Later"}
-receipts := [?]cstring{"Done","Saved","Opened","Removed","Less","Undo","Set"}
+A :: catalog.Action
+styles := [?]cstring{"Primary","Secondary","Outline","Danger","Ghost","Soft danger","Tertiary","Split"}
+tones := [?]ui.Button{.Primary,.Secondary,.Outline,.Danger,.Ghost,.Danger_Soft,.Tertiary,.Primary}
+actions := [?]cstring{"Continue","Save draft","Preview","Remove","More","Archive","Later","Save"}
+receipts := [?]cstring{"Done","Saved","Opened","Removed","Less","Undo","Set","Saved"}
+SPLIT :: 7
 
 story :: proc() -> catalog.Example {
     return {"Buttons","cursorarrow.click","Actions with immediate feedback, disabled states and clear hierarchy.",.Controls,draw}
@@ -13,14 +15,53 @@ story :: proc() -> catalog.Example {
 draw :: proc(c:^ui.Canvas,r:catalog.Regions,s:catalog.State) {
     i := s.variant
     name := s.trigger == 0 ? actions[i] : receipts[i]
-    b := button_box(c,r.preview,name,s.size)
-    ui.button(c,catalog.Action.Trigger,b,name,tones[i],s.toggle == 0)
+    if i == SPLIT {
+        // The label keeps its identity through a press. The receipt is a status below it, cleared by any mode choice.
+        share := s.selection == 1
+        split(c,r.preview,share ? "Save and share" : "Save",s.size,s.toggle == 0,s.selection)
+        if s.trigger != 0 {
+            ui.label(c,ui.center(r.preview,240,24,40),share ? "Shared" : "Saved",.Detail,.Muted,.Center)
+        }
+    } else {
+        b := button_box(c,r.preview,name,s.size)
+        ui.button(c,A.Trigger,b,name,tones[i],s.toggle == 0)
+    }
     catalog.options(c,r,s,"Enabled",styles[:])
     for _,j in styles {
         tile := catalog.variant(c,r,s,styles[:],j)
+        if j == SPLIT {
+            split_sample(c,tile)
+            continue
+        }
         sample := button_box(c,tile,actions[j],1)
-        ui.button(c,catalog.Action.Trigger,sample,actions[j],tones[j],interactive=false)
+        ui.button(c,A.Trigger,sample,actions[j],tones[j],interactive=false)
     }
+}
+
+// The primary button does the task. The chevron is its own target and anchors a menu of other ways to do it.
+split :: proc(c:^ui.Canvas, region:ui.Box, title:cstring, size:i32, disabled:bool, selection:i32) {
+    main := button_box(c,region,title,size)
+    gap := f32(2)
+    left := ui.center(region,main.w+gap+main.h,main.h).x
+    ui.button(c,A.Trigger,{left,main.y,main.w,main.h},title,.Primary,disabled)
+    chevron := ui.box(left+main.w+gap,main.y,main.h,main.h)
+    ui.icon_button(c,chevron,"More save options","chevron.down",A.Menu,1,enabled=!disabled,role=.Popup,style=.Primary)
+    if disabled { return }
+    ui.menu_item(c,"Save",A.Save_Mode,0,selection == 0)
+    ui.menu_item(c,"Save and share",A.Save_Mode,1,selection == 1)
+    ui.menu_item(c,"Save as template",A.Save_Mode,2,enabled=false)
+}
+
+// A narrow variant tile shows the shape only: a primary icon beside its chevron.
+split_sample :: proc(c:^ui.Canvas, tile:ui.Box) {
+    b := ui.center(tile,min(tile.w,56),ui.BUTTON_MD)
+    radius := min(b.h/2,f32(ui.BUTTON_RADIUS))
+    main := ui.box(b.x,b.y,b.w-b.h-2,b.h)
+    chevron := ui.box(b.x+b.w-b.h,b.y,b.h,b.h)
+    ui.fill(c,main,.Accent,radius)
+    ui.symbol(c,main,"square.and.arrow.down",.On_Accent,14)
+    ui.fill(c,chevron,.Accent,radius)
+    ui.symbol(c,chevron,"chevron.down",.On_Accent,16)
 }
 
 button_box :: proc(c:^ui.Canvas, region:ui.Box, title:cstring, size:i32) -> ui.Box {

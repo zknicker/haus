@@ -51,6 +51,15 @@ extension Proof {
         print("Menu", control.title, title)
     }
 
+    /// Pumps the run loop until `condition` holds or `timeout` passes; returns whether it held.
+    func waitFor(_ condition: () -> Bool, timeout: TimeInterval = 1) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition(), Date() < deadline {
+            RunLoop.main.run(mode: .default, before: min(deadline, Date().addingTimeInterval(0.02)))
+        }
+        return condition()
+    }
+
     func clickMenuRow(_ menu: GalleryMenu, _ index: Int) throws {
         let row = menu.surface.visibleRowBounds(index)
         let point = view.convert(CGPoint(x: row.midX, y: row.midY), from: menu.surface)
@@ -131,6 +140,21 @@ extension Proof {
         try key("@escape")
         guard view.tooltip.surface == nil, scene.focused?.id == actions.id else {
             throw GalleryError.failed("Escape did not dismiss the tooltip")
+        }
+        try hover(actions)
+        guard waitFor({ view.tooltip.surface != nil }), let shown = view.tooltip.surface else {
+            throw GalleryError.failed("Hover tooltip delay")
+        }
+        let away = try pointer(.mouseMoved, at: CGPoint(x: 1, y: 1))
+        view.mouseMoved(with: away)
+        try hover(actions)
+        _ = waitFor({ false }, timeout: 0.4)  // outlast the 120 ms exit grace
+        guard view.tooltip.surface === shown else {
+            throw GalleryError.failed("Tooltip re-entry did not keep the visible tooltip")
+        }
+        view.mouseMoved(with: away)
+        guard waitFor({ view.tooltip.surface == nil }) else {
+            throw GalleryError.failed("Tooltip stayed after pointer exit")
         }
         print("Verified visible menu choices, compact placement, disabled options, keyboard and pointer selection, dismissal, focus return, accessibility and tooltips")
         try checkIssueActions()

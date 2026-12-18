@@ -24,9 +24,10 @@ icon_button :: proc(c:^Canvas, b:Box, name,icon:cstring, action:$A, value:i32 = 
 }
 
 // Use the selected neutral fill of Haus's ghost ToggleButton.
+// An independent toggle: the Mac host owns it as a native switch, never a chip or a file row.
 icon_toggle :: proc(c:^Canvas, b:Box, name,icon:cstring, action:$A, value:i32, selected:bool,
                    enabled:bool = true, round:bool = false) {
-    icon_button(c,b,name,icon,action,value,enabled=enabled,role=.Check,selected=selected,
+    icon_button(c,b,name,icon,action,value,enabled=enabled,role=.Switch,selected=selected,
         style=selected ? .Secondary : .Ghost,round=round)
 }
 

@@ -44,6 +44,7 @@ gallery_event :: proc "c" (s:^catalog.State, action:catalog.Action, value:i32) {
         s.selection = value
     case .Close_Tab: s.flags |= 1<<u32(value)
     case .Select: s.selection = value
+    case .Save_Mode: s.selection, s.trigger = value, 0
     case .Open_Project: s.selection, s.panel = value, 0
     case .Repository:
         if s.selection != value { s.selection, s.order = value, 0 }
