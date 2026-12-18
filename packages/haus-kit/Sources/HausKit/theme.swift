@@ -16,7 +16,7 @@ public enum KitMetrics {
 
 public enum Theme {
     public enum Ink: Int {
-        case base, rail, surface, workspace, agent_bubble, peer_bubble, decision_option, raised, line, text, muted, accent, soft, on_accent, success, danger, warning, focus, outline, field_border, composer_focus, segment, secondary, danger_text, danger_wash, success_text, success_wash, warning_text, warning_wash, accent_text, on_danger, disabled_accent, disabled_on_accent, disabled_danger, overlay, tooltip, tooltip_text, default_hover, accent_hover, danger_hover, danger_wash_hover, switch_thumb, switch_hover, chart_1, chart_2, chart_5
+        case base, rail, surface, workspace, agent_bubble, peer_bubble, decision_option, raised, line, text, muted, accent, soft, on_accent, success, danger, warning, focus, outline, field_border, composer_focus, segment, secondary, danger_text, danger_wash, success_text, success_wash, warning_text, warning_wash, accent_text, on_danger, disabled_accent, disabled_on_accent, disabled_danger, overlay, tooltip, tooltip_text, default_hover, accent_hover, danger_hover, danger_wash_hover, switch_thumb, switch_hover, chart_1, chart_2, chart_5, reaction_diecut, reaction_puff, reaction_speck
     }
     static let dark: [UInt32] = [
         0x060607ff, // --background
@@ -65,6 +65,9 @@ public enum Theme {
         0x3987e5ff, // --chart-1
         0xd95926ff, // --chart-2
         0x9f9fa9ff, // --chart-5
+        0x0a0a0bff, // --reaction-diecut
+        0x787a8673, // --reaction-puff
+        0xaaacb8b3, // --reaction-speck
     ]
     static let light: [UInt32] = [
         0xf5f5f6ff, // --background
@@ -113,6 +116,9 @@ public enum Theme {
         0x2a78d6ff, // --chart-1
         0xeb6834ff, // --chart-2
         0x9f9fa9ff, // --chart-5
+        0xffffffff, // --reaction-diecut
+        0xcbcdd68c, // --reaction-puff
+        0xaaaebccc, // --reaction-speck
     ]
     static let sizes: [CGFloat] = [14, 12, 13, 24, 18, 20, 13, 13, 12]
 }

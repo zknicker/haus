@@ -118,6 +118,8 @@ parity('chat.reactions', (run) =>
         ]);
         await verifyNovaCaptures(app, run.output, [
             'nova-picker.png',
+            'nova-stamp.png',
+            'nova-impact.png',
             'nova-reactions.png',
             'nova-removed.png',
             'nova.png',

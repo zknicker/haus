@@ -159,7 +159,7 @@ extension GalleryView {
                 child.setAccessibilityParent(self)
                 child.setAccessibilityIdentifier(key)
                 child.setAccessibilityFrame(rect)
-                child.setAccessibilityLabel(control.title)
+                child.setAccessibilityLabel(control.reactionLabel)
                 child.setAccessibilityEnabled(control.type != .disabled)
                 child.updateFocus(scene.focus == key && activeMenu == nil)
                 let previous = child.accessibilityValue() as? Int

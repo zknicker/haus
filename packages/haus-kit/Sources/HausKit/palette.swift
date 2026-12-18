@@ -1,6 +1,8 @@
 import AppKit
 
 extension KitMetrics {
+    public static func identityRadius(for size: CGFloat) -> CGFloat { radius * size / 16 }
+
     public static func labelWidth(_ title: String, points: CGFloat = 13) -> Float {
         let font = NSFont.systemFont(ofSize: points)
         return Float(ceil((title as NSString).size(withAttributes: [.font: font]).width))

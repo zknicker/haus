@@ -30,7 +30,7 @@ chat :: proc(c:^ui.Canvas,r:Regions,s:State,embedded:bool = false) {
     ui.menu_item(c,"Message actions",Action.Panel,3,popup=true)
     toolbar(c,s,bubble,b.x+b.w)
     if s.copied==1 { ui.label(c,{b.x+b.w-66,y+46,66,24},"Copied",.Caption,.Muted,.Right) }
-    more := reaction_strip(c,{left,y+44,b.x+b.w-left,26},s)
+    more := reaction_strip(c,{left,y+39,b.x+b.w-left,26},s)
     offline := s.variant==3 && !flag(s,4)
     if s.variant==0 && (s.sent==0 || input.y-y > 210) {
         height := min(f32(ui.MEDIA_HEIGHT),input.y-y-98)

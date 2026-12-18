@@ -13,6 +13,10 @@ import MetalKit
     private var anchor: CGPoint = .zero
     private var wheel: CGFloat = 0
     var activeMenu: GalleryMenu?
+    var stickers: [String: KitSticker] = [:]
+    var stickerGeneration = -1
+    var lastReactions: UInt64 = 0
+    var reviewStamps = false
     let tooltip = GalleryTooltip()
     var referenceDelay: Timer?
     var readable: [String: NSScrollView] = [:]
@@ -85,6 +89,7 @@ import MetalKit
         alignFields()
         alignNativePickers()
         alignNativeToggles()
+        alignStickers()
         placeMenu()
         tooltip.dismiss()
         window?.invalidateCursorRects(for: self)
@@ -124,16 +129,17 @@ import MetalKit
             return
         }
         let item = control(at: p)
-        showTooltip(for: item ?? scene.portrait(at: p), input: .pointer)
+        if item?.isSticker != true { showTooltip(for: item ?? scene.portrait(at: p), input: .pointer) }
         let changed = scene.items.contains {
             $0.type == .reveal && ($0.bounds.contains(p) != (scene.pointer.map($0.bounds.contains) == true))
         }
         scene.pointer = p
-        guard changed || item?.id != scene.hover else { return }
+        guard changed || item?.id != scene.hover || scene.state.preview < 0 else { return }
         scene.hover = item?.id
-        let fallback = scene.keyboardNavigation ? scene.focused : nil
+        let fallback = stickerUnderPointer(p) ?? (scene.keyboardNavigation ? scene.focused : nil)
         if item?.isReference == true { hoverReference() }
         else { preview(item?.action == .peek || item?.isSticker == true ? item : fallback) }
+        if let item, item.isSticker { showTooltip(for: liveControl(item), input: .pointer) }
         if window?.isVisible == true { draw() }
     }
 

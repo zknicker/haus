@@ -24,7 +24,7 @@ import AppKit
             return
         }
         owner = control.id
-        let delay = input == .keyboard || control.isPortrait || surface != nil ? 0 : 200
+        let delay = input == .keyboard || control.isSticker || control.isPortrait || surface != nil ? 0 : 200
         if delay == 0 {
             present(control, in: view)
         } else {
@@ -41,8 +41,12 @@ import AppKit
 
     private func present(_ control: Command, in view: GalleryView) {
         shown = control.id
-        let replacement = KitAnchoredTooltip(control.title, palette: Palette(view.scene))
-        replacement.place(at: control.bounds, inside: view.bounds)
+        let sticker = control.isSticker && control.action == .react
+        let peer = control.control_key == -1
+        let portrait = sticker ? NSImage(named: peer ? "tiny" : "owner") : nil
+        let title = sticker ? (peer ? "Tiny" : "You") : control.title
+        let replacement = KitAnchoredTooltip(title, palette: Palette(view.scene), portrait: portrait)
+        replacement.place(at: control.bounds.offsetBy(dx: 0, dy: sticker ? -6 : 0), inside: view.bounds)
         let animate = view.scene.motionEnabled
         let previous = surface
         surface = replacement

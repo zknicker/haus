@@ -130,6 +130,8 @@ struct Quad {
                 continue
             }
             let down = id == scene.pressed
+            let sticker = target.semanticRole == .check && scene.stickerViews.contains(where: { $0.identifier?.rawValue == id })
+            if sticker && !focus { continue }
             let hover = id == scene.hover && !(target.semanticRole == .tab && target.selected != 0)
             if focus || down || hover {
                 let frame = scene.controlFrame(target)

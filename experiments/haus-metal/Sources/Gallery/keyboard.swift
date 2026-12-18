@@ -10,8 +10,8 @@ extension GalleryView {
         if let keyPress, item?.id != keyPress.id { cancelPress() }
         if let item, item.action == .calendarDay { updateCalendarFocus(item.value) }
         scene.focus = item?.id
-        if scene.keyboardNavigation && presentsTooltip { showTooltip(for: item, input: .keyboard) }
         preview(item)
+        if scene.keyboardNavigation && presentsTooltip { showTooltip(for: item.flatMap { liveControl($0) }, input: .keyboard) }
         if let item, let text = readable[item.id]?.documentView {
             window?.makeFirstResponder(text)
             refreshFocus()
@@ -113,6 +113,9 @@ extension GalleryView {
                 }
             } else if item.action == .choose, item.semanticRole == .button, let trigger = scene.controls.first(where: { $0.action == .panel }) {
                 focus(trigger)
+            } else if item.isSticker && scene.keyboardNavigation {
+                focus(scene.controls.first { $0.id == item.id } ?? scene.controls.first { $0.isSticker }
+                    ?? scene.controls.first { $0.semanticRole == .message || $0.semanticRole == .gridCell })
             } else if isChoice(item) {
                 focus(scene.controls.first { $0.id == item.id })
             } else if item.action == .closeTab || item.action == .openTab {

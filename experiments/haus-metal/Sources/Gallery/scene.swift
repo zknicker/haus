@@ -5,6 +5,7 @@ import AppKit
     var textScale: CGFloat { CGFloat(13 + state.type_size) / 13 }
 
     private(set) var state = GalleryState()
+    var stickerViews: [KitSticker] = []
     private(set) var items: [Command] = []
     private(set) var controls: [Command] = []
     private(set) var size = CGSize(width: 1200, height: 836)

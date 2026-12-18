@@ -111,6 +111,7 @@ compact composer as it grows, use the [Nova replay](../../apps/nova/parity/READM
 | Sidebar → Workspace | Compare the height, gap and circular ends of Search and New. Try filtering and opening an item with Return in the local example. |
 | Home composer | Check Device and repository hover insets, the open repository menu and keyboard focus on Cloud. Filter models to no results and check that the effort slider stays put. |
 | AI chat | Click selectable text, open its context menu and enter the reaction picker. Compare the 4-point gap and 12-point viewport clearance. Escape unwinds one layer. |
+| Emoji & reactions | Compare the AI chat stamp at 65, 338, 455 and 1250 ms, then the light outline. See `native/pile.png` and `native/pile-raised.png` for Gallery-only arrival order, overlap and hover. |
 | Decisions and Inbox | Inspect inline choices, custom reply and the separate Inbox card. The Inbox capture uses a 1512 × 960 window to fit the full 680-point column with room for a scrollbar. The driver restores the original size for the next capture. |
 | Workspace tabs | Inspect the portrait and close target within the active tab. |
 | Task chat | Open and close the activity. Check the nested rows, intermediate frames, reversal and reduced motion. |

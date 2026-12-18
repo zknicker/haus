@@ -54,7 +54,7 @@ import HausTransport
     var drafts = ChatDrafts()
     var mentionOptionsByChat: [String: [MentionOption]] = [:]
     var mentionRead: Task<Void, Never>?
-    var pendingReactions: Set<ReactionWrite> = []
+    var pendingReactions: [(key: ReactionWrite, adding: Bool)] = []
     var reactionErrors: [String: String] = [:]
     let attachmentStaging = DraftAttachmentStaging()
     var attachmentImport: Task<Void, Never>?

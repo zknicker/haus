@@ -80,6 +80,7 @@ import NovaClient
     var quote: NSButton?
     var quoteWidth: CGFloat = 0
     var attachments: AttachmentStrip?
+    var messageID: String?
     var reactions: ReactionPile?
     var claim: ClaimChip?
     var code: [NSButton] = []
@@ -104,7 +105,7 @@ import NovaClient
         }
         if let reactions {
             reactions.frame.origin = .init(x: row.end ? row.box.maxX - reactions.frame.width : row.box.minX,
-                                          y: row.box.maxY + row.mediaHeight + row.claimHeight + 5)
+                                          y: row.box.maxY + row.mediaHeight + row.claimHeight)
         }
         if let claim {
             claim.frame.size.width = min(claim.intrinsicWidth, max(80, view.bounds.width * 0.75))
@@ -139,12 +140,19 @@ extension Transcript {
 
     func decorate(in surface: Surface, switched: Bool) {
         let strips = switched ? [] : rowDecorations.compactMap(\.attachments)
+        var previous: [String: MessageDecorations] = [:]
+        if !switched {
+            for row in rowDecorations {
+                if let id = row.messageID { previous[id] = row }
+            }
+        }
+        movingStickers.removeAll()
         view.highlight?.removeFromSuperview()
         for row in rowDecorations { row.remove() }
         let palette = Palette(surface.scene)
         let client = surface.client
         rowDecorations = rows.map { row in
-            var local = MessageDecorations()
+            var local = MessageDecorations(messageID: row.message.id)
             if !row.end && !row.follows {
                 let avatar = ImageTile(frame: .init(x: 8, y: 0, width: 30, height: 30))
                 avatar.clipRadius = KitMetrics.identityRadius(for: avatar.bounds.width)
@@ -182,7 +190,7 @@ extension Transcript {
                 local.attachments = attach(row, in: surface, frame: frame, offset: previous?.documentVisibleRect.minX ?? 0)
             }
             if let posted = row.message.posted, !posted.reactions.isEmpty {
-                let pile = ReactionPile(posted, viewer: client.viewerID, client: client, palette: palette)
+                let pile = ReactionPile(posted, surface: surface, palette: palette, previous: previous[posted.id])
                 local.reactions = pile
                 view.addSubview(pile)
             }
@@ -226,10 +234,6 @@ extension Transcript {
             let id = row.message.quote?.id else { return }
         surface?.client.jumpToMessage(id)
     }
-}
-
-extension KitMetrics {
-    static func identityRadius(for size: CGFloat) -> CGFloat { radius * size / 16 }
 }
 
 final class ImageTile: NSImageView {

@@ -48,6 +48,9 @@ Ink :: enum i32 {
     Chart_1,
     Chart_2,
     Chart_5,
+    Reaction_Diecut,
+    Reaction_Puff,
+    Reaction_Speck,
 }
 
 SPACE :: 3.75

@@ -17,6 +17,7 @@ public enum RendererError: Error { case noGPU, capture }
     var focusRing: String? { get }
     var composerFocused: Bool { get }
     var pointer: CGPoint? { get }
+    var stickerViews: [KitSticker] { get }
     var hover: String? { get }
     var pressed: String? { get }
     func identifier(_ item: Command) -> String
@@ -29,6 +30,7 @@ extension DisplayScene {
     public var textScale: CGFloat { 1 }
     public var focusRing: String? { focus }
     public var pointer: CGPoint? { nil }
+    public var stickerViews: [KitSticker] { [] }
     public var composerFocused: Bool {
         guard let focus else { return false }
         return controls.contains { $0.semanticRole == .editor && identifier($0) == focus }

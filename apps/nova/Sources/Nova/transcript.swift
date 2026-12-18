@@ -30,6 +30,8 @@ import HausModels
     var focusedReply: String?
     let media = TranscriptMedia()
     let blocks = TranscriptBlocks()
+    var manualStamps = false
+    var movingStickers: [KitSticker] = []
     var rowDecorations: [MessageDecorations] = []
     var updating = false
 
@@ -110,7 +112,7 @@ import HausModels
             message.body?.decision.map { (message.id, $0.question) }
         }, uniquingKeysWith: { first, _ in first })
         let messages = frame == nil ? [] : canonical.map {
-            TranscriptEntry($0, tasks: branches[$0.id] ?? [], questions: questions)
+            TranscriptEntry(client.displayingReactions($0), tasks: branches[$0.id] ?? [], questions: questions)
         } + outgoing
         let oldTop = view.visibleRect.minY
         let first = rows.first { view.visibleRect.intersects($0.fullBounds) }

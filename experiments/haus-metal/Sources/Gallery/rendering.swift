@@ -7,7 +7,7 @@ extension GalleryView {
     }
 
     func scheduleFrame() {
-        let active = motionAllowed && (scene.animated || renderer.revealing || renderer.controlAnimating || renderer.composer.active)
+        let active = motionAllowed && (stickers.values.contains(where: \.animating) || scene.animated || renderer.revealing || renderer.controlAnimating || renderer.composer.active)
         if active && display?.isPaused == true { previous = CACurrentMediaTime() }
         display?.isPaused = !active
     }
@@ -18,6 +18,7 @@ extension GalleryView {
         previous = now
         elapsed += delta
         renderer.advanceDisclosure(by: delta)
+        for face in stickers.values { face.advance(by: CGFloat(delta)) }
         renderer.advanceControls(by: delta)
         advanceComposer(by: delta)
         draw()
@@ -48,6 +49,7 @@ extension GalleryView {
 
     func draw(in view: MTKView) {
         guard currentRenderPassDescriptor != nil, let drawable = currentDrawable else { return }
+        updateStickerFocus()
         _ = renderer.draw(scene, time: elapsed, target: drawable.texture, drawable: drawable,
                           animateControls: motionAllowed)
         scheduleFrame()

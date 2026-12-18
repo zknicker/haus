@@ -19,6 +19,7 @@ State :: struct {
     typed, editor_height, attached, sent, matches, split: i32,
     sorting: Order,
     reactions: u64,
+    reaction_order: [64]i32,
     preview, copied, receipt_height, has_context: i32,
     anchor_x, anchor_y: f32,
     color: ui.Color,

@@ -160,7 +160,14 @@ extension DisplayScene {
             case .scrollShadow:
                 Raster.drawScrollShadow(cmd, color: ink, in: context)
             case .sticker:
-                KitSticker.draw(cmd.title, in: rect, index: Int(cmd.value))
+                // A modal occludes the live sticker views. Draw their resting faces beneath it.
+                if overlay > 0 || scene.stickerViews.isEmpty {
+                    context.saveGState()
+                    context.translateBy(x: rect.midX, y: rect.midY)
+                    context.rotate(by: (cmd.value.isMultiple(of: 2) ? -8 : 8) * .pi / 180)
+                    StickerFace.draw(StickerFace.image(cmd.title, edge: palette[.reaction_diecut]))
+                    context.restoreGState()
+                }
             case .photo:
                 guard let image = scene.photo(cmd) else { preconditionFailure(cmd.title) }
                 NSGraphicsContext.saveGraphicsState()

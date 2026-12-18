@@ -205,12 +205,12 @@ folders and paging back through Activity. Keep those journeys separate.
 
 ### Sprint 3 · Daily chat
 
-[Compare replies, reactions and files](parity/README.md#replies-reactions-and-files) on
-the isolated Server. In both clients an inline reply keeps its parent after reload and
-jumps beyond the latest 50 messages. Adding a reaction, reloading, removing it and reloading
-again preserves the peer’s stickers in order. Two PNGs and three documents go from pending
-to confirmed per client. The journeys check stored identity, order, bytes, visible controls,
-zoom and movement to the second image. The Nova viewer also restores focus on Escape.
+[Compare replies, reactions and files](parity/README.md#replies-reactions-and-files) on the isolated Server.
+Replies keep their parent and jump beyond the latest 50 messages. A pending sticker stamps once.
+Reload and removal preserve peer order. Gallery compares the die-cut and landing in five captures.
+Impact moves the sticker only while Electron nudges the whole row. Keep native text selection stable.
+Compare two PNGs and three documents per client for identity, order, bytes, controls and zoom.
+Move to the second image and press Escape to check focus restoration.
 
 Review found that a retry after editing only surrounding whitespace could post the same
 message twice. Compare the submitted text when deciding whether to reuse the nonce. A late

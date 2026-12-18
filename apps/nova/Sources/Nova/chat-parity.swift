@@ -156,6 +156,9 @@ extension Parity {
                 return .init(label: label, checked: checked == 1)
             }
         }
+        guard surface.transcript.movingStickers.isEmpty else { throw Failure(reason: "Replayed saved reactions") }
+        surface.transcript.manualStamps = true
+        defer { surface.transcript.manualStamps = false }
         let before = observed()
         let beforeStickers = try observedStickers()
         let owner = request.viewerID
@@ -190,9 +193,21 @@ extension Parity {
             surface.refresh()
         } else {
             try verifyReactionPicker(row, in: surface, output: output)
+            surface.refresh()
+            guard let face = stickers().first(where: { $0.actorID == owner })?.face,
+                surface.transcript.movingStickers.filter(\.stamping) == [face], surface.client.reactionPending(messageID: id, emoji: request.emoji)
+            else { throw Failure(reason: "Picker did not stamp only the new actor before the receipt") }
+            surface.transcript.advanceStickers(by: 0.065)
+            try capture(surface, to: output.appendingPathComponent("nova-stamp.png"))
+            surface.transcript.advanceStickers(by: 0.29)
+            try capture(surface, to: output.appendingPathComponent("nova-impact.png"))
+            surface.transcript.advanceStickers(by: 1)
         }
         try await wait("Observe the changed reaction pile") {
             !surface.client.reactionPending(messageID: id, emoji: request.emoji) && observed() != before
+        }
+        if !restoring && !surface.transcript.movingStickers.isEmpty {
+            throw Failure(reason: "Server receipt replayed the reaction")
         }
         guard surface.actions.isHidden else { throw Failure(reason: "Reaction menu stayed open") }
         try capture(surface, to: output.appendingPathComponent(restoring ? "nova-removed.png" : "nova-reactions.png"))

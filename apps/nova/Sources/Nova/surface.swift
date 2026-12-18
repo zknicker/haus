@@ -95,7 +95,6 @@ import NovaClient
     }
 
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
-
     override func draw() {
         guard window?.occlusionState.contains(.visible) == true else { return }
         if resizeSubmission != nil {
@@ -137,6 +136,7 @@ import NovaClient
         if !isPaused {
             time = Float(now.truncatingRemainder(dividingBy: 3600))
             let delta = Float(now - lastFrame)
+            transcript.advanceStickers(by: CGFloat(delta))
             renderer.advanceControls(by: delta)
             if !manualComposerMotion { advanceComposer(by: delta) }
         }
@@ -147,14 +147,14 @@ import NovaClient
         submissions += 1
         updateMotion()
     }
-
     var motionAllowed: Bool {
         window?.occlusionState.contains(.visible) == true
             && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
 
     @objc func updateMotion() {
-        let active = client.connection == .starting || client.draft.sending || client.home.submitting
+        if !motionAllowed && !transcript.manualStamps { transcript.advanceStickers(by: nil) }
+        let active = !transcript.movingStickers.isEmpty || client.connection == .starting || client.draft.sending || client.home.submitting
         if !motionAllowed && !manualComposerMotion { advanceComposer(by: ComposerMotion.duration) }
         if !motionAllowed && renderer.controlAnimating { renderer.finishControlMotion() }
         let pause = !motionAllowed || !(active || renderer.controlAnimating || renderer.composer.active)

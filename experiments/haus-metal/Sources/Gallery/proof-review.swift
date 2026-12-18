@@ -127,6 +127,7 @@ extension Proof {
         try key("@escape")
         guard scene.focusRing == message.id else { throw GalleryError.failed("Keyboard focus return") }
 
+        try reviewStickers()
         try open("Decisions")
         for state in ["decision", "answer"] {
             if state == "answer" { try press("Write a reply") }

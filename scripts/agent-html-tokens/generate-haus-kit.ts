@@ -50,6 +50,9 @@ const inks = {
     Chart_1: 'chart-1',
     Chart_2: 'chart-2',
     Chart_5: 'chart-5',
+    Reaction_Diecut: 'reaction-diecut',
+    Reaction_Puff: 'reaction-puff',
+    Reaction_Speck: 'reaction-speck',
 };
 
 const metrics = {

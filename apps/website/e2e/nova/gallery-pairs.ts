@@ -59,6 +59,21 @@ const product = [
         'Add reaction',
         'Check the end alignment, gap and emoji order. The grid flips above the button if space below is tight. Escape returns to the menu.',
     ],
+    ['stamp-65', 'AI chat', 'Stamp at 65 ms', 'Compare the tilted silhouette on entry.'],
+    ['stamp-338', 'AI chat', 'Landing at 338 ms', 'Check the squash, impact ring and puffs.'],
+    [
+        'stamp-455',
+        'AI chat',
+        'Rebound at 455 ms',
+        'Check the vertical stretch and scattering specks.',
+    ],
+    [
+        'stamp-1250',
+        'AI chat',
+        'Settled sticker',
+        'Check the 20 pt emoji, outline, shadow and tilt.',
+    ],
+    ['stamp-light', 'AI chat', 'Light sticker', 'Compare the white die-cut and the soft shadow.'],
     [
         'decision',
         'Decisions',

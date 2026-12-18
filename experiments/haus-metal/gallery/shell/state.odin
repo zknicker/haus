@@ -61,7 +61,7 @@ gallery_event :: proc "c" (s:^catalog.State, action:catalog.Action, value:i32) {
     case .Repository:
         if s.selection != value { s.selection, s.order = value, 0 }
     case .React:
-        s.reactions ~= 1<<u32(value)
+        catalog.toggle_reaction(s,value)
         s.panel = 0
     case .Flag: s.flags ~= value
     case .Panel: s.panel = value

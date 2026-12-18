@@ -19,6 +19,7 @@ import {
 } from './gallery-picker-review.ts';
 import { reviewGallery } from './gallery-report.ts';
 import { reviewSearch } from './gallery-search.ts';
+import { reviewStickers } from './gallery-stickers.ts';
 import { parity } from './journey.ts';
 
 const message = 'The unread badges are in.';
@@ -166,7 +167,8 @@ parity('gallery.review', async (run) => {
         await page.keyboard.press('Escape');
         await expect(grid).toHaveCount(0);
         await expect(menu).toBeVisible();
-        await page.mouse.click(8, 60);
+        await add.click();
+        await reviewStickers(turn, grid.locator('[data-key="👍"]'), run.output);
         await expect(menu).toBeHidden();
         const decision = page.locator('.transcript-bubble').filter({ hasText: question });
         await page.mouse.move(0, 0);

@@ -106,7 +106,9 @@ isolated channel and checks the visible result against the Server.
 - [`chat.reactions`](../../website/e2e/nova/reactions.spec.ts) starts with two reactions
   from a peer. Use the context picker to add your own thumbs-up. Restart, remove it and
   restart again. Compare each actor, emoji order, visible labels and checked states. Nova
-  also checks focus through a resize and after removal.
+  checks that the new actor stamps before acknowledgement and that confirmation and reload
+  stay still. Inspect `nova-stamp.png` and `nova-impact.png` at 65 and 355 ms. Resize and
+  removal must preserve focus on the surviving sticker.
 - [`chat.attachments`](../../website/e2e/nova/attachments.spec.ts) sends two images and
   three text files per client. Check the pending rows, stored IDs, file hashes, order and
   type. Reload, traverse the strip and compare viewer navigation and zoom. Inspect
