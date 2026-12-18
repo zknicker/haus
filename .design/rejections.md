@@ -31,3 +31,9 @@ Keep the full reply in the author’s own message and omit the duplicate preview
 
 - Keep the row label static. Hover and keyboard focus belong to the value and swatch.
 - Use the existing portrait for live preview. A second avatar crowds the hex field.
+
+# Inbox Activity
+
+Three lines per Task made background activity more prominent than the Decisions waiting for a reply.
+Keep each Task on one quiet line with a small Captain avatar, title, status icon and age. Show the
+opening explanation and Issue context when someone selects the Task.
