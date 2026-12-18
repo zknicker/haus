@@ -74,12 +74,12 @@ extension Parity {
 
         let editor = try openMenu()
         enter(editor, "Drive")
-        guard let stack = menu.table.view(atColumn: 0, row: 0, makeIfNecessary: true) as? NSStackView,
+        guard let stack = menu.table.view(atColumn: 0, row: 1, makeIfNecessary: true) as? NSStackView,
             stack.arrangedSubviews.contains(where: { ($0 as? NSTextField)?.stringValue == "Drive" }),
-            stack.arrangedSubviews.first is NSImageView, !menu.heading.isHidden,
-            menu.heading.stringValue == "Navigation",
-            stack.visibleRect.height > 0, menu.table.selectedRow == 0, menu.search.stringValue == "Drive"
-        else { throw Failure(reason: "Missing Drive in the filtered menu") }
+            stack.arrangedSubviews.first is NSImageView, menu.headings == ["Navigation"],
+            stack.visibleRect.height > 0, menu.highlighted == 0, menu.table.selectedRow == 1,
+            menu.search.stringValue == "Drive"
+        else { throw Failure(reason: "Missing Drive under its Navigation heading in the filtered menu") }
         try capture(surface, to: output.appendingPathComponent("nova-menu.png"))
         guard let cell = menu.search.cell as? NSSearchFieldCell, let window = editor.window else {
             throw Failure(reason: "Missing search field cell")
@@ -108,7 +108,7 @@ extension Parity {
         editor.doCommand(by: #selector(NSResponder.moveDown(_:)))
         enter(editor, "n")
         guard menu.search.stringValue == "in", menu.search.currentEditor() === editor,
-            menu.table.numberOfRows > 0, menu.table.selectedRow == 0
+            menu.table.numberOfRows > 0, menu.highlighted == 0
         else { throw Failure(reason: "Typing after an arrow lost the query or highlight") }
         editor.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
         guard menu.search.stringValue.isEmpty, !menu.isHidden else {
@@ -118,6 +118,32 @@ extension Parity {
         guard menu.isHidden, client.destination == route else {
             throw Failure(reason: "The second Escape did not close the menu in place")
         }
+
+        // A blank query mixes groups. Headings never take the highlight, the pointer moves it
+        // without taking focus from the field, and a query with no match consumes Return.
+        let mixed = try openMenu()
+        let lastRow = menu.table.numberOfRows - 1
+        guard menu.headings.count > 1, menu.headings.first == "Navigation", menu.highlighted == 0,
+            menu.table.selectedRow == 1, !menu.table.acceptsFirstResponder, menu.empty.isHidden
+        else { throw Failure(reason: "The blank menu did not group its results under headings") }
+        try capture(surface, to: output.appending(path: "nova-groups.png"))
+        menu.table.hover?(lastRow)
+        let hovered = menu.highlighted
+        menu.table.hover?(0)
+        guard hovered == lastRow - menu.headings.count, menu.table.selectedRow == lastRow,
+            menu.highlighted == hovered, menu.search.currentEditor() === mixed
+        else { throw Failure(reason: "Pointer hover missed a result, selected a heading or took focus") }
+        enter(mixed, "zzzqx")
+        mixed.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        guard menu.table.numberOfRows == 0, !menu.empty.isHidden, menu.empty.stringValue == "No matching commands.",
+            menu.highlighted == nil, !menu.isHidden, client.destination == route
+        else { throw Failure(reason: "A query without matches did not show the empty state and keep the menu open") }
+        mixed.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        guard menu.search.stringValue.isEmpty, menu.table.numberOfRows > 1, menu.empty.isHidden else {
+            throw Failure(reason: "Escape did not recover from the empty state")
+        }
+        mixed.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        guard menu.isHidden else { throw Failure(reason: "The menu stayed open after the final Escape") }
 
         let reopened = try openMenu()
         enter(reopened, "Drive")

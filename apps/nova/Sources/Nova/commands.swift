@@ -17,60 +17,33 @@ extension Surface {
     }
 }
 
-private final class CommandRow: NSTableRowView {
-    override var isEmphasized: Bool {
-        get { false }
-        set {}
-    }
-
-    override func drawSelection(in dirtyRect: NSRect) {
-        NSColor.unemphasizedSelectedContentBackgroundColor.setFill()
-        KitCorners.path(bounds, radius: KitMetrics.radius).fill()
-    }
-}
-
 final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, NSTableViewDelegate {
-    struct Choice {
-        let title: String
-        let destination: Destination
-        let hint: String
-
-        var group: String {
-            switch destination {
-            case .chat: "Chats"
-            case .task: "Tasks"
-            case .home, .section: "Navigation"
-            }
-        }
-
-        var symbol: String {
-            switch destination {
-            case .section(.inbox): "tray"
-            case .section(.issues): "rectangle.3.group"
-            case .section(.tasks): "checklist"
-            case .section(.drive): "doc.text"
-            case .section(.activity): "waveform.path.ecg"
-            case .home: "house"
-            case .chat: "number"
-            case .task: "doc.text"
-            }
-        }
-    }
-
     let search = NSSearchField()
-    let table = NSTableView()
+    let table = CommandTable()
     private let scroll = NSScrollView()
     private var panel = CGRect.zero
     private var keycaps: [CGRect] = []
-    private let empty = NSTextField(labelWithString: "No matches")
-    let heading = NSTextField(labelWithString: "")
+    let empty = NSTextField(labelWithString: "No matching commands.")
     private let footerHeight: CGFloat = 32
+    private let headingHeight: CGFloat = 28
     private let footer = [
         footerLabel("Return", key: true), footerLabel("Run", key: false),
         footerLabel("Esc", key: true), footerLabel("Close", key: false),
     ]
-    private var results: [Choice] = []
+    private var results: [CommandChoice] = []
+    private var rows: [CommandChoice.Row] = []
     private weak var previous: NSResponder?
+
+    /// The highlighted result, never a group heading.
+    var highlighted: Int? {
+        guard rows.indices.contains(table.selectedRow), case .choice(let index) = rows[table.selectedRow]
+        else { return nil }
+        return index
+    }
+
+    var headings: [String] {
+        rows.compactMap { if case .heading(let title) = $0 { title } else { nil } }
+    }
     private var surface: Surface? { superview as? Surface }
     override var isFlipped: Bool { true }
 
@@ -89,7 +62,8 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
         table.dataSource = self
         table.delegate = self
         table.target = self
-        table.action = #selector(run)
+        table.action = #selector(click)
+        table.hover = { [weak self] row in self?.hover(row) }
         table.rowHeight = 34
         table.style = .plain
         table.intercellSpacing = .zero
@@ -101,10 +75,6 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
         addSubview(scroll)
         empty.textColor = .secondaryLabelColor
         addSubview(empty)
-        heading.setAccessibilityRole(NSAccessibility.Role(rawValue: "AXHeading"))
-        heading.font = .systemFont(ofSize: 12)
-        heading.textColor = .secondaryLabelColor
-        addSubview(heading)
         for (index, label) in footer.enumerated() {
             if index.isMultiple(of: 2) { label.setAccessibilityElement(false) }
             else { label.setAccessibilityLabel(footer[index - 1].stringValue + " " + label.stringValue) }
@@ -137,6 +107,7 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
         KitCommandSearch.unlink(search.currentEditor())
         isHidden = true
         results = []
+        rows = []
         table.reloadData()
         search.stringValue = ""
         surface?.alignHomePickers()
@@ -165,14 +136,12 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
         let width = min(564, bounds.width - 64)
         let x = (bounds.width - width) / 2
         let y = min(129, bounds.height * 0.14)
-        let height =
-            CGFloat(max(1, min(results.count, 8))) * (table.rowHeight + table.intercellSpacing.height)
+        let listHeight = rows.isEmpty ? table.rowHeight : rows.reduce(0) { $0 + height(of: $1) }
         search.frame = CGRect(x: x + 12, y: y + 7, width: width - 24, height: 32)
-        heading.frame = CGRect(x: x + 18, y: search.frame.maxY + 15, width: width - 36, height: 16)
-        heading.isHidden = results.isEmpty
-        scroll.frame = CGRect(x: x + 6, y: heading.frame.maxY + 6, width: width - 12, height: height)
+        scroll.frame = CGRect(
+            x: x + 6, y: search.frame.maxY + 8, width: width - 12, height: min(listHeight, 10 * table.rowHeight, bounds.height - y - 100))
         panel = CGRect(x: x, y: y, width: width, height: scroll.frame.maxY - y + 6 + footerHeight)
-        empty.frame = CGRect(x: x + 21, y: y + 65, width: width - 42, height: 20)
+        empty.frame = CGRect(x: x + 21, y: scroll.frame.minY + 7, width: width - 42, height: 20)
         table.sizeLastColumnToFit()
         keycaps = []
         var left = x + 12
@@ -195,10 +164,15 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
         if !panel.contains(convert(event.locationInWindow, from: nil)) { close() }
     }
 
-    @objc private func run() {
-        let current = results.indices.contains(table.selectedRow) ? table.selectedRow : nil
-        guard let row = KitCommandSearch.commit(highlighted: current, count: results.count) else { return }
-        let choice = results[row]
+    /// A click runs the clicked result. Clicking a group heading does nothing.
+    @objc private func click() {
+        guard rows.indices.contains(table.clickedRow), case .choice(let index) = rows[table.clickedRow]
+        else { return }
+        run(index)
+    }
+
+    private func run(_ index: Int) {
+        let choice = results[index]
         close()
         guard let surface, surface.client.availablePages.contains(choice.destination) else { return }
         surface.navigate(.go(choice.destination))
@@ -211,47 +185,50 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
     private func filter() {
         guard let client = surface?.client else { return }
         var choices = Section.allCases.map {
-            Choice(title: $0.title, destination: .section($0), hint: "⌥⌘\($0.rawValue + 1)")
+            CommandChoice(title: $0.title, destination: .section($0), hint: "⌥⌘\($0.rawValue + 1)")
         }
-        choices.append(Choice(title: "New Task", destination: .home, hint: "Home"))
+        choices.append(CommandChoice(title: "New Task", destination: .home, hint: "Home"))
         choices += client.chats.map {
-            Choice(title: $0.sidebarTitle, destination: .chat($0.id), hint: "Chat")
+            CommandChoice(title: $0.sidebarTitle, destination: .chat($0.id), hint: "Chat")
         }
         choices += client.sidebar.tasks.map {
-            Choice(title: $0.title, destination: .task($0.id), hint: $0.shortID)
+            CommandChoice(title: $0.title, destination: .task($0.id), hint: $0.shortID, keywords: $0.shortID)
         }
-        results = choices.filter { KitCommandSearch.matches($0.title, query: search.stringValue) }
+        (results, rows) = CommandChoice.results(choices, query: search.stringValue)
         empty.isHidden = !results.isEmpty
-        let group = results.first?.group
-        heading.stringValue = results.allSatisfy { $0.group == group } ? group ?? "" : "Results"
         table.reloadData()
-        select(0)
+        select(results.isEmpty ? nil : 0)
         needsLayout = true
         layoutSubtreeIfNeeded()
         link()
     }
 
+    /// Highlights a result and keeps its group heading in view when it is the first of the list.
     private func select(_ index: Int?) {
-        guard let index, results.indices.contains(index) else { return }
-        table.selectRowIndexes(IndexSet(integer: index), byExtendingSelection: false)
-        table.scrollRowToVisible(index)
+        guard let index, let row = rows.firstIndex(of: .choice(index)) else { return }
+        table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+        table.scrollRowToVisible(index == 0 ? 0 : row)
     }
 
     private func move(_ step: Int) {
-        let current = results.indices.contains(table.selectedRow) ? table.selectedRow : nil
-        select(KitCommandSearch.step(step, from: current, count: results.count))
+        select(KitCommandSearch.step(step, from: highlighted, count: results.count))
+        link()
+    }
+
+    private func hover(_ row: Int) {
+        guard rows.indices.contains(row), case .choice(let index) = rows[row], index != highlighted else { return }
+        select(index)
         link()
     }
 
     private func link() {
-        let row = results.indices.contains(table.selectedRow)
-            ? table.rowView(atRow: table.selectedRow, makeIfNecessary: true) : nil
+        let row = highlighted == nil ? nil : table.rowView(atRow: table.selectedRow, makeIfNecessary: true)
         KitCommandSearch.link(search.currentEditor(), rows: results.count, selected: row)
     }
 
     /// The row highlighted by default is the first one, so only a moved highlight counts.
     private func escape() {
-        switch KitCommandSearch.escape(query: search.stringValue, moved: table.selectedRow > 0) {
+        switch KitCommandSearch.escape(query: search.stringValue, moved: (highlighted ?? 0) > 0) {
         case .clear:
             search.stringValue = ""
             filter()
@@ -262,7 +239,8 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
     func control(_ control: NSControl, textView: NSTextView, doCommandBy command: Selector) -> Bool {
         guard !textView.hasMarkedText() else { return false }
         switch command {
-        case #selector(NSResponder.insertNewline(_:)): run()
+        case #selector(NSResponder.insertNewline(_:)):
+            if let index = KitCommandSearch.commit(highlighted: highlighted, count: results.count) { run(index) }
         case #selector(NSResponder.moveDown(_:)), #selector(NSResponder.insertTab(_:)): move(1)
         case #selector(NSResponder.moveUp(_:)), #selector(NSResponder.insertBacktab(_:)): move(-1)
         case #selector(NSResponder.cancelOperation(_:)): escape()
@@ -271,14 +249,35 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
         return true
     }
 
-    func numberOfRows(in tableView: NSTableView) -> Int { results.count }
+    func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
 
     func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
         CommandRow()
     }
 
+    func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
+        if case .choice = rows[row] { true } else { false }
+    }
+
+    func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat { height(of: rows[row]) }
+
+    private func height(of row: CommandChoice.Row) -> CGFloat {
+        if case .heading = row { headingHeight } else { table.rowHeight }
+    }
+
     func tableView(_ tableView: NSTableView, viewFor column: NSTableColumn?, row: Int) -> NSView? {
-        let choice = results[row]
+        let choice: CommandChoice
+        switch rows[row] {
+        case .heading(let title):
+            let label = NSTextField(labelWithString: title)
+            label.font = .systemFont(ofSize: 12, weight: .medium)
+            label.textColor = .secondaryLabelColor
+            label.setAccessibilityRole(NSAccessibility.Role(rawValue: "AXHeading"))
+            let stack = NSStackView(views: [label])
+            stack.edgeInsets = NSEdgeInsets(top: 8, left: 8, bottom: 0, right: 8)
+            return stack
+        case .choice(let index): choice = results[index]
+        }
         let label = NSTextField(labelWithString: choice.title)
         label.lineBreakMode = .byTruncatingTail
         let hint = NSTextField(labelWithString: choice.hint)
