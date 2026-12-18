@@ -4,53 +4,89 @@ import HausKit
 import NovaClient
 
 extension Command {
-    var isHomeProjectPicker: Bool { action == .pick && value == Home.Picker.project.rawValue }
+    var homePicker: Home.Picker? { action == .pick ? Home.Picker(rawValue: value) : nil }
+    var isNativeHomePicker: Bool { homePicker == .project || homePicker == .machine }
 }
 
 extension Surface: NSTextViewDelegate {
-    var projectTarget: Command? { scene.controls.first(where: \.isHomeProjectPicker) }
+    private var homePickers: [(Home.Picker, KitPicker)] { [(.project, projectPicker), (.machine, machinePicker)] }
 
-    func installProjectPicker() {
-        projectPicker.isHidden = true
-        projectPicker.onChange = { [weak self] id in
-            guard let self else { return }
-            client.home.choose(.project, id: id)
-            window?.makeFirstResponder(prompt)
-        }
-        projectPicker.onFocus = { [weak self] focused, keyboard in
-            guard let self, let target = projectTarget else { return }
-            let id = scene.identifier(target)
-            if focused {
-                scene.focus = id
-                scene.keyboardNavigation = keyboard
-            } else if scene.focus == id {
-                scene.focus = nil
-            }
-            draw()
-        }
-        projectPicker.onHover = { [weak self] hovered in
-            guard let self, let target = projectTarget else { return }
-            let id = scene.identifier(target)
-            if hovered { scene.hover = id } else if scene.hover == id { scene.hover = nil }
-            draw()
-        }
-        projectPicker.onTab = { [weak self] backwards in
-            guard let self, let window, !promptScroll.isHidden else { return }
-            if backwards { window.selectPreviousKeyView(projectPicker) }
-            else { window.makeFirstResponder(prompt) }
-        }
-        addSubview(projectPicker)
+    var availableHomePickers: [KitPicker] {
+        homePickers.map { $0.1 }.filter { $0.isEnabled && !$0.isHiddenOrHasHiddenAncestor }
     }
 
-    func alignProjectPicker() {
-        let target = projectTarget
-        projectPicker.isHidden = target == nil || !commands.isHidden || actions.modal || !viewer.isHidden
-        guard let target, !projectPicker.isHidden else { return }
+    func homePickerTarget(_ choice: Home.Picker) -> Command? {
+        scene.controls.first { $0.homePicker == choice }
+    }
+
+    func installHomePickers() {
+        for (choice, picker) in homePickers {
+            picker.isHidden = true
+            picker.isEnabled = false
+            picker.onChange = { [weak self, weak picker] id in
+                guard let self else { return }
+                client.home.choose(choice, id: id)
+                window?.makeFirstResponder(choice == .project ? prompt : picker)
+            }
+            picker.onFocus = { [weak self, weak picker] focused, keyboard in
+                guard let self, let id = picker?.identifier?.rawValue else { return }
+                if focused {
+                    scene.focus = id
+                    scene.keyboardNavigation = keyboard
+                } else if scene.focus == id {
+                    scene.focus = nil
+                }
+                draw()
+            }
+            picker.onHover = { [weak self, weak picker] hovered in
+                guard let self, let id = picker?.identifier?.rawValue else { return }
+                if hovered { scene.hover = id } else if scene.hover == id { scene.hover = nil }
+                draw()
+            }
+            picker.onTab = { [weak self, weak picker] backwards in
+                guard let self, let picker, let window, !picker.isHiddenOrHasHiddenAncestor,
+                    !moveHomeFocus(from: picker, backwards: backwards) else { return }
+                if backwards { window.selectPreviousKeyView(picker) }
+                else { window.selectNextKeyView(picker) }
+            }
+            addSubview(picker)
+        }
+    }
+
+    func alignHomePickers() {
+        let covered = !commands.isHidden || actions.modal || !viewer.isHidden
         let home = client.home
-        projectPicker.frame = target.bounds
-        projectPicker.update(options: home.options(.project).compactMap { option in
-            option.id.map { KitPicker.Option(id: $0, title: option.name, enabled: option.enabled) }
-        }, selectedID: home.selected(.project)?.id, enabled: target.type == .target)
+        for (choice, picker) in homePickers {
+            let target = homePickerTarget(choice)
+            picker.isHidden = target == nil || covered
+            if let target {
+                picker.identifier = .init(scene.identifier(target))
+                picker.frame = target.bounds
+                picker.toolTip = scene.label(target)
+                picker.update(options: home.options(choice).compactMap { option in
+                    option.id.map { KitPicker.Option(id: $0, title: option.name, enabled: option.enabled) }
+                }, selectedID: home.selected(choice)?.id, enabled: !covered && target.type == .target)
+            } else {
+                picker.isEnabled = false
+            }
+            if !picker.isEnabled, scene.hover == picker.identifier?.rawValue { scene.hover = nil }
+        }
+    }
+
+    func moveHomeFocus(from view: NSView, backwards: Bool) -> Bool {
+        guard let window, commands.isHidden, !actions.modal, viewer.isHidden,
+            !prompt.isHiddenOrHasHiddenAncestor else { return false }
+        var order: [NSView] = [projectPicker, prompt, machinePicker]
+        if let index = scene.controls.firstIndex(where: { $0.homePicker == .model }),
+            let model = buttons.first(where: { $0.tag == index }) {
+            order.append(model)
+        }
+        if backwards { order.reverse() }
+        guard let index = order.firstIndex(where: { $0 === view }),
+            let next = order.dropFirst(index + 1).first(where: {
+                !$0.isHiddenOrHasHiddenAncestor && ($0 as? NSControl)?.isEnabled != false
+            }) else { return false }
+        return window.makeFirstResponder(next)
     }
 
     func installPrompt() {
@@ -61,20 +97,9 @@ extension Surface: NSTextViewDelegate {
         prompt.multiline = true
         prompt.submit = { [weak self] in self?.client.startTask() }
         prompt.advance = { [weak self] backwards in
-            guard let self, let window else { return }
-            if backwards {
-                if projectPicker.isEnabled, !projectPicker.isHiddenOrHasHiddenAncestor {
-                    window.makeFirstResponder(projectPicker)
-                } else {
-                    window.selectPreviousKeyView(prompt)
-                }
-            } else if let index = scene.controls.firstIndex(where: { $0.action == .prompt }),
-                let next = buttons.first(where: { $0.tag > index && $0.isEnabled })
-            {
-                window.makeFirstResponder(next)
-            } else {
-                window.selectNextKeyView(prompt)
-            }
+            guard let self, let window, !moveHomeFocus(from: prompt, backwards: backwards) else { return }
+            if backwards { window.selectPreviousKeyView(prompt) }
+            else { window.selectNextKeyView(prompt) }
         }
         prompt.placeholder = "Start a Task"
         prompt.font = .systemFont(ofSize: KitMetrics.bodySize)
@@ -127,9 +152,7 @@ extension Surface: NSTextViewDelegate {
 
     func pickerMenu(_ button: TargetButton) -> NSMenu? {
         let target = scene.controls[button.tag]
-        guard target.action == .pick, !target.isHomeProjectPicker,
-            let picker = Home.Picker(rawValue: target.value)
-        else { return nil }
+        guard let picker = target.homePicker, !target.isNativeHomePicker else { return nil }
         let menu = NSMenu(title: picker.title)
         menu.autoenablesItems = false
         let home = client.home

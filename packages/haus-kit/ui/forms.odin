@@ -44,6 +44,7 @@ inline_width :: proc(label_width:f32) -> f32 {
 // The symbol, label and indicator share one vertical axis and the same optical inset.
 inline_picker :: proc(c:^Canvas, b:Box, title,icon:cstring, action:$A, index:i32,
                       selected:cstring = nil, enabled:bool = true, model:bool = false) {
+    appearance := begin_appearance(c,b,.Ghost,0,!enabled,interactive=false)
     mark := box(b.x+INLINE_EDGE,b.y,INLINE_MARK,b.h)
     caret := box(b.x+b.w-INLINE_EDGE-INLINE_CARET,b.y,INLINE_CARET,b.h)
     name := box(mark.x+mark.w+INLINE_SPACE,b.y,b.w-inline_width(0),b.h)
@@ -51,6 +52,7 @@ inline_picker :: proc(c:^Canvas, b:Box, title,icon:cstring, action:$A, index:i32
     if selected == nil { value(c,name,"choice",index,.Detail,.Muted) }
     else { label(c,name,selected,.Detail,.Muted) }
     symbol(c,caret,model ? "chevron.down" : "chevron.up.chevron.down",.Muted,9)
+    end_appearance(c,appearance)
     target(c,b,title,action,index,.Popup,enabled=enabled,radius=RADIUS*0.75)
 }
 

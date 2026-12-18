@@ -17,8 +17,12 @@ import NovaClient
     let viewer = ImageViewer(frame: .zero)
     var editingChat: String?
     var manualComposerMotion = false
+    var observeDrawable: ((CAMetalDrawable) -> Void)?
+    private var resizeSubmission: Int?
+    private var redrawPending = false
     let commands = CommandMenu()
     let projectPicker = KitPicker(label: "Project")
+    let machinePicker = KitPicker(label: "Machine")
     let promptScroll = NSScrollView()
     let prompt = KitEditor(frame: .zero)
     private(set) var buttons: [TargetButton] = []
@@ -33,12 +37,13 @@ import NovaClient
         self.renderer = renderer
         super.init(frame: CGRect(origin: .zero, size: scene.size), device: renderer.device)
         colorspace = Renderer.colorSpace
+        autoResizeDrawable = false
         isPaused = true
         preferredFramesPerSecond = NSScreen.main?.maximumFramesPerSecond ?? 60
         delegate = self
         addSubview(transcript.scroll)
         installComposer()
-        installProjectPicker()
+        installHomePickers()
         installPrompt()
         installBrowser()
         addSubview(commands)
@@ -63,13 +68,65 @@ import NovaClient
         if delegate != nil { refresh() }
     }
 
-    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
-        if bounds.width >= 700 && bounds.height >= 480 { refresh() }
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        // MetalKit still serves the previous drawable inside drawableSizeWillChange.
+        if delegate != nil && bounds.size != scene.size && bounds.width >= 700 && bounds.height >= 480 {
+            refresh()
+        }
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        if delegate != nil { displayChanged() }
+    }
+
+    func displayChanged() {
+        resizeSubmission = nil
+        redrawPending = false
+        updateMotion()
+        draw()
+    }
+
+    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
+
+    override func draw() {
+        guard window?.occlusionState.contains(.visible) == true else { return }
+        if resizeSubmission != nil {
+            redrawPending = true
+            return
+        }
+        // Set the size before MTKView acquires a drawable. A second size change
+        // would discard it, so coalesce further requests until presentation.
+        let pixels = convertToBacking(bounds).size
+        if drawableSize != pixels {
+            drawableSize = pixels
+            resizeSubmission = submissions
+        }
+        super.draw()
+        if resizeSubmission == submissions { resizeSubmission = nil } // No drawable acquired.
+    }
+
+    private func finishResize(_ submission: Int) {
+        guard submission == resizeSubmission else { return }
+        resizeSubmission = nil
+        if redrawPending {
+            redrawPending = false
+            draw()
+        }
     }
 
     func draw(in view: MTKView) {
         guard window?.occlusionState.contains(.visible) == true,
             currentRenderPassDescriptor != nil, let drawable = currentDrawable else { return }
+        var onFailure: (@Sendable () -> Void)?
+        if let id = resizeSubmission {
+            let finish: @Sendable () -> Void = { [weak self] in
+                Task { @MainActor in self?.finishResize(id) }
+            }
+            drawable.addPresentedHandler { _ in finish() }
+            onFailure = finish
+        }
         let now = CACurrentMediaTime()
         if !isPaused {
             time = Float(now.truncatingRemainder(dividingBy: 3600))
@@ -78,8 +135,9 @@ import NovaClient
             if !manualComposerMotion { advanceComposer(by: delta) }
         }
         lastFrame = now
+        observeDrawable?(drawable)
         _ = renderer.draw(scene, time: time, target: drawable.texture, drawable: drawable,
-                          animateControls: motionAllowed)
+                          animateControls: motionAllowed, onFailure: onFailure)
         submissions += 1
         updateMotion()
     }
@@ -115,7 +173,7 @@ import NovaClient
         scene.projectComposer(renderer.composer, animate: sameChat && (motionAllowed || manualComposerMotion))
         let controls = scene.controls
         alignBrowser()
-        alignProjectPicker()
+        alignHomePickers()
         alignPrompt()
         if !viewer.isHidden && viewer.chat != client.chatID { viewer.close() }
         if let id = actions.messageID, client.messages?.contains(where: { $0.id == id }) != true {
@@ -124,7 +182,7 @@ import NovaClient
         transcript.show(in: self, frame: messageFrame)
         alignComposer()
         let targets = controls.enumerated().filter {
-            !$0.element.isHomeProjectPicker && ![.prompt, .transcript, .editor, .files, .webContent, .divider].contains($0.element.action)
+            !$0.element.isNativeHomePicker && ![.prompt, .transcript, .editor, .files, .webContent, .divider].contains($0.element.action)
         }
         while buttons.count > targets.count { buttons.removeLast().removeFromSuperview() }
         while buttons.count < targets.count {
@@ -161,11 +219,11 @@ import NovaClient
                 window?.makeFirstResponder(editor)
             }
         }
-        let projectID = projectTarget.map(scene.identifier)
-        scene.focus = window?.firstResponder === projectPicker && projectPicker.isEnabled
-            ? projectID : (window?.firstResponder as? TargetButton)?.identifier?.rawValue
+        let pickers = availableHomePickers
+        scene.focus = pickers.first { window?.firstResponder === $0 }?.identifier?.rawValue
+            ?? (window?.firstResponder as? TargetButton)?.identifier?.rawValue
         if window?.firstResponder === divider { scene.focus = divider.identifier?.rawValue }
-        if let hover = scene.hover, !(projectPicker.isEnabled && projectID == hover),
+        if let hover = scene.hover, !pickers.contains(where: { $0.identifier?.rawValue == hover }),
             !buttons.contains(where: { $0.identifier?.rawValue == hover }) {
             scene.hover = nil
         }
@@ -178,20 +236,6 @@ import NovaClient
         updateMotion()
         if window != nil { draw() }
         viewportChanged()
-    }
-
-    var isReadingWindow: Bool {
-        commands.isHidden && !actions.modal && viewer.isHidden && NSApp.isActive && window?.isKeyWindow == true
-            && window?.occlusionState.contains(.visible) == true
-    }
-
-    @objc func viewportChanged() {
-        guard !transcript.updating, let chatID = client.chatID else { return }
-        actions.reposition(in: self)
-        client.followMessages(in: chatID, atEnd: transcript.followsIncoming)
-        let reading = isReadingWindow
-        let sequence = reading ? transcript.visibleSequence(in: chatID) : 0
-        client.visible(chatID: chatID, sequence: sequence, focused: reading)
     }
 
     override func accessibilityChildren() -> [Any]? {

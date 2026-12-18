@@ -75,7 +75,7 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
         search.stringValue = ""
         filter()
         window?.makeFirstResponder(search)
-        surface.alignProjectPicker()
+        surface.alignHomePickers()
         surface.viewportChanged()
     }
 
@@ -84,7 +84,7 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
         results = []
         table.reloadData()
         search.stringValue = ""
-        surface?.alignProjectPicker()
+        surface?.alignHomePickers()
         window?.makeFirstResponder(previous)
         surface?.viewportChanged()
     }

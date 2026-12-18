@@ -8,6 +8,11 @@ display=
 case "$mode" in
   open|check|build) ;;
   compare)
+    export NOVA_LIVE_PACING=0
+    if [[ ${2:-} == chat.composer && ${3:-} == --live-pacing ]]; then
+      echo "Nova will briefly show a click-through window to sample display timing."
+      export NOVA_LIVE_PACING=1
+    fi
     case "${2:-}" in
       chat.all) journey='chat\.all$' ;;
       chat.composer|chat.history|chat.engagements|chat.reactions|chat.replies|chat.attachments) journey="chat\\.${2#chat.}$" ;;
@@ -21,7 +26,7 @@ case "$mode" in
         journey="shell\\.${2#shell.}$" ;;
       *) echo "Available comparisons: chat.all, chat.composer, chat.history, chat.engagements, chat.reactions, chat.replies, chat.attachments, shell.home, shell.commands, shell.sidebar, shell.tabs, shell.panes" >&2; exit 2 ;;
     esac ;;
-  *) echo "Usage: ./nova.sh [open|check|build|compare <journey> [--foreground]]" >&2; exit 2 ;;
+  *) echo "Usage: ./nova.sh [open|check|build|compare <journey> [--foreground|--live-pacing]]" >&2; exit 2 ;;
 esac
 if [[ $mode == compare && -z $display ]]; then app=".build/Nova Comparison.app"; fi
 mkdir -p .build

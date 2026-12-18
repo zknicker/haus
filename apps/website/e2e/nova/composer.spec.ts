@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { openChannel } from '../support/server.ts';
@@ -94,7 +94,9 @@ parity('chat.composer', (run) =>
             wideHeight: editing.widened.height,
             longCropped: editing.overflow.top < 0,
         });
-        return { samples, differences, pixels, recovered, editing, command };
+        const livePacing = existsSync(join(run.output, 'nova-pacing.json'));
+        expect(livePacing).toBe(process.env.NOVA_LIVE_PACING === '1');
+        return { samples, differences, pixels, recovered, editing, command, livePacing };
     })
 );
 

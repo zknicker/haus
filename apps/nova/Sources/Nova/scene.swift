@@ -122,6 +122,7 @@ extension Command { var action: Action { Action(rawValue: option)! } }
             }
             state.enabled = home.canStart ? 1 : 0
             state.projects_available = home.options(.project).contains { $0.id != nil && $0.enabled } ? 1 : 0
+            state.machines_available = home.options(.machine).contains { $0.id != nil && $0.enabled } ? 1 : 0
             state.notice = home.notice == nil ? 0 : home.failure == nil ? 1 : 2
             state.effort = home.options(.effort).count > 1 ? 1 : 0
             state.branch = home.selected(.repo)?.id == nil ? 0 : home.options(.branch).isEmpty ? 1 : 2

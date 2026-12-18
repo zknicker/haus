@@ -118,13 +118,10 @@ Command-T stays reserved for a future browser tab. Use Go → New Task.
 
 ### Comparison windows
 
-The original driver showed both apps on every run. Electron now uses a hidden,
-unfocusable window. A separate background bundle prevents Nova from taking desktop
-focus during startup. On 2026-12-17 UTC the offscreen Home, split-pane and live chat
-comparisons all passed. An independent macOS observer recorded zero client activations
-and found no active test app in 459 samples. Both desktop-only commands returned exit
-code 2 before launch without `--foreground`. The sidebar evidence above predates this
-gate. Keep the foreground runs pending until the person at the Mac explicitly opts in.
+Comparisons isolate Electron and Nova in hidden windows. On 2026-12-17 UTC an
+independent observer recorded zero activations across 459 samples. Sidebar and tabs
+require explicit foreground permission. Only the opt-in composer pacing comparison
+shows a click-through window without taking focus.
 
 ### Command navigation
 
@@ -233,7 +230,7 @@ against Electron during collapse and at rest.
 Shift-Return adds a line in both clients. Nova also accepts Command-Return, which left
 one line in the Electron run. Nova collapses on widening and scrolls a 49-line draft.
 Electron stayed expanded after widening and its long draft extended above the window.
-Check marked text with a physical input method and observe pacing on a live display.
+Check marked text with a physical input method.
 
 Both clients restored a declined send with a human mention, Project link and file,
 retried it once and kept the newer draft. The Server stored one message and the expected
@@ -252,25 +249,20 @@ coloring and live model execution remain outside these checks.
 
 ### Shared Mac controls · 2026-12-18 UTC
 
-Use [Strata's selection rules](../../docs/internals/strata.md#choosing-a-mac-control)
-for the next family. Nova and Gallery share Project's NSPopUpButton, the TextKit composer
-and the pane divider. The native popup replaces the anchored Electron list for Project only.
-Keep that interaction under review. Searchable Model stays on the Haus surface. The shell,
-Project icon and effort control still differ between Home captures.
+[Strata](../../docs/internals/strata.md#choosing-a-mac-control) assigns single choices
+to KitPicker. Project and Machine (Gallery Device) now share one NSPopUpButton design.
+Nova checks both directions through Project → prompt → Machine → Model, focus after
+commands and the Computer ID saved on the Task. Gallery checks disabled and retired
+popup cells. The Device pair compares Cloud and focus after commit. Electron's open
+menu remains a reference. Check native tracking, Escape and spoken feedback live.
+Keep searchable Model separate. Home's shell, Project icon and effort still differ.
 
-Review caught an enabled-looking Project during loading, a failed Tab exit, retained popup
-references beneath a menu and stale focus rings after dragging. The checks now exercise
-Project → prompt → Machine, reverse traversal to Project, command dismissal, retired
-cells, divider limits and a drag followed by an arrow on the same responder. A live Gallery
-run with VoiceOver enabled preserved Project through Space, Down and Escape. Tab returned
-to the prompt. An external accessibility write moved the enabled splitter from 566 to 593.
-Spoken announcements, a physical input method and live frame pacing still need proof.
+With VoiceOver enabled, Gallery preserved Project through Space, Down and Escape.
+Tab returned to the prompt. An accessibility write moved the divider from 566 to 593.
+Review caught stale focus rings after dragging. Check arrows on the same responder.
 
-The Gallery sweep covered 54 pages, 208 variants and 1,334 actions. Comparing captures
-before and after sharing the page bytes between Quartz and Metal caught clipped text beside
-a disabled checkbox. Using the whole drawing group restored all 213 captures byte for byte.
-The hidden Nova window skips drawable submissions and redraws on visibility. The paired
-Gallery review covers only its listed crops.
+Gallery covered 54 pages, 208 variants and 1,334 actions. All 213 captures matched
+the previous build byte for byte. The paired review covers only its listed crops.
 
 ### Resize and composer redraws · 2026-12-18 UTC
 
@@ -282,7 +274,13 @@ In two [2× offscreen runs](parity/README.md#composer-motion-and-recovery) on th
 median resize took 10.06 and 13.39 ms, down from 32.15 ms on `dbf9d70e2`. Peak composer CPU
 submission fell from 19.99 to 4.24 and 5.71 ms. All 42 motion crops and 213 Gallery images
 matched the prior build byte for byte. Full-page drawing remains the largest resize cost.
-Measure live pacing separately.
+
+The [live check](parity/README.md#composer-motion-and-recovery) exposed stale Metal
+widths during resize. Nova sets the backing size before drawing and coalesces requests
+until presentation. Review caught a false pass from counting frames alone. Require
+visible shrink, growth and restoration. Reset pending work on visibility, backing
+or GPU failure. Inspect actual presentation gaps separately from CPU times. Physical
+dragging and changes between displays still need observation.
 
 Review prompted us to drop a redundant view list and caught a check that widened the
 window before clicking. The narrower reaction stays anchored and clickable. History checks

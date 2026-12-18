@@ -54,6 +54,17 @@ exclude target allocation. The hidden window must pause and submit no display fr
 including during a 500 ms idle interval. Compare raw milliseconds on the same Mac. Display
 pacing, input-to-screen latency, power use and spoken feedback need separate observation.
 
+For a live display check, use `apps/nova/nova.sh compare chat.composer --live-pacing`
+only with permission to show a window. After the hidden measurements Nova briefly shows
+a click-through window without activating. Electron stays hidden. Leave Reduce Motion as
+configured. If enabled, the motion check reports it cannot run.
+
+Inspect `nova-pacing.json` for the display maximum, scale and Metal presentation timestamps
+relative to each phase. A sample without `presentedMs` never reached the display. Compare
+successive presentation times and count distinct displayed widths. The resize sweep requests
+32 width changes on display link ticks. It exercises real window resizing without a physical
+drag. A completed recording does not guarantee a specific frame rate.
+
 Run `apps/nova/nova.sh compare chat.composer`. Open the printed directory's `index.html`.
 Scrub the real screenshots from each client through expansion and collapse. The
 [driver](../../website/e2e/nova/composer.spec.ts) samples both clocks every 15 ms, compares
@@ -110,9 +121,9 @@ Run `apps/nova/nova.sh compare shell.home` to [compare Task starts](../../websit
 1. Electron creates the planning Project. The isolated fixture supplies a second
    offline Machine and model metadata. There are no provider credentials or live turns.
 2. Each client selects planning, Studio Mac and GPT-5.6 Terra, then submits its own
-   unique prompt. Nova checks that each picker is reachable, invokes its native menu
-   item and presses the actual Send button. Both clients must keep Home open and select
-   the new Task in the next tab.
+   unique prompt. Nova checks both directions through Project, prompt, Machine and Model,
+   popup accessibility and focus after dismissing commands. It invokes native menu actions
+   and presses Send. Both clients must keep Home open and select the new Task in the next tab.
 3. Match the visible first message, Task, short ID, chat, Project, Machine, model and
    default effort to PostgreSQL. Require two distinct Tasks and one row per prompt
    across all chats. Inspect `*-home.png`, `electron.png`, `nova.png` and the JSON files.

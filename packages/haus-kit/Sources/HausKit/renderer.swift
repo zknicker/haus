@@ -56,7 +56,7 @@ struct Quad {
 
     public func draw(
         _ scene: any DisplayScene, time: Float, target: MTLTexture, drawable: CAMetalDrawable? = nil,
-        animateControls: Bool = false
+        animateControls: Bool = false, onFailure: (@Sendable () -> Void)? = nil
     )
         -> MTLCommandBuffer
     {
@@ -172,6 +172,11 @@ struct Quad {
         }
         enc.endEncoding()
         if let drawable { command.present(drawable) }
+        if let onFailure {
+            command.addCompletedHandler { buffer in
+                if buffer.status == .error { onFailure() }
+            }
+        }
         command.commit()
         return command
     }

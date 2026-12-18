@@ -13,83 +13,120 @@ extension Parity {
     static func home(_ surface: Surface, prompt: String, output: URL) async throws {
         let client = surface.client
         let home = client.home
-        var unavailablePickerWasEnabled = false
+        let project = surface.projectPicker
+        let machine = surface.machinePicker
+        let pickers: [(Home.Picker, KitPicker)] = [(.project, project), (.machine, machine)]
+        var enabledWhileUnavailable = Set<Home.Picker>()
         try await wait("Load Home") {
-            if let target = surface.projectTarget, home.options(.project).isEmpty {
-                unavailablePickerWasEnabled = unavailablePickerWasEnabled
-                    || target.type != .disabled || surface.projectPicker.isEnabled
+            for (choice, picker) in pickers {
+                if let target = surface.homePickerTarget(choice), home.options(choice).isEmpty,
+                    target.type != .disabled || picker.isEnabled {
+                    enabledWhileUnavailable.insert(choice)
+                }
             }
             return client.connection == .live && client.destination == .home && home.ready
                 && surface.window != nil
                 && !surface.prompt.isHiddenOrHasHiddenAncestor
         }
-        guard !unavailablePickerWasEnabled else { throw Failure(reason: "Project picker was enabled before Projects loaded") }
-        func choose(_ picker: Home.Picker, _ name: String) throws {
-            let button = try target(picker.title + " · " + home.label(picker), in: surface)
-            guard let menu = surface.pickerMenu(button), let item = menu.item(withTitle: name),
-                item.isEnabled, item.state == .off
+        guard enabledWhileUnavailable.isEmpty, let window = surface.window else {
+            throw Failure(reason: "Home popup enabled before loading or missing a window")
+        }
+
+        func reach(_ choice: Home.Picker, picker: KitPicker) throws -> CGPoint {
+            let label = choice.title
+            guard let target = surface.homePickerTarget(choice), target.type == .target,
+                let cell = picker.cell, picker.isEnabled, cell.isAccessibilityEnabled(),
+                cell.accessibilityRole() == .popUpButton, cell.accessibilityLabel() == label,
+                cell.accessibilityValue() as? String == home.label(choice),
+                picker.selectedID == home.selected(choice)?.id,
+                !surface.buttons.contains(where: { surface.scene.controls[$0.tag].homePicker == choice })
+            else { throw Failure(reason: "Missing, duplicated or incorrectly labeled \(label) popup") }
+            let point = surface.convert(CGPoint(x: target.bounds.midX, y: target.bounds.midY), to: surface.superview)
+            guard surface.hitTest(point) === picker else { throw Failure(reason: "Unreachable \(label) popup") }
+            return point
+        }
+
+        func tab(_ from: NSView, to expected: NSView, backwards: Bool = false) throws {
+            try chatKey(from, 48, flags: backwards ? .shift : [])
+            guard window.firstResponder === expected else {
+                let label = (expected as? KitPicker)?.cell?.accessibilityLabel() ?? expected.accessibilityLabel()
+                throw Failure(reason: "Home traversal did not focus \(label ?? "the expected control")")
+            }
+        }
+
+        func choose(_ name: String, for choice: Home.Picker, picker: KitPicker, focus: NSView) throws -> String {
+            _ = try reach(choice, picker: picker)
+            guard let cell = picker.cell, let menu = picker.menu,
+                let item = menu.item(withTitle: name), item.isEnabled, item.state == .off,
+                let id = item.representedObject as? String, id != picker.selectedID
             else {
-                throw Failure(reason: "Expected a different \(picker.title) in \(home.options(picker))")
+                throw Failure(reason: "Expected a different \(choice.title) in \(home.options(choice))")
             }
             menu.performActionForItem(at: menu.index(of: item))
-            guard button.title == picker.title + " · " + name else {
-                throw Failure(reason: "Picker did not display \(name)")
-            }
+            guard picker.cell === cell, cell.accessibilityValue() as? String == name,
+                picker.selectedID == id, home.selected(choice)?.id == id, window.firstResponder === focus
+            else { throw Failure(reason: "\(choice.title) did not commit \(name) with the expected focus") }
+            return id
         }
-        let picker = surface.projectPicker
-        guard let window = surface.window, let target = surface.projectTarget, target.type == .target,
-            let cell = picker.cell, picker.isEnabled,
-            window.makeFirstResponder(picker), window.firstResponder === picker,
-            cell.accessibilityRole() == .popUpButton, cell.accessibilityLabel() == "Project",
-            cell.accessibilityValue() as? String == home.label(.project),
-            surface.hitTest(surface.convert(CGPoint(x: target.bounds.midX, y: target.bounds.midY),
-                                           to: surface.superview)) === picker,
-            let menu = picker.menu, let planning = menu.item(withTitle: "planning"),
-            planning.isEnabled, planning.state == .off
-        else { throw Failure(reason: "Native Project picker is missing or unreachable") }
-        let selected = picker.selectedID
-        try chatKey(picker, 48)
-        guard window.firstResponder === surface.prompt else {
-            throw Failure(reason: "Tab from Project did not focus the prompt")
+
+        let projectPoint = try reach(.project, picker: project)
+        let machinePoint = try reach(.machine, picker: machine)
+        let model = try target("Model · " + home.label(.model), in: surface)
+        guard window.makeFirstResponder(project), window.firstResponder === project else {
+            throw Failure(reason: "Project did not accept focus")
         }
-        try chatKey(surface.prompt, 48)
-        let machine = try Self.target("Machine · " + home.label(.machine), in: surface)
-        guard window.firstResponder === machine, window.makeFirstResponder(surface.prompt) else {
-            throw Failure(reason: "Tab from the prompt did not focus Machine")
+        try tab(project, to: surface.prompt)
+        try tab(surface.prompt, to: machine)
+        try tab(machine, to: model)
+        try tab(model, to: machine, backwards: true)
+        try tab(machine, to: surface.prompt, backwards: true)
+        try tab(surface.prompt, to: project, backwards: true)
+
+        let selected = pickers.map { $0.1.selectedID }
+        for (_, picker) in pickers {
+            guard window.makeFirstResponder(picker) else { throw Failure(reason: "Could not focus Home popup") }
+            surface.showCommands()
+            guard project.isHiddenOrHasHiddenAncestor, machine.isHiddenOrHasHiddenAncestor,
+                project.cell?.isAccessibilityEnabled() == false, machine.cell?.isAccessibilityEnabled() == false,
+                surface.hitTest(projectPoint) !== project, surface.hitTest(machinePoint) !== machine
+            else { throw Failure(reason: "Command menu did not cover the Home popups") }
+            surface.commands.close()
+            guard !project.isHiddenOrHasHiddenAncestor, !machine.isHiddenOrHasHiddenAncestor,
+                window.firstResponder === picker, pickers.map({ $0.1.selectedID }) == selected
+            else { throw Failure(reason: "Closing the command menu did not restore Home popup focus") }
         }
-        try chatKey(surface.prompt, 48, flags: .shift)
-        guard window.firstResponder === picker, picker.selectedID == selected else {
-            throw Failure(reason: "Shift-Tab from the prompt did not return to Project")
-        }
-        surface.showCommands()
-        guard picker.isHiddenOrHasHiddenAncestor, surface.hitTest(
-            surface.convert(CGPoint(x: target.bounds.midX, y: target.bounds.midY), to: surface.superview)) !== picker
-        else { throw Failure(reason: "Command menu did not cover the Project picker") }
-        surface.commands.close()
-        guard !picker.isHiddenOrHasHiddenAncestor, window.firstResponder === picker,
-            picker.selectedID == selected
-        else { throw Failure(reason: "Closing the command menu did not restore Project focus") }
-        menu.performActionForItem(at: menu.index(of: planning))
-        guard cell.accessibilityValue() as? String == "planning", home.label(.project) == "planning",
-            surface.window?.firstResponder === surface.prompt
-        else { throw Failure(reason: "Project selection did not update Home and return focus") }
-        try choose(.machine, "Studio Mac")
-        try choose(.model, "GPT-5.6 Terra")
-        guard let effort = home.selected(.effort)?.id, surface.window?.firstResponder === surface.prompt
+
+        guard window.makeFirstResponder(project) else { throw Failure(reason: "Could not focus Project") }
+        let projectID = try choose("planning", for: .project, picker: project, focus: surface.prompt)
+        try tab(surface.prompt, to: machine)
+        let machineID = try choose("Studio Mac", for: .machine, picker: machine, focus: machine)
+        let modelOption = "GPT-5.6 Terra"
+        let modelButton = try target("Model · " + home.label(.model), in: surface)
+        try tab(machine, to: modelButton)
+        guard let modelMenu = surface.pickerMenu(modelButton), let item = modelMenu.item(withTitle: modelOption),
+            item.isEnabled, item.state == .off
+        else { throw Failure(reason: "Expected \(modelOption) in \(home.options(.model))") }
+        modelMenu.performActionForItem(at: modelMenu.index(of: item))
+        guard modelButton.title == "Model · " + modelOption,
+            let effort = home.selected(.effort)?.id, window.firstResponder === surface.prompt
         else {
-            throw Failure(reason: "Missing effort or prompt focus")
+            throw Failure(reason: "Missing selected model, effort or prompt focus")
         }
         try clickComposerPadding(surface.promptScroll.frame, in: surface)
-        guard surface.window?.firstResponder === surface.prompt else {
+        guard window.firstResponder === surface.prompt else {
             throw Failure(reason: "Home prompt padding did not restore focus")
         }
         surface.prompt.insertText(prompt, replacementRange: surface.prompt.selectedRange())
         guard surface.prompt.string == prompt else { throw Failure(reason: "Task prompt missing") }
         try capture(surface, to: output.appendingPathComponent("nova-home.png"))
         try press("Send", in: surface)
-        guard surface.projectTarget?.type == .disabled, !picker.isEnabled,
-            picker.cell?.isAccessibilityEnabled() == false
-        else { throw Failure(reason: "Project picker remained available while starting the Task") }
+        for (choice, picker) in pickers {
+            guard surface.homePickerTarget(choice)?.type == .disabled, !picker.isEnabled,
+                picker.cell?.isAccessibilityEnabled() == false
+            else {
+                throw Failure(reason: "\(choice.title) remained available while starting the Task")
+            }
+        }
         try await wait("See the Task or refusal") {
             home.failure != nil || (client.selectedTask != nil && !client.isReading && client.messages != nil)
         }
@@ -104,6 +141,9 @@ extension Parity {
             })
         else {
             throw Failure(reason: home.failure ?? "Task is missing its first visible message or identity")
+        }
+        guard task.projectID == projectID, computer == machineID else {
+            throw Failure(reason: "Task routing did not match the selected native popup IDs")
         }
         try capture(surface, to: output.appendingPathComponent("nova.png"))
         let report = TaskReport(

@@ -68,6 +68,9 @@ extension Parity {
         try capture(surface, to: output.appendingPathComponent("nova.png"))
         let lines = try verifyComposerEditing(surface, originalWidth: size.width, output: output)
         try await profileComposer(surface, output: output)
+        if ProcessInfo.processInfo.environment["NOVA_LIVE_PACING"] == "1" {
+            try await ComposerPacing().record(surface, window: window, output: output)
+        }
         return ["expand": grow, "collapse": shrink, "instant": [instant], "compact": [compact], "lines": lines]
     }
 

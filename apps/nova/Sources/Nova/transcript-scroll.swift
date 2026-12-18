@@ -1,5 +1,6 @@
 import AppKit
 import HausKit
+import NovaClient
 
 // This button floats above TextKit. Revealing it never changes the reading viewport.
 final class LatestMessageButton: NSButton {
@@ -122,5 +123,21 @@ final class LatestMessageButton: NSButton {
             start <= end, end <= text.length else { return }
         let range = NSRange(location: start, length: end - start)
         if text.substring(with: range) == string { view.setSelectedRange(range) }
+    }
+}
+
+extension Surface {
+    var isReadingWindow: Bool {
+        commands.isHidden && !actions.modal && viewer.isHidden && NSApp.isActive && window?.isKeyWindow == true
+            && window?.occlusionState.contains(.visible) == true
+    }
+
+    @objc func viewportChanged() {
+        guard !transcript.updating, let chatID = client.chatID else { return }
+        actions.reposition(in: self)
+        client.followMessages(in: chatID, atEnd: transcript.followsIncoming)
+        let reading = isReadingWindow
+        let sequence = reading ? transcript.visibleSequence(in: chatID) : 0
+        client.visible(chatID: chatID, sequence: sequence, focused: reading)
     }
 }
