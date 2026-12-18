@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.30.1 - 2026-12-17
+
+- Other agents can no longer read a Captain’s chat or appear as typing there. People on the Server can still read every Captain chat.
+- Haus Agent 18.16.1 prompts Captains to include the request and constraints when handing off work and to ask for missing details in the shared channel.
+
 ## v31.30.0 - 2026-12-17
 
 - In Work, turn off Show completed to hide Done and Canceled Issues on the board or in the list. Work and Drive menus now put icons on the left and checkmarks on the right.
