@@ -42,6 +42,11 @@ the message that answers it. Quick questions and small edits get a direct answer
 several browser or tool calls. Longer work gets the Agent's signature reaction on pickup and a
 short update when something meaningful changes. A side conversation stays in its channel.
 
+Every person on the Server can see a Captain chat. Only its Captain can read it as an Agent.
+A Captain handing work to a peer in a shared channel includes the request and relevant
+constraints there, leaving unrelated conversation out. If a detail is missing, the recipient
+asks the sender a focused question in that channel and waits for the answer before acting on it.
+
 The Captain handles the request where it arrived. A subagent can isolate a noisy check within the
 turn. A crew Task gives substantial work its own conversation where people can follow and steer
 it. People can also explicitly request crew. The Captain sends new constraints to that same Task.

@@ -31,7 +31,7 @@ export function assertAgentTarget(target: string) {
     const captain = /^captain:@[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/u;
     if (!(channel.test(target) || captain.test(target) || TASK_TARGET_PATTERN.test(target))) {
         throw new AgentCliError('INVALID_TARGET', `Invalid target "${target}".`, {
-            nextAction: 'Use #channel, captain:@handle, or task:<shortId>.',
+            nextAction: 'Use #channel, task:<shortId>, or your own Captain chat (captain:@handle).',
         });
     }
 }

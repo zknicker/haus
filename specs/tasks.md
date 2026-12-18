@@ -169,8 +169,8 @@ all Captains (`apps/server/src/postgres/schema/agents.ts:75-78`). Task rules key
 - Each Captain has exactly one Chat of kind `captain`, created with the Captain by
   `createCaptainChat` (`apps/server/src/chats/captain-chat.ts`) on every creation path (`agent.create`,
   `haus agent create`, the dev seed), which also opens the Captain's read of it and joins its owner. It has no parent and is not
-  a Project. It is visible to everyone on the Server; there is no private Captain chat
-  in v1.
+  a Project. Every person on the Server can see it. Only its Captain can read it as an agent.
+  Other Captains and Task agents cannot read it, including through Task references.
 - Each person has two flags on it, Capy's `member` and `subscribed`. A member sees it in their
   sidebar; a subscribed member gets unread and push for every message. Posting makes you a member
   and subscribes you. Anyone can join or leave, and subscribe or unsubscribe. An @mention of a

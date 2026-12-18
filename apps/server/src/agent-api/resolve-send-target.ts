@@ -14,7 +14,6 @@ export async function resolveAgentSendTarget(
     const chatId = await resolveAgentTarget(db, runner, target);
     const [chat] = await db
         .select({
-            captainAgentId: chatsTable.captainAgentId,
             kind: chatsTable.kind,
             taskAgentId: tasksTable.agentId,
         })
@@ -32,11 +31,6 @@ export async function resolveAgentSendTarget(
         .limit(1);
     if (!(chat && sender)) {
         throw new AgentTargetError();
-    }
-    if (chat.kind === 'captain' && chat.captainAgentId !== runner.agentId) {
-        throw new AgentTargetError(
-            'Only that Captain posts in its chat. Reach it with an @mention in #all or in your shared Project.'
-        );
     }
     if (chat.kind === 'task' && chat.taskAgentId !== runner.agentId) {
         throw new AgentTargetError(

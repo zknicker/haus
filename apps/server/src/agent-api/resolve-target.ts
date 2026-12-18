@@ -59,14 +59,18 @@ export async function resolveAgentTarget(db: HausDatabase, runner: ResolvedRunne
                 and(
                     eq(chatsTable.serverId, runner.serverId),
                     eq(chatsTable.kind, 'captain'),
+                    eq(chatsTable.captainAgentId, runner.agentId),
                     sql`lower(${agentsTable.handle}) = lower(${handle})`,
                     isNull(agentsTable.retiredAt)
                 )
             )
             .limit(1);
-        if (chat) {
-            return chat.id;
+        if (!chat) {
+            throw new AgentTargetError(
+                'Only the Captain of this chat can access it as an agent. Ask for context in a shared channel.'
+            );
         }
+        return chat.id;
     }
 
     throw new AgentTargetError();

@@ -83,7 +83,7 @@ async function announced(run: () => Promise<unknown>) {
     return updates.events.slice(seen).map(({ taskId, version }) => ({ taskId, version }));
 }
 
-test('a Reminder anchored in a Captain chat shows on the Task to every member', async () => {
+test('a Captain chat reminder is visible on the Task to people and only its Captain', async () => {
     const { orbitAgentId, owner, peer, scoutAgentId, serverId } = fixture;
     const task = await createTask('Shared Task');
     const captainChat = await openCaptainChat(owner, { agentId: orbitAgentId, serverId });
@@ -103,7 +103,7 @@ test('a Reminder anchored in a Captain chat shows on the Task to every member', 
     const asAgent = (agentId: string) =>
         getTask(fixture.database.db, { agentId, kind: 'agent' }, input);
     expect((await asAgent(orbitAgentId)).reminders).toHaveLength(1);
-    expect((await asAgent(scoutAgentId)).reminders).toHaveLength(1);
+    expect((await asAgent(scoutAgentId)).reminders).toEqual([]);
 });
 
 test('a Reminder in a Channel reaches its members, and leaves with a deleted Channel', async () => {

@@ -54,7 +54,7 @@ export function renderAgentInstructions(input: AgentPromptRenderInput) {
         toolsSection,
         messagingSection(handle),
         sendingMessagesSection(handle),
-        readingHistorySection,
+        readingHistorySection(handle),
         projectsSection,
         claimsSection,
         remindersSection,

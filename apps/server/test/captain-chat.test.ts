@@ -188,3 +188,36 @@ async function sendAs(runner: { token: string }, target: string, nonce: string) 
     });
     return { body: (await response.json()) as { code?: string }, status: response.status };
 }
+
+test('only the owning Captain can read, resolve and search its chat', async () => {
+    const { message } = await member.trpc.chat.send.mutate({
+        agentId: fixture.orbitAgentId,
+        content: 'Check lunarhandoff.',
+        nonce: createOpaqueId('non'),
+        serverId: fixture.serverId,
+        targetKind: 'captain',
+    });
+    const peer = await fixture.mintRunner('run_peer_read', fixture.peerAgentId, scoutingChannelId);
+    const orbit = await fixture.mintRunner('run_own_read', fixture.orbitAgentId, orbitChatId);
+    const search = 'messages/search?q=lunarhandoff';
+    const target = 'target=captain:@ORBIT';
+    for (const path of [
+        `history?${target}`,
+        `${search}&${target}`,
+        `messages/${message.id}`,
+        `messages/${message.id.slice(4, 12)}`,
+    ]) {
+        expect((await readAs(orbit, path)).status).toBe(200);
+        expect((await readAs(peer, path)).status).toBe(404);
+    }
+    expect(await (await readAs(peer, search)).json()).toEqual({ messages: [] });
+    expect(await (await readAs(orbit, search)).json()).toMatchObject({
+        messages: [{ id: message.id }],
+    });
+});
+
+async function readAs(runner: { token: string }, path: string) {
+    return await fetch(new URL('/api/agent/' + path, fixture.harness.url), {
+        headers: { authorization: `Bearer ${runner.token}` },
+    });
+}

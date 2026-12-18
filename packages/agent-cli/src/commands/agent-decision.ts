@@ -30,7 +30,7 @@ export const DECISION_SUBCOMMANDS: SubCommand[] = [
         examples: [ASK_RECIPE],
         flags: [
             {
-                description: 'Channel, Captain chat, or Task target',
+                description: 'Channel, your own Captain chat, or Task target',
                 name: '--target',
                 valueName: '<target>',
             },

@@ -45,7 +45,7 @@ export function registerEveryAgentItsOwnCases() {
             messageId: otherCaptainChat.message.id,
             title: 'Reaching too far',
         });
-        expect(refused).toMatchObject({ body: { code: 'INVALID_ARG' }, status: 409 });
+        expect(refused).toMatchObject({ body: { code: 'INVALID_TARGET' }, status: 404 });
 
         const unreachable = await suiteState.owner.trpc.chat.send.mutate({
             chatId: privateChannel.id,

@@ -15,7 +15,7 @@ const statusFlag = {
     valueName: '<status>',
 };
 const targetFlag = {
-    description: "Channel or Captain chat target, e.g. '#general' or 'captain:@orbit'",
+    description: "Channel or your own Captain chat, e.g. '#general' or 'captain:@orbit'",
     name: '--target',
     valueName: '<target>',
 };

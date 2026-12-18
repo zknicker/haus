@@ -194,8 +194,6 @@ export function conversationsSql(runner: ResolvedRunner) {
                     and follow.followed
               )
           )
-          -- A Captain chat reaches its own Captain only.
-          and (chats.kind <> 'captain' or chats.captain_agent_id = ${agentId})
           and (chats.kind in ('channel', 'captain') or parent.kind = 'channel')
           and case when place.outside then counts.heard > 0 else counts.unread > 0 end
     `;

@@ -99,7 +99,7 @@ async function withVisibleOrigins(db: TaskReader, viewer: TaskActor, tasks: Task
             and(
                 eq(chatsTable.serverId, serverId),
                 inArray(chatsTable.id, originChatIds),
-                eq(chatsTable.kind, 'dm'),
+                inArray(chatsTable.kind, ['dm', 'captain']),
                 not(actorVisibleChats(viewer))
             )
         );

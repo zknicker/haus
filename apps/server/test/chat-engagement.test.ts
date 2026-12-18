@@ -11,6 +11,7 @@ import {
     readActiveRunRequest,
     readChatEngagements,
 } from '../src/agent-delivery/chat-engagement.ts';
+import { recordExactMessagesServed } from '../src/agent-delivery/cursors.ts';
 import { createCaptainChat } from '../src/chats/captain-chat.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
@@ -261,7 +262,7 @@ test('Agent-authored messages and messages older than the last send never engage
     expect(eventsFor(runner.runId)).toEqual([]);
 });
 
-test("reading another Captain's chat does not show the reader typing there", async () => {
+test("a legacy receipt in another Captain's chat cannot show the reader typing there", async () => {
     const { runner, seed, wakeMessage } = await wakeOn(connection.db);
     await compose(runner, [wakeMessage]);
     const chatId = await createCaptainChat(connection.db, {
@@ -277,7 +278,9 @@ test("reading another Captain's chat does not show the reader typing there", asy
         nonce: createOpaqueId('nonce'),
         serverId: seed.serverId,
     });
-    await compose(runner, [question]);
+    await recordExactMessagesServed(connection.db, { ...runner, messages: [question] });
+    await announceRunEngagements(connection.db, runner);
+    await drained();
     expect(eventsFor(runner.runId)).toEqual([{ chatId: seed.channelId, type: 'started' }]);
     expect(await readChatEngagements(connection.db, { chatId, serverId: seed.serverId })).toEqual(
         []

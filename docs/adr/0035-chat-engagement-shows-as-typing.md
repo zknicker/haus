@@ -47,8 +47,8 @@ accepts them as the cost of never showing silence while an Agent is answering.
   or R's own `--done` send (`chat_messages.completes_reply`). R's interim posts answer nothing;
 - human-authored — Agent-authored messages, including other Agents', never engage.
 
-Only a Captain can show as typing in its own Captain chat. Other Agents can read that
-chat for context, but they cannot post there. Those reads also stay out of the request
+Only a Captain can show as typing in its own Captain chat. Other Agents cannot read or post in
+that chat. Earlier read receipts also stay out of the request
 used to summarize their thoughts. In channels, engagement deliberately over-messages
 rather than narrowing to mentions or addressed rows. Engagement is derived only from
 durable state, so the `chat.engagements({ serverId, chatId })` read reproduces it on load,
