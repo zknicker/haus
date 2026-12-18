@@ -17,6 +17,7 @@ extension Surface: NSMenuItemValidation {
             item.representedObject = destination
         }
         go.addItem(withTitle: "Command menu", action: #selector(showCommands), keyEquivalent: "k").target = self
+        go.addItem(withTitle: "Search Messages", action: #selector(showChatSearch), keyEquivalent: "f").target = self
         let toggle = go.addItem(withTitle: "Toggle Sidebar", action: #selector(toggleSidebar), keyEquivalent: "s")
         toggle.keyEquivalentModifierMask = [.command, .control]
         toggle.target = self
@@ -53,8 +54,10 @@ extension Surface: NSMenuItemValidation {
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        if actions.modal || !viewer.isHidden { return false }
+        if activeDialog != nil || actions.modal || !viewer.isHidden { return false }
         if !commands.isHidden { return item.action == #selector(showCommands) }
+        if !chatSearch.isHidden { return item.action == #selector(showChatSearch) }
+        if item.action == #selector(showChatSearch) { return canSearchMessages }
         if item.action == #selector(detachTab) {
             guard !scene.webFocused, scene.tabs.pages.count > 1, let id = scene.tabs.current?.id else { return false }
             return client.canDetach(id)

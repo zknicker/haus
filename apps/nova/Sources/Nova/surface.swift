@@ -21,6 +21,7 @@ import NovaClient
     private var resizeSubmission: Int?
     private var redrawPending = false
     let commands = CommandMenu()
+    let chatSearch = ChatSearchPanel()
     let projectPicker = KitPicker(label: "Project")
     let machinePicker = KitPicker(label: "Machine")
     let promptScroll = NSScrollView()
@@ -49,6 +50,7 @@ import NovaClient
         registerTabDrops()
         installBrowser()
         addSubview(commands)
+        addSubview(chatSearch)
         addSubview(actions)
         addSubview(viewer)
         transcript.scroll.contentView.postsBoundsChangedNotifications = true
@@ -162,6 +164,8 @@ import NovaClient
 
     func refresh(scroll: Int32 = 0) {
         if client.tabs.current == nil && !commands.isHidden { commands.close() }
+        activeDialog?.validateSession()
+        chatSearch.sync()
         let recoveryFocus = (window?.firstResponder as? TargetButton).flatMap { $0.isRecovery ? $0 : nil }
         let sameChat = editingChat == client.chatID && bounds.size == scene.size
         let previousRecovery = scene.recoveryTitle
@@ -237,6 +241,7 @@ import NovaClient
     }
 
     override func accessibilityChildren() -> [Any]? {
+        if let activeDialog { return [activeDialog] }
         if let list = modelList {
             let open: [Any?] = [list.search?.field, list.accessibility?.element, list.empty, list.effort?.slider]
             return open.compactMap { $0 }
@@ -244,6 +249,7 @@ import NovaClient
         if actions.modal { return [actions] }
         if !viewer.isHidden { return [viewer] }
         if !commands.isHidden { return [commands] }
+        if !chatSearch.isHidden { return [chatSearch] }
         return super.accessibilityChildren()
     }
 

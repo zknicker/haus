@@ -16,6 +16,7 @@ import HausModels
     private var chatID: String?
     private var serverID: String?
     private var projectLinks: TranscriptProjectLinks?
+    private var captainLinks: TranscriptCaptainLinks?
     private var light: Int32?
     private var highContrast = false
     private var width: CGFloat = 0
@@ -64,9 +65,13 @@ import HausModels
             let row = rows.first(where: { NSLocationInRange(charIndex, $0.range) }),
             row.message.posted?.chatID == surface.client.chatID,
             textView.messageLink(at: charIndex, in: row.range) == url,
-            viewer == surface.client.viewerID,
-            let id = TranscriptProjectLinks(surface.client).projectID(for: url, in: row.message.posted) {
-            surface.navigate(.go(.chat(id)))
+            viewer == surface.client.viewerID {
+            let message = row.message.posted
+            if let id = TranscriptProjectLinks(surface.client).projectID(for: url, in: message) {
+                surface.navigate(.go(.chat(id)))
+            } else if let agent = TranscriptCaptainLinks(surface.client).agentID(for: url, in: message) {
+                surface.showCaptainProfile(agentID: agent)
+            }
         }
         return true
     }
@@ -115,9 +120,10 @@ import HausModels
         if let frame { scroll.frame = frame }
         let size = scroll.contentSize
         let projectLinks = TranscriptProjectLinks(client)
+        let captainLinks = TranscriptCaptainLinks(client)
         let contrast = surface.scene.highContrast
         let contentChanged = switched || displayed != messages || light != surface.scene.light ||
-            highContrast != contrast || self.projectLinks != projectLinks
+            highContrast != contrast || self.projectLinks != projectLinks || self.captainLinks != captainLinks
         let rebuild = contentChanged || width != size.width
         if rebuild {
             motion.cancel()
@@ -127,6 +133,7 @@ import HausModels
             let selection = switched ? nil : TranscriptSelection(view, rows: rows)
             displayed = messages
             self.projectLinks = projectLinks
+            self.captainLinks = captainLinks
             viewer = client.viewerID
             light = surface.scene.light
             highContrast = contrast
@@ -138,7 +145,7 @@ import HausModels
             view.minSize = size
             view.setFrameSize(size)
             let style = MessageBody(palette: Palette(surface.scene), width: width - 16, viewer: viewer,
-                                    projectLinks: projectLinks)
+                                    projectLinks: projectLinks, captainLinks: captainLinks)
             if contentChanged { prepared = messages.map(style.prepare) }
             let (text, next) = style.layout(prepared)
             view.textStorage?.setAttributedString(text)

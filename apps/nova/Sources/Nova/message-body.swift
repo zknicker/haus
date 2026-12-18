@@ -67,6 +67,7 @@ extension AttachmentMetadata {
     let width: CGFloat
     let viewer: String?
     let projectLinks: TranscriptProjectLinks
+    let captainLinks: TranscriptCaptainLinks
 
     func layout(_ messages: [Prepared]) -> (NSAttributedString, [MessageRow]) {
         let text = NSMutableAttributedString()
@@ -114,6 +115,7 @@ extension AttachmentMetadata {
         let foreground = palette[mine ? .on_accent : .text]
         let rendered = richMarkdown(source, palette: palette, foreground: foreground) { url in
             projectLinks.projectID(for: url, in: message.posted) != nil
+                || captainLinks.agentID(for: url, in: message.posted) != nil
         }
         let body = NSMutableAttributedString(attributedString: rendered)
         if body.length == 0 { body.append(NSAttributedString(string: source)) }

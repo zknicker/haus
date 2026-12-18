@@ -156,7 +156,7 @@ final class MessageText: NSTextView {
             event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
             caret.length == 0, let textStorage, caret.location < textStorage.length,
             let url = textStorage.attribute(.link, at: caret.location, effectiveRange: nil) as? URL,
-            url.scheme == "chat" {
+            url.scheme == "chat" || url.scheme == "agent" {
             clicked(onLink: url, at: caret.location)
             return
         }

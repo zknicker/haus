@@ -31,6 +31,13 @@ extension Conversation {
                 }
             }
             group.addTask {
+                try await self.observe(.chatLifecycle, scope) { (event: ChatLifecycleEvent) in
+                    guard event.serverID == scope.serverID else { return }
+                    self.refreshChats()
+                    if self.projects.onUpdate != nil { self.projects.loadArchived() }
+                }
+            }
+            group.addTask {
                 try await self.observe(.messageCreated, scope) { (event: MessageCreatedEvent) in
                     guard event.serverID == scope.serverID else { return }
                     if event.chatID == self.chatID { self.loadMessages() }

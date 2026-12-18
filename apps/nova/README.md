@@ -31,7 +31,7 @@ focus. A hidden channel can still gain an unread badge.
   brings the controls back beside the text when it fits. Long drafts scroll inside the field.
 - Type `@` for a person or Captain, `#` for a Project or `$` for a skill. Use the arrow
   keys to choose a result, Tab to insert it and Escape to dismiss the list. Select a
-  posted Project reference to open an accessible channel on this Server.
+  posted Project reference to open its chat or a Captain reference to read the profile.
 - Scroll up to load older messages. Jump to latest returns to the end. The typing strip
   stays above the composer as Captains join and finish.
 - Click your reaction to remove it. The other participants' reactions stay in place.
@@ -44,8 +44,12 @@ focus. A hidden channel can still gain an unread badge.
 
 - Press Command-K or click Search. Search for a section, chat or active
   Task. Use the arrow keys and Return to open it. Escape returns to your draft.
-- Use the + menu for New task. Nova opens and focuses Home. Project and Captain creation
-  are still available in the Electron app.
+- Press Command-F in a conversation to search messages by text, author, chat and date.
+  Select a result to open its message. Escape clears the query, then closes search.
+- Use + to start a Task, create a Project or create a Captain with a Project, Machine
+  and model. Right-click a Captain and choose Profile to inspect the saved choices.
+- Right-click a Project to archive it. Choose Archived projects from another
+  Project’s menu to read recent messages and restore a Project.
 - Control-Command-S hides or shows the sidebar. The rail stays visible. Option-Command
   plus 1 through 5 opens Inbox, Work, Find tasks, Drive or Activity in the current tab.
   Find tasks shares the Work icon. Use Command-[ to go Back.

@@ -54,7 +54,7 @@ extension Surface: NSTextViewDelegate {
     }
 
     func alignHomePickers() {
-        let covered = !commands.isHidden || actions.modal || !viewer.isHidden
+        let covered = !commands.isHidden || actions.modal || !viewer.isHidden || activeDialog != nil
         let home = client.home
         for (choice, picker) in homePickers {
             let target = homePickerTarget(choice)
@@ -148,10 +148,16 @@ extension Surface: NSTextViewDelegate {
 
     func newTaskMenu(_ button: TargetButton) -> NSMenu? {
         guard scene.controls[button.tag].action == .newMenu, commands.isHidden,
-            viewer.isHidden, !actions.modal
+            viewer.isHidden, !actions.modal, activeDialog == nil
         else { return nil }
         let menu = NSMenu(title: "New")
         menu.addItem(withTitle: "New task", action: #selector(openTaskPrompt), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "New project", action: #selector(openProjectPrompt), keyEquivalent: "").target = self
+        if client.canCreateCaptain {
+            let captain = menu.addItem(withTitle: "New Captain", action: #selector(openNewCaptain), keyEquivalent: "")
+            captain.target = self
+            captain.representedObject = button
+        }
         return menu
     }
 

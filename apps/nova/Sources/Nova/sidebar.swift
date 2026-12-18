@@ -1,3 +1,4 @@
+import HausModels
 import AppKit
 import NovaClient
 
@@ -88,6 +89,16 @@ extension Surface {
                 if let id = row.destination, surface.client.availablePages.contains(id) { surface.navigate(.go(id)) }
             }
             add("Open in new tab", to: menu) { $0.openSidebarRow(row, background: true) }
+        }
+        if let agent = row.chat?.captainID {
+            add("Profile", to: menu) { $0.showCaptainProfile(agentID: agent) }
+        }
+        if let chat = row.chat, chat.kind == .channel {
+            menu.addItem(.separator())
+            if !chat.isAll, client.canManageProjects {
+                add("Archive project", to: menu) { $0.archiveProject(chat) }
+            }
+            add("Archived projects…", to: menu) { $0.showArchivedProjects() }
         }
         guard client.sidebar.canFile, let folders = client.sidebar.folders else {
             return menu.items.isEmpty ? nil : menu

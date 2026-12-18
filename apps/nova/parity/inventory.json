@@ -51,14 +51,14 @@
     {
         "id": "chat.project",
         "sprint": 3,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Create a Project, archive it, read its history and restore it to the sidebar.",
         "reference": "docs/features/chat.md"
     },
     {
         "id": "chat.dm",
         "sprint": 3,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Open a Captain's profile from the DM menu before and after the first message.",
         "reference": "apps/website/e2e/tests/dm-menus.spec.ts"
     },
@@ -107,14 +107,14 @@
     {
         "id": "chat.realtime",
         "sprint": 3,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Reconnect after a Server restart and recover missed messages without duplicates.",
         "reference": "apps/website/e2e/tests/realtime-server-restart.spec.ts"
     },
     {
         "id": "agent.profile",
         "sprint": 4,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Create a Captain on an available Computer and reopen its profile to verify its Project and model.",
         "reference": "docs/features/agents.md"
     },
@@ -184,7 +184,7 @@
     {
         "id": "chat.search",
         "sprint": 4,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Filter chat search and open a result at the matching message.",
         "reference": "apps/website/src/features/servers/chat/chat-search.tsx"
     },
@@ -198,7 +198,7 @@
     {
         "id": "rich.references",
         "sprint": 5,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Send typed references to a Captain and a channel, reload and open each chip at the correct destination.",
         "reference": "docs/features/rich-references.md"
     },

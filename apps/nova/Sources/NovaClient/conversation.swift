@@ -35,6 +35,8 @@ import HausTransport
     package let sidebar: Sidebar
     package let home: Home
     package let sections: Sections
+    package let projects: Projects
+    var openingChat: (id: String, newTab: Bool)?
     let scope = ServerScope()
     var listingTasks: Task<Void, Never>?
     let client: TRPCClient
@@ -77,6 +79,9 @@ import HausTransport
         sidebar = Sidebar(client, scope: scope, preferences: preferences)
         home = Home(client, scope: scope)
         sections = Sections(client, scope: scope)
+        projects = Projects(client, scope: scope)
+        projects.changed = { [weak self] in self?.changed() }
+        projects.lifecycleChanged = { [weak self] in self?.refreshChats() }
         sections.changed = { [weak self] in self?.changed() }
         home.changed = { [weak self] in self?.changed() }
         sidebar.changed = { [weak self] in self?.changed() }
@@ -128,6 +133,8 @@ import HausTransport
         scope.activate(nil)
         sidebar.reset()
         home.reset()
+        projects.reset()
+        openingChat = nil
         sections.show(nil, chats: [])
         listingTasks?.cancel()
         transcript.reset()
@@ -225,6 +232,7 @@ import HausTransport
                     sidebar.reconcile(latest)
                     listFailed = false
                     reconcileTabs()
+                    openListedChat()
                     if destination == .home && membershipChanged { home.refresh(chats: chats) }
                 } catch {
                     guard !Task.isCancelled else { return }
@@ -243,7 +251,7 @@ import HausTransport
             connection = connected ? .live : .reconnecting
             if connected { refresh() }
             changed()
-        } else if connected, stream == .chatRead {
+        } else if connected, stream == .chatRead || stream == .chatLifecycle {
             refreshChats()
         } else if connected, stream == .messageReactionUpdated {
             loadMessages()

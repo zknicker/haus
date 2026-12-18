@@ -3,6 +3,7 @@ import HausModels
 
 extension Parity {
     enum ChatStep: String {
+        case project, dm, search, realtime, references, profile
         case composer, history, engagements, composerRecovery = "composer-recovery"
         case reactions, reactionRestore = "reaction-restore", reactionRemoved = "reaction-removed"
         case replySend = "reply-send", replyRestore = "reply-restore"
@@ -13,6 +14,12 @@ extension Parity {
         let data = try Data(contentsOf: output.appendingPathComponent(step.rawValue + "-input.json"))
         let report: any Encodable
         switch step {
+        case .project: report = try await project(surface, data, output: output)
+        case .dm: report = try await dm(surface, data, output: output)
+        case .search: report = try await search(surface, data, output: output)
+        case .realtime: report = try await realtime(surface, data, output: output)
+        case .references: report = try await references(surface, data, output: output)
+        case .profile: report = try await profile(surface, data, output: output)
         case .composerRecovery: report = try await composerRecovery(surface, data, output: output)
         case .composer: report = try await composer(surface, data, output: output)
         case .history: report = try await history(surface, data, output: output)

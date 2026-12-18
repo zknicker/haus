@@ -43,6 +43,12 @@ type ShellStep = 'commands' | 'home' | 'panes' | 'sidebar' | 'tabs' | 'windows';
 
 export function parity(
     journey:
+        | 'chat.project'
+        | 'chat.dm'
+        | 'chat.search'
+        | 'chat.realtime'
+        | 'rich.references'
+        | 'agent.profile'
         | 'gallery.review'
         | 'chat.all'
         | 'chat.composer'
@@ -226,6 +232,12 @@ export function nova(
 }
 
 export type NovaChatStep =
+    | 'project'
+    | 'dm'
+    | 'search'
+    | 'realtime'
+    | 'references'
+    | 'profile'
     | 'composer'
     | 'composer-recovery'
     | 'history'

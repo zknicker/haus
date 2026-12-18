@@ -214,3 +214,17 @@ URL and native text hit target before invoking AppKit’s link action.
    The restored page loads once more. Check the divider, editor text and focused pane.
 
 Use [Strata’s evidence rules](../../../docs/internals/strata.md#what-counts-as-parity).
+
+## Chat and Captains
+
+Run each command separately with the isolated harness. Check both captures and the
+record IDs in each result. Only the test Server receives writes.
+
+| `./nova.sh compare` argument | What to inspect |
+| --- | --- |
+| `chat.project` | Create and send, archive, read the message and restore. Compare the archive pair. Nova keeps other tabs and shows recent text in a panel. |
+| `chat.dm` | From a new Captain's sidebar menu, read the profile before and after the first DM. Check focus return and the saved values. |
+| `chat.search` | Filter out the target, include it again and open the matching ID beyond the initial history. Compare the search pair and final position. |
+| `chat.realtime` | Observe remote Project creation and archival in Nova. Withhold three events, restart the isolated Server, check message order and both drafts, then deliver another live message. |
+| `rich.references` | Type a Captain and Project reference, send, reload and follow both links. Nova opens the profile over chat. Electron opens a Captain panel. |
+| `agent.profile` | Create a Captain with a test Computer and recorded model catalog. Reopen the profile and check the Project, Machine and model. No Agent execution is exercised. |
