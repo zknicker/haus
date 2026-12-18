@@ -18,6 +18,41 @@ extension Parity {
         let filenames, viewedFilenames: [String]
     }
 
+    /// Delete keeps focus on the next staged file, then the previous one, then the field. Restores the files after.
+    private static func removeStaged(_ names: [String], in surface: Surface, restore: () -> Bool) async throws {
+        guard let window = surface.window else { throw Failure(reason: "Missing window") }
+        var left = names
+        func remove(_ index: Int, focusing expected: String?, viaMenu: Bool = false) async throws {
+            let buttons = surface.files.closeButtons
+            guard buttons.count == left.count, window.makeFirstResponder(buttons[index]) else {
+                throw Failure(reason: "Staged file \(left[index]) has no focusable remove button")
+            }
+            if viaMenu {
+                guard let menu = buttons[index].superview?.menu, let item = menu.item(withTitle: "Remove") else {
+                    throw Failure(reason: "Missing attachment context action")
+                }
+                menu.performActionForItem(at: menu.index(of: item))
+            } else {
+                try chatKey(buttons[index], 51)
+            }
+            left.remove(at: index)
+            let remaining = left
+            try await wait("Remove \(names.count - left.count) staged files") { surface.files.filenames == remaining }
+            let focused = window.firstResponder as? NSButton
+            guard focused?.accessibilityLabel() == expected.map({ "Remove " + $0 })
+                    && (expected != nil || window.firstResponder === surface.editor),
+                focused == nil || surface.files.closeButtons.contains(where: { $0 === focused })
+            else { throw Failure(reason: "Removing a staged file left focus on \(String(describing: window.firstResponder))") }
+        }
+        try await remove(2, focusing: names[3])
+        try await remove(3, focusing: names[3], viaMenu: true)
+        try await remove(2, focusing: names[1])
+        try await remove(1, focusing: names[0])
+        try await remove(0, focusing: nil)
+        guard restore() else { throw Failure(reason: "Restaging files") }
+        try await wait("Restage files in order") { surface.files.filenames == names && surface.client.draft.canSend }
+    }
+
     static func attachments(_ surface: Surface, _ input: Data, output: URL, restoring: Bool) async throws
         -> any Encodable
     {
@@ -130,6 +165,7 @@ extension Parity {
             !surface.files.isHidden && surface.files.filenames == names && surface.client.draft.canSend
         }
         try capture(surface, to: output.appendingPathComponent("nova-staged.png"))
+        try await removeStaged(names, in: surface) { surface.editor.readSelection(from: board, type: .fileURL) }
         try press("Send", in: surface)
         let transcript = surface.transcript
         guard let outgoing = transcript.rows.last, outgoing.message.content == request.messageText,

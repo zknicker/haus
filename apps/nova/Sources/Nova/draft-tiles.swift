@@ -47,14 +47,53 @@ final class FileStrip: NSScrollView {
         if let last = row.subviews.last { row.scrollToVisible(last.frame) }
     }
 
+    fileprivate func focus(from button: NSButton, by step: Int) {
+        let buttons = closeButtons
+        guard let index = buttons.firstIndex(of: button), buttons.indices.contains(index + step) else { return }
+        focus(buttons[index + step])
+    }
+
+    var closeButtons: [NSButton] { row.subviews.compactMap { ($0 as? DraftTile)?.close } }
+
+    private func focus(_ close: NSButton) {
+        window?.makeFirstResponder(close)
+        row.scrollToVisible(close.superview?.frame ?? close.frame)
+    }
+
     @objc private func removeFile(_ button: NSButton) {
-        if let id = button.identifier?.rawValue { remove(id) }
+        guard let id = button.identifier?.rawValue, let index = ids.firstIndex(of: id),
+            closeButtons.contains(button) else { return }
+        let name = filenames[index]
+        remove(id)
+        guard !ids.contains(id) else { return }
+        let remaining = closeButtons
+        if !remaining.isEmpty { focus(remaining[min(index, remaining.count - 1)]) }
+        NSAccessibility.post(element: self, notification: .announcementRequested,
+            userInfo: [.announcement: "Removed \(name)", .priority: NSAccessibilityPriorityLevel.medium.rawValue])
+    }
+}
+
+private final class CloseButton: NSButton {
+    override func keyDown(with event: NSEvent) {
+        guard event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty else {
+            super.keyDown(with: event)
+            return
+        }
+        let strip = enclosingScrollView as? FileStrip
+        switch event.keyCode {
+        case 51, 117: performClick(nil)
+        case 123: strip?.focus(from: self, by: -1)
+        case 124: strip?.focus(from: self, by: 1)
+        default: super.keyDown(with: event)
+        }
     }
 }
 
 private final class DraftTile: NSView {
-    let close = NSButton()
+    let close = CloseButton()
     override var isFlipped: Bool { true }
+
+    @objc private func removeFromMenu() { close.performClick(nil) }
 
     init(_ file: DraftAttachment, side: CGFloat) {
         super.init(frame: .init(x: 0, y: 0, width: side, height: side))
@@ -106,6 +145,9 @@ private final class DraftTile: NSView {
             close.contentTintColor = .secondaryLabelColor
         }
         addSubview(close)
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Remove", action: #selector(removeFromMenu), keyEquivalent: "").target = self
+        self.menu = menu
     }
 
     required init?(coder: NSCoder) { nil }

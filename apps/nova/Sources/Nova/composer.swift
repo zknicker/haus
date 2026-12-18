@@ -26,7 +26,7 @@ extension Surface {
         files.remove = { [weak self] id in
             guard let self else { return }
             client.removeAttachment(id)
-            window?.makeFirstResponder(editor)
+            if client.draft.attachments.isEmpty { window?.makeFirstResponder(editor) }
         }
         addSubview(editorScroll)
         addSubview(files)
