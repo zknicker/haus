@@ -16,6 +16,9 @@ extension Command { var action: Action { Action(rawValue: option)! } }
     let client: Conversation
     var tabs: Tabs { client.tabs }
     let browser = Browser()
+    let portraits = TranscriptMedia()
+    private(set) var tabPhotos: [Int: NSImage] = [:]
+    private(set) var rowPhotos: [Int: NSImage] = [:]
     var webFocused = false
     var sidebarHidden = false
     var sectionScroll: Int32 = 0
@@ -25,6 +28,7 @@ extension Command { var action: Action { Action(rawValue: option)! } }
     var canForward: Bool { webFocused ? browser.current?.canGoForward == true : tabs.canForward }
     var minimumWidth: CGFloat { CGFloat(state.minimum_width) }
     var divider: Float = 0
+    var panesSwapped = false
     private var state = Workspace()
     private(set) var rows: [Sidebar.Row] = []
     private(set) var items = [Command]()
@@ -56,11 +60,13 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         let previous = Int(state.lifted)
         let returning = rows.indices.contains(previous) ? rows[previous].chat?.id : nil
         rows = sidebar.rows
-        let entries = rows.map { row -> SidebarRow in
+        rowPhotos.removeAll(keepingCapacity: true)
+        let entries = rows.enumerated().map { index, row -> SidebarRow in
             switch row {
             case .chat(let chat):
+                rowPhotos[index] = portrait(chat.captainID)
                 return SidebarRow(
-                    kind: chat.captainID == nil ? 0 : 1,
+                    kind: chat.captainID == nil ? 0 : rowPhotos[index] == nil ? 1 : 5,
                     unread: Int32(clamping: chat.unreadCount), folded: 0)
             case .task: return SidebarRow(kind: 4, unread: 0, folded: 0)
             case .tasks: return SidebarRow(kind: 2, unread: 0, folded: sidebar.isFolded("tasks") ? 1 : 0)
@@ -89,6 +95,7 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         state.page_loading = page?.isLoading == true ? 1 : 0
         state.page_failed = page?.failed == true ? 1 : 0
         state.divider = divider
+        state.swapped = panesSwapped ? 1 : 0
         state.back = canBack ? 1 : 0
         state.forward = canForward ? 1 : 0
         state.connection =
@@ -145,11 +152,18 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         }
         var buffer = [Command](repeating: Command(), count: 128)
         var capacity = Int32(buffer.count)
-        let count = nova_scene(&state, entries, Float(size.width), Float(size.height), &buffer, capacity)
+        tabPhotos.removeAll(keepingCapacity: true)
+        let marks = tabs.pages.enumerated().map { index, page in
+            if case .chat(let id) = page.destination {
+                tabPhotos[index] = portrait(client.chats.first { $0.id == id }?.captainID)
+            }
+            return tabMark(page).rawValue
+        }
+        let count = nova_scene(&state, entries, marks, Float(size.width), Float(size.height), &buffer, capacity)
         if count > capacity {
             capacity = count
             buffer = [Command](repeating: Command(), count: Int(count))
-            _ = nova_scene(&state, entries, Float(size.width), Float(size.height), &buffer, capacity)
+            _ = nova_scene(&state, entries, marks, Float(size.width), Float(size.height), &buffer, capacity)
         }
         sectionScroll = state.section_first
         items = Array(buffer.prefix(Int(count)))
@@ -193,7 +207,11 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         case "section": return Section(rawValue: item.value)!.title
         case "entry": return client.sections.rows![Int(item.value)].title
         case "detail": return client.sections.rows![Int(item.value)].detail
-        case "tab": return tabName(Int(item.value))
+        case "tab":
+            let i = Int(item.value)
+            if case .chat(let id) = tabs.pages[i].destination, let chat = client.chats.first(where: { $0.id == id }),
+                chat.kind == .channel, let name = chat.name { return name }
+            return tabName(i)
         case "page": return browser.pages[Int(item.value)].label
         case "address": return browser.current?.url?.absoluteString ?? "Loading…"
         case "unread":

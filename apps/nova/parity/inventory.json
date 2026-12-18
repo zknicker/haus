@@ -44,7 +44,7 @@
     {
         "id": "shell.windows",
         "sprint": 2,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Drag selected tabs to another window and reload both windows with each pane's order and active tab intact.",
         "reference": "docs/features/browser-tabs.md"
     },

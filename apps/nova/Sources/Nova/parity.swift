@@ -21,7 +21,7 @@ import AppKit
         let env = ProcessInfo.processInfo.environment
         guard args.count == (foreground ? 8 : 7), args[1] == "--parity",
             ["tabs", "sidebar", "restore"].contains(args[2]) == foreground,
-            ["send", "read", "tabs", "panes", "sidebar", "restore", "home", "commands"].contains(args[2])
+            ["send", "read", "tabs", "panes", "sidebar", "restore", "home", "commands", "windows", "relaunch", "restore-panes"].contains(args[2])
                 || ChatStep(rawValue: args[2]) != nil,
             env["NODE_ENV"] == "test", env["HAUS_DEV_STACK"] == "1",
             let run = env["HAUS_E2E_RUN_ID"], !run.isEmpty,
@@ -39,6 +39,12 @@ import AppKit
         let args = CommandLine.arguments
         let markers = [args[4], args[5]]
         let output = URL(fileURLWithPath: args[6])
+        if args[2] == "restore-panes" {
+            return try await restorePanes(surface, draft: args[4], marker: String(args[5].dropFirst(5)), output: output)
+        }
+        if args[2] == "windows" || args[2] == "relaunch" {
+            return try await windows(surface, draft: args[4], second: args[5], output: output, restore: args[2] == "relaunch")
+        }
         if args[2] == "commands" { return try await commands(surface, output: output) }
         if args[2] == "home" {
             return try await home(surface, prompt: args[5], output: output)

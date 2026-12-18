@@ -46,6 +46,7 @@ import NovaClient
         installComposer()
         installHomePickers()
         installPrompt()
+        registerTabDrops()
         installBrowser()
         addSubview(commands)
         addSubview(actions)
@@ -172,6 +173,7 @@ import NovaClient
         if measureComposer() { scene.rebuild(size: bounds.size, appearance: effectiveAppearance) }
         scene.projectComposer(renderer.composer, animate: sameChat && (motionAllowed || manualComposerMotion))
         let controls = scene.controls
+        loadTabPortraits()
         alignBrowser()
         alignHomePickers()
         alignPrompt()
@@ -281,6 +283,7 @@ import NovaClient
             wheel -= CGFloat(steps) * row
             if !overSidebar { scene.sectionScroll += steps }
             refresh(scroll: overSidebar ? steps : 0)
+            syncHoverToPointer()
         }
     }
 }

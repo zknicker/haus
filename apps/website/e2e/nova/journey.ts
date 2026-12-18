@@ -39,6 +39,8 @@ interface Journey extends Run {
     electron: <T>(step: ElectronStep<T>) => Promise<T>;
 }
 
+type ShellStep = 'commands' | 'home' | 'panes' | 'sidebar' | 'tabs' | 'windows';
+
 export function parity(
     journey:
         | 'gallery.review'
@@ -49,11 +51,7 @@ export function parity(
         | 'chat.reactions'
         | 'chat.replies'
         | 'chat.attachments'
-        | 'shell.tabs'
-        | 'shell.panes'
-        | 'shell.sidebar'
-        | 'shell.home'
-        | 'shell.commands',
+        | `shell.${ShellStep}`,
     compare: (run: Journey) => Promise<object>
 ) {
     test(journey, async ({ baseURL, headless }) => {
@@ -203,16 +201,7 @@ async function withElectron<T>(
 
 export function nova(
     run: Run,
-    step:
-        | NovaChatStep
-        | 'send'
-        | 'read'
-        | 'tabs'
-        | 'panes'
-        | 'sidebar'
-        | 'restore'
-        | 'home'
-        | 'commands',
+    step: NovaChatStep | ShellStep | 'send' | 'read' | 'restore' | 'relaunch' | 'restore-panes',
     draft: string,
     incoming: string,
     signal: AbortSignal

@@ -1,7 +1,7 @@
 package sidebar
 import "kit:ui"
 
-Kind :: enum i32 { Project, Captain, Section, Folder, Task }
+Kind :: enum i32 { Project, Captain, Section, Folder, Task, Avatar }
 Row :: struct { kind: Kind, unread, folded: i32 }
 View :: struct { selected, rows, first, lifted, reveal: i32 }
 
@@ -24,7 +24,9 @@ draw :: proc(c:^ui.Canvas, s:^View, area:ui.Box, rows:[^]Row, action:$A) {
             ui.symbol(c,{area.x+area.w-35,y,17,34},row.folded != 0 ? "chevron.right" : "chevron.down",.Muted,10)
             continue
         }
-        if row.kind == .Captain {
+        if row.kind == .Avatar {
+            ui.photo(c,{area.x+16,y+5,24,24},"sidebar-avatar",ui.identity_radius(24),i)
+        } else if row.kind == .Captain {
             ui.effect(c,{area.x+12,y+1,32,32},.Orb,1,3,0.8)
         } else if row.kind == .Task {
             ui.symbol(c,{area.x+17,y,22,34},"circle.dotted",active ? .Accent : .Muted,13)

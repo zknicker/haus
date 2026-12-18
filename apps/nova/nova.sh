@@ -16,7 +16,7 @@ case "$mode" in
     case "${2:-}" in
       chat.all) journey='chat\.all$' ;;
       chat.composer|chat.history|chat.engagements|chat.reactions|chat.replies|chat.attachments) journey="chat\\.${2#chat.}$" ;;
-      shell.home|shell.commands|shell.panes) journey="shell\\.${2#shell.}$" ;;
+      shell.home|shell.commands|shell.panes|shell.windows) journey="shell\\.${2#shell.}$" ;;
       shell.sidebar|shell.tabs)
         if [[ ${3:-} != --foreground ]]; then
           echo "$2 uses the desktop. To opt in, run ./nova.sh compare $2 --foreground" >&2
@@ -24,7 +24,7 @@ case "$mode" in
         fi
         display=--headed
         journey="shell\\.${2#shell.}$" ;;
-      *) echo "Available comparisons: chat.all, chat.composer, chat.history, chat.engagements, chat.reactions, chat.replies, chat.attachments, shell.home, shell.commands, shell.sidebar, shell.tabs, shell.panes" >&2; exit 2 ;;
+      *) echo "Available comparisons: chat.all, chat.composer, chat.history, chat.engagements, chat.reactions, chat.replies, chat.attachments, shell.home, shell.commands, shell.sidebar, shell.tabs, shell.panes, shell.windows" >&2; exit 2 ;;
     esac ;;
   *) echo "Usage: ./nova.sh [open|check|build|compare <journey> [--foreground|--live-pacing]]" >&2; exit 2 ;;
 esac

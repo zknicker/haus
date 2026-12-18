@@ -48,7 +48,8 @@ import NovaClient
                 self?.images[key] = image
                 for target in self?.targets[key]?.allObjects ?? [] {
                     (target as? NSImageView)?.image = image
-                    target.needsDisplay = true
+                    if let surface = target as? Surface { surface.refresh() }
+                    else { target.needsDisplay = true }
                 }
             } catch {
                 if !Task.isCancelled {

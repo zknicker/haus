@@ -24,6 +24,7 @@ const actions = `${NOVA}/Sources/Nova/message-actions.swift`;
 const novaScene = `${NOVA}/Sources/Nova/scene.swift`;
 export const strataContracts = [
     bind(`${NOVA}/shell/shell.odin#Action`, novaScene),
+    bind(`${NOVA}/shell/tabs.odin#Tab_Mark`, `${NOVA}/Sources/Nova/tab-marks.swift#TabMark`),
     bind(
         `${NOVA}/features/sections/sections.odin#Route`,
         `${NOVA}/Sources/NovaClient/sections.swift#Section`,

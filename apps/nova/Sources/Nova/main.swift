@@ -2,32 +2,6 @@ import AppKit
 import HausKit
 import NovaClient
 
-@MainActor final class Lifetime: NSObject, NSApplicationDelegate, NSWindowDelegate {
-    func applicationDidBecomeActive(_ notification: Notification) {
-        surface.viewportChanged()
-        surface.client.sidebar.refresh()
-    }
-    func applicationDidResignActive(_ notification: Notification) { surface.viewportChanged() }
-    func windowDidUpdate(_ notification: Notification) {
-        surface.trackPaneFocus()
-        if let lifted = client.sidebar.lifted, lifted != surface.focusedSidebarChat {
-            client.sidebar.drop(save: false)
-        }
-    }
-    func windowWillClose(_ notification: Notification) { NSApp.terminate(nil) }
-    func windowDidBecomeKey(_ notification: Notification) { surface.viewportChanged() }
-    func windowDidResignKey(_ notification: Notification) {
-        surface.actions.close()
-        surface.mentions.close()
-        surface.closeModelPicker(animated: false)
-        surface.viewportChanged()
-    }
-    func windowDidChangeOcclusionState(_ notification: Notification) {
-        surface.displayChanged()
-        surface.viewportChanged()
-    }
-}
-
 let app = NSApplication.shared
 let parity = CommandLine.arguments.contains("--parity")
 let port = try parity ? Parity.port() : UInt16(Bundle.main.infoDictionary!["HausServerPort"] as! Int)
@@ -51,49 +25,12 @@ if background {
 } else {
     app.setActivationPolicy(.regular)
 }
-let client = Conversation(port: port, preferences: parity ? Parity.preferences : .standard)
-let surface = try Surface(Scene(client), Renderer())
-let menu = NSMenu()
-@MainActor func group(_ name: String) -> NSMenu {
-    let items = NSMenu(title: name)
-    menu.addItem(withTitle: name, action: nil, keyEquivalent: "").submenu = items
-    return items
-}
-group("Haus Nova").addItem(
-    withTitle: "Quit Haus Nova", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-let edit = group("Edit")
-for (title, key, action) in [
-    ("Undo", "z", "undo:"), ("Redo", "Z", "redo:"), ("Cut", "x", "cut:"),
-    ("Copy", "c", "copy:"), ("Paste", "v", "paste:"), ("Select All", "a", "selectAll:"),
-] {
-    edit.addItem(withTitle: title, action: Selector(action), keyEquivalent: key)
-}
-group("View").addItem(
-    withTitle: "Reload", action: #selector(Surface.reload), keyEquivalent: "r"
-).target = surface
-surface.installNavigation(go: group("Go"), tab: group("Tab"))
-app.mainMenu = menu
-let window = NSWindow(
-    contentRect: surface.bounds, styleMask: [.titled, .closable, .miniaturizable, .resizable],
-    backing: .buffered, defer: false)
 let lifetime = Lifetime()
 app.delegate = lifetime
-window.delegate = lifetime
-window.title = "Haus Nova"
-window.contentMinSize = CGSize(width: 720, height: 500)
-window.contentView = surface
-window.center()
-if parity {
-    window.appearance = NSAppearance(named: Parity.sending ? .darkAqua : .aqua)
-} else {
-    window.setFrameAutosaveName("HausNova")
-}
-if !background {
-    window.makeKeyAndOrderFront(nil)
-    app.activate()
-}
-Task { await client.start() }
-if parity {
+@MainActor func launch() throws {
+    let surface = try lifetime.openWindow { try lifetime.restoreWorkspace($0) }
+    if !background { app.activate() }
+    guard parity else { return }
     Task {
         do {
             try await Parity.run(surface)
@@ -107,4 +44,5 @@ if parity {
         }
     }
 }
+try launch()
 app.run()

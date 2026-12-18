@@ -66,24 +66,18 @@ extension Parity {
             }
             left.append(name)
         }
-        func snapshot(_ file: String) async throws {
-            let image = try await page.takeSnapshot(configuration: nil)
-            let overlay = NSImageView(frame: page.frame)
-            overlay.image = image
-            overlay.imageScaling = .scaleAxesIndependently
-            let png = try surface.renderer.snapshot(
-                surface.scene, time: surface.time,
-                overlays: [surface.transcript.scroll, surface.editorScroll, overlay])
-            try png.write(to: output.appendingPathComponent(file))
-        }
         try await observe("all")
         try resize(surface, page: page, window: window)
         try press("#product", in: surface)
         try await observe("product")
-        try await snapshot("nova-product.png")
+        try await snapshot(page, surface: surface, output: output, file: "nova-product.png")
         try press("Back", in: surface)
         try await observe("all")
-        try await snapshot("nova.png")
+        try await snapshot(page, surface: surface, output: output, file: "nova.png")
+        try swap(surface, page: page, window: window, draft: draft)
+        surface.swapPanes()
+        try await snapshot(page, surface: surface, output: output, file: "nova-swapped.png")
+        try lifetime.saveWorkspace()
         let report = PaneReport(
             chatId: chat.id, messageId: message.id, draft: surface.editor.string,
             url: page.url?.absoluteString ?? "", title: page.title ?? "", left: left)
@@ -94,6 +88,33 @@ extension Parity {
         else { throw Failure(reason: "Closing did not restore the draft and width") }
         try duplicateTab(surface, window: window, output: output)
         try JSONEncoder().encode(report).write(to: output.appendingPathComponent("nova.json"))
+    }
+
+    private static func snapshot(_ page: WKWebView, surface: Surface, output: URL, file: String) async throws {
+        let image = try await page.takeSnapshot(configuration: nil)
+        let overlay = NSImageView(frame: page.frame)
+        overlay.image = image
+        overlay.imageScaling = .scaleAxesIndependently
+        let png = try surface.renderer.snapshot(
+            surface.scene, time: surface.time,
+            overlays: [surface.transcript.scroll, surface.editorScroll, overlay])
+        try png.write(to: output.appendingPathComponent(file))
+    }
+
+    static func restorePanes(_ surface: Surface, draft: String, marker: String, output: URL) async throws {
+        let scene = surface.scene
+        try await wait("Reload the saved page and editor") {
+            scene.browser.current?.title == "Haus field notes" && scene.browser.current?.isLoading == false
+                && surface.client.selected?.isAll == true && surface.editor.string == draft
+        }
+        let saved = try JSONDecoder().decode([WorkspaceState].self,
+            from: Data(contentsOf: output.appending(path: "workspace.json")))
+        guard let page = scene.browser.current, scene.browser.pages.count == 1,
+            scene.panesSwapped, page.frame.maxX < surface.editorScroll.frame.minX,
+            scene.divider == saved.first?.divider, scene.divider > 0, page.url?.lastPathComponent == marker,
+            scene.webFocused, (surface.window?.firstResponder as? NSView)?.isDescendant(of: page) == true
+        else { throw Failure(reason: "Restored browser lost orientation, width, focus or page identity") }
+        try await snapshot(page, surface: surface, output: output, file: "nova-restored.png")
     }
 
     private static func duplicateTab(_ surface: Surface, window: NSWindow, output: URL) throws {
@@ -116,6 +137,54 @@ extension Parity {
             duplicates[1].identifier?.rawValue == focus
         else { throw Failure(reason: "Two tabs with the same title shared focus") }
         try capture(surface, to: output.appendingPathComponent("nova-duplicate.png"))
+    }
+
+    /// Swaps both ways from each focused side, then walks keyboard focus across the divider.
+    private static func swap(_ surface: Surface, page: WKWebView, window: NSWindow, draft: String) throws {
+        let chat = surface.editorScroll
+        func inPage() -> Bool { (window.firstResponder as? NSView)?.isDescendant(of: page) == true }
+        func check(swapped: Bool, _ reason: String) throws {
+            let (lead, trail) = swapped ? (page.frame, chat.frame) : (chat.frame, page.frame)
+            guard surface.scene.panesSwapped == swapped, !page.isHiddenOrHasHiddenAncestor,
+                lead.maxX <= surface.divider.frame.minX + 6, trail.minX >= surface.divider.frame.maxX - 6,
+                surface.transcript.scroll.frame.maxX <= (swapped ? surface.bounds.maxX : page.frame.minX),
+                surface.transcript.scroll.frame.minX >= (swapped ? page.frame.maxX : 0),
+                page.frame.width >= 420, chat.frame.width > 0, surface.editor.string == draft,
+                surface.hitTest(surface.convert(CGPoint(x: surface.divider.frame.midX, y: surface.divider.frame.midY),
+                    to: surface.superview)) === surface.divider
+            else { throw Failure(reason: "\(reason): \(page.frame) vs \(chat.frame), divider \(surface.divider.frame)") }
+        }
+        for focusWeb in [true, false] {
+            if focusWeb { surface.focusPage() } else { surface.focusComposer() }
+            surface.trackPaneFocus()
+            let width = page.frame.width, editorWidth = chat.frame.width
+            surface.swapPanes()
+            try check(swapped: true, "Swapped panes must put the live page left of the chat")
+            guard abs(page.frame.width - width) < 2, abs(chat.frame.width - editorWidth) < 2,
+                inPage() == focusWeb, (window.firstResponder === surface.editor) != focusWeb,
+                surface.scene.webFocused == focusWeb
+            else { throw Failure(reason: "Swapping must keep the page's width and the focused side") }
+            let edge = page.frame.maxX
+            surface.divider.setAccessibilityValue(surface.divider.frame.midX + (focusWeb ? 12 : -12))
+            guard focusWeb ? page.frame.maxX > edge : page.frame.maxX < edge else { throw Failure(reason: "Swapped divider must resize the page") }
+            surface.swapPanes()
+            try check(swapped: false, "Swapping back must restore the chat on the left")
+            guard inPage() == focusWeb else { throw Failure(reason: "Swapping back lost the focused side") }
+        }
+        surface.swapPanes()
+        surface.focusPane(trailing: false)
+        guard inPage(), surface.scene.webFocused else { throw Failure(reason: "Left pane focus must reach the swapped page") }
+        surface.focusPane(trailing: true)
+        guard window.firstResponder === surface.editor else { throw Failure(reason: "Right pane focus must reach the swapped chat") }
+        guard window.makeFirstResponder(surface.divider) else { throw Failure(reason: "Divider refused focus") }
+        try chatKey(surface.divider, 48)
+        guard window.firstResponder === surface.editor else { throw Failure(reason: "Tab must enter the trailing chat") }
+        _ = window.makeFirstResponder(surface.divider)
+        try chatKey(surface.divider, 48, flags: .shift)
+        guard inPage() else { throw Failure(reason: "Shift-Tab must enter the leading page") }
+        surface.swapPanes()
+        surface.focusPane(trailing: true)
+        guard inPage(), !surface.scene.panesSwapped else { throw Failure(reason: "Swapping back must restore pane focus order") }
     }
 
     private static func resize(_ surface: Surface, page: WKWebView, window: NSWindow) throws {

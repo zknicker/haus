@@ -20,9 +20,14 @@ extension Surface {
     }
 
     func sidebarKey(_ button: TargetButton, _ event: NSEvent) -> Bool {
-        guard let row = sidebarRow(button), let window,
-            event.modifierFlags.intersection([.command, .option, .control]).isEmpty
-        else { return false }
+        guard let row = sidebarRow(button), let window else { return false }
+        let flags = event.modifierFlags.intersection([.command, .option, .control, .shift])
+        // Return opens like a click; Shift opens a foreground tab and Command a background tab.
+        if event.keyCode == 36, row.destination != nil, flags == .shift || flags == .command {
+            openSidebarRow(row, background: flags == .command)
+            return true
+        }
+        guard flags.subtracting(.shift).isEmpty else { return false }
         let sidebar = client.sidebar
         var announcement: String?
         switch event.keyCode {
@@ -68,26 +73,35 @@ extension Surface {
     }
 
     func sidebarMenu(_ button: TargetButton) -> NSMenu? {
-        guard let row = sidebarRow(button), client.sidebar.canFile,
-            let folders = client.sidebar.folders
-        else { return nil }
+        guard let row = sidebarRow(button) else { return nil }
         client.sidebar.drop(save: false)
         let menu = NSMenu()
+        @discardableResult
         func add(_ title: String, to parent: NSMenu, _ action: @escaping (Surface) -> Void) -> NSMenuItem {
             let item = parent.addItem(withTitle: title, action: #selector(folderAction), keyEquivalent: "")
             item.target = self
             item.representedObject = action
             return item
         }
+        if row.destination != nil {
+            add("Open", to: menu) { surface in
+                if let id = row.destination, surface.client.availablePages.contains(id) { surface.navigate(.go(id)) }
+            }
+            add("Open in new tab", to: menu) { $0.openSidebarRow(row, background: true) }
+        }
+        guard client.sidebar.canFile, let folders = client.sidebar.folders else {
+            return menu.items.isEmpty ? nil : menu
+        }
+        if !menu.items.isEmpty, row.chat?.captainID != nil { menu.addItem(.separator()) }
         switch row {
-        case .task, .tasks: return nil
+        case .task, .tasks: break
         case .captains:
-            _ = add("New folder…", to: menu) { $0.nameFolder() }
+            add("New folder…", to: menu) { $0.nameFolder() }
         case .folder(let folder):
-            _ = add("Rename folder…", to: menu) { $0.nameFolder(id: folder.id, name: folder.name) }
-            _ = add("Delete folder", to: menu) { $0.file(.delete(folder.id)) }
+            add("Rename folder…", to: menu) { $0.nameFolder(id: folder.id, name: folder.name) }
+            add("Delete folder", to: menu) { $0.file(.delete(folder.id)) }
         case .chat(let chat):
-            guard let id = chat.captainID else { return nil }
+            guard let id = chat.captainID else { return menu.items.isEmpty ? nil : menu }
             let choices = NSMenu()
             menu.addItem(withTitle: "Move to folder", action: nil, keyEquivalent: "").submenu = choices
             let current = folders.folder(of: id)
@@ -102,6 +116,12 @@ extension Surface {
             }
         }
         return menu
+    }
+
+    /// A background tab leaves the current page and the row's focus alone, like Electron's menu item.
+    func openSidebarRow(_ row: Sidebar.Row, background: Bool) {
+        guard let id = row.destination, client.availablePages.contains(id) else { return }
+        if background { client.navigate(.open(id, background: true)) } else { navigate(.open(id, background: false)) }
     }
 
     @objc private func folderAction(_ sender: NSMenuItem) {

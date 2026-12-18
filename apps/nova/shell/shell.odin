@@ -26,10 +26,11 @@ Workspace :: struct {
     hidden: i32,
     rail: sections.Route,
     section: sections.View,
+    swapped: i32,
 }
 
 @(export)
-nova_scene :: proc "c" (s:^Workspace, rows:[^]sidebar.Row, w,h:f32, commands:[^]ui.Command, capacity:i32) -> i32 {
+nova_scene :: proc "c" (s:^Workspace, rows:[^]sidebar.Row, marks:[^]Tab_Mark, w,h:f32, commands:[^]ui.Command, capacity:i32) -> i32 {
     context = runtime.default_context()
     c := ui.Canvas{output=commands[:capacity]}
     ui.fill(&c,{0,0,w,h},.Workspace)
@@ -38,17 +39,20 @@ nova_scene :: proc "c" (s:^Workspace, rows:[^]sidebar.Row, w,h:f32, commands:[^]
 
     s.minimum_width = 720
     if s.tabs.count > 0 {
-        width := w-rail
+        main := ui.box(rail,0,w-rail,h)
         if s.pages > 0 {
             s.minimum_width = s.hidden != 0 ? 895 : 1106
             x := ui.split(&c,{rail,0,w-rail,h},s.divider,420,Action.Divider)
-            width = x-rail
-            draw_tabs(&c,{x+1,0,w-x-1,58},{s.pages,s.page,0,0},true,s.web_focused != 0)
-            browser.draw(&c,{x+1,58,w-x-1,h-58},s.browser,Action)
+            lead, trail := ui.box(rail,0,x-rail,h), ui.box(x+1,0,w-x-1,h)
+            web := trail
+            main = lead
+            if s.swapped != 0 { web, main = lead, trail }
+            draw_tabs(&c,{web.x,0,web.w,58},{s.pages,s.page,0,0},true,s.web_focused != 0)
+            browser.draw(&c,{web.x,58,web.w,h-58},s.browser,Action)
         }
-        ui.fill(&c,{rail,58,width,h-58},.Surface)
-        draw_tabs(&c,{rail,0,width,58},s.tabs,false,s.web_focused == 0)
-        area := ui.box(rail,58,width,h-58)
+        ui.fill(&c,{main.x,58,main.w,h-58},.Surface)
+        draw_tabs(&c,{main.x,0,main.w,58},s.tabs,false,s.web_focused == 0,marks)
+        area := ui.box(main.x,58,main.w,h-58)
         if s.section.route != .None {
             sections.draw(&c,area,&s.section)
         } else if s.is_home != 0 {

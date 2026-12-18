@@ -11,7 +11,9 @@ extension Surface {
             return commands.isHidden && viewer.isHidden && !actions.modal
         }
         divider.onTab = { [weak self] backwards in
-            if backwards { self?.focusComposer() } else { self?.focusPage() }
+            guard let self else { return }
+            // Tab follows the visual order: the divider sits between the panes.
+            focusPane(trailing: !backwards)
         }
         divider.onResize = { [weak self] position, viaKeyboard in
             guard let self else { return }
@@ -60,6 +62,42 @@ extension Surface {
         }
     }
 
+    func installPaneCommands(_ menu: NSMenu) {
+        let commands: [(String, Selector, String, NSEvent.ModifierFlags)] = [
+            ("Swap Chat and Web Panes", #selector(swapPanes), "x", [.command, .option]),
+            ("Focus Left Pane", #selector(focusLeadingPane), String(UnicodeScalar(NSLeftArrowFunctionKey)!), [.command, .control]),
+            ("Focus Right Pane", #selector(focusTrailingPane), String(UnicodeScalar(NSRightArrowFunctionKey)!), [.command, .control]),
+        ]
+        for (title, action, key, modifiers) in commands {
+            let item = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
+            item.keyEquivalentModifierMask = modifiers
+            item.target = self
+        }
+    }
+
+    /// Mirrors the divider so each pane keeps its width while the panes trade sides.
+    @objc func swapPanes() {
+        guard scene.browser.current != nil else { return }
+        if scene.divider > 0, let split = KitPaneSplitter.layout(in: scene.items) {
+            let position = split.target.bounds.midX - 0.5
+            scene.divider = Float(split.range.minX + split.range.maxX - position)
+        }
+        scene.panesSwapped.toggle()
+        refresh()
+    }
+
+    @objc func focusLeadingPane() { focusPane(trailing: false) }
+    @objc func focusTrailingPane() { focusPane(trailing: true) }
+
+    /// Focuses the visually leading or trailing pane; the web page is trailing unless swapped.
+    func focusPane(trailing: Bool) {
+        guard scene.browser.current != nil else { return }
+        if trailing != scene.panesSwapped { focusPage() } else {
+            focusComposer()
+            trackPaneFocus()
+        }
+    }
+
     func selectPage(_ index: Int) {
         scene.browser.select(index)
         focusPage()
@@ -86,6 +124,7 @@ extension Surface {
         if scene.browser.current == nil {
             scene.webFocused = false
             scene.divider = 0
+            scene.panesSwapped = false
             focusComposer()
             refresh()
         } else if wasFocused {

@@ -1,9 +1,10 @@
 package shell
 import "kit:ui"
 
+Tab_Mark :: enum i32 { Home, Section, Task, Channel, Captain, Avatar }
 Tab_Row :: struct { count, active, back, forward: i32 }
 
-draw_tabs :: proc(c:^ui.Canvas, row:ui.Box, tabs:Tab_Row, web, focused:bool) {
+draw_tabs :: proc(c:^ui.Canvas, row:ui.Box, tabs:Tab_Row, web, focused:bool, marks:[^]Tab_Mark = nil) {
     x, y := row.x, row.y+12
     ui.fill(c,{x,row.y+row.h-1,row.w,1},.Line)
     if !web {
@@ -22,8 +23,20 @@ draw_tabs :: proc(c:^ui.Canvas, row:ui.Box, tabs:Tab_Row, web, focused:bool) {
         tab := ui.box(x+start+f32(i-first)*width,y+3,width-ui.TAB_GAP,ui.TAB_HEIGHT)
         active := i == tabs.active
         closable := (web || tabs.count > 1) && (tab.w >= 110 || active && tab.w >= 66)
-        ui.tab(c,tab,"Tab",web ? "globe" : nil,web ? Action.Select_Page : Action.Select_Tab,
-            web ? Action.Close_Page : Action.Close_Tab,i,active,closable,focused,web ? "page" : "tab")
+        icon:cstring = "globe"
+        portrait:cstring
+        if !web {
+            switch marks[i] {
+            case .Home: icon = "house"
+            case .Section: icon = "square.grid.2x2"
+            case .Task: icon = "checklist"
+            case .Channel: icon = "number"
+            case .Captain: icon = "person.crop.square"
+            case .Avatar: portrait = "captain"
+            }
+        }
+        ui.tab(c,tab,"Tab",icon,web ? Action.Select_Page : Action.Select_Tab,
+            web ? Action.Close_Page : Action.Close_Tab,i,active,closable,focused,web ? "page" : "tab",portrait=portrait)
     }
     if web { return }
     home := ui.box(x+start+width*f32(visible),y,32,34)
