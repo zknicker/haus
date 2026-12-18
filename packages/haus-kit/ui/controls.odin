@@ -3,12 +3,12 @@ package ui
 Button :: enum { Primary, Secondary, Outline, Danger, Ghost, Danger_Soft, Tertiary }
 
 button :: proc(c:^Canvas, action:$A, b:Box, text:cstring, style:Button = .Primary,
-               disabled:bool = false, interactive:bool = true, value:i32 = 0) {
+               disabled:bool = false, interactive:bool = true, value:i32 = 0, key:i32 = 0) {
     radius := min(min(b.w,b.h)/2,f32(BUTTON_RADIUS))
     start := begin_appearance(c,b,cast(Control_Appearance)style,radius,disabled,interactive)
     label(c,b,text,.Label,button_face(c,b,style,radius,.Squircle),.Center)
     end_appearance(c,start)
-    if interactive { target(c,b,text,action,value,enabled=!disabled,radius=radius) }
+    if interactive { target(c,b,text,action,value,enabled=!disabled,radius=radius,key=key) }
 }
 
 icon_button :: proc(c:^Canvas, b:Box, name,icon:cstring, action:$A, value:i32 = 0,

@@ -91,7 +91,7 @@ workspace :: proc(c:^ui.Canvas,r:catalog.Regions,s:catalog.State) {
         }
         divider := b.x+aside
         ui.fill(c,{divider,b.y+44,1,b.h-44},.Outline)
-        ui.target(c,{divider-5,b.y+44,11,b.h-44},"Resize sidebar",A.Split,i32(divider),.Splitter,radius=3)
+        ui.target(c,{divider-5,b.y+44,11,b.h-44},"Resize sidebar",A.Split,i32(divider),.Splitter,radius=3,key=1)
     }
     main := ui.box(b.x+aside+14,b.y+63,b.w-aside-28,b.h-77)
     ui.label(c,{main.x,main.y,main.w,28},projects[s.selection],.Subtitle)

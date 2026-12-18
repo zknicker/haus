@@ -69,6 +69,7 @@ private struct Interaction {
     }
 
     func finish() { advance(by: 1) }
+    func reset() { states.removeAll(keepingCapacity: true) }
 
     func contains(_ id: String) -> Bool { markers[id] != nil }
 

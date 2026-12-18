@@ -50,7 +50,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
         radius :: ui.RADIUS*3-inset
         image := ui.box(b.x+inset,b.y+inset,b.w-2*inset,164)
         ui.photo(c,image,"cove-avatar-experiment",radius)
-        ui.target(c,image,"Cove.png",A.Panel,1,radius=radius)
+        ui.target(c,image,"Cove.png",A.Panel,1,radius=radius,key=-1)
         ui.menu_item(c,"Preview",A.Panel,1)
         ui.menu_item(c,"Copy name",A.Copy)
         y += 164

@@ -12,7 +12,7 @@ extension Scene {
 }
 
 extension Command {
-    var isSidebarSplitter: Bool { action == .split && title == "Resize sidebar" }
+    var isSidebarSplitter: Bool { action == .split && control_key == 1 }
     var isPaneSplitter: Bool { action == .split && semanticRole == .splitter && !isSidebarSplitter }
     var isMediaTile: Bool { type == .target && action == .panel }
 }

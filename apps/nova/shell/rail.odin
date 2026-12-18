@@ -9,7 +9,7 @@ draw_rail :: proc(c:^ui.Canvas, s:^Workspace, rows:[^]sidebar.Row, w,h:f32, work
     ui.effect(c,{2,5,50,50},.Orb,0,working ? 0 : 3,0.8)
     if s.tabs.count == 0 { return x }
 
-    ui.target(c,{8,11,38,38},"Home",Action.New_Task)
+    ui.target(c,{8,11,38,38},"Home",Action.New_Task,key=1)
     toggle := ui.box(8,h-50,38,38)
     ui.symbol(c,toggle,"sidebar.left",.Muted,17)
     ui.target(c,toggle,s.hidden != 0 ? "Show sidebar" : "Hide sidebar",Action.Toggle_Sidebar)

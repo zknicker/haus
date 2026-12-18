@@ -69,7 +69,7 @@ extension GalleryView {
     func activate(_ item: Command, from origin: Command? = nil) {
         if item.action == .submit, field.editor.isChatComposer, !field.isHidden,
             !field.editor.canSubmitMessage { return }
-        if scene.current.title == GalleryBrowserAddress.page, item.action == .submit {
+        if scene.story == .story27_browser, item.action == .submit {
             browserAddress.commit(in: self)
             return
         }

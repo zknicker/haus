@@ -32,18 +32,18 @@ import AppKit
     static func configure(_ editor: NSTextView, target: Command, variant: Int32, count: Int32) {
         editor.setAccessibilityIdentifier(target.id)
         editor.setAccessibilityRole(target.semanticRole == .editor ? .textArea : .textField)
-        switch (target.title, count) {
-        case ("Device login code", _): editor.setAccessibilityHelp(codeHelp)
-        case ("Captain name", _): editor.setAccessibilityHelp(validation)
-        case ("Project name", 1...2) where variant == groupVariant: editor.setAccessibilityHelp(validation)
-        case ("Project description", _): editor.setAccessibilityHelp("Optional.")
+        switch (Input(rawValue: target.value), count) {
+        case (.oneTimeCode, _): editor.setAccessibilityHelp(codeHelp)
+        case (.field, _) where variant == 2: editor.setAccessibilityHelp(validation)
+        case (.field, 1...2) where variant == groupVariant: editor.setAccessibilityHelp(validation)
+        case (.notes, _) where variant == groupVariant: editor.setAccessibilityHelp("Optional.")
         default: editor.setAccessibilityHelp(nil)
         }
     }
 }
 
 extension GalleryView {
-    var formStoryActive: Bool { scene.current.title == FormStory.page }
+    var formStoryActive: Bool { scene.story == .story42_fields }
 
     func editor(for item: Command) -> KitEditor {
         formStoryActive && item.id == formNote.id ? formNote.editor : field.editor

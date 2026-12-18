@@ -100,7 +100,7 @@ import AppKit
 
     func edit(_ value: String, editorHeight: Int32 = 0) {
         draft = value
-        if current.title == FormStory.page { state.sent = 0 }
+        if story == .story42_fields { state.sent = 0 }
         let query = value.trimmingCharacters(in: .whitespacesAndNewlines)
         if items.contains(where: { $0.type == .candidate }) { state.selection = 0 }
         if ownsCommandInput { state.order = 0 }

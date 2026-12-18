@@ -19,6 +19,7 @@ Command :: struct {
     text: cstring,
     role: Role,
     selected: i32,
+    control_key: i32,
 }
 
 Canvas :: struct {
@@ -36,33 +37,34 @@ push :: proc(c: ^Canvas, cmd: Command) {
 box :: proc(x,y,w,h:f32) -> Box { return {x,y,w,h} }
 
 fill :: proc(c: ^Canvas, b: Box, ink: Ink, radius:f32 = 0, curve:Curve = .Squircle) {
-    push(c, {b,.Fill,ink,0,0,radius,curve,nil,.Button,0})
+    push(c, {b,.Fill,ink,0,0,radius,curve,nil,.Button,0,0})
 }
 
 stroke :: proc(c: ^Canvas, b: Box, ink: Ink = .Line, radius:f32 = BUTTON_RADIUS, curve:Curve = .Squircle) {
-    push(c, {b,.Stroke,ink,0,0,radius,curve,nil,.Button,0})
+    push(c, {b,.Stroke,ink,0,0,radius,curve,nil,.Button,0,0})
 }
 
 label :: proc(c: ^Canvas, b: Box, value:cstring, style:Style = .Body, ink:Ink = .Text, align:Align = .Left) {
-    push(c, {b,.Text,ink,i32(style),i32(align),0,.Squircle,value,.Button,0})
+    push(c, {b,.Text,ink,i32(style),i32(align),0,.Squircle,value,.Button,0,0})
 }
 
 value :: proc(c: ^Canvas, b: Box, name:cstring, index:i32, style:Style = .Body, ink:Ink = .Text,
               align:Align = .Left) {
-    push(c, {b,.Value,ink,i32(style),index,0,.Squircle,name,.Button,i32(align)})
+    push(c, {b,.Value,ink,i32(style),index,0,.Squircle,name,.Button,i32(align),0})
 }
 
 symbol :: proc(c: ^Canvas, b: Box, name:cstring, ink:Ink = .Text, size:f32 = 15) {
-    push(c, {b,.Symbol,ink,0,0,size,.Squircle,name,.Button,0})
+    push(c, {b,.Symbol,ink,0,0,size,.Squircle,name,.Button,0,0})
 }
 
 effect :: proc(c: ^Canvas, b: Box, kind: Effect, palette:i32 = 0, phase:i32 = 0, strength:f32 = 1) {
-    push(c, {b,.Shader,.Base,i32(kind),palette*10+phase,strength,.Squircle,nil,.Button,0})
+    push(c, {b,.Shader,.Base,i32(kind),palette*10+phase,strength,.Squircle,nil,.Button,0,0})
 }
 
 target :: proc(c:^Canvas, b:Box, name:cstring, action:$A, value:i32 = 0, role:Role = .Button,
-               selected:bool = false, enabled:bool = true, radius:f32 = BUTTON_RADIUS, curve:Curve = .Squircle) {
-    push(c, {b,enabled ? .Target : .Disabled,.Base,i32(action),value,radius,curve,name,role,i32(selected)})
+               selected:bool = false, enabled:bool = true, radius:f32 = BUTTON_RADIUS, curve:Curve = .Squircle,
+               key:i32 = 0) {
+    push(c, {b,enabled ? .Target : .Disabled,.Base,i32(action),value,radius,curve,name,role,i32(selected),key})
 }
 
 // Keep the actions in keyboard and accessibility order while the pointer is elsewhere.

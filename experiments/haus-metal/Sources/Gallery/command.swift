@@ -20,26 +20,25 @@ extension Command {
     var copyContent: Copy? { action == .copy ? Copy(rawValue: value) : nil }
     var action: Action { Action(rawValue: option)! }
     var isSticker: Bool {
-        (action == .react && semanticRole == .check) || (action == .panel && title == "More reactions")
+        (action == .react && semanticRole == .check) || (action == .panel && semanticRole == .popup && control_key == -1)
     }
     var menuDecoration: MenuDecoration? { MenuDecoration(rawValue: selected >> 2) }
     var menuSelected: Bool { selected & 1 != 0 }
     var menuEnabled: Bool { menuDecoration == nil && selected & 2 == 0 }
     var adjustable: Bool { semanticRole == .slider || isSidebarSplitter }
-    var id: String {
+    var controlID: KitControlID {
+        let key: Int32
         switch action {
-        case .submit, .search, .split, .hue, .saturation: return String(option)
-        case .order: return "\(option)/\(title)"
-        case .react: return "\(option)/\(role)/\(value)/\(title)"
-        case .amount: return semanticRole == .slider ? String(option) : "\(option)/button"
-        case .open, .variant, .select, .edit, .pause, .trigger:
-            return "\(option)/\(value)"
-        default: return "\(option)/\(value)/\(title)"
+        case .submit, .search, .split, .hue, .saturation, .amount: key = control_key
+        default: key = control_key == 0 ? value : control_key
         }
+        return KitControlID(option, role: role, value: key)
     }
+    var id: String { controlID.rawValue }
 }
 
 extension Scene {
+    var story: StoryID { StoryID(rawValue: state.page)! }
     var current: Command { pages.first { $0.value == state.page }! }
     var focused: Command? { controls.first { $0.id == focus } }
     var modal: Bool { items.contains { $0.type == .modal } }

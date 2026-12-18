@@ -1,14 +1,14 @@
 package ui
 
 // Let TextKit handle character selection. The action supplies Copy and optional contextual items.
-readable :: proc(c:^Canvas,b:Box,text:cstring,action:$A,value:i32,ink:Ink = .Text) {
-    push(c,{box=b,kind=.Target,ink=ink,option=i32(action),value=value,radius=5,text=text,role=.Message})
+readable :: proc(c:^Canvas,b:Box,text:cstring,action:$A,value:i32,ink:Ink = .Text,key:i32 = 0) {
+    push(c,{box=b,kind=.Target,ink=ink,option=i32(action),value=value,radius=5,text=text,role=.Message,control_key=key})
 }
 
-bubble :: proc(c:^Canvas,b:Box,text:cstring,action:$A,value:i32,mine:bool, contextual:bool = false) {
+bubble :: proc(c:^Canvas,b:Box,text:cstring,action:$A,value:i32,mine:bool, contextual:bool = false,key:i32 = 0) {
     fill(c,b,mine ? .Accent : .Agent_Bubble,BUBBLE_RADIUS,.Round)
     control_frame(c,b,action,BUBBLE_RADIUS,.Round)
-    readable(c,{b.x+BUBBLE_X,b.y+BUBBLE_Y,b.w-2*BUBBLE_X,b.h-2*BUBBLE_Y},text,action,value,mine ? .On_Accent : .Text)
+    readable(c,{b.x+BUBBLE_X,b.y+BUBBLE_Y,b.w-2*BUBBLE_X,b.h-2*BUBBLE_Y},text,action,value,mine ? .On_Accent : .Text,key)
     if !contextual { menu_item(c,"Copy message",action,value) }
 }
 
@@ -19,9 +19,9 @@ attachment :: proc(c:^Canvas,b:Box,name,detail,icon:cstring,action:$A,index:i32)
     target(c,b,name,action,index,radius=RADIUS*1.5)
 }
 
-reaction :: proc(c:^Canvas,b:Box,name,emoji:cstring,action:$A,value:i32,selected:bool,position:i32) {
+reaction :: proc(c:^Canvas,b:Box,name,emoji:cstring,action:$A,value:i32,selected:bool,position:i32,key:i32 = 0) {
     push(c,{box=b,kind=.Sticker,text=emoji,value=position})
-    target(c,b,name,action,value,.Check,selected,radius=0)
+    target(c,b,name,action,value,.Check,selected,radius=0,key=key)
 }
 
 divider :: proc(c:^Canvas,b:Box,title:cstring) {

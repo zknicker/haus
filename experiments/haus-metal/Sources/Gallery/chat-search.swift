@@ -8,7 +8,7 @@ import AppKit
 
     static func submit(in host: GalleryView) -> Bool {
         let scene = host.scene
-        guard scene.current.title == page else { return false }
+        guard scene.story == .story36_chat_search else { return false }
         if scene.state.typed != 0 {
             let count = scene.controls.filter { $0.semanticRole == .row && $0.action == .panel }.count
             host.announce(count == 0 ? "No results" : count == 1 ? "1 result" : "\(count) results")
@@ -20,6 +20,6 @@ import AppKit
 extension GalleryView {
     /// Clear filters leaves the canvas when pressed, so focus returns to the query it preserved.
     func restoresChatSearch(_ item: Command) -> Bool {
-        scene.current.title == GalleryChatSearch.page && item.type == .target && item.action == .order
+        scene.story == .story36_chat_search && item.type == .target && item.action == .order
     }
 }

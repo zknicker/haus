@@ -6,7 +6,7 @@ extension Command {
 
 extension Scene {
     var tagGroup: (label: String, bounds: CGRect)? {
-        guard current.title == "Tags & filters" else { return nil }
+        guard story == .story47_tags else { return nil }
         var bounds = CGRect.null
         for item in accessibleItems where item.type == .target || item.type == .disabled {
             if item.isTag || (item.action == .flag && item.bounds.intersects(bounds)) {

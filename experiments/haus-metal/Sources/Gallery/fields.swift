@@ -37,7 +37,7 @@ import AppKit
     private var commandInput: Bool { input == .command && !local }
 
     private var browserEditingField: Bool {
-        !finder && !local && host?.scene.current.title == GalleryBrowserAddress.page
+        !finder && !local && host?.scene.story == .story27_browser
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? {
@@ -243,11 +243,8 @@ import AppKit
             return
         }
         if input == .command {
-            let scene = host.scene
-            if !scene.draft.isEmpty || scene.state.order != 0 || scene.state.selection != 0 {
-                scene.edit("")
-                return
-            }
+            CommandInput.escape(in: host)
+            return
         } else if input == .search && !host.scene.draft.isEmpty {
             host.scene.edit("")
             return

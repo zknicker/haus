@@ -57,6 +57,8 @@ extension Proof {
         guard scene.pressed == button.id else { throw GalleryError.failed("Button drag back") }
         try up(at: center)
         let done = try find("Done")
+        guard button.controlID == done.controlID, view.elements[button.id]?.accessibilityLabel() == done.title
+        else { throw GalleryError.failed("Changing Continue to Done lost its identity or accessible label") }
         guard scene.focusRing == nil else { throw GalleryError.failed("Pointer focus drew a focus ring") }
         view.focus(done)
         try key("@tab")
@@ -208,10 +210,13 @@ extension Proof {
         try drag(to: outside)
         try up(at: outside)
         let cancelled = try controlFrame(nil, crop, animate: true)
-        guard rest != hover, hover != down, rest == cancelled, scene.state.trigger == 0,
-            !view.renderer.controlAnimating, let link = view.elements[device.id], link.accessibilityRole() == .link,
+        guard rest != hover, hover != down, rest == cancelled, scene.state.trigger == 0 else {
+            throw GalleryError.failed("Device hover, press or drag cancellation")
+        }
+        guard !view.renderer.controlAnimating else { throw GalleryError.failed("Unfinished animation on Device") }
+        guard let link = view.elements[device.id], link.accessibilityRole() == .link,
             link.accessibilityPerformPress(), scene.state.trigger == 1
-        else { throw GalleryError.failed("PressableFeedback highlight, cancellation or AX") }
+        else { throw GalleryError.failed("Device accessibility activation") }
     }
 
     private func controlFrame(_ name: String?, _ crop: CGRect, animate: Bool = false) throws -> Data {

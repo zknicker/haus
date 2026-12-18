@@ -16,7 +16,7 @@ reaction_strip :: proc(c:^ui.Canvas,b:ui.Box,s:State) -> ui.Box {
             if peer ? (s.toggle==0 || i!=0) : !active { continue }
             if count < 4 {
                 box := ui.box(b.x+f32(count)*step,b.y+1,24,24)
-                ui.reaction(c,box,peer ? "Thumbs up from Tiny" : item.name,item.emoji,Action.React,i32(i),active,count)
+                ui.reaction(c,box,peer ? "Thumbs up from Tiny" : item.name,item.emoji,Action.React,i32(i),active,count,key=peer ? -1 : 0)
             }
             count += 1
         }
@@ -25,7 +25,7 @@ reaction_strip :: proc(c:^ui.Canvas,b:ui.Box,s:State) -> ui.Box {
     more := ui.box(b.x+step*4+3,b.y+3,34,20)
     ui.fill(c,more,.Raised,10)
     ui.value(c,more,"overflow",count-4,.Caption,.Text,.Center)
-    ui.target(c,more,"More reactions",Action.Panel,1,.Popup,radius=10)
+    ui.target(c,more,"More reactions",Action.Panel,1,.Popup,radius=10,key=-1)
     return more
 }
 

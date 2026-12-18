@@ -81,6 +81,7 @@ import MetalKit
     }
 
     func refresh() {
+        if scene.generation != axGeneration { renderer.controls.reset() }
         alignFields()
         alignNativePickers()
         alignNativeToggles()
@@ -119,8 +120,7 @@ import MetalKit
     override func mouseMoved(with event: NSEvent) {
         let p = point(event)
         if let menu = activeMenu {
-            menu.surface.showsFocus = false
-            menu.surface.hovered = menu.index(at: p)
+            menu.list.pointer(event)
             return
         }
         let item = control(at: p)
@@ -138,7 +138,7 @@ import MetalKit
     }
 
     override func mouseExited(with event: NSEvent) {
-        activeMenu?.surface.hovered = nil
+        activeMenu?.list.pointer(event)
         hideTooltip()
         scene.hover = nil
         scene.pointer = nil
@@ -151,9 +151,7 @@ import MetalKit
         scene.keyboardNavigation = false
         hideTooltip()
         if let menu = activeMenu {
-            menu.surface.pressed = menu.index(at: p)
-            menu.surface.hovered = menu.surface.pressed
-            if !menu.surface.panel.contains(menu.surface.convert(p, from: self)) { closeMenu() }
+            menu.list.pointer(event)
             return
         }
         if browserAddress.pointerDown(at: p, in: self) { return }
@@ -209,7 +207,7 @@ import MetalKit
 
     override func mouseDragged(with event: NSEvent) {
         if let menu = activeMenu {
-            menu.surface.hovered = menu.index(at: point(event))
+            menu.list.pointer(event)
             return
         }
         guard let capture else { return }
@@ -241,9 +239,7 @@ import MetalKit
     override func mouseUp(with event: NSEvent) {
         if browserAddress.pointerUp(at: point(event), in: self) { return }
         if let menu = activeMenu {
-            let index = menu.surface.pressed
-            menu.surface.pressed = nil
-            if let index, index == menu.index(at: point(event)) { commitMenu(index) }
+            menu.list.pointer(event)
             return
         }
         let control = capture
@@ -272,7 +268,7 @@ import MetalKit
     override func scrollWheel(with event: NSEvent) {
         hideTooltip()
         if let menu = activeMenu {
-            menu.scroll(event)
+            menu.list.pointer(event)
             return
         }
         let location = point(event)

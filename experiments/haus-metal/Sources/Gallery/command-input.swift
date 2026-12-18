@@ -5,8 +5,7 @@ extension Scene {
 
     func matchingCandidates(_ query: String) -> Int32 {
         var matches: Int32 = 0
-        for item in items
-        where item.type == .candidate && (query.isEmpty || item.title.localizedCaseInsensitiveContains(query)) {
+        for item in items where item.type == .candidate && KitCommandSearch.matches(item.title, query: query) {
             matches |= 1 << item.value
         }
         return matches
@@ -23,26 +22,32 @@ extension Scene {
     static func move(_ step: Int, in host: GalleryView) {
         let scene = host.scene
         let rows = results(scene)
-        guard !rows.isEmpty else { return }
-        let next = rows.firstIndex { $0.selected != 0 }
-            .map { ($0 + step + rows.count) % rows.count } ?? (step > 0 ? 0 : rows.count - 1)
+        let current = rows.firstIndex { $0.selected != 0 }
+        guard let next = KitCommandSearch.step(step, from: current, count: rows.count) else { return }
         scene.send(.order, rows[next].value)
     }
 
-    /// Runs the highlighted result, else the first match. No match consumes Return.
     static func commit(in host: GalleryView) {
         let rows = results(host.scene)
-        guard let row = rows.first(where: { $0.selected != 0 }) ?? rows.first else { return }
-        host.activate(row)
+        let current = rows.firstIndex { $0.selected != 0 }
+        guard let row = KitCommandSearch.commit(highlighted: current, count: rows.count) else { return }
+        host.activate(rows[row])
+    }
+
+    /// The first Escape clears the query or highlight, the next one closes.
+    static func escape(in host: GalleryView) {
+        let scene = host.scene
+        let moved = scene.state.order != 0 || scene.state.selection != 0
+        switch KitCommandSearch.escape(query: scene.draft, moved: moved) {
+        case .clear: scene.edit("")
+        case .close: host.cancelOperation(nil)
+        }
     }
 
     /// Called by updateAccessibility after `elements` is current, so it never links a stale row.
     static func link(in host: GalleryView) {
-        let editor = host.field.editor
         let rows = results(host.scene)
         let selected = rows.first { $0.selected != 0 }.flatMap { host.elements[$0.id] }
-        editor.setAccessibilityRole(.comboBox)
-        editor.setAccessibilityExpanded(!rows.isEmpty)
-        editor.setAccessibilityLinkedUIElements(selected.map { [$0] as [Any] })
+        KitCommandSearch.link(host.field.editor, rows: rows.count, selected: selected)
     }
 }

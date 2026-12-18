@@ -7,5 +7,5 @@ typedef struct {
     float radius;
     int32_t curve;
     const char *text;
-    int32_t role, selected;
+    int32_t role, selected, control_key;
 } Command;

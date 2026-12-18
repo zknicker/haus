@@ -33,5 +33,5 @@ gallery_scene :: proc "c" (s:^catalog.State, w,h:f32, rows:[^]i32, count,first:i
 }
 
 tool :: proc(c:^ui.Canvas,x:f32,icon,name:cstring, action:catalog.Action, role:ui.Role = .Button) {
-    ui.icon_button(c,{x,7,36,36},name,icon,action,role=role)
+    ui.icon_button(c,{x,7,36,36},name,icon,action,value=-1,role=role)
 }

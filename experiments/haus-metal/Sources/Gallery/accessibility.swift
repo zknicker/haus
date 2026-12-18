@@ -140,7 +140,7 @@ extension GalleryView {
                     let editor = editor(for: control)
                     editor.setAccessibilityParent(self)
                     addChild(editor, for: control)
-                    if scene.current.title == GalleryBrowserAddress.page,
+                    if scene.story == .story27_browser,
                         let suggestions = browserAddress.accessibility(in: self, editor: editor) {
                         children.append(suggestions)
                     }

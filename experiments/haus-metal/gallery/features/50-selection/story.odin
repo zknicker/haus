@@ -12,7 +12,7 @@ draw :: proc(c:^ui.Canvas,r:catalog.Regions,s:catalog.State) {
     b := ui.center(r.preview,260,40)
     scale := 0.85+f32(s.size)*0.15
     if s.variant == 0 {
-        ui.switcher(c,catalog.Action.Toggle,b,"Notify when needed",s.toggle != 0,ui.Switch_Size(s.size))
+        ui.switcher(c,catalog.Action.Toggle,b,"Notify when needed",s.toggle != 0,ui.Switch_Size(s.size),value=1)
     } else if s.variant == 1 {
         checkouts(c,ui.center(r.preview,376,224),s,scale)
     } else {

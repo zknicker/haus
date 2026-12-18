@@ -50,7 +50,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
         ui.label(c,{b.x+90,y+102,180,24},"Blippy is typing",.Detail,.Muted)
     } else if s.sent==0 && s.variant==2 {
         ui.label(c,{b.x,y+84,b.w,22},"You replied to Blippy",.Caption,.Muted,.Right)
-        ui.bubble(c,{b.x+b.w-141,y+110,141,39},"Let’s ship it.",A.Copy,0,true)
+        ui.bubble(c,{b.x+b.w-141,y+110,141,39},"Let’s ship it.",A.Copy,0,true,key=1)
     } else if offline {
         ui.chip(c,{b.x,y+94,188,28},"Offline · draft saved",.Warning,"wifi.slash")
         ui.button(c,A.Flag,{b.x+202,y+94,118,28},"Reconnect",.Outline,value=4)

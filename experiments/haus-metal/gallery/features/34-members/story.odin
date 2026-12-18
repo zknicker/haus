@@ -37,7 +37,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
         ui.value(c,{d.x,d.y+214,d.w-115,30},"submitted",0)
         ui.chip(c,{d.x+d.w-95,d.y+216,95,26},"Invited",.Success)
     } else if s.variant==1 {
-        ui.button(c,A.Panel,{d.x,d.y+222,169,ui.BUTTON_MD},"Invite by email",.Outline,value=1)
+        ui.button(c,A.Panel,{d.x,d.y+222,169,ui.BUTTON_MD},"Invite by email",.Outline,value=1,key=2)
     }
     if s.panel==1 {
         panel := catalog.dialog(c,r,"Invite a teammate",404,214)
