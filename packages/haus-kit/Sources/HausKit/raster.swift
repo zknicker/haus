@@ -183,6 +183,8 @@ extension DisplayScene {
                 let path = KitCorners.path(rect, radius: r, round: cmd.curve == 1)
                 path.lineWidth = scene.highContrast ? 1.5 : 1
                 if cmd.type == .fill { path.fill() } else { path.stroke() }
+            case .percent where cmd.option == 7:  // Style.Detail
+                Raster.drawLabel("\(cmd.value)%", in: rect, font: fonts[Int(cmd.option)], ink: ink, align: .right)
             case .percent:
                 let style = NSMutableParagraphStyle()
                 style.alignment = .right

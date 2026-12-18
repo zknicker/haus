@@ -22,9 +22,27 @@ extension Scene {
 
     @discardableResult
     func setSettingsSlider(_ control: Command, _ range: SettingsSliderRange, index: Int32) -> Bool {
+        // Callers may hold a captured command (e.g. from the start of a drag); `controls` only
+        // contains enabled sliders, so a disabled one cannot write.
+        guard controls.contains(where: { $0.id == control.id }) else { return false }
         let next = min(range.steps, max(0, index))
-        guard next != range.index else { return false }
-        send(control.action, (next * 100 + range.steps / 2) / range.steps)
+        let position = (next * 100 + range.steps / 2) / range.steps
+        // Compare canonical percent with the stored amount, not the rounded display value.
+        guard position != state.amount else { return false }
+        send(control.action, position)
+        return true
+    }
+
+    /// Snaps a pointer position on the track to the nearest stop, like the keyboard and AX paths.
+    /// Returns true when the control is a settings slider, so the pointer never falls back to raw writes.
+    func dragSettingsSlider(_ control: Command, to x: CGFloat) -> Bool {
+        guard settingsSlider(control) != nil else { return false }
+        guard let live = controls.first(where: { $0.id == control.id }), let range = settingsSlider(live) else {
+            return true
+        }
+        let track = live.bounds.insetBy(dx: 7, dy: 0)
+        let fraction = min(1, max(0, (x - track.minX) / track.width))
+        setSettingsSlider(live, range, index: Int32((fraction * CGFloat(range.steps)).rounded()))
         return true
     }
 }

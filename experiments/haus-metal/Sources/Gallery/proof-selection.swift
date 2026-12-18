@@ -17,6 +17,34 @@ extension Proof {
             !effort.accessibilityPerformIncrement()
         else { throw GalleryError.failed("Reasoning advances one named effort and stops at High") }
         try save("Reasoning slider")
+        let track = reasoning.bounds.insetBy(dx: 7, dy: 0)
+        try drag(reasoning, to: CGPoint(x: track.minX + track.width * 0.4, y: reasoning.bounds.midY))
+        guard scene.state.amount == 50, effort.accessibilityValueDescription() == "Medium" else {
+            throw GalleryError.failed("Dragging Reasoning stores the canonical stop position")
+        }
+        try drag(reasoning, to: CGPoint(x: track.maxX, y: reasoning.bounds.midY))
+        try drag(reasoning, to: CGPoint(x: track.minX + track.width * 0.4, y: reasoning.bounds.midY))
+        guard scene.state.amount == 50 else { throw GalleryError.failed("Repeated drags return to a previous stop") }
+
+        try open("Sliders & steppers", "Stepper")
+        guard scene.state.step == 0, !scene.controls.contains(where: { $0.title == "Decrease" }) else {
+            throw GalleryError.failed("Parallel Tasks starts with Decrease unavailable")
+        }
+        try press("Increase")
+        view.focus(try find("Decrease"))
+        try key("@space")
+        guard scene.state.step == 0, scene.focused?.action == .step else {
+            throw GalleryError.failed("Stepping back to the endpoint leaves keyboard focus on the stepper")
+        }
+        for _ in 0..<6 { try press("Increase") }
+        let last = try find("Increase")
+        let lastAX = try axElement(last)
+        view.focus(last)
+        try key("@space")
+        guard scene.state.step == 7, scene.focused?.title == "Decrease",
+            !scene.controls.contains(where: { $0.title == "Increase" }),
+            lastAX?.accessibilityPerformPress() != true, scene.state.step == 7
+        else { throw GalleryError.failed("The upper endpoint disables Increase, moves focus and rejects stale AX") }
 
         try open("Sliders & steppers", "Cell slider")
         let opacity = try find("Image opacity")

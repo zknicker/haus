@@ -34,7 +34,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
             position := (index*100+steps/2)/steps
             ui.settings_slider(c,b,"Reasoning",A.Amount,position,steps,efforts[index],s.toggle!=0)
         } else {
-            ui.settings_slider(c,{b.x,b.y+21,b.w,34},"Image opacity",A.Amount,s.amount,100,enabled=s.toggle!=0)
+            ui.settings_slider(c,{b.x,b.y+21,b.w,9*ui.SPACE},"Image opacity",A.Amount,s.amount,100,enabled=s.toggle!=0)
         }
     }
 }

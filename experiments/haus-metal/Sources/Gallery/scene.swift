@@ -220,7 +220,9 @@ import AppKit
         }
         gallery_event(&state, action.rawValue, value)
         if draft.isEmpty { state.matches = -1 }
+        let stepping = action == .step && focused?.action == .step
         rebuild()
+        if stepping && focus == nil { focus = controls.first(where: { $0.action == .step })?.id }
         if action == .open { reveal(current) }
         if [.open, .reset, .variant, .choose].contains(action) {
             if let color = controls.first(where: { $0.action == .color }) {
@@ -286,12 +288,12 @@ import AppKit
             edit(state.colorHex)
             return
         }
-        let x = point.x
         if control.isSidebarSplitter {
-            send(.split, Int32(x.rounded()))
+            send(.split, Int32(point.x.rounded()))
             return
         }
+        if dragSettingsSlider(control, to: point.x) { return }
         let rect = control.bounds.insetBy(dx: 7, dy: 0)
-        send(.amount, Int32((100 * (x - rect.minX) / rect.width).rounded()))
+        send(.amount, Int32((100 * (point.x - rect.minX) / rect.width).rounded()))
     }
 }

@@ -46,7 +46,9 @@ extension Proof {
                 if control.action == .amount {
                     let width = control.bounds.width
                     try click(control, fraction: (7 + (width - 14) * value / 100) / width)
-                    guard scene.state.amount == Int32(value.rounded()) else { throw GalleryError.failed(step) }
+                    let steps = scene.settingsSlider(control)?.steps ?? 100
+                    let stop = (Int32(value.rounded()) * steps + 50) / 100
+                    guard scene.state.amount == (stop * 100 + steps / 2) / steps else { throw GalleryError.failed(step) }
                 } else {
                     try click(control, fraction: min(value / 100, 0.99999))
                 }
