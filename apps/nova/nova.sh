@@ -30,6 +30,7 @@ case "$mode" in
 esac
 if [[ $mode == compare && -z $display ]]; then app=".build/Nova Comparison.app"; fi
 mkdir -p .build
+bash ../../scripts/check-native-layout.sh .build/check-layout
 flags=(-no-entry-point -vet -warnings-as-errors "-collection:kit=$kit")
 for feature in features/*/; do odin check "$feature" "${flags[@]}"; done
 odin build shell "${flags[@]}" -collection:feature=features -build-mode:obj -o:speed -out:.build/scene.o

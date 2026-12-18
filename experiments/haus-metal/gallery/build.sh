@@ -11,14 +11,15 @@ if [[ ${1:-} == --preview ]]; then
 else
   gallery/check.sh
 fi
+bash ../../scripts/check-native-layout.sh "$output/check-layout"
 odin build gallery/shell -collection:kit=../../packages/haus-kit -collection:gallery=gallery -collection:feature=gallery/features -collection:registry="$output" -build-mode:obj -use-single-module -no-entry-point -vet -warnings-as-errors "$odin_flags" -out:"$output/gallery.o"
 xcrun metal -c ../../packages/haus-kit/kit.metal -o "$output/kit.air"
 xcrun metallib "$output/kit.air" -o "$output/kit.metallib"
-swift=(-warnings-as-errors -whole-module-optimization -swift-version 6 -import-objc-header gallery/bridge.h Sources/Gallery/*.swift ../../packages/haus-kit/Sources/HausKit/*.swift)
+swift=(-warnings-as-errors -whole-module-optimization -swift-version 6 -import-objc-header gallery/bridge.h "$output/story-id.swift" Sources/Gallery/*.swift ../../packages/haus-kit/Sources/HausKit/*.swift)
 if [[ ${1:-} == --preview ]]; then
   # The Mac host is unchanged on most Odin or shader edits. Only relink it then.
   host="$(dirname "$output")/host"
-  digest=$(shasum -a 256 Sources/Gallery/*.swift ../../packages/haus-kit/Sources/HausKit/*.swift gallery/bridge.h ../../packages/haus-kit/Sources/Display/include/display.h "$0" | shasum -a 256)
+  digest=$({ cat "$output/story-id.swift"; shasum -a 256 Sources/Gallery/*.swift ../../packages/haus-kit/Sources/HausKit/*.swift gallery/bridge.h ../../packages/haus-kit/Sources/Display/include/display.h "$0"; } | shasum -a 256)
   if [[ ! -f "$host.o" || ! -f "$host.sha256" || "$digest" != "$(cat "$host.sha256")" ]]; then
     xcrun swiftc "${swift[@]}" -Onone -c -o "$host.new.o"
     mv "$host.new.o" "$host.o"
