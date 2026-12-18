@@ -31,9 +31,9 @@
     },
     {
         "components": "ChatAttachment ChatAttachmentGroup",
-        "interaction": "Preview a file or image, dismiss its preview, and remove one item from the draft group.",
+        "interaction": "Preview a file, dismiss it, then remove multiple files. Focus moves to the next file, the previous one, then Reset.",
         "page": "Attachments",
-        "remaining": "Check multiple removals and refocus the adjacent item. The local example cannot upload.",
+        "remaining": "The Gallery cannot upload. In Nova, chat.attachments checks removal, return to the editor, restaging and delivery.",
         "group": "input"
     },
     {
@@ -69,7 +69,7 @@
         "components": "Command",
         "interaction": "Filter commands to Drive. The first match highlights while typing and Down keeps the editor focused until Return runs it. The first Escape clears a nonempty query.",
         "page": "Search & commands",
-        "remaining": "A second Escape dismisses the Electron modal, while the embedded Gallery releases focus from its card. Open from the real shell shortcut and check Escape returns focus to the caller.",
+        "remaining": "A second Escape dismisses the command modal in Nova and Electron. The embedded Gallery releases focus from its card. Mixed Nova results use a single heading.",
         "captures": "command-search",
         "group": "workspace"
     },

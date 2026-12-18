@@ -52,7 +52,7 @@
     },
     {
         "components": "Description FieldError Label Input TextArea TextField Form",
-        "interaction": "Tab between independently named fields, correct a short name, and submit both values after validation.",
+        "interaction": "Save a short Project name. Focus returns to the invalid field with inline and accessible help. Correct it, Tab to the description and submit both fields.",
         "page": "Text fields",
         "remaining": "Gallery associates labels and error help with native fields. Product save failure and standalone forms still need a paired run.",
         "group": "forms"

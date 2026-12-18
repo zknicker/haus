@@ -3,15 +3,21 @@
 [Strata](../../docs/internals/strata.md) governs architecture and review. Integrate one
 [journey](parity/inventory.json) at a time with separate file ownership and proof per task.
 
+### Interactive controls · 2026-12-18 UTC
+
+Nova’s `shell.commands` and `chat.attachments` passed offscreen. The latter removes five
+staged files by keyboard and menu, checks focus, then restages and sends. The palette
+keeps AppKit search and a single heading for mixed results. Compare icons and spacing visually.
+Gallery verified 54 pages, 209 variants and 22 groups. Review led to shared tab state,
+Return and Space checks for menus, and an accessible shortcut legend. Timed toast
+results pause through hover and focus. A refused Project save returns to the invalid field.
+These Gallery fixtures leave real Project saves and delivered notifications unverified.
+
 ### Native skill routing · 2026-12-18 UTC
 
-The [root instructions](../../AGENTS.md#haus-nova) route native work by owner and stage.
-Fresh Claude Code and Codex sessions on an instructions-only snapshot selected the right
-owner for a shared picker and a lost draft, verification for two comparisons and review
-for a completed change. Neither loaded a native skill for an architecture question or
-an Electron-only request. Codex also consulted verification while planning both fixes.
-Review clarified where read-only comparisons stop. Both clients reported missing
-evidence on that follow-up. These probes cover skill selection only.
+Fresh Claude Code and Codex sessions followed the [native routing](../../AGENTS.md#haus-nova)
+in 14 read-only probes, including shared controls, app state, verification, review and exclusions.
+Both reported missing evidence for a keyboard comparison on an instructions-only snapshot.
 
 ### Strata foundations · 2026-12-18 UTC
 
@@ -22,8 +28,7 @@ Empty search exposed stale accessibility rows in both hosts. Replace them before
 The native builds reject swapped equal-width Workspace fields before launch.
 A fresh Claude Code session found both search callers and changed one Kit file in an
 isolated accent-matching trial. The same probe passed 8/12 before and 12/12 after.
-The production matcher keeps its current behavior. The Gallery sweep covered 54 pages
-and 209 variants. Physical clicks, speech and foreground focus remain unverified.
+The matcher kept its behavior. Live clicks, speech and desktop focus remain unverified.
 
 | Sprint | User outcome | Exit evidence |
 | --- | --- | --- |
@@ -150,29 +155,14 @@ folders and paging back through Activity. Keep those journeys separate.
 
 ### Gallery interactions · 2026-12-17 UTC
 
-[Haus Gallery](../../experiments/haus-metal/README.md) opens on AI chat. Nova and Gallery
-share controls, text editing, menu geometry, reactions, motion and Haus tokens through
-[Haus Kit](../../packages/haus-kit/ui). Gallery stories use local fixtures. They earn no
-connected workflow credit.
-
-- Run `./gallery.sh dev --background` for a live preview. A successful build replaces
-  the process. Clicking the new window restores the Dock icon. The preview restores the
-  current example, appearance, size and location. Text drafts and active overlays reset.
-  Launch-time activation was intermittent. Deferring the window until after launch and
-  waiting for user activation before becoming a regular app stopped it in observed reloads.
-- [The catalog](../../docs/internals/native-gallery.md#find-a-component) maps 102 product
-  families to 84 interaction groups. The installed libraries exposed 1,429 runtime exports,
-  including utilities and compound parts. The scan resolved 4,298 static uses. Each row
-  names what its example covers and what is still missing in the product.
-- `./gallery.sh verify` passed on 54 pages and 208 variants in both themes. The 1,334
-  action count includes repeats. The minimum layout with larger text, 22 focused groups,
-  `window-check`, 35 documented examples and rejection of a disabled action passed.
-- [The paired review](../../docs/internals/native-gallery.md#compare-with-haus) captured
-  18 states from actual Haus screens and nine from the isolated HeroUI fixture on 12 pages.
-  The other 42 pages have no paired screenshots yet. The report also includes intermediate
-  and reduced motion frames. The catalog rejected an outdated fingerprint, a missing pair
-  and a truncated PNG in disposable copies. A headless browser checked search, filters,
-  6,765 distinct links, 58 images and layout down to 390 pixels.
+[Haus Gallery](../../experiments/haus-metal/README.md) uses local fixtures.
+Run `./gallery.sh dev --background` for a live preview.
+The [catalog](../../docs/internals/native-gallery.md#find-a-component) maps 102 product families
+to 84 interaction groups and lists outstanding work. The scan resolved 4,298 static uses.
+The [paired review](../../docs/internals/native-gallery.md#compare-with-haus) includes actual
+Haus screens and isolated HeroUI fixtures. Check its list of unpaired states. Captures include
+intermediate and reduced motion frames. The catalog rejected an outdated fingerprint, a missing
+pair and a truncated PNG in disposable copies.
 
 The first sweep missed real problems. Message text stays selectable without a field ring.
 Right-click, the reaction grid and Escape keep menu focus in order. The Device and repository
