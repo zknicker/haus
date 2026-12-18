@@ -1,7 +1,7 @@
 package ui
 
 Box :: struct { x, y, w, h: f32 }
-Kind :: enum i32 { Fill, Stroke, Text, Symbol, Shader, Target, Percent, Value, Disabled, Photo, Menu_Item, Modal, Readout, Card, Candidate, Initial_Text, Control_Frame, Reveal, Swatch, Color_Area, Hue, Disclosure_Body, Control_Appearance, Sticker, Scroll_Shadow, Composer, Composer_Reply, Composer_Files, Attachment_Mark }
+Kind :: enum i32 { Fill, Stroke, Text, Symbol, Shader, Target, Percent, Value, Disabled, Photo, Menu_Item, Modal, Readout, Card, Candidate, Initial_Text, Control_Frame, Reveal, Swatch, Color_Area, Hue, Disclosure_Body, Control_Appearance, Sticker, Scroll_Shadow, Composer, Composer_Reply, Composer_Files, Attachment_Mark, Split_Range }
 Curve :: enum i32 { Squircle, Round }
 Role :: enum i32 { Button, Check, Switch, Radio, Tab, Disclosure, Slider, Popup, Field, Editor, Search, Link, Row, Message, Progress, Date, Movable, Splitter, Grid_Cell, Color_Well, Status }
 Effect :: enum i32 { Orb, Wave, Swatch, Grid, Pulse, Spinner, Thinking, Chat_Dots = 8, Text_Shimmer }

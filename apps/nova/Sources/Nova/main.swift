@@ -23,6 +23,7 @@ import NovaClient
     }
     func windowDidChangeOcclusionState(_ notification: Notification) {
         surface.updateMotion()
+        if surface.window?.occlusionState.contains(.visible) == true { surface.draw() }
         surface.viewportChanged()
     }
 }

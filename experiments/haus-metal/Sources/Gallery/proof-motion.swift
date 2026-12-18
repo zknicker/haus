@@ -11,12 +11,19 @@ extension Proof {
         }
         defer { scene.changed = refresh }
         let start = try find("Send")
+        try verifyMarkedComposerDraft(send: start)
         try key("@command-newline")
         guard view.renderer.composer.active, let window = view.window else {
             throw GalleryError.failed("No expansion on Command-Return")
         }
         for delta: Float in [0.045, 0.255] {
             view.advanceComposer(by: delta)
+            guard let target = scene.controls.first(where: { $0.action == .edit }),
+                view.field.frame == target.bounds, window.firstResponder === view.field.editor,
+                view.field.editor.accessibilityRole() == .textArea,
+                view.field.editor.accessibilityLabel() == target.title else {
+                throw GalleryError.failed("Native editor lost its frame, focus or name in composer transition")
+            }
             for action in ["Attach file", "Send"] {
                 let target = try find(action)
                 let rect = window.convertToScreen(view.convert(target.bounds, to: nil))
@@ -42,6 +49,22 @@ extension Proof {
         try press("Remove attachment")
         view.advanceComposer(by: 0.3)
         if let field = scene.controls.first(where: { $0.action == .edit }) { view.focus(field) }
+    }
+
+    private func verifyMarkedComposerDraft(send: Command) throws {
+        let editor = view.field.editor
+        let draft = scene.draft
+        let selection = editor.selectedRange()
+        editor.setMarkedText("に", selectedRange: NSRange(location: 1, length: 0), replacementRange: selection)
+        let marked = editor.markedRange()
+        view.refresh()
+        guard let action = view.elements[send.id] else { throw GalleryError.failed("Send accessibility action") }
+        _ = action.accessibilityPerformPress()
+        guard editor.hasMarkedText(), editor.markedRange() == marked, scene.draft == draft, scene.submitted.isEmpty else {
+            throw GalleryError.failed("Redraw or Send replaced marked composer text")
+        }
+        editor.insertText("", replacementRange: marked)
+        editor.setSelectedRange(selection)
     }
 
     func crowdedTask() throws {

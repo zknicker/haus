@@ -3,7 +3,7 @@ import "kit:ui"
 
 Picker :: enum i32 { Project, Machine, Model, Effort, Repo, Branch }
 View :: struct {
-    enabled, sending, notice, effort, branch: i32,
+    enabled, sending, notice, effort, branch, projects_available: i32,
     widths: [Picker]f32,
 }
 
@@ -13,7 +13,10 @@ draw :: proc(c:^ui.Canvas, area:ui.Box, s:View, $Action:typeid) {
     active := s.sending == 0
     left := b.x+14-ui.INLINE_EDGE
     project := ui.box(left,b.y-ui.INLINE_HEIGHT-8,min(width-10,ui.inline_width(s.widths[.Project])),ui.INLINE_HEIGHT)
-    ui.inline_picker(c,project,"Choose","number",Action.Pick,i32(Picker.Project),enabled=active)
+    project_enabled := active && s.projects_available != 0
+    appearance := ui.begin_appearance(c,project,.Ghost,0,!project_enabled,interactive=false)
+    ui.inline_picker(c,project,"Choose","number",Action.Pick,i32(Picker.Project),enabled=project_enabled)
+    ui.end_appearance(c,appearance)
     ui.prompt(c,b,"Start a Task",Action.Prompt,Action.Start,0,!active ? .Sending : s.enabled != 0 ? .Ready : .Empty)
 
     icons := [Picker]cstring{.Project="number",.Machine="laptopcomputer",.Model="cpu",.Effort="gauge.medium",

@@ -250,6 +250,33 @@ reply from the recording runner. Review kept Markdown blocks for the history sel
 and Copy code checks, and shared radius steps for the Gallery-wide shape change. Code
 coloring and live model execution remain outside these checks.
 
+### Shared Mac controls · 2026-12-18 UTC
+
+Use [Strata's selection rules](../../docs/internals/strata.md#choosing-a-mac-control)
+for the next family. Nova and Gallery share Project's NSPopUpButton, the TextKit composer
+and the pane divider. The native popup replaces the anchored Electron list for Project only.
+Keep that interaction under review. Searchable Model stays on the Haus surface. The shell,
+Project icon and effort control still differ between Home captures.
+
+Review caught an enabled-looking Project during loading, a failed Tab exit, retained popup
+references beneath a menu and stale focus rings after dragging. The checks now exercise
+Project → prompt → Machine, reverse traversal to Project, command dismissal, retired
+cells, divider limits and a drag followed by an arrow on the same responder. A live Gallery
+run with VoiceOver enabled preserved Project through Space, Down and Escape. Tab returned
+to the prompt. An external accessibility write moved the enabled splitter from 566 to 593.
+Spoken announcements, a physical input method and live frame pacing still need proof.
+
+The Gallery sweep covered 54 pages, 208 variants and 1,334 actions. Comparing captures
+before and after sharing the page bytes between Quartz and Metal caught clipped text beside
+a disabled checkbox. Using the whole drawing group restored all 213 captures byte for byte.
+The hidden Nova window now skips drawable submissions and redraws on visibility. Compare
+the [composer samples](parity/README.md#composer-motion-and-recovery) separately from the
+layout replay. On this Mac a 2× resize took 27.30 ms at the median, including 9.97 ms for
+layout. Submission took 0.46 ms at the median, but the first and last steps of both
+transitions exceeded 8.33 ms. Profile page rebuilds during live resize before expanding
+the pattern to a full window. The three offscreen comparisons passed on the same native
+build. The paired Gallery review covers only its listed crops.
+
 ### Next workspace proof
 
 Twelve of 43 inventory journeys have drivers. Ten passed offscreen in this sweep, including

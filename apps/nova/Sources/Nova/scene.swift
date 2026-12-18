@@ -121,6 +121,7 @@ extension Command { var action: Action { Action(rawValue: option)! } }
                 }
             }
             state.enabled = home.canStart ? 1 : 0
+            state.projects_available = home.options(.project).contains { $0.id != nil && $0.enabled } ? 1 : 0
             state.notice = home.notice == nil ? 0 : home.failure == nil ? 1 : 2
             state.effort = home.options(.effort).count > 1 ? 1 : 0
             state.branch = home.selected(.repo)?.id == nil ? 0 : home.options(.branch).isEmpty ? 1 : 2
@@ -213,6 +214,7 @@ extension Command { var action: Action { Action(rawValue: option)! } }
     func recoveryPreview(_ item: Command) -> String { previews[Int(item.value)] }
 
     func identifier(_ item: Command) -> String {
+        if item.action == .divider { return "pane-divider" }
         if item.action == .restore || item.action == .discard {
             return "\(item.option)/\(recoveries[Int(item.value)].id)"
         }

@@ -5,18 +5,11 @@ import NovaClient
 extension Surface {
     func installComposer() {
         editor.configure()
-        editor.multiline = true
-        editor.isChatComposer = true
-        editor.font = .systemFont(ofSize: KitMetrics.bodySize)
-        editor.setMessageStyle()
         editor.placeholder = "Message"
         editor.delegate = self
         editor.focused = { [weak self] in self?.setComposerFocus(true) }
         editor.resigned = { [weak self] in self?.setComposerFocus(false) }
-        editor.submit = { [weak self] in
-            guard let self, commands.isHidden, editingChat == client.chatID else { return }
-            client.send()
-        }
+        editor.submit = { [weak self] in self?.submitComposer() }
         editor.cancel = { [weak self] in self?.client.cancelReply() }
         editor.advance = { [weak self] back in
             guard let self else { return }
@@ -49,6 +42,14 @@ extension Surface {
         if window != nil { draw() }
     }
 
+    func submitComposer() {
+        guard commands.isHidden, viewer.isHidden, !actions.modal, !editorScroll.isHidden,
+            editingChat == client.chatID, editor.canSubmitMessage
+        else { return }
+        window?.makeFirstResponder(editor)
+        client.send()
+    }
+
     func measureComposer() -> Bool {
         guard let item = scene.controls.first(where: { $0.action == .editor }) else {
             editingChat = nil
@@ -56,11 +57,7 @@ extension Surface {
             return false
         }
         let switched = editingChat != client.chatID
-        let ink = Palette(scene)[.text]
-        if editor.insertionPointColor != ink {
-            editor.textColor = ink
-            editor.insertionPointColor = ink
-        }
+        editor.styleMessage(Palette(scene))
         editingChat = client.chatID
         if switched || !editor.hasMarkedText() {
             mentions.restore(client.draft.text, in: editor, resetHistory: switched)
@@ -81,9 +78,10 @@ extension Surface {
     func advanceComposer(by seconds: Float) {
         guard renderer.composer.active else { return }
         scene.projectComposer(renderer.composer, advance: seconds)
-        for button in buttons {
-            let control = scene.controls[button.tag]
-            if [.attach, .send, .cancelReply].contains(control.action) { button.frame = control.bounds }
+        renderer.composer.forEachTarget(in: scene.items) { target in
+            guard target.semanticRole == .button else { return }
+            let id = scene.identifier(target)
+            buttons.first { $0.identifier?.rawValue == id }?.frame = target.bounds
         }
         positionComposer()
         if let frame = messageFrame { transcript.fitComposer(frame) }
@@ -98,8 +96,8 @@ extension Surface {
         guard item != nil else { files.isHidden = true; return }
         positionComposer(force: true)
         let label = "Message \(client.selected?.sidebarTitle ?? client.selectedTask?.title ?? "")"
-        editor.setAccessibilityLabel(label)
-        editor.setAccessibilityHelp(client.draft.replyTarget.map { "Replying to \($0.author.name). Escape to cancel." })
+        editor.describeMessage(
+            label, replyHint: client.draft.replyTarget.map { "Replying to \($0.author.name). Escape to cancel." })
     }
 
     private func positionComposer(force: Bool = false) {
@@ -111,9 +109,7 @@ extension Surface {
             files.isHidden = visible.isEmpty
         } else { files.isHidden = true }
         if !force { mentions.move(to: scene.controlFrame(item).bounds, in: self) }
-        if force || editorScroll.frame != item.bounds || editorScroll.contentView.bounds.minY != 0 {
-            editor.positionMessage(in: editorScroll, at: item.bounds, fitting: scene.editorViewport)
-        }
+        editor.positionMessage(in: editorScroll, at: item.bounds, fitting: scene.editorViewport, force: force)
     }
 
     func attachFiles() {

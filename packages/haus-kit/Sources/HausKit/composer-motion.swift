@@ -44,6 +44,12 @@ import AppKit
     public var shellOffset: CGFloat { active ? CGFloat(current[0].rect.y - end[0].rect.y) : 0 }
     public var topOffset: CGFloat { shellOffset + CGFloat((endReply - reply) * replyHeight) }
 
+    public func forEachTarget(in items: [Command], _ visit: (Command) -> Void) {
+        for range in [group, replyGroup, fileGroup] {
+            for item in items[range] where item.type == .target || item.type == .disabled { visit(item) }
+        }
+    }
+
     public func prepare(_ items: inout [Command], animate: Bool) {
         fileGroup = 0..<0
         guard let i = items.lastIndex(where: { $0.type == .composer }),

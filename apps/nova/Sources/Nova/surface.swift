@@ -8,7 +8,7 @@ import NovaClient
     let scene: Scene
     let renderer: Renderer
     let transcript = Transcript()
-    let divider = Divider()
+    let divider = KitPaneSplitter()
     let editor = KitEditor(frame: .zero)
     let editorScroll = NSScrollView()
     let files = FileStrip()
@@ -18,6 +18,7 @@ import NovaClient
     var editingChat: String?
     var manualComposerMotion = false
     let commands = CommandMenu()
+    let projectPicker = KitPicker(label: "Project")
     let promptScroll = NSScrollView()
     let prompt = KitEditor(frame: .zero)
     private(set) var buttons: [TargetButton] = []
@@ -37,6 +38,7 @@ import NovaClient
         delegate = self
         addSubview(transcript.scroll)
         installComposer()
+        installProjectPicker()
         installPrompt()
         installBrowser()
         addSubview(commands)
@@ -66,7 +68,8 @@ import NovaClient
     }
 
     func draw(in view: MTKView) {
-        guard currentRenderPassDescriptor != nil, let drawable = currentDrawable else { return }
+        guard window?.occlusionState.contains(.visible) == true,
+            currentRenderPassDescriptor != nil, let drawable = currentDrawable else { return }
         let now = CACurrentMediaTime()
         if !isPaused {
             time = Float(now.truncatingRemainder(dividingBy: 3600))
@@ -112,6 +115,7 @@ import NovaClient
         scene.projectComposer(renderer.composer, animate: sameChat && (motionAllowed || manualComposerMotion))
         let controls = scene.controls
         alignBrowser()
+        alignProjectPicker()
         alignPrompt()
         if !viewer.isHidden && viewer.chat != client.chatID { viewer.close() }
         if let id = actions.messageID, client.messages?.contains(where: { $0.id == id }) != true {
@@ -120,7 +124,7 @@ import NovaClient
         transcript.show(in: self, frame: messageFrame)
         alignComposer()
         let targets = controls.enumerated().filter {
-            ![.prompt, .transcript, .editor, .files, .webContent, .divider].contains($0.element.action)
+            !$0.element.isHomeProjectPicker && ![.prompt, .transcript, .editor, .files, .webContent, .divider].contains($0.element.action)
         }
         while buttons.count > targets.count { buttons.removeLast().removeFromSuperview() }
         while buttons.count < targets.count {
@@ -137,6 +141,7 @@ import NovaClient
             button.identifier = NSUserInterfaceItemIdentifier(scene.identifier(target))
             button.frame = target.bounds
             button.setAccessibilityLabel(button.title)
+            button.cell?.setAccessibilityLabel(button.title)
             let isDraft = target.action == .restore || target.action == .discard
             button.setAccessibilityHelp(isDraft ? scene.recoveryPreview(target) : nil)
             let row = target.action == .sidebar ? scene.rows[Int(target.value)] : nil
@@ -156,8 +161,12 @@ import NovaClient
                 window?.makeFirstResponder(editor)
             }
         }
-        scene.focus = (window?.firstResponder as? TargetButton)?.identifier?.rawValue
-        if let hover = scene.hover, !buttons.contains(where: { $0.identifier?.rawValue == hover }) {
+        let projectID = projectTarget.map(scene.identifier)
+        scene.focus = window?.firstResponder === projectPicker && projectPicker.isEnabled
+            ? projectID : (window?.firstResponder as? TargetButton)?.identifier?.rawValue
+        if window?.firstResponder === divider { scene.focus = divider.identifier?.rawValue }
+        if let hover = scene.hover, !(projectPicker.isEnabled && projectID == hover),
+            !buttons.contains(where: { $0.identifier?.rawValue == hover }) {
             scene.hover = nil
         }
         if let focusedChat, focusedChat != focusedSidebarChat,

@@ -1,6 +1,55 @@
 import AppKit
 
 extension Proof {
+    func choose(_ control: Command, _ title: String) throws {
+        if control.id == view.nativeProjectTarget?.id {
+            try click(control)
+            let picker = view.projectPicker
+            guard let menu = picker.menu, let item = menu.item(withTitle: title), item.isEnabled else {
+                throw GalleryError.failed("Missing native Project option \(title)")
+            }
+            menu.performActionForItem(at: menu.index(of: item))
+            guard picker.selectedItem?.title == title, view.activeMenu == nil else {
+                throw GalleryError.failed("Native Project picker did not select \(title)")
+            }
+            print("Native menu", control.title, title)
+            return
+        }
+        if control.action == .menu {
+            if view.activeMenu?.owner.id != control.id { try click(control) }
+            guard let menu = view.activeMenu, menu.owner.id == control.id,
+                let index = menu.options.firstIndex(where: { $0.title == title && $0.menuEnabled }),
+                menu.surface.visibleRows.contains(index)
+            else { throw GalleryError.failed("Missing visible menu item \(control.title) / \(title)") }
+            try clickMenuRow(menu, index)
+            guard view.activeMenu == nil else { throw GalleryError.failed("Menu didn't commit \(title)") }
+            print("Anchored menu", control.title, title)
+            return
+        }
+        let point = view.convert(CGPoint(x: control.bounds.midX, y: control.bounds.midY), to: nil)
+        guard
+            let event = NSEvent.mouseEvent(
+                with: .rightMouseDown, location: point,
+                modifierFlags: [], timestamp: 0, windowNumber: view.window!.windowNumber,
+                context: nil, eventNumber: 1, clickCount: 1, pressure: 1),
+            let hit = view.hitTest(view.superview?.convert(point, from: nil) ?? point)
+        else { throw GalleryError.failed("Menu target") }
+        if view.scene.menus[control.id]?.contains(where: { $0.semanticRole == .popup }) == true {
+            guard hit is Readable else { throw GalleryError.failed("Missed the selectable text") }
+            hit.rightMouseDown(with: event)
+            guard scene.modal else { throw GalleryError.failed("Context did not open") }
+            if title != "Message actions" { try press(title) }
+            return
+        }
+        guard let menu = (view.readable[control.id]?.documentView ?? view).menu(for: event),
+            let item = menu.item(withTitle: title), item.isEnabled
+        else {
+            throw GalleryError.failed("Missing menu item \(control.title) / \(title)")
+        }
+        menu.performActionForItem(at: menu.index(of: item))
+        print("Menu", control.title, title)
+    }
+
     func clickMenuRow(_ menu: GalleryMenu, _ index: Int) throws {
         let row = menu.surface.visibleRowBounds(index)
         let point = view.convert(CGPoint(x: row.midX, y: row.midY), from: menu.surface)
@@ -9,61 +58,53 @@ extension Proof {
 
     func checkAnchoredMenus() throws {
         try open("Select & menus", "Inline")
-        let picker = try find("Choose Project")
-        let original = scene.state.project
+        let picker = try find("Project")
+        let field = view.projectPicker
+        guard let cell = field.cell, cell.accessibilityRole() == .popUpButton,
+            cell.accessibilityLabel() == "Project", cell.accessibilityValue() as? String == "planning",
+            view.accessibilityChildren()?.contains(where: { ($0 as AnyObject) === cell }) == true,
+            view.elements[picker.id] == nil, field.item(withTitle: "Archived project")?.isEnabled == false
+        else { throw GalleryError.failed("Inline Project popup accessibility or disabled option") }
+        try click(picker)
+        guard view.window?.firstResponder === field else {
+            throw GalleryError.failed("Inline Project popup focus")
+        }
+        try key("@tab")
+        guard view.window?.firstResponder !== field else {
+            throw GalleryError.failed("Tab did not leave inline Project popup")
+        }
+        try key("@back")
+        guard view.window?.firstResponder === field else {
+            throw GalleryError.failed("Shift-Tab did not restore inline Project popup focus")
+        }
         for mode in [scene.light, 1 - scene.light] {
             if scene.light != mode { try press("Change theme") }
-            try click(picker)
-            guard let menu = view.activeMenu, menu.surface.isSelection,
-                menu.surface.focused == Int(original),
-                view.elements[picker.id]?.isAccessibilityExpanded() == true,
-                let accessibility = menu.accessibility?.element,
-                accessibility.accessibilityRole() == .menu,
-                let rows = accessibility.accessibilityChildren() as? [NSAccessibilityElement],
-                rows.count == 4, rows[Int(original)].isAccessibilitySelected(),
-                let disabled = rows.last, !disabled.isAccessibilityEnabled(),
-                !disabled.accessibilityPerformPress()
-            else { throw GalleryError.failed("Open inline select and its accessible options") }
-            let panel = view.convert(menu.surface.panel, from: menu.surface)
-            guard view.bounds.contains(panel), panel.minY >= picker.bounds.maxY,
-                panel.maxX == picker.bounds.maxX
-            else { throw GalleryError.failed("Inline select placement") }
+            view.scene.keyboardNavigation = true
+            view.focus(picker)
             try save(mode == 0 ? "Inline select-dark" : "Inline select-light")
-            try clickMenuRow(menu, 3)
-            guard view.activeMenu === menu, scene.state.project == original else {
-                throw GalleryError.failed("Disabled inline choice accepted pointer input")
-            }
-            try key("@end")
-            guard menu.surface.focused == 2, menu.surface.showsFocus else {
-                throw GalleryError.failed("Keyboard End did not skip the disabled choice")
-            }
-            try key("@down")
-            guard menu.surface.focused == 0 else { throw GalleryError.failed("Menu navigation wrapping") }
-            try key("@p")
-            guard menu.surface.focused == 1 else { throw GalleryError.failed("Menu typeahead") }
-            try key("@escape")
-            guard view.activeMenu == nil, scene.focused?.id == picker.id, scene.state.project == original,
-                !rows[1].accessibilityPerformPress()
-            else { throw GalleryError.failed("Escape focus return and stale option rejection") }
         }
-
-        try key("@down")
-        try key("@down")
-        try key("@enter")
-        guard view.activeMenu == nil, scene.state.project == 1, scene.focused?.id == picker.id,
-            view.elements[picker.id]?.accessibilityValue() as? String == "product"
-        else { throw GalleryError.failed("Keyboard selection did not update the value and return focus") }
-        try choose(picker, "all")
-        guard scene.state.project == 2, scene.focused?.id == picker.id else {
-            throw GalleryError.failed("Pointer selection did not update the value and return focus")
+        let options = field.itemArray.compactMap { item in
+            (item.representedObject as? String).map { KitPicker.Option(id: $0, title: item.title, enabled: item.isEnabled) }
         }
-        try click(picker)
-        try pointerClick(at: CGPoint(x: 4, y: 4))
-        guard view.activeMenu == nil, scene.focused?.id == picker.id, scene.state.project == 2 else {
-            throw GalleryError.failed("Outside click did not dismiss without committing")
+        let selected = field.selectedID
+        field.update(options: options.reversed(), selectedID: selected, enabled: true)
+        guard field.indexOfSelectedItem == 3, field.selectedID == selected, field.cell === cell,
+            field.item(at: 0)?.isEnabled == false, view.window?.firstResponder === field
+        else { throw GalleryError.failed("Inline Project popup changed its selection, disabled option or focus on reorder") }
+        field.update(options: options, selectedID: selected, enabled: false)
+        guard !cell.isAccessibilityEnabled(), !field.acceptsFirstResponder else {
+            throw GalleryError.failed("Disabled inline Project popup remained available")
         }
+        view.alignProjectPicker()
+        try choose(picker, "product")
+        guard scene.state.project == 1, cell.accessibilityValue() as? String == "product",
+            view.window?.firstResponder === field
+        else { throw GalleryError.failed("Native menu action did not update the Project or keep focus") }
 
         try open("Context menus")
+        guard field.superview == nil, !cell.isAccessibilityEnabled() else {
+            throw GalleryError.failed("A previous story retained an active Project picker")
+        }
         let actions = try find("More actions")
         let row = try find("product")
         try choose(row, "Copy name")

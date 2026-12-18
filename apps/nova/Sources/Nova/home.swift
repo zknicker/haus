@@ -3,7 +3,56 @@ import Display
 import HausKit
 import NovaClient
 
+extension Command {
+    var isHomeProjectPicker: Bool { action == .pick && value == Home.Picker.project.rawValue }
+}
+
 extension Surface: NSTextViewDelegate {
+    var projectTarget: Command? { scene.controls.first(where: \.isHomeProjectPicker) }
+
+    func installProjectPicker() {
+        projectPicker.isHidden = true
+        projectPicker.onChange = { [weak self] id in
+            guard let self else { return }
+            client.home.choose(.project, id: id)
+            window?.makeFirstResponder(prompt)
+        }
+        projectPicker.onFocus = { [weak self] focused, keyboard in
+            guard let self, let target = projectTarget else { return }
+            let id = scene.identifier(target)
+            if focused {
+                scene.focus = id
+                scene.keyboardNavigation = keyboard
+            } else if scene.focus == id {
+                scene.focus = nil
+            }
+            draw()
+        }
+        projectPicker.onHover = { [weak self] hovered in
+            guard let self, let target = projectTarget else { return }
+            let id = scene.identifier(target)
+            if hovered { scene.hover = id } else if scene.hover == id { scene.hover = nil }
+            draw()
+        }
+        projectPicker.onTab = { [weak self] backwards in
+            guard let self, let window, !promptScroll.isHidden else { return }
+            if backwards { window.selectPreviousKeyView(projectPicker) }
+            else { window.makeFirstResponder(prompt) }
+        }
+        addSubview(projectPicker)
+    }
+
+    func alignProjectPicker() {
+        let target = projectTarget
+        projectPicker.isHidden = target == nil || !commands.isHidden || actions.modal || !viewer.isHidden
+        guard let target, !projectPicker.isHidden else { return }
+        let home = client.home
+        projectPicker.frame = target.bounds
+        projectPicker.update(options: home.options(.project).compactMap { option in
+            option.id.map { KitPicker.Option(id: $0, title: option.name, enabled: option.enabled) }
+        }, selectedID: home.selected(.project)?.id, enabled: target.type == .target)
+    }
+
     func installPrompt() {
         promptScroll.drawsBackground = false
         promptScroll.borderType = .noBorder
@@ -11,6 +60,22 @@ extension Surface: NSTextViewDelegate {
         prompt.configure()
         prompt.multiline = true
         prompt.submit = { [weak self] in self?.client.startTask() }
+        prompt.advance = { [weak self] backwards in
+            guard let self, let window else { return }
+            if backwards {
+                if projectPicker.isEnabled, !projectPicker.isHiddenOrHasHiddenAncestor {
+                    window.makeFirstResponder(projectPicker)
+                } else {
+                    window.selectPreviousKeyView(prompt)
+                }
+            } else if let index = scene.controls.firstIndex(where: { $0.action == .prompt }),
+                let next = buttons.first(where: { $0.tag > index && $0.isEnabled })
+            {
+                window.makeFirstResponder(next)
+            } else {
+                window.selectNextKeyView(prompt)
+            }
+        }
         prompt.placeholder = "Start a Task"
         prompt.font = .systemFont(ofSize: KitMetrics.bodySize)
         promptScroll.documentView = prompt
@@ -62,7 +127,9 @@ extension Surface: NSTextViewDelegate {
 
     func pickerMenu(_ button: TargetButton) -> NSMenu? {
         let target = scene.controls[button.tag]
-        guard target.action == .pick, let picker = Home.Picker(rawValue: target.value) else { return nil }
+        guard target.action == .pick, !target.isHomeProjectPicker,
+            let picker = Home.Picker(rawValue: target.value)
+        else { return nil }
         let menu = NSMenu(title: picker.title)
         menu.autoenablesItems = false
         let home = client.home

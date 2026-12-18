@@ -8,7 +8,7 @@ read_when:
 # Strata
 
 **Haus Nova** is the native Mac client for Haus. **Strata** is the architecture it follows.
-**Haus Kit** is the shared Odin component library and Metal renderer. The gallery exercises
+**Haus Kit** is the shared Odin component library, AppKit controls and Metal renderer. The gallery exercises
 the kit independently. [Run Nova](../../apps/nova/README.md) or pick up the
 [sprint plan](../../apps/nova/PLAN.md).
 Change this document in the same diff as a new boundary. Keep local instructions as pointers.
@@ -29,7 +29,7 @@ Server contracts and accepted Haus product decisions govern any conflict with th
 | Mac host | Window, web views, input, native editing, accessibility and app lifecycle | Client, shell bridge, Haus Kit |
 | Odin shell | Navigation controls, rail position and composition of features | Feature entry points, kit |
 | Odin feature | Its view and local presentation decisions | Value inputs, kit |
-| Haus Kit | Component geometry, hit targets, drawing commands and GPU resources | Platform drawing APIs |
+| Haus Kit | Component geometry, hit targets, native controls, drawing commands and GPU resources | AppKit, TextKit, Metal |
 
 Dependencies point down from the Mac host into the shell and from shell to features to kit.
 The client has no rendering dependency. Features never import sibling internals. A shell
@@ -89,6 +89,26 @@ the app so a Mac build can run offline.
   Exercise a shared change in the gallery and the affected Nova journeys. Gallery captures
   alone earn no credit in the parity inventory.
 
+### Choosing a Mac control
+
+Give each target one input owner and one accessibility element. Prefer a standard AppKit
+control when its behavior fits. Keep the native view alive across redraws and project the
+Kit frame, enabled state and value onto it. Remove the overlapping button, synthetic
+accessibility element and canvas event handler. A host binds the control to its existing
+writer and decides where focus goes after a commit. Keep product choices out of Kit.
+
+| Interaction | Reference | Boundary |
+| --- | --- | --- |
+| Single choice | [Project](../../packages/haus-kit/Sources/HausKit/picker.swift) | Haus paints the closed trigger. A transparent NSPopUpButton tracks the system menu. Key selection by ID. Expose its popup cell once. Keep searchable, multi-control popovers on the Haus surface. |
+| Editing | [Composer](../../packages/haus-kit/Sources/HausKit/composer-editor.swift) | Keep the NSTextView, its selection and undo stack. Never rewrite marked text or submit it. Return, Send and accessibility use one submission path. |
+| Custom layout | [Pane divider](../../packages/haus-kit/Sources/HausKit/pane-splitter.swift) | Odin owns both pane frames and emits the divider range. A single NSControl takes drag, arrow keys and accessibility writes through the same clamp. Use NSSplitView when AppKit owns both panes. |
+
+Only add a custom adapter for a specific interaction the stock control cannot represent.
+Name the missing behavior in review. Check pointer-to-keyboard transitions on the same
+responder, cancellation and focus restoration, removal, disabled state and semantic identity
+after a reorder. A modal owns traversal and hides the covered actions. Test the view a user
+actually hits and the element a Mac accessibility client sees, which can be its cell.
+
 ### Reviewing an interaction
 
 1. Find the control in the running Haus app. Record its source, start state, trigger, visible
@@ -104,6 +124,10 @@ the app so a Mac build can run offline.
    difference in the sprint plan with its reason and disposition. Match Haus by default.
    Get explicit product approval before treating a different interaction or design as accepted.
    Reopen review when the reference, component or input path changes.
+5. Keep readback and PNG work in capture tools. For a rendering change compare
+   [offscreen samples](../../apps/nova/parity/README.md#composer-motion-and-recovery)
+   with the same fixture and scale. Check live pacing separately. Never infer VoiceOver
+   speech from a role, or system menu tracking from a programmatic menu action.
 
 ### Navigation and attention
 

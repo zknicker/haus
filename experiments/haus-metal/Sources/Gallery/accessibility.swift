@@ -63,6 +63,7 @@ extension GalleryView {
         guard let window else { return }
         setAccessibilityElement(false)
         let replace = axGeneration != scene.generation
+        alignPaneSplitter(replacing: replace)
         var next: [String: AccessibleControl] = [:]
         var children: [Any] = []
         var groupChildren: [Any] = []
@@ -101,13 +102,14 @@ extension GalleryView {
                 children.append(child)
             }
         }
+        let project = nativeProjectTarget
         let items = scene.accessibleItems
         let labelled = Set(items.filter { $0.type == .target || $0.type == .disabled }.map(\.title))
         for (index, control) in items.enumerated() {
             let rect = window.convertToScreen(convert(control.bounds, to: nil))
             switch control.type {
             case .text, .value:
-                guard !scene.boardDragging else { continue }
+                guard !scene.boardDragging, project?.bounds.contains(control.bounds) != true else { continue }
                 if namedGroup?.bounds.contains(control.bounds) == true { continue }
                 if control.type == .value && (control.title == "calendar-day" || control.title == "due-date") { continue }
                 let text = scene.accessibilityText(control)
@@ -122,6 +124,10 @@ extension GalleryView {
                 addChild(element, for: control)
             case .target, .disabled, .readout:
                 guard scene.boardAccessibilityAllows(control) else { continue }
+                if control.id == project?.id, let cell = projectPicker.cell {
+                    addChild(cell, for: control)
+                    continue
+                }
                 if let text = readable[control.id]?.documentView {
                     children.append(text)
                     continue
@@ -144,6 +150,10 @@ extension GalleryView {
                     children.append(datePicker)
                     continue
                 }
+                if control.isPaneSplitter {
+                    if let paneSplitter { children.append(paneSplitter) }
+                    continue
+                }
                 let key = control.type == .readout ? "readout/\(index)" : control.id
                 let child = (replace ? nil : elements[key]) ?? AccessibleControl(view: self, id: key)
                 child.setAccessibilityParent(self)
@@ -160,12 +170,10 @@ extension GalleryView {
                 case .splitter:
                     child.setAccessibilityRole(.splitter)
                     child.setAccessibilityOrientation(.vertical)
-                    if control.isSidebarSplitter, let sidebar = scene.workspaceSidebar {
+                    if let sidebar = scene.workspaceSidebar {
                         child.setAccessibilityMinValue(208)
                         child.setAccessibilityMaxValue(360)
                         child.setAccessibilityValue(Int(sidebar.value))
-                    } else {
-                        child.setAccessibilityValue(Int(control.value))
                     }
                 case .editor: child.setAccessibilityRole(.textArea)
                 case .field: child.setAccessibilityRole(.textField)

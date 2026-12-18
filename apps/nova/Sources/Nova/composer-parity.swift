@@ -67,6 +67,7 @@ extension Parity {
         editor.insertText("Second line", replacementRange: editor.selectedRange())
         try capture(surface, to: output.appendingPathComponent("nova.png"))
         let lines = try verifyComposerEditing(surface, originalWidth: size.width, output: output)
+        try await profileComposer(surface, output: output)
         return ["expand": grow, "collapse": shrink, "instant": [instant], "compact": [compact], "lines": lines]
     }
 
@@ -103,7 +104,7 @@ extension Parity {
         for button in [add, send] {
             let center = CGPoint(x: button.bounds.midX, y: button.bounds.midY)
             guard button.isEnabled, surface.hitTest(button.convert(center, to: surface.superview)) === button,
-                button.frame == scene.controls[button.tag].bounds else {
+                button.frame == scene.controls[button.tag].bounds, button.accessibilityLabel() == button.title else {
                 throw Failure(reason: "Unreachable \(button.title) during composer playback at \(button.frame)")
             }
         }
@@ -145,13 +146,17 @@ extension Parity {
         }
         let short = String(repeating: "wrap this ", count: 14)
         fill(short)
+        let selection = NSRange(location: 5, length: 4)
+        editor.setSelectedRange(selection)
         let compact = surface.scene.editorHeight
         surface.setFrameSize(.init(width: 720, height: surface.bounds.height))
         surface.refresh()
         guard compact == 0 && surface.scene.editorHeight > 0 else { throw Failure(reason: "Resizing missed a soft wrap") }
         surface.setFrameSize(.init(width: originalWidth, height: surface.bounds.height))
         surface.refresh()
-        guard surface.scene.editorHeight == 0 else { throw Failure(reason: "Increasing width did not collapse the editor") }
+        guard surface.scene.editorHeight == 0, editor.selectedRange() == selection else {
+            throw Failure(reason: "Increasing width did not collapse the editor with its selection intact")
+        }
         fill((1...49).map { "Line \($0)" }.joined(separator: "\n"))
         editor.scrollRangeToVisible(editor.selectedRange())
         guard editor.visibleRect.minY > 0 && editor.visibleRect.height < surface.bounds.height * 0.55 else {

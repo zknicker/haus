@@ -277,8 +277,7 @@ import AppKit
             edit(state.colorHex)
             return
         }
-        let delta: Int32 = control.semanticRole == .splitter ? 16 : 5
-        send(control.action, control.value + step * delta)
+        send(control.action, control.value + step * 5)
     }
 
     func drag(_ control: Command, to point: CGPoint) {
@@ -288,7 +287,7 @@ import AppKit
             return
         }
         let x = point.x
-        if control.action == .split {
+        if control.isSidebarSplitter {
             send(.split, Int32(x.rounded()))
             return
         }

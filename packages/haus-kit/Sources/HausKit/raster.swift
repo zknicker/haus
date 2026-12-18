@@ -13,8 +13,10 @@ import Metal
     ) {
         let w = texture.width
         let h = texture.height
+        let page = texture.buffer
         let context = CGContext(
-            data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+            data: page?.contents(), width: w, height: h, bitsPerComponent: 8,
+            bytesPerRow: page == nil ? w * 4 : texture.bufferBytesPerRow,
             space: Renderer.colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         context.translateBy(x: 0, y: CGFloat(h))
         context.scaleBy(x: CGFloat(w) / bounds.width, y: -CGFloat(h) / bounds.height)
@@ -23,6 +25,7 @@ import Metal
         defer { NSGraphicsContext.restoreGraphicsState() }
         NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: true)
         scene.drawContent(in: context, hidden: hidden, highlighted: highlighted, included: included)
+        guard page == nil else { return }
         texture.replace(
             region: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0, withBytes: context.data!,
             bytesPerRow: w * 4)
@@ -86,8 +89,11 @@ extension DisplayScene {
                 if cmd.selected & 1 != 0 && cmd.value > 0 {
                     context.saveGState()
                     context.setAlpha(0.5)
-                    context.beginTransparencyLayer(auxiliaryInfo: nil)
-                    disabledEnd = index + 1 + Int(cmd.value)
+                    // A checkbox's appearance starts at its mark but also draws adjacent labels.
+                    let end = min(items.count, index + 1 + Int(cmd.value))
+                    let box = items[(index + 1)..<end].reduce(rect) { $0.union($1.bounds) }
+                    context.beginTransparencyLayer(in: box.insetBy(dx: -3, dy: -3), auxiliaryInfo: nil)
+                    disabledEnd = end
                 }
             case .swatch, .colorArea, .hue:
                 Raster.drawSpectrum(cmd, in: context)
@@ -190,7 +196,7 @@ extension DisplayScene {
                 (scene.text(cmd) as NSString).draw(
                     in: rect.insetBy(dx: 0, dy: pad), withAttributes: [.font: font, .foregroundColor: color])
             case .target, .shader, .menuItem, .disabled, .readout, .candidate, .initialText, .controlFrame, .reveal,
-                .disclosureBody, .composerFiles:
+                .disclosureBody, .composerFiles, .splitRange:
                 continue
             }
         }

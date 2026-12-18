@@ -59,29 +59,23 @@ import AppKit
         input = kind
         generation = scene.generation
         isHidden = false
-        frame = target.bounds
         let enabled = target.type != .disabled
         editor.isEditable = enabled
         editor.isSelectable = enabled
-        editor.setAccessibilityEnabled(enabled)
         if !enabled && window?.firstResponder === editor { window?.makeFirstResponder(host) }
         editor.multiline = target.semanticRole == .editor
         editor.isChatComposer = kind == .message && scene.items.contains { $0.type == .composer }
-        editor.minSize = bounds.size
-        editor.setFrameSize(CGSize(width: bounds.width, height: max(bounds.height, editor.bounds.height)))
-        editor.setAccessibilityLabel(target.title)
         editor.placeholder = kind == .oneTimeCode || !enabled ? "" : (finder ? "Search" : target.title)
         if browserEditingField { editor.placeholder = "Search or enter a URL" }
         let font = kind == .oneTimeCode
             ? NSFont.monospacedSystemFont(ofSize: 17 * scene.textScale, weight: .semibold)
             : palette.fonts[finder || kind == .hex ? 7 : 0]
-        if editor.font != font { editor.font = font }
-        editor.textColor = palette[enabled ? .text : .muted]
-        editor.insertionPointColor = palette[.text]
-        editor.textContainerInset = CGSize(
-            width: 0,
-            height: max(1, ((kind == .oneTimeCode ? bounds.height : min(24, bounds.height))
-                - ceil(font.ascender - font.descender + font.leading)) / 2))
+        if editor.isChatComposer {
+            editor.styleMessage(palette, scale: scene.textScale, enabled: enabled)
+            editor.describeMessage(target.title, enabled: enabled)
+        } else {
+            alignField(at: target, font: font, palette: palette, enabled: enabled)
+        }
         let text = browserEditingField ? host.browserAddress.display(in: host)
             : local ? (changed ? "" : editor.string) : finder ? scene.query : scene.draft
         let updateText = kind != .hex || text != shownHex
@@ -92,19 +86,13 @@ import AppKit
             editor.setSelectedRange(NSRange(location: (text as NSString).length, length: 0))
         }
         if editor.isChatComposer {
-            editor.setMessageStyle(scale: scene.textScale)
-            editor.textContainerInset = .zero
             editor.positionMessage(in: self, at: target.bounds, fitting: CGFloat(scene.state.editor_height))
-        } else if editor.defaultParagraphStyle != nil {
-            editor.defaultParagraphStyle = nil
-            editor.typingAttributes.removeValue(forKey: .paragraphStyle)
         }
-        editor.setAccessibilityRole(editor.multiline ? .textArea : .textField)
         if browserEditingField {
             configureBrowserEditor()
         } else if host.formStoryActive {
             FormStory.configure(editor, target: target, variant: scene.state.variant, count: scene.state.typed)
-        } else {
+        } else if !editor.isChatComposer {
             editor.setAccessibilityHelp(nil)
         }
         if kind == .oneTimeCode {
@@ -136,6 +124,25 @@ import AppKit
         } else {
             editor.navigate = nil
         }
+    }
+
+    private func alignField(at target: Command, font: NSFont, palette: Palette, enabled: Bool) {
+        frame = target.bounds
+        editor.minSize = bounds.size
+        editor.setFrameSize(CGSize(width: bounds.width, height: max(bounds.height, editor.bounds.height)))
+        if editor.font != font { editor.font = font }
+        editor.textColor = palette[enabled ? .text : .muted]
+        editor.insertionPointColor = palette[.text]
+        let lineHeight = input == .oneTimeCode ? bounds.height : min(24, bounds.height)
+        editor.textContainerInset = CGSize(
+            width: 0, height: max(1, (lineHeight - ceil(font.ascender - font.descender + font.leading)) / 2))
+        if editor.defaultParagraphStyle != nil {
+            editor.defaultParagraphStyle = nil
+            editor.typingAttributes.removeValue(forKey: .paragraphStyle)
+        }
+        editor.setAccessibilityLabel(target.title)
+        editor.setAccessibilityEnabled(enabled)
+        editor.setAccessibilityRole(editor.multiline ? .textArea : .textField)
     }
 
     func textDidEndEditing(_ notification: Notification) {

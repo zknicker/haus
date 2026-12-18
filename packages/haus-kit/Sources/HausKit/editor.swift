@@ -101,7 +101,7 @@ import AppKit
                 submit()
                 return
             }
-        case 48:
+        case 48 where flags.isEmpty || flags == .shift:
             if let advance {
                 advance(flags.contains(.shift))
                 return

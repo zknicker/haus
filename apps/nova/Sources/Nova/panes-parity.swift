@@ -89,6 +89,7 @@ extension Parity {
             url: page.url?.absoluteString ?? "", title: page.title ?? "", left: left)
         try press("Close Haus field notes", in: surface)
         guard browser.current == nil, page.superview == nil, surface.editorScroll.frame.maxX > page.frame.minX,
+            surface.divider.isHidden, !surface.divider.isAccessibilityElement(),
             surface.editor.string == draft
         else { throw Failure(reason: "Closing did not restore the draft and width") }
         try duplicateTab(surface, window: window, output: output)
@@ -121,16 +122,60 @@ extension Parity {
         let divider = surface.divider
         let before = page.frame
         let point = CGPoint(x: divider.frame.midX, y: divider.frame.midY)
-        guard surface.hitTest(surface.convert(point, to: surface.superview)) === divider,
-            let event = NSEvent.mouseEvent(
-                with: .leftMouseDragged,
-                location: surface.convert(CGPoint(x: point.x + 24, y: point.y), to: nil),
+        let id = divider.identifier
+        let children = surface.accessibilityChildren() ?? []
+        guard children.compactMap({ $0 as? NSView }).filter({ $0.accessibilityRole() == .splitter }) == [divider],
+            divider.isAccessibilityEnabled(), divider.accessibilityRole() == .splitter,
+            let minimum = divider.accessibilityMinValue() as? NSNumber,
+            let maximum = divider.accessibilityMaxValue() as? NSNumber, maximum.doubleValue > minimum.doubleValue,
+            surface.hitTest(surface.convert(point, to: surface.superview)) === divider
+        else { throw Failure(reason: "Expected one enabled, bounded pane splitter at the visible divider") }
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseDragged, .leftMouseUp] {
+            let x = type == .leftMouseDown ? point.x : point.x + 24
+            guard let event = NSEvent.mouseEvent(
+                with: type, location: surface.convert(CGPoint(x: x, y: point.y), to: nil),
                 modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                 windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
-        else { throw Failure(reason: "Missing pane divider") }
-        divider.mouseDragged(with: event)
-        guard page.frame.minX > before.minX, page.frame.width >= 420 else {
-            throw Failure(reason: "The live page did not resize with the divider")
+            else { throw Failure(reason: "Missing divider mouse event") }
+            switch type {
+            case .leftMouseDown: divider.mouseDown(with: event)
+            case .leftMouseDragged: divider.mouseDragged(with: event)
+            default: divider.mouseUp(with: event)
+            }
+        }
+        let draggedEdge = page.frame.minX
+        guard draggedEdge > before.minX, page.frame.width >= 420, window.firstResponder === divider,
+            surface.scene.focusRing == nil,
+            let key = NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                windowNumber: window.windowNumber, context: nil, characters: "\u{F702}",
+                charactersIgnoringModifiers: "\u{F702}", isARepeat: false, keyCode: 123)
+        else {
+            throw Failure(reason: "Dragging must move the live page without a keyboard focus ring")
+        }
+        divider.keyDown(with: key)
+        guard page.frame.minX < draggedEdge, divider.identifier == id, window.firstResponder === divider,
+            surface.scene.focusRing == id?.rawValue
+        else {
+            throw Failure(reason: "Keyboard resizing must show the ring without moving focus")
+        }
+        let afterKeyboard = page.frame
+        divider.setAccessibilityValue(maximum.doubleValue + 40)
+        guard divider.accessibilityValue() as? NSNumber == maximum, page.frame.width >= 420,
+            page.frame.minX > afterKeyboard.minX, !divider.accessibilityPerformIncrement()
+        else { throw Failure(reason: "Accessibility resize must clamp to the trailing pane minimum") }
+        divider.setAccessibilityValue(minimum.doubleValue - 40)
+        guard divider.accessibilityValue() as? NSNumber == minimum, !divider.accessibilityPerformDecrement() else {
+            throw Failure(reason: "Accessibility resize must clamp to the leading pane minimum")
+        }
+        divider.setAccessibilityValue(afterKeyboard.minX - 1)
+        try chatKey(divider, 48)
+        guard let web = window.firstResponder as? NSView, web.isDescendant(of: page),
+            window.makeFirstResponder(divider)
+        else { throw Failure(reason: "Tab from the divider did not enter the web page") }
+        try chatKey(divider, 48, flags: .shift)
+        guard window.firstResponder === surface.editor else {
+            throw Failure(reason: "Shift-Tab from the divider did not return to chat")
         }
     }
 }

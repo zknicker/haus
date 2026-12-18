@@ -1,6 +1,29 @@
 import AppKit
 
 extension KitEditor {
+    public var canSubmitMessage: Bool { isChatComposer && isEditable && !hasMarkedText() }
+
+    public func styleMessage(_ palette: Palette, scale: CGFloat = 1, enabled: Bool = true) {
+        multiline = true
+        isChatComposer = true
+        if textContainerInset != .zero { textContainerInset = .zero }
+        guard !hasMarkedText() else { return }
+        let body = palette.fonts[0]
+        if font != body { font = body }
+        let ink = palette[enabled ? .text : .muted]
+        if textColor != ink { textColor = ink }
+        if insertionPointColor != palette[.text] { insertionPointColor = palette[.text] }
+        setMessageStyle(scale: scale)
+    }
+
+    public func describeMessage(_ label: String, enabled: Bool = true, replyHint: String? = nil) {
+        setAccessibilityRole(.textArea)
+        setAccessibilityLabel(label)
+        setAccessibilityEnabled(enabled)
+        let shortcuts = "Return sends. Shift-Return or Command-Return inserts a line."
+        setAccessibilityHelp(enabled ? (replyHint.map { "\($0) \(shortcuts)" } ?? shortcuts) : nil)
+    }
+
     /// Compact width stays fixed while the editor moves out from between the actions.
     /// Probe the draft offscreen so measuring never changes selection, IME state or scroll.
     public func composerHeight(width: CGFloat, maxHeight: CGFloat, scale: CGFloat = 1) -> Float {
@@ -33,8 +56,9 @@ extension KitEditor {
         }
     }
 
-    public func positionMessage(in scroll: NSScrollView, at rect: CGRect, fitting textHeight: CGFloat) {
+    public func positionMessage(in scroll: NSScrollView, at rect: CGRect, fitting textHeight: CGFloat, force: Bool = true) {
         guard !rect.isEmpty else { return }
+        guard force || scroll.frame != rect || scroll.contentView.bounds.origin != .zero else { return }
         if scroll.frame != rect { scroll.frame = rect }
         minSize = rect.size
         if frame.width != rect.width {

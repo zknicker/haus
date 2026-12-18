@@ -23,6 +23,11 @@ their screen and keyboard focus. The sidebar sheet and unread journey require th
 Without the flag, both commands exit before launching any apps. The result records
 `foreground` so a hidden run cannot be mistaken for foreground evidence.
 
+Successful results include the Git revision and whether the working tree had changes.
+Nova comparisons also hash the executable and Metal library and reject a build that
+changes during the run. A dirty result describes that local build. Rerun on a clean
+revision before citing the commit alone.
+
 ## Live messages
 
 Run `apps/nova/nova.sh compare chat.all` to [compare delivery](../../website/e2e/nova/chat.spec.ts).
@@ -40,6 +45,14 @@ after recovery. Nova captures composite the Metal scene and native controls. Ele
 a renderer screenshot. The earlier `ready` file only signals subscription readiness.
 
 ## Composer motion and recovery
+
+The [offscreen profile](../Sources/Nova/composer-profile.swift) writes `nova-profile.json`
+beside the replay. It times individual TextKit insertions, line changes, CPU submission
+and GPU execution for two transitions stepped at 1/120 s. Resize samples include layout,
+allocating a 2× render target and submitting the redraw. Separate layout and render samples
+exclude target allocation. The hidden window must pause and submit no display frames,
+including during a 500 ms idle interval. Compare raw milliseconds on the same Mac. Display
+pacing, input-to-screen latency, power use and spoken feedback need separate observation.
 
 Run `apps/nova/nova.sh compare chat.composer`. Open the printed directory's `index.html`.
 Scrub the real screenshots from each client through expansion and collapse. The

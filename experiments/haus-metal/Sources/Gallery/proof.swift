@@ -82,6 +82,13 @@ import AppKit
         guard view.control(at: point)?.id == control.id else {
             throw GalleryError.failed("Occluded \(control.title)")
         }
+        if control.id == view.nativeProjectTarget?.id {
+            guard view.hitTest(view.convert(point, to: view.superview)) === view.projectPicker else {
+                throw GalleryError.failed("Did not hit the native Project picker")
+            }
+            view.focus(control)
+            return
+        }
         if hit == nil && [.edit, .search, .date].contains(control.action),
             let target = view.hitTest(view.convert(point, to: view.superview)), target !== view
         {
@@ -102,7 +109,7 @@ import AppKit
     func pointerClick(at point: CGPoint) throws {
         let location = view.convert(point, to: nil)
         let hit = view.hitTest(view.convert(point, to: view.superview))
-        guard let window = view.window, let target = hit, target === view else {
+        guard let window = view.window, let target = hit, target === view || target === view.paneSplitter else {
             throw GalleryError.failed("Pointer missed the canvas on \(scene.current.title) at \(point): \(String(describing: hit))")
         }
         for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
@@ -133,7 +140,7 @@ import AppKit
             case .menu where menus[target.id]?.first?.action == .typeSize: continue
             default: break
             }
-            if target.action != .menu && target.semanticRole != .message {
+            if ![.menu, .projectPicker].contains(target.action) && target.semanticRole != .message {
                 try click(target, fraction: target.adjustable ? 0.6 : 0.5)
                 checkResult()
             }

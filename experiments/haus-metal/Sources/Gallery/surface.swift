@@ -19,8 +19,10 @@ import MetalKit
     let finder = Field(finder: true)
     let field = Field(finder: false)
     let browserAddress = GalleryBrowserAddress()
+    var paneSplitter: KitPaneSplitter?
     let formNote = Field(finder: false, local: true)
     let datePicker = NSDatePicker()
+    var projectPicker = KitPicker(label: "Project")
     var clipboard = NSPasteboard.general
     var returnFocus: [(id: String, panel: Int32)] = []
     var elements: [String: AccessibleControl] = [:]
@@ -77,6 +79,7 @@ import MetalKit
 
     func refresh() {
         alignFields()
+        alignProjectPicker()
         placeMenu()
         tooltip.dismiss()
         window?.invalidateCursorRects(for: self)
@@ -110,7 +113,7 @@ import MetalKit
     override func resetCursorRects() {
         super.resetCursorRects()
         for item in scene.controls {
-            if item.semanticRole == .splitter { addCursorRect(item.bounds, cursor: .resizeLeftRight) }
+            if item.isSidebarSplitter { addCursorRect(item.bounds, cursor: .resizeLeftRight) }
             if item.semanticRole == .movable { addCursorRect(item.bounds, cursor: .openHand) }
         }
     }
@@ -170,6 +173,7 @@ import MetalKit
         if scene.state.sorting.lifted >= 0 { finishMove(cancel: true) }
         anchor = p
         capture = control(at: p)
+        if capture?.isPaneSplitter == true { capture = nil }
         scene.hover = capture?.id
         if capture == nil && scene.modal {
             if !scene.accessibleItems.contains(where: { $0.type == .card && $0.bounds.contains(p) }) {

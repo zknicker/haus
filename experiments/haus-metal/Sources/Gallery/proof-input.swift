@@ -14,42 +14,6 @@ extension Proof {
         }
     }
 
-    func choose(_ control: Command, _ title: String) throws {
-        if control.action == .menu {
-            if view.activeMenu?.owner.id != control.id { try click(control) }
-            guard let menu = view.activeMenu, menu.owner.id == control.id,
-                let index = menu.options.firstIndex(where: { $0.title == title && $0.menuEnabled }),
-                menu.surface.visibleRows.contains(index)
-            else { throw GalleryError.failed("Missing visible menu item \(control.title) / \(title)") }
-            try clickMenuRow(menu, index)
-            guard view.activeMenu == nil else { throw GalleryError.failed("Menu didn't commit \(title)") }
-            print("Anchored menu", control.title, title)
-            return
-        }
-        let point = view.convert(CGPoint(x: control.bounds.midX, y: control.bounds.midY), to: nil)
-        guard
-            let event = NSEvent.mouseEvent(
-                with: .rightMouseDown, location: point,
-                modifierFlags: [], timestamp: 0, windowNumber: view.window!.windowNumber,
-                context: nil, eventNumber: 1, clickCount: 1, pressure: 1),
-            let hit = view.hitTest(view.superview?.convert(point, from: nil) ?? point)
-        else { throw GalleryError.failed("Menu target") }
-        if view.scene.menus[control.id]?.contains(where: { $0.semanticRole == .popup }) == true {
-            guard hit is Readable else { throw GalleryError.failed("Missed the selectable text") }
-            hit.rightMouseDown(with: event)
-            guard scene.modal else { throw GalleryError.failed("Context did not open") }
-            if title != "Message actions" { try press(title) }
-            return
-        }
-        guard let menu = (view.readable[control.id]?.documentView ?? view).menu(for: event),
-            let item = menu.item(withTitle: title), item.isEnabled
-        else {
-            throw GalleryError.failed("Missing menu item \(control.title) / \(title)")
-        }
-        menu.performActionForItem(at: menu.index(of: item))
-        print("Menu", control.title, title)
-    }
-
     func insert(_ text: String, editor: NSTextView) throws {
         guard view.window?.firstResponder === editor else { throw GalleryError.failed("Missing text focus") }
         editor.insertText(text, replacementRange: editor.selectedRange())
@@ -175,12 +139,23 @@ extension Proof {
         try press("Retry send")
         guard !retry.isEmpty, scene.submitted == retry else { throw GalleryError.failed("Retry") }
         try open("Home composer")
+        let project = view.projectPicker
+        try press("Model")
+        guard view.activeMenu != nil, project.cell?.isAccessibilityEnabled() == false else {
+            throw GalleryError.failed("Project remained accessible beneath Model")
+        }
+        try key("@escape")
+        guard project === view.projectPicker, project.cell?.isAccessibilityEnabled() == true else {
+            throw GalleryError.failed("Escape did not restore the Project popup")
+        }
         try choose(find("Model"), "GPT-5.6 Sol")
         try choose(find("Device"), "MacBook Pro")
         try choose(find("Project"), "product")
         for (picker, expected) in [("Model", "GPT-5.6 Sol"), ("Device", "MacBook Pro"), ("Project", "product")] {
             let control = try find(picker)
-            guard view.elements[control.id]?.accessibilityValue() as? String == expected else {
+            let value = control.id == view.nativeProjectTarget?.id
+                ? view.projectPicker.cell?.accessibilityValue() : view.elements[control.id]?.accessibilityValue()
+            guard value as? String == expected else {
                 throw GalleryError.failed("Home picker \(picker) did not retain \(expected)")
             }
         }

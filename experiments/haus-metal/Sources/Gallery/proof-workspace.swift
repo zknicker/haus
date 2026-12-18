@@ -3,6 +3,15 @@ import AppKit
 extension Proof {
     func drag(_ from: Command, to point: CGPoint) throws {
         let start = CGPoint(x: from.bounds.midX, y: from.bounds.midY)
+        let target: NSView
+        if from.isPaneSplitter {
+            guard let hit = view.hitTest(view.convert(start, to: view.superview)), hit === view.paneSplitter else {
+                throw GalleryError.failed("Pointer missed the native pane divider")
+            }
+            target = hit
+        } else {
+            target = view
+        }
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseDragged, .leftMouseUp] {
             let location = view.convert(type == .leftMouseDown ? start : point, to: nil)
             guard
@@ -12,11 +21,11 @@ extension Proof {
                     pressure: 1)
             else { throw GalleryError.failed("Drag") }
             if type == .leftMouseDown {
-                view.mouseDown(with: event)
+                target.mouseDown(with: event)
             } else if type == .leftMouseDragged {
-                view.mouseDragged(with: event)
+                target.mouseDragged(with: event)
             } else {
-                view.mouseUp(with: event)
+                target.mouseUp(with: event)
             }
         }
     }
@@ -53,11 +62,22 @@ extension Proof {
         let divider = try find("Resize panes")
         let x = divider.bounds.midX + 48
         try drag(divider, to: CGPoint(x: x, y: divider.bounds.midY))
-        guard let split = view.elements[divider.id], abs(try find("Resize panes").bounds.midX - x) <= 1,
-            split.accessibilityPerformDecrement(), try find("Resize panes").bounds.midX < x
+        guard let split = view.paneSplitter,
+            view.accessibilityChildren()?.compactMap({ $0 as? NSView }).filter({ $0.accessibilityRole() == .splitter }) == [split],
+            view.elements[divider.id] == nil, split.isAccessibilityEnabled(),
+            abs(try find("Resize panes").bounds.midX - x) <= 1, view.window?.firstResponder === split,
+            scene.focusRing == nil
         else {
-            throw GalleryError.failed("Split drag or AX nudge")
+            throw GalleryError.failed("Drag must move the divider without a keyboard focus ring")
         }
+        try key("@left")
+        guard scene.focusRing == divider.id, view.window?.firstResponder === split,
+            try find("Resize panes").bounds.midX < x, split.accessibilityPerformDecrement()
+        else {
+            throw GalleryError.failed("Keyboard resizing must show the ring without moving focus")
+        }
+        try open("Workspace tabs", "Browser")
+        try checkBrowserSplitter()
         try open("Drive")
         guard let root = scene.controls.first(where: { $0.semanticRole == .link && $0.title == "Drive" })
         else { throw GalleryError.failed("Missing root") }
@@ -115,5 +135,44 @@ extension Proof {
         else { throw GalleryError.failed("Overflow reactions lost their anchor") }
         try key("@escape")
         print("Verified sidebar moves, context actions, tabs and splits, Drive, forms, commands and dates")
+    }
+
+    private func checkBrowserSplitter() throws {
+        let control = try find("Resize panes")
+        guard let split = view.paneSplitter, let maximum = split.accessibilityMaxValue() as? NSNumber else {
+            throw GalleryError.failed("Missing Browser splitter or resize limit")
+        }
+        view.focus(control)
+        try key("@right")
+        guard try find("Resize panes").bounds.minX > control.bounds.minX, view.paneSplitter === split,
+            scene.focusRing == control.id,
+            view.window?.firstResponder === split else {
+            throw GalleryError.failed("Keyboard resize must keep focus and move the Browser divider")
+        }
+        try click(try find("Resize panes"))
+        guard view.window?.firstResponder === split, scene.focusRing == nil else {
+            throw GalleryError.failed("Clicking the focused Browser divider must hide its keyboard ring")
+        }
+        split.setAccessibilityValue(maximum.doubleValue + 100)
+        guard split.accessibilityValue() as? NSNumber == maximum, !split.accessibilityPerformIncrement() else {
+            throw GalleryError.failed("Browser AX resize must stop at the divider limit")
+        }
+        try key("@end")
+        guard scene.focusRing == control.id, view.window?.firstResponder === split else {
+            throw GalleryError.failed("Keyboard focus at the limit must show the Browser divider's ring")
+        }
+        try key("@tab")
+        guard scene.focus != control.id, view.window?.firstResponder !== split else {
+            throw GalleryError.failed("Tab must leave the Browser divider")
+        }
+        view.openMenu(try find("product"))
+        let point = CGPoint(x: split.frame.midX, y: split.frame.midY)
+        guard view.activeMenu != nil, !split.isAccessibilityElement(), !split.accessibilityPerformDecrement(),
+            view.hitTest(view.convert(point, to: view.superview)) !== split
+        else { throw GalleryError.failed("The Browser divider must yield pointer and AX input to its overlay") }
+        view.closeMenu()
+        guard view.paneSplitter === split, split.isAccessibilityEnabled() else {
+            throw GalleryError.failed("Closing the overlay must restore the same Browser divider")
+        }
     }
 }

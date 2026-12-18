@@ -92,7 +92,13 @@ struct Quad {
             let desc = MTLTextureDescriptor.texture2DDescriptor(
                 pixelFormat: .rgba8Unorm, width: target.width, height: target.height, mipmapped: false)
             desc.storageMode = .shared
-            page = device.makeTexture(descriptor: desc)!
+            // Quartz and Metal share the page bytes. Each rebuild owns fresh storage
+            // so an in-flight frame can keep sampling the previous page.
+            let alignment = device.minimumLinearTextureAlignment(for: desc.pixelFormat)
+            let stride = (desc.width * 4 + alignment - 1) / alignment * alignment
+            desc.usage = .shaderRead
+            page = device.makeBuffer(length: stride * desc.height, options: .storageModeShared)?
+                .makeTexture(descriptor: desc, offset: 0, bytesPerRow: stride) ?? device.makeTexture(descriptor: desc)!
             if !composer.replyGroup.isEmpty || !composer.active { replyImage = nil }
             fileImage = nil
             Raster.draw(scene, texture: page!, hidden: hidden.union(layered), highlighted: highlighted)

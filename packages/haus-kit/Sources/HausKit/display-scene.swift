@@ -88,7 +88,7 @@ extension DisplayScene {
 public enum Kind: Int32 {
     case fill, stroke, text, symbol, shader, target, percent, value, disabled, photo, menuItem, modal,
         readout, card, candidate, initialText, controlFrame, reveal, swatch, colorArea, hue, disclosureBody,
-        controlAppearance, sticker, scrollShadow, composer, composerReply, composerFiles, attachmentMark
+        controlAppearance, sticker, scrollShadow, composer, composerReply, composerFiles, attachmentMark, splitRange
 }
 
 public enum ControlRole: Int32 {

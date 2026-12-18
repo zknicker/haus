@@ -1,12 +1,36 @@
 import AppKit
 import Display
+import HausKit
 import WebKit
 
 extension Surface {
     func installBrowser() {
         addSubview(divider)
-        divider.setAccessibilityRole(.splitter)
-        divider.setAccessibilityLabel("Resize panes")
+        divider.isUncovered = { [weak self] in
+            guard let self else { return false }
+            return commands.isHidden && viewer.isHidden && !actions.modal
+        }
+        divider.onTab = { [weak self] backwards in
+            if backwards { self?.focusComposer() } else { self?.focusPage() }
+        }
+        divider.onResize = { [weak self] position, viaKeyboard in
+            guard let self else { return }
+            if viaKeyboard { scene.keyboardNavigation = true }
+            scene.divider = Float(position)
+            refresh()
+        }
+        divider.onFocusChange = { [weak self] focus in
+            guard let self else { return }
+            let previousRing = scene.focusRing
+            let id = divider.identifier?.rawValue
+            if focus == .unfocused {
+                if scene.focus == id { scene.focus = nil }
+            } else {
+                scene.keyboardNavigation = focus == .keyboard
+                scene.focus = id
+            }
+            if previousRing != scene.focusRing { draw() }
+        }
         transcript.openLink = { [weak self] url in
             guard let self else { return }
             scene.browser.open(url)
@@ -23,9 +47,12 @@ extension Surface {
             page.isHidden = page !== browser.current || pageFrame == nil
             if let pageFrame, !page.isHidden { page.frame = pageFrame }
         }
-        let bar = scene.controls.first { $0.action == .divider }
-        divider.isHidden = bar == nil
-        if let bar { divider.frame = bar.bounds }
+        if let split = KitPaneSplitter.layout(in: scene.items) {
+            divider.identifier = NSUserInterfaceItemIdentifier(scene.identifier(split.target))
+            divider.update(target: split.target, range: split.range)
+        } else {
+            divider.conceal()
+        }
         guard let window, window.contentMinSize.width != scene.minimumWidth else { return }
         window.contentMinSize.width = scene.minimumWidth
         if bounds.width < scene.minimumWidth {
@@ -64,15 +91,5 @@ extension Surface {
         } else if wasFocused {
             focusPage()
         }
-    }
-}
-
-final class Divider: NSView {
-    override func resetCursorRects() { addCursorRect(bounds, cursor: .resizeLeftRight) }
-
-    override func mouseDragged(with event: NSEvent) {
-        guard let surface = superview as? Surface else { return }
-        surface.scene.divider = Float(surface.convert(event.locationInWindow, from: nil).x)
-        surface.refresh()
     }
 }

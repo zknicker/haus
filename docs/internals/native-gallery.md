@@ -88,7 +88,7 @@ compact composer as it grows, use the [Nova replay](../../apps/nova/parity/READM
 | Sidebar → Workspace | Compare the height, gap and circular ends of Search and New. Try filtering and opening an item with Return in the local example. |
 | Home composer | Check Device and repository hover insets and menus. Filter models to no results and check that the effort slider stays put. |
 | AI chat | Click selectable text, open its context menu and enter the reaction picker. Compare the 4-point gap and 12-point viewport clearance. Escape unwinds one layer. |
-| Decisions and Inbox | Inspect inline choices, custom reply and the separate Inbox card. |
+| Decisions and Inbox | Inspect inline choices, custom reply and the separate Inbox card. The Inbox capture uses a 1512 × 960 window to fit the full 680-point column with room for a scrollbar. The driver restores the original size for the next capture. |
 | Workspace tabs | Inspect the portrait and close target within the active tab. |
 | Task chat | Open and close the activity. Check the nested rows, intermediate frames, reversal and reduced motion. |
 | Color picker | Inspect the popover at the swatch and its area, slider and editable hex value. |
@@ -107,7 +107,8 @@ can work locally while the connected Nova feature is still missing.
 | Feature folder | Immutable copy of state, layout regions | Component calls and local fixtures |
 | UI kit | Typed roles, geometry and component values | Drawing commands and interaction targets |
 | Shell | Discovered examples and actions | Next gallery state and a display list |
-| AppKit host | Pointer, keyboard, accessibility and menu events | Target selection, pointer capture, focus and action dispatch |
+| Haus Kit Mac controls | Project choices, composer layout and pane limits | Native input and accessibility shared with Nova |
+| AppKit host | Projected controls and gallery state | Focus destinations, action dispatch and story lifetime |
 | Haus Kit Metal renderer | Static page texture, effect instances, time | A drawable or an offscreen texture |
 
 The reducer owns page selection, variants, inspector values, theme and playback. A page change
@@ -126,6 +127,13 @@ the display link. A disclosure identifies its body bounds in both states. Metal 
 previous page against the new one for the transition and releases it at rest. Hit testing and
 focus rings follow the moving clip. Keep native text views outside the moving region. Changing state rebuilds the page texture. This trades cheap animation for
 more work while dragging a control. Profile that cost before using the same strategy in a chat.
+
+The [Mac control rules](strata.md#choosing-a-mac-control) apply to both executables.
+Check Project in Home composer and Select & menus → Inline. The closed trigger uses Haus
+artwork. AppKit owns its menu, unlike the anchored list in Electron. Check Shift-Tab from
+the prompt, Space, Down, Escape and Tab back to the prompt in a live window. Use Workspace
+tabs → Split view or Browser for the divider. Check a pointer drag followed by an arrow
+on the same focused control and try writing the value with an accessibility client.
 
 ## Reuse and references
 

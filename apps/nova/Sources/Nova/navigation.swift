@@ -116,9 +116,7 @@ extension Surface: NSMenuItemValidation {
         case .back: navigate(.back)
         case .forward: navigate(.forward)
         case .reload: reloadChat()
-        case .send:
-            window?.makeFirstResponder(editor)
-            client.send()
+        case .send: submitComposer()
         case .attach: attachFiles()
         case .cancelReply:
             client.cancelReply()
@@ -175,10 +173,7 @@ extension Surface: NSMenuItemValidation {
             return
         }
         guard !editorScroll.isHidden else { return }
-        if window?.firstResponder !== editor {
-            window?.makeFirstResponder(editor)
-            editor.setSelectedRange(NSRange(location: editor.string.utf16.count, length: 0))
-        }
+        if window?.firstResponder !== editor { window?.makeFirstResponder(editor) }
     }
 
     @objc func reload() {

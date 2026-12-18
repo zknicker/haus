@@ -6,7 +6,7 @@ enum Action: Int32 {
     case typeSize, search, date, reply, order, remove, step, effort, lift, move, drop, cancel, split, react, color,
         tint, peek, preview, answer, closeTab, openTab, saturation, hue
     case boardCard, boardHandle, boardLift, boardPreview, boardLane, boardCancel
-    case dueDate, calendarMonth, calendarDay, calendarClear, repository, openProject
+    case dueDate, calendarMonth, calendarDay, calendarClear, repository, openProject, projectPicker
 }
 
 enum Input: Int32 { case field, notes, message, prompt, search, command, answer, code, oneTimeCode, hex }
@@ -24,7 +24,7 @@ extension Command {
     var menuDecoration: MenuDecoration? { MenuDecoration(rawValue: selected >> 2) }
     var menuSelected: Bool { selected & 1 != 0 }
     var menuEnabled: Bool { menuDecoration == nil && selected & 2 == 0 }
-    var adjustable: Bool { semanticRole == .slider || semanticRole == .splitter }
+    var adjustable: Bool { semanticRole == .slider || isSidebarSplitter }
     var id: String {
         switch action {
         case .submit, .search, .split, .hue, .saturation: return String(option)

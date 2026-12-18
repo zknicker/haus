@@ -58,6 +58,8 @@ split :: proc(c:^Canvas,b:Box,x,minimum:f32,action:$A) -> f32 {
     limit := min(minimum,(b.w-1)/2)
     edge := clamp(x>0 ? x : b.x+b.w/2,b.x+limit,b.x+b.w-limit-1)
     fill(c,{edge,b.y,1,b.h},.Line)
+    // The host reads the range and the adjacent hit target together.
+    push(c,{box={b.x+limit,b.y,max(0,b.w-2*limit-1),b.h},kind=.Split_Range})
     target(c,{edge-5,b.y,11,b.h},"Resize panes",action,i32(edge),.Splitter,radius=3)
     return edge
 }

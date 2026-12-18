@@ -89,6 +89,7 @@ extension GalleryView {
         focus(owner, presentsTooltip: false)
         let menu = GalleryMenu(owner: owner, options: choices, scene: scene)
         activeMenu = menu
+        alignProjectPicker()
         menu.surface.showsFocus = scene.keyboardNavigation
         addSubview(menu.surface, positioned: .above, relativeTo: nil)
         placeMenu()
@@ -112,7 +113,6 @@ extension GalleryView {
             closeMenu(restoringFocus: false, animated: false)
             return
         }
-        let inline = scene.current.title == "Select & menus" && scene.state.variant == 1
         let selection = menu.surface.isSelection
         let models = menu.effort != nil
         let palette = Palette(scene)
@@ -121,7 +121,7 @@ extension GalleryView {
         let width: CGFloat = selection ? max(192, owner.bounds.width) : 165
         menu.surface.place(
             anchor: owner.bounds, viewport: bounds, palette: palette,
-            width: models ? 180 : width, trailing: !selection || inline || models,
+            width: models ? 180 : width, trailing: !selection || models,
             preferAbove: models, listHeight: models ? 247.5 : nil)
         menu.placeEmptyLabel(palette)
         menu.accessibility?.update()
@@ -130,6 +130,7 @@ extension GalleryView {
     func closeMenu(restoringFocus: Bool = true, animated: Bool = true) {
         guard let menu = activeMenu else { return }
         activeMenu = nil
+        alignProjectPicker()
         menu.surface.isClosing = true
         if menu.filter != nil { window?.makeFirstResponder(self) }
         KitOverlayMotion.exit(
