@@ -3,11 +3,21 @@
 [Strata](../../docs/internals/strata.md) governs architecture and review. Integrate one
 [journey](parity/inventory.json) at a time with separate file ownership and proof per task.
 
+### Workspace windows · 2026-12-18 UTC
+
+Thirteen of 43 journeys have drivers. [Two windows](parity/README.md#two-windows) compares
+one tab transfer through each menu, tab order and selection after Electron reload
+and Nova relaunch. Nova additionally restores draft text and the swapped WebKit split.
+Review caught a shared draft leaving its duplicate tab and Task restoration after a failed
+list. Reject that transfer and wait for a successful list. Resolve portraits during layout.
+Physical drags, multi-selection, browser transfers, crash recovery and live focus remain open.
+Keep `shell.tabs` and `shell.sidebar` pending an attended run for read receipts and sheets.
+
 ### Interactive controls · 2026-12-18 UTC
 
 Nova’s `shell.commands` and `chat.attachments` passed offscreen. The latter removes five
 staged files by keyboard and menu, checks focus, then restages and sends. The palette
-keeps AppKit search and a single heading for mixed results. Compare icons and spacing visually.
+keeps AppKit search with grouped results. Shell geometry and search chrome still differ.
 Gallery verified 54 pages, 209 variants and 22 groups. Review led to shared tab state,
 Return and Space checks for menus, and an accessible shortcut legend. Timed toast
 results pause through hover and focus. A refused Project save returns to the invalid field.
@@ -211,7 +221,7 @@ checks equal offsets across the replacement.
 
 At minimum window width Electron can focus a partially clipped first file after ArrowLeft.
 Inspect `electron-strip-start.png` and the recorded measurement. Nova keeps both ends
-reachable. The clients still differ in shell geometry, tab marks, Task details and viewer
+reachable. The clients still differ in shell geometry, Task details and viewer
 backdrop. Physical drag and drop, trackpad zoom, save sheets and prolonged offline use
 need separate proof.
 
@@ -261,8 +271,7 @@ Review caught stale focus rings after dragging. Check arrows on the same respond
 Offscreen checks cover 54 pages and 209 variants in both themes. Split receipts and stepper
 focus were fixed. Segment arrows move focus and Space applies the period. KitToggle handles
 switches, checkboxes and icon toggles. Split and icon states still need pairs. Compare slider focus.
-Command Escape clears before dismissal. Chat search pairs only the field. The 34th pair checks
-Project search in New issue. Escape clears before closing. Review prompted a restored-list check.
+Command Escape clears before dismissal. Chat search pairs only the field. The 34th pair checks Project search in New issue and Escape before dismissal.
 The Gallery starts on all with a narrower trigger. Creation is local. Hover then Down in Issue
 actions and Return on a hovered Project passed. Details checks focus isolation and dismissal. Check speech and IME separately.
 
@@ -288,12 +297,3 @@ Review dropped a redundant view list and caught a check that widened the window 
 clicking. The narrower reaction stays anchored and clickable. History checks selection,
 reading position and Copy code across both widths. Attachments check focus after closing
 the viewer. Replies and split panes also passed offscreen.
-
-### Next workspace proof
-
-Twelve of 43 inventory journeys have drivers. Ten passed offscreen in this sweep, including
-seven chat journeys, Home, commands and split panes. The sidebar organization result
-predates the new header. Keep `shell.tabs` pending until a foreground run
-confirms that returning to the chat advances the read marker. Begin `shell.windows` with one
-selected tab crossing between two windows and surviving reload. Check both pane orders
-and selection. Only use foreground runs with explicit permission for desktop focus.

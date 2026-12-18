@@ -178,6 +178,21 @@ message unread for the wrong reason, so the comparison checks foreground state.
 The native driver signals readiness and the hidden badge separately. Only the Server
 check releases the native driver to reveal the chat. An interrupted run stays incomplete.
 
+## Two windows
+
+Run `apps/nova/nova.sh compare shell.windows` for the [window handoff](../../website/e2e/nova/windows.spec.ts).
+The harness suppresses Electron’s explicit window raise in the isolated process.
+The native app stores its snapshot in the evidence directory.
+
+1. Move the selected Project through each app’s tab menu. Verify the source now
+   has two tabs and the target receives the moved tab. Add another tab to the
+   second window and select the first tab in each window.
+2. Compare order and selection after reloading both Electron renderers and starting
+   a new Nova process. Compare Nova’s IDs and drafts before and after. Check that
+   neither draft reached the Server. Inspect the `*-second.png` pair and `nova-captain.png`.
+3. Check physical dragging, simultaneous selection and focus between real windows
+   separately. A menu transfer cannot prove these.
+
 ## Live page beside a chat
 
 Run `apps/nova/nova.sh compare shell.panes` to [compare a split](../../website/e2e/nova/panes.spec.ts).
@@ -194,5 +209,8 @@ URL and native text hit target before invoking AppKit’s link action.
    returned `#all` screenshots. Electron’s native page isn’t in its renderer screenshot.
    `electron-frames.json` pairs each separate page capture with its actual window bounds.
    Nova composites WebKit’s own snapshot into the Metal and AppKit capture.
+4. Nova swaps sides, resizes and checks focus in both orders before saving the
+   workspace. Compare `nova-swapped.png` and `nova-restored.png` across process launches.
+   The restored page loads once more. Check the divider, editor text and focused pane.
 
 Use [Strata’s evidence rules](../../../docs/internals/strata.md#what-counts-as-parity).

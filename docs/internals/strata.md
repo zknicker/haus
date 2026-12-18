@@ -148,14 +148,13 @@ actually hits and the element a Mac accessibility client sees, which can be its 
    speech from a role, or system menu tracking from a programmatic menu action.
 
 ### Navigation and attention
-
-Each window’s client keeps [tab histories](../../apps/nova/Sources/NovaClient/tabs.swift) by destination ID.
-A sidebar click navigates in place. A modified click opens a neighboring tab.
-Follow [desktop navigation](../adr/0046-the-sidebar-goes-pages-open-to-the-right.md)
-and [tab ownership](../adr/0039-desktop-tabs-are-equal-pages.md) as the workspace grows.
-The shell places the tabs. The host translates clicks and keys into navigation actions.
-The client derives the selected chat from the active tab. Tabs showing the same chat
-share a draft and cached transcript.
+Each window’s client owns [tabs and history](../../apps/nova/Sources/NovaClient/tabs.swift).
+Follow [navigation](../adr/0046-the-sidebar-goes-pages-open-to-the-right.md) and
+[tab ownership](../adr/0039-desktop-tabs-are-equal-pages.md). The shell lays out tabs.
+The [host](../../apps/nova/Sources/Nova/windows.swift) routes commands to the key window
+and saves its layout on quit. Within a window, duplicate chats share a draft. Move by
+tab UUID after checking both sessions and draft ownership. Restore only destinations
+available to the current viewer on the same Server.
 
 A loaded page alone says nothing about what someone saw. The host reports the newest
 message inside the visible transcript while its window has focus. The shared Apple
@@ -197,8 +196,8 @@ message events as a Project.
 ### Native web pages
 
 The [Mac host](../../apps/nova/Sources/Nova/browser.swift) owns each live WebKit view,
-its website history and the selected page on the right. The host turns explicit web
-links in native text into page opens. The sidebar still navigates the chat on the left.
+its website history and the selected browser page. The host turns explicit web
+links in native text into page opens. The sidebar navigates the conversation pane on either side.
 Odin owns [the two rows](../../apps/nova/shell/tabs.odin), the divider limits and
 [page bounds](../../apps/nova/features/browser/browser.odin). A redraw or a change
 of channel repositions the existing view. Only a navigation loads a page.

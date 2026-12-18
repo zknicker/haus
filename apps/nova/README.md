@@ -66,7 +66,13 @@ focus. A hidden channel can still gain an unread badge.
 - Click a conversation to navigate in place. Shift-click opens it in a selected tab.
   Command-click or middle-click opens a background tab.
 - Use Command-[ and Command-] for Back and Forward in the selected tab. Command-R
-  refetches the conversation. Each chat keeps its draft for the app session.
+  refetches the conversation. Shift-Return on a sidebar row opens a new tab.
+  Command-Return opens one in the background and leaves focus on the row.
+- Drag a tab along its row or to another window’s conversation tabs. Command-Option-Shift
+  plus Left or Right moves the selected tab. Right-click a tab to move it to a new
+  window. Keep another tab in the source window when using that menu.
+  A shared draft stays put while another tab in that window shows the same chat.
+- Command-N opens a separate window. Command-Shift-W closes it.
 - Command-1 through Command-8 select by position. Command-9 selects the last tab.
   Command-Option-Left and Right cycle through the row.
 - With multiple tabs open, Command-W closes the selected tab. Middle-click closes the
@@ -74,12 +80,17 @@ focus. A hidden channel can still gain an unread badge.
 
 Click an explicit web link in a message to open a web page beside the chat. Drag the divider
 to resize the panes. Sidebar navigation changes the chat while the page stays open.
-Closing the last web page restores the full-width conversation.
+Use View → Swap Chat and Web Panes or Option-Command-X to trade sides. Control-Command
+plus Left or Right focuses the pane on that side. Closing the last web page restores
+the full-width conversation.
 
-The current build opens one window and keeps at least one left tab. Home keeps a
-single unsent prompt within this window. Moving tabs between windows, full rich-text editing,
-the Task details pane and a full browser toolbar remain on the plan. The browser
-has only been exercised with local test pages.
+On a normal quit, Nova saves window frames, open tabs, history, chat draft text,
+web URLs, sidebar visibility and split position in Application Support under
+`Haus Nova/Workspaces`, scoped to the local Server and viewer. Reopening reloads the
+web pages. Live website state, Home prompts, reply context, files and failed or
+in-flight sends do not persist. The browser has only been exercised with local test pages.
+A tab transfer moves one conversation or destination at a time. Browser tabs stay in
+their window.
 
 ## Verify
 
@@ -88,7 +99,7 @@ packages, tests tab history, drafts and retries, compiles Metal and verifies the
 `./nova.sh compare <journey>` for an [isolated desktop comparison](parity/README.md).
 Use `chat.all`, `chat.composer`, `chat.history`, `chat.engagements`, `chat.replies`,
 `chat.reactions`, `chat.attachments`, `shell.home`,
-`shell.commands` or `shell.panes` to compare both clients offscreen.
+`shell.commands`, `shell.windows` or `shell.panes` to compare both clients offscreen.
 The `shell.sidebar` and `shell.tabs` checks require `--foreground` because they use a real
 sheet or active window. These checks bring apps to the front and need an idle, unlocked Mac.
 See [Strata](../../docs/internals/strata.md)
