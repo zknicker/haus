@@ -205,8 +205,17 @@ extension Proof {
         }
 
         try key("@down")
-        try key("@d")
+        for name in ["@i", "@n", "@space", "@p"] { try key(name) }
+        guard let prefixed = view.activeMenu, prefixed.surface.focused == 3, prefixed.options[3].title == "In progress"
+        else { throw GalleryError.failed("Space did not extend the type-to-select prefix") }
+        try save("Menu typeahead")
         try key("@enter")
+        guard view.activeMenu == nil, scene.state.selection == 2, scene.focused?.id == trigger.id else {
+            throw GalleryError.failed("Return did not commit the matched status")
+        }
+        try key("@down")
+        try key("@d")
+        try key("@space")
         guard view.activeMenu == nil, scene.state.selection == 3, scene.focused?.id == trigger.id,
             scene.items.contains(where: { $0.type == .text && $0.title == "Done" })
         else { throw GalleryError.failed("Keyboard updates the issue status and returns focus") }

@@ -248,18 +248,27 @@ import AppKit
         focus(indices[(start + direction + indices.count) % indices.count])
     }
 
-    func match(_ text: String, timestamp: TimeInterval) {
+    /// Space continues a multiword match, but still activates an exact choice.
+    @discardableResult func match(_ text: String, timestamp: TimeInterval) -> Bool {
         if timestamp - lastKey > 0.5 { typed = "" }
+        let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
+        if text == " " {
+            guard !typed.isEmpty else { return false }
+            if let index = surface.focused, items[index].title.compare(typed, options: options) == .orderedSame {
+                return false
+            }
+        }
         let repeats = typed == text
-        if !repeats { typed += text }
-        lastKey = timestamp
-        let start = surface.focused.map { repeats || typed.count == 1 ? $0 + 1 : $0 } ?? 0
+        let prefix = repeats ? typed : typed + text
+        let start = surface.focused.map { repeats || prefix.count == 1 ? $0 + 1 : $0 } ?? 0
         let order = Array(start..<items.count) + Array(0..<start)
-        focus(
-            order.first {
-                items[$0].available && items[$0].title.range(
-                    of: typed, options: [.anchored, .caseInsensitive, .diacriticInsensitive]) != nil
-            } ?? surface.focused)
+        guard let index = order.first(where: {
+            items[$0].available && items[$0].title.range(of: prefix, options: options.union(.anchored)) != nil
+        }) else { return false }
+        typed = prefix
+        lastKey = timestamp
+        focus(index)
+        return true
     }
 
     public func commitFocus() {

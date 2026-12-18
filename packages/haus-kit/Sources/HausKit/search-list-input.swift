@@ -4,6 +4,12 @@ extension KitSearchList {
     /// Keys for a list without a search field, or while the host owns the responder.
     public func handleKey(_ event: NSEvent) -> Bool {
         guard event.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return false }
+        if event.keyCode == 49, match(" ", timestamp: event.timestamp) {
+            surface.showsFocus = true
+            surface.hovered = nil
+            return true
+        }
+        if [115, 119, 125, 126].contains(event.keyCode) { typed = "" }
         switch event.keyCode {
         case 125: step(1); return true
         case 126: step(-1); return true
