@@ -36,6 +36,7 @@ const issuePickupSchema = z
 export const agentIssueAssignmentSchema = z
     .object({
         ...issueWakeAuthorFields,
+        canWait: z.literal(true).optional(),
         pickup: issuePickupSchema.optional(),
         priority: issuePrioritySchema,
         state: issueStateSchema,

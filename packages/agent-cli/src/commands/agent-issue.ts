@@ -179,7 +179,7 @@ export const ISSUE_SUBCOMMANDS: SubCommand[] = [
                 valueName: '<time>',
             },
             {
-                description: 'An open Decision asked by this Agent',
+                description: 'The Decision ID or Message ID of your open Decision',
                 name: '--decision',
                 valueName: '<id>',
             },

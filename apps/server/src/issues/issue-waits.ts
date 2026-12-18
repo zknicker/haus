@@ -34,6 +34,11 @@ export async function setIssueWait(
     await requireDependency(db, input);
     const columns = actorColumns(input.owner);
     const existing = await readIssueWait(db, input.serverId, input.issueId);
+    if (existing?.decisionId && existing.decisionId !== input.decisionId) {
+        throw new IssueInvariantError(
+            'This Issue already awaits an answer. Withdraw the existing Decision before replacing it.'
+        );
+    }
     const existingReminder = await readWaitReminder(db, input.serverId, existing?.reminderId);
     if (sameWait(existing, existingReminder, columns, input)) {
         return { decisionLinkChanged: false, reminderId: existing?.reminderId ?? null };
@@ -43,6 +48,7 @@ export async function setIssueWait(
     }
     await retireIssueWaitWakes(db, input.serverId, input.issueId);
     const reminderId = await createIssueWaitReminder(db, {
+        decisionId: input.decisionId,
         issue,
         nextCheckAt: input.nextCheckAt,
         owner: input.owner,
@@ -197,9 +203,14 @@ export async function clearIssueWaitForDecision(
                 eq(issueWaitsTable.decisionId, input.decisionId)
             )
         );
+    const events: PreparedRealtimeEvent[] = [];
     for (const row of rows) {
         await clearIssueWait(db, { issueId: row.issueId, serverId: input.serverId });
+        events.push(
+            prepareIssueUpdatedEvent(await readIssue(db, input.serverId, row.issueId), true)
+        );
     }
+    return events;
 }
 
 export async function resolveIssueWaitsForDependency(

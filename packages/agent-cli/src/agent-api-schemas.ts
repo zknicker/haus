@@ -93,6 +93,7 @@ function knownBodyKind(kind: string) {
 
 /** The receipt fields `haus decision` prints, tolerant of fields a newer Server adds. */
 export const agentDecisionAskReceiptSchema = z.looseObject({
+    decision: z.looseObject({ id: z.string().min(1) }),
     addresseeHandle: z.string().min(1),
     idempotent: z.boolean(),
     messageId: z.string().min(1),

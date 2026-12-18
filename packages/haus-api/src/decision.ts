@@ -22,6 +22,8 @@ export const agentDecisionCreateInputSchema = z
         attachmentIds: z.array(idSchema).max(decisionMediaMaxCount).default([]),
         dueAt: timestampSchema.optional(),
         evidence: decisionEvidenceSchema,
+        issueCode: issueCodeSchema.optional(),
+        nextCheckAt: timestampSchema.optional(),
         nonce: nonceSchema,
         options: decisionOptionsSchema,
         question: decisionQuestionSchema,
@@ -32,6 +34,13 @@ export const agentDecisionCreateInputSchema = z
     })
     .strict()
     .superRefine((input, context) => {
+        if (input.nextCheckAt && !input.issueCode) {
+            context.addIssue({
+                code: 'custom',
+                message: 'A review time needs an Issue.',
+                path: ['nextCheckAt'],
+            });
+        }
         if (input.recommendedIndex >= input.options.length) {
             context.addIssue({
                 code: 'custom',

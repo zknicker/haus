@@ -7,6 +7,7 @@ import {
     agentsTable,
     chatMessagesTable,
     chatsTable,
+    decisionsTable,
     reminderAgentAttentionTable,
     reminderFiresTable,
     remindersTable,
@@ -21,6 +22,7 @@ export type IssueWaitWriter = IssueWaitDb & Pick<HausDatabase, 'insert'>;
 export async function createIssueWaitReminder(
     db: IssueWaitWriter,
     input: {
+        decisionId?: string | null;
         issue: Awaited<ReturnType<typeof readIssue>>;
         nextCheckAt: Date;
         owner: IssueActor;
@@ -28,7 +30,9 @@ export async function createIssueWaitReminder(
         serverId: string;
     }
 ) {
-    const anchor = await readWaitReminderAnchor(db, input.serverId, input.owner);
+    const anchor = input.decisionId
+        ? await readDecisionAnchor(db, input.serverId, input.decisionId)
+        : await readWaitReminderAnchor(db, input.serverId, input.owner);
     if (!anchor) {
         return null;
     }
@@ -96,6 +100,34 @@ export async function cancelIssueWaitReminder(
                 eq(reminderAgentAttentionTable.reminderId, reminderId)
             )
         );
+}
+
+async function readDecisionAnchor(db: IssueWaitDb, serverId: string, decisionId: string) {
+    const [anchor] = await db
+        .select({
+            agentId: agentsTable.id,
+            chatId: decisionsTable.chatId,
+            messageId: decisionsTable.messageId,
+            timezone: agentsTable.homeTimezone,
+        })
+        .from(decisionsTable)
+        .innerJoin(
+            agentsTable,
+            and(
+                eq(agentsTable.id, decisionsTable.askerAgentId),
+                eq(agentsTable.serverId, decisionsTable.serverId),
+                isNull(agentsTable.retiredAt)
+            )
+        )
+        .where(
+            and(
+                eq(decisionsTable.serverId, serverId),
+                eq(decisionsTable.id, decisionId),
+                eq(decisionsTable.status, 'open')
+            )
+        )
+        .limit(1);
+    return anchor;
 }
 
 async function readWaitReminderAnchor(db: IssueWaitDb, serverId: string, owner: IssueActor) {

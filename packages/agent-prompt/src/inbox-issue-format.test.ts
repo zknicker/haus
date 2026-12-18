@@ -102,3 +102,11 @@ test('a busy notice counts Issue items without their content', () => {
         ].join('\n')
     );
 });
+
+test('the pilot crew can ask for an Issue decision without a Captain pickup announcement', () => {
+    const crew = composeIssueAssignmentInput([{ ...assignment, canWait: true }], 'task');
+    expect(crew).toContain('haus decision ask --issue GEN-12');
+    expect(crew).toContain('--dependency');
+    expect(crew).not.toContain('idle pickup');
+    expect(composeIssueAssignmentInput([assignment], 'task')).not.toContain('decision ask --issue');
+});

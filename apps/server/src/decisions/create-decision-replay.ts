@@ -14,6 +14,17 @@ export class DecisionIdempotencyConflictError extends Error {
     }
 }
 
+function sameIssueRequest(
+    decision: typeof decisionsTable.$inferSelect,
+    input: AgentDecisionCreateInput
+) {
+    return (
+        decision.requestedIssueCode === (input.issueCode ?? null) &&
+        (decision.requestedReviewAt?.getTime() ?? null) ===
+            (input.nextCheckAt ? Date.parse(input.nextCheckAt) : null)
+    );
+}
+
 export async function readDecisionReplay(
     db: HausDatabase,
     runner: ResolvedRunner,
@@ -71,6 +82,7 @@ export async function readDecisionReplay(
         !row?.handle ||
         message.authorAgentId !== runner.agentId ||
         row.handle.toLowerCase() !== input.addresseeHandle.toLowerCase() ||
+        !sameIssueRequest(row.decision, input) ||
         row.decision.question !== input.question ||
         row.decision.evidence !== input.evidence ||
         row.decision.options.join('\0') !== input.options.join('\0') ||

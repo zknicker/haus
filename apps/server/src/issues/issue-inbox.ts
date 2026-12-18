@@ -17,6 +17,7 @@ import {
     serverMembershipsTable,
     tasksTable,
 } from '../postgres/schema.ts';
+import { forgePilotEnabled, isForgePilotAgent } from './forge-pilot-config.ts';
 import { forgePickupPrefix } from './forge-pilot-pickup.ts';
 import { readIssue } from './issue-read.ts';
 import type { IssueWake, IssueWakeRecipient } from './issue-wakes.ts';
@@ -62,6 +63,14 @@ export async function queueIssueWakes(
             wake.kind === 'issue_assignment'
                 ? ({
                       ...base,
+                      ...(forgePilotEnabled() &&
+                      isForgePilotAgent(
+                          wake.recipient.kind === 'task'
+                              ? await taskCaptain(tx, serverId, wake.recipient.taskId)
+                              : agentId
+                      )
+                          ? { canWait: true }
+                          : {}),
                       priority: issue.priority,
                       state: issue.state.id,
                   } satisfies AgentIssueAssignment)

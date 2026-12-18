@@ -25,7 +25,17 @@ export async function readIssuePilot(
     }
     const assignment = assignmentForForge(issue, events);
     if (!assignment) {
-        return null;
+        if (issue.assignee?.kind !== 'task') {
+            return null;
+        }
+        const waiting = await readIssueWait(db, issue, viewerUserId);
+        return waiting?.owner.kind === 'task' && waiting.owner.taskId === issue.assignee.taskId
+            ? ({
+                  assignment: { assignedTo: issue.assignee, seenAt: null },
+                  waiting,
+                  task: null,
+              } satisfies IssuePilot)
+            : null;
     }
     const [seen, task, wait] = await Promise.all([
         readAssignmentSeenAt(db, issue.serverId, issue.id, assignment.version),

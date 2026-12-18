@@ -114,6 +114,7 @@ test('ask posts one Decision with the stdin evidence and says who sees it', asyn
     });
     expect(output.join('')).toBe(
         'Decision sent to #shop for @ada. Message ID: msg_1a2b3c4d5e6f7890\n' +
+            'Decision ID: dcs_1234567890abcdef\n' +
             '@ada is notified, and it stays in their Inbox until they answer. Their answer arrives as an inline reply to this message.\n'
     );
 });
@@ -194,4 +195,28 @@ test('withdraw needs the Decision message ID', async () => {
             deps(unreachable)
         )
     ).rejects.toThrow('The Decision message ID is required.');
+});
+
+test('ask sends the Issue and review time with the question and prints both identifiers', async () => {
+    const seen: Seen = {};
+    const output: string[] = [];
+    const nextCheckAt = new Date(Date.now() + 7200000).toISOString();
+    const receipt = {
+        addresseeHandle: 'ada',
+        decision,
+        idempotent: false,
+        messageId: decision.messageId,
+        target: '#shop',
+    };
+    await runDecisionAsk(
+        askArgs({ '--issue': 'shop-60', '--until': nextCheckAt }),
+        deps(server(seen, receipt), output)
+    );
+    expect(seen.input?.body).toMatchObject({ issueCode: 'SHOP-60', nextCheckAt });
+    expect(output.join('')).toContain(decision.id);
+    expect(output.join('')).toContain(decision.messageId);
+    expect(output.join('')).toContain('SHOP-60 is waiting');
+    await expect(
+        runDecisionAsk(askArgs({ '--until': nextCheckAt }), deps(unreachable))
+    ).rejects.toThrow('--issue');
 });

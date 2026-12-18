@@ -227,6 +227,14 @@ duplicates an existing conversation origin. Progress and follow-up belong in the
   `packages/agent-prompt/src/inbox-issue-format.ts`.
 - Guard: the focused pickup delivery tests plus the issue-assignment and prompt-contract suites.
 
+### Decisions on assigned work
+
+A pilot Captain or its assigned crew Task asks the person for consequential approval where
+the work lives. One Decision linked to the Issue gives the person the evidence, options and
+recommendation, including a way to decline. The Issue stays assigned while the answer is pending. A request for clarification
+or a review date gives no permission to act. A dependency alone needs a timed wait and no human
+Decision.
+
 ## 10. "From now on" goes in a rule file
 
 Told "from now on, every crew Task you start attaches before/after screenshots", an Agent adds one terse line

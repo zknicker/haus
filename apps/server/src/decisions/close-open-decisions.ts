@@ -34,13 +34,15 @@ export async function closeOpenDecisions(
             messageId: decisionsTable.messageId,
             serverId: decisionsTable.serverId,
         });
+    const updates = [];
     for (const decision of closed) {
-        await clearIssueWaitForDecision(tx, {
+        const events = await clearIssueWaitForDecision(tx, {
             decisionId: decision.id,
             serverId: decision.serverId,
         });
+        updates.push(...events);
     }
-    return closed.map((decision) => prepareDecisionEvent(decision, 'closed'));
+    return [...closed.map((decision) => prepareDecisionEvent(decision, 'closed')), ...updates];
 }
 
 function scope(filter: DecisionAutoClose) {

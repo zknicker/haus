@@ -20,6 +20,8 @@ HAUSMSG
 
 The question is one line of at most 80 characters, and each option a one-line answer of at most 40 with no description; the reasoning goes in the evidence. \`--recommend\` counts options from 1. \`--to\` names one human Server member who can read the target (\`haus server info --humans\` lists handles); an Agent cannot be asked. \`--attachment-id\` (repeatable, up to four) shows uploaded images on the card, such as a chart rendered as a PNG. \`--due <ISO time>\` labels when you need it; nothing happens when it passes. \`--reply-to <messageId>\` posts it as an inline reply.
 
+**Issue approvals.** A pilot Captain or its crew Task can add \`--issue TECH-60\` for an Issue it owns. The question links to the Issue and schedules a review in 24 hours. \`--until <future ISO time>\` sets a different review time. An answer or withdrawal clears the wait. Approval options include a way to decline. A review grants no approval.
+
 **The answer.** It arrives as an inline reply to the Decision and wakes you like any reply. In history the answer reads \`[decision answer]\`, and the Decision reads \`[decision status=answered option=2 to=@ada]\`, or \`text\` in place of the option for an answer in their own words. "Ask Tiny" or "not mine" is an answer too. A plain message in the chat never closes a Decision.
 
 **Withdraw.** When the question goes moot, or you need to ask something different, \`haus decision withdraw <messageId>\` takes it out of their Inbox and marks the card withdrawn; nothing is posted. A Decision is never edited, so ask a new one if you still need a choice. A correction after an answer is an ordinary message.

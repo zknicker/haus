@@ -67,6 +67,11 @@ inventing delivery: the existing assignment event names who assigned the Issue, 
 appears only after that Captain's assignment inbox item is model-visible, and a Task row links to
 the live Task only after the Issue is assigned to that Task. A separate compact wait row names the
 owner, reason and next check; an open Decision reason links to that person's actual Inbox card.
+The pilot Captain or its assigned crew Task can include `--issue <code>` in a Decision.
+Haus records one question, one wait and one review together. The default review is 24 hours
+later. `--until` overrides that time and `--due` only labels the human deadline.
+The review brings the question back to its asker and grants no permission to proceed.
+`haus issue wait` can link an existing question by its Decision ID or full Message ID.
 Waiting does not change the Issue's workflow state. Reassignment, closure, cancellation or a
 closed Decision clears the wait and refreshes the Issue.
 
