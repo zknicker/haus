@@ -132,6 +132,41 @@ extension Proof {
             matches.first?.accessibilityPerformPress() == true, scene.state.project == 3,
             scene.focused?.id == trigger.id else { throw GalleryError.failed("Search and choose a Project") }
         try click(trigger)
+        func lit(_ menu: GalleryMenu) -> String? { menu.surface.focused.map { menu.options[$0].title } }
+        guard let typed = view.activeMenu, let live = typed.filter?.field.currentEditor() as? NSTextView,
+            lit(typed) == "planning" else { throw GalleryError.failed("Reopen Project search on the chosen Project") }
+        try insert("a", editor: live)
+        try key("@down")
+        guard lit(typed) == "planning", view.window?.firstResponder === live else {
+            throw GalleryError.failed("Arrow keeps search focus")
+        }
+        try insert("u", editor: live)
+        guard typed.options.filter(\.menuEnabled).map(\.title) == ["automations", "New project"],
+            lit(typed) == "automations", view.window?.firstResponder === live
+        else { throw GalleryError.failed("Keep typing after arrows") }
+        live.selectAll(nil)
+        try insert("", editor: live)
+        guard lit(typed) == "planning" else { throw GalleryError.failed("Empty search returns to the chosen Project") }
+        try insert("a", editor: live)
+        guard let target = typed.options.firstIndex(where: { $0.title == "automations" }),
+            let first = typed.surface.focused, first != target
+        else { throw GalleryError.failed("Project search must highlight a row other than automations") }
+        let row = typed.surface.visibleRowBounds(target)
+        let point = typed.surface.convert(CGPoint(x: row.midX, y: row.midY), to: nil)
+        view.mouseMoved(with: try pointer(.mouseMoved, at: point))
+        guard typed.surface.hovered == target, typed.surface.focused == first else {
+            throw GalleryError.failed("Filtered menu hover")
+        }
+        try key("@enter")
+        guard scene.state.project == 4, view.activeMenu == nil, scene.focused?.id == trigger.id else {
+            throw GalleryError.failed("Return chooses the hovered Project in a filtered menu")
+        }
+        try click(trigger)
+        try key("@escape")
+        guard view.activeMenu == nil, scene.focused?.id == trigger.id, scene.state.project == 4 else {
+            throw GalleryError.failed("Escape closes Project search and returns focus")
+        }
+        try click(trigger)
         guard let new = view.activeMenu?.filter?.field.currentEditor() as? NSTextView else {
             throw GalleryError.failed("Reopen Project search")
         }
@@ -139,7 +174,7 @@ extension Proof {
         try key("@enter")
         guard scene.modal, scene.focused?.title == "Project name" else { throw GalleryError.failed("Create from no matches") }
         try key("@escape")
-        guard !scene.modal, scene.focused?.id == trigger.id, scene.state.project == 3 else {
+        guard !scene.modal, scene.focused?.id == trigger.id, scene.state.project == 4 else {
             throw GalleryError.failed("Cancel creation and retain the selected Project")
         }
     }

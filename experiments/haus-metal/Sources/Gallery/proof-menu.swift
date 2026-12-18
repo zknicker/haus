@@ -190,6 +190,14 @@ extension Proof {
             guard menu.surface.focused == 5 else { throw GalleryError.failed("Arrow through issue menu separator") }
             try key("@s")
             guard menu.surface.focused == 5 else { throw GalleryError.failed("Typeahead matched the static heading") }
+            let row = menu.surface.visibleRowBounds(2)
+            let point = menu.surface.convert(CGPoint(x: row.midX, y: row.midY), to: nil)
+            view.mouseMoved(with: try pointer(.mouseMoved, at: point))
+            guard menu.surface.hovered == 2, menu.surface.focused == 5 else { throw GalleryError.failed("Menu hover") }
+            try key("@down")
+            guard menu.surface.focused == 3, menu.surface.hovered == nil else {
+                throw GalleryError.failed("Arrow did not continue from the hovered issue status")
+            }
             try key("@escape")
             guard view.activeMenu == nil, scene.focused?.id == trigger.id,
                 !rows[1].accessibilityPerformPress()

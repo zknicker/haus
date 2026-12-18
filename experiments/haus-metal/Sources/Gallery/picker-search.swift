@@ -47,15 +47,20 @@ extension GalleryView {
         }
         search.onCommand = { [weak self, weak menu] command in
             guard let self, let menu, activeMenu === menu else { return false }
-            menu.surface.showsFocus = true
-            menu.surface.hovered = nil
             scene.keyboardNavigation = true
             switch command {
             case #selector(moveDown(_:)): menu.step(1)
             case #selector(moveUp(_:)): menu.step(-1)
-            case #selector(insertNewline(_:)):
-                if let index = menu.surface.focused { commitMenu(index) }
-            case #selector(cancelOperation(_:)): closeMenu()
+            case #selector(insertNewline(_:)): commitMenuFocus(menu)
+            case #selector(cancelOperation(_:)):
+                if menu.owner.value == Action.project.rawValue, let field = menu.filter?.field, !field.stringValue.isEmpty,
+                    let editor = field.currentEditor() as? NSTextView
+                {
+                    editor.selectAll(nil)
+                    editor.insertText("", replacementRange: editor.selectedRange())
+                } else {
+                    closeMenu()
+                }
             case #selector(insertTab(_:)), #selector(insertBacktab(_:)):
                 if let slider = menu.effort?.slider {
                     window?.makeFirstResponder(slider)
@@ -106,7 +111,10 @@ extension GalleryView {
         }
         placeMenu()
         menu.accessibility = MenuAccessibility(view: self, menu: menu)
-        menu.focus(result.firstIndex(where: \.menuEnabled))
+        // An empty query returns to the chosen row; typing starts from the first match.
+        let chosen = query.isEmpty && menu.surface.isSelection
+            ? result.firstIndex { $0.menuSelected && $0.menuEnabled } : nil
+        menu.focus(chosen ?? result.firstIndex(where: \.menuEnabled))
         updateAccessibility()
     }
 }

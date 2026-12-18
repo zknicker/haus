@@ -48,7 +48,17 @@ import AppKit
         accessibility?.update()
     }
 
+    /// Pointer to keyboard handoff: the hovered enabled row becomes the focus, then hover is cleared.
+    func takeHover() {
+        if let hovered = surface.hovered, options.indices.contains(hovered), options[hovered].menuEnabled {
+            focus(hovered)
+        }
+        surface.hovered = nil
+        surface.showsFocus = true
+    }
+
     func step(_ direction: Int) {
+        takeHover()
         let indices = options.indices.filter { options[$0].menuEnabled }
         guard !indices.isEmpty else { return }
         let start = indices.firstIndex { $0 == surface.focused } ?? (direction > 0 ? -1 : 0)
@@ -161,9 +171,21 @@ extension GalleryView {
         }
     }
 
+    /// The one Return/Space path, shared with the filter field.
+    func commitMenuFocus(_ menu: GalleryMenu) {
+        menu.takeHover()
+        if let index = menu.surface.focused { commitMenu(index) }
+    }
+
     func handleMenuKey(_ event: NSEvent) -> Bool {
         guard let menu = activeMenu else { return false }
         guard event.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return false }
+        switch event.keyCode {
+        case 125: menu.step(1); return true
+        case 126: menu.step(-1); return true
+        case 36, 49, 76: commitMenuFocus(menu); return true
+        default: break
+        }
         menu.surface.showsFocus = true
         menu.surface.hovered = nil
         switch event.keyCode {
@@ -171,12 +193,8 @@ extension GalleryView {
         case 48:
             closeMenu()
             moveFocus(backwards: event.modifierFlags.contains(.shift))
-        case 125: menu.step(1)
-        case 126: menu.step(-1)
         case 115: menu.focus(menu.options.indices.first { menu.options[$0].menuEnabled })
         case 119: menu.focus(menu.options.indices.last { menu.options[$0].menuEnabled })
-        case 36, 49, 76:
-            if let index = menu.surface.focused { commitMenu(index) }
         default:
             if let key = event.characters, key.count == 1,
                 key.unicodeScalars.allSatisfy({ CharacterSet.alphanumerics.contains($0) })
