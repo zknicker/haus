@@ -122,11 +122,13 @@ Run `apps/nova/nova.sh compare shell.home` to [compare Task starts](../../websit
    offline Machine and model metadata. There are no provider credentials or live turns.
 2. Each client selects planning, Studio Mac and GPT-5.6 Terra, then submits its own
    unique prompt. Nova checks both directions through Project, prompt, Machine and Model,
-   popup accessibility and focus after dismissing commands. It invokes native menu actions
-   and presses Send. Both clients must keep Home open and select the new Task in the next tab.
+   popup accessibility and focus after dismissing commands. Both clients search for an
+   absent model, clear the query, dismiss, reopen, and choose Terra with the keyboard.
+   Nova also exercises pointer input and rejects a stale accessibility row. Both clients
+   must keep Home open and select the new Task in the next tab.
 3. Match the visible first message, Task, short ID, chat, Project, Machine, model and
    default effort to PostgreSQL. Require two distinct Tasks and one row per prompt
-   across all chats. Inspect `*-home.png`, `electron.png`, `nova.png` and the JSON files.
+   across all chats. Inspect `*-model.png`, `*-home.png`, `electron.png`, `nova.png` and the JSON files.
 
 This covers creation. It leaves Agent execution, custom effort, repositories, branches,
 Task details and physical picker interaction for separate checks.

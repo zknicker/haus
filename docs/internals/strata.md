@@ -7,10 +7,9 @@ read_when:
 
 # Strata
 
-**Haus Nova** is the native Mac client for Haus. **Strata** is the architecture it follows.
-**Haus Kit** is the shared Odin component library, AppKit controls and Metal renderer. The gallery exercises
-the kit independently. [Run Nova](../../apps/nova/README.md) or pick up the
-[sprint plan](../../apps/nova/PLAN.md).
+**Haus Nova** is the native Mac client. **Strata** defines its architecture. **Haus Kit** owns
+shared Odin components, AppKit controls and Metal rendering. [Run Nova](../../apps/nova/README.md)
+or open the [sprint plan](../../apps/nova/PLAN.md).
 Change this document in the same diff as a new boundary. Keep local instructions as pointers.
 
 ## Start with an observable outcome
@@ -89,6 +88,24 @@ the app so a Mac build can run offline.
   Exercise a shared change in the gallery and the affected Nova journeys. Gallery captures
   alone earn no credit in the parity inventory.
 
+### Shared control identity and search
+
+Use [KitControlID](../../packages/haus-kit/Sources/HausKit/control-id.swift) for targets. The
+renderer and AppKit consume its serialized value. Use an action, role and stable choice key.
+Give two controls invoking the same action distinct keys with Odin’s `key=` argument. A slider’s
+position and a disclosure’s next value change, so keep those out of its key. In Nova, resolve
+tabs, browser pages, sidebar rows and recovery drafts to entity IDs before reusing buttons.
+In Gallery, route by `scene.story`. The build derives StoryID and the Odin registry from the same
+folder list. Display names remain available to users and the interaction driver.
+
+[KitCommandSearch](../../packages/haus-kit/Sources/HausKit/command-search.swift) owns command
+matching, navigation, Return, Escape and accessibility links. Nova supplies live destinations
+and AppKit table rows. Gallery supplies an embedded Odin card. [KitSearchList](../../packages/haus-kit/Sources/HausKit/search-list.swift)
+owns searchable menus. Use its `models` constructor for Home. The client supplies choices,
+an anchor and the action to take with the chosen ID. Rebuild accessibility rows before placing
+a filtered list. Escape clears text before dismissal. Return focus to the trigger on selection.
+Run `shell.commands` and `shell.home` plus Gallery’s input, pickers and menus checks.
+
 ### Choosing a Mac control
 
 Give each target one input owner and one accessibility element. Prefer a standard AppKit
@@ -149,7 +166,7 @@ The [sidebar](../../apps/nova/Sources/NovaClient/sidebar.swift) joins active cha
 the Captain directory. Reuse the Apple [Captain folder model](../../apps/ios-swift/Sources/HausAppModel/CaptainOrganizationModel.swift)
 for synced membership. Refresh folders on foreground and reconnect. Keep row order and folds
 on this device per Server and viewer. A keyboard move is a preview until drop. The Mac host
-retains focus by chat ID across a reorder, even when an existing button now shows another row.
+retains each button and its focus by chat ID across a reorder.
 The [Odin feature](../../apps/nova/features/sidebar/sidebar.odin) places the visible rows.
 
 The [rail](../../apps/nova/shell/rail.odin) and the [command menu](../../apps/nova/Sources/Nova/commands.swift)
@@ -237,9 +254,17 @@ The [native runner](../../scripts/lint/check-strata.mjs) needs only Git and Bun.
   `enum i32` and Swift `Int32` declarations by case name, order and numeric value.
   Register both sides of a new pair in `strataContracts`. Put deliberate name differences
   on that pair. Keep values implicit or use plain decimal literals.
+- [Control rules](../../scripts/lint/haus-rules/strata-controls.mjs) check the shared Kit declarations,
+  calls in both production clients, label use in identity and title-based story routing.
+  These checks inspect tokens. The journeys prove actual event delivery.
+
+Both native builds run [the layout check](../../scripts/check-native-layout.sh) before linking.
+Clang checks Odin’s sizes, alignments, offsets and types against Swift’s imported C records.
+Register new records in [the probe](../../scripts/check-native-layout.odin)
+and map any flattened Workspace fields whose C names differ.
 
 Add positive and negative examples beside each rule in `*.cases.mjs`. Run
-`bun test scripts/lint/haus-rules/haus-rules.test.ts`. These source checks cannot
+`bun test scripts/lint/haus-rules/haus-rules.test.ts`. These checks cannot
 validate memory layout, package resolution or runtime behavior. Keep the native checks below.
 
 1. Keep a violation hard to express. Use typed actions and Swift package boundaries. Check

@@ -2,8 +2,18 @@
 
 [Strata](../../docs/internals/strata.md) governs architecture and review. Integrate one
 [journey](parity/inventory.json) at a time with separate file ownership and proof per task.
-Strata lint caught all 13 deliberate enum mismatches and the relative import bypass.
-Review added section routing and I/O checks. Memory layout remains outside lint.
+
+### Strata foundations · 2026-12-18 UTC
+
+Both clients use Kit command search and the Model list. Commands retain different
+presentations. Home now puts effort in the Model popover. Run `shell.commands` and
+`shell.home`. Review caught duplicate button keys and proof-only lint references.
+Empty search exposed stale accessibility rows in both hosts. Replace them before layout.
+The native builds reject swapped equal-width Workspace fields before launch.
+A fresh Claude Code session found both search callers and changed one Kit file in an
+isolated accent-matching trial. The same probe passed 8/12 before and 12/12 after.
+The production matcher keeps its current behavior. The Gallery sweep covered 54 pages
+and 209 variants. Physical clicks, speech and foreground focus remain unverified.
 
 | Sprint | User outcome | Exit evidence |
 | --- | --- | --- |
@@ -19,14 +29,6 @@ Review added section routing and I/O checks. Memory layout remains outside lint.
 `chat.all` passed in an isolated fixture on 2026-12-17 UTC. Both clients received one live
 message and, after restarts, matched the Server’s IDs and order. Disabling the message-created
 refresh broke live reads. Restoring it fixed them. Rerun [`./nova.sh compare chat.all`](parity/README.md).
-
-Review caught a duplicate escaping the count in a different channel, offscreen Electron
-text and a transparent capture. The driver now checks all three. We removed an unreachable
-read-only view, reused Apple request types, verified both appearances and found no blockers.
-
-At the end of Sprint 1, 1 of 42 inventory journeys had passed. Nova shows the latest
-page of active channels on the worktree Server. Drafts last for the app session. Keep
-Electron shipping while rich content, older history, sign-in and distribution are open.
 
 ## Sprint 2 · Workspace
 
@@ -132,8 +134,6 @@ Review identified a way to move typing behind an open command menu. While search
 visible, tab shortcuts stay disabled. The driver checks that Escape restores the draft
 and selected text. Search results clear on membership loss. The drawn selection and
 accessible selection now share one rail ID, and Task events refresh Find tasks.
-A second review found no remaining blockers. Failure captures exposed slow startup
-and an unreliable folder selector. Wait for the tab strip and read visible file counts.
 
 The sections show Server reads. They omit issue editing, Decision answers, browsing
 folders and paging back through Activity. Keep those journeys separate.
@@ -252,7 +252,7 @@ Nova checks both directions through Project → prompt → Machine → Model, fo
 commands and the Computer ID saved on the Task. Gallery checks disabled and retired
 popup cells. The Device pair compares Cloud and focus after commit. Electron's open
 menu remains a reference. Check native tracking, Escape and spoken feedback live.
-Keep searchable Model separate. Home's shell, Project icon and effort still differ.
+Home’s shell and Project icon still differ.
 
 With VoiceOver enabled earlier, Gallery preserved Project through Space, Down and Escape. Tab
 returned to the prompt. An accessibility write moved the divider from 566 to 593.
