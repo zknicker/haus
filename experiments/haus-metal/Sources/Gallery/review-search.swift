@@ -51,5 +51,33 @@ extension Proof {
             scene.focused?.action == .edit, !hasClear, !shows("No results"), shows("Search this Server")
         else { throw GalleryError.failed("Clear search must empty the field, keep focus and restore the empty state") }
         try capture("chat-search-cleared", scene.controlFrame(find("Search messages")).bounds, padding: 12)
+        try reviewProjectFilter(measure: measure)
+    }
+
+    private func reviewProjectFilter(measure: (String, CGRect) -> Void) throws {
+        try open("Search & commands", "Autocomplete")
+        let trigger = try find("Choose a Project")
+        let project = scene.state.project
+        try click(trigger)
+        guard let menu = view.activeMenu, let editor = menu.filter?.field.currentEditor() as? NSTextView else {
+            throw GalleryError.failed("Project filter must open with search focus")
+        }
+        let all = menu.options.filter(\.menuEnabled).map(\.title)
+        try insert("absent", editor: editor)
+        let panel = view.convert(menu.surface.panel, from: menu.surface)
+        guard view.activeMenu === menu, menu.options.filter(\.menuEnabled).map(\.title) == ["New project"],
+            panel.minY >= trigger.bounds.maxY || panel.maxY <= trigger.bounds.minY
+        else { throw GalleryError.failed("Project filter must keep only New project beside its trigger") }
+        measure("project-filter", panel)
+        let box = panel.union(trigger.bounds)
+        try save("project-filter", crop: CGRect(x: box.minX - 14, y: box.minY - 8, width: box.width + 28, height: box.height + 22))
+        try key("@escape")
+        guard view.activeMenu === menu, menu.filter?.field.currentEditor() === editor, editor.string.isEmpty,
+            view.window?.firstResponder === editor, scene.state.project == project,
+            all.count > 1, menu.options.filter(\.menuEnabled).map(\.title) == all
+        else { throw GalleryError.failed("First Escape must clear the Project query and keep the same search focused") }
+        try key("@escape")
+        guard view.activeMenu == nil, !scene.modal, scene.focused?.id == trigger.id, scene.state.project == project
+        else { throw GalleryError.failed("Second Escape must close Project filter, keep the Project and focus the trigger") }
     }
 }

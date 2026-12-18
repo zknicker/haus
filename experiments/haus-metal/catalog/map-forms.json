@@ -1,9 +1,10 @@
 [
     {
         "components": "Autocomplete",
-        "interaction": "Filter in a Project popover and select a result or open New project from an empty search.",
+        "interaction": "Filter in a Project popover and select a result or open New project from an empty search. With no match only New project remains. The first Escape clears the query and keeps search focused. The second closes the popover, keeps the Project and focuses the trigger.",
         "page": "Search & commands",
-        "remaining": "Creating a Project uses a local example. Cover the Server write separately.",
+        "remaining": "Gallery uses a local Project. Verify creation and persistence separately with Server.",
+        "captures": "project-filter",
         "group": "pickers"
     },
     {

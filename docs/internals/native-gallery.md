@@ -94,6 +94,7 @@ compact composer as it grows, use the [Nova replay](../../apps/nova/parity/READM
 | Color picker | Inspect the popover at the swatch and its area, slider and editable hex value. |
 | Text fields | Enter four characters in the eight-slot device login code and inspect the separator and focus. |
 | Search & commands | Type Drive. The first match highlights while typing and Down keeps focus in the editor until Return. The first Escape clears the query in both apps. A second dismisses the Electron modal, while the embedded Gallery releases focus from its card. |
+| Project autocomplete | For `project-filter`, type `absent` in the Project popover. Only New project remains. The first Escape clears the query and keeps search focused. The second closes it and focuses the trigger. Gallery starts with a local Project selected. Haus starts with an empty trigger. |
 | Chat search | Type a query with no results, then press Clear search. Focus and the empty state return. Results are a local message set with a sender filter and preview. No live results or other filters. |
 | Buttons, Selection and Icon buttons | The isolated [reference fixture](../../apps/website/e2e/nova/controls.tsx) uses installed HeroUI controls and the Haus theme for button, switch and Device card states. Compare the pressed width in the image independently of its hit area. These are separate from product captures. |
 

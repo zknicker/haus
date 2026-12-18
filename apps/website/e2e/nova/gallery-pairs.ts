@@ -115,6 +115,12 @@ const product = [
         'Clear search empties the field and keeps focus. The Haus placeholder is Search messages... and the Gallery label is Search messages.',
     ],
     [
+        'project-filter',
+        'Search & commands',
+        'Project filter with no matches',
+        'Typed absent in New issue Project. Only New project remains in the popover anchored to the Project trigger. The first Escape clears the query and keeps the search focused. A second Escape closes the popover, keeps the Project and returns focus to the trigger.',
+    ],
+    [
         'code',
         'Text fields',
         'Device login',
