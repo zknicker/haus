@@ -8,7 +8,7 @@ interface SourceFile {
     path: string;
 }
 
-const sourceExtension = /\.(?:[cm]?[jt]sx?|py|rs|sh|swift)$/;
+const sourceExtension = /\.(?:[cm]?[jt]sx?|py|rs|sh|swift|metal|odin)$/;
 
 export function isSourcePath(path: string) {
     return sourceExtension.test(path);

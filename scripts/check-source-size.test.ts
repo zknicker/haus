@@ -23,9 +23,16 @@ describe('source-size policy', () => {
 
     test('covers first-party web, native, and tooling source files', () => {
         expect(
-            ['app.tsx', 'main.mjs', 'App.swift', 'tool.rs', 'check.py', 'setup.sh'].every(
-                isSourcePath
-            )
+            [
+                'app.tsx',
+                'main.mjs',
+                'App.swift',
+                'tool.rs',
+                'check.py',
+                'setup.sh',
+                'shader.metal',
+                'main.odin',
+            ].every(isSourcePath)
         ).toBe(true);
         expect(isSourcePath('generated.json')).toBe(false);
     });
