@@ -90,6 +90,7 @@ extension GalleryView {
         let menu = GalleryMenu(owner: owner, options: choices, scene: scene)
         activeMenu = menu
         alignNativePickers()
+        alignNativeToggles()
         menu.surface.showsFocus = scene.keyboardNavigation
         addSubview(menu.surface, positioned: .above, relativeTo: nil)
         placeMenu()
@@ -131,6 +132,7 @@ extension GalleryView {
         guard let menu = activeMenu else { return }
         activeMenu = nil
         alignNativePickers()
+        alignNativeToggles()
         menu.surface.isClosing = true
         if menu.filter != nil { window?.makeFirstResponder(self) }
         KitOverlayMotion.exit(

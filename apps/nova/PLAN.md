@@ -16,16 +16,13 @@ journey at a time. Assign separate file ownership and a proof to each bounded ta
 
 ## Sprint 1 handoff
 
-`chat.all` ran successfully in an isolated fixture on 2026-12-17 UTC. Both clients received
-one live message from the other. After restarting Nova and reloading Electron, the two
-visible rows matched the Server’s IDs and order. Disabling the message-created refresh
-made the live read fail. Restoring it made the journey pass again. Rerun
-[`./nova.sh compare chat.all`](parity/README.md) to obtain current evidence.
+`chat.all` passed in an isolated fixture on 2026-12-17 UTC. Both clients received one live
+message and, after restarts, matched the Server’s IDs and order. Disabling the message-created
+refresh broke live reads. Restoring it fixed them. Rerun [`./nova.sh compare chat.all`](parity/README.md).
 
-The independent review caught a duplicate that could escape counting in a different
-channel, offscreen Electron text and a transparent capture. The driver now checks all
-three. We removed an unreachable read-only view, reused Apple request types and verified
-both appearances. A second review found no remaining blockers.
+Review caught a duplicate escaping the count in a different channel, offscreen Electron
+text and a transparent capture. The driver now checks all three. We removed an unreachable
+read-only view, reused Apple request types, verified both appearances and found no blockers.
 
 At the end of Sprint 1, 1 of 42 inventory journeys had passed. Nova shows the latest
 page of active channels on the worktree Server. Drafts last for the app session. Keep
@@ -257,12 +254,17 @@ popup cells. The Device pair compares Cloud and focus after commit. Electron's o
 menu remains a reference. Check native tracking, Escape and spoken feedback live.
 Keep searchable Model separate. Home's shell, Project icon and effort still differ.
 
-With VoiceOver enabled, Gallery preserved Project through Space, Down and Escape.
-Tab returned to the prompt. An accessibility write moved the divider from 566 to 593.
+With VoiceOver enabled, Gallery preserved Project through Space, Down and Escape. Tab
+returned to the prompt. An accessibility write moved the divider from 566 to 593.
 Review caught stale focus rings after dragging. Check arrows on the same responder.
 
 Gallery covered 54 pages, 208 variants and 1,334 actions. All 213 captures matched
 the previous build byte for byte. The paired review covers only its listed crops.
+
+Gallery routes `.Switch` and `.Checkbox` to KitToggle. Matching by appearance also
+caught tags and icon buttons, so Odin now marks checkboxes explicitly. Verify Space,
+Return and accessibility press through one action. Only switch on/off has a paired
+HeroUI capture. Checkout, VoiceOver speech and connected Nova flows remain unverified.
 
 ### Resize and composer redraws · 2026-12-18 UTC
 
@@ -282,10 +284,10 @@ visible shrink, growth and restoration. Reset pending work on visibility, backin
 or GPU failure. Inspect actual presentation gaps separately from CPU times. Physical
 dragging and changes between displays still need observation.
 
-Review prompted us to drop a redundant view list and caught a check that widened the
-window before clicking. The narrower reaction stays anchored and clickable. History checks
-selection, reading position and Copy code across both widths. Attachments check focus after
-closing the viewer. Replies and split panes also passed offscreen.
+Review dropped a redundant view list and caught a check that widened the window before
+clicking. The narrower reaction stays anchored and clickable. History checks selection,
+reading position and Copy code across both widths. Attachments check focus after closing
+the viewer. Replies and split panes also passed offscreen.
 
 ### Next workspace proof
 

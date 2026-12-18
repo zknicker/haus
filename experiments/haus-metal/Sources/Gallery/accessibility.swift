@@ -124,8 +124,8 @@ extension GalleryView {
                 addChild(element, for: control)
             case .target, .disabled, .readout:
                 guard scene.boardAccessibilityAllows(control) else { continue }
-                if control.action == .nativePicker {
-                    if let cell = nativePickers[control.id]?.cell { addChild(cell, for: control) }
+                if control.action == .nativePicker || nativeToggles[control.id] != nil {
+                    if let cell = nativeCell(control.id) { addChild(cell, for: control) }
                     continue
                 }
                 if let text = readable[control.id]?.documentView {
@@ -224,7 +224,7 @@ extension GalleryView {
                         child.setAccessibilityValueDescription(
                             control.action == .hue ? "\(control.value)°" : "\(control.value)%")
                     }
-                case .radio, .tab, .check, .toggle, .gridCell:
+                case .radio, .tab, .check, .toggle, .checkbox, .gridCell:
                     child.setAccessibilityRole(
                         [ControlRole.radio, .tab].contains(control.semanticRole) ? .radioButton : .checkBox)
                     child.setAccessibilityValue(Int(control.selected))

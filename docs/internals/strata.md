@@ -100,6 +100,7 @@ writer and decides where focus goes after a commit. Keep product choices out of 
 | Interaction | Reference | Boundary |
 | --- | --- | --- |
 | Single choice | [Project and Machine](../../packages/haus-kit/Sources/HausKit/picker.swift) | Haus paints the closed trigger. A transparent NSPopUpButton tracks the system menu. Key selection by ID. Expose its popup cell once. Keep searchable, multi-control popovers on the Haus surface. |
+| Binary | [KitToggle](../../packages/haus-kit/Sources/HausKit/toggle.swift) | An `NSButton` with switch semantics takes Haus visuals. Select typed `.Switch` and `.Checkbox` roles directly, never by decoration. Return and Space reach the same action. `ui.choice` composites, radio, chips and formatting stay on their existing paths. |
 | Editing | [Composer](../../packages/haus-kit/Sources/HausKit/composer-editor.swift) | Keep the NSTextView, its selection and undo stack. Never rewrite marked text or submit it. Return, Send and accessibility use one submission path. |
 | Custom layout | [Pane divider](../../packages/haus-kit/Sources/HausKit/pane-splitter.swift) | Odin owns both pane frames and emits the divider range. A single NSControl takes drag, arrow keys and accessibility writes through the same clamp. Use NSSplitView when AppKit owns both panes. |
 

@@ -39,9 +39,14 @@ extension Proof {
         view.focus(toggle)
         try key("@tab")
         try key("@back")
-        guard scene.focusRing == toggle.id, toggle.selected != 0 else { throw GalleryError.failed("Switch on") }
+        guard scene.focusRing == toggle.id, toggle.selected != 0,
+            view.window?.firstResponder === (try nativeToggle(toggle))
+        else { throw GalleryError.failed("Switch on") }
         try capture("switch", track.bounds)
         try key("@space")
+        guard view.window?.firstResponder === (try nativeToggle(toggle)) else {
+            throw GalleryError.failed("Space moved focus off the switch")
+        }
         view.focus(nil)
         guard try find("Notify when needed").selected == 0 else { throw GalleryError.failed("Switch off") }
         try capture("off", track.bounds)

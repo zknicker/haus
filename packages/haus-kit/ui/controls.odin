@@ -124,7 +124,7 @@ checkbox :: proc(c:^Canvas,b:Box,title,description:cstring,action:$A,value:i32,o
     label(c,{x,b.y,b.w-(x-b.x),23},title,.Label,enabled ? .Text : .Muted)
     label(c,{x,b.y+23,b.w-(x-b.x),20},description,.Detail,.Muted)
     end_appearance(c,start)
-    target(c,b,title,action,value,.Check,on,enabled,radius)
+    target(c,b,title,action,value,.Checkbox,on,enabled,radius)
 }
 
 slider :: proc(c:^Canvas, action:$A, b:Box, amount:i32, text:cstring) {

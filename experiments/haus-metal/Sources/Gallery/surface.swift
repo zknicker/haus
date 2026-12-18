@@ -24,6 +24,8 @@ import MetalKit
     let datePicker = NSDatePicker()
     var nativePickers: [String: KitPicker] = [:]
     var pickerGeneration = -1
+    var nativeToggles: [String: KitToggle] = [:]
+    var toggleGeneration = -1
     var clipboard = NSPasteboard.general
     var returnFocus: [(id: String, panel: Int32)] = []
     var elements: [String: AccessibleControl] = [:]
@@ -81,6 +83,7 @@ import MetalKit
     func refresh() {
         alignFields()
         alignNativePickers()
+        alignNativeToggles()
         placeMenu()
         tooltip.dismiss()
         window?.invalidateCursorRects(for: self)
@@ -107,15 +110,10 @@ import MetalKit
     override func hitTest(_ point: NSPoint) -> NSView? {
         let local = convert(point, from: superview)
         if let menu = activeMenu, bounds.contains(local) { return menu.surface.hitTest(local) ?? self }
-        return super.hitTest(point)
-    }
-
-    override func resetCursorRects() {
-        super.resetCursorRects()
-        for item in scene.controls {
-            if item.isSidebarSplitter { addCursorRect(item.bounds, cursor: .resizeLeftRight) }
-            if item.semanticRole == .movable { addCursorRect(item.bounds, cursor: .openHand) }
-        }
+        let hit = super.hitTest(point)
+        // A switch must not steal a click that renderer.hit gives to another topmost control.
+        guard let toggle = hit as? KitToggle, let top = control(at: local) else { return hit }
+        return nativeToggles[top.id] === toggle ? hit : self
     }
 
     override func mouseMoved(with event: NSEvent) {
@@ -173,7 +171,8 @@ import MetalKit
         if scene.state.sorting.lifted >= 0 { finishMove(cancel: true) }
         anchor = p
         capture = control(at: p)
-        if capture?.isPaneSplitter == true || capture?.action == .nativePicker { capture = nil }
+        if capture?.isPaneSplitter == true || capture?.action == .nativePicker
+            || capture?.isNativeToggle == true { capture = nil }
         scene.hover = capture?.id
         if capture == nil && scene.modal {
             if !scene.accessibleItems.contains(where: { $0.type == .card && $0.bounds.contains(p) }) {

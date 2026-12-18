@@ -32,10 +32,14 @@ extension Proof {
         guard scene.focused?.title == "Close sheet", scene.controls.count == 4 else {
             throw GalleryError.failed("Sheet control scope")
         }
-        try key("@tab")
-        try key("@space")
         let notifications = try find("Notifications")
-        guard notifications.selected == 0, view.elements[notifications.id]?.accessibilityValue() as? Int == 0
+        try key("@tab")
+        guard view.window?.firstResponder === (try nativeToggle(notifications)) else {
+            throw GalleryError.failed("Sheet Tab did not reach the native switch")
+        }
+        try key("@space")
+        guard try find("Notifications").selected == 0,
+            try axElement(notifications)?.accessibilityValue() as? Int == 0
         else { throw GalleryError.failed("Sheet toggle state") }
         try press("Sounds")
         try key("@escape")

@@ -18,6 +18,14 @@ extension Command {
 }
 
 extension GalleryView {
+    override func resetCursorRects() {
+        super.resetCursorRects()
+        for item in scene.controls {
+            if item.isSidebarSplitter { addCursorRect(item.bounds, cursor: .resizeLeftRight) }
+            if item.semanticRole == .movable { addCursorRect(item.bounds, cursor: .openHand) }
+        }
+    }
+
     func alignPaneSplitter(replacing: Bool) {
         let layout = scene.modal ? nil : KitPaneSplitter.layout(in: scene.items)
         if replacing || layout == nil {

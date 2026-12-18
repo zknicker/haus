@@ -82,6 +82,12 @@ import AppKit
         guard view.control(at: point)?.id == control.id else {
             throw GalleryError.failed("Occluded \(control.title)")
         }
+        if control.isNativeToggle {
+            // AppKit's button tracking owns the click, so deliver it to the view under the pointer.
+            try crossing(nativeToggle(control), entered: true)
+            try clickNative(control, at: point)
+            return
+        }
         if control.action == .nativePicker {
             // The window is offscreen. Confirm ownership without entering AppKit's menu tracking loop.
             guard let picker = view.nativePickers[control.id],

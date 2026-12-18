@@ -73,23 +73,21 @@ extension Proof {
         let modifiers: NSEvent.ModifierFlags =
             name == "@command-newline" ? .command : name == "@context" ? .control :
             ["@back", "@newline"].contains(name) ? .shift : []
-        guard let (code, chars) = keys[name], let window = view.window, let responder = window.firstResponder,
-            let event = NSEvent.keyEvent(
-                with: .keyDown, location: .zero,
-                modifierFlags: modifiers, timestamp: 0,
-                windowNumber: window.windowNumber,
-                context: nil, characters: chars, charactersIgnoringModifiers: chars, isARepeat: false, keyCode: code
-            )
-        else { throw GalleryError.failed(name) }
+        guard let (code, chars) = keys[name], let window = view.window, let responder = window.firstResponder else {
+            throw GalleryError.failed(name)
+        }
+        func make(_ type: NSEvent.EventType) -> NSEvent? {
+            NSEvent.keyEvent(
+                with: type, location: .zero, modifierFlags: modifiers, timestamp: 0,
+                windowNumber: window.windowNumber, context: nil, characters: chars,
+                charactersIgnoringModifiers: chars, isARepeat: false, keyCode: code)
+        }
+        guard let event = make(.keyDown), let release = make(.keyUp) else { throw GalleryError.failed(name) }
         if modifiers.contains(.command) {
             guard window.performKeyEquivalent(with: event) else { throw GalleryError.failed(name) }
         } else { responder.keyDown(with: event) }
-        if responder === view && view.keyPress != nil {
-            guard let release = NSEvent.keyEvent(
-                with: .keyUp, location: .zero, modifierFlags: modifiers, timestamp: 0,
-                windowNumber: window.windowNumber, context: nil, characters: chars,
-                charactersIgnoringModifiers: chars, isARepeat: false, keyCode: code)
-            else { throw GalleryError.failed("Release \(name)") }
+        // NSButton activates on the matching key-up, delivered to the same responder.
+        if (responder === view && view.keyPress != nil) || (name == "@space" && responder is KitToggle) {
             responder.keyUp(with: release)
         }
         print("Key", name, scene.focus ?? "canvas")

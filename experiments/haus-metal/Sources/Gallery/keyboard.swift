@@ -17,6 +17,7 @@ extension GalleryView {
             refreshFocus()
             return
         }
+        if focusNativeToggle(item) { return }
         switch item?.action {
         case .nativePicker: if let item, let picker = nativePickers[item.id] { window?.makeFirstResponder(picker) }
         case .edit: if let item { window?.makeFirstResponder(editor(for: item)) }

@@ -53,7 +53,7 @@ extension Proof {
             scene.items.first(where: { $0.type == .text && $0.title == "Chat history" })?.bounds.width ?? 0 > width
         else { throw GalleryError.failed("Collapse removes sidebar actions, expands content and keeps the selected chat") }
         try save("Workspace sidebar hidden")
-        guard view.elements[toggle.id]?.accessibilityPerformPress() == true,
+        guard try axElement(find("Toggle sidebar"))?.accessibilityPerformPress() == true,
             scene.workspaceSidebar?.value == 360, try find("product").selected == 1
         else { throw GalleryError.failed("Reopening retains the previous width and selection") }
     }
