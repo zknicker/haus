@@ -75,10 +75,22 @@ extension Parity {
         let editor = try openMenu()
         enter(editor, "Drive")
         guard let stack = menu.table.view(atColumn: 0, row: 0, makeIfNecessary: true) as? NSStackView,
-            (stack.arrangedSubviews.first as? NSTextField)?.stringValue == "Drive",
+            stack.arrangedSubviews.contains(where: { ($0 as? NSTextField)?.stringValue == "Drive" }),
+            stack.arrangedSubviews.first is NSImageView, !menu.heading.isHidden,
+            menu.heading.stringValue == "Navigation",
             stack.visibleRect.height > 0, menu.table.selectedRow == 0, menu.search.stringValue == "Drive"
         else { throw Failure(reason: "Missing Drive in the filtered menu") }
         try capture(surface, to: output.appendingPathComponent("nova-menu.png"))
+        guard let cell = menu.search.cell as? NSSearchFieldCell, let window = editor.window else {
+            throw Failure(reason: "Missing search field cell")
+        }
+        // Button and editor hit areas can overlap. Check the first rendered character against the icon.
+        let button = cell.searchButtonRect(forBounds: menu.search.bounds)
+        let glyph = editor.firstRect(forCharacterRange: NSRange(location: 0, length: 1), actualRange: nil)
+        let first = menu.search.convert(window.convertFromScreen(glyph), from: nil)
+        guard let icon = cell.searchButtonCell?.imageRect(forBounds: button),
+            !icon.isEmpty, first.height > 0, first.minX >= icon.maxX
+        else { throw Failure(reason: "Command text \(first), icon \(String(describing: cell.searchButtonCell?.imageRect(forBounds: button)))") }
 
         // Same sequence as the Electron command search review: arrows keep the query and focus,
         // the first Escape clears, typing resumes after an arrow, the second Escape closes.

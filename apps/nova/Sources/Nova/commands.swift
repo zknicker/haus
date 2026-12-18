@@ -18,8 +18,13 @@ extension Surface {
 }
 
 private final class CommandRow: NSTableRowView {
+    override var isEmphasized: Bool {
+        get { false }
+        set {}
+    }
+
     override func drawSelection(in dirtyRect: NSRect) {
-        NSColor.selectedContentBackgroundColor.setFill()
+        NSColor.unemphasizedSelectedContentBackgroundColor.setFill()
         KitCorners.path(bounds, radius: KitMetrics.radius).fill()
     }
 }
@@ -29,13 +34,41 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
         let title: String
         let destination: Destination
         let hint: String
+
+        var group: String {
+            switch destination {
+            case .chat: "Chats"
+            case .task: "Tasks"
+            case .home, .section: "Navigation"
+            }
+        }
+
+        var symbol: String {
+            switch destination {
+            case .section(.inbox): "tray"
+            case .section(.issues): "rectangle.3.group"
+            case .section(.tasks): "checklist"
+            case .section(.drive): "doc.text"
+            case .section(.activity): "waveform.path.ecg"
+            case .home: "house"
+            case .chat: "number"
+            case .task: "doc.text"
+            }
+        }
     }
 
     let search = NSSearchField()
     let table = NSTableView()
     private let scroll = NSScrollView()
     private var panel = CGRect.zero
+    private var keycaps: [CGRect] = []
     private let empty = NSTextField(labelWithString: "No matches")
+    let heading = NSTextField(labelWithString: "")
+    private let footerHeight: CGFloat = 32
+    private let footer = [
+        footerLabel("Return", key: true), footerLabel("Run", key: false),
+        footerLabel("Esc", key: true), footerLabel("Close", key: false),
+    ]
     private var results: [Choice] = []
     private weak var previous: NSResponder?
     private var surface: Surface? { superview as? Surface }
@@ -47,6 +80,7 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
         autoresizingMask = [.width, .height]
         search.placeholderString = "Search or run a command…"
         search.controlSize = .large
+        search.font = .systemFont(ofSize: 13)
         search.delegate = self
         search.setAccessibilityLabel("Command menu")
         addSubview(search)
@@ -57,7 +91,9 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
         table.target = self
         table.action = #selector(run)
         table.rowHeight = 34
-        table.style = .inset
+        table.style = .plain
+        table.intercellSpacing = .zero
+        table.setAccessibilityLabel("Commands")
         table.backgroundColor = .clear
         scroll.documentView = table
         scroll.drawsBackground = false
@@ -65,6 +101,22 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
         addSubview(scroll)
         empty.textColor = .secondaryLabelColor
         addSubview(empty)
+        heading.setAccessibilityRole(NSAccessibility.Role(rawValue: "AXHeading"))
+        heading.font = .systemFont(ofSize: 12)
+        heading.textColor = .secondaryLabelColor
+        addSubview(heading)
+        for (index, label) in footer.enumerated() {
+            if index.isMultiple(of: 2) { label.setAccessibilityElement(false) }
+            else { label.setAccessibilityLabel(footer[index - 1].stringValue + " " + label.stringValue) }
+            addSubview(label)
+        }
+    }
+
+    private static func footerLabel(_ text: String, key: Bool) -> NSTextField {
+        let label = NSTextField(labelWithString: text)
+        label.font = .systemFont(ofSize: 12, weight: key ? .medium : .regular)
+        label.textColor = .secondaryLabelColor
+        return label
     }
 
     required init?(coder: NSCoder) { nil }
@@ -100,20 +152,42 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
         shape.fill()
         NSColor.separatorColor.setStroke()
         shape.stroke()
+        for y in [search.frame.maxY + 7, panel.maxY - footerHeight] {
+            NSColor.separatorColor.setFill()
+            CGRect(x: panel.minX, y: y, width: panel.width, height: 1).fill()
+        }
+        NSColor.quaternaryLabelColor.setFill()
+        for cap in keycaps { KitCorners.path(cap, radius: KitMetrics.radius).fill() }
     }
 
     override func layout() {
         super.layout()
-        let width = min(540, bounds.width - 64)
+        let width = min(564, bounds.width - 64)
         let x = (bounds.width - width) / 2
         let y = min(129, bounds.height * 0.14)
         let height =
             CGFloat(max(1, min(results.count, 8))) * (table.rowHeight + table.intercellSpacing.height)
-        panel = CGRect(x: x, y: y, width: width, height: height + 74)
-        search.frame = CGRect(x: x + 14, y: y + 14, width: width - 28, height: 32)
-        scroll.frame = CGRect(x: x + 4, y: y + 56, width: width - 8, height: height + 4)
+        search.frame = CGRect(x: x + 12, y: y + 7, width: width - 24, height: 32)
+        heading.frame = CGRect(x: x + 18, y: search.frame.maxY + 15, width: width - 36, height: 16)
+        heading.isHidden = results.isEmpty
+        scroll.frame = CGRect(x: x + 6, y: heading.frame.maxY + 6, width: width - 12, height: height)
+        panel = CGRect(x: x, y: y, width: width, height: scroll.frame.maxY - y + 6 + footerHeight)
         empty.frame = CGRect(x: x + 21, y: y + 65, width: width - 42, height: 20)
         table.sizeLastColumnToFit()
+        keycaps = []
+        var left = x + 12
+        for (index, label) in footer.enumerated() {
+            label.sizeToFit()
+            let isKey = index % 2 == 0
+            let size = label.frame.size
+            let inset: CGFloat = isKey ? 6 : 0
+            let top = panel.maxY - footerHeight / 2 - ceil(size.height / 2)
+            label.setFrameOrigin(CGPoint(x: left + inset, y: top))
+            if isKey {
+                keycaps.append(CGRect(x: left, y: top - 2, width: size.width + 12, height: size.height + 4))
+            }
+            left += size.width + 2 * inset + 6
+        }
         needsDisplay = true
     }
 
@@ -148,6 +222,8 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
         }
         results = choices.filter { KitCommandSearch.matches($0.title, query: search.stringValue) }
         empty.isHidden = !results.isEmpty
+        let group = results.first?.group
+        heading.stringValue = results.allSatisfy { $0.group == group } ? group ?? "" : "Results"
         table.reloadData()
         select(0)
         needsLayout = true
@@ -206,9 +282,14 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
         let label = NSTextField(labelWithString: choice.title)
         label.lineBreakMode = .byTruncatingTail
         let hint = NSTextField(labelWithString: choice.hint)
-        hint.font = .systemFont(ofSize: 12)
+        hint.font = .systemFont(ofSize: 11)
         hint.textColor = .secondaryLabelColor
-        let stack = NSStackView(views: [label, NSView(), hint])
+        let icon = NSImageView(
+            image: NSImage(systemSymbolName: choice.symbol, accessibilityDescription: nil) ?? NSImage())
+        icon.contentTintColor = .secondaryLabelColor
+        icon.setAccessibilityElement(false)
+        let stack = NSStackView(views: [icon, label, NSView(), hint])
+        stack.spacing = 8
         stack.edgeInsets = NSEdgeInsets(top: 0, left: 8, bottom: 0, right: 8)
         return stack
     }
