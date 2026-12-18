@@ -85,7 +85,7 @@ extension Surface {
         }
         positionComposer()
         if let frame = messageFrame { transcript.fitComposer(frame) }
-        actions.reposition(in: self)
+        actions.reposition()
     }
 
     func alignComposer() {

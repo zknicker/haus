@@ -1,4 +1,5 @@
 import AppKit
+import HausKit
 
 extension Parity {
     private struct Reply: Decodable {
@@ -193,6 +194,18 @@ extension Parity {
         guard board.pasteboard.string(forType: .string) == url else {
             throw Failure(reason: "Copy link did not copy the link destination")
         }
+        let open = surface.transcript.openLink
+        let previous = window.firstResponder
+        defer {
+            surface.transcript.openLink = open
+            window.makeFirstResponder(previous)
+        }
+        var opened: [String] = []
+        surface.transcript.openLink = { opened.append($0.absoluteString) }
+        window.makeFirstResponder(view)
+        view.setSelectedRange(NSRange(location: row.range.location, length: 0))
+        try chatKey(view, 36)
+        guard opened == [url] else { throw Failure(reason: "Return did not open the copied link exactly once") }
     }
 
     private static func isolatedClipboard(for actions: MessageActions) -> (pasteboard: NSPasteboard, close: () -> Void) {

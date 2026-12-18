@@ -77,8 +77,7 @@ import NovaClient
 
 @MainActor struct MessageDecorations {
     var avatar: ImageTile?
-    var quote: NSButton?
-    var quoteWidth: CGFloat = 0
+    var quote: KitMessageQuote?
     var attachments: AttachmentStrip?
     var messageID: String?
     var reactions: ReactionPile?
@@ -98,11 +97,7 @@ import NovaClient
 
     func place(for row: MessageRow, in view: NSView) {
         avatar?.frame.origin.y = row.box.minY
-        if let quote {
-            let width = min(view.bounds.width * 0.525, quoteWidth)
-            quote.frame = CGRect(x: row.end ? row.box.maxX - width : row.box.minX,
-                                 y: row.box.minY - 36, width: width, height: 36)
-        }
+        quote?.place(above: row.box, trailing: row.end, width: view.bounds.width)
         if let reactions {
             reactions.frame.origin = .init(x: row.end ? row.box.maxX - reactions.frame.width : row.box.minX,
                                           y: row.box.maxY + row.mediaHeight + row.claimHeight)
@@ -167,21 +162,9 @@ extension Transcript {
                 }
             }
             if row.quoted, let quote = row.message.quote {
-                let text = quote.content.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-                let title = text.isEmpty ? "Attachment" : text
-                let button = NSButton(title: title, target: self, action: #selector(jump))
-                local.quoteWidth = max(64, CGFloat(KitMetrics.labelWidth(title)) + 32)
-                button.identifier = .init("quote/" + (row.message.id ?? row.message.nonce))
-                button.setAccessibilityLabel("Jump to \(quote.author.name)’s message, \(title)")
-                button.isBordered = false
-                button.font = .systemFont(ofSize: 13)
-                button.contentTintColor = palette[.muted]
-                button.lineBreakMode = .byTruncatingTail
-                button.wantsLayer = true
-                button.layer?.cornerRadius = KitMetrics.bubbleRadius
-                button.layer?.borderWidth = 1
-                button.layer?.borderColor = palette[.line].cgColor
-                button.toolTip = title
+                let button = KitMessageQuote(text: quote.content, author: quote.author.name,
+                    id: row.message.id ?? row.message.nonce, target: self, action: #selector(jump))
+                button.apply(palette)
                 local.quote = button
                 view.addSubview(button)
             }

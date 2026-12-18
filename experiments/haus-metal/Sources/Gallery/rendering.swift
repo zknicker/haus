@@ -7,7 +7,7 @@ extension GalleryView {
     }
 
     func scheduleFrame() {
-        let active = motionAllowed && (stickers.values.contains(where: \.animating) || scene.animated || renderer.revealing || renderer.controlAnimating || renderer.composer.active)
+        let active = motionAllowed && (liveConversation?.moving.isEmpty == false || stickers.values.contains(where: \.animating) || scene.animated || renderer.revealing || renderer.controlAnimating || renderer.composer.active)
         if active && display?.isPaused == true { previous = CACurrentMediaTime() }
         display?.isPaused = !active
     }
@@ -19,6 +19,7 @@ extension GalleryView {
         elapsed += delta
         renderer.advanceDisclosure(by: delta)
         for face in stickers.values { face.advance(by: CGFloat(delta)) }
+        liveConversation?.advanceStickers(by: CGFloat(delta))
         renderer.advanceControls(by: delta)
         advanceComposer(by: delta)
         draw()

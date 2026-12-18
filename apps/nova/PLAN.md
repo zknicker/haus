@@ -201,12 +201,12 @@ folders and paging back through Activity. Keep those journeys separate.
 ### Sprint 3 · Daily chat
 
 [Compare replies, reactions and files](parity/README.md#replies-reactions-and-files) on the isolated Server.
-Replies keep their parent and jump beyond the latest 50 messages. A pending sticker stamps once.
-Reload and removal preserve peer order. Gallery checks AppKit subview order at 65 ms and
-after the bounce. Review of `nova-stamp.png` caught a party sticker above the incoming
-thumb despite correct layer depth. Kit now orders sticker views for the 650 ms stamp.
-Trailing particles follow the settled order. Overlap across message rows remains unverified.
-Impact moves the sticker only while Electron nudges the whole row. Keep native text selection stable.
+Replies jump beyond the latest 50 messages. Reload and reaction removal preserve peer order.
+Live and Nova share Kit text, actions, quotes and reactions. Live checks keyboard focus, copy,
+reply and a peer arrival during picking. Kit fades in on first hover (90 ms) and switches rows instantly.
+Live places piles above adjacent bubbles. At 65 ms the incoming sticker is on top in `live-stamp.png`
+and `nova-stamp.png`. Nova can clip the enlarged thumb at the right edge. Attachment overlap is unverified.
+Kit moves only the sticker during impact to keep text selection stable. Electron nudges the row.
 Compare two PNGs and three documents per client for identity, order, bytes, controls and zoom.
 Move to the second image and press Escape to check focus restoration.
 

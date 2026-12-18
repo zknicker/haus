@@ -18,8 +18,4 @@ typedef struct {
     int32_t swapped;
 } Workspace;
 
-typedef struct { float x, y, w, h; } MessageRect;
-int32_t nova_message_actions(int32_t mode, MessageRect viewport, MessageRect anchor, uint64_t selected,
-                             int32_t link, int32_t writable, void *commands, int32_t capacity);
-const char *nova_reaction(int32_t index);
 int32_t nova_scene(Workspace *, const SidebarRow *rows, const int32_t *marks, float width, float height, void *commands, int32_t capacity);

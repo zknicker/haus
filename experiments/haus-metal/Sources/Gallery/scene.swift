@@ -188,7 +188,7 @@ import AppKit
             date = Date()
         case .submit:
             let body = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-            let reply = state.reply != 0 ? "Reply to Blippy" : nil
+            let reply = state.reply == 0 ? nil : state.reply == 2 ? "Reply to You" : "Reply to Blippy"
             let file = state.attached != 0 ? attachment : nil
             let context = [reply, body.isEmpty ? nil : file].compactMap { $0 }.joined(separator: " · ")
             sent.append((context, body.isEmpty ? file ?? "" : body))

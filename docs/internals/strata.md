@@ -233,6 +233,11 @@ actions and advance read cursors. When the confirmed row arrives, transfer the i
 to the Server attachment IDs. Scope media to its originating message so stepping through an
 open viewer survives a new page of chat history.
 
+[KitMessageHost](../../packages/haus-kit/Sources/HausKit/message-host.swift) connects Nova and
+Gallery’s Live conversation to the same selectable text, actions, quotes and reaction piles.
+The host resolves the current message by ID in document coordinates. Kit owns the menu,
+focus and input. Nova dispatches to the chat client. Live changes only its local rows.
+
 Keep the same visible message and selection when paging in either direction. Only the
 authoritative end of history follows incoming messages. Pause that follow while a menu
 owns focus. An explicit jump or send can return the reader to the latest messages.

@@ -1,4 +1,5 @@
 import AppKit
+import HausKit
 import HausModels
 
 extension Parity {

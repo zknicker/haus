@@ -20,7 +20,7 @@ const gallery = `${GALLERY}/gallery/catalog/catalog.odin`;
 const command = `${GALLERY}/Sources/Gallery/command.swift`;
 const canvas = `${KIT}/ui/canvas.odin`;
 const scene = `${KIT}/Sources/HausKit/display-scene.swift`;
-const actions = `${NOVA}/Sources/Nova/message-actions.swift`;
+const actions = `${KIT}/Sources/HausKit/message-actions.swift`;
 const novaScene = `${NOVA}/Sources/Nova/scene.swift`;
 export const strataContracts = [
     bind(`${NOVA}/shell/shell.odin#Action`, novaScene),
@@ -32,8 +32,8 @@ export const strataContracts = [
         { name: 'None', value: -1 }
     ),
     bind(`${NOVA}/features/home/home.odin#Picker`, `${NOVA}/Sources/NovaClient/home.swift`),
-    bind(`${NOVA}/features/chat/actions.odin#Mode`, actions),
-    bind(`${NOVA}/features/chat/actions.odin#Action`, `${actions}#Choice`, { panel: 'picker' }),
+    bind(`${KIT}/ui/message-panel.odin#Message_Mode`, `${actions}#Mode`),
+    bind(`${KIT}/ui/message-panel.odin#Message_Action`, `${actions}#Choice`, { panel: 'picker' }),
     bind(`${gallery}#Action`, command),
     bind(`${gallery}#Input`, command),
     bind(`${gallery}#Copy`, command),

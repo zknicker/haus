@@ -82,6 +82,7 @@ import HausModels
 
     func show(in surface: Surface, frame available: CGRect?) {
         self.surface = surface
+        view.messageHost = surface
         let client = surface.client
         if engagement.superview == nil {
             surface.addSubview(engagement, positioned: .above, relativeTo: scroll)

@@ -32,6 +32,7 @@ extension GalleryView {
     func moveFocus(backwards: Bool) {
         scene.keyboardNavigation = true
         let focused = scene.focused.map { scene.tagOwner(of: $0) ?? $0 }
+        if let liveConversation, liveConversation.enterTranscript(from: focused, backwards: backwards) { return }
         let controls = scene.controls.filter { item in
             if let withinDrive = driveTabStop(item) { return withinDrive }
             if let withinCollection = collectionTabStop(item) { return withinCollection }
@@ -166,6 +167,7 @@ extension GalleryView {
     }
 
     override func cancelOperation(_ sender: Any?) {
+        if liveConversation?.pendingReply != nil { scene.send(.reply, 0); focusComposer(); return }
         if activeMenu != nil {
             closeMenu()
             return

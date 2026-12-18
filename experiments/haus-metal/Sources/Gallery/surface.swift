@@ -121,9 +121,9 @@ import MetalKit
         guard let toggle = hit as? KitToggle, let top = control(at: local) else { return hit }
         return nativeToggles[top.id] === toggle ? hit : self
     }
-
     override func mouseMoved(with event: NSEvent) {
         let p = point(event)
+        liveConversation?.actions.pointerLeft(at: event.locationInWindow)
         if let menu = activeMenu {
             menu.list.pointer(event)
             return

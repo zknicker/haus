@@ -2,12 +2,15 @@ import AppKit
 
 /// Local messages in the same native scroll view as the Nova transcript.
 @MainActor final class GalleryConversation: NSView {
+    let actions = MessageActions(frame: .zero)
+    var pendingReply: Int?
+    var moving: [KitSticker] = []
     let scroll = KitMessageScrollView()
     let latest = KitLatestMessageButton()
     let generation: Int
     private(set) var rows: [ConversationRow]
     private let document = Transcript()
-    private var views: [Int: ConversationRowView] = [:]
+    private(set) var views: [Int: ConversationRowView] = [:]
     private var trigger: Int32
     private var sends: Int32
     private var pages = 0
@@ -15,7 +18,7 @@ import AppKit
     private var chatAppearance: (Int32, CGFloat, Bool)?
     private var updating = false
     private var reduceMotion = false
-    private var palette: Palette
+    private(set) var palette: Palette
 
     override var isFlipped: Bool { true }
 
@@ -42,6 +45,10 @@ import AppKit
     /// Lays out for the card and applies the scene's requests since the last call.
     func place(_ frame: CGRect, in scene: Scene) {
         reduceMotion = !scene.motionEnabled
+        if reduceMotion && !moving.isEmpty {
+            for face in moving { face.finish() }
+            moving.removeAll()
+        }
         let next = (scene.light, scene.textScale, scene.highContrast)
         if chatAppearance.map({ $0 != next }) ?? true || frame.width != self.frame.width {
             chatAppearance = next
@@ -53,7 +60,7 @@ import AppKit
             }
         } else if self.frame != frame {
             self.frame = frame
-            scroll.fitViewport(bounds, following: scroll.followsEnd)
+            scroll.fitViewport(bounds, following: followsIncoming)
         }
         let side = KitMetrics.smallButton
         latest.frame = CGRect(x: bounds.midX - side/2, y: bounds.maxY - side - 16, width: side, height: side)
@@ -66,6 +73,8 @@ import AppKit
             sends = scene.state.sent
             send(scene.submitted)
         }
+        if scene.state.reply == 0 { pendingReply = nil }
+        actions.reposition()
     }
 
     func receive() {
@@ -81,7 +90,9 @@ import AppKit
     }
 
     func send(_ text: String) {
-        update(send: true) { rows.append(ConversationRow(id: nextID, author: nil, text: text)) }
+        update(send: true) {
+            rows.append(ConversationRow(id: nextID, author: nil, text: text, replyID: pendingReply))
+        }
     }
 
     @objc func jump() {
@@ -91,8 +102,8 @@ import AppKit
 
     private var nextID: Int { (rows.map(\.id).max() ?? 0) + 1 }
 
-    private func update(send: Bool = false, instant: Bool = false, _ change: () -> Void) {
-        let follow = scroll.followsEnd
+    func update(send: Bool = false, instant: Bool = false, _ change: () -> Void) {
+        let follow = followsIncoming
         let top = scroll.contentView.bounds.minY
         let anchor = rows.lazy.compactMap { self.views[$0.id] }.first { $0.frame.maxY > top }
         let offset = (anchor?.frame.minY ?? top) - top
@@ -110,6 +121,7 @@ import AppKit
 
     private func updateLatest() {
         guard !updating else { return }
+        actions.reposition()
         latest.show(!scroll.followsEnd, animated: !reduceMotion)
     }
 
@@ -118,13 +130,20 @@ import AppKit
         let inset: CGFloat = 16
         var y = inset
         for (index, row) in rows.enumerated() {
-            let view = views[row.id] ?? ConversationRowView(row)
-            if view.superview == nil { document.addSubview(view) }
+            let view = views[row.id] ?? ConversationRowView(row, in: self)
+            if view.superview == nil {
+                let overlay = document.subviews.first { $0 is ReactionPile }
+                document.addSubview(view, positioned: overlay == nil ? .above : .below, relativeTo: overlay)
+            }
             views[row.id] = view
-            let grouped = index > 0 && rows[index - 1].author == row.author
+            let grouped = row.replyID == nil && index > 0 && rows[index - 1].author == row.author
             if index > 0 { y += grouped ? 4 : 14 }
             let height = view.fit(width: width - 2 * inset, named: !grouped, palette: palette)
             view.frame = CGRect(x: inset, y: y, width: width - 2 * inset, height: height)
+            if let pile = view.pile {
+                let x = row.author == nil ? view.bubble.maxX - pile.frame.width : view.bubble.minX
+                pile.setFrameOrigin(CGPoint(x: x, y: view.bubble.maxY))
+            }
             y += height
         }
         document.frame = CGRect(x: 0, y: 0, width: width, height: max(y + inset, scroll.contentSize.height))
@@ -136,6 +155,7 @@ struct ConversationRow: Equatable {
     /// Nil is the person using Gallery.
     let author: String?
     let text: String
+    var replyID: Int?
 }
 
 /// Local rows for the Live example. Earlier pages use negative ids so they never collide.
@@ -158,7 +178,7 @@ enum ConversationFixture {
         (nil, "Great. Can you post a screenshot of the new badges?"),
         ("Blippy", "Here’s the plan for the screenshot: Inbox with three unread DMs, one muted channel with a mention, and the Project list collapsed."),
         (nil, "Perfect. Ship it once the tests are green."),
-        ("Blippy", "Tests are green. I’m opening the pull request now."),
+        ("Blippy", "Tests are green. [View the pull request](https://github.com/zknicker/haus/pulls)"),
         ("Blippy", "The unread badges are in."),
     ], from: 1)
     static let replies = [
@@ -191,83 +211,28 @@ private final class Transcript: NSView {
     override var isFlipped: Bool { true }
 }
 
-/// One message: an optional author line over a bubble of selectable text.
-@MainActor final class ConversationRowView: NSView {
-    let row: ConversationRow
-    let body: NSTextField
-    private let name = NSTextField(labelWithString: "")
-    private let bubble = NSView()
-    private let avatar = NSImageView()
-
-    override var isFlipped: Bool { true }
-
-    init(_ row: ConversationRow) {
-        self.row = row
-        body = NSTextField(wrappingLabelWithString: row.text)
-        super.init(frame: .zero)
-        body.isSelectable = true
-        body.isEditable = false
-        body.drawsBackground = false
-        body.focusRingType = .none
-        body.setAccessibilityLabel(row.author ?? "You")
-        bubble.wantsLayer = true
-        bubble.layer?.cornerCurve = .circular
-        name.stringValue = row.author ?? ""
-        name.setAccessibilityElement(false)
-        avatar.image = NSImage(named: "blippy")
-        avatar.setAccessibilityElement(false)
-        avatar.wantsLayer = true
-        avatar.layer?.cornerRadius = KitMetrics.identityRadius(for: 28)
-        avatar.layer?.cornerCurve = .continuous
-        avatar.layer?.masksToBounds = true
-        addSubview(avatar)
-        addSubview(name)
-        addSubview(bubble)
-        addSubview(body)
-    }
-
-    required init?(coder: NSCoder) { fatalError("No storyboard") }
-
-    func fit(width: CGFloat, named: Bool, palette: Palette) -> CGFloat {
-        let mine = row.author == nil
-        let padX = KitMetrics.bubbleX, padY = KitMetrics.bubbleY
-        body.font = palette.fonts[0]
-        body.textColor = palette[mine ? .on_accent : .text]
-        name.font = palette.fonts[2]
-        name.textColor = palette[.accent_text]
-        let limit = max(1, min(width * 0.78, 560) - 2 * padX)
-        let text = body.cell?.cellSize(forBounds: CGRect(x: 0, y: 0, width: limit, height: .greatestFiniteMagnitude))
-            ?? .zero
-        let size = CGSize(width: ceil(min(limit, text.width)), height: ceil(text.height))
-        let showsName = named && !mine
-        avatar.isHidden = !showsName
-        avatar.frame = CGRect(x: 0, y: 22, width: 28, height: 28)
-        name.isHidden = !showsName
-        let top: CGFloat = showsName ? 22 : 0
-        name.frame = CGRect(x: 36 + padX, y: 0, width: width - padX, height: 18)
-        let box = CGSize(width: size.width + 2 * padX, height: max(2 * KitMetrics.bubbleRadius, size.height + 2 * padY))
-        let x = mine ? width - box.width : 36
-        bubble.frame = CGRect(origin: CGPoint(x: x, y: top), size: box)
-        bubble.layer?.cornerRadius = min(KitMetrics.bubbleRadius, box.height / 2)
-        bubble.layer?.backgroundColor = palette[mine ? .accent : .agent_bubble].cgColor
-        body.frame = CGRect(x: x + padX, y: top + (box.height - size.height) / 2, width: size.width, height: size.height)
-        return top + box.height
-    }
-}
-
 extension GalleryView {
+    func removeConversation() {
+        guard let live = liveConversation else { return }
+        live.actions.close()
+        live.actions.removeFromSuperview()
+        live.removeFromSuperview()
+        liveConversation = nil
+    }
+
     /// Hosts the Live example over its card, and removes it for every other example.
     func alignConversation() {
         guard scene.story == .story09_chat,
               let card = scene.items.first(where: { $0.type == .card && $0.action == .step }) else {
-            liveConversation?.removeFromSuperview()
-            liveConversation = nil
+            removeConversation()
             return
         }
         if liveConversation?.generation != scene.generation {
-            liveConversation?.removeFromSuperview()
+            removeConversation()
             let next = GalleryConversation(scene)
             addSubview(next)
+            addSubview(next.actions)
+            next.actions.clipboard = { [weak self] in self?.clipboard ?? .general }
             liveConversation = next
         }
         var frame = card.bounds.insetBy(dx: 1, dy: 1)
