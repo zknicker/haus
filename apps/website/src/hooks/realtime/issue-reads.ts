@@ -16,6 +16,7 @@ export function refreshIssueReads(
 }
 
 export function invalidateIssueLists(coalescer: TargetedReadCoalescer, serverId: string) {
+    coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.issue.activity, { serverId }) });
     coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.issue.list, { serverId }) });
 }
 

@@ -41,6 +41,7 @@ export async function assignStartIssue(
         expectAssignee: sameIssueActor(issue.assignee, captain) ? captain : null,
         expectedVersion: issue.version,
         issueId: issue.id,
+        startedTaskId: input.taskId,
         patch: { state: 'in_progress', assignee: { kind: 'task', taskId: input.taskId } },
         serverId: issue.serverId,
     });

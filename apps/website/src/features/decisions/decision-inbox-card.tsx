@@ -40,15 +40,17 @@ export function DecisionInboxCard({
         >
             <Card.Header data-tint={askerTint(decision.askerAgentId)}>
                 <EntityAvatar name={askerName} size={20} src={asker?.avatarUrl ?? null} />
-                <Card.Title className="min-w-0 flex-1">{decision.question}</Card.Title>
+                <Card.Title className="min-w-0 flex-1">
+                    <span className="text-base">{decision.question}</span>
+                </Card.Title>
                 {due ? (
                     <Chip color={due.past ? 'danger' : 'warning'} size="sm" variant="soft">
-                        {due.text}
+                        <span className="text-base">{due.text}</span>
                     </Chip>
                 ) : null}
             </Card.Header>
             <Card.Content>
-                <div className="text-muted flex items-center justify-between gap-3 text-sm">
+                <div className="text-muted flex items-center justify-between gap-3 text-base">
                     <span className="truncate">
                         {decisionSourceText(source, askerName)}
                         {source.issueCode ? (
@@ -64,7 +66,7 @@ export function DecisionInboxCard({
                     </span>
                     <OpenChatLink href={chatHref} />
                 </div>
-                <p className="text-foreground text-sm" data-selectable-text="">
+                <p className="text-foreground text-base" data-selectable-text="">
                     {decision.evidence}
                 </p>
                 <DecisionMedia message={message} />
@@ -86,7 +88,7 @@ export function DecisionInboxCard({
                     />
                 ) : null}
                 {feedback ? (
-                    <p className="text-muted text-sm" role="status">
+                    <p className="text-muted text-base" role="status">
                         {feedback}
                     </p>
                 ) : null}

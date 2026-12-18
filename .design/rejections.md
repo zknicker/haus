@@ -31,3 +31,9 @@ Keep the full reply in the author’s own message and omit the duplicate preview
 
 - Keep the row label static. Hover and keyboard focus belong to the value and swatch.
 - Use the existing portrait for live preview. A second avatar crowds the hex field.
+
+# Inbox Issue activity
+
+A three-line Task summary competed with Decisions. A title and a status icon hid what changed.
+Use one line to name the Captain, the action and the Issue. Include the destination for lane moves.
+Keep avatar and body sizes consistent across the Inbox. Only the greeting is larger.

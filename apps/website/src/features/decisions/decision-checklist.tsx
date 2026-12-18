@@ -58,7 +58,7 @@ function ChecklistRow({ isSelected, item }: { isSelected: boolean; item: InboxDe
                     transition={decisionTransition(reducedMotion, 0.28)}
                 />
             ) : null}
-            <span className="relative z-10 flex size-5 shrink-0 items-center justify-center">
+            <span className="relative z-10 flex size-[20px] shrink-0 items-center justify-center">
                 <AnimatePresence initial={false} mode="popLayout">
                     <motion.span
                         animate={{ opacity: 1, scale: 1 }}
@@ -91,7 +91,7 @@ function ChecklistRow({ isSelected, item }: { isSelected: boolean; item: InboxDe
                     done ? 'text-muted decoration-current' : 'decoration-transparent'
                 )}
             >
-                {decision.question}
+                <span className="text-base">{decision.question}</span>
             </Label>
         </>
     );

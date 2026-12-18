@@ -21,7 +21,7 @@ export function DecisionTextAnswer({
                 }
             }}
             onValueChange={setText}
-            size="sm"
+            size="md"
             status={isPending ? 'submitted' : 'ready'}
             value={text}
         >
