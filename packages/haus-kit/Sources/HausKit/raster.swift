@@ -162,7 +162,7 @@ extension DisplayScene {
             case .sticker:
                 KitSticker.draw(cmd.title, in: rect, index: Int(cmd.value))
             case .photo:
-                guard let image = NSImage(named: cmd.title) else { preconditionFailure(cmd.title) }
+                guard let image = scene.photo(cmd) else { preconditionFailure(cmd.title) }
                 NSGraphicsContext.saveGraphicsState()
                 let r = CGFloat(cmd.radius)
                 KitCorners.path(rect, radius: r, round: cmd.curve == 1).addClip()

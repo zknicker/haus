@@ -104,8 +104,8 @@ candidate :: proc(c:^Canvas, title:cstring, index:i32) {
     push(c, {kind=.Candidate,text=title,value=index})
 }
 
-photo :: proc(c:^Canvas, b:Box, name:cstring, radius:f32 = 6) {
-    push(c, {box=b,kind=.Photo,text=name,radius=radius})
+photo :: proc(c:^Canvas, b:Box, name:cstring, radius:f32 = 6, index:i32 = 0) {
+    push(c, {box=b,kind=.Photo,text=name,radius=radius,value=index})
 }
 
 card :: proc(c:^Canvas, b:Box, radius:f32 = RADIUS*3, ink:Ink = .Surface, curve:Curve = .Squircle) {

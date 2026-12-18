@@ -41,7 +41,7 @@ tab :: proc(c:^Canvas, bounds:Box, title,icon:cstring, select,close:$A,index:i32
         c.measure(title,13*c.text_scale) > b.w-left-TAB_EDGE)
     if marked || compact {
         mark := compact ? center(b,TAB_MARK,TAB_MARK) : box(b.x+TAB_EDGE,b.y+TAB_EDGE,TAB_MARK,TAB_MARK)
-        if portrait != nil { photo(c,mark,portrait,identity_radius(TAB_MARK)) }
+        if portrait != nil { photo(c,mark,portrait,identity_radius(TAB_MARK),index) }
         else { symbol(c,mark,icon != nil ? icon : "bubble.left",active ? .Text : .Muted,13) }
     }
     if !compact {

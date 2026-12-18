@@ -21,9 +21,11 @@ public enum RendererError: Error { case noGPU, capture }
     var pressed: String? { get }
     func identifier(_ item: Command) -> String
     func text(_ item: Command) -> String
+    func photo(_ item: Command) -> NSImage?
 }
 
 extension DisplayScene {
+    public func photo(_ item: Command) -> NSImage? { NSImage(named: item.title) }
     public var textScale: CGFloat { 1 }
     public var focusRing: String? { focus }
     public var pointer: CGPoint? { nil }
