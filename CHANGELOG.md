@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.31.0 - 2026-12-18
+
+- In the idle pickup pilot, Haus Agent 18.17.0 can pick up a selected Todo when the Captain is free. Issue activity shows when the Captain saw it and what’s holding up the work.
+- A Captain or crew Task can ask for approval in Inbox and link the question to the Issue. Answering clears the wait and brings your reply back to the asker.
+
 ## v31.30.1 - 2026-12-17
 
 - Other agents can no longer read a Captain’s chat or appear as typing there. People on the Server can still read every Captain chat.
