@@ -43,19 +43,20 @@ import AppKit
     func place(_ frame: CGRect, in scene: Scene) {
         reduceMotion = !scene.motionEnabled
         let next = (scene.light, scene.textScale, scene.highContrast)
-        if chatAppearance.map({ $0 != next }) ?? true || frame.size != self.frame.size {
+        if chatAppearance.map({ $0 != next }) ?? true || frame.width != self.frame.width {
             chatAppearance = next
             palette = Palette(scene)
             latest.apply(palette)
             update(instant: true) {
                 self.frame = frame
                 scroll.frame = bounds
-                let side = KitMetrics.smallButton
-                latest.frame = CGRect(x: bounds.midX - side/2, y: bounds.maxY - side - 16, width: side, height: side)
             }
-        } else if self.frame.origin != frame.origin {
+        } else if self.frame != frame {
             self.frame = frame
+            scroll.fitViewport(bounds, following: scroll.followsEnd)
         }
+        let side = KitMetrics.smallButton
+        latest.frame = CGRect(x: bounds.midX - side/2, y: bounds.maxY - side - 16, width: side, height: side)
         if scene.state.trigger != trigger {
             trigger = scene.state.trigger
             receive()
@@ -80,11 +81,11 @@ import AppKit
     }
 
     func send(_ text: String) {
-        update(send: true, instant: true) { rows.append(ConversationRow(id: nextID, author: nil, text: text)) }
+        update(send: true) { rows.append(ConversationRow(id: nextID, author: nil, text: text)) }
     }
 
     @objc func jump() {
-        scroll.followEnd(animated: !reduceMotion)
+        scroll.followEnd(reduceMotion ? .instant : .jump)
         updateLatest()
     }
 
@@ -99,7 +100,7 @@ import AppKit
         change()
         layoutRows()
         if follow || send {
-            scroll.followEnd(animated: !instant && !reduceMotion)
+            scroll.followEnd(follow && !instant && !reduceMotion ? .arrival : .instant)
         } else {
             scroll.restoreTop((anchor?.frame.minY ?? top) - offset)
         }
@@ -269,6 +270,8 @@ extension GalleryView {
             addSubview(next)
             liveConversation = next
         }
-        liveConversation?.place(card.bounds.insetBy(dx: 1, dy: 1), in: scene)
+        var frame = card.bounds.insetBy(dx: 1, dy: 1)
+        frame.size.height += renderer.composer.topOffset
+        liveConversation?.place(frame, in: scene)
     }
 }

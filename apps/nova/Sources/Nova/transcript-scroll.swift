@@ -26,12 +26,8 @@ extension Transcript {
     func fitComposer(_ available: CGRect) {
         let frame = engagement.place(under: available, enabled: hasTypingLane)
         guard scroll.frame != frame else { return }
-        let follow = followsIncoming
         updating = true
-        let top = scroll.contentView.bounds.minY
-        scroll.frame = frame
-        if follow { scroll.followEnd(animated: false) }
-        else { scroll.restoreTop(top) }
+        scroll.fitViewport(frame, following: followsIncoming)
         placeLatest()
         if let surface { turn.place(in: surface, lane: engagement.frame, above: engagement) }
         updating = false
@@ -65,7 +61,7 @@ extension Transcript {
         if view.selectedRange().length > 0 { view.setSelectedRange(NSRange(location: view.selectedRange().location, length: 0)) }
         if surface.client.isBrowsingHistory { surface.client.showLatestMessages() }
         else {
-            scroll.followEnd(animated: surface.motionAllowed)
+            scroll.followEnd(surface.motionAllowed ? .jump : .instant)
             placeLatest()
             surface.viewportChanged()
         }

@@ -28,6 +28,7 @@ extension GalleryView {
     func advanceComposer(by delta: Float) {
         guard renderer.composer.active else { return }
         scene.projectComposer(renderer.composer, advance: delta)
+        if liveConversation != nil { alignConversation() }
         renderer.composer.forEachTarget(in: scene.items) { target in
             if target.semanticRole == .editor {
                 field.editor.positionMessage(

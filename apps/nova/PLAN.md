@@ -109,9 +109,9 @@ The client keeps history per tab and drafts per chat. The window reports focus a
   cover insertion order and removed channels. Middle-click cannot submit a draft.
   Capture Electron only once the outgoing badge leaves the screen.
 
-TextKit left its 18-point inset outside the viewport on return. Kit now scrolls the
-clip view to the actual end. `chat.history` verifies the whole inset before a peer
-post. This allows the same 8-point follow tolerance as Electron.
+`chat.history` checks the 18-point inset and Electron’s 8-point follow tolerance. Electron sends instantly.
+Kit trials a 180 ms slide for both directions at the end to avoid a snap. Gallery samples the pinned thumb.
+Review confirmed the instant send starts in history. Live overlay fade and product sign-off remain open.
 
 ### Browser feasibility
 

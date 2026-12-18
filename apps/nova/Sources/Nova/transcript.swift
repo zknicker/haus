@@ -119,6 +119,7 @@ import HausModels
         } ?? false
         let opening = switched || displayed.isEmpty
         let saved = opening ? chatID.flatMap { readingPositions[$0] } : nil
+        let atEnd = followingLatest
         let follow = submitted || opening || (!prepended && followsIncoming)
         // The bottom of the previous page is not the end of the conversation.
         browsingHistory = client.isBrowsingHistory
@@ -195,7 +196,7 @@ import HausModels
         } else if !submitted, let saved, let top = saved.top(in: rows) {
             scroll.restoreTop(top)
         } else if follow && frame != nil && (rebuild || resized) {
-            scroll.followEnd(animated: !opening && !submitted && surface.motionAllowed)
+            scroll.followEnd(atEnd && !opening && surface.motionAllowed ? .arrival : .instant)
         }
         engagement.show(in: surface, media: media, reset: switched)
         turn.place(in: surface, lane: engagement.frame, above: engagement)

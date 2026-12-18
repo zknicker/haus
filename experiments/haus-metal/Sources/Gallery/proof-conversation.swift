@@ -14,12 +14,23 @@ extension Proof {
         }
         try checkSelectableText(live)
         try save("live-chat", crop: crop)
+        let reduced = scene.reduceMotion
+        view.applyMotionPreference(false)
+        live.scroll.manualTime = 0
+        defer {
+            live.scroll.manualTime = nil
+            view.applyMotionPreference(reduced)
+        }
         try exerciseFollow(live, crop: crop)
 
-        try press("Receive")
-        guard live.rows.count == ConversationFixture.recent.count + 1,
-            live.scroll.followsEnd
-        else { throw GalleryError.failed("Receiving at the end stopped following") }
+        try checkArrival("receive", live, crop: crop) { try press("Receive") }
+        try checkArrival("send", live, crop: crop) {
+            scene.edit("Thanks for the update!")
+            scene.send(.submit)
+        }
+        guard live.rows.count == ConversationFixture.recent.count + 2,
+            live.rows.last?.text == "Thanks for the update!"
+        else { throw GalleryError.failed("Live chat lost a new message") }
 
         live.scroll.restoreTop(0)
         guard !live.scroll.followsEnd else { throw GalleryError.failed("Reading earlier rows still follows") }
@@ -32,11 +43,12 @@ extension Proof {
         let anchor = try rowView(live, live.rows[0].id)
         let offset = anchor.frame.minY - live.scroll.contentView.bounds.minY
         try press("Load earlier")
-        guard live.rows.count == ConversationFixture.recent.count + 2 + ConversationFixture.pageSize,
+        guard live.rows.count == ConversationFixture.recent.count + 3 + ConversationFixture.pageSize,
             abs(anchor.frame.minY - live.scroll.contentView.bounds.minY - offset) < 1
         else { throw GalleryError.failed("Loading earlier rows moved the reader") }
 
         live.latest.performClick(nil)
+        live.scroll.advanceFollow(to: 0.18)
         guard live.scroll.followsEnd else {
             throw GalleryError.failed("Jump to latest did not follow the end")
         }
@@ -45,7 +57,7 @@ extension Proof {
         scene.edit("Ship the live chat")
         scene.send(.submit)
         guard live.rows.last == ConversationRow(id: live.rows.last?.id ?? 0, author: nil, text: "Ship the live chat"),
-            live.scroll.followsEnd
+            !live.scroll.isFollowing, distanceFromEnd(live) < 1
         else { throw GalleryError.failed("Sending did not show the message at the end") }
 
         let children = view.accessibilityChildren() ?? []
@@ -53,21 +65,55 @@ extension Proof {
             live.accessibilityRole() == .group
         else { throw GalleryError.failed("Live chat is missing from accessibility") }
         try save("live-chat-sent", crop: crop)
+        view.applyMotionPreference(true)
+        try press("Receive")
+        guard !live.scroll.isFollowing, distanceFromEnd(live) < 1 else {
+            throw GalleryError.failed("Reduce Motion animated a new message")
+        }
         print("Live chat follow, reading hold, prepend, jump and send passed")
+    }
+
+    private func checkArrival(_ name: String, _ live: GalleryConversation, crop: CGRect,
+                              action: () throws -> Void) throws {
+        let scroll = live.scroll
+        let top = scroll.contentView.bounds.minY
+        try action()
+        var gap = distanceFromEnd(live)
+        for ms in [0, 30, 75, 180] {
+            scroll.advanceFollow(to: Double(ms) / 1000)
+            let next = distanceFromEnd(live)
+            if name == "send", ms == 30 {
+                let frame = scroll.frame
+                scroll.fitViewport(frame.insetBy(dx: 0, dy: 10), following: true)
+                guard abs(distanceFromEnd(live) - next) < 1 && scroll.isFollowing else {
+                    throw GalleryError.failed("Composer resize cut the send short")
+                }
+                scroll.fitViewport(frame, following: true)
+            }
+            guard scroll.followsEnd, scroll.verticalScroller?.doubleValue == 1,
+                ms == 0 ? scroll.contentView.bounds.minY == top : next < gap,
+                ms == 180 ? next < 1 && !scroll.isFollowing : next > 1
+            else { throw GalleryError.failed("\(name) at \(ms) ms: gap \(next), thumb \(scroll.verticalScroller?.doubleValue ?? -1)") }
+            try save("live-\(name)-\(ms)", crop: crop)
+            gap = next
+        }
     }
 
     private func exerciseFollow(_ live: GalleryConversation, crop: CGRect) throws {
         let scroll = live.scroll
         let end = scroll.contentView.bounds.minY
         scroll.restoreTop(end - 180)
-        scroll.beginFollow(at: 0)
+        scroll.followEnd(.jump)
         var top = scroll.contentView.bounds.minY
+        var thumb = scroll.verticalScroller?.doubleValue ?? 0
         for ms in [30, 75, 180] {
             scroll.advanceFollow(to: Double(ms) / 1000)
             let next = scroll.contentView.bounds.minY
-            guard next > top, next <= end, scroll.followsEnd else {
+            guard let value = scroll.verticalScroller?.doubleValue, value > thumb,
+                next > top, next <= end, scroll.followsEnd else {
                 throw GalleryError.failed("Jump reversed or overshot at \(ms) ms")
             }
+            thumb = value
             try save("live-jump-\(ms)", crop: crop)
             top = next
         }
@@ -75,7 +121,7 @@ extension Proof {
             throw GalleryError.failed("Jump did not settle")
         }
         scroll.restoreTop(end - 180)
-        scroll.beginFollow(at: 0)
+        scroll.followEnd(.arrival)
         scroll.advanceFollow(to: 0.045)
         guard let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel,
             wheelCount: 1, wheel1: 40, wheel2: 0, wheel3: 0), let wheel = NSEvent(cgEvent: event)
@@ -84,13 +130,15 @@ extension Proof {
         scroll.scrollWheel(with: wheel)
         let interrupted = scroll.contentView.bounds.minY
         scroll.advanceFollow(to: 0.18)
-        guard !scroll.isFollowing, interrupted == scroll.contentView.bounds.minY else {
+        guard !scroll.isFollowing, interrupted == scroll.contentView.bounds.minY,
+            let value = scroll.verticalScroller?.doubleValue, value < 1 else {
             throw GalleryError.failed("Jump fought the wheel")
         }
         guard waitFor({ scroll.contentView.bounds.minY < before && !live.latest.isHidden }) else {
             throw GalleryError.failed("Wheel did not reclaim the transcript at \(before), now \(scroll.contentView.bounds.minY)")
         }
         live.latest.performClick(nil)
+        scroll.advanceFollow(to: 0.18)
     }
 
     private func distanceFromEnd(_ live: GalleryConversation) -> CGFloat {
