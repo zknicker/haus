@@ -14,8 +14,10 @@ struct StickerTween {
         return from + (to - from) * u
     }
 
+    static let stampDuration: CGFloat = 0.65
+
     static func stamp(in ctx: CGContext, age: CGFloat) -> CGFloat {
-        let t = age / 0.65
+        let t = age / stampDuration
         if t < 0.1 {
             let k = ease(t / 0.1)
             ctx.scaleBy(x: 8 - 0.98*k, y: 8 - 0.98*k)

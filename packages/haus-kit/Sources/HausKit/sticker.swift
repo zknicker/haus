@@ -62,7 +62,11 @@ import CoreImage
 
     public override var isFlipped: Bool { true }
     public override func hitTest(_ point: NSPoint) -> NSView? { nil }
-    var depth: CGFloat { lift.to > 0 ? 100 : CGFloat(slot + 1) }
+    private var entering: Bool { stamping && age >= 0 && age < StickerTween.stampDuration }
+    private var depth: (Int, CGFloat) {
+        if entering { return (2, -age) }
+        return lift.to > 0 ? (1, 0) : (0, CGFloat(slot))
+    }
     public var stamping: Bool { burst != nil }
     public var animating: Bool { stamping || slide.active || lift.active }
 
@@ -70,17 +74,18 @@ import CoreImage
         setAccessibilityElement(false)
         image = StickerFace.image(emoji, edge: palette[.reaction_diecut])
         slot = index
-        layer?.zPosition = depth
         needsDisplay = true
     }
 
     public func stamp(key: String, palette: Palette, delay: CGFloat = 0) {
         burst = StickerBurst(key: key, palette: palette)
         age = -delay
+        orderStickers()
         resize()
     }
 
     public func place(in rect: CGRect, raised: Bool, down: Bool, animate: Bool) {
+        defer { orderStickers() }
         let next: CGFloat = raised ? 1 : 0
         if !animate && animating { finish() }
         if !frame.isEmpty && frame.midX == rect.midX && frame.midY == rect.midY && lift.to == next && pressed == down { return }
@@ -89,7 +94,6 @@ import CoreImage
             slide = StickerTween(from: slide.value + displacement, to: 0, duration: 0.35, spring: true)
         }
         if lift.to != next { lift = StickerTween(from: lift.value, to: next, duration: animate ? 0.2 : 0) }
-        layer?.zPosition = depth
         pressed = down
         resize(center: CGPoint(x: rect.midX, y: rect.midY))
     }
@@ -98,16 +102,32 @@ import CoreImage
         burst = nil
         slide = StickerTween()
         lift = StickerTween(from: lift.to, to: lift.to)
+        orderStickers()
         resize()
     }
 
     public func advance(by seconds: CGFloat) {
         guard animating else { return }
+        let wasEntering = entering
         age += seconds
         if age >= 1.22 { burst = nil }
+        if entering != wasEntering { orderStickers() }
         slide.time += seconds
         lift.time += seconds
         resize()
+    }
+
+    // AppKit paints in subview order. Leave the buttons and their focus order alone.
+    private func orderStickers() {
+        guard let host = superview else { return }
+        var views = host.subviews
+        let faces = views.compactMap { $0 as? KitSticker }
+        guard faces.count > 1 else { return }
+        let ordered = faces.sorted { $0.depth < $1.depth }
+        guard ordered != faces else { return }
+        let slots = views.indices.filter { views[$0] is KitSticker }
+        for (slot, face) in zip(slots, ordered) { views[slot] = face }
+        host.subviews = views
     }
 
     private func resize(center: CGPoint? = nil) {

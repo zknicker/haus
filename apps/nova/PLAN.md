@@ -207,7 +207,10 @@ folders and paging back through Activity. Keep those journeys separate.
 
 [Compare replies, reactions and files](parity/README.md#replies-reactions-and-files) on the isolated Server.
 Replies keep their parent and jump beyond the latest 50 messages. A pending sticker stamps once.
-Reload and removal preserve peer order. Gallery compares the die-cut and landing in five captures.
+Reload and removal preserve peer order. Gallery checks AppKit subview order at 65 ms and
+after the bounce. Review of `nova-stamp.png` caught a party sticker above the incoming
+thumb despite correct layer depth. Kit now orders sticker views for the 650 ms stamp.
+Trailing particles follow the settled order. Overlap across message rows remains unverified.
 Impact moves the sticker only while Electron nudges the whole row. Keep native text selection stable.
 Compare two PNGs and three documents per client for identity, order, bytes, controls and zoom.
 Move to the second image and press Escape to check focus restoration.

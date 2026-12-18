@@ -22,7 +22,7 @@ extension Renderer {
         else { throw RendererError.capture }
         let bitmap = NSBitmapImageRep(cgImage: base)
         guard let context = NSGraphicsContext(bitmapImageRep: bitmap) else { throw RendererError.capture }
-        let faces = scene.stickerViews.sorted { $0.depth < $1.depth }
+        let faces = scene.stickerViews.first?.superview?.subviews.compactMap { $0 as? KitSticker } ?? []
         for view in overlays + faces where !view.isHiddenOrHasHiddenAncestor {
             guard let layer = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
                 throw RendererError.capture

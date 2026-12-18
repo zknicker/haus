@@ -67,5 +67,18 @@ extension Proof {
         try press("Smile")
         try press("Smile")
         guard view.stickers.count == 3 else { throw GalleryError.failed("Interrupted stamp") }
+
+        // A matching reaction lands beside Tiny's, underneath later slots once settled.
+        try press("Thumbs up")
+        let faces = scene.stickerViews
+        for face in faces { face.advance(by: 0.065) }
+        func paintOrder() -> [KitSticker] { view.subviews.compactMap { $0 as? KitSticker } }
+        guard faces.count == 4, faces[1].stamping, paintOrder().last === faces[1]
+        else { throw GalleryError.failed("Incoming reaction behind the pile") }
+        try save("pile-stamp", crop: faces[1].frame.insetBy(dx: 60, dy: 60))
+        for face in faces { face.advance(by: 0.65) }
+        guard paintOrder() == faces else {
+            throw GalleryError.failed("Landed reaction stayed on top")
+        }
     }
 }
