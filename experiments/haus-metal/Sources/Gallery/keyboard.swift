@@ -38,7 +38,8 @@ extension GalleryView {
             switch item.semanticRole {
             case .button where scene.tagOwner(of: item) != nil: return false
             case .radio where item.action == .tint: return item.id == scene.colorPresetEntry
-            case .tab, .radio: return item.selected != 0 || item.id == scene.focus
+            case .radio, .segment: return isChoiceTabStop(item)
+            case .tab: return item.selected != 0 || item.id == scene.focus
             case .gridCell where item.action == .calendarDay:
                 return item.value == scene.state.due_calendar.focused
             case .gridCell:
@@ -111,6 +112,8 @@ extension GalleryView {
                 }
             } else if item.action == .choose, item.semanticRole == .button, let trigger = scene.controls.first(where: { $0.action == .panel }) {
                 focus(trigger)
+            } else if isChoice(item) {
+                focus(scene.controls.first { $0.id == item.id })
             } else if item.action == .closeTab || item.action == .openTab {
                 focus(
                     scene.controls.first { $0.action == .select && $0.selected != 0 }
@@ -201,7 +204,9 @@ extension GalleryView {
             if event.keyCode == 53 { return }
         }
         if handleDriveKey(event) || handleCollectionKey(event) { return }
-        if handleCalendarKey(event) || handleColorKey(event) || handleTagKey(event) || handleSettingsSliderKey(event) {
+        if handleCalendarKey(event) || handleColorKey(event) || handleTagKey(event) || handleSettingsSliderKey(event)
+            || handleChoiceKey(event)
+        {
             return
         }
         let focused = scene.focused
@@ -277,20 +282,7 @@ extension GalleryView {
             } else if let focused, focused.action == .open {
                 if let next = scene.adjacentPage(focused, step: step) { selectPage(next) }
             } else {
-                let group = scene.controls.filter {
-                    $0.action == (focused?.action ?? .variant) && $0.semanticRole == (focused?.semanticRole ?? .tab)
-                }
-                if let focused, ![ControlRole.tab, .radio, .row, .movable].contains(focused.semanticRole) {
-                    return
-                }
-                guard
-                    let i = group.firstIndex(where: {
-                        $0.id == focused?.id || (focused == nil && $0.value == scene.state.variant)
-                    })
-                else { return }
-                let next = group[(i + step + group.count) % group.count]
-                if ![ControlRole.row, .movable].contains(next.semanticRole) { activate(next) }
-                if focused != nil { focus(next) }
+                moveWithinGroup(from: focused, step: step)
             }
         default: super.keyDown(with: event)
         }

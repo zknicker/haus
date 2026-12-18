@@ -233,11 +233,24 @@ extension Proof {
         else {
             throw GalleryError.failed("AX radio or stale slider")
         }
+        guard scene.focused?.title == "Mentions" else { throw GalleryError.failed("AX press keeps focus") }
+        try key("@tab")
+        try key("@back")
+        guard scene.focused?.title == "Mentions" else { throw GalleryError.failed("Radio has two Tab stops") }
         radio.setAccessibilityFocused(true)
         guard scene.focused?.title == "Mentions" else { throw GalleryError.failed("AX focus") }
         try key("@left")
         guard scene.focused?.title == "All activity", scene.state.selection == 0 else {
             throw GalleryError.failed("Arrow")
+        }
+        try key("@left")
+        let last = scene.controls.last { $0.action == scene.focused?.action && $0.semanticRole == .radio }
+        guard scene.focused?.id == last?.id, scene.state.selection == last?.value else {
+            throw GalleryError.failed("Left wraps to the last radio")
+        }
+        try key("@home")
+        guard scene.focused?.title == "All activity", scene.state.selection == 0 else {
+            throw GalleryError.failed("Home selects the first radio")
         }
         try open("Buttons")
         let button = try find("Continue")

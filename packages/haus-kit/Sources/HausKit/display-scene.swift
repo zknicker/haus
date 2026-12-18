@@ -93,7 +93,8 @@ public enum Kind: Int32 {
 
 public enum ControlRole: Int32 {
     case button, check, toggle, radio, tab, disclosure, slider, popup, field, editor, search, link,
-        row, message, progress, date, movable, splitter, gridCell, colorWell, status, checkbox
+        row, message, progress, date, movable, splitter, gridCell, colorWell, status, checkbox,
+        segment
 }
 
 extension Command {

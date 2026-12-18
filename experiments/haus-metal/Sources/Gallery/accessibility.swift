@@ -224,9 +224,9 @@ extension GalleryView {
                         child.setAccessibilityValueDescription(
                             control.action == .hue ? "\(control.value)°" : "\(control.value)%")
                     }
-                case .radio, .tab, .check, .toggle, .checkbox, .gridCell:
+                case .radio, .segment, .tab, .check, .toggle, .checkbox, .gridCell:
                     child.setAccessibilityRole(
-                        [ControlRole.radio, .tab].contains(control.semanticRole) ? .radioButton : .checkBox)
+                        [ControlRole.radio, .segment, .tab].contains(control.semanticRole) ? .radioButton : .checkBox)
                     child.setAccessibilityValue(Int(control.selected))
                 case .popup:
                     child.setAccessibilityRole(.popUpButton)
