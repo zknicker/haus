@@ -38,6 +38,24 @@ extension Command {
 }
 
 extension Scene {
+    static func storyIndex() -> ([Command], [String: [Int]]) {
+        var index = [Command](repeating: Command(), count: 256)
+        let count = Int(gallery_index(&index, Int32(index.count)))
+        precondition(count > 0 && count <= index.count)
+        var layer = ""
+        var pages: [Command] = []
+        var layers: [String: [Int]] = [:]
+        for entry in index.prefix(count) {
+            if entry.menuDecoration == .header {
+                layer = entry.title
+            } else {
+                layers[layer, default: []].append(pages.count)
+                pages.append(entry)
+            }
+        }
+        return (pages, layers)
+    }
+
     var story: StoryID { StoryID(rawValue: state.page)! }
     var current: Command { pages.first { $0.value == state.page }! }
     var focused: Command? { controls.first { $0.id == focus } }

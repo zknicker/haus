@@ -30,7 +30,55 @@ extension Proof {
         }
     }
 
+    private func checkShell() throws {
+        try open("App shell")
+        try press("Message Blippy")
+        try insert("Verify the sidebar", editor: view.field.editor)
+        try key("@command-newline")
+        try insert("Keep the pins", editor: view.field.editor)
+        let draft = scene.draft
+        navigation.search()
+        guard let editor = view.activeMenu?.filter?.field.currentEditor() as? NSTextView else {
+            throw GalleryError.failed("Workspace search lost keyboard focus")
+        }
+        try insert("laun", editor: editor)
+        try key("@enter")
+        guard try find("Launch").selected != 0, scene.focused?.title == "Launch" else {
+            throw GalleryError.failed("Workspace search didn't select and focus the Launch tab")
+        }
+        try press("Check the build")
+        try press("Split panes")
+        let split = try find("Resize panes").bounds
+        try drag(find("Resize panes"), to: CGPoint(x: split.midX + 40, y: split.midY))
+        try key("@left")
+        try press("Close Launch")
+        guard try find("Blippy").selected != 0, try find("Resize panes").bounds.midX > split.midX,
+            view.field.editor.string == draft, draft.contains("\n")
+        else { throw GalleryError.failed("The split or multiline draft was lost across tabs") }
+        try save("Workspace draft")
+        try press("Message Blippy")
+        try key("@enter")
+        guard scene.submitted == draft, scene.draft.isEmpty else { throw GalleryError.failed("Workspace send") }
+        try press("Open checklist")
+        guard try find("Check the build").selected != 0 else { throw GalleryError.failed("Lost checklist state") }
+        try press("Close brief")
+        try choose(find("New"), "product")
+        guard scene.focused?.title == "product" else { throw GalleryError.failed("New tab lost focus") }
+        let row = try find("Open product")
+        view.focus(row)
+        try key("@space")
+        try key("@up")
+        try key("@space")
+        guard scene.controls.first(where: { $0.semanticRole == .movable })?.id == row.id else {
+            throw GalleryError.failed("Favorite did not move")
+        }
+        try choose(find("Open product"), "Close tab")
+        guard try find("Launch").selected != 0 else { throw GalleryError.failed("Closed the wrong favorite") }
+        try validateControls()
+    }
+
     func checkWorkspace() throws {
+        try checkShell()
         try open("Sidebar")
         func names() -> [String] { scene.controls.filter { $0.semanticRole == .movable }.map(\.title) }
         let original = names()

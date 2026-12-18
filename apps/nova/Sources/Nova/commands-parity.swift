@@ -178,7 +178,9 @@ extension Parity {
         }
         func find(_ title: String) throws -> String {
             while true {
-                if let entry = values("entry").first(where: { $0 == title }) { return entry }
+                if client.sections.current == .activity {
+                    if values("detail").contains(where: { $0.hasPrefix(title + "  ·  ") }) { return title }
+                } else if values("entry").contains(title) { return title }
                 let start = scene.sectionScroll
                 surface.keyDown(with: try key("\u{F72D}", code: 121, modifiers: .function))
                 guard scene.sectionScroll > start else { throw Failure(reason: "Missing \(title)") }

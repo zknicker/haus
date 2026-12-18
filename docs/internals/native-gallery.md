@@ -14,6 +14,29 @@ right-click a message, choose Reply, attach the sample and press Return. The rec
 both the reply target and the file. Open the gallery with `./gallery.sh open` only when
 someone wants to use the window. For unattended work, use the commands below.
 
+## Explore the five layers
+
+The **Layers** menu groups the same stories as the sidebar. Every discovered story appears
+once, under the layer assigned to its group in `gallery/catalog/catalog.odin`.
+
+| Layer | Try |
+| --- | --- |
+| Foundations | Compare type, shape, spacing, material, color and motion in both themes. |
+| Primitives | Use Buttons, Text fields, Select & menus, Date & time and Selection. |
+| Composites | Send a reply in AI chat, use the Home composer or move a card in Work board. |
+| App shell | Open App shell, Sidebar, Workspace tabs, Browser toolbar or Search & commands. |
+| Interaction | Explore context menus, sheets, alerts, loading and activity feedback. Keyboard, focus and accessibility also run throughout the gallery. |
+
+In **App shell**, start a draft with Blippy. Command-Return adds a line. Press Command-K,
+search for Launch and press Return. Tick a checklist item, open the split and drag its
+divider. Close the Launch tab to return to your draft. The brief stays open. Use Space
+and the arrow keys to reorder favorites. Use Shift-Command-K to search Gallery from
+inside the workspace. Switching variants starts a new fixture.
+
+This local composition shares the AI chat story and Kit controls. Nova owns live records,
+window restoration, tab transfers, website sessions and system delivery. Use the
+[Nova comparison guide](../../apps/nova/parity/README.md) for those app journeys.
+
 ## Live preview
 
 Run `./gallery.sh dev` for an interactive development session. Add `--background` to keep

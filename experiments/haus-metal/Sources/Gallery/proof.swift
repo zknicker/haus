@@ -25,6 +25,11 @@ import AppKit
         guard let window = view.window, let buttons = menu.item(withTitle: "Buttons"),
             let presence = menu.item(withTitle: "Presence")
         else { throw GalleryError.failed("Menu") }
+        guard let shell = layers.item(withTitle: "App shell")?.submenu, let workspace = shell.item(withTitle: "App shell") else {
+            throw GalleryError.failed("Missing shell in the Layers menu")
+        }
+        shell.performActionForItem(at: shell.index(of: workspace))
+        guard scene.story == .story20_shell else { throw GalleryError.failed("Layers opened the wrong example") }
         menu.performActionForItem(at: menu.index(of: buttons))
         try click(find("Continue"))
         _ = try find("Done")

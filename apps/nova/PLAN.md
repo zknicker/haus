@@ -3,6 +3,13 @@
 [Strata](../../docs/internals/strata.md) governs architecture and review. Integrate one
 [journey](parity/inventory.json) at a time with separate file ownership and proof per task.
 
+### Haus Kit · App shell
+
+[Gallery](../../docs/internals/native-gallery.md#explore-the-five-layers) composes tabs,
+sidebar, a searchable menu, a resizable brief and AI chat around local fixtures. Compare
+the shared sidebar controls in `shell.commands` and the split in `shell.panes`. The fixed
+favorites and brief demonstrate interactions.
+
 ### Captains, settings, Drive and browser · 2026-12-18 UTC
 
 36 of 43 journeys have drivers. [Comparison guide](parity/README.md#captains-settings-drive-and-browser)

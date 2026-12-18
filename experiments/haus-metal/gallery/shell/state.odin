@@ -39,7 +39,7 @@ gallery_event :: proc "c" (s:^catalog.State, action:catalog.Action, value:i32) {
     case .Pause: s.paused = 1-s.paused
     case .Type_Size: s.type_size = clamp(value,-1,2)
     case .Open_Tab:
-        if value==3 { s.step = 1 }
+        s.step |= 1<<u32(value)
         s.flags &~= 1<<u32(value)
         s.selection = value
     case .Close_Tab:

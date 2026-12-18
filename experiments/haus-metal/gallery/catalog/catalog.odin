@@ -32,13 +32,24 @@ Example :: struct {
     group: Group,
     draw: proc(c: ^ui.Canvas, r: Regions, s: State),
 }
-Group :: enum { Chat, Workspace, Controls, Content, Feedback, Foundations, Agents }
+Group :: enum { Chat, Shell, Navigation, Workspace, Controls, Content, Feedback, Foundations, Agents }
 
 flag :: proc(s:State, bit:i32) -> bool { return (s.flags & bit) != 0 }
 
 open_tabs :: proc(s:State) -> int {
-    available := (s.variant==0 ? 1 : 7) | (s.step!=0 ? 8 : 0)
+    available := (s.variant==0 ? 1 : 7) | int(s.step)
     return available &~ int(s.flags)
 }
 
-group_names := [?]cstring{"Conversation","Workspace","Controls","Content","Feedback","Foundations","Motion"}
+group_names := [?]cstring{"Conversation","Workbench","Navigation","Workspace","Controls","Content","Feedback","Foundations","Motion"}
+
+layer :: proc(group:Group) -> cstring {
+    switch group {
+    case .Foundations, .Agents: return "Foundations"
+    case .Controls: return "Primitives"
+    case .Chat, .Content, .Workspace: return "Composites"
+    case .Shell, .Navigation: return "App shell"
+    case .Feedback: return "Interaction"
+    }
+    unreachable()
+}

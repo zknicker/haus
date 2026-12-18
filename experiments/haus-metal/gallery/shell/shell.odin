@@ -25,8 +25,13 @@ gallery_scene :: proc "c" (s:^catalog.State, w,h:f32, rows:[^]i32, count,first:i
     tool(&c,w-72,s.light != 0 ? "moon" : "sun.max","Change theme",.Theme)
     if h >= 800 { ui.label(&c,{x,64,w-x-40,32},page.title,.Title) }
     ui.label(&c,{x,r.preview.y-40,w-x-40,24},page.summary,.Body,.Muted)
-    ui.card(&c,r.preview,ink=page.group == .Chat || page.group == .Workspace ? .Workspace : .Surface)
-    ui.card(&c,r.inspector)
+    if page.group == .Shell {
+        r.preview.w = r.inspector.x+r.inspector.w-x
+        ui.card(&c,r.preview,ui.SHELL_RADIUS,.Workspace,.Round)
+    } else {
+        ui.card(&c,r.preview,ink=page.group == .Chat || page.group == .Workspace || page.group == .Navigation ? .Workspace : .Surface)
+        ui.card(&c,r.inspector)
+    }
     if h >= 800 { ui.label(&c,{x,r.variants.y-42,270,28},"Variants",.Subtitle) }
     page.draw(&c,r,s^)
     return i32(c.count)

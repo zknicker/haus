@@ -66,6 +66,13 @@ edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), k
     @objc func open(_ sender: NSMenuItem) { surface.selectPage(scene.pages[sender.tag]) }
     @objc func reset() { scene.send(.reset) }
     @objc func theme() { scene.send(.theme) }
+    @objc func search() {
+        if let button = scene.controls.first(where: \.isWorkspaceSearch) {
+            surface.openMenu(button)
+        } else {
+            find()
+        }
+    }
     @objc func find() {
         surface.closeMenu(restoringFocus: false)
         surface.focus(scene.controls.first { $0.action == .search })
@@ -76,7 +83,8 @@ edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), k
 
 let navigation = Navigation()
 let pages = menuGroup("Gallery")
-pages.addItem(withTitle: "Find Component…", action: #selector(Navigation.find), keyEquivalent: "k").target =
+pages.addItem(withTitle: "Search…", action: #selector(Navigation.search), keyEquivalent: "k").target = navigation
+pages.addItem(withTitle: "Find Component…", action: #selector(Navigation.find), keyEquivalent: "K").target =
     navigation
 pages.addItem(.separator())
 for (index, page) in scene.pages.enumerated() {
@@ -91,6 +99,16 @@ pages.addItem(withTitle: "Reset controls", action: #selector(Navigation.reset), 
     navigation
 pages.addItem(withTitle: "Change theme", action: #selector(Navigation.theme), keyEquivalent: "d").target =
     navigation
+let layers = menuGroup("Layers")
+for title in scene.layers.keys.sorted() {
+    let section = NSMenu(title: title)
+    layers.addItem(withTitle: title, action: nil, keyEquivalent: "").submenu = section
+    for index in scene.layers[title] ?? [] {
+        let item = section.addItem(withTitle: scene.pages[index].title, action: #selector(Navigation.open(_:)), keyEquivalent: "")
+        item.tag = index
+        item.target = navigation
+    }
+}
 let lifetime = Lifetime()
 app.delegate = lifetime
 

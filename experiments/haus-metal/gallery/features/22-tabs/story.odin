@@ -10,7 +10,7 @@ marks := [?]cstring{"person.crop.circle","number","house","globe"}
 closes := [?]cstring{"Close Blippy","Close product","Close Home","Close new tab"}
 
 story :: proc() -> catalog.Example {
-    return {"Workspace tabs","rectangle.split.2x1","Open a new tab, close it or return to a conversation.",.Workspace,draw}
+    return {"Workspace tabs","rectangle.split.2x1","Open a new tab, close it or return to a conversation.",.Navigation,draw}
 }
 
 draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {

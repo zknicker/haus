@@ -4,6 +4,11 @@ TAB_EDGE :: (TAB_HEIGHT-TAB_MARK)/2
 
 // Haus opts these two actions into round geometry at the same chrome height.
 sidebar_header :: proc(c:^Canvas, area:Box, search,create:$A, search_value:i32 = 0) {
+    plus := sidebar_search(c,area,search,search_value)
+    sidebar_new(c,plus,create)
+}
+
+sidebar_search :: proc(c:^Canvas, area:Box, search:$A, search_value:i32 = 0) -> Box {
     pad :: COMPACT_SPACE*3
     gap :: SPACE*2
     h :: CHROME_FIELD
@@ -17,6 +22,10 @@ sidebar_header :: proc(c:^Canvas, area:Box, search,create:$A, search_value:i32 =
     label(c,{pill.x+pill.w-42,y,31,h},"⌘K",.Detail,.Muted,.Right)
     end_appearance(c,start)
     target(c,pill,"Search",search,search_value,radius=h/2,curve=.Round)
+    return plus
+}
+
+sidebar_new :: proc(c:^Canvas, plus:Box, create:$A) {
     icon_button(c,plus,"New","plus",create,ink=.Muted,role=.Popup,style=.Tertiary,round=true)
 }
 

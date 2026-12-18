@@ -17,6 +17,7 @@ import AppKit
         self.owner = owner
         self.generation = scene.generation
         commands = options
+        let workspace = owner.isWorkspaceSearch
         let models = owner.value == Action.model.rawValue
         let projects = owner.value == Action.project.rawValue && options.contains { $0.action == .panel }
         let items = options.enumerated().map { Self.item($1, id: $0, icons: models || projects) }
@@ -25,8 +26,10 @@ import AppKit
             list = .models(title: owner.title, items: items, levels: levels, selected: Int(scene.state.effort))
         } else {
             let selection = options.contains(where: \.menuSelected) && options.allSatisfy { $0.menuDecoration == nil }
+            let noun = workspace ? "destinations" : "projects"
+            let search = projects || workspace ? KitMenuSearch(placeholder: "Search " + noun) : nil
             list = KitSearchList(title: owner.title, items: items, isSelection: projects || selection,
-                search: projects ? KitMenuSearch(placeholder: "Search projects") : nil, noun: "projects")
+                search: search, noun: noun)
         }
     }
 
@@ -46,6 +49,10 @@ import AppKit
         return .init(id: key, title: option.title, kind: kind, selected: option.menuSelected,
                      enabled: option.menuEnabled, icon: icons ? icon : nil, pinned: option.action == .panel)
     }
+}
+
+extension Command {
+    var isWorkspaceSearch: Bool { action == .menu && value == Action.openTab.rawValue }
 }
 
 extension GalleryView {
@@ -105,7 +112,7 @@ extension GalleryView {
         let panel = scene.state.panel
         closeMenu(restoringFocus: false)
         activate(item, from: owner)
-        if scene.state.panel == panel {
+        if scene.state.panel == panel && item.action != .openTab {
             focus(scene.controls.first { $0.id == owner.id } ?? scene.focused, presentsTooltip: false)
         } else {
             updateAccessibility()

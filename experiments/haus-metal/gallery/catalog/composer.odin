@@ -14,10 +14,12 @@ model_options :: proc(c:^ui.Canvas, selected:i32) {
     ui.menu_item(c,models[2],Action.Model,2,enabled=false)
 }
 
-history :: proc(c:^ui.Canvas,r:Regions,s:State) {
-    if s.sent<2 || s.panel!=0 && s.panel!=7 { return }
+history :: proc(c:^ui.Canvas,r:Regions,s:State,embedded:bool = false,compact:bool = false) {
+    if s.sent<(compact ? 1 : 2) || s.panel!=0 && s.panel!=7 { return }
     p := ui.inset(r.inspector,20)
-    ui.button(c,Action.Panel,{p.x,p.y+p.h-32,p.w,32},"Sent messages",.Secondary,value=7)
+    button := ui.box(p.x,p.y+p.h-32,p.w,32)
+    if embedded { button = {r.preview.x+16,r.preview.y+10,148,32} }
+    ui.button(c,Action.Panel,button,"Sent messages",.Secondary,value=7)
     if s.panel==7 {
         d := dialog(c,r,"Sent messages",518,392)
         ui.label(c,{d.x,d.y,d.w-46,32},"Sent messages",.Subtitle)

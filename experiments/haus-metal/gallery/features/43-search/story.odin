@@ -10,7 +10,7 @@ marks := [?]cstring{"house","tray","checklist","internaldrive","waveform.path.ec
 people := [?]cstring{"Blippy","Tiny","Rowan","Luna","Sage"}
 projects := [?]cstring{"all","product","design","planning","automations"}
 story :: proc() -> catalog.Example {
-    return {"Search & commands","magnifyingglass","Filter results, move with the arrow keys and select with Return.",.Controls,draw}
+    return {"Search & commands","magnifyingglass","Filter results, move with the arrow keys and select with Return.",.Navigation,draw}
 }
 
 draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {

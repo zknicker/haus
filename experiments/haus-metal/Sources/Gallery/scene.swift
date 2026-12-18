@@ -27,6 +27,7 @@ import AppKit
     private var composerGeneration = -1
     private var rows: [Int32] = []
     let pages: [Command]
+    let layers: [String: [Int]]
     var focus: String? { didSet { holdNotice() } }
     var keyboardNavigation = false
     var focusRing: String? { keyboardNavigation ? focus : nil }
@@ -41,10 +42,7 @@ import AppKit
     }
 
     init() {
-        var index = [Command](repeating: Command(), count: 256)
-        let count = gallery_index(&index, 256)
-        precondition(count > 0 && count <= index.count)
-        pages = Array(index.prefix(Int(count)))
+        (pages, layers) = Self.storyIndex()
         rows = pages.map(\.value)
         state.reduce_motion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 1 : 0
         send(pages[0])

@@ -7,7 +7,7 @@ names := [?]cstring{"Page","Loading","Error"}
 icons := [?]cstring{"globe","arrow.clockwise","exclamationmark.triangle"}
 
 story :: proc() -> catalog.Example {
-    return {"Browser toolbar","globe","Exercise an address field, local history and a page menu offline.",.Workspace,draw}
+    return {"Browser toolbar","globe","Exercise an address field, local history and a page menu offline.",.Navigation,draw}
 }
 
 draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {

@@ -13,7 +13,7 @@ photos := [?]cstring{"blippy","tiny","owner"}
 tones := [?]ui.Tone{.Neutral,.Accent,.Success}
 
 story :: proc() -> catalog.Example {
-    return {"Sidebar","sidebar.left","Drag a row, use Space and arrows to reorder or open its context menu.",.Workspace,draw}
+    return {"Sidebar","sidebar.left","Drag a row, use Space and arrows to reorder or open its context menu.",.Navigation,draw}
 }
 
 draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {

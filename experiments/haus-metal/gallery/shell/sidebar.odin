@@ -11,6 +11,7 @@ gallery_index :: proc "c" (commands:[^]ui.Command, capacity:i32) -> i32 {
     c := ui.Canvas{output=commands[:capacity]}
     list := examples.all()
     for _,group in catalog.group_names {
+        ui.menu_header(&c,catalog.layer(catalog.Group(group)))
         for page,i in list {
             if int(page.group) == group { ui.target(&c,{},page.title,catalog.Action.Open,i32(i),.Row) }
         }
@@ -28,9 +29,10 @@ sidebar :: proc(c:^ui.Canvas,s:^catalog.State,b:ui.Box,rows:[]i32,first:i32) {
     ui.symbol(c,{20,56,18,31},"magnifyingglass",.Muted,13)
     ui.control_frame(c,search,catalog.Action.Search,search.h/2,.Round)
     ui.target(c,{44,60,b.w-99,23},"Find component",catalog.Action.Search,0,.Search)
-    ui.label(c,{b.w-51,56,30,31},"⌘K",.Caption,.Muted,.Right)
-    y:f32 = 98
     list := examples.all()
+    shortcut:cstring = list[s.page].group == .Shell && s.toggle!=0 ? "⇧⌘K" : "⌘K"
+    ui.label(c,{b.w-59,56,38,31},shortcut,.Caption,.Muted,.Right)
+    y:f32 = 98
     group := -1
     last := first
     for idx in first..<i32(len(rows)) {
