@@ -57,24 +57,22 @@ the description, the linked Tasks with their activity, the linked Tasks' pull re
 sub-issues with "x/y closed", and the activity feed (All or Comments) with its comment box. The
 band carries Subscribe and the Issue menu.
 
-Idle pickup is off by default. The production Environment variable `HAUS_FORGE_PILOT`
-takes one Captain ID and one Issue ID separated by a colon (`agt_…:iss_…`). The deploy
-renders that scope into the Server environment. Other Issues keep normal assignment delivery.
-Clear the variable before the next deploy to disable the pilot. For development, use a Captain
-ID alone for all eligible Todos or `1` for the Forge fixture.
+**Proactive work** is on for existing and new Captains. Owners and Admins can pause it in
+the Captain's Permissions. Pausing stops new idle pickups. Direct assignments, messages,
+work already underway and scheduled reviews continue.
 
 The runner reports its Haus Agent version when connecting. Idle pickup waits for a connected
 runner matching the Server’s Agent version so an older runner cannot take work during rollout.
-An idle delivery sweep picks one top-level Todo
-by priority and age. Existing work, queued messages, waits and parked Issues take precedence.
+The delivery sweep picks one top-level Todo per idle Captain by priority and age.
+Haus checks again under the Server lock before starting work. Pending Inbox items go first.
+Linked active work, waits and parked Issues stay out of idle pickup.
 A pickup is deduplicated per assignment, including Issues that predate the pilot.
 
-When the Captain pilot is enabled, the same Activity feed adds evidence rows without
-inventing delivery: the existing assignment event names who assigned the Issue, a receipt row
+The Activity feed names who assigned the Issue. A receipt row
 appears only after that Captain's assignment inbox item is model-visible, and a Task row links to
 the live Task only after the Issue is assigned to that Task. A separate compact wait row names the
 owner, reason and next check; an open Decision reason links to that person's actual Inbox card.
-The pilot Captain or its assigned crew Task can include `--issue <code>` in a Decision.
+The assigned Captain or its assigned crew Task can include `--issue <code>` in a Decision.
 Haus records one question, one wait and one review together. The default review is 24 hours
 later. `--until` overrides that time and `--due` only labels the human deadline.
 The review brings the question back to its asker and grants no permission to proceed.

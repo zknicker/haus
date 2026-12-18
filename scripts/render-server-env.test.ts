@@ -15,15 +15,6 @@ const repositoryRoot = fileURLToPath(new URL('../', import.meta.url));
 const schemaItems = readSchemaItems(join(repositoryRoot, '.env.schema'));
 
 describe('the delivered Server environment', () => {
-    test('delivers a scoped pickup only when configured', () => {
-        const names = [...deliveredEnvironmentNames(repositoryRoot)];
-        expect(renderEnvironmentFile(names, {}).rendered).not.toContain('HAUS_FORGE_PILOT');
-        const { contents } = renderEnvironmentFile(names, {
-            HAUS_FORGE_PILOT: 'agt_example:iss_one',
-        });
-        expect(contents).toContain("HAUS_FORGE_PILOT='agt_example:iss_one'");
-    });
-
     test('delivers both parts of the Google Workspace OAuth client', () => {
         const { contents } = renderEnvironmentFile([...deliveredEnvironmentNames(repositoryRoot)], {
             HAUS_GOOGLE_OAUTH_CLIENT_ID: 'test.apps.googleusercontent.com',

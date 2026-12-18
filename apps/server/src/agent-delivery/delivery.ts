@@ -15,7 +15,7 @@ import {
 } from '../agent-machine/machine-change-delivery.ts';
 import { type MachineFences, unfencedMachines } from '../agent-machine/machine-change-effects.ts';
 import { retireOnServerComputers } from '../computers/agent-retirement.ts';
-import { queueForgeIdlePickup } from '../issues/forge-pilot-pickup.ts';
+import { listIdleCandidates } from '../issues/idle-issue-pickup.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { settleReminderScript } from '../reminders/reminder-script-delivery.ts';
 import { sendReminderScript } from '../reminders/reminder-script-placement.ts';
@@ -242,10 +242,10 @@ export class AgentDelivery {
 
     async sweep() {
         await advancePendingMachines(this.machineDeps());
-        if (this.runner.agentVersion === hausAgentVersion && this.runner.isOnline()) {
-            await queueForgeIdlePickup(this.db);
-        }
         await dispatchEach(this, await store.listDispatchCandidates(this.db));
+        if (this.runner.agentVersion === hausAgentVersion && this.runner.isOnline()) {
+            await dispatchEach(this, await listIdleCandidates(this.db), { idlePickup: true });
+        }
     }
 
     private async planDispatch(tx: HausDatabase, agentId: string, options?: DispatchOptions) {

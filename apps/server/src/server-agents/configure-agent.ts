@@ -226,6 +226,7 @@ async function readConfiguredAgent(
             color: agentsTable.color,
             computerId: agentsTable.computerId,
             connectionAdmin: agentsTable.connectionAdmin,
+            proactiveWork: agentsTable.proactiveWork,
             modelConnectionId: agentsTable.modelConnectionId,
             createdByAgentId: agentsTable.createdByAgentId,
             createdByUserId: agentsTable.createdByUserId,

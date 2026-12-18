@@ -4,7 +4,6 @@ import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { decisionsTable, issueWaitsTable, tasksTable } from '../postgres/schema.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
-import { forgePilotEnabled, forgePilotAgentId } from './forge-pilot-config.ts';
 import { IssueInvariantError } from './issue-errors.ts';
 import { prepareIssueUpdatedEvent } from './issue-events.ts';
 import { findIssueByCode, lockIssue } from './issue-read.ts';
@@ -31,9 +30,9 @@ export async function recordAgentIssueWait(
     const found = await findIssueByCode(tx, serverId, input.code);
     const issue = await lockIssue(tx, serverId, found.id);
     const owner = issue.assignee;
-    if (!owner || !forgePilotEnabled(issue.id) || !(await ownsPilotIssue(tx, runner, owner))) {
+    if (!owner || !(await ownsIssue(tx, runner, owner))) {
         throw new IssueInvariantError(
-            'Only an enabled pilot Captain or its crew Task assigned to this Issue can record its wait.'
+            'Only the Captain or crew Task assigned to this Issue can record its wait.'
         );
     }
     if (issue.state.id === 'backlog' || issue.state.type === 'closed') {
@@ -67,9 +66,9 @@ export async function recordAgentIssueWait(
     return { events: [prepareIssueUpdatedEvent(issue, decisionLinkChanged)], issue };
 }
 
-async function ownsPilotIssue(tx: IssueTx, runner: ResolvedRunner, owner: IssueActor) {
+async function ownsIssue(tx: IssueTx, runner: ResolvedRunner, owner: IssueActor) {
     if (owner.kind === 'captain') {
-        return runner.agentId === forgePilotAgentId && owner.agentId === runner.agentId;
+        return owner.agentId === runner.agentId;
     }
     if (owner.kind !== 'task') {
         return false;
@@ -82,7 +81,6 @@ async function ownsPilotIssue(tx: IssueTx, runner: ResolvedRunner, owner: IssueA
                 eq(tasksTable.serverId, runner.serverId),
                 eq(tasksTable.id, owner.taskId),
                 eq(tasksTable.agentId, runner.agentId),
-                eq(tasksTable.captainId, forgePilotAgentId),
                 isNull(tasksTable.archivedAt)
             )
         )

@@ -13,71 +13,45 @@ import {
     taskKeysTable,
     tasksTable,
 } from '../postgres/schema.ts';
-import { lockServerRow } from '../servers/server-lock.ts';
-import { forgePilotAgentId, forgePilotScope } from './forge-pilot-config.ts';
 
-export const forgePickupPrefix = 'forge-pickup:';
+export const idlePickupPrefix = 'forge-pickup:';
 
-export function forgePickupKey(issueId: string, assignmentVersion?: number) {
-    return `${forgePickupPrefix}${issueId}${assignmentVersion === undefined ? '' : `:${assignmentVersion}`}`;
+export function idlePickupKey(issueId: string, assignmentVersion?: number) {
+    return `${idlePickupPrefix}${issueId}${assignmentVersion === undefined ? '' : `:${assignmentVersion}`}`;
 }
 
-export async function queueForgeIdlePickup(db: HausDatabase) {
-    const scope = forgePilotScope();
-    if (!scope) {
+export async function enqueueIdlePickup(tx: HausDatabase, agentId: string) {
+    const [candidate] = await listIdleCandidates(tx, agentId);
+    if (!candidate?.channelName) {
         return null;
     }
-    return await db.transaction(async (tx) => {
-        const [agent] = await tx
-            .select({ serverId: agentsTable.serverId })
-            .from(agentsTable)
-            .where(
-                and(
-                    eq(agentsTable.id, forgePilotAgentId),
-                    eq(agentsTable.kind, 'captain'),
-                    isNull(agentsTable.retiredAt)
-                )
-            )
-            .limit(1);
-        if (!agent) {
-            return null;
-        }
-        await lockServerRow(tx, agent.serverId);
-        if (!(await stillEligible(tx, agent.serverId))) {
-            return null;
-        }
-        const [candidate] = await listCandidates(tx, agent.serverId, scope.issueId);
-        if (!candidate?.channelName) {
-            return null;
-        }
-        const pickup: AgentIssueAssignment = {
-            by: null,
-            byAgent: false,
-            code: candidate.code,
-            id: forgePickupKey(candidate.issueId, candidate.assignmentVersion),
-            issueId: candidate.issueId,
-            pickup: {
-                channelId: candidate.projectId,
-                channelName: candidate.channelName,
-            },
-            priority: candidate.priority,
-            state: candidate.state,
-            title: candidate.title,
-        };
-        await inboxWork.enqueue(tx, {
-            agentId: forgePilotAgentId,
-            chatId: null,
-            content: JSON.stringify(pickup),
-            dedupeKey: pickup.id,
-            mentioned: true,
-            serverId: candidate.serverId,
-            source: 'issue_assignment',
-        });
-        return { agentId: forgePilotAgentId, serverId: candidate.serverId };
+    const pickup: AgentIssueAssignment = {
+        by: null,
+        byAgent: false,
+        code: candidate.code,
+        id: idlePickupKey(candidate.issueId, candidate.assignmentVersion),
+        issueId: candidate.issueId,
+        pickup: {
+            channelId: candidate.projectId,
+            channelName: candidate.channelName,
+        },
+        priority: candidate.priority,
+        state: candidate.state,
+        title: candidate.title,
+    };
+    await inboxWork.enqueue(tx, {
+        agentId,
+        chatId: null,
+        content: JSON.stringify(pickup),
+        dedupeKey: pickup.id,
+        mentioned: true,
+        serverId: candidate.serverId,
+        source: 'issue_assignment',
     });
+    return { agentId, serverId: candidate.serverId };
 }
 
-async function listCandidates(tx: HausDatabase, serverId: string, issueId: string | null) {
+export async function listIdleCandidates(tx: HausDatabase, agentId?: string) {
     const assignmentVersion = sql<number>`coalesce((
         select cast(assignment_event.change ->> 'assignmentVersion' as integer)
         from issue_events assignment_event
@@ -85,7 +59,7 @@ async function listCandidates(tx: HausDatabase, serverId: string, issueId: strin
             and assignment_event.issue_id = ${issuesTable.id}
             and assignment_event.kind = 'assignee_changed'
             and assignment_event.change -> 'to' ->> 'kind' = 'captain'
-            and assignment_event.change -> 'to' ->> 'agentId' = ${forgePilotAgentId}
+            and assignment_event.change -> 'to' ->> 'agentId' = ${agentsTable.id}
         order by assignment_event.created_at desc, assignment_event.id desc
         limit 1
     ), 1)`;
@@ -96,7 +70,8 @@ async function listCandidates(tx: HausDatabase, serverId: string, issueId: strin
         )}
         else ${issuePriorities.length} end`;
     return await tx
-        .select({
+        .selectDistinctOn([issuesTable.assigneeAgentId], {
+            agentId: agentsTable.id,
             channelName: chatsTable.name,
             code: sql<string>`${taskKeysTable.key} || '-' || ${issuesTable.number}`,
             issueId: issuesTable.id,
@@ -108,6 +83,26 @@ async function listCandidates(tx: HausDatabase, serverId: string, issueId: strin
             assignmentVersion,
         })
         .from(issuesTable)
+        .innerJoin(
+            agentsTable,
+            and(
+                eq(agentsTable.serverId, issuesTable.serverId),
+                eq(agentsTable.id, issuesTable.assigneeAgentId),
+                eq(agentsTable.kind, 'captain'),
+                eq(agentsTable.proactiveWork, true),
+                isNull(agentsTable.retiredAt)
+            )
+        )
+        .innerJoin(
+            agentDeliveryTable,
+            and(
+                eq(agentDeliveryTable.serverId, issuesTable.serverId),
+                eq(agentDeliveryTable.agentId, agentsTable.id),
+                eq(agentDeliveryTable.stopped, false),
+                isNull(agentDeliveryTable.activeRunId),
+                isNull(agentDeliveryTable.pausedAt)
+            )
+        )
         .innerJoin(
             taskKeysTable,
             and(
@@ -132,9 +127,19 @@ async function listCandidates(tx: HausDatabase, serverId: string, issueId: strin
         )
         .where(
             and(
-                eq(issuesTable.serverId, serverId),
-                eq(issuesTable.assigneeAgentId, forgePilotAgentId),
-                issueId ? eq(issuesTable.id, issueId) : undefined,
+                agentId ? eq(agentsTable.id, agentId) : undefined,
+                notExists(
+                    tx
+                        .select({ id: agentInboxTable.id })
+                        .from(agentInboxTable)
+                        .where(
+                            and(
+                                eq(agentInboxTable.agentId, agentsTable.id),
+                                eq(agentInboxTable.serverId, issuesTable.serverId),
+                                eq(agentInboxTable.state, 'queued')
+                            )
+                        )
+                ),
                 isNull(issuesTable.parentId),
                 eq(issuesTable.state, 'todo'),
                 isNull(issuesTable.assigneeTaskId),
@@ -150,10 +155,10 @@ async function listCandidates(tx: HausDatabase, serverId: string, issueId: strin
                         .where(
                             and(
                                 eq(agentInboxTable.serverId, issuesTable.serverId),
-                                eq(agentInboxTable.agentId, forgePilotAgentId),
+                                eq(agentInboxTable.agentId, agentsTable.id),
                                 eq(
                                     agentInboxTable.dedupeKey,
-                                    sql`${forgePickupPrefix} || ${issuesTable.id} || ':' || ${assignmentVersion}`
+                                    sql`${idlePickupPrefix} || ${issuesTable.id} || ':' || ${assignmentVersion}`
                                 )
                             )
                         )
@@ -174,7 +179,7 @@ async function listCandidates(tx: HausDatabase, serverId: string, issueId: strin
                                 eq(issueTaskLinksTable.serverId, issuesTable.serverId),
                                 or(
                                     eq(issueTaskLinksTable.issueId, issuesTable.id),
-                                    eq(tasksTable.createdByAgentId, forgePilotAgentId)
+                                    eq(tasksTable.createdByAgentId, agentsTable.id)
                                 ),
                                 isNull(tasksTable.archivedAt)
                             )
@@ -182,38 +187,10 @@ async function listCandidates(tx: HausDatabase, serverId: string, issueId: strin
                 )
             )
         )
-        .orderBy(asc(priorityOrder), asc(issuesTable.createdAt), asc(issuesTable.id))
-        .limit(1);
-}
-
-async function stillEligible(tx: HausDatabase, serverId: string) {
-    const [delivery] = await tx
-        .select({
-            activeRunId: agentDeliveryTable.activeRunId,
-            stopped: agentDeliveryTable.stopped,
-            pausedAt: agentDeliveryTable.pausedAt,
-        })
-        .from(agentDeliveryTable)
-        .where(
-            and(
-                eq(agentDeliveryTable.serverId, serverId),
-                eq(agentDeliveryTable.agentId, forgePilotAgentId)
-            )
-        )
-        .limit(1);
-    if (!delivery || delivery.activeRunId || delivery.stopped || delivery.pausedAt) {
-        return false;
-    }
-    const [queued] = await tx
-        .select({ id: agentInboxTable.id })
-        .from(agentInboxTable)
-        .where(
-            and(
-                eq(agentInboxTable.serverId, serverId),
-                eq(agentInboxTable.agentId, forgePilotAgentId),
-                eq(agentInboxTable.state, 'queued')
-            )
-        )
-        .limit(1);
-    return !queued;
+        .orderBy(
+            asc(issuesTable.assigneeAgentId),
+            asc(priorityOrder),
+            asc(issuesTable.createdAt),
+            asc(issuesTable.id)
+        );
 }

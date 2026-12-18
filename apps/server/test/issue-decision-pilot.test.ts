@@ -30,10 +30,8 @@ let connection: HausConnection;
 let board: TaskBoard;
 let runner: ResolvedRunner;
 let offline: ReturnType<typeof offlineDelivery>;
-const previous = process.env.HAUS_FORGE_PILOT;
 
 beforeAll(async () => {
-    process.env.HAUS_FORGE_PILOT = '1';
     cluster = await startMigratedDatabase();
     connection = await connectHausDatabase(cluster.databaseUrl);
     board = await createForgeBoard(connection);
@@ -53,11 +51,6 @@ beforeAll(async () => {
     offline = offlineDelivery(connection.db, { ...board.seed, agentId: forgePilotAgentId });
 });
 afterAll(async () => {
-    if (previous === undefined) {
-        delete process.env.HAUS_FORGE_PILOT;
-    } else {
-        process.env.HAUS_FORGE_PILOT = previous;
-    }
     await connection?.close();
     await cluster?.stop();
 });

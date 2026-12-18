@@ -1,4 +1,5 @@
 import { type AgentCommand, isChatlessInboxSource } from '@haus/api';
+import { idlePickupPrefix } from '../issues/idle-issue-pickup.ts';
 import { memoryTidySource } from '../memory-tidy/memory-tidy-queue.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { chatlessStartFrame } from './chatless-run.ts';
@@ -132,7 +133,10 @@ export async function readDrainCandidates(tx: HausDatabase, agentId: string) {
     const greetingWaits = queued.some(isGreetingRow);
     const mayLead = (row: Pick<store.InboxItemRow, 'source'>) =>
         !(greetingWaits && waitsForGreeting(row.source));
-    const candidates = queued.filter(mayLead);
+    const hasHuman = queued.some((row) => row.source === 'human');
+    const candidates = queued.filter(
+        (row) => mayLead(row) && !(hasHuman && row.dedupeKey.startsWith(idlePickupPrefix))
+    );
     return { candidates, lead: preferredDrainLead(candidates), mayLead };
 }
 

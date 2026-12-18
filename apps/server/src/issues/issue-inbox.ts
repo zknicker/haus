@@ -17,8 +17,7 @@ import {
     serverMembershipsTable,
     tasksTable,
 } from '../postgres/schema.ts';
-import { forgePilotEnabled, isForgePilotAgent } from './forge-pilot-config.ts';
-import { forgePickupPrefix } from './forge-pilot-pickup.ts';
+import { idlePickupPrefix } from './idle-issue-pickup.ts';
 import { readIssue } from './issue-read.ts';
 import type { IssueWake, IssueWakeRecipient } from './issue-wakes.ts';
 import type { IssueTx } from './issue-write.ts';
@@ -63,14 +62,7 @@ export async function queueIssueWakes(
             wake.kind === 'issue_assignment'
                 ? ({
                       ...base,
-                      ...(forgePilotEnabled(issue.id) &&
-                      isForgePilotAgent(
-                          wake.recipient.kind === 'task'
-                              ? await taskCaptain(tx, serverId, wake.recipient.taskId)
-                              : agentId
-                      )
-                          ? { canWait: true }
-                          : {}),
+                      canWait: true,
                       priority: issue.priority,
                       state: issue.state.id,
                   } satisfies AgentIssueAssignment)
@@ -110,7 +102,7 @@ export async function retireIssueAssignments(
                         agentInboxTable.dedupeKey,
                         `${issueAssignmentKeyPrefix}${input.issueId}:%`
                     ),
-                    like(agentInboxTable.dedupeKey, `${forgePickupPrefix}${input.issueId}:%`)
+                    like(agentInboxTable.dedupeKey, `${idlePickupPrefix}${input.issueId}:%`)
                 )
             )
         );

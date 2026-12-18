@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { enqueueInboxItem } from '../src/agent-delivery/store.ts';
 import { forgePilotAgentId } from '../src/issues/forge-pilot-config.ts';
-import { forgePickupKey, queueForgeIdlePickup } from '../src/issues/forge-pilot-pickup.ts';
+import { idlePickupKey, enqueueIdlePickup } from '../src/issues/idle-issue-pickup.ts';
 import { createIssue } from '../src/issues/issue-create.ts';
 import { retireIssueAssignments } from '../src/issues/issue-inbox.ts';
 import { getIssueDetail } from '../src/issues/issue-list.ts';
@@ -11,10 +11,13 @@ import { setIssueWait } from '../src/issues/issue-waits.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import {
     agentDeliveryTable,
+    agentsTable,
+    issueEventsTable,
     agentInboxTable,
     issuesTable,
     issueTaskLinksTable,
 } from '../src/postgres/schema.ts';
+import { lockServerRow } from '../src/servers/server-lock.ts';
 import { createForgeBoard, forgeIssue } from './forge-pilot.fixture.ts';
 import { issueInboxRows, insertTaskPlace, type TaskBoard } from './issue-delivery.fixture.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
@@ -22,10 +25,15 @@ import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts'
 let cluster: TestDatabase;
 let connection: HausConnection;
 let board: TaskBoard;
-const previousPilotFlag = process.env.HAUS_FORGE_PILOT;
+
+async function queuePickup() {
+    return await connection.db.transaction(async (tx) => {
+        await lockServerRow(tx, board.seed.serverId);
+        return await enqueueIdlePickup(tx, forgePilotAgentId);
+    });
+}
 
 beforeAll(async () => {
-    process.env.HAUS_FORGE_PILOT = '1';
     cluster = await startMigratedDatabase();
     connection = await connectHausDatabase(cluster.databaseUrl);
     board = await createForgeBoard(connection);
@@ -43,11 +51,6 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
-    if (previousPilotFlag === undefined) {
-        delete process.env.HAUS_FORGE_PILOT;
-    } else {
-        process.env.HAUS_FORGE_PILOT = previousPilotFlag;
-    }
     await connection?.close();
     await cluster?.stop();
 });
@@ -63,18 +66,18 @@ test('idle pickup chooses one eligible Issue by priority and dedupes it', async 
         reason: 'external refresh',
         serverId: board.seed.serverId,
     });
-    const first = await queueForgeIdlePickup(connection.db);
+    const first = await queuePickup();
     expect(first).toEqual({ agentId: forgePilotAgentId, serverId: board.seed.serverId });
 
     const rows = await issueInboxRows(connection.db, forgePilotAgentId);
     expect(rows).toHaveLength(1);
-    expect(rows[0]?.dedupeKey).toBe(forgePickupKey(urgent.id, urgent.version));
+    expect(rows[0]?.dedupeKey).toBe(idlePickupKey(urgent.id, urgent.version));
     expect(JSON.parse(rows[0]?.content ?? '{}')).toMatchObject({
         code: urgent.code,
         issueId: urgent.id,
         pickup: { channelName: 'product' },
     });
-    expect(await queueForgeIdlePickup(connection.db)).toBeNull();
+    expect(await queuePickup()).toBeNull();
 });
 
 test('idle pickup leaves Backlog, claimed, stopped and human-priority work alone', async () => {
@@ -90,7 +93,7 @@ test('idle pickup leaves Backlog, claimed, stopped and human-priority work alone
         .update(agentDeliveryTable)
         .set({ stopped: true })
         .where(eq(agentDeliveryTable.agentId, forgePilotAgentId));
-    expect(await queueForgeIdlePickup(connection.db)).toBeNull();
+    expect(await queuePickup()).toBeNull();
     await connection.db
         .update(agentDeliveryTable)
         .set({ stopped: false })
@@ -104,7 +107,7 @@ test('idle pickup leaves Backlog, claimed, stopped and human-priority work alone
         serverId: board.seed.serverId,
         source: 'human',
     });
-    expect(await queueForgeIdlePickup(connection.db)).toBeNull();
+    expect(await queuePickup()).toBeNull();
     const [human] = await connection.db
         .select({ source: agentInboxTable.source })
         .from(agentInboxTable)
@@ -122,20 +125,20 @@ test('an active linked Task blocks an independent pickup', async () => {
         taskId,
     });
 
-    expect(await queueForgeIdlePickup(connection.db)).toBeNull();
+    expect(await queuePickup()).toBeNull();
     expect(await issueInboxRows(connection.db, forgePilotAgentId)).toHaveLength(0);
 });
 
 test('a later Forge handoff gets a new pickup key after an earlier pickup is consumed', async () => {
     const issue = await forgeIssue(connection, board, 'Reassigned pickup', 'urgent');
-    expect(await queueForgeIdlePickup(connection.db)).toEqual({
+    expect(await queuePickup()).toEqual({
         agentId: forgePilotAgentId,
         serverId: board.seed.serverId,
     });
     await connection.db
         .update(agentInboxTable)
         .set({ seenAt: new Date(), state: 'seen' })
-        .where(eq(agentInboxTable.dedupeKey, forgePickupKey(issue.id, issue.version)));
+        .where(eq(agentInboxTable.dedupeKey, idlePickupKey(issue.id, issue.version)));
 
     const away = await updateIssue(
         connection.db,
@@ -162,20 +165,20 @@ test('a later Forge handoff gets a new pickup key after an earlier pickup is con
         serverId: board.seed.serverId,
     });
 
-    expect(await queueForgeIdlePickup(connection.db)).toEqual({
+    expect(await queuePickup()).toEqual({
         agentId: forgePilotAgentId,
         serverId: board.seed.serverId,
     });
     const rows = await issueInboxRows(connection.db, forgePilotAgentId);
     expect(rows.map((row) => row.dedupeKey)).toEqual([
-        forgePickupKey(issue.id, issue.version),
-        forgePickupKey(issue.id, back.issue.version),
+        idlePickupKey(issue.id, issue.version),
+        idlePickupKey(issue.id, back.issue.version),
     ]);
 });
 
 test('reassignment retires a queued pickup before a later Forge handoff', async () => {
     const issue = await forgeIssue(connection, board, 'Retire stale pickup', 'urgent');
-    await queueForgeIdlePickup(connection.db);
+    await queuePickup();
     const away = await updateIssue(
         connection.db,
         { kind: 'user', userId: board.seed.userId },
@@ -201,17 +204,23 @@ test('reassignment retires a queued pickup before a later Forge handoff', async 
         issueId: issue.id,
         serverId: board.seed.serverId,
     });
-    expect(await queueForgeIdlePickup(connection.db)).toEqual({
+    expect(await queuePickup()).toEqual({
         agentId: forgePilotAgentId,
         serverId: board.seed.serverId,
     });
 });
 
-test('the pilot flag keeps idle pickup off by default', async () => {
+test('pausing a Captain blocks pickups until resumed', async () => {
     await forgeIssue(connection, board, 'Opted out', 'urgent');
-    process.env.HAUS_FORGE_PILOT = '0';
-    expect(await queueForgeIdlePickup(connection.db)).toBeNull();
-    process.env.HAUS_FORGE_PILOT = '1';
+    const toggle = (proactiveWork: boolean) =>
+        connection.db
+            .update(agentsTable)
+            .set({ proactiveWork })
+            .where(eq(agentsTable.id, forgePilotAgentId));
+    await toggle(false);
+    expect(await queuePickup()).toBeNull();
+    await toggle(true);
+    expect(await queuePickup()).toBeTruthy();
 });
 
 test('a direct assignment records receipt and the Task Forge actually started', async () => {
@@ -227,13 +236,13 @@ test('a direct assignment records receipt and the Task Forge actually started', 
     const input = { issueId: issue.id, serverId };
     const detail = async () => await getIssueDetail(connection.db, captain, input);
     expect((await detail()).pilot?.assignment.seenAt).toBeNull();
-    await Promise.all([queueForgeIdlePickup(connection.db), queueForgeIdlePickup(connection.db)]);
+    await Promise.all([queuePickup(), queuePickup()]);
     expect(await issueInboxRows(connection.db, forgePilotAgentId)).toHaveLength(1);
     const seenAt = new Date();
     await connection.db
         .update(agentInboxTable)
         .set({ seenAt, state: 'seen' })
-        .where(eq(agentInboxTable.dedupeKey, forgePickupKey(issue.id, issue.version)));
+        .where(eq(agentInboxTable.dedupeKey, idlePickupKey(issue.id, issue.version)));
     expect((await detail()).pilot?.assignment.seenAt).toBe(seenAt.toISOString());
     const taskId = await insertTaskPlace(connection.db, board, 'Fix the bug', captain);
     await updateIssue(connection.db, captain, {
@@ -243,11 +252,10 @@ test('a direct assignment records receipt and the Task Forge actually started', 
     });
     expect((await detail()).pilot?.task?.id).toBe(taskId);
     await forgeIssue(connection, board, 'Another todo', 'high');
-    expect(await queueForgeIdlePickup(connection.db)).toBeNull();
+    expect(await queuePickup()).toBeNull();
 });
 
 test('existing Todos without assignment events are eligible once', async () => {
-    process.env.HAUS_FORGE_PILOT = '0';
     const captain = { kind: 'captain', agentId: forgePilotAgentId } as const;
     const { issue } = await createIssue(connection.db, captain, {
         assignee: captain,
@@ -256,9 +264,9 @@ test('existing Todos without assignment events are eligible once', async () => {
         state: 'todo',
         title: 'Older work',
     });
-    process.env.HAUS_FORGE_PILOT = '1';
-    await queueForgeIdlePickup(connection.db);
+    await connection.db.delete(issueEventsTable).where(eq(issueEventsTable.issueId, issue.id));
+    await queuePickup();
     const rows = await issueInboxRows(connection.db, forgePilotAgentId);
-    expect(rows[0]?.dedupeKey).toBe(forgePickupKey(issue.id, 1));
-    expect(await queueForgeIdlePickup(connection.db)).toBeNull();
+    expect(rows[0]?.dedupeKey).toBe(idlePickupKey(issue.id, 1));
+    expect(await queuePickup()).toBeNull();
 });
