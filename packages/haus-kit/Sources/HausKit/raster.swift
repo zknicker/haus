@@ -2,6 +2,28 @@ import AppKit
 import Metal
 
 @MainActor enum Raster {
+    private struct Symbol: Hashable {
+        let name: String
+        let size: CGFloat
+        let ink: NSColor
+    }
+
+    // Keep the configured vector image. AppKit still fits it to each backing scale
+    // and fractional origin. Bound the variants retained across themes and sizes.
+    private static var symbols: [Symbol: NSImage] = [:]
+
+    static func symbol(_ name: String, size: CGFloat, ink: NSColor) -> NSImage {
+        let key = Symbol(name: name, size: size, ink: ink)
+        if let image = symbols[key] { return image }
+        let config = NSImage.SymbolConfiguration(pointSize: size, weight: .regular)
+            .applying(.init(paletteColors: [ink]))
+        guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+            .withSymbolConfiguration(config) else { preconditionFailure(name) }
+        if symbols.count >= 256 { symbols.removeAll(keepingCapacity: true) }
+        symbols[key] = image
+        return image
+    }
+
     static func draw(_ scene: any DisplayScene, texture: MTLTexture, hidden: IndexSet, highlighted: CGRect?) {
         draw(scene, texture: texture, bounds: CGRect(origin: .zero, size: scene.size), hidden: hidden,
             highlighted: highlighted)
@@ -175,12 +197,7 @@ extension DisplayScene {
             case .attachmentMark:
                 Raster.drawAttachment(in: rect, side: CGFloat(cmd.radius))
             case .symbol:
-                let config = NSImage.SymbolConfiguration(pointSize: CGFloat(cmd.radius), weight: .regular)
-                    .applying(.init(paletteColors: [ink]))
-                guard
-                    let image = NSImage(systemSymbolName: cmd.title, accessibilityDescription: nil)?
-                        .withSymbolConfiguration(config)
-                else { preconditionFailure(cmd.title) }
+                let image = Raster.symbol(cmd.title, size: CGFloat(cmd.radius), ink: ink)
                 let fit = min(1, rect.width / image.size.width, rect.height / image.size.height)
                 let w = image.size.width * fit
                 let h = image.size.height * fit
