@@ -40,8 +40,10 @@ export function prepareIssueCreatedEvent(issue: Issue) {
     return issueCreatedTopic.prepare(issueRef(issue));
 }
 
-export function prepareIssueUpdatedEvent(issue: Issue) {
-    return issueUpdatedTopic.prepare(issueRef(issue));
+export function prepareIssueUpdatedEvent(issue: Issue, decisionLinkChanged = false) {
+    return issueUpdatedTopic.prepare(
+        decisionLinkChanged ? { ...issueRef(issue), decisionLinkChanged: true } : issueRef(issue)
+    );
 }
 
 function issueRef(issue: Issue) {

@@ -1,5 +1,5 @@
 ---
-summary: Issues in the App — the Issues page with Following, Assigned to me, Created by me, Mentioned and All issues views, Project, assignee and label filters, a list grouped by status and a board by status with drag to move; the Issue page with its property chips, linked Tasks, description, sub-issues, activity and comment box.
+summary: Issues in the App — the Issues page with Following, Assigned to me, Created by me, Mentioned and All issues views, Project, assignee and label filters, a list grouped by status and a board by status with drag to move; the Issue page with its property chips, linked Tasks, description, sub-issues, activity and comment box, including opt-in Captain pickup and wait evidence.
 read_when:
   - changing the Issues page, its views, filters, list or board
   - changing the Issue page, its property chips, sub-issues, linked Tasks, activity or comment box
@@ -56,6 +56,19 @@ Task), due date and labels; each edits with `issue.update` under the Issue's ver
 the description, the linked Tasks with their activity, the linked Tasks' pull requests,
 sub-issues with "x/y closed", and the activity feed (All or Comments) with its comment box. The
 band carries Subscribe and the Issue menu.
+
+Idle pickup is off by default. Set Server `HAUS_FORGE_PILOT` to one Captain ID to opt in,
+or use `1` for the development Forge fixture. An idle delivery sweep picks one top-level Todo
+by priority and age. Existing work, queued messages, waits and parked Issues take precedence.
+A pickup is deduplicated per assignment, including Issues that predate the pilot.
+
+When the Captain pilot is enabled, the same Activity feed adds evidence rows without
+inventing delivery: the existing assignment event names who assigned the Issue, a receipt row
+appears only after that Captain's assignment inbox item is model-visible, and a Task row links to
+the live Task only after the Issue is assigned to that Task. A separate compact wait row names the
+owner, reason and next check; an open Decision reason links to that person's actual Inbox card.
+Waiting does not change the Issue's workflow state. Reassignment, closure, cancellation or a
+closed Decision clears the wait and refreshes the Issue.
 
 ## Freshness
 

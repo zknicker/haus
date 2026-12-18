@@ -46,6 +46,12 @@ On desktop the Inbox is a list beside a stack of cards. Press `1` to `4` to answ
 Decision with that option, and `J` / `K` to move between Decisions. The keys work only while the
 Inbox is in the pane you're using. Answering moves you to the next one.
 
+An open Decision linked to an Issue keeps the normal Inbox card and actions. Its source line adds
+the Issue code inline as a link back to Work; it does not create another question or Inbox count.
+Following the link from Issue Activity selects that exact open card. If the Decision is closed,
+withdrawn or addressed to another person, the link is hidden and the Inbox does not fall through
+to an unrelated card.
+
 On iPhone, tap a Decision to open it; answering takes you straight to the next open one.
 
 ## When a Decision closes

@@ -10,6 +10,7 @@ import {
     runIssueShow,
     runIssueSubscription,
     runIssueUpdate,
+    runIssueWait,
 } from './agent-issue-actions.ts';
 
 const codePositional = '<code>';
@@ -165,6 +166,37 @@ export const ISSUE_SUBCOMMANDS: SubCommand[] = [
         run: (args) => runIssueComment(args, defaultDeps()),
         summary: 'Comment on an Issue',
         usage: 'haus issue comment <code> [--reply-to <commentId>]',
+    },
+    {
+        examples: [
+            'haus issue wait TECH-12 --reason "Waiting for the token" --until 2026-12-20T14:00:00Z',
+        ],
+        flags: [
+            { description: 'Why this Issue is blocked', name: '--reason', valueName: '<text>' },
+            {
+                description: 'One future ISO timestamp to review it',
+                name: '--until',
+                valueName: '<time>',
+            },
+            {
+                description: 'An open Decision asked by this Agent',
+                name: '--decision',
+                valueName: '<id>',
+            },
+            {
+                description: 'A dependency Issue code that wakes this Issue when done',
+                name: '--dependency',
+                valueName: '<code>',
+            },
+        ],
+        name: 'wait',
+        notes: [
+            'Waiting is separate from workflow state. The Server schedules one hosted wake at --until and clears it when the Issue is reassigned, closed, or the linked Decision is answered.',
+        ],
+        positionals: [codePositional],
+        run: (args) => runIssueWait(args, defaultDeps()),
+        summary: 'Record an Issue blocker and its next review',
+        usage: 'haus issue wait <code> --reason <text> --until <ISO time> [--decision <id>] [--dependency <code>]',
     },
     {
         examples: ['haus issue link GEN-12 --task tsk_abc'],

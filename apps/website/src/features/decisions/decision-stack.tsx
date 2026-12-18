@@ -13,11 +13,13 @@ export function DecisionStack({
     chatHref,
     decisions,
     onAnswer,
+    serverSlug,
     selectedId,
 }: {
     chatHref: (entry: OpenDecision) => string;
     decisions: readonly InboxDecision[];
     onAnswer: (entry: OpenDecision, answer: DecisionAnswer) => void;
+    serverSlug: string;
     selectedId: string | null;
 }) {
     return (
@@ -39,6 +41,7 @@ export function DecisionStack({
                                 feedback={feedback}
                                 isSelected={entry.decision.id === selectedId}
                                 onAnswer={(answer) => onAnswer(entry, answer)}
+                                serverSlug={serverSlug}
                             />
                         )}
                     </StackItem>

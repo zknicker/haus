@@ -8,6 +8,7 @@ import {
     runRestarts,
 } from '../../test-support/realtime-stream-harness.tsx';
 import { useDecisionChangedStream } from './use-decision-changed-stream.ts';
+import { useIssueUpdatedStream } from './use-issue-updated-stream.ts';
 
 installRealtimeTestDom();
 
@@ -58,5 +59,23 @@ test('decision.onChanged rereads the Decision Message, and the Inbox only for it
     const recovery = harness.ops.splice(0);
     expect<unknown>(recovery[0]).toEqual({ op: 'recoverTranscriptLists', scope: { serverId } });
     expect(invalidated(recovery)).toEqual([openDecisions]);
+    await mounted.unmount();
+});
+
+test('only Issue updates that change the Decision link refresh the Inbox', async () => {
+    const harness = createRealtimeHarness();
+    function Stream() {
+        useIssueUpdatedStream(serverId);
+        return null;
+    }
+    const mounted = await harness.mount(<Stream />);
+    const route = 'issue.onUpdated';
+    harness.start(route);
+    harness.ops.length = 0;
+    const issue = { serverId, projectId: 'cht_a', issueId: 'iss_a', version: 1 };
+    harness.emit(route, issue);
+    expect(invalidated(harness.ops.splice(0))).not.toContainEqual(openDecisions);
+    harness.emit(route, { ...issue, decisionLinkChanged: true });
+    expect(invalidated(harness.ops.splice(0))).toContainEqual(openDecisions);
     await mounted.unmount();
 });

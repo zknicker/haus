@@ -7,7 +7,7 @@ import {
     agentIssueEventSchema,
     type IssueActor,
 } from '@haus/api';
-import { and, eq, isNull, like } from 'drizzle-orm';
+import { and, eq, isNull, like, or } from 'drizzle-orm';
 import { inboxWork } from '../agent-delivery/inbox-work.ts';
 import {
     agentInboxTable,
@@ -17,6 +17,7 @@ import {
     serverMembershipsTable,
     tasksTable,
 } from '../postgres/schema.ts';
+import { forgePickupPrefix } from './forge-pilot-pickup.ts';
 import { readIssue } from './issue-read.ts';
 import type { IssueWake, IssueWakeRecipient } from './issue-wakes.ts';
 import type { IssueTx } from './issue-write.ts';
@@ -95,7 +96,13 @@ export async function retireIssueAssignments(
                 eq(agentInboxTable.source, 'issue_assignment'),
                 eq(agentInboxTable.state, 'queued'),
                 isNull(agentInboxTable.runId),
-                like(agentInboxTable.dedupeKey, `${issueAssignmentKeyPrefix}${input.issueId}:%`)
+                or(
+                    like(
+                        agentInboxTable.dedupeKey,
+                        `${issueAssignmentKeyPrefix}${input.issueId}:%`
+                    ),
+                    like(agentInboxTable.dedupeKey, `${forgePickupPrefix}${input.issueId}:%`)
+                )
             )
         );
 }
@@ -121,7 +128,7 @@ export function issueIdOfWakeKey(dedupeKey: string) {
 
 const issueAssignmentKeyPrefix = 'issue-assign:';
 
-async function recipientAgent(tx: IssueTx, serverId: string, recipient: IssueWakeRecipient) {
+export async function recipientAgent(tx: IssueTx, serverId: string, recipient: IssueWakeRecipient) {
     if (recipient.kind === 'captain') {
         return (await activeAgent(tx, serverId, recipient.agentId)) ? recipient.agentId : null;
     }
@@ -139,7 +146,7 @@ async function recipientAgent(tx: IssueTx, serverId: string, recipient: IssueWak
     return task?.agentId && (await activeAgent(tx, serverId, task.agentId)) ? task.agentId : null;
 }
 
-async function taskCaptain(tx: IssueTx, serverId: string, taskId: string) {
+export async function taskCaptain(tx: IssueTx, serverId: string, taskId: string) {
     const [task] = await tx
         .select({ captainId: tasksTable.captainId })
         .from(tasksTable)
@@ -148,7 +155,7 @@ async function taskCaptain(tx: IssueTx, serverId: string, taskId: string) {
     return task?.captainId ?? null;
 }
 
-async function isTaskAgent(tx: IssueTx, taskId: string, agentId: string) {
+export async function isTaskAgent(tx: IssueTx, taskId: string, agentId: string) {
     const [task] = await tx
         .select({ id: tasksTable.id })
         .from(tasksTable)
@@ -157,7 +164,7 @@ async function isTaskAgent(tx: IssueTx, taskId: string, agentId: string) {
     return task !== undefined;
 }
 
-async function activeAgent(tx: IssueTx, serverId: string, agentId: string) {
+export async function activeAgent(tx: IssueTx, serverId: string, agentId: string) {
     const rows = await tx
         .select({ id: agentsTable.id })
         .from(agentsTable)
@@ -210,7 +217,7 @@ async function readEventChange(tx: IssueTx, serverId: string, wake: IssueWake) {
     } satisfies AgentIssueEventChange;
 }
 
-async function actorLabel(tx: IssueTx, serverId: string, actor: IssueActor | null) {
+export async function actorLabel(tx: IssueTx, serverId: string, actor: IssueActor | null) {
     if (actor?.kind === 'user') {
         const [member] = await tx
             .select({ handle: serverMembershipsTable.handle })

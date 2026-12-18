@@ -1,9 +1,10 @@
 import type { DecisionAnswer, OpenDecision } from '@haus/api';
-import { Card, Chip } from '@heroui/react';
+import { Card, Chip, Link } from '@heroui/react';
 import * as React from 'react';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { useAgentMark } from '../../hooks/members/use-agents.ts';
 import { formatRelativeTime } from '../../lib/format.ts';
+import { issueRoute } from '../servers/server-routes.ts';
 import { decisionDueText, decisionSourceText } from './decision-copy.ts';
 import { DecisionInboxActions } from './decision-inbox-actions.tsx';
 import { DecisionMedia } from './decision-media.tsx';
@@ -17,12 +18,14 @@ export function DecisionInboxCard({
     feedback,
     isSelected,
     onAnswer,
+    serverSlug,
 }: {
     chatHref: string;
     entry: OpenDecision;
     feedback: string | null;
     isSelected: boolean;
     onAnswer: (answer: DecisionAnswer) => void;
+    serverSlug: string;
 }) {
     const { decision, message, source } = entry;
     const asker = useAgentMark(message.serverId, decision.askerAgentId);
@@ -47,7 +50,16 @@ export function DecisionInboxCard({
             <Card.Content>
                 <div className="text-muted flex items-center justify-between gap-3 text-sm">
                     <span className="truncate">
-                        {decisionSourceText(source, askerName)} ·{' '}
+                        {decisionSourceText(source, askerName)}
+                        {source.issueCode ? (
+                            <>
+                                {' · '}
+                                <Link href={issueRoute(serverSlug, source.issueCode)}>
+                                    {source.issueCode}
+                                </Link>
+                            </>
+                        ) : null}
+                        {' · '}
                         {formatRelativeTime(decision.createdAt)}
                     </span>
                     <OpenChatLink href={chatHref} />

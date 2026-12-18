@@ -22,6 +22,13 @@ const issueWakeAuthorFields = {
     title: issueTitleSchema,
 };
 
+const issuePickupSchema = z
+    .object({
+        channelId: idSchema,
+        channelName: z.string().trim().min(1).max(128),
+    })
+    .strict();
+
 /**
  * One Issue assigned to the agent, or moved out of Backlog while assigned to it, as it stood
  * then (specs/issues.md). `id` is its inbox identity (`issue-assign:<issueId>:<version>`).
@@ -29,6 +36,7 @@ const issueWakeAuthorFields = {
 export const agentIssueAssignmentSchema = z
     .object({
         ...issueWakeAuthorFields,
+        pickup: issuePickupSchema.optional(),
         priority: issuePrioritySchema,
         state: issueStateSchema,
     })
@@ -52,6 +60,7 @@ export const agentIssueEventChangeSchema = z.discriminatedUnion('kind', [
             to: issueStateSchema,
         })
         .strict(),
+    z.object({ dependency: issueCodeSchema, kind: z.literal('dependency_resolved') }).strict(),
     z.object({ kind: z.literal('sub_issues_closed'), total: z.number().int().positive() }).strict(),
 ]);
 

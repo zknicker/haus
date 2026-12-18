@@ -39,6 +39,17 @@ test('an assignment run lists each Issue and teaches the queue once', () => {
     );
 });
 
+test('an idle pickup teaches the post-claim Project note without inventing delivery', () => {
+    const guidance = composeIssueAssignmentInput(
+        [{ ...assignment, pickup: { channelId: 'cht_tech', channelName: 'tech' } }],
+        'captain'
+    );
+    expect(guidance).toContain('idle pickup');
+    expect(guidance).toContain('GEN-12 is an idle pickup in #tech');
+    expect(guidance).toContain('haus issue wait GEN-12');
+    expect(guidance).toContain('one message in #tech');
+});
+
 test('an event run quotes a comment and names state changes and closed sub-issues', () => {
     const { priority: _priority, state: _state, ...base } = assignment;
     expect(

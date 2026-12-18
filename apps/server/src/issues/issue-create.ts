@@ -10,6 +10,7 @@ import { createOpaqueId } from '../postgres/opaque-id.ts';
 import { issuesTable } from '../postgres/schema.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { allocateIssueNumber } from '../tasks/task-key-ledger.ts';
+import { forgePilotEnabled, isForgePilotAgent } from './forge-pilot-config.ts';
 import {
     actorColumns,
     requireActiveTaskAssignee,
@@ -86,7 +87,7 @@ export async function createIssue(db: HausDatabase, actor: IssueActor, input: Is
         if (input.labelIds) {
             await writeIssueLabels(tx, { issueId: id, labelIds: input.labelIds, serverId });
         }
-        const changes: IssueChange[] = [{ kind: 'created' }];
+        const changes = creationChanges(assignee);
         if (assignee?.kind === 'task') {
             await insertIssueTaskLink(tx, {
                 actor,
@@ -126,4 +127,16 @@ export async function createIssue(db: HausDatabase, actor: IssueActor, input: Is
         });
         return { ...settled, issue, wakes } satisfies IssueWriteResult;
     });
+}
+
+function creationChanges(assignee: IssueActor | null) {
+    const changes: IssueChange[] = [{ kind: 'created' }];
+    if (
+        forgePilotEnabled() &&
+        assignee?.kind === 'captain' &&
+        isForgePilotAgent(assignee.agentId)
+    ) {
+        changes.push({ kind: 'assignee_changed', from: null, to: assignee, assignmentVersion: 1 });
+    }
+    return changes;
 }

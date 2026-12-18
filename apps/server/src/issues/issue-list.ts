@@ -17,6 +17,7 @@ import {
 } from '../postgres/schema.ts';
 import { actorFromColumns, requireIssueActor } from './issue-actor.ts';
 import { listIssueComments } from './issue-comments.ts';
+import { readIssuePilot } from './issue-pilot-read.ts';
 import { findIssueByCode, readIssue, readIssues } from './issue-read.ts';
 import { issueReaderFilter } from './issue-reader-filter.ts';
 import { isSubscribed } from './issue-subscriptions.ts';
@@ -42,10 +43,12 @@ export async function getIssue(db: Reader, actor: IssueActor, input: IssueGetInp
 export async function getIssueDetail(db: Reader, actor: IssueActor, input: IssueGetInput) {
     const issue = await getIssue(db, actor, input);
     const { serverId } = issue;
+    const events = await listIssueEvents(db, serverId, issue.id);
     return {
         comments: await listIssueComments(db, serverId, issue.id),
-        events: await listIssueEvents(db, serverId, issue.id),
+        events,
         issue,
+        pilot: await readIssuePilot(db, issue, events, actor.kind === 'user' ? actor.userId : null),
         pullRequests: await listIssuePullRequests(db, serverId, issue.id),
         subIssues: await readIssues(db, serverId, eq(issuesTable.parentId, issue.id)),
         subscribed: await isSubscribed(db, { actor, issueId: issue.id }),

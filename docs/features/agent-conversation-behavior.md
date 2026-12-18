@@ -211,6 +211,22 @@ Project's board as an Issue assigned to one of its Captains (`haus issue create 
 - Guards: `task-instructions.test.ts`, `automation-instructions.test.ts`;
   `packages/agent-manual/src/work-topics.test.ts` and the `lookup`, `lookup-crew` and `code` evals.
 
+## 9a. Idle Issue pickup starts in the Issue's Project
+
+An opt-in Captain can receive one eligible assigned `Todo` Issue from its existing Agent Inbox
+when it is idle. The Server chooses deterministically by human priority and age, preserves normal
+assignment and claim semantics, and does not poll from a model turn. Backlog, active, claimed,
+waiting and sub-issue work stays out of this lane. Each assignment gets at most one idle pickup.
+
+After a successful claim creates the live Task, the pickup guidance asks the Captain for one ordinary message in
+the receiving Project channel explaining the first step in its own words, naming the Issue code and
+linking that Task. The message is never synthetic, never posted before the Task exists, and never
+duplicates an existing conversation origin. Progress and follow-up belong in the Task.
+
+- Owner: `apps/server/src/issues/forge-pilot-pickup.ts` and the idle-pickup line in
+  `packages/agent-prompt/src/inbox-issue-format.ts`.
+- Guard: the focused pickup delivery tests plus the issue-assignment and prompt-contract suites.
+
 ## 10. "From now on" goes in a rule file
 
 Told "from now on, every crew Task you start attaches before/after screenshots", an Agent adds one terse line

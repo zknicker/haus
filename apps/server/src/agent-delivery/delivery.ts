@@ -14,6 +14,7 @@ import {
 } from '../agent-machine/machine-change-delivery.ts';
 import { type MachineFences, unfencedMachines } from '../agent-machine/machine-change-effects.ts';
 import { retireOnServerComputers } from '../computers/agent-retirement.ts';
+import { queueForgeIdlePickup } from '../issues/forge-pilot-pickup.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { settleReminderScript } from '../reminders/reminder-script-delivery.ts';
 import { sendReminderScript } from '../reminders/reminder-script-placement.ts';
@@ -240,6 +241,7 @@ export class AgentDelivery {
 
     async sweep() {
         await advancePendingMachines(this.machineDeps());
+        await queueForgeIdlePickup(this.db);
         await dispatchEach(this, await store.listDispatchCandidates(this.db));
     }
 

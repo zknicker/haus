@@ -82,6 +82,7 @@ export function DecisionsInbox({ serverId }: { serverId: string }) {
                             chatHref={(entry) => decisionChatHref(slug, entry)}
                             decisions={shown}
                             onAnswer={answerDecision}
+                            serverSlug={slug}
                             selectedId={selectedId}
                         />
                     </div>
@@ -92,9 +93,10 @@ export function DecisionsInbox({ serverId }: { serverId: string }) {
 }
 
 export function inboxSelectedId(shown: readonly InboxDecision[], chosenId: string | null) {
-    return shown.some((item) => item.entry.decision.id === chosenId)
-        ? chosenId
-        : (shown.find((item) => item.outcome === null)?.entry.decision.id ?? null);
+    if (chosenId !== null) {
+        return shown.some((item) => item.entry.decision.id === chosenId) ? chosenId : null;
+    }
+    return shown.find((item) => item.outcome === null)?.entry.decision.id ?? null;
 }
 
 function decisionChatHref(slug: string, { decision, source }: OpenDecision) {
