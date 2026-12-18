@@ -206,8 +206,9 @@ The last source is a third-party reconstruction. The decisions below are specifi
   all use the same discovery path. A new page costs one folder.
 - **Start with structure and compiler checks.** The kit has no app dependency. Each story compiles
   with just the kit and gallery collections before the assembly build receives the feature
-  and registry collections. The compiler rejects a missing or mistyped story. This is a package boundary,
-  not a sandbox against arbitrary relative imports. Swift warnings fail the gallery build.
+  and registry collections. The compiler rejects a missing or mistyped story. [Strata lint](strata.md#checks-lint-and-review)
+  catches relative imports that bypass the collection boundary and mismatched action values.
+  Swift warnings fail the gallery build.
   No Electron-specific rules, global comment ban or new CI jobs are needed.
 - **Give a value one writer.** Dune separates its durable client from the host. The gallery
   has no durable product data. Its reducer owns example state and only the host touches native

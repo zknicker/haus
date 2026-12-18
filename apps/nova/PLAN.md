@@ -1,9 +1,9 @@
 # Haus Nova delivery plan
 
-[Strata](../../docs/internals/strata.md) governs architecture and review.
-[The inventory](parity/inventory.json) maps individual behaviors to Electron references.
-Keep this file as the handoff across agents and context resets. The lead integrates one
-journey at a time. Assign separate file ownership and a proof to each bounded task.
+[Strata](../../docs/internals/strata.md) governs architecture and review. Integrate one
+[journey](parity/inventory.json) at a time with separate file ownership and proof per task.
+Strata lint caught all 13 deliberate enum mismatches and the relative import bypass.
+Review added section routing and I/O checks. Memory layout remains outside lint.
 
 | Sprint | User outcome | Exit evidence |
 | --- | --- | --- |

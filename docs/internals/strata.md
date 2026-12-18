@@ -224,6 +224,24 @@ Keep typing activity scoped to the selected chat and separate from transcript ro
 
 ## Checks, lint and review
 
+Run `bun run lint:strata` for a quick check of the native boundaries, including untracked
+sources. Both `bun run lint` and `bun run lint:fix` run it. The [Haus plugin](../../scripts/lint/haus-rules/plugin.mjs)
+registers native rules separately because Oxlint parses JavaScript and TypeScript.
+The [native runner](../../scripts/lint/check-strata.mjs) needs only Git and Bun.
+
+- [Import rules](../../scripts/lint/haus-rules/strata-imports.mjs) enforce dependency direction
+  at source imports. Use `kit:ui` in Odin features. Only the Nova shell imports `feature:*`.
+  A relative path can compile locally and still cross the boundary. Keep AppKit out of
+  NovaClient and Server transport out of controls.
+- [Bridge rules](../../scripts/lint/haus-rules/strata-bridge.mjs) compare registered Odin
+  `enum i32` and Swift `Int32` declarations by case name, order and numeric value.
+  Register both sides of a new pair in `strataContracts`. Put deliberate name differences
+  on that pair. Keep values implicit or use plain decimal literals.
+
+Add positive and negative examples beside each rule in `*.cases.mjs`. Run
+`bun test scripts/lint/haus-rules/haus-rules.test.ts`. These source checks cannot
+validate memory layout, package resolution or runtime behavior. Keep the native checks below.
+
 1. Keep a violation hard to express. Use typed actions and Swift package boundaries. Check
    each Odin feature with just its own package and kit collection before assembling the app.
    [`nova.sh check`](../../apps/nova/nova.sh) runs Odin with `-vet` and treats Swift and Odin
