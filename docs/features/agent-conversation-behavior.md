@@ -52,7 +52,10 @@ turn. A crew Task gives substantial work its own conversation where people can f
 it. People can also explicitly request crew. The Captain sends new constraints to that same Task.
 
 The Issue can carry the full assignment. A Captain's note in the Task chat adds missing context,
-such as “Keep the existing URLs.” A standalone Task needs a self-contained request. The Task's
+such as “Keep the existing URLs.” A standalone Task needs a self-contained request.
+A short title names the work in the sidebar. The first paragraph explains what the crew will
+do and why it matters in one plain sentence. Put operational details below a blank line so
+the preview makes sense on its own. A simple question can stand alone. The Task's
 first useful contribution is a finding or question. Its Captain hears when the turn ends and
 can answer a simple lookup from fresh, specific evidence the crew gathered. A claim of readiness
 still needs evidence from the work itself, such as checks on the current PR head.

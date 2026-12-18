@@ -6,7 +6,7 @@ A Task is your crew: a fresh agent session with its own chat (\`task:<shortId>\`
 
 An active Issue is the assignment: \`haus task start --issue <code> --target <chat> --from <shortid>\`. The Task already gets its title and description. Leave stdin empty unless there's something to add (200 characters max). Without an Issue, give \`--title <text>\` and a short, self-contained request on stdin. “When does our Acme trial expire?” is a complete handoff.
 
-People read your note in chat. Keep the person's wording, limits and links. Your teammate has tools and instructions. One sentence with just the new information is usually enough for a follow-up, like “Keep the existing URLs.”
+People scan short titles in the sidebar (“Check late shipments”). Long briefs preview only the opening paragraph. Open a detailed request with one plain sentence about the work and why it matters. A blank line separates it from setup steps and reference IDs. Keep the person's wording, limits and links. Your teammate has tools and instructions. One sentence with just the new information is usually enough for a follow-up, like “Keep the existing URLs.”
 
 Use \`--repo <owner/name>\` for a checkout. Attach supporting Drive files with \`--attach-drive <path>\` (or link them as \`[label](drive://<path>)\`) so they load into the Task automatically instead of pasting files. Your \`WORKER.md\` already reaches every Task you start.
 
