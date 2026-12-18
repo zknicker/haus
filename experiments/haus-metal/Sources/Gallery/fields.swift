@@ -94,7 +94,7 @@ import AppKit
         if browserEditingField {
             configureBrowserEditor()
         } else if host.formStoryActive {
-            FormStory.configure(editor, target: target, variant: scene.state.variant, count: scene.state.typed)
+            FormStory.configure(editor, target: target, state: scene.state)
         } else if !editor.isChatComposer {
             editor.setAccessibilityHelp(nil)
         }

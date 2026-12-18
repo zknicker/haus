@@ -53,7 +53,7 @@ device_code :: proc(c:^ui.Canvas,b:ui.Box,s:catalog.State) {
 
 project_details :: proc(c:^ui.Canvas,b:ui.Box,s:catalog.State) {
     disabled := s.toggle==0
-    invalid := s.typed>0 && s.typed<3
+    invalid := s.notice!=0 && s.typed<3
     ui.card(c,b)
     p := ui.inset(b,18)
     ui.label(c,{p.x,p.y,p.w,24},"Project details",.Subtitle)
@@ -65,7 +65,7 @@ project_details :: proc(c:^ui.Canvas,b:ui.Box,s:catalog.State) {
     ui.label(c,{p.x,p.y+137,p.w,20},"Project description",.Label,disabled ? .Muted : .Text)
     ui.form_field(c,{p.x,p.y+160,p.w,44},"Project description",A.Edit,i32(I.Notes),.Editor,disabled=disabled)
     if s.sent != 0 { ui.label(c,{p.x,p.y+221,p.w-120,ui.BUTTON_MD},"Project saved",.Detail,.Success) }
-    catalog.submit(c,{p.x+p.w-108,p.y+221,108,ui.BUTTON_MD},"Save Project",!disabled && s.typed>=3)
+    catalog.submit(c,{p.x+p.w-108,p.y+221,108,ui.BUTTON_MD},"Save Project",!disabled)
 }
 
 search :: proc(c:^ui.Canvas,b:ui.Box,s:catalog.State) {

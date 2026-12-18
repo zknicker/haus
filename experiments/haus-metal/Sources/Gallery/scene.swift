@@ -21,15 +21,16 @@ import AppKit
     private(set) var date = Date()
     private(set) var first = 0
     private(set) var generation = 0
-    private var transientNotice: Timer?
+    var transientNotice: Timer?
+    var noticeRemaining: TimeInterval?
     private var preparedComposer = false
     private var composerGeneration = -1
     private var rows: [Int32] = []
     let pages: [Command]
-    var focus: String?
+    var focus: String? { didSet { holdNotice() } }
     var keyboardNavigation = false
     var focusRing: String? { keyboardNavigation ? focus : nil }
-    var pointer: CGPoint?
+    var pointer: CGPoint? { didSet { holdNotice() } }
     var hover: String?
     var pressed: String?
     var changed: () -> Void = {}
@@ -154,8 +155,7 @@ import AppKit
     func send(_ control: Command) { send(control.action, control.value) }
 
     func showNotice(_ notice: Int32, timeout: TimeInterval? = 4, onExpire: (@MainActor @Sendable () -> Void)? = nil) {
-        transientNotice?.invalidate()
-        transientNotice = nil
+        cancelNotice()
         send(.notice, notice)
         guard let timeout else { return }
         let timer = Timer(timeInterval: timeout, repeats: false) { [weak self] _ in
@@ -166,6 +166,7 @@ import AppKit
         }
         transientNotice = timer
         RunLoop.main.add(timer, forMode: .common)
+        holdNotice()
     }
 
     func send(_ action: Action, _ value: Int32 = 0) {
@@ -179,8 +180,7 @@ import AppKit
                 }
             }
             generation += 1
-            transientNotice?.invalidate()
-            transientNotice = nil
+            cancelNotice()
             pointer = nil
             hover = nil
             draft = ""

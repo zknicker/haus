@@ -19,6 +19,29 @@ extension Scene {
         else { return nil }
         return items.last { $0.type == .card }
     }
+
+    func cancelNotice() {
+        transientNotice?.invalidate()
+        transientNotice = nil
+        noticeRemaining = nil
+    }
+
+    /// Pauses a timed save result while the pointer or keyboard focus is on its toast, then resumes the rest.
+    func holdNotice() {
+        guard let timer = transientNotice, timer.isValid else { return }
+        let held = feedbackToast.map { toast in
+            let close = controls.first(where: \.dismissesFeedbackToast)
+            let area = toast.bounds.union(close?.bounds ?? .null)
+            return pointer.map(area.contains) == true || focused?.dismissesFeedbackToast == true
+        } ?? false
+        if held, noticeRemaining == nil {
+            noticeRemaining = max(0, timer.fireDate.timeIntervalSinceNow)
+            timer.fireDate = .distantFuture
+        } else if !held, let left = noticeRemaining {
+            timer.fireDate = Date(timeIntervalSinceNow: left)
+            noticeRemaining = nil
+        }
+    }
 }
 
 extension GalleryView {
