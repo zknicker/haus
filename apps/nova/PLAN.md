@@ -254,17 +254,16 @@ popup cells. The Device pair compares Cloud and focus after commit. Electron's o
 menu remains a reference. Check native tracking, Escape and spoken feedback live.
 Keep searchable Model separate. Home's shell, Project icon and effort still differ.
 
-With VoiceOver enabled, Gallery preserved Project through Space, Down and Escape. Tab
+With VoiceOver enabled earlier, Gallery preserved Project through Space, Down and Escape. Tab
 returned to the prompt. An accessibility write moved the divider from 566 to 593.
 Review caught stale focus rings after dragging. Check arrows on the same responder.
 
-Gallery covered 54 pages, 208 variants and 1,334 actions. All 213 captures matched
-the previous build byte for byte. The paired review covers only its listed crops.
-
-Gallery routes `.Switch` and `.Checkbox` to KitToggle. Matching by appearance also
-caught tags and icon buttons, so Odin now marks checkboxes explicitly. Verify Space,
-Return and accessibility press through one action. Only switch on/off has a paired
-HeroUI capture. Checkout, VoiceOver speech and connected Nova flows remain unverified.
+Offscreen checks covered 54 pages, 209 variants and 1,341 actions across both themes.
+Review caught a stale Split receipt and stepper focus loss. Segment arrows now move
+focus and Space applies the period. KitToggle handles switches, checkboxes and icon toggles.
+The 30 pairs leave Split and icon states unpaired. Check the opacity slider’s whole-track
+focus ring against HeroUI’s clipped thumb outline before parity. Speech and connected
+Nova flows were outside this sweep.
 
 ### Resize and composer redraws · 2026-12-18 UTC
 

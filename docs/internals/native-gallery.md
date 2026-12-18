@@ -95,6 +95,15 @@ compact composer as it grows, use the [Nova replay](../../apps/nova/parity/READM
 | Text fields | Enter four characters in the eight-slot device login code and inspect the separator and focus. |
 | Buttons, Selection and Icon buttons | The isolated [reference fixture](../../apps/website/e2e/nova/controls.tsx) uses installed HeroUI controls and the Haus theme for button, switch and Device card states. Compare the pressed width in the image independently of its hit area. These are separate from product captures. |
 
+Usage & charts adds `usage-focus` and `usage-segment` for the range Segment. Sliders & steppers
+adds `opacity-slider` for the Image opacity CellSlider (Home, then Right Arrow). In installed
+HeroUI, Left from 30 days focuses 7 days while 30 stays selected. Focus does not wrap, and Space
+or Return applies it. The gallery matches this with a typed `.Segment` accessibility radio role
+that is independent of ordinary radios, which select immediately and wrap.
+
+Icon buttons → Formatting toggles are explicitly `.Switch` on KitToggle. The Buttons → Split
+example, with a Save target and a menu chevron, is local to the gallery and has no Haus caller.
+
 The report covers these states only. `captured` means the checks ran and the images are ready
 for [independent review](strata.md#reviewing-an-interaction). Inspect hover, pressed, focus,
 dismissal and placement in context. Record differences including platform choices. A story

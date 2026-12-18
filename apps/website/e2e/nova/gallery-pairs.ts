@@ -144,6 +144,24 @@ const fixtures = [
         'Device link held',
         'Compare feedback while the link is held down.',
     ],
+    [
+        'usage-focus',
+        'Usage & charts',
+        'Usage range focus',
+        'Press Left from 30 days. Focus moves to 7 days while 30 days stays selected. A second Left stays on 7 days.',
+    ],
+    [
+        'usage-segment',
+        'Usage & charts',
+        'Usage range segment',
+        'Press Space on the focused 7 days to commit it. Compare the selected pill, dividers and focus.',
+    ],
+    [
+        'opacity-slider',
+        'Sliders & steppers',
+        'Image opacity cell slider',
+        'Press Home, then Right Arrow. Compare the one percent fill, thumb and output.',
+    ],
 ] as const;
 
 export const pairs = [...product, ...fixtures] as const;

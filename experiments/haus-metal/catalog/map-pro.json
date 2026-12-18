@@ -11,6 +11,7 @@
         "interaction": "Drag the Image opacity track, use arrow keys and accessibility actions in one-percent steps, then disable it.",
         "page": "Sliders & steppers",
         "remaining": "Verify the Appearance setting persists after reopening.",
+        "captures": "opacity-slider",
         "group": "selection"
     },
     {
@@ -198,9 +199,10 @@
     },
     {
         "components": "Segment",
-        "interaction": "Enter the 7d, 30d and 90d range selector through one Tab stop. Arrows change the selected period and update the chart and four KPI values.",
+        "interaction": "Enter the 7d, 30d and 90d range selector through one Tab stop. Arrows move focus without changing the selection and do not wrap. Space or Return applies the focused period and updates the chart and four KPI values.",
         "page": "Usage & charts",
         "remaining": "Check live data refresh and the separate Appearance and connection selectors.",
+        "captures": "usage-focus usage-segment",
         "group": "activity"
     },
     {

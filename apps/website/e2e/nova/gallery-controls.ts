@@ -25,7 +25,7 @@ export async function reviewControls(page: Page, capture: Capture) {
     const buttons = page.getByRole('button', { name: 'Continue', exact: true });
     const action = buttons.first();
     const disabled = buttons.last();
-    const count = page.locator('output');
+    const count = page.getByLabel('Invocations', { exact: true });
     const toggle = page.getByRole('switch', { name: 'Notify when needed' });
     const track = page.locator('[data-slot="switch-control"]');
     const device = page.getByRole('link', { name: /Studio Mac/u });
@@ -77,6 +77,33 @@ export async function reviewControls(page: Page, capture: Capture) {
     await capture('device-press', device, 10);
     await page.mouse.up();
     await expect(page).toHaveURL(/#device$/u);
+
+    const range = page.getByRole('radiogroup', { name: 'Token usage range', exact: true });
+    const radio = (name: string) => range.getByRole('radio', { name, exact: true });
+    const [seven, thirty, ninety] = [radio('7 days'), radio('30 days'), radio('90 days')];
+    await expect(thirty).toBeChecked();
+    await thirty.focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(seven).toBeFocused();
+    await expect(thirty).toBeChecked();
+    await expect(seven).not.toBeChecked();
+    await capture('usage-focus', range, 8);
+    await page.keyboard.press('ArrowLeft');
+    await expect(seven).toBeFocused();
+    await expect(thirty).toBeChecked();
+    await page.keyboard.press('Space');
+    await expect(seven).toBeChecked();
+    await expect(thirty).not.toBeChecked();
+    await expect(ninety).not.toBeChecked();
+    await capture('usage-segment', range, 8);
+
+    const slider = page.locator('[data-slot="cell-slider"]');
+    const opacity = slider.getByRole('slider', { name: 'Image opacity', exact: true });
+    await opacity.focus();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowRight');
+    await expect(opacity).toHaveValue('1');
+    await capture('opacity-slider', slider.locator('[data-slot="cell-slider-track"]'), 8);
     return { ...buttonCorner, ...switchCorner, ...hoverCorner };
 }
 
