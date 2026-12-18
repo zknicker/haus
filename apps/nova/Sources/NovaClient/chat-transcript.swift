@@ -40,6 +40,7 @@ import HausModels
         selection.flatMap { anchors[$0.chatID] } != nil || list?.reachesNewest == false
     }
     var messages: [ChatMessage]? { selection.flatMap { store.page(.chat($0.chatID))?.messages } }
+    var taskPreviews: [TaskPreview] { selection.flatMap { store.page(.chat($0.chatID))?.tasks } ?? [] }
 
     init(
         readPage: @escaping (MessagePageRequest) async throws -> ChatMessagePage,

@@ -21,12 +21,18 @@ extension Conversation {
 
     func listen(_ scope: ServerScopeInput) async throws {
         try await withThrowingDiscardingTaskGroup { group in
+            for path in ["issue.onCreated", "issue.onUpdated"] {
+                group.addTask { try await self.observeIssues(path, scope: scope) }
+            }
             for stream in [RealtimeStream.taskCreated, .taskUpdated] {
                 group.addTask {
                     try await self.observe(stream, scope) { (event: TaskChangedEvent) in
                         guard event.serverID == scope.serverID else { return }
                         self.refreshTasks()
                         if self.sections.current == .tasks { self.sections.show(.tasks, chats: self.chats) }
+                        for preview in self.transcript.taskPreviews where preview.taskID == event.taskID {
+                            self.transcript.refreshMessage(preview.originMessageID)
+                        }
                     }
                 }
             }
@@ -57,8 +63,21 @@ extension Conversation {
                 }
             }
             group.addTask {
+                try await self.observe(.decisionChanged, scope) { (event: DecisionChangedEvent) in
+                    guard event.serverID == scope.serverID else { return }
+                    if self.sections.current == .inbox { self.reloadSection() }
+                    if event.chatID == self.chatID { self.transcript.refreshMessage(event.messageID) }
+                }
+            }
+            group.addTask {
+                try await self.observe(.claimChanged, scope) { (event: ClaimChangedEvent) in
+                    self.observeClaims(event, scope: scope)
+                }
+            }
+            group.addTask {
                 try await self.observe(.agentActivity, scope) { (event: AgentActivityEvent) in
                     self.applyEngagedWork(event)
+                    self.turn?.activity(event)
                 }
             }
         }

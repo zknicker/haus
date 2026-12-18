@@ -44,7 +44,8 @@ struct MessageRow {
     var quoted: Bool { !follows && message.quote != nil }
     var body: Bool { !message.content.isEmpty || message.attachments.isEmpty }
     var mediaHeight: CGFloat { message.attachments.isEmpty ? 0 : KitMetrics.mediaHeight + 10 }
-    var extra: CGFloat { mediaHeight + (message.posted?.reactions.isEmpty == false ? 34 : 0) }
+    var reactionHeight: CGFloat { message.posted?.reactions.isEmpty == false ? 34 : 0 }
+    var extra: CGFloat { mediaHeight + claimHeight + reactionHeight + CGFloat(message.tasks.count) * TaskBranchButton.pitch }
     var fullBounds: CGRect { box.insetBy(dx: 0, dy: 0).union(CGRect(x: box.minX, y: box.maxY, width: box.width, height: extra)) }
 }
 

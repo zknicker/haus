@@ -9,6 +9,7 @@ enum Action: Int32 {
     case sidebar, reload, transcript, editor, send, selectTab, closeTab, back, forward
     case selectPage, closePage, reloadPage, webContent, divider, newTask, prompt, pick, start
     case section, toggleSidebar, commands, attach, files, cancelReply, restore, discard, newMenu
+    case filter, sectionEntry
 }
 extension Command { var action: Action { Action(rawValue: option)! } }
 
@@ -207,6 +208,7 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         case "section": return Section(rawValue: item.value)!.title
         case "entry": return client.sections.rows![Int(item.value)].title
         case "detail": return client.sections.rows![Int(item.value)].detail
+        case "filter": return client.sections.activity.filterTitle
         case "tab":
             let i = Int(item.value)
             if case .chat(let id) = tabs.pages[i].destination, let chat = client.chats.first(where: { $0.id == id }),
@@ -237,6 +239,7 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         let entity: String
         switch item.action {
         case .divider: return "pane-divider"
+        case .sectionEntry: entity = "entry/" + client.sections.rows![index].id
         case .restore, .discard: entity = recoveries[index].id
         case .sidebar:
             entity = switch rows[index] {
@@ -261,6 +264,7 @@ extension Command { var action: Action { Action(rawValue: option)! } }
             Home.Picker(rawValue: item.value)!.title + " · "
                 + client.home.label(Home.Picker(rawValue: item.value)!)
         case .section: Section(rawValue: item.value)!.title
+        case .sectionEntry: client.sections.rows![Int(item.value)].accessibilityLabel
         case .sidebar: rows[Int(item.value)].title
         case .selectPage, .closePage: item.title + " " + browser.pages[Int(item.value)].label
         case .selectTab, .closeTab: item.title + " " + tabName(Int(item.value))

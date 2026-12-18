@@ -53,8 +53,10 @@ focus. A hidden channel can still gain an unread badge.
 - Control-Command-S hides or shows the sidebar. The rail stays visible. Option-Command
   plus 1 through 5 opens Inbox, Work, Find tasks, Drive or Activity in the current tab.
   Find tasks shares the Work icon. Use Command-[ to go Back.
-- These section pages are read-only. Nova shows open Decisions, issues, unarchived
-  Tasks, Drive root counts and recent Agent turns. Use Command-R for a fresh read.
+- Open a row to answer a Decision, edit an Issue, inspect a Task or see an Agent turn.
+  Filter Activity by Captain. Command-R refreshes the current section.
+- In a chat, open a Task below its source message, change a claim from its chip or
+  open Turn details to inspect tool output during a live run.
   The command menu searches destinations on this Server. It doesn’t search messages.
 - Choose Go → Focus Sidebar, then use the arrow keys. Return opens the row.
   Space picks up a Project or Captain, the arrows move it, Space drops it and

@@ -101,6 +101,16 @@ extension Surface: NSMenuItemValidation {
             return
         }
         switch control.action {
+        case .sectionEntry:
+            guard let rows = client.sections.rows, rows.indices.contains(index) else { return }
+            let id = rows[index].id
+            switch client.sections.current {
+            case .inbox: openDecision(id: id)
+            case .issues: openIssue(id: id)
+            case .activity: openActivity(id: id)
+            case .tasks: openTaskDetails(id: id)
+            case .drive, nil: break
+            }
         case .commands: showCommands()
         case .newMenu: showNewTaskMenu(from: sender)
         case .toggleSidebar: toggleSidebar()
@@ -149,7 +159,7 @@ extension Surface: NSMenuItemValidation {
                 pickerMenu(sender)?.popUp(positioning: nil, at: .zero, in: sender)
             }
         case .start: client.startTask()
-        case .prompt, .transcript, .editor, .files, .webContent, .divider: preconditionFailure("Native input")
+        case .prompt, .transcript, .editor, .files, .webContent, .divider, .filter: preconditionFailure("Native input")
         }
     }
 
@@ -182,6 +192,22 @@ extension Surface: NSMenuItemValidation {
         client.sidebar.drop(save: false)
         scene.sidebarHidden.toggle()
         refresh()
+    }
+
+    /// A status change may move the row outside the visible page while its dialog is open.
+    func focusEntry(_ id: String) {
+        guard let index = client.sections.rows?.firstIndex(where: { $0.id == id }) else { return }
+        func row() -> TargetButton? {
+            buttons.first {
+                let item = scene.controls[$0.tag]
+                return item.action == .sectionEntry && Int(item.value) == index
+            }
+        }
+        if row() == nil {
+            scene.sectionScroll = Int32(index)
+            refresh()
+        }
+        if let target = row(), target.acceptsFirstResponder { window?.makeFirstResponder(target) }
     }
 
     func focusComposer() {

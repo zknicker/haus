@@ -8,6 +8,7 @@ import HausModels
     let view = MessageText(frame: .zero)
     let engagement = EngagementStrip()
     let latest = LatestMessageButton()
+    let turn = TurnButton()
     let motion = TranscriptScrollMotion()
     weak var surface: Surface?
     private var displayed: [TranscriptEntry] = []
@@ -102,7 +103,13 @@ import HausModels
         let canonical = client.messages ?? []
         let pending = switched ? [] : displayed.filter { $0.posted == nil }
         let (outgoing, submitted) = reconcile(pending, with: canonical, in: client)
-        let messages = frame == nil ? [] : canonical.map(TranscriptEntry.init) + outgoing
+        let branches = client.taskBranches
+        let questions = Dictionary(canonical.compactMap { message in
+            message.body?.decision.map { (message.id, $0.question) }
+        }, uniquingKeysWith: { first, _ in first })
+        let messages = frame == nil ? [] : canonical.map {
+            TranscriptEntry($0, tasks: branches[$0.id] ?? [], questions: questions)
+        } + outgoing
         let oldTop = view.visibleRect.minY
         let first = rows.first { view.visibleRect.intersects($0.fullBounds) }
         let prepended = displayed.first.map { previous in
@@ -192,6 +199,7 @@ import HausModels
             }
         }
         engagement.show(in: surface, media: media, reset: switched)
+        turn.place(in: surface, lane: engagement.frame, above: engagement)
         latest.apply(Palette(surface.scene))
         placeLatest()
     }
@@ -206,6 +214,7 @@ import HausModels
         updating = true
         scroll.frame = frame
         placeLatest()
+        if let surface { turn.place(in: surface, lane: engagement.frame, above: engagement) }
         if follow { view.scrollToEndOfDocument(nil) }
         updating = false
     }

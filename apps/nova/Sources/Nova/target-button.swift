@@ -62,7 +62,7 @@ final class TargetButton: NSButton {
         if controlAction == .pick, event.keyCode == 48, event.modifierFlags.contains(.shift),
             event.modifierFlags.intersection([.command, .option, .control]).isEmpty,
             surface?.moveHomeFocus(from: self, backwards: true) == true { return }
-        if isEnabled, controlAction == .commands || controlAction == .newMenu,
+        if isEnabled, controlAction == .commands || controlAction == .newMenu || controlAction == .sectionEntry,
             event.keyCode == 36 || event.keyCode == 49,
             event.modifierFlags.intersection([.command, .option, .control]).isEmpty
         {

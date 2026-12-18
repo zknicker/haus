@@ -81,14 +81,18 @@ import NovaClient
     var quoteWidth: CGFloat = 0
     var attachments: AttachmentStrip?
     var reactions: ReactionPile?
+    var claim: ClaimChip?
     var code: [NSButton] = []
+    var tasks: [TaskBranchButton] = []
 
     func remove() {
         avatar?.removeFromSuperview()
+        claim?.removeFromSuperview()
         quote?.removeFromSuperview()
         attachments?.removeFromSuperview()
         reactions?.removeFromSuperview()
         for button in code { button.removeFromSuperview() }
+        for button in tasks { button.removeFromSuperview() }
     }
 
     func place(for row: MessageRow, in view: NSView) {
@@ -100,11 +104,17 @@ import NovaClient
         }
         if let reactions {
             reactions.frame.origin = .init(x: row.end ? row.box.maxX - reactions.frame.width : row.box.minX,
-                                          y: row.box.maxY + row.mediaHeight + 5)
+                                          y: row.box.maxY + row.mediaHeight + row.claimHeight + 5)
+        }
+        if let claim {
+            claim.frame.size.width = min(claim.intrinsicWidth, max(80, view.bounds.width * 0.75))
+            claim.frame.origin = .init(x: row.end ? row.box.maxX - claim.frame.width : row.box.minX,
+                                       y: row.box.maxY + row.mediaHeight + 4)
         }
         for (button, block) in zip(code, row.code) {
             button.frame = CGRect(x: block.box.maxX - 23, y: block.box.minY + 1, width: 22, height: 20)
         }
+        TaskBranchButton.place(tasks, for: row, in: view)
     }
 }
 
@@ -116,7 +126,9 @@ extension Transcript {
     func control(_ key: NSUserInterfaceItemIdentifier) -> NSButton? {
         for row in rowDecorations {
             if row.quote?.identifier == key { return row.quote }
+            if row.claim?.identifier == key { return row.claim }
             if let button = row.code.first(where: { $0.identifier == key }) { return button }
+            if let branch = row.tasks.first(where: { $0.identifier == key }) { return branch }
             if let sticker = row.reactions?.stickers.first(where: { $0.identifier == key }) { return sticker }
             if let tile = row.attachments?.documentView?.subviews.first(where: { $0.identifier == key }) as? NSButton {
                 return tile
@@ -174,7 +186,16 @@ extension Transcript {
                 local.reactions = pile
                 view.addSubview(pile)
             }
+            if let posted = row.message.posted, let claim = posted.visibleClaim {
+                let chip = ClaimChip(posted, claim: claim, client: client, palette: palette)
+                chip.target = self
+                chip.action = #selector(editClaim)
+                local.claim = chip
+                view.addSubview(chip)
+            }
             local.code = codeButtons(for: row, color: palette[.text])
+            local.tasks = row.message.tasks.map { TaskBranchButton($0, palette: palette, target: self) }
+            for button in local.tasks { view.addSubview(button) }
             local.place(for: row, in: view)
             return local
         }

@@ -3,9 +3,16 @@
 [Strata](../../docs/internals/strata.md) governs architecture and review. Integrate one
 [journey](parity/inventory.json) at a time with separate file ownership and proof per task.
 
+### Agent work and Decisions · 2026-12-18 UTC
+
+25 of 43 journeys have drivers. [Comparison guide](parity/README.md#agent-work-and-decisions)
+Open Inbox, Work, Find tasks or Activity and use Space or Return on a row.
+The checks cover changes to Server records, keyboard focus and recovery. Nova uses
+modal details and a simpler Work list. The board lives inside the Issue window.
+
 ### Chat and Captains · 2026-12-18 UTC
 
-Nineteen of 43 journeys have drivers. [Chat and Captain checks](parity/README.md#chat-and-captains)
+[Chat and Captain checks](parity/README.md#chat-and-captains)
 cover creating, archiving and restoring Projects, viewing and creating Captains, filtered
 search, typed references and recovery after a Server restart. Keep sidebar and tab
 foreground checks pending. A driver records specific behavior and can still expose differences.

@@ -5,6 +5,7 @@ import MetalKit
 import NovaClient
 
 @MainActor final class Surface: MTKView, MTKViewDelegate {
+    var openingDecision: String?
     let scene: Scene
     let renderer: Renderer
     let transcript = Transcript()
@@ -24,6 +25,7 @@ import NovaClient
     let chatSearch = ChatSearchPanel()
     let projectPicker = KitPicker(label: "Project")
     let machinePicker = KitPicker(label: "Machine")
+    let captainFilter = KitPicker(label: "Filter by Captain")
     let promptScroll = NSScrollView()
     let prompt = KitEditor(frame: .zero)
     var modelList: KitSearchList?
@@ -165,6 +167,7 @@ import NovaClient
     func refresh(scroll: Int32 = 0) {
         if client.tabs.current == nil && !commands.isHidden { commands.close() }
         activeDialog?.validateSession()
+        (activeDialog as? TaskDetailsDialog)?.syncOpenButton()
         chatSearch.sync()
         let recoveryFocus = (window?.firstResponder as? TargetButton).flatMap { $0.isRecovery ? $0 : nil }
         let sameChat = editingChat == client.chatID && bounds.size == scene.size
@@ -180,6 +183,7 @@ import NovaClient
         loadTabPortraits()
         alignBrowser()
         alignHomePickers()
+        alignActivityFilter()
         alignPrompt()
         if !viewer.isHidden && viewer.chat != client.chatID { viewer.close() }
         if let id = actions.messageID, client.messages?.contains(where: { $0.id == id }) != true {
@@ -188,7 +192,8 @@ import NovaClient
         transcript.show(in: self, frame: messageFrame)
         alignComposer()
         let targets = controls.enumerated().filter {
-            !$0.element.isNativeHomePicker && ![.prompt, .transcript, .editor, .files, .webContent, .divider].contains($0.element.action)
+            !$0.element.isNativeHomePicker
+                && ![.prompt, .transcript, .editor, .files, .webContent, .divider, .filter].contains($0.element.action)
         }
         // Reuse each native control by its stable identity so focus and tracking follow a reorder.
         var reusable = buttons.indexedForReuse()
@@ -226,7 +231,7 @@ import NovaClient
         if let recoveryFocus, recoveryFocus.superview == nil, !editor.isHiddenOrHasHiddenAncestor {
             window?.makeFirstResponder(editor)
         }
-        let pickers = availableHomePickers
+        let pickers = availableHomePickers + (captainFilter.isEnabled && !captainFilter.isHidden ? [captainFilter] : [])
         scene.focus = pickers.first { window?.firstResponder === $0 }?.identifier?.rawValue
             ?? (window?.firstResponder as? TargetButton)?.identifier?.rawValue
         if window?.firstResponder === divider { scene.focus = divider.identifier?.rawValue }

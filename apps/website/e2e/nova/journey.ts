@@ -9,6 +9,7 @@ import electronPath from 'electron';
 import { createAppTestFixture } from '../support/app-session.ts';
 import { assertOpaqueId, createClient, runPsql } from '../support/server.ts';
 import { galleryReviewFingerprint } from './gallery-fingerprint.ts';
+import type { JourneyID, NovaChatStep, ShellStep } from './steps.ts';
 
 const website = fileURLToPath(new URL('../../', import.meta.url));
 const build = join(website, '../nova/.build');
@@ -39,27 +40,7 @@ interface Journey extends Run {
     electron: <T>(step: ElectronStep<T>) => Promise<T>;
 }
 
-type ShellStep = 'commands' | 'home' | 'panes' | 'sidebar' | 'tabs' | 'windows';
-
-export function parity(
-    journey:
-        | 'chat.project'
-        | 'chat.dm'
-        | 'chat.search'
-        | 'chat.realtime'
-        | 'rich.references'
-        | 'agent.profile'
-        | 'gallery.review'
-        | 'chat.all'
-        | 'chat.composer'
-        | 'chat.history'
-        | 'chat.engagements'
-        | 'chat.reactions'
-        | 'chat.replies'
-        | 'chat.attachments'
-        | `shell.${ShellStep}`,
-    compare: (run: Journey) => Promise<object>
-) {
+export function parity(journey: JourneyID, compare: (run: Journey) => Promise<object>) {
     test(journey, async ({ baseURL, headless }) => {
         const foreground = journey === 'shell.tabs' || journey === 'shell.sidebar';
         if (foreground && headless) {
@@ -230,25 +211,6 @@ export function nova(
         { timeout: 30_000, signal }
     );
 }
-
-export type NovaChatStep =
-    | 'project'
-    | 'dm'
-    | 'search'
-    | 'realtime'
-    | 'references'
-    | 'profile'
-    | 'composer'
-    | 'composer-recovery'
-    | 'history'
-    | 'engagements'
-    | 'reactions'
-    | 'reaction-restore'
-    | 'reaction-removed'
-    | 'reply-send'
-    | 'reply-restore'
-    | 'attachments-send'
-    | 'attachments-restore';
 
 export async function setupPeer() {
     const peer = await createAppTestFixture('peer');

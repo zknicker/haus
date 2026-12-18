@@ -23,15 +23,23 @@ struct TranscriptEntry: Equatable {
     let quote: Quote?
     let attachments: [AttachmentMetadata]
     let staged: [DraftAttachment]
+    var tasks: [TaskBranch] = []
     var id: String? { posted?.id }
 
-    init(_ message: ChatMessage) {
+    /// `questions` maps a Decision Message's id to its question, so an answer's quote
+    /// names the Decision instead of the Markdown fallback its Message text holds.
+    init(_ message: ChatMessage, tasks: [TaskBranch] = [], questions: [String: String] = [:]) {
+        self.tasks = tasks
         posted = message
         author = message.author
         nonce = message.nonce
         content = message.content
         createdAt = message.createdAt
-        quote = message.reply.map { .init(id: $0.parent.id, content: $0.parent.content, author: $0.parent.author) }
+        quote = message.reply.map { reply in
+            let parent = reply.parent
+            let excerpt = questions[parent.id].map { "Decision · " + $0 } ?? parent.content
+            return .init(id: parent.id, content: excerpt, author: parent.author)
+        }
         attachments = message.attachments
         staged = []
     }

@@ -228,3 +228,14 @@ record IDs in each result. Only the test Server receives writes.
 | `chat.realtime` | Observe remote Project creation and archival in Nova. Withhold three events, restart the isolated Server, check message order and both drafts, then deliver another live message. |
 | `rich.references` | Type a Captain and Project reference, send, reload and follow both links. Nova opens the profile over chat. Electron opens a Captain panel. |
 | `agent.profile` | Create a Captain with a test Computer and recorded model catalog. Reopen the profile and check the Project, Machine and model. No Agent execution is exercised. |
+
+## Agent work and Decisions
+
+| `./nova.sh compare` argument | What to inspect |
+| --- | --- |
+| `agent.decisions` | Open an Inbox row by keyboard, answer once, then inspect the original chat and open count. |
+| `agent.tasks` | Check the origin and subtasks, archive the Task and return focus to its message. |
+| `agent.claims` | Change status and assignee from the chat chip and check the saved state after reload. |
+| `agent.activity` | Choose one Captain, reload, inspect the same turns and open details. Nova shows a dialog. |
+| `work.issues` | Link a Task, move the card and confirm the status in the list. Nova opens the board from an Issue. |
+| `agent.turn` | Inspect a running turn through streamed updates and reconnect. The harness supplies a local journal without executing tools. |

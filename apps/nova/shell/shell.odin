@@ -11,6 +11,7 @@ Action :: enum i32 {
     Sidebar, Reload, Transcript, Editor, Send, Select_Tab, Close_Tab, Back, Forward,
     Select_Page, Close_Page, Reload_Page, Web_Content, Divider, New_Task, Prompt, Pick, Start,
     Section, Toggle_Sidebar, Commands, Attach, Files, Cancel_Reply, Restore, Discard, New_Menu,
+    Filter, Section_Entry,
 }
 Connection :: enum i32 { Starting, Live, Reconnecting, Stopped }
 Workspace :: struct {
@@ -54,7 +55,7 @@ nova_scene :: proc "c" (s:^Workspace, rows:[^]sidebar.Row, marks:[^]Tab_Mark, w,
         draw_tabs(&c,{main.x,0,main.w,58},s.tabs,false,s.web_focused == 0,marks)
         area := ui.box(main.x,58,main.w,h-58)
         if s.section.route != .None {
-            sections.draw(&c,area,&s.section)
+            sections.draw(&c,area,&s.section,Action)
         } else if s.is_home != 0 {
             home.draw(&c,area,s.home,Action)
         } else {

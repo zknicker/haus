@@ -38,6 +38,7 @@ import HausTransport
     package let projects: Projects
     var openingChat: (id: String, newTab: Bool)?
     let scope = ServerScope()
+    weak var openBoard: IssueDesk?
     var listingTasks: Task<Void, Never>?
     let client: TRPCClient
     let auth: NativeAuthClient
@@ -48,6 +49,7 @@ import HausTransport
     var engagements = ChatActivity()
     var engagementStream: Task<Void, Never>?
     var engagementExpiry: Task<Void, Never>?
+    package internal(set) var turn: TurnFollow?
     var drafts = ChatDrafts()
     var mentionOptionsByChat: [String: [MentionOption]] = [:]
     var mentionRead: Task<Void, Never>?
@@ -139,6 +141,8 @@ import HausTransport
         listingTasks?.cancel()
         transcript.reset()
         selectEngagements(nil)
+        turn?.pause()
+        turn = nil
         ledger = ChatReadLedger()
         attachmentStaging.trash(drafts.retainedAttachments)
         attachmentImport = nil
@@ -186,6 +190,7 @@ import HausTransport
         refreshSection()
         loadMessages()
         acknowledge()
+        turn?.refresh()
     }
 
     private func refreshSection() {
@@ -253,7 +258,9 @@ import HausTransport
             changed()
         } else if connected, stream == .chatRead || stream == .chatLifecycle {
             refreshChats()
-        } else if connected, stream == .messageReactionUpdated {
+        } else if connected, stream == .decisionChanged {
+            if sections.current == .inbox { reloadSection() }
+        } else if connected, stream == .messageReactionUpdated || stream == .claimChanged {
             loadMessages()
         } else if connected, stream == .taskCreated || stream == .taskUpdated {
             refreshTasks()
