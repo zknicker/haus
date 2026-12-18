@@ -110,12 +110,20 @@ extension Surface {
     }
 
     func trackPaneFocus() {
-        guard let first = window?.firstResponder as? NSView else { return }
+        guard let first = window?.firstResponder as? NSView, !isHistoryControl(first) else { return }
         let right = scene.browser.current.map { first.isDescendant(of: $0) } ?? false
         if right != scene.webFocused {
             scene.webFocused = right
             refresh()
         }
+    }
+
+    /// Back and Forward belong to the window, so focusing them keeps the focused pane they step.
+    private func isHistoryControl(_ view: NSView) -> Bool {
+        guard let button = view as? TargetButton, button.superview === self,
+            scene.controls.indices.contains(button.tag)
+        else { return false }
+        return [.back, .forward].contains(scene.controls[button.tag].action)
     }
 
     func closePage(_ index: Int) {

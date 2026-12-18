@@ -39,7 +39,24 @@ final class CaptainProfilePanel: SurfaceModal {
     private(set) var profile: CaptainProfile?
     private(set) var card = CGRect.zero
     private var reading: Task<Void, Never>?
-    override var keyLoop: [NSView] { [done] }
+    private lazy var options = [
+        NSButton(title: "Reminders", target: self, action: #selector(reminders)),
+        NSButton(title: "Skills", target: self, action: #selector(skills)),
+        NSButton(title: "Usage", target: self, action: #selector(usage)),
+        NSButton(title: "Triggers", target: self, action: #selector(triggers)),
+    ]
+    override var keyLoop: [NSView] { options + [done] }
+
+    private func openSection(_ open: (Surface, String) -> Void) {
+        guard let host, let agentID, profile != nil else { return }
+        dismiss()
+        open(host, agentID)
+    }
+
+    @objc private func reminders() { openSection { $0.showReminders(agentID: $1) } }
+    @objc private func skills() { openSection { $0.showSkills(agentID: $1) } }
+    @objc private func usage() { openSection { $0.showUsage(agentID: $1) } }
+    @objc private func triggers() { openSection { $0.showTriggers(agentID: $1) } }
 
     init() {
         super.init(title: "Captain")
@@ -49,6 +66,7 @@ final class CaptainProfilePanel: SurfaceModal {
         status.textColor = .secondaryLabelColor
         done.bezelStyle = .rounded
         done.keyEquivalent = "\r"
+        for option in options { addSubview(option) }
         done.target = self
         done.action = #selector(close)
         for view in [heading, status, done] + rows.flatMap({ [$0.label, $0.value] }) { addSubview(view) }
@@ -58,6 +76,13 @@ final class CaptainProfilePanel: SurfaceModal {
 
     func open(agentID: String, in surface: Surface) {
         self.agentID = agentID
+        if surface.client.server?.role == .member {
+            options.removeAll { option in
+                guard option.action == #selector(reminders) || option.action == #selector(triggers) else { return false }
+                option.removeFromSuperview()
+                return true
+            }
+        }
         show(nil, notice: "Loading profile…")
         present(in: surface, focus: done)
         reading = Task { [weak self] in
@@ -134,6 +159,14 @@ final class CaptainProfilePanel: SurfaceModal {
             y += height + 10
             placed += [row.label, row.value]
         }
+        for (index, option) in options.enumerated() {
+            option.isHidden = profile == nil
+            if option.isHidden { continue }
+            let step = (text + 6) / 2
+            option.frame = CGRect(x: inset + CGFloat(index % 2) * step, y: y, width: step - 6, height: 28)
+            placed.append(option)
+            if index % 2 == 1 { y += 32 }
+        }
         done.sizeToFit()
         let button = CGSize(width: max(76, done.frame.width), height: done.frame.height)
         done.frame = CGRect(origin: CGPoint(x: inset + text - button.width, y: y + 6), size: button)
@@ -158,6 +191,6 @@ final class CaptainProfilePanel: SurfaceModal {
     }
 
     override func accessibilityChildren() -> [Any]? {
-        ([heading, status] + rows.map(\.value) + [done]).filter { !$0.isHidden }
+        ([heading, status] + rows.map(\.value) + options + [done]).filter { !$0.isHidden }
     }
 }

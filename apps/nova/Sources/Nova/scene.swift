@@ -215,7 +215,7 @@ extension Command { var action: Action { Action(rawValue: option)! } }
                 chat.kind == .channel, let name = chat.name { return name }
             return tabName(i)
         case "page": return browser.pages[Int(item.value)].label
-        case "address": return browser.current?.url?.absoluteString ?? "Loading…"
+        case "address": return browser.current?.address ?? "Loading…"
         case "unread":
             let count = rows[Int(item.value)].chat?.unreadCount ?? 0
             return count > 99 ? "99+" : String(count)

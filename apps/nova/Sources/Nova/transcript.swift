@@ -20,6 +20,7 @@ import HausModels
     private var captainLinks: TranscriptCaptainLinks?
     private var light: Int32?
     private var highContrast = false
+    private var textScale: CGFloat = 0
     private var width: CGFloat = 0
     private var browsingHistory = false
     private(set) var rows: [MessageRow] = []
@@ -28,6 +29,7 @@ import HausModels
     }
     var focusedReply: String?
     let media = TranscriptMedia()
+    let blocks = TranscriptBlocks()
     var rowDecorations: [MessageDecorations] = []
     var updating = false
 
@@ -130,8 +132,9 @@ import HausModels
         let captainLinks = TranscriptCaptainLinks(client)
         let contrast = surface.scene.highContrast
         let contentChanged = switched || displayed != messages || light != surface.scene.light ||
-            highContrast != contrast || self.projectLinks != projectLinks || self.captainLinks != captainLinks
-        let rebuild = contentChanged || width != size.width
+            highContrast != contrast || textScale != surface.scene.textScale
+            || self.projectLinks != projectLinks || self.captainLinks != captainLinks
+        let rebuild = blocks.takeDirty() || contentChanged || width != size.width
         if rebuild {
             motion.cancel()
             let focused = view.window?.firstResponder as? NSButton
@@ -144,6 +147,7 @@ import HausModels
             viewer = client.viewerID
             light = surface.scene.light
             highContrast = contrast
+            textScale = surface.scene.textScale
             width = size.width
             if switched {
                 surface.actions.close()
@@ -152,7 +156,7 @@ import HausModels
             view.minSize = size
             view.setFrameSize(size)
             let style = MessageBody(palette: Palette(surface.scene), width: width - 16, viewer: viewer,
-                                    projectLinks: projectLinks, captainLinks: captainLinks)
+                                    projectLinks: projectLinks, captainLinks: captainLinks, blockHeight: blocks.height)
             if contentChanged { prepared = messages.map(style.prepare) }
             let (text, next) = style.layout(prepared)
             view.textStorage?.setAttributedString(text)
@@ -277,9 +281,11 @@ import HausModels
             if rows[i].end { rect.size.width = view.bounds.width - origin.x - rect.minX }
             if !rows[i].body { rect.size.height = 4 }
             let code = codePanels(in: rows[i].range, bubble: &rect)
+            blocks.widen(rows[i].range, bubble: &rect, in: self)
             rows[i].box = rect
             rows[i].code = code
         }
+        blocks.place(in: self)
         view.needsDisplay = true
     }
 

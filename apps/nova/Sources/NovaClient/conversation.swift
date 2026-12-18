@@ -24,6 +24,7 @@ import HausTransport
     package var readFailed: Bool { transcript.readFailed || listFailed || markerFailed }
     package var workspaceReady: (() -> Void)?
     package var changed: () -> Void = {}
+    package var notifier: MessageNotifier?
     package var isReading: Bool { transcript.isReading }
     package var messages: [ChatMessage]? { transcript.messages }
     package var isBrowsingHistory: Bool { transcript.isBrowsingHistory }

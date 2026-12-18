@@ -16,6 +16,8 @@ case "$mode" in
     case "${2:-}" in
       chat.project|chat.dm|chat.search|chat.realtime|rich.references|agent.profile) journey="${2/./\\.}$" ;;
       agent.tasks|agent.decisions|agent.activity|work.issues|agent.turn|agent.claims) journey="${2/./\\.}$" ;;
+      settings.appearance|agent.reminders|settings.usage|agent.skills|agent.triggers|desktop.notifications) journey="${2/./\\.}$" ;;
+      drive.files|drive.revisions|drive.sharing|browser.tabs|rich.pages) journey="${2/./\\.}$" ;;
       chat.all) journey='chat\.all$' ;;
       chat.composer|chat.history|chat.engagements|chat.reactions|chat.replies|chat.attachments) journey="chat\\.${2#chat.}$" ;;
       shell.home|shell.commands|shell.panes|shell.windows) journey="shell\\.${2#shell.}$" ;;
@@ -26,7 +28,7 @@ case "$mode" in
         fi
         display=--headed
         journey="shell\\.${2#shell.}$" ;;
-      *) echo "Available comparisons: chat.project, chat.dm, chat.search, chat.realtime, rich.references, agent.profile, agent.tasks, agent.decisions, agent.activity, work.issues, agent.turn, agent.claims, chat.all, chat.composer, chat.history, chat.engagements, chat.reactions, chat.replies, chat.attachments, shell.home, shell.commands, shell.sidebar, shell.tabs, shell.panes, shell.windows" >&2; exit 2 ;;
+      *) echo "See apps/nova/parity/inventory.json for available journeys." >&2; exit 2 ;;
     esac ;;
   *) echo "Usage: ./nova.sh [open|check|build|compare <journey> [--foreground|--live-pacing]]" >&2; exit 2 ;;
 esac
@@ -63,5 +65,9 @@ case "$mode" in
     export NOVA_PAGE_PORT
     cd ../website
     bunx tsc --project e2e/nova --incremental --tsBuildInfoFile ../nova/.build/e2e.tsbuildinfo
-    HAUS_DEV_STACK=1 HAUS_E2E_TEST_DIR=./e2e/nova exec bun e2e/run-playwright.ts --grep "$journey" $display ;;
+    runner=e2e/run-playwright.ts
+    case "$2" in
+      drive.files|drive.revisions|rich.pages) runner=e2e/nova/with-storage.mjs ;;
+    esac
+    HAUS_DEV_STACK=1 HAUS_E2E_TEST_DIR=./e2e/nova exec bun "$runner" --grep "$journey" $display ;;
 esac

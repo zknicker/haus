@@ -163,21 +163,21 @@
     {
         "id": "agent.reminders",
         "sprint": 4,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Inspect a Captain's scheduled reminder and follow its execution history to the resulting message.",
         "reference": "docs/features/reminders.md"
     },
     {
         "id": "agent.triggers",
         "sprint": 4,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Create a Trigger, send a test fire, inspect the history and disable the Trigger.",
         "reference": "docs/features/triggers.md"
     },
     {
         "id": "agent.skills",
         "sprint": 4,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Import a skill from a Computer and verify that only the selected Captain gains it.",
         "reference": "docs/features/skills.md"
     },
@@ -191,7 +191,7 @@
     {
         "id": "desktop.notifications",
         "sprint": 4,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Receive one background notification for a live mention, click through to its chat and avoid repeats on reconnect.",
         "reference": "docs/features/notifications.md"
     },
@@ -205,35 +205,35 @@
     {
         "id": "rich.pages",
         "sprint": 5,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Read an Agent's inline visual and open its page card in the Drive viewer beside the chat.",
         "reference": "docs/internals/widgets.md"
     },
     {
         "id": "drive.files",
         "sprint": 5,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Drop files into Drive, select several and move them together into a folder.",
         "reference": "apps/website/e2e/tests/artifact-multi-select.spec.ts"
     },
     {
         "id": "drive.revisions",
         "sprint": 5,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Compare two file revisions and restore the older one.",
         "reference": "apps/website/e2e/tests/drive.spec.ts"
     },
     {
         "id": "drive.sharing",
         "sprint": 5,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Copy a file's public link, confirm its public status and revoke access.",
         "reference": "apps/website/e2e/tests/artifact-public-links.spec.ts"
     },
     {
         "id": "browser.tabs",
         "sprint": 5,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Open a web link in the right pane, navigate back and confirm that website logins stay separate from Haus sign-in.",
         "reference": "docs/features/browser-tabs.md"
     },
@@ -261,7 +261,7 @@
     {
         "id": "settings.appearance",
         "sprint": 6,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Change theme, mode and text size and see the choices persist across windows on this Mac.",
         "reference": "docs/features/appearance.md"
     },
@@ -275,7 +275,7 @@
     {
         "id": "settings.usage",
         "sprint": 6,
-        "status": "uncovered",
+        "status": "candidate",
         "outcome": "Open Usage from a Captain profile, change the date range and verify the Agent filter.",
         "reference": "docs/features/usage.md"
     },

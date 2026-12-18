@@ -32,9 +32,7 @@ draw :: proc(c:^ui.Canvas, area:ui.Box, s:^View, $Action:typeid) {
     s.first = clamp(s.first,0,max(s.count-visible,0))
     for i in s.first..<min(s.count,s.first+visible) {
         y := top+f32(i-s.first)*60
-        if s.route != .Drive {
-            ui.target(c,{left,y,width,60},"Open",Action.Section_Entry,i)
-        }
+        ui.target(c,{left,y,width,60},"Open",Action.Section_Entry,i)
         ui.fill(c,{left,y,width,1},.Line)
         ui.symbol(c,{left,y,24,60},icons[s.route],s.route == .Drive ? .Accent : .Muted,18)
         ui.value(c,{left+38,y+9,width-38,22},"entry",i,.Label)

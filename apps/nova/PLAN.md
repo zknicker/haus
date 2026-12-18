@@ -3,9 +3,19 @@
 [Strata](../../docs/internals/strata.md) governs architecture and review. Integrate one
 [journey](parity/inventory.json) at a time with separate file ownership and proof per task.
 
+### Captains, settings, Drive and browser · 2026-12-18 UTC
+
+36 of 43 journeys have drivers. [Comparison guide](parity/README.md#captains-settings-drive-and-browser)
+Open a Captain’s profile for Reminders, Triggers, Skills and Usage. Use the Nova
+menu for Appearance or Notifications. Check uploads, revision restore and sharing
+from Drive. See the comparison guide for what the isolated harness can verify.
+Native dialogs differ from Electron’s full pages and drawers. Check the listed
+behaviors separately from visual parity. Next, isolate session and access changes
+before tackling account connections, Device permissions, vaults and updates.
+
 ### Agent work and Decisions · 2026-12-18 UTC
 
-25 of 43 journeys have drivers. [Comparison guide](parity/README.md#agent-work-and-decisions)
+[Comparison guide](parity/README.md#agent-work-and-decisions)
 Open Inbox, Work, Find tasks or Activity and use Space or Return on a row.
 The checks cover changes to Server records, keyboard focus and recovery. Nova uses
 modal details and a simpler Work list. The board lives inside the Issue window.

@@ -239,3 +239,19 @@ record IDs in each result. Only the test Server receives writes.
 | `agent.activity` | Choose one Captain, reload, inspect the same turns and open details. Nova shows a dialog. |
 | `work.issues` | Link a Task, move the card and confirm the status in the list. Nova opens the board from an Issue. |
 | `agent.turn` | Inspect a running turn through streamed updates and reconnect. The harness supplies a local journal without executing tools. |
+
+## Captains, settings, Drive and browser
+
+| `./nova.sh compare` argument | What to inspect |
+| --- | --- |
+| `agent.reminders` | Read a scheduled reminder and open the result from execution history. |
+| `agent.triggers` | Create a webhook, send a test fire, inspect its history and disable it. |
+| `agent.skills` | Check the selected Captain receives the skill and the other Captain does not. An isolated Computer fixture reports inventory and receives the request. |
+| `settings.usage` | Check one week and one month against Server token totals and switch Captains. |
+| `settings.appearance` | Change theme, mode and text size across two windows. Check a locked theme and persisted settings. |
+| `desktop.notifications` | Nova records delivery locally and routes a click through the normal handler. Check default off, deduplication and recovery. Electron shows the same messages. OS permissions and banners remain untested. |
+| `drive.files` | Check row selection, Shift-Down, context actions and the Server files after upload and move. Nova uses private pasteboards at the drop handler. Physical drag tracking is untested. |
+| `drive.revisions` | Compare text, restore the earlier revision and verify the new revision’s checksum. |
+| `drive.sharing` | Nova copies to a private pasteboard. Electron uses a Server-issued link and disables it. The system clipboard stays untouched. |
+| `browser.tabs` | Sign in to a loopback site, step history and check cookie isolation. Electron uses site history. Its web pane is captured separately in `electron-site.png`. Nova uses window buttons with an ephemeral comparison profile. Cross-launch sign-in is untested. |
+| `rich.pages` | Read an inline visual and open its page card. Nova uses an isolated viewer and blocks outgoing navigation. |

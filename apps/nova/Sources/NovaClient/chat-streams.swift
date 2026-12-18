@@ -44,15 +44,18 @@ extension Conversation {
                 }
             }
             group.addTask {
-                try await self.observe(.messageCreated, scope) { (event: MessageCreatedEvent) in
+                try await self.observe(.messageCreated, scope) { (event: MessageCreated) in
                     guard event.serverID == scope.serverID else { return }
                     if event.chatID == self.chatID { self.loadMessages() }
                     if event.taskID == nil { self.refreshChats() }
+                    self.offerAlert(event)
                 }
             }
             group.addTask {
                 try await self.observe(.chatRead, scope) { (event: ChatReadEvent) in
-                    guard event.serverID == scope.serverID, event.taskID == nil else { return }
+                    guard event.serverID == scope.serverID else { return }
+                    self.observeRead(event)
+                    guard event.taskID == nil else { return }
                     self.refreshChats(readChatID: event.chatID)
                 }
             }

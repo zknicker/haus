@@ -54,6 +54,10 @@ extension Surface: NSMenuItemValidation {
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(toggleNotifications) {
+            item.state = notificationsEnabled ? .on : .off
+            if lifetime.notifications.requesting { return false }
+        }
         if activeDialog != nil || actions.modal || !viewer.isHidden { return false }
         if !commands.isHidden { return item.action == #selector(showCommands) }
         if !chatSearch.isHidden { return item.action == #selector(showChatSearch) }
@@ -109,7 +113,8 @@ extension Surface: NSMenuItemValidation {
             case .issues: openIssue(id: id)
             case .activity: openActivity(id: id)
             case .tasks: openTaskDetails(id: id)
-            case .drive, nil: break
+            case .drive: openDrive(path: id)
+            case nil: break
             }
         case .commands: showCommands()
         case .newMenu: showNewTaskMenu(from: sender)

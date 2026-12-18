@@ -5,10 +5,14 @@ import NovaClient
 @MainActor final class Lifetime: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var windows: [NSWindow] = []
     private var connections: [ObjectIdentifier: Task<Void, Never>] = [:]
+    let notifications = MessageNotifications(
+        delivery: parity ? RecordingDelivery() as any NotificationDelivery : SystemDelivery(),
+        preferences: parity ? Parity.preferences : .standard)
     var surfaces: [Surface] { windows.compactMap { $0.contentView as? Surface } }
 
     @discardableResult func openWindow(ready: @escaping (Surface) throws -> Void) throws -> Surface {
         let client = Conversation(port: port, preferences: parity ? Parity.preferences : .standard)
+        client.notifier = notifications.notifier
         let surface = try Surface(Scene(client), Renderer())
         let window = NSWindow(
             contentRect: surface.bounds, styleMask: [.titled, .closable, .miniaturizable, .resizable],
@@ -23,7 +27,7 @@ import NovaClient
         } else {
             window.center()
         }
-        if parity { window.appearance = NSAppearance(named: Parity.sending ? .darkAqua : .aqua) }
+        surface.followAppearance()
         windows.append(window)
         if windows.count == 1 {
             if !parity { window.setFrameAutosaveName("HausNova") }
@@ -130,7 +134,11 @@ import NovaClient
             menu.addItem(withTitle: name, action: nil, keyEquivalent: "").submenu = items
             return items
         }
-        group("Haus Nova").addItem(
+        let app = group("Haus Nova")
+        app.addItem(withTitle: "Appearance…", action: #selector(Surface.showAppearance), keyEquivalent: ",").target = surface
+        app.addItem(withTitle: "Notifications", action: #selector(Surface.toggleNotifications), keyEquivalent: "").target = surface
+        app.addItem(.separator())
+        app.addItem(
             withTitle: "Quit Haus Nova", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let file = group("File")
         file.addItem(withTitle: "New Window", action: #selector(newWindow), keyEquivalent: "n").target = self

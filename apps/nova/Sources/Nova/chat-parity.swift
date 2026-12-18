@@ -5,6 +5,8 @@ extension Parity {
     enum ChatStep: String {
         case project, dm, search, realtime, references, profile
         case tasks, decisions, activity, issues, turn, claims
+        case appearance, reminders, usage, skills, triggers, notifications
+        case drive, revisions, sharing, browser, pages
         case composer, history, engagements, composerRecovery = "composer-recovery"
         case reactions, reactionRestore = "reaction-restore", reactionRemoved = "reaction-removed"
         case replySend = "reply-send", replyRestore = "reply-restore"
@@ -27,6 +29,17 @@ extension Parity {
         case .issues: report = try await issues(surface, data, output: output)
         case .turn: report = try await turn(surface, data, output: output)
         case .claims: report = try await claims(surface, data, output: output)
+        case .appearance: report = try await appearance(surface, data, output: output)
+        case .reminders: report = try await reminders(surface, data, output: output)
+        case .usage: report = try await usage(surface, data, output: output)
+        case .skills: report = try await skills(surface, data, output: output)
+        case .triggers: report = try await triggers(surface, data, output: output)
+        case .notifications: report = try await notifications(surface, data, output: output)
+        case .drive: report = try await drive(surface, data, output: output)
+        case .revisions: report = try await revisions(surface, data, output: output)
+        case .sharing: report = try await sharing(surface, data, output: output)
+        case .browser: report = try await browser(surface, data, output: output)
+        case .pages: report = try await pages(surface, data, output: output)
         case .composerRecovery: report = try await composerRecovery(surface, data, output: output)
         case .composer: report = try await composer(surface, data, output: output)
         case .history: report = try await history(surface, data, output: output)

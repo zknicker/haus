@@ -69,6 +69,7 @@ extension AttachmentMetadata {
     let viewer: String?
     let projectLinks: TranscriptProjectLinks
     let captainLinks: TranscriptCaptainLinks
+    var blockHeight: @MainActor (AgentBlock) -> CGFloat = { _ in AgentHtmlDocument.heights.fallback }
 
     func layout(_ messages: [Prepared]) -> (NSAttributedString, [MessageRow]) {
         let text = NSMutableAttributedString()
@@ -114,10 +115,13 @@ extension AttachmentMetadata {
         let source = message.content.isEmpty ? "\u{200b}" : message.content
         let mine = message.author.person && message.author.id == viewer
         let foreground = palette[mine ? .on_accent : .text]
-        let rendered = richMarkdown(source, palette: palette, foreground: foreground) { url in
-            projectLinks.projectID(for: url, in: message.posted) != nil
-                || captainLinks.agentID(for: url, in: message.posted) != nil
+        let markdown: @MainActor (String) -> NSAttributedString = { (text: String) in
+            richMarkdown(text, palette: palette, foreground: foreground) { url in
+                projectLinks.projectID(for: url, in: message.posted) != nil
+                    || captainLinks.agentID(for: url, in: message.posted) != nil
+            }
         }
+        let rendered = message.author.person ? markdown(source) : AgentBlock.compose(message, markdown: markdown)
         let body = NSMutableAttributedString(attributedString: rendered)
         if body.length == 0 { body.append(NSAttributedString(string: source)) }
         var indent: CGFloat = 0
@@ -149,6 +153,9 @@ extension AttachmentMetadata {
             paragraph.firstLineHeadIndent += leading
             paragraph.tailIndent = end ? -pad : leading + maxWidth
             if start == 0 { paragraph.paragraphSpacingBefore = before }
+            if let block = body.attribute(.agentBlock, at: start, effectiveRange: nil) as? AgentBlock {
+                paragraph.paragraphSpacing = blockHeight(block) + TranscriptBlocks.gap - paragraph.minimumLineHeight
+            }
             body.addAttribute(.paragraphStyle, value: paragraph, range: range)
             start = NSMaxRange(range)
         }

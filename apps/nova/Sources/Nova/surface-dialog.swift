@@ -69,7 +69,7 @@ import AppKit
     override func accessibilityChildren() -> [Any]? { NSAccessibility.unignoredChildren(from: card.subviews) }
 
     func button(_ title: String, _ action: Selector, key: String = "") -> NSButton {
-        let button = NSButton(title: title, target: self, action: action)
+        let button = DialogButton(title: title, target: self, action: action)
         button.bezelStyle = .push
         button.keyEquivalent = key
         button.identifier = .init("dialog." + title.lowercased())
@@ -77,4 +77,9 @@ import AppKit
         card.addSubview(button)
         return button
     }
+}
+
+private final class DialogButton: NSButton {
+    override var acceptsFirstResponder: Bool { isEnabled }
+    override var canBecomeKeyView: Bool { isEnabled && !isHiddenOrHasHiddenAncestor }
 }

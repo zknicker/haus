@@ -67,6 +67,17 @@ focus. A hidden channel can still gain an unread badge.
 - Click Captains or a folder to fold or expand it. Folding stays local. Folders
   belong to your account on the worktree Server.
 
+## Captains, preferences and Drive
+
+- Right-click a Captain and choose Profile. Open Reminders to follow a result, Triggers
+  to create and test a webhook, Skills to import a skill or Usage to inspect token totals.
+  A webhook secret appears once. Keep it private.
+- Use Haus Nova → Appearance (Command-,) to change the theme and text size across windows.
+  Notifications start off. Enabling them from the same menu can request macOS permission.
+- In Drive, choose an area to browse. Return opens a folder and Command-Up goes back up.
+  Drop files to upload them. Select multiple rows to move them together. Right-click a
+  file to open Revisions or Sharing.
+
 ## Conversation tabs
 
 - Click a conversation to navigate in place. Shift-click opens it in a selected tab.
@@ -90,6 +101,10 @@ Use View → Swap Chat and Web Panes or Option-Command-X to trade sides. Control
 plus Left or Right focuses the pane on that side. Closing the last web page restores
 the full-width conversation.
 
+Agent pages open beside chat in an isolated viewer. Their scripts can run locally.
+External assets and outgoing navigation are blocked. Ordinary website tabs share
+a separate website session across Nova windows.
+
 On a normal quit, Nova saves window frames, open tabs, history, chat draft text,
 web URLs, sidebar visibility and split position in Application Support under
 `Haus Nova/Workspaces`, scoped to the local Server and viewer. Reopening reloads the
@@ -103,9 +118,8 @@ their window.
 `./nova.sh check` compiles each Odin feature with Haus Kit, builds the shell and the Swift
 packages, tests tab history, drafts and retries, compiles Metal and verifies the signature. Run
 `./nova.sh compare <journey>` for an [isolated desktop comparison](parity/README.md).
-Use `chat.all`, `chat.composer`, `chat.history`, `chat.engagements`, `chat.replies`,
-`chat.reactions`, `chat.attachments`, `shell.home`,
-`shell.commands`, `shell.windows` or `shell.panes` to compare both clients offscreen.
+See the [inventory](parity/inventory.json) for journey names. Drive uploads, revision
+restore and page comparisons need `versitygw` on PATH for isolated object storage.
 The `shell.sidebar` and `shell.tabs` checks require `--foreground` because they use a real
 sheet or active window. These checks bring apps to the front and need an idle, unlocked Mac.
 See [Strata](../../docs/internals/strata.md)

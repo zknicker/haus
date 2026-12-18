@@ -71,7 +71,7 @@ extension Parity {
         let titles = menu.items.filter { !$0.isSeparatorItem }.map(\.title)
         menu.performActionForItem(at: menu.index(of: item))
         guard let panel = surface.openCaptainProfile, panel.agentID == request.agentID,
-            window.firstResponder === panel.done, panel.done.nextKeyView === panel.done,
+            window.firstResponder === panel.done, panel.done.nextKeyView === panel.keyLoop.first, panel.keyLoop.count == 5,
             surface.hitTest(surface.convert(center, to: surface.superview)) === panel,
             (surface.accessibilityChildren() as? [NSView]) == [panel]
         else { throw Failure(reason: "Profile did not open as a modal with Done focused") }
