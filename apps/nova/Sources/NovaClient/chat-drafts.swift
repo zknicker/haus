@@ -170,6 +170,10 @@ struct ChatDrafts {
         }
     }
 
+    var unsentText: [String: String] {
+        editable.compactMapValues { $0.text.isEmpty || $0.retryNonce != nil ? nil : $0.text }
+    }
+
     private var editable: [String: Conversation.Draft] = [:]
     private var failed: [String: [Conversation.FailedSend]] = [:]
     private var inFlight: [String: Attempt] = [:]

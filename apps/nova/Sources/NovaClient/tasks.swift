@@ -11,9 +11,14 @@ extension Conversation {
                     TaskProcedures.listActive, ServerScopeInput(serverID: ticket.serverID))
                 guard scope.isCurrent(ticket), !Task.isCancelled else { return }
                 let active = HomeSidebar.openTasks(loaded).filter { $0.chatID != nil }
-                guard active != sidebar.tasks else { return }
-                sidebar.showTasks(active)
-                reconcileTabs()
+                if active != sidebar.tasks {
+                    sidebar.showTasks(active)
+                    reconcileTabs()
+                }
+                if let ready = workspaceReady {
+                    workspaceReady = nil
+                    ready()
+                }
             } catch {
                 if !Task.isCancelled { print("Active Tasks unavailable", error.localizedDescription) }
             }

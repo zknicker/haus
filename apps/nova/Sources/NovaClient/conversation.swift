@@ -9,7 +9,7 @@ import HausTransport
     package private(set) var server: ServerSummary?
     package private(set) var viewerID: String?
     package private(set) var chats: [ChatSummary] = []
-    package private(set) var tabs = Tabs()
+    package internal(set) var tabs = Tabs()
     package var destination: Destination? { tabs.current?.destination }
     package var chatID: String? { selected?.id ?? selectedTask?.chatID }
     package var selectedTask: TaskRecord? {
@@ -22,6 +22,7 @@ import HausTransport
     }
     package private(set) var connection = Connection.starting
     package var readFailed: Bool { transcript.readFailed || listFailed || markerFailed }
+    package var workspaceReady: (() -> Void)?
     package var changed: () -> Void = {}
     package var isReading: Bool { transcript.isReading }
     package var messages: [ChatMessage]? { transcript.messages }
@@ -159,7 +160,7 @@ import HausTransport
         if previous != nil && previous != destination { didSelect() } else { changed() }
     }
 
-    private func didSelect() {
+    func didSelect() {
         focused = false
         markerFailed = false
         let input = chatID.flatMap { chatID in server.map { ChatScopeInput(chatID: chatID, serverID: $0.id) } }

@@ -3,7 +3,7 @@ import HausAppModel
 import HausModels
 import HausTransport
 
-package enum Section: Int32, CaseIterable, Sendable {
+package enum Section: Int32, CaseIterable, Sendable, Codable {
     case inbox, issues, tasks, drive, activity
 
     package var title: String {
