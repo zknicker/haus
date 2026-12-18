@@ -31,7 +31,7 @@ export async function recordAgentIssueWait(
     const found = await findIssueByCode(tx, serverId, input.code);
     const issue = await lockIssue(tx, serverId, found.id);
     const owner = issue.assignee;
-    if (!owner || !forgePilotEnabled() || !(await ownsPilotIssue(tx, runner, owner))) {
+    if (!owner || !forgePilotEnabled(issue.id) || !(await ownsPilotIssue(tx, runner, owner))) {
         throw new IssueInvariantError(
             'Only an enabled pilot Captain or its crew Task assigned to this Issue can record its wait.'
         );

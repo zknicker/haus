@@ -117,6 +117,7 @@ function turnHostDriver() {
 export type ServerStandIn = ReturnType<typeof serverStandIn>;
 
 export function serverStandIn(routes: StandInRoutes = {}) {
+    let agentVersion: string | null = null;
     const received: RunnerUpFrame[] = [];
     const waiters: { resolve(frame: RunnerUpFrame): void; type: string }[] = [];
     const requests: StandInRequest[] = [];
@@ -140,6 +141,7 @@ export function serverStandIn(routes: StandInRoutes = {}) {
         fetch: async (request, bun) => {
             const url = new URL(request.url);
             if (url.pathname === runnerSocketPath) {
+                agentVersion = url.searchParams.get('agentVersion');
                 return bun.upgrade(request, { data: undefined })
                     ? undefined
                     : new Response('upgrade failed', { status: 400 });
@@ -182,6 +184,9 @@ export function serverStandIn(routes: StandInRoutes = {}) {
     cleanups.push(() => server.stop(true));
     const send = (frame: unknown) => runner?.send(JSON.stringify(frame));
     return {
+        get agentVersion() {
+            return agentVersion;
+        },
         answer(result: {
             exitCode?: number;
             outcome: InvocationOutcome;

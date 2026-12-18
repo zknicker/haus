@@ -98,6 +98,10 @@ test('wait writes reject disabled, reassigned, parked, closed, and resolved depe
         reason: 'Checking wait authorization.',
     } as const;
 
+    process.env.HAUS_FORGE_PILOT = `${forgePilotAgentId}:${dependency.issue.id}`;
+    await expect(writeAgentIssueWait(connection.db, forgeRunner, waitInput)).rejects.toThrow(
+        'enabled pilot Captain'
+    );
     process.env.HAUS_FORGE_PILOT = '0';
     await expect(writeAgentIssueWait(connection.db, forgeRunner, waitInput)).rejects.toThrow(
         'enabled pilot Captain'

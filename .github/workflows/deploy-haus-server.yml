@@ -264,10 +264,15 @@ jobs:
       # without any privileged helper.
       - name: Render the Server environment
         env:
+          HAUS_FORGE_PILOT: ${{ vars.HAUS_FORGE_PILOT }}
           VARLOCK_ENV: production
           DEPLOY_AGENT_PRODUCTION_OP_TOKEN: ${{ secrets.GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN }}
         run: |
           set -euo pipefail
+          if [[ -n "$HAUS_FORGE_PILOT" && ! "$HAUS_FORGE_PILOT" =~ ^agt_[A-Za-z0-9_-]+:iss_[A-Za-z0-9_-]+$ ]]; then
+            echo 'Production idle pickup requires exactly one Captain and one Issue.'
+            exit 1
+          fi
           # Resolution is the one place this deploy leaves the machine: varlock
           # reads every production value from 1Password, and a 502 there has
           # already failed an otherwise healthy deploy. Rendering is idempotent

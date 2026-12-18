@@ -63,7 +63,7 @@ export async function queueIssueWakes(
             wake.kind === 'issue_assignment'
                 ? ({
                       ...base,
-                      ...(forgePilotEnabled() &&
+                      ...(forgePilotEnabled(issue.id) &&
                       isForgePilotAgent(
                           wake.recipient.kind === 'task'
                               ? await taskCaptain(tx, serverId, wake.recipient.taskId)

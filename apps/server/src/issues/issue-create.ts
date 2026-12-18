@@ -87,7 +87,7 @@ export async function createIssue(db: HausDatabase, actor: IssueActor, input: Is
         if (input.labelIds) {
             await writeIssueLabels(tx, { issueId: id, labelIds: input.labelIds, serverId });
         }
-        const changes = creationChanges(assignee);
+        const changes = creationChanges(id, assignee);
         if (assignee?.kind === 'task') {
             await insertIssueTaskLink(tx, {
                 actor,
@@ -129,10 +129,10 @@ export async function createIssue(db: HausDatabase, actor: IssueActor, input: Is
     });
 }
 
-function creationChanges(assignee: IssueActor | null) {
+function creationChanges(issueId: string, assignee: IssueActor | null) {
     const changes: IssueChange[] = [{ kind: 'created' }];
     if (
-        forgePilotEnabled() &&
+        forgePilotEnabled(issueId) &&
         assignee?.kind === 'captain' &&
         isForgePilotAgent(assignee.agentId)
     ) {

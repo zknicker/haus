@@ -20,7 +20,7 @@ export async function readIssuePilot(
     events: readonly IssueEvent[],
     viewerUserId: string | null = null
 ) {
-    if (!forgePilotEnabled()) {
+    if (!forgePilotEnabled(issue.id)) {
         return null;
     }
     const assignment = assignmentForForge(issue, events);

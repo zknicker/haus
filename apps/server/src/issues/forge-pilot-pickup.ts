@@ -14,7 +14,7 @@ import {
     tasksTable,
 } from '../postgres/schema.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
-import { forgePilotAgentId, forgePilotEnabled } from './forge-pilot-config.ts';
+import { forgePilotAgentId, forgePilotScope } from './forge-pilot-config.ts';
 
 export const forgePickupPrefix = 'forge-pickup:';
 
@@ -23,7 +23,8 @@ export function forgePickupKey(issueId: string, assignmentVersion?: number) {
 }
 
 export async function queueForgeIdlePickup(db: HausDatabase) {
-    if (!forgePilotEnabled()) {
+    const scope = forgePilotScope();
+    if (!scope) {
         return null;
     }
     return await db.transaction(async (tx) => {
@@ -45,7 +46,7 @@ export async function queueForgeIdlePickup(db: HausDatabase) {
         if (!(await stillEligible(tx, agent.serverId))) {
             return null;
         }
-        const [candidate] = await listCandidates(tx, agent.serverId);
+        const [candidate] = await listCandidates(tx, agent.serverId, scope.issueId);
         if (!candidate?.channelName) {
             return null;
         }
@@ -76,7 +77,7 @@ export async function queueForgeIdlePickup(db: HausDatabase) {
     });
 }
 
-async function listCandidates(tx: HausDatabase, serverId: string) {
+async function listCandidates(tx: HausDatabase, serverId: string, issueId: string | null) {
     const assignmentVersion = sql<number>`coalesce((
         select cast(assignment_event.change ->> 'assignmentVersion' as integer)
         from issue_events assignment_event
@@ -133,6 +134,7 @@ async function listCandidates(tx: HausDatabase, serverId: string) {
             and(
                 eq(issuesTable.serverId, serverId),
                 eq(issuesTable.assigneeAgentId, forgePilotAgentId),
+                issueId ? eq(issuesTable.id, issueId) : undefined,
                 isNull(issuesTable.parentId),
                 eq(issuesTable.state, 'todo'),
                 isNull(issuesTable.assigneeTaskId),
@@ -189,6 +191,7 @@ async function stillEligible(tx: HausDatabase, serverId: string) {
         .select({
             activeRunId: agentDeliveryTable.activeRunId,
             stopped: agentDeliveryTable.stopped,
+            pausedAt: agentDeliveryTable.pausedAt,
         })
         .from(agentDeliveryTable)
         .where(
@@ -198,7 +201,7 @@ async function stillEligible(tx: HausDatabase, serverId: string) {
             )
         )
         .limit(1);
-    if (!delivery || delivery.activeRunId || delivery.stopped) {
+    if (!delivery || delivery.activeRunId || delivery.stopped || delivery.pausedAt) {
         return false;
     }
     const [queued] = await tx

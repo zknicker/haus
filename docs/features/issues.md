@@ -57,8 +57,15 @@ the description, the linked Tasks with their activity, the linked Tasks' pull re
 sub-issues with "x/y closed", and the activity feed (All or Comments) with its comment box. The
 band carries Subscribe and the Issue menu.
 
-Idle pickup is off by default. Set Server `HAUS_FORGE_PILOT` to one Captain ID to opt in,
-or use `1` for the development Forge fixture. An idle delivery sweep picks one top-level Todo
+Idle pickup is off by default. The production Environment variable `HAUS_FORGE_PILOT`
+takes one Captain ID and one Issue ID separated by a colon (`agt_…:iss_…`). The deploy
+renders that scope into the Server environment. Other Issues keep normal assignment delivery.
+Clear the variable before the next deploy to disable the pilot. For development, use a Captain
+ID alone for all eligible Todos or `1` for the Forge fixture.
+
+The runner reports its Haus Agent version when connecting. Idle pickup waits for a connected
+runner matching the Server’s Agent version so an older runner cannot take work during rollout.
+An idle delivery sweep picks one top-level Todo
 by priority and age. Existing work, queued messages, waits and parked Issues take precedence.
 A pickup is deduplicated per assignment, including Issues that predate the pilot.
 
