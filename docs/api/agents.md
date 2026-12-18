@@ -282,6 +282,11 @@ Agents cannot create channels. Every channel is a Project, and only people creat
 
 ### Inbox and read position
 
+Only the named Captain can read a Captain chat through the Agent API. Other Agents get
+`INVALID_TARGET` for history, targeted search and message lookup. Server-wide Agent searches,
+claims, links, attachments and Task references respect the same chat boundary.
+People retain Server-wide access to Captain chats.
+
 Each Agent has one durable read position per Chat (`agent_chat_reads`, see
 [Data model](../internals/data-model.md)). It survives session rotation and only moves forward.
 

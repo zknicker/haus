@@ -3,7 +3,7 @@ import NovaClient
 import WebKit
 
 extension Surface: NSMenuItemValidation {
-    private typealias MenuRoute = (Scene) -> Navigation?
+    typealias MenuRoute = (Scene) -> Navigation?
 
     func installNavigation(go: NSMenu, tab: NSMenu) {
         func add(
@@ -17,6 +17,7 @@ extension Surface: NSMenuItemValidation {
             item.representedObject = destination
         }
         go.addItem(withTitle: "Command menu", action: #selector(showCommands), keyEquivalent: "k").target = self
+        go.addItem(withTitle: "Search Messages", action: #selector(showChatSearch), keyEquivalent: "f").target = self
         let toggle = go.addItem(withTitle: "Toggle Sidebar", action: #selector(toggleSidebar), keyEquivalent: "s")
         toggle.keyEquivalentModifierMask = [.command, .control]
         toggle.target = self
@@ -44,6 +45,7 @@ extension Surface: NSMenuItemValidation {
                 return count > 1 ? .select((scene.activeTab + count + step) % count) : nil
             }
         }
+        installTabOrder(tab)
         tab.addItem(.separator())
         for i in 1...8 {
             add(tab, "Select Tab \(i)", String(i)) { $0.tabCount >= i ? .select(i - 1) : nil }
@@ -52,13 +54,26 @@ extension Surface: NSMenuItemValidation {
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        if actions.modal || !viewer.isHidden { return false }
+        if item.action == #selector(toggleNotifications) {
+            item.state = notificationsEnabled ? .on : .off
+            if lifetime.notifications.requesting { return false }
+        }
+        if activeDialog != nil || actions.modal || !viewer.isHidden { return false }
         if !commands.isHidden { return item.action == #selector(showCommands) }
+        if !chatSearch.isHidden { return item.action == #selector(showChatSearch) }
+        if item.action == #selector(showChatSearch) { return canSearchMessages }
+        if item.action == #selector(detachTab) {
+            guard !scene.webFocused, scene.tabs.pages.count > 1, let id = scene.tabs.current?.id else { return false }
+            return client.canDetach(id)
+        }
+        if [#selector(swapPanes), #selector(focusLeadingPane), #selector(focusTrailingPane)].contains(item.action) {
+            return scene.browser.current != nil
+        }
         guard let destination = item.representedObject as? MenuRoute else { return true }
         return destination(scene) != nil
     }
 
-    @objc private func performNavigation(_ item: NSMenuItem) {
+    @objc func performNavigation(_ item: NSMenuItem) {
         guard let destination = item.representedObject as? MenuRoute,
             let action = destination(scene)
         else { return }
@@ -70,7 +85,8 @@ extension Surface: NSMenuItemValidation {
     }
 
     @objc func activateControl(_ sender: TargetButton) {
-        guard sender.isEnabled else { return }
+        guard sender.superview === self, sender.isEnabled, scene.controls.indices.contains(sender.tag),
+            sender.trackingID == nil || sender.trackingID == sender.identifier else { return }
         let control = scene.controls[sender.tag]
         let row = sidebarRow(sender)
         client.sidebar.drop(save: false)
@@ -89,7 +105,19 @@ extension Surface: NSMenuItemValidation {
             return
         }
         switch control.action {
+        case .sectionEntry:
+            guard let rows = client.sections.rows, rows.indices.contains(index) else { return }
+            let id = rows[index].id
+            switch client.sections.current {
+            case .inbox: openDecision(id: id)
+            case .issues: openIssue(id: id)
+            case .activity: openActivity(id: id)
+            case .tasks: openTaskDetails(id: id)
+            case .drive: openDrive(path: id)
+            case nil: break
+            }
         case .commands: showCommands()
+        case .newMenu: showNewTaskMenu(from: sender)
         case .toggleSidebar: toggleSidebar()
         case .section, .sidebar:
             switch row {
@@ -114,21 +142,29 @@ extension Surface: NSMenuItemValidation {
         case .back: navigate(.back)
         case .forward: navigate(.forward)
         case .reload: reloadChat()
-        case .send: client.send()
+        case .send: submitComposer()
         case .attach: attachFiles()
         case .cancelReply:
             client.cancelReply()
             window?.makeFirstResponder(editor)
-        case .latest: client.showLatestMessages()
-        case .retry, .discard:
-            guard let failed = client.failedSends.first else { return }
-            if control.action == .retry { client.retryFailedSend(failed.id) }
-            else { client.discardFailedSend(failed.id) }
-        case .newTask: navigate(.go(.home))
+        case .restore, .discard:
+            guard scene.recoveries.indices.contains(index) else { return }
+            let failed = scene.recoveries[index]
+            if control.action == .restore {
+                if client.restoreFailedSend(failed.id) { window?.makeFirstResponder(editor) }
+            } else {
+                client.discardFailedSend(failed.id)
+                window?.makeFirstResponder(editor)
+            }
+        case .newTask: openTaskPrompt()
         case .pick:
-            pickerMenu(sender)?.popUp(positioning: nil, at: .zero, in: sender)
+            if control.homePicker == .model {
+                showModelPicker(from: sender)
+            } else {
+                pickerMenu(sender)?.popUp(positioning: nil, at: .zero, in: sender)
+            }
         case .start: client.startTask()
-        case .prompt, .transcript, .editor, .files, .webContent, .divider: preconditionFailure("Native input")
+        case .prompt, .transcript, .editor, .files, .webContent, .divider, .filter: preconditionFailure("Native input")
         }
     }
 
@@ -147,14 +183,36 @@ extension Surface: NSMenuItemValidation {
         scene.webFocused = false
         let previous = client.destination
         client.navigate(action)
-        if case .close = action, previous == client.destination { return }
-        focusComposer()
+        switch action {
+        case .close where previous == client.destination: return
+        case .move(_, let to):
+            // Keep focus where it is, such as on the moved tab button.
+            announceTabMove(to: to)
+            return
+        default: focusComposer()
+        }
     }
 
     @objc func toggleSidebar() {
         client.sidebar.drop(save: false)
         scene.sidebarHidden.toggle()
         refresh()
+    }
+
+    /// A status change may move the row outside the visible page while its dialog is open.
+    func focusEntry(_ id: String) {
+        guard let index = client.sections.rows?.firstIndex(where: { $0.id == id }) else { return }
+        func row() -> TargetButton? {
+            buttons.first {
+                let item = scene.controls[$0.tag]
+                return item.action == .sectionEntry && Int(item.value) == index
+            }
+        }
+        if row() == nil {
+            scene.sectionScroll = Int32(index)
+            refresh()
+        }
+        if let target = row(), target.acceptsFirstResponder { window?.makeFirstResponder(target) }
     }
 
     func focusComposer() {
@@ -167,10 +225,7 @@ extension Surface: NSMenuItemValidation {
             return
         }
         guard !editorScroll.isHidden else { return }
-        if window?.firstResponder !== editor {
-            window?.makeFirstResponder(editor)
-            editor.setSelectedRange(NSRange(location: editor.string.utf16.count, length: 0))
-        }
+        if window?.firstResponder !== editor { window?.makeFirstResponder(editor) }
     }
 
     @objc func reload() {
@@ -178,92 +233,6 @@ extension Surface: NSMenuItemValidation {
     }
 
     private func reloadChat() {
-        if client.connection == .stopped { Task { await client.start() } } else { client.refresh() }
-    }
-}
-
-final class TargetButton: NSButton {
-    var modifiers: NSEvent.ModifierFlags = []
-    var middle = false
-
-    private var surface: Surface? { superview as? Surface }
-    private var hoverArea: NSTrackingArea?
-
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        if let hoverArea { removeTrackingArea(hoverArea) }
-        let area = NSTrackingArea(
-            rect: .zero, options: [.activeInKeyWindow, .mouseEnteredAndExited, .inVisibleRect], owner: self)
-        addTrackingArea(area)
-        hoverArea = area
-    }
-
-    override func mouseEntered(with event: NSEvent) {
-        guard isEnabled else { return }
-        surface?.scene.hover = identifier?.rawValue
-        surface?.draw()
-    }
-
-    override func mouseExited(with event: NSEvent) {
-        if surface?.scene.hover == identifier?.rawValue {
-            surface?.scene.hover = nil
-            surface?.draw()
-        }
-    }
-
-    override var acceptsFirstResponder: Bool { isEnabled }
-
-    override func becomeFirstResponder() -> Bool {
-        guard super.becomeFirstResponder() else { return false }
-        surface?.scene.keyboardNavigation = NSApp.currentEvent?.type != .leftMouseDown
-        surface?.scene.focus = identifier?.rawValue
-        surface?.draw()
-        return true
-    }
-
-    override func resignFirstResponder() -> Bool {
-        guard super.resignFirstResponder() else { return false }
-        surface?.scene.focus = nil
-        surface?.draw()
-        return true
-    }
-
-    override func keyDown(with event: NSEvent) {
-        surface?.scene.keyboardNavigation = true
-        if surface?.sidebarKey(self, event) != true { super.keyDown(with: event) }
-    }
-
-    override func menu(for event: NSEvent) -> NSMenu? {
-        surface?.sidebarMenu(self) ?? super.menu(for: event)
-    }
-
-    override func mouseDown(with event: NSEvent) {
-        guard isEnabled, let owner = surface else { return }
-        let id = identifier
-        modifiers = event.modifierFlags
-        owner.scene.keyboardNavigation = false
-        owner.scene.pressed = id?.rawValue
-        owner.scene.hover = id?.rawValue
-        owner.draw()
-        defer {
-            modifiers = []
-            owner.scene.pressed = nil
-            owner.draw()
-        }
-        super.mouseDown(with: event)
-    }
-
-    override func highlight(_ flag: Bool) {
-        super.highlight(flag)
-        guard let owner = surface else { return }
-        owner.scene.pressed = flag ? identifier?.rawValue : nil
-        owner.draw()
-    }
-
-    override func otherMouseDown(with event: NSEvent) {
-        guard event.buttonNumber == 2 else { return super.otherMouseDown(with: event) }
-        middle = true
-        defer { middle = false }
-        performClick(nil)
+        if client.connection == .stopped { lifetime.connect(self) } else { client.refresh() }
     }
 }

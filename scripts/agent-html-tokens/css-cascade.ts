@@ -21,7 +21,7 @@ const LIGHT_SELECTORS = [
     "[data-theme='default']",
 ];
 
-export function collectCascade(sources: string[], scheme: Scheme) {
+export function collectCascade(sources: string[], scheme: Scheme, supports?: string) {
     const cascade: Cascade = new Map();
     let order = 0;
 
@@ -29,7 +29,7 @@ export function collectCascade(sources: string[], scheme: Scheme) {
         const css = stripComments(readFileSync(source, 'utf8'));
 
         for (const entry of readDeclarations(css)) {
-            const rank = matchRank(entry.selector, entry.containers, scheme);
+            const rank = matchRank(entry.selector, entry.containers, scheme, supports);
 
             if (rank === null) {
                 continue;
@@ -90,9 +90,11 @@ function* readDeclarations(css: string) {
     }
 }
 
-function matchRank(selector: string, containers: string[], scheme: Scheme) {
+function matchRank(selector: string, containers: string[], scheme: Scheme, supports?: string) {
     const conditional = containers.some(
-        (container) => container.startsWith('@supports') || container.startsWith('@media')
+        (container) =>
+            (container.startsWith('@supports') && container !== supports) ||
+            container.startsWith('@media')
     );
 
     if (conditional) {

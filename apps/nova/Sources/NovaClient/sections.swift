@@ -3,7 +3,7 @@ import HausAppModel
 import HausModels
 import HausTransport
 
-package enum Section: Int32, CaseIterable, Sendable {
+package enum Section: Int32, CaseIterable, Sendable, Codable {
     case inbox, issues, tasks, drive, activity
 
     package var title: String {
@@ -20,8 +20,10 @@ package enum Section: Int32, CaseIterable, Sendable {
 }
 
 package struct SectionRow: Sendable {
+    package let id: String
     package let title: String
     package let detail: String
+    package var accessibilityLabel: String { title + ", " + detail }
 }
 
 @MainActor package final class Sections {
@@ -31,6 +33,7 @@ package struct SectionRow: Sendable {
     package private(set) var rows: [SectionRow]?
     package private(set) var failed = false
     package private(set) var current: Section?
+    package let activity = Activity()
     var changed: () -> Void = {}
 
     init(_ client: TRPCClient, scope: ServerScope) {
@@ -40,7 +43,9 @@ package struct SectionRow: Sendable {
 
     func show(_ section: Section?, chats: [ChatSummary]) {
         read?.cancel()
-        if section != current { rows = nil }
+        if section != current || section == .activity && activity.page?.captainID != activity.captainID {
+            rows = nil
+        }
         current = section
         failed = false
         guard let section, let ticket = scope.ticket else { return }
@@ -67,44 +72,36 @@ package struct SectionRow: Sendable {
             return decisions.map { item in
                 let chat = chats.first { $0.id == item.decision.chatID }
                 return SectionRow(
-                    title: item.decision.question, detail: chat?.sidebarTitle ?? item.decision.chatID)
+                    id: item.decision.id, title: item.decision.question, detail: chat?.sidebarTitle ?? item.decision.chatID)
             }
         case .issues:
             let issues: [Issue] = try await client.query("issue.list", input: input)
-            return issues.map {
-                SectionRow(
-                    title: $0.title,
-                    detail: $0.code + "  ·  "
-                        + $0.state.id.replacingOccurrences(of: "_", with: " ").capitalized)
+            return IssueStatus.allCases.flatMap { status in
+                issues.filter { $0.state.id == status }.map {
+                    SectionRow(id: $0.id, title: $0.title, detail: $0.code + "  ·  " + status.title)
+                }
             }
         case .tasks:
             let tasks = try await client.call(
                 TaskProcedures.list, TaskListInput(serverID: serverID, archived: false))
             return tasks.map {
-                SectionRow(title: $0.title, detail: $0.shortID)
+                SectionRow(id: $0.id, title: $0.title, detail: $0.shortID)
             }
         case .drive:
             let page = try await client.call(DriveProcedures.list, ArtifactListInput(serverID: serverID)!)
             return [("haus", "Haus"), ("projects", "Projects"), ("agents", "Captains")].map { path, name in
                 let count = page.folders.first { $0.path == path }?.fileCount ?? 0
                 let label = count == 0 ? "Empty" : count == 1 ? "1 file" : "\(count) files"
-                return SectionRow(title: name, detail: label)
+                return SectionRow(id: path, title: name, detail: label)
             }
         case .activity:
-            let page = try await client.call(
-                ServerTurnsProcedures.serverTurns, ServerTurnsInput(before: nil, serverID: serverID))
-            return page.turns.map { turn in
-                let author = chats.first { $0.captainID == turn.agentID }?.peerAgentDisplayName
-                let time = turn.startedAt.formatted(date: .abbreviated, time: .shortened)
-                return SectionRow(
-                    title: author ?? turn.agentID, detail: turn.status.rawValue.capitalized + "  ·  " + time)
-            }
+            return try await activity.load(client, serverID: serverID)
         }
     }
 
     private struct Issue: Decodable, Sendable {
-        struct State: Decodable { let id: String }
-        let title, code: String
+        struct State: Decodable { let id: IssueStatus }
+        let id, title, code: String
         let state: State
     }
 }

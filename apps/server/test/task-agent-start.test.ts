@@ -176,6 +176,23 @@ describe('a Captain starts crew', () => {
         expect(
             (await bea.trpc.task.get.query({ serverId, shortId: task.shortId })).origin
         ).toMatchObject({ messageId: asked.message.id });
+        const reference = await owner.trpc.chat.send.mutate({
+            agentId: fixture.orbitAgentId,
+            content: `Check [the deploy](task://${task.id}) tonight.`,
+            nonce: 'captain_task_reference',
+            serverId,
+            targetKind: 'captain',
+        });
+        const mentions = async (runner: { token: string }) => {
+            const url = new URL(`/api/agent/tasks/show?task=${task.shortId}`, fixture.harness.url);
+            const response = await fetch(url, {
+                headers: { authorization: `Bearer ${runner.token}` },
+            });
+            expect(response.status).toBe(200);
+            return ((await response.json()) as { mentions: { messageId: string }[] }).mentions;
+        };
+        expect(await mentions(orbit)).toMatchObject([{ messageId: reference.message.id }]);
+        expect(await mentions(kit)).toEqual([]);
     });
 
     test('--issue links and assigns an open Issue and moves it into progress', async () => {

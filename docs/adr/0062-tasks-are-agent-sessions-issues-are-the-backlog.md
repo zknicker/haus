@@ -100,7 +100,7 @@ branches that outlived their reason.
    own settings, falling back to the Project default.
 
 5. **One shared Captain chat replaces Captain DMs.** Each Captain has exactly one chat of kind
-   `captain`, visible to everyone on the Server. Every message shows its author, and the Captain
+   `captain`, visible to every person on the Server and only its own Agent. Every message shows its author, and the Captain
    sees who sent each one. Each person has `member` and `subscribed` flags on it, which drive the
    sidebar, unread and push. Every Captain has an active human owner: an agent-created Captain
    takes its creating Captain's owner, and when the owner leaves the Server, ownership moves to the

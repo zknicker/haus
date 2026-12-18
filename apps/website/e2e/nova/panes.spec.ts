@@ -136,7 +136,9 @@ parity('shell.panes', async (run) => {
         expect(
             sql(`select chat_id, id from chat_messages where content in ('${draft}','${url}')`)
         ).toBe(`${chatId}|${message.id}`);
-        return { ...electron, loads };
+        await nova(run, 'restore-panes', draft, `Nova ${id}`, AbortSignal.timeout(30_000));
+        expect(loads).toBe(3);
+        return { ...electron, loads, novaRelaunched: true };
     } finally {
         server.close();
     }

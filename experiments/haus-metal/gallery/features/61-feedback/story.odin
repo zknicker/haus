@@ -35,7 +35,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
         upload_alert(c,b)
         return
     }
-    ui.card(c,b,16)
+    ui.card(c,b)
     ui.item(c,{b.x+12,b.y,b.w-24,b.h},titles[variant],details[variant],notice_icons[variant],tones[variant],120)
     ui.icon_button(c,{b.x+b.w-40,b.y+22,32,32},"Dismiss","xmark",A.Notice,2,.Muted)
     if variant<3 {
@@ -44,7 +44,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
 }
 
 upload_alert :: proc(c:^ui.Canvas,b:ui.Box) {
-    ui.card(c,b,ui.RADIUS*3)
+    ui.card(c,b)
     ui.symbol(c,{b.x+13,b.y+13,24,24},"exclamationmark.circle.fill",.Danger_Text,15)
     ui.label(c,{b.x+49,b.y+11,b.w-152,23},"1 file not uploaded · 2 uploaded",.Label,.Danger_Text)
     ui.label(c,{b.x+49,b.y+37,b.w-152,24},"Brief.pdf · The connection was lost.",.Detail,.Muted)

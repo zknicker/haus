@@ -99,12 +99,52 @@ extension Proof {
         guard scene.draft.isEmpty, !scene.controls.contains(where: { $0.title == "Return" }) else {
             throw GalleryError.failed("Escape clears the search and Return remains a passive hint")
         }
-        try insert("inbox", editor: view.field.editor)
+        let editor = view.field.editor
+        try insert("o", editor: editor)
+        guard highlightedCommand == "Home", scene.state.order == 0 else {
+            throw GalleryError.failed("Typing highlights the first visible command")
+        }
+        try key("@down")
+        guard highlightedCommand == "Inbox", linkedCommands == ["Inbox"], view.window?.firstResponder === editor else {
+            throw GalleryError.failed("Down moves the highlight, exposes it and keeps the editor focused")
+        }
+        try insert("r", editor: editor)
+        guard highlightedCommand == "Work", scene.state.order == 0, linkedCommands == ["Work"] else {
+            throw GalleryError.failed("Typing highlights and links the first latest result, not the stale one")
+        }
+        try key("@enter")
+        guard scene.state.selection == 3, view.window?.firstResponder === editor else {
+            throw GalleryError.failed("Return runs the latest filtered result and keeps the editor focused")
+        }
+        try key("@escape")
+        try insert("o", editor: editor)
+        try key("@down")
+        try press("control:Work")
+        guard highlightedCommand == "Work", scene.state.order == 0, scene.state.selection == 3 else {
+            throw GalleryError.failed("Clicking a result replaces the keyboard highlight")
+        }
+        try key("@enter")
+        guard scene.state.selection == 3 else { throw GalleryError.failed("Return runs the clicked result") }
+        try key("@escape")
+        try insert("zzz", editor: editor)
         try key("@down")
         try key("@enter")
-        guard scene.focused?.title == "Inbox", scene.state.selection == 2 else {
-            throw GalleryError.failed("Return invokes the filtered command shown beside the shortcut hint")
+        guard scene.state.selection == 0, scene.draft == "zzz", highlightedCommand == nil else {
+            throw GalleryError.failed("No matches consume arrows and Return")
         }
+        try open("Search & commands", "Search")
+        guard editor.accessibilityRole() != .comboBox, linkedCommands.isEmpty else {
+            throw GalleryError.failed("Leaving Command resets editor accessibility")
+        }
+    }
+
+    private var linkedCommands: [String?] {
+        (view.field.editor.accessibilityLinkedUIElements() as? [NSAccessibilityElement] ?? [])
+            .map { $0.accessibilityLabel() }
+    }
+
+    private var highlightedCommand: String? {
+        scene.controls.first { $0.action == .select && $0.selected != 0 }?.title
     }
 
     private func statusElement(_ label: String) throws -> AccessibleControl {

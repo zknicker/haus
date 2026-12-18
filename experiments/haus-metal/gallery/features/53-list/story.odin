@@ -29,10 +29,10 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
         selected := s.selection==i32(j)
         if s.variant==2 {
             a := ui.columns({b.x,b.y+70,b.w,145},i,3,12)
-            ui.fill(c,a,selected ? .Raised : .Base,14)
+            ui.fill(c,a,selected ? .Raised : .Base,ui.RADIUS*3)
             ui.symbol(c,ui.center(a,a.w,60,-20),"doc.text",.Muted,31)
             ui.label(c,ui.center(a,a.w-16,32,39),files[j],.Label,.Text,.Center)
-            ui.target(c,a,files[j],A.Select,i32(j),.Row,selected)
+            ui.target(c,a,files[j],A.Select,i32(j),.Row,selected,radius=ui.RADIUS*3)
         } else {
             h:f32 = s.variant==1 ? 35 : 66
             row := ui.box(b.x,b.y+50+f32(i)*h,b.w,h-3)

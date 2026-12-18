@@ -40,14 +40,14 @@ func interpolate(_ from: SIMD4<Float>, _ to: SIMD4<Float>, _ fraction: Float) ->
 
 extension Quad {
     static func control(
-        _ box: CGRect, radius: Float = 0, color: SIMD4<Float> = .zero, kind: Float = -4
+        _ box: CGRect, radius: Float = 0, color: SIMD4<Float> = .zero, kind: Float = -4, curve: Int32 = 0
     ) -> Self {
         Quad(rect: [Float(box.minX), Float(box.minY), Float(box.width), Float(box.height)],
-             params: [kind, 0, 0, radius], color: color)
+             params: [kind, Float(curve), 0, radius], color: color)
     }
 
-    static func focus(_ box: CGRect, radius: Float, color: SIMD4<Float>) -> Self {
-        control(box.insetBy(dx: -3, dy: -3), radius: radius + 3, color: color, kind: -3)
+    static func focus(_ box: CGRect, radius: Float, color: SIMD4<Float>, curve: Int32) -> Self {
+        control(box.insetBy(dx: -3, dy: -3), radius: radius + 3, color: color, kind: -3, curve: curve)
     }
 }
 

@@ -39,15 +39,62 @@ extension Proof {
         view.focus(toggle)
         try key("@tab")
         try key("@back")
-        guard scene.focusRing == toggle.id, toggle.selected != 0 else { throw GalleryError.failed("Switch on") }
+        guard scene.focusRing == toggle.id, toggle.selected != 0,
+            view.window?.firstResponder === (try nativeToggle(toggle))
+        else { throw GalleryError.failed("Switch on") }
         try capture("switch", track.bounds)
         try key("@space")
+        guard view.window?.firstResponder === (try nativeToggle(toggle)) else {
+            throw GalleryError.failed("Space moved focus off the switch")
+        }
         view.focus(nil)
         guard try find("Notify when needed").selected == 0 else { throw GalleryError.failed("Switch off") }
         try capture("off", track.bounds)
 
         try open("Icon buttons", "Device")
         try hold(find("Studio Mac"), hover: "device-hover", press: "device-press", padding: 10, capture: capture)
+
+        try open("Usage & charts")
+        func segment(_ title: String) throws -> Command {
+            guard let item = scene.controls.first(where: { $0.action == .choose && $0.title == title }) else {
+                throw GalleryError.failed("Missing \(title) segment")
+            }
+            return item
+        }
+        let thirty = try segment("30 days")
+        guard thirty.semanticRole == .segment, thirty.selected != 0 else { throw GalleryError.failed("30 days starts selected") }
+        scene.keyboardNavigation = true
+        view.focus(thirty)
+        try key("@left")
+        var seven = try segment("7 days")
+        guard scene.focused?.id == seven.id, seven.selected == 0, try segment("30 days").selected != 0 else {
+            throw GalleryError.failed("Left Arrow focuses 7 days and leaves 30 days selected")
+        }
+        let ninety = try segment("90 days")
+        func bounds() throws -> CGRect {
+            try segment("7 days").bounds.union(segment("30 days").bounds).union(segment("90 days").bounds)
+        }
+        try capture("usage-focus", bounds())
+        try key("@left")
+        guard scene.focused?.id == seven.id, try segment("30 days").selected != 0 else {
+            throw GalleryError.failed("A second Left Arrow stays on 7 days")
+        }
+        try key("@space")
+        seven = try segment("7 days")
+        guard seven.selected != 0, try segment("30 days").selected == 0, try segment("90 days").selected == 0,
+            scene.focused?.id == seven.id, ninety.id != seven.id
+        else { throw GalleryError.failed("Space commits the focused 7 days") }
+        try capture("usage-segment", bounds())
+
+        try open("Sliders & steppers", "Cell slider")
+        let opacity = try find("Image opacity")
+        view.focus(opacity)
+        try key("@home")
+        try key("@right")
+        guard scene.state.amount == 1, view.elements[opacity.id]?.accessibilityValue() as? Int == 1,
+            view.elements[opacity.id]?.accessibilityValueDescription() == "1%"
+        else { throw GalleryError.failed("Home then Right Arrow reaches one percent") }
+        try capture("opacity-slider", opacity.bounds)
     }
 
     private func hold(

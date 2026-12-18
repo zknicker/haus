@@ -17,7 +17,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     p := catalog.inspector(c,r,s,names[:],"Content")
     catalog.hint(c,p,"↩","Expand")
     b := ui.center(r.preview,min(f32(437),r.preview.w-56),282)
-    ui.photo(c,{b.x,b.y,30,30},"tiny",9)
+    ui.photo(c,{b.x,b.y,30,30},"tiny",ui.identity_radius(30))
     ui.label(c,{b.x+39,b.y,b.w-40,30},"Tiny",.Label,.Accent_Text)
     h := ui.box(b.x,b.y+46,b.w,40)
     titles := [?]cstring{"Ran a command · 2s","Worked for 38s · 3 steps","2 sources","Command failed · 2s"}
@@ -33,7 +33,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     } else if s.variant == 2 {
         source_list(c,r,{b.x,y,b.w,154},s)
     } else {
-        ui.fill(c,{b.x,y,b.w,98},.Secondary,14)
+        ui.fill(c,{b.x,y,b.w,98},.Secondary,ui.RADIUS*1.5)
         error := s.variant==3 && !catalog.flag(s,2)
         text:cstring = error ? "$ bun test\n1 failed · sidebar unread" : "$ bun test\n5 passed · 0 failed"
         ui.readable(c,{b.x+16,y+17,b.w-80,63},text,A.Copy,i32(catalog.Copy.Snippet))
@@ -48,7 +48,7 @@ tool_group :: proc(c:^ui.Canvas,b:ui.Box,s:catalog.State) {
     ui.disclosure(c,{b.x+6,b.y,b.w-12,32},"Read the component inventory",A.Flag,1,open)
     y := b.y+33
     if open {
-        ui.fill(c,{b.x+16,y,b.w-24,61},.Secondary,ui.RADIUS*2)
+        ui.fill(c,{b.x+16,y,b.w-24,61},.Secondary,ui.RADIUS*1.5)
         ui.readable(c,{b.x+28,y+7,b.w-84,46},"$ bun run docs:list\nFound the Gallery and Strata guides.",A.Copy,i32(catalog.Copy.Snippet))
         ui.menu_item(c,"Copy output",A.Copy,i32(catalog.Copy.Snippet))
         ui.icon_button(c,{b.x+b.w-43,y+7,28,28},"Copy output",

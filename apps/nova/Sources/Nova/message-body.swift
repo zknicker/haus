@@ -39,11 +39,13 @@ struct MessageRow {
     let follows: Bool
     let continues: Bool
     var box: CGRect = .zero
+    var code: [MessageCode] = []
     var end: Bool { message.author.person }
     var quoted: Bool { !follows && message.quote != nil }
     var body: Bool { !message.content.isEmpty || message.attachments.isEmpty }
     var mediaHeight: CGFloat { message.attachments.isEmpty ? 0 : KitMetrics.mediaHeight + 10 }
-    var extra: CGFloat { mediaHeight + (message.posted?.reactions.isEmpty == false ? 34 : 0) }
+    var reactionHeight: CGFloat { message.posted?.reactions.isEmpty == false ? 28 : 0 }
+    var extra: CGFloat { mediaHeight + claimHeight + reactionHeight + CGFloat(message.tasks.count) * TaskBranchButton.pitch }
     var fullBounds: CGRect { box.insetBy(dx: 0, dy: 0).union(CGRect(x: box.minX, y: box.maxY, width: box.width, height: extra)) }
 }
 
@@ -56,17 +58,27 @@ extension AttachmentMetadata {
 }
 
 @MainActor struct MessageBody {
+    struct Prepared {
+        let message: TranscriptEntry
+        let text: NSAttributedString
+        let preferredWidth: CGFloat
+    }
+
     let palette: Palette
     let width: CGFloat
     let viewer: String?
+    let projectLinks: TranscriptProjectLinks
+    let captainLinks: TranscriptCaptainLinks
+    var blockHeight: @MainActor (AgentBlock) -> CGFloat = { _ in AgentHtmlDocument.heights.fallback }
 
-    func layout(_ messages: [TranscriptEntry]) -> (NSAttributedString, [MessageRow]) {
+    func layout(_ messages: [Prepared]) -> (NSAttributedString, [MessageRow]) {
         let text = NSMutableAttributedString()
         var rows: [MessageRow] = []
-        for (i, message) in messages.enumerated() {
+        for (i, prepared) in messages.enumerated() {
+            let message = prepared.message
             let mine = message.author.person && message.author.id == viewer
             let follows = message.follows(rows.last?.message)
-            let continues = i + 1 < messages.count && messages[i+1].follows(message)
+            let continues = i + 1 < messages.count && messages[i+1].message.follows(message)
             let end = message.author.person
             let extra = rows.last?.extra ?? 0
             let quote = follows ? nil : message.quote
@@ -88,7 +100,7 @@ extension AttachmentMetadata {
                     .paragraphStyle: paragraph,
                 ]))
             }
-            let body = styled(message, mine: mine, before: header ? 0 : gap)
+            let body = styled(prepared, before: header ? 0 : gap)
             let range = NSRange(location: text.length, length: body.length - 1)
             text.append(body)
             rows.append(MessageRow(message: message, range: range, mine: mine, follows: follows, continues: continues))
@@ -99,30 +111,53 @@ extension AttachmentMetadata {
         return (text, rows)
     }
 
-    private func styled(_ message: TranscriptEntry, mine: Bool, before: CGFloat) -> NSAttributedString {
+    func prepare(_ message: TranscriptEntry) -> Prepared {
         let source = message.content.isEmpty ? "\u{200b}" : message.content
-        let body = NSMutableAttributedString(attributedString: inlineMarkdown(source, palette: palette))
+        let mine = message.author.person && message.author.id == viewer
+        let foreground = palette[mine ? .on_accent : .text]
+        let markdown: @MainActor (String) -> NSAttributedString = { (text: String) in
+            richMarkdown(text, palette: palette, foreground: foreground) { url in
+                projectLinks.projectID(for: url, in: message.posted) != nil
+                    || captainLinks.agentID(for: url, in: message.posted) != nil
+            }
+        }
+        let rendered = message.author.person ? markdown(source) : AgentBlock.compose(message, markdown: markdown)
+        let body = NSMutableAttributedString(attributedString: rendered)
         if body.length == 0 { body.append(NSAttributedString(string: source)) }
-        let range = NSRange(location: 0, length: body.length)
-        body.addAttribute(.foregroundColor, value: palette[mine ? .on_accent : .text], range: range)
-        let end = message.author.person
+        var indent: CGFloat = 0
+        let hasCode = MessageCode.reserveGutters(in: body)
+        body.enumerateAttribute(.paragraphStyle, in: NSRange(location: 0, length: body.length)) { style, _, _ in
+            indent = max(indent, (style as? NSParagraphStyle)?.headIndent ?? 0)
+        }
+        let preferredWidth = max(hasCode ? MessageCode.minimumWidth : 10, ceil(body.size().width + indent) + 1)
+        body.append(NSAttributedString(string: "\n", attributes: [.font: NSFont.systemFont(ofSize: KitMetrics.bodySize)]))
+        return Prepared(message: message, text: NSAttributedString(attributedString: body), preferredWidth: preferredWidth)
+    }
+
+    private func styled(_ prepared: Prepared, before: CGFloat) -> NSAttributedString {
+        let end = prepared.message.author.person
         let pad = KitMetrics.bubbleX
         let maxWidth = min(588, floor(width * 0.75)) - 2 * pad
-        let measure = min(maxWidth, max(10, ceil(body.size().width) + 1))
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.minimumLineHeight = 21
-        paragraph.headIndent = end ? width - measure - pad : 42 + pad
-        paragraph.firstLineHeadIndent = paragraph.headIndent
-        paragraph.tailIndent = end ? -pad : paragraph.headIndent + maxWidth
-        paragraph.paragraphSpacingBefore = before
-        body.append(NSAttributedString(string: "\n", attributes: [.font: NSFont.systemFont(ofSize: KitMetrics.bodySize)]))
-        let all = NSRange(location: 0, length: body.length)
-        body.addAttribute(.paragraphStyle, value: paragraph, range: all)
-        let first = (body.string as NSString).paragraphRange(for: .init(location: 0, length: 0))
-        if NSMaxRange(first) < body.length {
-            let next = paragraph.mutableCopy() as! NSMutableParagraphStyle
-            next.paragraphSpacingBefore = 0
-            body.addAttribute(.paragraphStyle, value: next, range: .init(location: NSMaxRange(first), length: body.length - NSMaxRange(first)))
+        let leading = end ? width - min(maxWidth, prepared.preferredWidth) - pad : 42 + pad
+        let body = NSMutableAttributedString(attributedString: prepared.text)
+        let characters = body.string as NSString
+        var start = 0
+        while start < body.length {
+            let range = characters.paragraphRange(for: .init(location: start, length: 0))
+            let paragraph = NSMutableParagraphStyle()
+            if let existing = body.attribute(.paragraphStyle, at: start, effectiveRange: nil) as? NSParagraphStyle {
+                paragraph.setParagraphStyle(existing)
+            }
+            paragraph.minimumLineHeight = 21
+            paragraph.headIndent += leading
+            paragraph.firstLineHeadIndent += leading
+            paragraph.tailIndent = end ? -pad : leading + maxWidth
+            if start == 0 { paragraph.paragraphSpacingBefore = before }
+            if let block = body.attribute(.agentBlock, at: start, effectiveRange: nil) as? AgentBlock {
+                paragraph.paragraphSpacing = blockHeight(block) + TranscriptBlocks.gap - paragraph.minimumLineHeight
+            }
+            body.addAttribute(.paragraphStyle, value: paragraph, range: range)
+            start = NSMaxRange(range)
         }
         return body
     }

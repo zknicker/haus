@@ -46,7 +46,9 @@ extension Proof {
                 if control.action == .amount {
                     let width = control.bounds.width
                     try click(control, fraction: (7 + (width - 14) * value / 100) / width)
-                    guard scene.state.amount == Int32(value.rounded()) else { throw GalleryError.failed(step) }
+                    let steps = scene.settingsSlider(control)?.steps ?? 100
+                    let stop = (Int32(value.rounded()) * steps + 50) / 100
+                    guard scene.state.amount == (stop * 100 + steps / 2) / steps else { throw GalleryError.failed(step) }
                 } else {
                     try click(control, fraction: min(value / 100, 0.99999))
                 }
@@ -64,28 +66,31 @@ extension Proof {
         let keys: [String: (UInt16, String)] = [
             "@backspace": (51, "\u{7F}"), "@delete": (117, "\u{F728}"),
             "@home": (115, "\u{F729}"), "@end": (119, "\u{F72B}"), "@d": (2, "d"), "@p": (35, "p"), "@s": (1, "s"),
+            "@i": (34, "i"), "@n": (45, "n"),
             "@1": (18, "1"), "@2": (19, "2"), "@up": (126, "\u{F700}"), "@down": (125, "\u{F701}"),
             "@left": (123, "\u{F702}"), "@right": (124, "\u{F703}"),
             "@tab": (48, "\t"), "@back": (48, "\t"), "@enter": (36, "\r"), "@newline": (36, "\r"),
+            "@command-newline": (36, "\r"),
             "@space": (49, " "), "@escape": (53, "\u{1B}"), "@context": (36, "\r"),
         ]
         let modifiers: NSEvent.ModifierFlags =
-            name == "@context" ? .control : ["@back", "@newline"].contains(name) ? .shift : []
-        guard let (code, chars) = keys[name], let window = view.window, let responder = window.firstResponder,
-            let event = NSEvent.keyEvent(
-                with: .keyDown, location: .zero,
-                modifierFlags: modifiers, timestamp: 0,
-                windowNumber: window.windowNumber,
-                context: nil, characters: chars, charactersIgnoringModifiers: chars, isARepeat: false, keyCode: code
-            )
-        else { throw GalleryError.failed(name) }
-        responder.keyDown(with: event)
-        if responder === view && view.keyPress != nil {
-            guard let release = NSEvent.keyEvent(
-                with: .keyUp, location: .zero, modifierFlags: modifiers, timestamp: 0,
+            name == "@command-newline" ? .command : name == "@context" ? .control :
+            ["@back", "@newline"].contains(name) ? .shift : []
+        guard let (code, chars) = keys[name], let window = view.window, let responder = window.firstResponder else {
+            throw GalleryError.failed(name)
+        }
+        func make(_ type: NSEvent.EventType) -> NSEvent? {
+            NSEvent.keyEvent(
+                with: type, location: .zero, modifierFlags: modifiers, timestamp: 0,
                 windowNumber: window.windowNumber, context: nil, characters: chars,
                 charactersIgnoringModifiers: chars, isARepeat: false, keyCode: code)
-            else { throw GalleryError.failed("Release \(name)") }
+        }
+        guard let event = make(.keyDown), let release = make(.keyUp) else { throw GalleryError.failed(name) }
+        if modifiers.contains(.command) {
+            guard window.performKeyEquivalent(with: event) else { throw GalleryError.failed(name) }
+        } else { responder.keyDown(with: event) }
+        // NSButton activates on the matching key-up, delivered to the same responder.
+        if (responder === view && view.keyPress != nil) || (name == "@space" && responder is KitToggle) {
             responder.keyUp(with: release)
         }
         print("Key", name, scene.focus ?? "canvas")
@@ -245,7 +250,7 @@ extension Proof {
         var keys = Set<String>()
         for control in scene.controls {
             let rect = control.bounds
-            guard control.action != .menu || scene.menus[control.id]?.isEmpty == false,
+            guard ![.menu, .nativePicker].contains(control.action) || scene.menus[control.id]?.isEmpty == false,
                 !control.title.isEmpty, keys.insert(control.id).inserted,
                 CGRect(origin: .zero, size: scene.size).contains(rect),
                 scene.hit(CGPoint(x: rect.midX, y: rect.midY))?.id == control.id

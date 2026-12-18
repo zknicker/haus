@@ -5,6 +5,7 @@ import AppKit
     var textScale: CGFloat { CGFloat(13 + state.type_size) / 13 }
 
     private(set) var state = GalleryState()
+    var stickerViews: [KitSticker] = []
     private(set) var items: [Command] = []
     private(set) var controls: [Command] = []
     private(set) var size = CGSize(width: 1200, height: 836)
@@ -21,13 +22,17 @@ import AppKit
     private(set) var date = Date()
     private(set) var first = 0
     private(set) var generation = 0
-    private var transientNotice: Timer?
+    var transientNotice: Timer?
+    var noticeRemaining: TimeInterval?
+    private var preparedComposer = false
+    private var composerGeneration = -1
     private var rows: [Int32] = []
     let pages: [Command]
-    var focus: String?
+    let layers: [String: [Int]]
+    var focus: String? { didSet { holdNotice() } }
     var keyboardNavigation = false
     var focusRing: String? { keyboardNavigation ? focus : nil }
-    var pointer: CGPoint?
+    var pointer: CGPoint? { didSet { holdNotice() } }
     var hover: String?
     var pressed: String?
     var changed: () -> Void = {}
@@ -36,20 +41,9 @@ import AppKit
     var animated: Bool {
         motionEnabled && items.contains { $0.type == .shader && [0, 1, 4, 5, 6, 8, 9].contains($0.option) }
     }
-    var current: Command { pages.first { $0.value == state.page }! }
-    var focused: Command? { controls.first { $0.id == focus } }
-    var modal: Bool { items.contains { $0.type == .modal } }
-    var visiblePages: [Command] { controls.filter { $0.action == .open } }
-    var accessibleItems: ArraySlice<Command> {
-        guard let i = items.lastIndex(where: { $0.type == .modal }) else { return items[...] }
-        return items[i...]
-    }
 
     init() {
-        var index = [Command](repeating: Command(), count: 256)
-        let count = gallery_index(&index, 256)
-        precondition(count > 0 && count <= index.count)
-        pages = Array(index.prefix(Int(count)))
+        (pages, layers) = Self.storyIndex()
         rows = pages.map(\.value)
         state.reduce_motion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 1 : 0
         send(pages[0])
@@ -104,22 +98,27 @@ import AppKit
         return pages.first { $0.value == next }
     }
 
-    func edit(_ value: String, lines: Int = 1) {
+    func edit(_ value: String, editorHeight: Int32 = 0) {
         draft = value
+        if story == .story42_fields { state.sent = 0 }
+        let query = value.trimmingCharacters(in: .whitespacesAndNewlines)
         if items.contains(where: { $0.type == .candidate }) { state.selection = 0 }
-        state.typed = Int32(clamping: value.trimmingCharacters(in: .whitespacesAndNewlines).count)
+        if ownsCommandInput { state.order = 0 }
+        state.typed = Int32(clamping: query.count)
         if items.contains(where: { $0.type == .target && $0.action == .color }) {
             state.typed = state.readHex(value) ? 7 : 0
             state.copied = 0
         }
-        state.lines = Int32(min(4, lines))
-        state.matches = 0
-        for item in items
-        where item.type == .candidate && (value.isEmpty || item.title.localizedCaseInsensitiveContains(value)) {
-            state.matches |= 1 << item.value
-        }
+        state.editor_height = editorHeight
+        state.matches = matchingCandidates(query)
         rebuild()
         changed()
+    }
+
+    func fitComposer(_ height: Int32) {
+        guard height != state.editor_height else { return }
+        state.editor_height = height
+        rebuild()
     }
 
     func fitReceipt(_ height: Int32) -> Bool {
@@ -155,8 +154,7 @@ import AppKit
     func send(_ control: Command) { send(control.action, control.value) }
 
     func showNotice(_ notice: Int32, timeout: TimeInterval? = 4, onExpire: (@MainActor @Sendable () -> Void)? = nil) {
-        transientNotice?.invalidate()
-        transientNotice = nil
+        cancelNotice()
         send(.notice, notice)
         guard let timeout else { return }
         let timer = Timer(timeInterval: timeout, repeats: false) { [weak self] _ in
@@ -167,6 +165,7 @@ import AppKit
         }
         transientNotice = timer
         RunLoop.main.add(timer, forMode: .common)
+        holdNotice()
     }
 
     func send(_ action: Action, _ value: Int32 = 0) {
@@ -180,8 +179,7 @@ import AppKit
                 }
             }
             generation += 1
-            transientNotice?.invalidate()
-            transientNotice = nil
+            cancelNotice()
             pointer = nil
             hover = nil
             draft = ""
@@ -197,19 +195,19 @@ import AppKit
             state.has_context = sentContext.isEmpty ? 0 : 1
             draft = ""
             state.typed = 0
-            state.lines = 0
+            state.editor_height = 0
         case .panel
         where value == 0 && controls.contains(where: { $0.action == .edit && $0.value == Input.hex.rawValue }):
             draft = state.colorHex
             state.typed = 7
-        case .panel where value == 0 && modal && controls.contains(where: { $0.action == .edit }):
+        case .openProject where modal, .panel where value == 0 && modal && controls.contains(where: { $0.action == .edit }):
             draft = ""
             state.typed = 0
-            state.lines = 0
+            state.editor_height = 0
         case .trigger where controls.contains(where: { $0.action == .edit && $0.value == Input.answer.rawValue }):
             draft = ""
             state.typed = 0
-            state.lines = 0
+            state.editor_height = 0
         case .tint:
             edit(GalleryState.hexColor(value))
             return
@@ -218,9 +216,12 @@ import AppKit
             return
         default: break
         }
+        if action == .select && ownsCommandInput { state.order = 0 }
         gallery_event(&state, action.rawValue, value)
         if draft.isEmpty { state.matches = -1 }
+        let stepping = action == .step && focused?.action == .step
         rebuild()
+        if stepping && focus == nil { focus = controls.first(where: { $0.action == .step })?.id }
         if action == .open { reveal(current) }
         if [.open, .reset, .variant, .choose].contains(action) {
             if let color = controls.first(where: { $0.action == .color }) {
@@ -245,6 +246,7 @@ import AppKit
             KitMetrics.labelWidth(String(cString: title!), points: CGFloat(points))
         }
         precondition(count >= 0 && count <= capacity)
+        preparedComposer = false
         items = Array(commands.prefix(Int(count)))
         menus.removeAll(keepingCapacity: true)
         controls.removeAll(keepingCapacity: true)
@@ -256,14 +258,27 @@ import AppKit
         if let hover, !controls.contains(where: { $0.id == hover }) { self.hover = nil }
     }
 
+    func projectComposer(_ motion: ComposerMotion, animate: Bool = false, advance: Float? = nil) {
+        if let advance {
+            guard motion.active else { return }
+            motion.advance(advance, in: &items)
+        } else {
+            guard !preparedComposer else { return }
+            motion.prepare(&items, animate: animate && generation == composerGeneration)
+            composerGeneration = generation
+            preparedComposer = true
+        }
+        if !motion.active && advance == nil { return }
+        controls = accessibleItems.filter { $0.type == .target }
+    }
+
     func adjust(_ control: Command, by step: Int32, vertical: Bool = false) {
         if control.action == .saturation || control.action == .hue {
             state.nudge(control.action, by: step, vertical: vertical)
             edit(state.colorHex)
             return
         }
-        let delta: Int32 = control.semanticRole == .splitter ? 16 : 5
-        send(control.action, control.value + step * delta)
+        send(control.action, control.value + step * 5)
     }
 
     func drag(_ control: Command, to point: CGPoint) {
@@ -272,12 +287,12 @@ import AppKit
             edit(state.colorHex)
             return
         }
-        let x = point.x
-        if control.action == .split {
-            send(.split, Int32(x.rounded()))
+        if control.isSidebarSplitter {
+            send(.split, Int32(point.x.rounded()))
             return
         }
+        if dragSettingsSlider(control, to: point.x) { return }
         let rect = control.bounds.insetBy(dx: 7, dy: 0)
-        send(.amount, Int32((100 * (x - rect.minX) / rect.width).rounded()))
+        send(.amount, Int32((100 * (point.x - rect.minX) / rect.width).rounded()))
     }
 }

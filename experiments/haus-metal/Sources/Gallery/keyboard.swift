@@ -10,17 +10,20 @@ extension GalleryView {
         if let keyPress, item?.id != keyPress.id { cancelPress() }
         if let item, item.action == .calendarDay { updateCalendarFocus(item.value) }
         scene.focus = item?.id
-        if scene.keyboardNavigation && presentsTooltip { showTooltip(for: item, input: .keyboard) }
         preview(item)
+        if scene.keyboardNavigation && presentsTooltip { showTooltip(for: item.flatMap { liveControl($0) }, input: .keyboard) }
         if let item, let text = readable[item.id]?.documentView {
             window?.makeFirstResponder(text)
             refreshFocus()
             return
         }
+        if focusNativeToggle(item) { return }
         switch item?.action {
+        case .nativePicker: if let item, let picker = nativePickers[item.id] { window?.makeFirstResponder(picker) }
         case .edit: if let item { window?.makeFirstResponder(editor(for: item)) }
         case .search: window?.makeFirstResponder(finder.editor)
         case .date: window?.makeFirstResponder(datePicker)
+        case .split where item?.isPaneSplitter == true: window?.makeFirstResponder(paneSplitter)
         default: window?.makeFirstResponder(self)
         }
         refreshFocus()
@@ -35,7 +38,8 @@ extension GalleryView {
             switch item.semanticRole {
             case .button where scene.tagOwner(of: item) != nil: return false
             case .radio where item.action == .tint: return item.id == scene.colorPresetEntry
-            case .tab, .radio: return item.selected != 0 || item.id == scene.focus
+            case .radio, .segment: return isChoiceTabStop(item)
+            case .tab: return item.selected != 0 || item.id == scene.focus
             case .gridCell where item.action == .calendarDay:
                 return item.value == scene.state.due_calendar.focused
             case .gridCell:
@@ -63,7 +67,9 @@ extension GalleryView {
     }
 
     func activate(_ item: Command, from origin: Command? = nil) {
-        if scene.current.title == GalleryBrowserAddress.page, item.action == .submit {
+        if item.action == .submit, field.editor.isChatComposer, !field.isHidden,
+            !field.editor.canSubmitMessage { return }
+        if scene.story == .story27_browser, item.action == .submit {
             browserAddress.commit(in: self)
             return
         }
@@ -71,7 +77,7 @@ extension GalleryView {
         if handleDriveAction(item, from: origin) { return }
         if handleCollectionAction(item) || toggleReference(item) { return }
         if handleFormAction(item) || handleCalendarAction(item) || handleColorAction(item) { return }
-        if handleFeedbackAction(item) { return }
+        if handleFeedbackAction(item) || removeAttachment(item) { return }
         renderer.toggle(item, in: scene, reduceMotion: !scene.motionEnabled)
         if item.semanticRole == .message {
             focus(item)
@@ -81,6 +87,7 @@ extension GalleryView {
         case .open: selectPage(item)
         case .edit, .date, .search: focus(item)
         case .menu: openMenu(item)
+        case .nativePicker: break
         case .boardHandle: beginBoardMove(item, selectsDestination: true)
         case .boardLane: finishBoardMove(to: item)
         case .boardCancel: finishBoardMove(to: nil)
@@ -91,6 +98,7 @@ extension GalleryView {
             let wasModal = scene.modal
             let panel = scene.state.panel
             let hadEditor = scene.controls.contains { $0.action == .edit }
+            let before = scene.focus
             scene.send(item)
             if scene.modal && (!wasModal || panel != scene.state.panel) {
                 if !wasModal { returnFocus.removeAll() }
@@ -105,11 +113,18 @@ extension GalleryView {
                 }
             } else if item.action == .choose, item.semanticRole == .button, let trigger = scene.controls.first(where: { $0.action == .panel }) {
                 focus(trigger)
+            } else if item.isSticker && scene.keyboardNavigation {
+                focus(scene.controls.first { $0.id == item.id } ?? scene.controls.first { $0.isSticker }
+                    ?? scene.controls.first { $0.semanticRole == .message || $0.semanticRole == .gridCell })
+            } else if isChoice(item) {
+                focus(scene.controls.first { $0.id == item.id })
             } else if item.action == .closeTab || item.action == .openTab {
+                // Closing another tab leaves focus on the tab that still has it. Otherwise the selected tab takes it.
                 focus(
-                    scene.controls.first { $0.action == .select && $0.selected != 0 }
+                    scene.controls.first { item.action == .closeTab && $0.id == before && $0.action == .select && $0.semanticRole == .tab }
+                        ?? scene.controls.first { $0.action == .select && $0.selected != 0 }
                         ?? scene.controls.first { $0.action == .openTab })
-            } else if !hadEditor || [.reply, .clear, .submit].contains(item.action),
+            } else if !hadEditor || [.reply, .clear, .submit].contains(item.action) || restoresChatSearch(item),
                 let editor = scene.controls.first(where: { $0.action == .edit })
             {
                 focus(editor)
@@ -195,7 +210,9 @@ extension GalleryView {
             if event.keyCode == 53 { return }
         }
         if handleDriveKey(event) || handleCollectionKey(event) { return }
-        if handleCalendarKey(event) || handleColorKey(event) || handleTagKey(event) || handleSettingsSliderKey(event) {
+        if handleCalendarKey(event) || handleColorKey(event) || handleTagKey(event) || handleSettingsSliderKey(event)
+            || handleChoiceKey(event)
+        {
             return
         }
         let focused = scene.focused
@@ -239,6 +256,7 @@ extension GalleryView {
             showContextMenu(for: focused)
             return
         }
+        if handleTabEdgeKey(event) { return }
         switch event.keyCode {
         case 48: moveFocus(backwards: event.modifierFlags.contains(.shift))
         case 53: cancelOperation(nil)
@@ -271,20 +289,7 @@ extension GalleryView {
             } else if let focused, focused.action == .open {
                 if let next = scene.adjacentPage(focused, step: step) { selectPage(next) }
             } else {
-                let group = scene.controls.filter {
-                    $0.action == (focused?.action ?? .variant) && $0.semanticRole == (focused?.semanticRole ?? .tab)
-                }
-                if let focused, ![ControlRole.tab, .radio, .row, .movable].contains(focused.semanticRole) {
-                    return
-                }
-                guard
-                    let i = group.firstIndex(where: {
-                        $0.id == focused?.id || (focused == nil && $0.value == scene.state.variant)
-                    })
-                else { return }
-                let next = group[(i + step + group.count) % group.count]
-                if ![ControlRole.row, .movable].contains(next.semanticRole) { activate(next) }
-                if focused != nil { focus(next) }
+                moveWithinGroup(from: focused, step: step)
             }
         default: super.keyDown(with: event)
         }

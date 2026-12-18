@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { type ElectronApplication, expect } from '@playwright/test';
 import { z } from 'zod';
 import { measureButtonWidths } from './gallery-controls.ts';
+import { measureCorners } from './gallery-corners.ts';
 import { galleryArtifactFingerprint } from './gallery-fingerprint.ts';
 import { isFixture, pairs } from './gallery-pairs.ts';
 import type { ReviewMenuOptions } from './gallery-picker-review.ts';
@@ -25,6 +26,24 @@ interface Reference {
     opening: Sample[];
     closing: Sample[];
 }
+
+const cornerSamples = [
+    ['sidebarSearch', 'sidebar', 'Sidebar Search'],
+    ['sidebarNew', 'sidebar', 'Sidebar +'],
+    ['message', 'message', 'Message bubble'],
+    ['decision', 'decision', 'Decision bubble'],
+    ['decisionAction', 'decision', 'Decision answer button'],
+    ['tabs', 'tabs', 'Active tab'],
+    ['tabClose', 'tabs', 'Tab close button'],
+    ['tabMark', 'tabs', 'Tab portrait'],
+    ['inbox', 'inbox', 'Inbox card'],
+    ['inboxBand', 'inbox', 'Inbox card header'],
+    ['inboxAction', 'inbox', 'Inbox answer button'],
+    ['reactions', 'reactions', 'Reaction picker panel'],
+    ['color', 'color', 'Color picker panel'],
+] as const;
+
+type CornerContours = Awaited<ReturnType<typeof measureCorners>>;
 
 export async function reviewGallery(
     output: string,
@@ -51,8 +70,7 @@ export async function reviewGallery(
     expect(pages).toEqual(expect.arrayContaining([...paired]));
     const coverage = { total: pages.length, missing: pages.filter((page) => !paired.has(page)) };
     const html = join(output, 'index.html');
-    const files: string[] = [];
-    const body = report(reference, metrics, files, coverage);
+    const { files, render } = report(reference, metrics, coverage);
     const invalid = await app.evaluate(
         ({ nativeImage }, paths) =>
             paths.filter((path) => {
@@ -67,9 +85,18 @@ export async function reviewGallery(
     );
     expect(invalid, 'Missing, corrupt or blank Gallery evidence').toEqual([]);
     const primaryButton = await measureButtonWidths(app, output);
+    writeFileSync(join(output, 'metrics.json'), JSON.stringify(reference.metrics, null, 2));
+    const corners = await measureCorners(app, output, reference.metrics);
+    for (const [name] of cornerSamples) {
+        for (const property of ['CornerRadius', 'CornerExponent']) {
+            const key = name + property;
+            expect(metrics[key], key).toBeCloseTo(reference.metrics[key], 2);
+        }
+    }
     expect(metrics.pressWidth).toBe(metrics.hoverWidth);
 
     for (const [component, tolerance] of Object.entries({
+        sidebarNew: 0.1,
         tabs: 1,
         context: 1,
         reactions: 1,
@@ -97,14 +124,12 @@ export async function reviewGallery(
             ).toBeLessThanOrEqual(tolerance);
         }
     }
-    for (const key of ['homeInset', 'deviceInset']) {
+    for (const key of ['homeInset', 'deviceInset', 'sidebarSearchHeight', 'sidebarGap']) {
         expect(Math.abs(metrics[key] - reference.metrics[key])).toBeLessThanOrEqual(0.5);
     }
-    for (const name of ['home-menu', 'device-menu']) {
-        for (const dimension of ['Width', 'Height', 'Start', 'Gap']) {
-            const key = name + dimension;
-            expect(Math.abs(metrics[key] - reference.metrics[key]), key).toBeLessThanOrEqual(2);
-        }
+    for (const dimension of ['Width', 'Height', 'Start', 'Gap']) {
+        const key = 'home-menu' + dimension;
+        expect(Math.abs(metrics[key] - reference.metrics[key]), key).toBeLessThanOrEqual(2);
     }
     for (const name of ['model', 'model-empty', 'reactions']) {
         for (const dimension of ['Width', 'Height', 'End', 'Gap']) {
@@ -124,11 +149,12 @@ export async function reviewGallery(
     }
     const activityHeight = reference.metrics.expandedHeight - reference.metrics.taskHeight;
     expect(Math.abs(metrics.activityHeight - activityHeight)).toBeLessThanOrEqual(1);
-    writeFileSync(html, body);
+    writeFileSync(html, render(corners));
     console.log('Gallery review', html);
     return {
         artifactFingerprint: galleryArtifactFingerprint(output),
         primaryButton,
+        corners,
         reference,
         native: metrics,
         menus,
@@ -140,9 +166,9 @@ export async function reviewGallery(
 function report(
     reference: Reference,
     metrics: Record<string, number>,
-    files: string[],
     coverage: { total: number; missing: string[] }
 ) {
+    const files: string[] = [];
     const capture = (name: string, alt: string, native = false) => {
         const path = (native ? 'native/' : '') + name + '.png';
         files.push(path);
@@ -157,6 +183,9 @@ function report(
         <figure><figcaption>Gallery · ${page}</figcaption>${capture(key, title + ' in Gallery', true)}</figure></div></article>`
         )
         .join('');
+    const deviceMenu = `<article><h2>Device menu · Electron reference</h2>
+    <p>macOS presents the native menu outside the Gallery window. Compare the <a href="native/menu-options.json">native choices</a> and selected value. Menu position and tracking need live review.</p>
+    ${capture('device-menu', 'Device menu in Haus')}</article>`;
     const trace = (samples: Sample[]) =>
         [0, 55, 110, 165, 220]
             .map((time) => {
@@ -167,7 +196,18 @@ function report(
             })
             .join(' · ');
     const missing = coverage.missing.join(' · ').replaceAll('&', '&amp;').replaceAll('<', '&lt;');
-    return `<!doctype html><html lang="en"><meta charset="utf-8">
+    const motion = `<article><h2>Motion at 55 ms</h2>
+    <p>These Gallery samples use the renderer clock. Compare the moving edge with the Electron height samples. Neither measures hardware frame pacing.</p>
+    <div>${['opening', 'closing'].map((key) => `<figure><figcaption>${key === 'opening' ? 'Opening' : 'Closing'} · ${metrics[key + '55ms']} pt</figcaption>${capture(key, key, true)}</figure>`).join('')}</div>
+    <p>Electron opening &nbsp; ${trace(reference.opening)}</p>
+    <p>Electron closing &nbsp; ${trace(reference.closing)}</p>
+    <div><figure><figcaption>Gallery · opening the first step</figcaption>${capture('nested-opening', 'The next two rows move down', true)}</figure>
+    <figure><figcaption>Gallery · closing the first step</figcaption>${capture('nested-closing', 'The next two rows move up', true)}</figure></div>
+    <div><figure><figcaption>Gallery · reduced motion</figcaption>${capture('paused', 'Before closing', true)}</figure>
+    <figure><figcaption>Gallery · closed immediately</figcaption>${capture('reduced', 'After closing', true)}</figure></div></article>`;
+    const render = (
+        corners: CornerContours
+    ) => `<!doctype html><html lang="en"><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Haus · Gallery review</title><style>
     :root{color-scheme:dark;font:15px/1.55 -apple-system,system-ui,sans-serif;color:#fafafa;background:#0d0d0e}
@@ -179,6 +219,7 @@ function report(
     details{margin-top:16px}summary{cursor:pointer}figcaption,small{display:block}figcaption,small,summary,header a{color:#abd0ff;font-size:13px;font-weight:500}
     figcaption{background:#19191b;padding:9px 16px}figure a{display:block}img{display:block;margin:12px auto;max-width:100%}
     a:focus-visible{outline:2px solid #abd0ff;outline-offset:-2px}small{margin-bottom:10px}
+    th,td{text-align:left;vertical-align:top;padding:2px 16px 2px 0}th[scope=row]{font-weight:400}table a{color:#abd0ff}
     @media(max-width:780px){div{grid-template-columns:1fr}}
     </style><header><small>Haus Nova &nbsp; / &nbsp; Awaiting visual review</small>
     <h1>Gallery interaction review</h1>
@@ -186,14 +227,40 @@ function report(
     <p>${pairs.filter(([id]) => isFixture(id)).length} reference crops use the installed HeroUI components with the Haus theme in an isolated page. The remaining crops come from the running Haus app.</p>
     <p>Haus shows Orbit in #all. Gallery uses the same portrait for Blippy in #product, local fixtures and SF Symbols. Grouping changes the chat bubble corners. The Captain determines the Inbox tint.</p>
     <details><summary>${coverage.missing.length} pages without a paired capture</summary><p>${missing}</p></details>
-    </header>${rows}
-    <article><h2>Motion at 55 ms</h2>
-    <p>These Gallery samples use the renderer clock. Compare the moving edge with the Electron height samples. Neither measures hardware frame pacing.</p>
-    <div>${['opening', 'closing'].map((key) => `<figure><figcaption>${key === 'opening' ? 'Opening' : 'Closing'} · ${metrics[key + '55ms']} pt</figcaption>${capture(key, key, true)}</figure>`).join('')}</div>
-    <p>Electron opening &nbsp; ${trace(reference.opening)}</p>
-    <p>Electron closing &nbsp; ${trace(reference.closing)}</p>
-    <div><figure><figcaption>Gallery · opening the first step</figcaption>${capture('nested-opening', 'The next two rows move down', true)}</figure>
-    <figure><figcaption>Gallery · closing the first step</figcaption>${capture('nested-closing', 'The next two rows move up', true)}</figure></div>
-    <div><figure><figcaption>Gallery · reduced motion</figcaption>${capture('paused', 'Before closing', true)}</figure>
-    <figure><figcaption>Gallery · closed immediately</figcaption>${capture('reduced', 'After closing', true)}</figure></div></article></html>`;
+    </header>${cornerReport(reference.metrics, metrics, corners)}${rows}${deviceMenu}${motion}</html>`;
+    return { files, render };
+}
+
+function cornerReport(
+    electron: Reference['metrics'],
+    galleryMetrics: Reference['metrics'],
+    corners: CornerContours
+) {
+    const format = new Intl.NumberFormat('en', { maximumFractionDigits: 2 });
+    const measured = (metrics: Reference['metrics'], name: string, unit: string) => {
+        const shape = metrics[name + 'CornerExponent'] === 1 ? 'Round' : 'Squircle';
+        return `${shape} · ${format.format(metrics[name + 'CornerRadius'])} ${unit}`;
+    };
+    const geometry = cornerSamples
+        .map(
+            ([name, capture, label]) =>
+                `<tr><th scope="row"><a href="#${capture}">${label}</a></th><td>${measured(electron, name, 'px')}</td><td>${measured(galleryMetrics, name, 'pt')}</td></tr>`
+        )
+        .join('');
+    const contours = [
+        ['button', 'button', 'Primary button at rest'],
+        ['hover', 'hover', 'Primary button on hover'],
+        ['switch', 'off', 'Switch track off'],
+    ]
+        .map(([name, capture, label]) => {
+            const sample = corners[name];
+            return `<tr><th scope="row"><a href="#${capture}">${label}</a></th><td>${sample.shape} · ${format.format(sample.hausRadius)} px</td><td>Squircle · ≈${format.format(sample.galleryRadius)} pt</td></tr>`;
+        })
+        .join('');
+    return `<article><h2>Corner measurements</h2>
+    <p>Electron reports the computed top-right curve and effective radius. Gallery reports the Haus Kit drawing command. Round means a circular arc. Squircle means superellipse(1.5).</p>
+    <table><thead><tr><th scope="col">Sample</th><th scope="col">Electron CSS</th><th scope="col">Gallery command</th></tr></thead><tbody>${geometry}</tbody></table>
+    <h3>Rendered corner contours</h3>
+    <p>For these HeroUI fixture and Gallery crops, the check probes the two right corners at three angles. Both contours match a squircle more closely than a circular arc. The Gallery radius is estimated from the pixels.</p>
+    <table><thead><tr><th scope="col">Sample</th><th scope="col">HeroUI fixture CSS</th><th scope="col">Gallery pixel fit</th></tr></thead><tbody>${contours}</tbody></table></article>`;
 }

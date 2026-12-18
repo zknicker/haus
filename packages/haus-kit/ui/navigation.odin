@@ -2,6 +2,33 @@ package ui
 
 TAB_EDGE :: (TAB_HEIGHT-TAB_MARK)/2
 
+// Haus opts these two actions into round geometry at the same chrome height.
+sidebar_header :: proc(c:^Canvas, area:Box, search,create:$A, search_value:i32 = 0) {
+    plus := sidebar_search(c,area,search,search_value)
+    sidebar_new(c,plus,create)
+}
+
+sidebar_search :: proc(c:^Canvas, area:Box, search:$A, search_value:i32 = 0) -> Box {
+    pad :: COMPACT_SPACE*3
+    gap :: SPACE*2
+    h :: CHROME_FIELD
+    y := area.y+(area.h-h)/2
+    pill := box(area.x+pad,y,area.w-2*pad-h-gap,h)
+    plus := box(pill.x+pill.w+gap,y,h,h)
+    start := begin_appearance(c,pill,.Tertiary,h/2,false,curve=.Round)
+    fill(c,pill,.Raised,h/2,.Round)
+    symbol(c,{pill.x+SPACE*1.75,y,16,h},"magnifyingglass",.Muted,14)
+    label(c,{pill.x+SPACE*7.5,y,pill.w-74,h},"Search",.Detail,.Muted)
+    label(c,{pill.x+pill.w-42,y,31,h},"⌘K",.Detail,.Muted,.Right)
+    end_appearance(c,start)
+    target(c,pill,"Search",search,search_value,radius=h/2,curve=.Round)
+    return plus
+}
+
+sidebar_new :: proc(c:^Canvas, plus:Box, create:$A) {
+    icon_button(c,plus,"New","plus",create,ink=.Muted,role=.Popup,style=.Tertiary,round=true)
+}
+
 tab :: proc(c:^Canvas, bounds:Box, title,icon:cstring, select,close:$A,index:i32,
             active,closable:bool, focused:bool = true, source:cstring = nil, close_name:cstring = "Close",
             portrait:cstring = nil) {
@@ -14,7 +41,7 @@ tab :: proc(c:^Canvas, bounds:Box, title,icon:cstring, select,close:$A,index:i32
         group := active ? -1 : reveal(c,bounds)
         symbol(c,x,"xmark",.Text,TAB_GLYPH-2)
         if !active { end_reveal(c,group) }
-        target(c,x,close_name,close,index,radius=RADIUS)
+        target(c,x,close_name,close,index,radius=TAB_RADIUS)
     }
     left:f32 = TAB_GUTTER
     marked := portrait != nil || icon != nil
@@ -23,7 +50,7 @@ tab :: proc(c:^Canvas, bounds:Box, title,icon:cstring, select,close:$A,index:i32
         c.measure(title,13*c.text_scale) > b.w-left-TAB_EDGE)
     if marked || compact {
         mark := compact ? center(b,TAB_MARK,TAB_MARK) : box(b.x+TAB_EDGE,b.y+TAB_EDGE,TAB_MARK,TAB_MARK)
-        if portrait != nil { photo(c,mark,portrait,TAB_MARK*0.3) }
+        if portrait != nil { photo(c,mark,portrait,identity_radius(TAB_MARK),index) }
         else { symbol(c,mark,icon != nil ? icon : "bubble.left",active ? .Text : .Muted,13) }
     }
     if !compact {
@@ -40,13 +67,16 @@ split :: proc(c:^Canvas,b:Box,x,minimum:f32,action:$A) -> f32 {
     limit := min(minimum,(b.w-1)/2)
     edge := clamp(x>0 ? x : b.x+b.w/2,b.x+limit,b.x+b.w-limit-1)
     fill(c,{edge,b.y,1,b.h},.Line)
+    // The host reads the range and the adjacent hit target together.
+    push(c,{box={b.x+limit,b.y,max(0,b.w-2*limit-1),b.h},kind=.Split_Range})
     target(c,{edge-5,b.y,11,b.h},"Resize panes",action,i32(edge),.Splitter,radius=3)
     return edge
 }
 
 mark_row :: proc(c:^Canvas,b:Box,selected:bool,lifted:bool) {
-    if selected || lifted { fill(c,b,.Raised,10) }
-    if lifted { stroke(c,b,.Focus,10) }
+    radius := identity_radius(24)+3
+    if selected || lifted { fill(c,b,.Raised,radius) }
+    if lifted { stroke(c,b,.Focus,radius) }
 }
 
 trail :: proc(c:^Canvas,b:Box,items:[]cstring,action:$A,depth:i32) {

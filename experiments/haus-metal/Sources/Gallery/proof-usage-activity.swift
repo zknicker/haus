@@ -14,11 +14,28 @@ extension Proof {
         else { throw GalleryError.failed("30-day token totals and cache rate") }
         scene.keyboardNavigation = true
         view.focus(month)
+        func rest(on name: String, plotting days: Int, _ message: String) throws {
+            guard try scene.focused?.id == findUsageControl(name).id, chartDays.count == days,
+                try findUsageControl("30 days").selected != 0
+            else { throw GalleryError.failed(message) }
+        }
         try key("@left")
+        try rest(on: "7 days", plotting: 30, "Left moves focus without changing the range")
+        for name in ["@left", "@home", "@end", "@up", "@down"] { try key(name) }
+        try rest(on: "7 days", plotting: 30, "The first range clamps and ignores other movement keys")
+        try key("@right")
+        try key("@right")
+        try rest(on: "90 days", plotting: 30, "Right moves focus to the last range")
+        for name in ["@right", "@home", "@end", "@up", "@down"] { try key(name) }
+        try rest(on: "90 days", plotting: 30, "The last range clamps and ignores other movement keys")
+        try key("@left")
+        try key("@left")
+        try rest(on: "7 days", plotting: 30, "Left returns to the first range")
+        try key("@space")
         let week = try findUsageControl("7 days")
         guard scene.focused?.id == week.id, week.selected != 0, chartDays.count == 7,
             kpiValues == [2_610_000, 650_127, 200_600, 730]
-        else { throw GalleryError.failed("Range arrows update the plot and all four KPIs") }
+        else { throw GalleryError.failed("Space commits the focused range, plot and all four KPIs") }
         try key("@tab")
         guard scene.focused?.id == chartDays.first?.id, scene.state.preview == 1 else {
             throw GalleryError.failed("Range picker should have one Tab stop before the chart")
@@ -55,6 +72,12 @@ extension Proof {
         guard scene.state.preview == 0, chartDays.count == 90,
             kpiValues == [41_430_000, 10_785_362, 4_472_300, 708]
         else { throw GalleryError.failed("Changing ranges clears stale daily details") }
+        let quarter = try findUsageControl("90 days")
+        guard scene.focused?.id == quarter.id else { throw GalleryError.failed("Clicking a range keeps focus") }
+        try key("@tab")
+        guard scene.focused?.id == chartDays.first?.id else { throw GalleryError.failed("Range has one Tab stop") }
+        try key("@back")
+        guard scene.focused?.id == quarter.id else { throw GalleryError.failed("Shift-Tab returns to the range") }
         try hover(chartDays[89])
         guard scene.state.preview == 90, chartTooltipValues == [110_000, 180_000, 400_000] else {
             throw GalleryError.failed("The last day remains reachable at the quarter scale")

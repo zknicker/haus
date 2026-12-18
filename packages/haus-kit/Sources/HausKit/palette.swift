@@ -1,6 +1,8 @@
 import AppKit
 
 extension KitMetrics {
+    public static func identityRadius(for size: CGFloat) -> CGFloat { radius * size / 16 }
+
     public static func labelWidth(_ title: String, points: CGFloat = 13) -> Float {
         let font = NSFont.systemFont(ofSize: points)
         return Float(ceil((title as NSString).size(withAttributes: [.font: font]).width))
@@ -21,7 +23,7 @@ extension KitMetrics {
             for ink in [Theme.Ink.muted, .focus] {
                 colors[ink.rawValue] = colors[Theme.Ink.text.rawValue]
             }
-            for ink in [Theme.Ink.line, .outline] {
+            for ink in [Theme.Ink.line, .outline, .field_border, .composer_focus] {
                 colors[ink.rawValue] = colors[Theme.Ink.text.rawValue].withAlphaComponent(0.6)
             }
         }

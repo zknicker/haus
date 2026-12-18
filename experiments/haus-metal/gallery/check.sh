@@ -5,6 +5,15 @@ output=.build
 if [[ ${1:-} == --registry-only ]]; then output=${2:?Missing build directory}; fi
 mkdir -p "$output/examples"
 features=(gallery/features/*/story.odin)
+# Keep Swift routing in lockstep with the Odin registry, including duplicate slugs.
+{
+  echo 'enum StoryID: Int32 {'
+  for entry in "${features[@]}"; do
+    name=$(basename "$(dirname "$entry")")
+    echo "    case story${name//-/_}"
+  done
+  echo '}'
+} > "$output/story-id.swift"
 {
   echo 'package examples'
   echo 'import "gallery:catalog"'

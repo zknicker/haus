@@ -6,9 +6,10 @@ typedef struct {
 typedef struct {
     int32_t page, light, paused, variant, palette, amount, toggle, trigger, size, speed, type_size;
     int32_t selection, flags, panel, notice, model, project, device, effort, reply, order, removed, step;
-    int32_t typed, lines, attached, sent, matches, split;
+    int32_t typed, editor_height, attached, sent, matches, split;
     struct { int32_t rows[3], before[3], lifted; } sorting;
     uint64_t reactions;
+    int32_t reaction_order[64];
     int32_t preview, copied, receipt_height, has_context;
     float anchor_x, anchor_y;
     struct { int32_t rgb; float hue, saturation, brightness; } color;

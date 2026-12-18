@@ -165,8 +165,8 @@ import AppKit
 
     public override func draw(_ dirtyRect: NSRect) {
         guard let colors else { return }
-        let radius: CGFloat = footer == nil ? 16.5 : 8
-        let surface = NSBezierPath(roundedRect: panel, xRadius: radius, yRadius: radius)
+        let radius = KitMetrics.radius * 2 + (footer == nil ? 4.5 : 0)
+        let surface = KitCorners.path(panel, radius: radius)
         NSGraphicsContext.saveGraphicsState()
         let depth = NSShadow()
         depth.shadowBlurRadius = 10
@@ -198,7 +198,7 @@ import AppKit
         case let .suggestion(label, detail, icon):
             if index == focused || index == pressed {
                 colors[index == pressed ? .segment : .raised].setFill()
-                NSBezierPath(roundedRect: rect.insetBy(dx: 1, dy: 1), xRadius: 10, yRadius: 10).fill()
+                KitCorners.path(rect.insetBy(dx: 1, dy: 1), radius: KitMetrics.radius * 2).fill()
             }
             if let mark = NSImage(systemSymbolName: icon, accessibilityDescription: nil)?
                 .withSymbolConfiguration(.init(pointSize: 14, weight: .regular))?
@@ -216,7 +216,8 @@ import AppKit
                 drawLabel(label, in: text, font: colors.fonts[7], ink: colors[.text])
             }
         case let .item(label, selected, enabled, icon):
-            let shape = NSBezierPath(roundedRect: rect.insetBy(dx: 1, dy: 1), xRadius: 12, yRadius: 12)
+            let radius = KitMetrics.radius * 2 - (footer == nil ? 0 : KitMetrics.spacing * 1.5)
+            let shape = KitCorners.path(rect.insetBy(dx: 1, dy: 1), radius: radius)
             if enabled && index == hovered {
                 colors[index == pressed ? .segment : .raised].setFill()
                 shape.fill()

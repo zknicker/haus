@@ -13,14 +13,23 @@ import MetalKit
     private var anchor: CGPoint = .zero
     private var wheel: CGFloat = 0
     var activeMenu: GalleryMenu?
+    var stickers: [String: KitSticker] = [:]
+    var stickerGeneration = -1
+    var lastReactions: UInt64 = 0
+    var reviewStamps = false
     let tooltip = GalleryTooltip()
     var referenceDelay: Timer?
     var readable: [String: NSScrollView] = [:]
     let finder = Field(finder: true)
     let field = Field(finder: false)
     let browserAddress = GalleryBrowserAddress()
+    var paneSplitter: KitPaneSplitter?
     let formNote = Field(finder: false, local: true)
     let datePicker = NSDatePicker()
+    var nativePickers: [String: KitPicker] = [:]
+    var pickerGeneration = -1
+    var nativeToggles: [String: KitToggle] = [:]
+    var toggleGeneration = -1
     var clipboard = NSPasteboard.general
     var returnFocus: [(id: String, panel: Int32)] = []
     var elements: [String: AccessibleControl] = [:]
@@ -54,7 +63,8 @@ import MetalKit
         guard window != nil else { return }
         let link = displayLink(target: self, selector: #selector(tick))
         link.isPaused = true
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 120, preferred: 60)
+        let refreshRate = Float(window?.screen?.maximumFramesPerSecond ?? 60)
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: min(24, refreshRate), maximum: refreshRate, preferred: refreshRate)
         link.add(to: .main, forMode: .common)
         display = link
         refresh()
@@ -67,6 +77,7 @@ import MetalKit
     func applyMotionPreference(_ reduce: Bool) {
         if reduce {
             renderer.finishDisclosure()
+            advanceComposer(by: ComposerMotion.duration)
             renderer.finishControlMotion()
             activeMenu?.surface.layer?.removeAllAnimations()
         }
@@ -74,7 +85,11 @@ import MetalKit
     }
 
     func refresh() {
+        if scene.generation != axGeneration { renderer.controls.reset() }
         alignFields()
+        alignNativePickers()
+        alignNativeToggles()
+        alignStickers()
         placeMenu()
         tooltip.dismiss()
         window?.invalidateCursorRects(for: self)
@@ -96,46 +111,40 @@ import MetalKit
     }
 
     private func point(_ event: NSEvent) -> CGPoint { convert(event.locationInWindow, from: nil) }
-
     func control(at point: CGPoint) -> Command? { renderer.hit(point, in: scene) }
 
     override func hitTest(_ point: NSPoint) -> NSView? {
         let local = convert(point, from: superview)
         if let menu = activeMenu, bounds.contains(local) { return menu.surface.hitTest(local) ?? self }
-        return super.hitTest(point)
-    }
-
-    override func resetCursorRects() {
-        super.resetCursorRects()
-        for item in scene.controls {
-            if item.semanticRole == .splitter { addCursorRect(item.bounds, cursor: .resizeLeftRight) }
-            if item.semanticRole == .movable { addCursorRect(item.bounds, cursor: .openHand) }
-        }
+        let hit = super.hitTest(point)
+        // A switch must not steal a click that renderer.hit gives to another topmost control.
+        guard let toggle = hit as? KitToggle, let top = control(at: local) else { return hit }
+        return nativeToggles[top.id] === toggle ? hit : self
     }
 
     override func mouseMoved(with event: NSEvent) {
         let p = point(event)
         if let menu = activeMenu {
-            menu.surface.showsFocus = false
-            menu.surface.hovered = menu.index(at: p)
+            menu.list.pointer(event)
             return
         }
         let item = control(at: p)
-        showTooltip(for: item ?? scene.portrait(at: p), input: .pointer)
+        if item?.isSticker != true { showTooltip(for: item ?? scene.portrait(at: p), input: .pointer) }
         let changed = scene.items.contains {
             $0.type == .reveal && ($0.bounds.contains(p) != (scene.pointer.map($0.bounds.contains) == true))
         }
         scene.pointer = p
-        guard changed || item?.id != scene.hover else { return }
+        guard changed || item?.id != scene.hover || scene.state.preview < 0 else { return }
         scene.hover = item?.id
-        let fallback = scene.keyboardNavigation ? scene.focused : nil
+        let fallback = stickerUnderPointer(p) ?? (scene.keyboardNavigation ? scene.focused : nil)
         if item?.isReference == true { hoverReference() }
         else { preview(item?.action == .peek || item?.isSticker == true ? item : fallback) }
+        if let item, item.isSticker { showTooltip(for: liveControl(item), input: .pointer) }
         if window?.isVisible == true { draw() }
     }
 
     override func mouseExited(with event: NSEvent) {
-        activeMenu?.surface.hovered = nil
+        activeMenu?.list.pointer(event)
         hideTooltip()
         scene.hover = nil
         scene.pointer = nil
@@ -148,9 +157,7 @@ import MetalKit
         scene.keyboardNavigation = false
         hideTooltip()
         if let menu = activeMenu {
-            menu.surface.pressed = menu.index(at: p)
-            menu.surface.hovered = menu.surface.pressed
-            if !menu.surface.panel.contains(menu.surface.convert(p, from: self)) { closeMenu() }
+            menu.list.pointer(event)
             return
         }
         if browserAddress.pointerDown(at: p, in: self) { return }
@@ -168,6 +175,8 @@ import MetalKit
         if scene.state.sorting.lifted >= 0 { finishMove(cancel: true) }
         anchor = p
         capture = control(at: p)
+        if capture?.isPaneSplitter == true || capture?.action == .nativePicker
+            || capture?.isNativeToggle == true { capture = nil }
         scene.hover = capture?.id
         if capture == nil && scene.modal {
             if !scene.accessibleItems.contains(where: { $0.type == .card && $0.bounds.contains(p) }) {
@@ -204,7 +213,7 @@ import MetalKit
 
     override func mouseDragged(with event: NSEvent) {
         if let menu = activeMenu {
-            menu.surface.hovered = menu.index(at: point(event))
+            menu.list.pointer(event)
             return
         }
         guard let capture else { return }
@@ -236,9 +245,7 @@ import MetalKit
     override func mouseUp(with event: NSEvent) {
         if browserAddress.pointerUp(at: point(event), in: self) { return }
         if let menu = activeMenu {
-            let index = menu.surface.pressed
-            menu.surface.pressed = nil
-            if let index, index == menu.index(at: point(event)) { commitMenu(index) }
+            menu.list.pointer(event)
             return
         }
         let control = capture
@@ -267,7 +274,7 @@ import MetalKit
     override func scrollWheel(with event: NSEvent) {
         hideTooltip()
         if let menu = activeMenu {
-            menu.scroll(event)
+            menu.list.pointer(event)
             return
         }
         let location = point(event)

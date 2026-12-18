@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, ilike, isNull, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, ilike, lt, sql } from 'drizzle-orm';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, chatMessagesTable, chatsTable } from '../postgres/schema.ts';
@@ -10,13 +10,19 @@ import {
 } from './message-view.ts';
 import { AgentTargetError, resolveAgentTarget } from './resolve-target.ts';
 
+const messageChat = and(
+    eq(chatsTable.serverId, chatMessagesTable.serverId),
+    eq(chatsTable.id, chatMessagesTable.chatId)
+);
+
 export async function resolveAgentMessage(db: HausDatabase, runner: ResolvedRunner, id: string) {
     const rows = await db
         .select(messageSelection)
         .from(chatMessagesTable)
+        .innerJoin(chatsTable, messageChat)
         .where(
             and(
-                eq(chatMessagesTable.serverId, runner.serverId),
+                visibleChatSql(runner),
                 id.startsWith('msg_')
                     ? eq(chatMessagesTable.id, id)
                     : ilike(chatMessagesTable.id, `msg_${escapeLike(id)}%`)
@@ -28,7 +34,6 @@ export async function resolveAgentMessage(db: HausDatabase, runner: ResolvedRunn
             rows.length === 0 ? 'That message does not exist.' : 'That message id is ambiguous.'
         );
     }
-    await requireAgentChatAccess(db, runner, rows[0].chatId);
     return (await toAgentMessages(db, runner.serverId, rows))[0];
 }
 
@@ -52,13 +57,7 @@ export async function searchAgentMessages(
     const rows = await db
         .select(messageSelection)
         .from(chatMessagesTable)
-        .innerJoin(
-            chatsTable,
-            and(
-                eq(chatsTable.serverId, chatMessagesTable.serverId),
-                eq(chatsTable.id, chatMessagesTable.chatId)
-            )
-        )
+        .innerJoin(chatsTable, messageChat)
         .leftJoin(
             agentsTable,
             and(
@@ -103,17 +102,11 @@ export async function requireAgentChatAccess(
     chatId: string
 ) {
     const [chat] = await db
-        .select({ kind: chatsTable.kind })
+        .select({ id: chatsTable.id })
         .from(chatsTable)
-        .where(
-            and(
-                eq(chatsTable.serverId, runner.serverId),
-                eq(chatsTable.id, chatId),
-                isNull(chatsTable.deletedAt)
-            )
-        )
+        .where(and(eq(chatsTable.id, chatId), visibleChatSql(runner)))
         .limit(1);
-    if (!chat || chat.kind === 'dm') {
+    if (!chat) {
         throw new AgentTargetError();
     }
 }

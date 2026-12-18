@@ -1,6 +1,6 @@
 import Foundation
 
-package enum Destination: Hashable, Sendable {
+package enum Destination: Hashable, Sendable, Codable {
     case home
     case section(Section)
     case chat(String)
@@ -12,18 +12,26 @@ package enum Navigation {
     case open(Destination, background: Bool)
     case select(Int)
     case close(Int)
+    /// Moves the tab at `from` so it ends at index `to`. The active tab stays active.
+    case move(from: Int, to: Int)
     case reopen, back, forward
 }
 
 package struct Tabs {
     // Match Electron's per-tab history and per-window reopen limits.
-    private static let historyLimit = 50, closedLimit = 20
+    private static let historyLimit = 50
+    private static let closedLimit = 20
 
-    package struct Page {
-        let id = UUID()
+    package struct Page: Codable {
+        package let id: UUID
         var past: [Destination] = []
         package var destination: Destination
         var future: [Destination] = []
+
+        init(id: UUID = UUID(), destination: Destination) {
+            self.id = id
+            self.destination = destination
+        }
 
         mutating func pruneHistory(_ ids: Set<Destination>) {
             past.removeAll { !ids.contains($0) }
@@ -96,11 +104,64 @@ package struct Tabs {
             closed.append((index, pages.remove(at: index)))
             if closed.count > Self.closedLimit { closed.removeFirst() }
             if index < active || active == pages.count { active -= 1 }
+        case .move(let from, let to):
+            nextInsertion = nil
+            guard from != to, pages.indices.contains(from), pages.indices.contains(to) else { return }
+            let activeID = page.id
+            pages.insert(pages.remove(at: from), at: to)
+            active = pages.firstIndex { $0.id == activeID }!
         case .reopen:
             nextInsertion = nil
             guard let (index, tab) = closed.popLast() else { return }
             active = min(index, pages.count)
             pages.insert(tab, at: active)
         }
+    }
+}
+
+extension Tabs {
+    package struct Snapshot: Codable {
+        package var pages: [Page]
+        package var active: Int
+    }
+
+    package var snapshot: Snapshot { Snapshot(pages: pages, active: active) }
+
+    // Rebuild from untrusted saved state: drop duplicate ids, cap history, then prune to what exists.
+    mutating func restore(_ snapshot: Snapshot, available: [Destination]) {
+        var seen = Set<UUID>()
+        let limit = Self.historyLimit - 1
+        self = Tabs()
+        pages = snapshot.pages.filter { seen.insert($0.id).inserted }.map { page in
+            var page = page
+            page.past = Array(page.past.suffix(limit))
+            page.future = Array(page.future.suffix(limit))
+            return page
+        }
+        active = max(0, min(snapshot.active, pages.count - 1))
+        reconcile(available)
+    }
+
+    // Removes a page without losing its history. An emptied window falls back to Home.
+    mutating func detach(_ id: UUID) -> Page? {
+        guard let index = pages.firstIndex(where: { $0.id == id }) else { return nil }
+        let page = pages.remove(at: index)
+        nextInsertion = nil
+        if pages.isEmpty {
+            pages = [Page(destination: .home)]
+            active = 0
+        } else if index < active || active == pages.count {
+            active -= 1
+        }
+        return page
+    }
+
+    mutating func adopt(_ page: Page, at index: Int, available: [Destination]) {
+        var page = page
+        page.pruneHistory(Set(available))
+        let index = max(0, min(index, pages.count))
+        pages.insert(page, at: index)
+        active = index
+        nextInsertion = nil
     }
 }

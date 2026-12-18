@@ -7,10 +7,9 @@ read_when:
 
 # Strata
 
-**Haus Nova** is the native Mac client for Haus. **Strata** is the architecture it follows.
-**Haus Kit** is the shared Odin component library and Metal renderer. The gallery exercises
-the kit independently. [Run Nova](../../apps/nova/README.md) or pick up the
-[sprint plan](../../apps/nova/PLAN.md).
+**Haus Nova** is the native Mac client. **Strata** defines its architecture. **Haus Kit** owns
+shared Odin components, AppKit controls and Metal rendering. [Run Nova](../../apps/nova/README.md)
+or open the [sprint plan](../../apps/nova/PLAN.md).
 Change this document in the same diff as a new boundary. Keep local instructions as pointers.
 
 ## Start with an observable outcome
@@ -29,7 +28,7 @@ Server contracts and accepted Haus product decisions govern any conflict with th
 | Mac host | Window, web views, input, native editing, accessibility and app lifecycle | Client, shell bridge, Haus Kit |
 | Odin shell | Navigation controls, rail position and composition of features | Feature entry points, kit |
 | Odin feature | Its view and local presentation decisions | Value inputs, kit |
-| Haus Kit | Component geometry, hit targets, drawing commands and GPU resources | Platform drawing APIs |
+| Haus Kit | Component geometry, hit targets, native controls, drawing commands and GPU resources | AppKit, TextKit, Metal |
 
 Dependencies point down from the Mac host into the shell and from shell to features to kit.
 The client has no rendering dependency. Features never import sibling internals. A shell
@@ -68,6 +67,15 @@ the app so a Mac build can run offline.
   their owner. Use AppKit for text selection, editing, system menus and date input. A control
   Haus keeps beside its trigger, such as a reaction grid or color picker, stays in the window.
   Let Kit own its surface and hit targets. Reuse native editing and accessibility inside it.
+- Start with the [Haus radius tiers](../../.design/guidelines.md#radius-tiers). Radius and
+  curve are separate. Use `.Squircle` for normal buttons, including ghost and icon buttons.
+  Opt into `.Round` for the shapes Haus marks as circles or capsules. These include message
+  bubbles, the compact composer, its Attach and Send controls, sidebar Search and New, and
+  Jump to latest. The expanded composer and Cancel reply keep the default curve. Carry the
+  same geometry through paint, hover, press, clipping and keyboard focus.
+- Odin emits the destination layout. [ComposerMotion](../../packages/haus-kit/Sources/HausKit/composer-motion.swift)
+  projects a single frame for Metal, the editor, pointer input and accessibility. Interrupt a
+  transition from the frame on screen. Reduced motion goes straight to the destination.
 - The host installs the editor inside the Kit field. `DisplayScene.hit` makes the padding focus
   the editor while preserving adjacent actions. For animated disclosures use `Renderer.hit` so
   clicks follow the visible rows. Leave marked text alone during a redraw.
@@ -79,6 +87,45 @@ the app so a Mac build can run offline.
   values from each client. Keep the fixture, inspector and gallery actions out of Nova.
   Exercise a shared change in the gallery and the affected Nova journeys. Gallery captures
   alone earn no credit in the parity inventory.
+
+### Shared control identity and search
+
+Use [KitControlID](../../packages/haus-kit/Sources/HausKit/control-id.swift) for targets. The
+renderer and AppKit consume its serialized value. Use an action, role and stable choice key.
+Give two controls invoking the same action distinct keys with Odin’s `key=` argument. A slider’s
+position and a disclosure’s next value change, so keep those out of its key. In Nova, resolve
+tabs, browser pages, sidebar rows and recovery drafts to entity IDs before reusing buttons.
+In Gallery, route by `scene.story`. The build derives StoryID and the Odin registry from the same
+folder list. Display names remain available to users and the interaction driver.
+
+[KitCommandSearch](../../packages/haus-kit/Sources/HausKit/command-search.swift) owns command
+matching, navigation, Return, Escape and accessibility links. Nova supplies live destinations
+and AppKit table rows. Gallery supplies an embedded Odin card. [KitSearchList](../../packages/haus-kit/Sources/HausKit/search-list.swift)
+owns searchable menus. Use its `models` constructor for Home. The client supplies choices,
+an anchor and the action to take with the chosen ID. Rebuild accessibility rows before placing
+a filtered list. Escape clears text before dismissal. Return focus to the trigger on selection.
+Run `shell.commands` and `shell.home` plus Gallery’s input, pickers and menus checks.
+
+### Choosing a Mac control
+
+Give each target one input owner and one accessibility element. Prefer a standard AppKit
+control when its behavior fits. Keep the native view alive across redraws and project the
+Kit frame, enabled state and value onto it. Remove the overlapping button, synthetic
+accessibility element and canvas event handler. A host binds the control to its existing
+writer and decides where focus goes after a commit. Keep product choices out of Kit.
+
+| Interaction | Reference | Boundary |
+| --- | --- | --- |
+| Single choice | [Project and Machine](../../packages/haus-kit/Sources/HausKit/picker.swift) | Haus paints the closed trigger. A transparent NSPopUpButton tracks the system menu. Key selection by ID. Expose its popup cell once. Keep searchable, multi-control popovers on the Haus surface. |
+| Binary | [KitToggle](../../packages/haus-kit/Sources/HausKit/toggle.swift) | An `NSButton` with switch semantics takes Haus visuals. Select typed `.Switch` and `.Checkbox` roles directly, never by decoration. Return and Space reach the same action. Formatting icon toggles are explicitly `.Switch` and use KitToggle. `ui.choice` composites, radio and chips stay on their existing paths. |
+| Editing | [Composer](../../packages/haus-kit/Sources/HausKit/composer-editor.swift) | Keep the NSTextView, its selection and undo stack. Never rewrite marked text or submit it. Return, Send and accessibility use one submission path. |
+| Custom layout | [Pane divider](../../packages/haus-kit/Sources/HausKit/pane-splitter.swift) | Odin owns both pane frames and emits the divider range. A single NSControl takes drag, arrow keys and accessibility writes through the same clamp. Use NSSplitView when AppKit owns both panes. |
+
+Only add a custom adapter for a specific interaction the stock control cannot represent.
+Name the missing behavior in review. Check pointer-to-keyboard transitions on the same
+responder, cancellation and focus restoration, removal, disabled state and semantic identity
+after a reorder. A modal owns traversal and hides the covered actions. Test the view a user
+actually hits and the element a Mac accessibility client sees, which can be its cell.
 
 ### Reviewing an interaction
 
@@ -95,16 +142,19 @@ the app so a Mac build can run offline.
    difference in the sprint plan with its reason and disposition. Match Haus by default.
    Get explicit product approval before treating a different interaction or design as accepted.
    Reopen review when the reference, component or input path changes.
+5. Keep readback and PNG work in capture tools. For a rendering change compare
+   [offscreen samples](../../apps/nova/parity/README.md#composer-motion-and-recovery)
+   with the same fixture and scale. Check live pacing separately. Never infer VoiceOver
+   speech from a role, or system menu tracking from a programmatic menu action.
 
 ### Navigation and attention
-
-Each window’s client keeps [tab histories](../../apps/nova/Sources/NovaClient/tabs.swift) by destination ID.
-A sidebar click navigates in place. A modified click opens a neighboring tab.
-Follow [desktop navigation](../adr/0046-the-sidebar-goes-pages-open-to-the-right.md)
-and [tab ownership](../adr/0039-desktop-tabs-are-equal-pages.md) as the workspace grows.
-The shell places the tabs. The host translates clicks and keys into navigation actions.
-The client derives the selected chat from the active tab. Tabs showing the same chat
-share a draft and cached transcript.
+Each window’s client owns [tabs and history](../../apps/nova/Sources/NovaClient/tabs.swift).
+Follow [navigation](../adr/0046-the-sidebar-goes-pages-open-to-the-right.md) and
+[tab ownership](../adr/0039-desktop-tabs-are-equal-pages.md). The shell lays out tabs.
+The [host](../../apps/nova/Sources/Nova/windows.swift) routes commands to the key window
+and saves its layout on quit. Within a window, duplicate chats share a draft. Move by
+tab UUID after checking both sessions and draft ownership. Restore only destinations
+available to the current viewer on the same Server.
 
 A loaded page alone says nothing about what someone saw. The host reports the newest
 message inside the visible transcript while its window has focus. The shared Apple
@@ -115,7 +165,7 @@ The [sidebar](../../apps/nova/Sources/NovaClient/sidebar.swift) joins active cha
 the Captain directory. Reuse the Apple [Captain folder model](../../apps/ios-swift/Sources/HausAppModel/CaptainOrganizationModel.swift)
 for synced membership. Refresh folders on foreground and reconnect. Keep row order and folds
 on this device per Server and viewer. A keyboard move is a preview until drop. The Mac host
-retains focus by chat ID across a reorder, even when an existing button now shows another row.
+retains each button and its focus by chat ID across a reorder.
 The [Odin feature](../../apps/nova/features/sidebar/sidebar.odin) places the visible rows.
 
 The [rail](../../apps/nova/shell/rail.odin) and the [command menu](../../apps/nova/Sources/Nova/commands.swift)
@@ -146,8 +196,8 @@ message events as a Project.
 ### Native web pages
 
 The [Mac host](../../apps/nova/Sources/Nova/browser.swift) owns each live WebKit view,
-its website history and the selected page on the right. The host turns explicit web
-links in native text into page opens. The sidebar still navigates the chat on the left.
+its website history and the selected browser page. The host turns explicit web
+links in native text into page opens. The sidebar navigates the conversation pane on either side.
 Odin owns [the two rows](../../apps/nova/shell/tabs.odin), the divider limits and
 [page bounds](../../apps/nova/features/browser/browser.odin). A redraw or a change
 of channel repositions the existing view. Only a navigation loads a page.
@@ -170,9 +220,12 @@ execution routing or contact a Computer to send a message.
 Follow [Send](../../apps/nova/features/chat/chat.odin) through the
 [Mac controls](../../apps/nova/Sources/Nova/surface.swift) to
 [chat drafts](../../apps/nova/Sources/NovaClient/chat-drafts.swift). The Swift client owns
-one active write per chat and keeps a newer draft separate. A receipt acknowledges the write.
-The message-created event triggers a fresh read. Either can arrive first. A matching
-Server row confirms the send by Server, chat, viewer and nonce.
+one active write per chat and keeps a newer draft separate. A receipt frees the editor for
+another send. The message-created event triggers a fresh read. Either can arrive first.
+A matching Server row confirms the send by Server, chat, viewer and nonce, even when
+the reader is browsing older messages. Retain the local row and staged files across
+navigation until the transcript window includes the message or has passed its sequence.
+Key recovery actions by draft ID.
 
 The [transcript](../../apps/nova/Sources/Nova/transcript-entry.swift) can display a local send
 and its staged thumbnails beside Server rows. Only posted rows own message IDs, offer message
@@ -180,7 +233,38 @@ actions and advance read cursors. When the confirmed row arrives, transfer the i
 to the Server attachment IDs. Scope media to its originating message so stepping through an
 open viewer survives a new page of chat history.
 
+Keep the same visible message and selection when paging in either direction. Only the
+authoritative end of history follows incoming messages. Pause that follow while a menu
+owns focus. An explicit jump or send can return the reader to the latest messages.
+Keep typing activity scoped to the selected chat and separate from transcript rows.
+
 ## Checks, lint and review
+
+Run `bun run lint:strata` for a quick check of the native boundaries, including untracked
+sources. Both `bun run lint` and `bun run lint:fix` run it. The [Haus plugin](../../scripts/lint/haus-rules/plugin.mjs)
+registers native rules separately because Oxlint parses JavaScript and TypeScript.
+The [native runner](../../scripts/lint/check-strata.mjs) needs only Git and Bun.
+
+- [Import rules](../../scripts/lint/haus-rules/strata-imports.mjs) enforce dependency direction
+  at source imports. Use `kit:ui` in Odin features. Only the Nova shell imports `feature:*`.
+  A relative path can compile locally and still cross the boundary. Keep AppKit out of
+  NovaClient and Server transport out of controls.
+- [Bridge rules](../../scripts/lint/haus-rules/strata-bridge.mjs) compare registered Odin
+  `enum i32` and Swift `Int32` declarations by case name, order and numeric value.
+  Register both sides of a new pair in `strataContracts`. Put deliberate name differences
+  on that pair. Keep values implicit or use plain decimal literals.
+- [Control rules](../../scripts/lint/haus-rules/strata-controls.mjs) check the shared Kit declarations,
+  calls in both production clients, label use in identity and title-based story routing.
+  These checks inspect tokens. The journeys prove actual event delivery.
+
+Both native builds run [the layout check](../../scripts/check-native-layout.sh) before linking.
+Clang checks Odin’s sizes, alignments, offsets and types against Swift’s imported C records.
+Register new records in [the probe](../../scripts/check-native-layout.odin)
+and map any flattened Workspace fields whose C names differ.
+
+Add positive and negative examples beside each rule in `*.cases.mjs`. Run
+`bun test scripts/lint/haus-rules/haus-rules.test.ts`. These checks cannot
+validate memory layout, package resolution or runtime behavior. Keep the native checks below.
 
 1. Keep a violation hard to express. Use typed actions and Swift package boundaries. Check
    each Odin feature with just its own package and kit collection before assembling the app.

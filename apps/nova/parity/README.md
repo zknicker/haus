@@ -23,6 +23,11 @@ their screen and keyboard focus. The sidebar sheet and unread journey require th
 Without the flag, both commands exit before launching any apps. The result records
 `foreground` so a hidden run cannot be mistaken for foreground evidence.
 
+Successful results include the Git revision and whether the working tree had changes.
+Nova comparisons also hash the executable and Metal library and reject a build that
+changes during the run. A dirty result describes that local build. Rerun on a clean
+revision before citing the commit alone.
+
 ## Live messages
 
 Run `apps/nova/nova.sh compare chat.all` to [compare delivery](../../website/e2e/nova/chat.spec.ts).
@@ -39,6 +44,56 @@ relaunch. Inspect `nova-dark.png` from the live exchange, then `nova.png` and `e
 after recovery. Nova captures composite the Metal scene and native controls. Electron uses
 a renderer screenshot. The earlier `ready` file only signals subscription readiness.
 
+## Composer motion and recovery
+
+The [offscreen profile](../Sources/Nova/composer-profile.swift) writes `nova-profile.json`
+beside the replay. It times individual TextKit insertions, line changes, CPU submission
+and GPU execution for two transitions stepped at 1/120 s. Resize samples include layout,
+allocating a 2× render target and submitting the redraw. Separate layout and render samples
+exclude target allocation. The hidden window must pause and submit no display frames,
+including during a 500 ms idle interval. Compare raw milliseconds on the same Mac. Display
+pacing, input-to-screen latency, power use and spoken feedback need separate observation.
+
+For a live display check, use `apps/nova/nova.sh compare chat.composer --live-pacing`
+only with permission to show a window. After the hidden measurements Nova briefly shows
+a click-through window without activating. Electron stays hidden. Leave Reduce Motion as
+configured. If enabled, the motion check reports it cannot run.
+
+Inspect `nova-pacing.json` for the display maximum, scale and Metal presentation timestamps
+relative to each phase. A sample without `presentedMs` never reached the display. Compare
+successive presentation times and count distinct displayed widths. The resize sweep requests
+32 width changes on display link ticks. It exercises real window resizing without a physical
+drag. A completed recording does not guarantee a specific frame rate.
+
+Run `apps/nova/nova.sh compare chat.composer`. Open the printed directory's `index.html`.
+Scrub the real screenshots from each client through expansion and collapse. The
+[driver](../../website/e2e/nova/composer.spec.ts) samples both clocks every 15 ms, compares
+the shell, text, Attach and Send positions, and measures rendered edge pixels at rest.
+It checks the shell curve at rest and each action's curve throughout. When a long draft
+clears, compare the disabled Send fill after 45 ms and at rest with Electron's empty
+composer. Nova blends the shape between endpoints. The replay measures layout and rendering at chosen times.
+Display pacing needs an attended run.
+
+Use the evidence links for Shift-Return, Command-Return, a long draft and the
+[recovery case](../../website/e2e/nova/composer-recovery.ts). A disposable Project with
+no assigned Captain rejects the first send. Restore a human mention, Project reference
+and attachment, retry with the same nonce, then recover the newer draft. Check the
+single committed row and attachment bytes. Nova also opens the posted Project by
+link action and Return and verifies that Back restores the draft.
+
+## History and typing
+
+- [`chat.history`](../../website/e2e/nova/history.spec.ts) inserts 120 messages. Select
+  a heading next to nested lists, code and a link. Check the selection and scroll offset
+  after an older page arrives and as Nova narrows to 720 points and back. The same Copy code
+  button must stay inside its panel. Compare behavior on incoming messages, a growing draft and
+  Send. Nova also checks keyboard focus in the reaction picker when
+  a peer posts. Inspect `nova-history-picker.png` and the two `*-history.png` captures.
+- [`chat.engagements`](../../website/e2e/nova/engagements.spec.ts) uses the isolated
+  Server's recording runner. Check a Captain's typing label, leave and return while it
+  is active, then observe an interim message and the final reply. The `*-engagement-live.png`
+  and `*-engagement-settled.png` captures show the space reserved above the composer.
+
 ## Replies, reactions and files
 
 Run `apps/nova/nova.sh compare` with one of these journey names. Each run uses an
@@ -46,11 +101,14 @@ isolated channel and checks the visible result against the Server.
 
 - [`chat.replies`](../../website/e2e/nova/replies.spec.ts) sends two inline replies to
   the same message. Check each author, parent, root and chat. Move the parent outside the
-  latest 50 messages, restart, then jump back from the quote in each client.
+  latest 50 messages, restart, then jump back from the quote in each client. In Nova,
+  read forward one page without moving the anchor and return to the latest message.
 - [`chat.reactions`](../../website/e2e/nova/reactions.spec.ts) starts with two reactions
   from a peer. Use the context picker to add your own thumbs-up. Restart, remove it and
   restart again. Compare each actor, emoji order, visible labels and checked states. Nova
-  also checks focus through a resize and after removal.
+  checks that the new actor stamps before acknowledgement and that confirmation and reload
+  stay still. Inspect `nova-stamp.png` and `nova-impact.png` at 65 and 355 ms. Resize and
+  removal must preserve focus on the surviving sticker.
 - [`chat.attachments`](../../website/e2e/nova/attachments.spec.ts) sends two images and
   three text files per client. Check the pending rows, stored IDs, file hashes, order and
   type. Reload, traverse the strip and compare viewer navigation and zoom. Inspect
@@ -65,12 +123,14 @@ Run `apps/nova/nova.sh compare shell.home` to [compare Task starts](../../websit
 1. Electron creates the planning Project. The isolated fixture supplies a second
    offline Machine and model metadata. There are no provider credentials or live turns.
 2. Each client selects planning, Studio Mac and GPT-5.6 Terra, then submits its own
-   unique prompt. Nova checks that each picker is reachable, invokes its native menu
-   item and presses the actual Send button. Both clients must keep Home open and select
-   the new Task in the next tab.
+   unique prompt. Nova checks both directions through Project, prompt, Machine and Model,
+   popup accessibility and focus after dismissing commands. Both clients search for an
+   absent model, clear the query, dismiss, reopen, and choose Terra with the keyboard.
+   Nova also exercises pointer input and rejects a stale accessibility row. Both clients
+   must keep Home open and select the new Task in the next tab.
 3. Match the visible first message, Task, short ID, chat, Project, Machine, model and
    default effort to PostgreSQL. Require two distinct Tasks and one row per prompt
-   across all chats. Inspect `*-home.png`, `electron.png`, `nova.png` and the JSON files.
+   across all chats. Inspect `*-model.png`, `*-home.png`, `electron.png`, `nova.png` and the JSON files.
 
 This covers creation. It leaves Agent execution, custom effort, repositories, branches,
 Task details and physical picker interaction for separate checks.
@@ -120,6 +180,21 @@ message unread for the wrong reason, so the comparison checks foreground state.
 The native driver signals readiness and the hidden badge separately. Only the Server
 check releases the native driver to reveal the chat. An interrupted run stays incomplete.
 
+## Two windows
+
+Run `apps/nova/nova.sh compare shell.windows` for the [window handoff](../../website/e2e/nova/windows.spec.ts).
+The harness suppresses Electron’s explicit window raise in the isolated process.
+The native app stores its snapshot in the evidence directory.
+
+1. Move the selected Project through each app’s tab menu. Verify the source now
+   has two tabs and the target receives the moved tab. Add another tab to the
+   second window and select the first tab in each window.
+2. Compare order and selection after reloading both Electron renderers and starting
+   a new Nova process. Compare Nova’s IDs and drafts before and after. Check that
+   neither draft reached the Server. Inspect the `*-second.png` pair and `nova-captain.png`.
+3. Check physical dragging, simultaneous selection and focus between real windows
+   separately. A menu transfer cannot prove these.
+
 ## Live page beside a chat
 
 Run `apps/nova/nova.sh compare shell.panes` to [compare a split](../../website/e2e/nova/panes.spec.ts).
@@ -136,5 +211,49 @@ URL and native text hit target before invoking AppKit’s link action.
    returned `#all` screenshots. Electron’s native page isn’t in its renderer screenshot.
    `electron-frames.json` pairs each separate page capture with its actual window bounds.
    Nova composites WebKit’s own snapshot into the Metal and AppKit capture.
+4. Nova swaps sides, resizes and checks focus in both orders before saving the
+   workspace. Compare `nova-swapped.png` and `nova-restored.png` across process launches.
+   The restored page loads once more. Check the divider, editor text and focused pane.
 
 Use [Strata’s evidence rules](../../../docs/internals/strata.md#what-counts-as-parity).
+
+## Chat and Captains
+
+Run each command separately with the isolated harness. Check both captures and the
+record IDs in each result. Only the test Server receives writes.
+
+| `./nova.sh compare` argument | What to inspect |
+| --- | --- |
+| `chat.project` | Create and send, archive, read the message and restore. Compare the archive pair. Nova keeps other tabs and shows recent text in a panel. |
+| `chat.dm` | From a new Captain's sidebar menu, read the profile before and after the first DM. Check focus return and the saved values. |
+| `chat.search` | Filter out the target, include it again and open the matching ID beyond the initial history. Compare the search pair and final position. |
+| `chat.realtime` | Observe remote Project creation and archival in Nova. Withhold three events, restart the isolated Server, check message order and both drafts, then deliver another live message. |
+| `rich.references` | Type a Captain and Project reference, send, reload and follow both links. Nova opens the profile over chat. Electron opens a Captain panel. |
+| `agent.profile` | Create a Captain with a test Computer and recorded model catalog. Reopen the profile and check the Project, Machine and model. No Agent execution is exercised. |
+
+## Agent work and Decisions
+
+| `./nova.sh compare` argument | What to inspect |
+| --- | --- |
+| `agent.decisions` | Open an Inbox row by keyboard, answer once, then inspect the original chat and open count. |
+| `agent.tasks` | Check the origin and subtasks, archive the Task and return focus to its message. |
+| `agent.claims` | Change status and assignee from the chat chip and check the saved state after reload. |
+| `agent.activity` | Choose one Captain, reload, inspect the same turns and open details. Nova shows a dialog. |
+| `work.issues` | Link a Task, move the card and confirm the status in the list. Nova opens the board from an Issue. |
+| `agent.turn` | Inspect a running turn through streamed updates and reconnect. The harness supplies a local journal without executing tools. |
+
+## Captains, settings, Drive and browser
+
+| `./nova.sh compare` argument | What to inspect |
+| --- | --- |
+| `agent.reminders` | Read a scheduled reminder and open the result from execution history. |
+| `agent.triggers` | Create a webhook, send a test fire, inspect its history and disable it. |
+| `agent.skills` | Check the selected Captain receives the skill and the other Captain does not. An isolated Computer fixture reports inventory and receives the request. |
+| `settings.usage` | Check one week and one month against Server token totals and switch Captains. |
+| `settings.appearance` | Change theme, mode and text size across two windows. Check a locked theme and persisted settings. |
+| `desktop.notifications` | Nova records delivery locally and routes a click through the normal handler. Check default off, deduplication and recovery. Electron shows the same messages. OS permissions and banners remain untested. |
+| `drive.files` | Check row selection, Shift-Down, context actions and the Server files after upload and move. Nova uses private pasteboards at the drop handler. Physical drag tracking is untested. |
+| `drive.revisions` | Compare text, restore the earlier revision and verify the new revision’s checksum. |
+| `drive.sharing` | Nova copies to a private pasteboard. Electron uses a Server-issued link and disables it. The system clipboard stays untouched. |
+| `browser.tabs` | Sign in to a loopback site, step history and check cookie isolation. Electron uses site history. Its web pane is captured separately in `electron-site.png`. Nova uses window buttons with an ephemeral comparison profile. Cross-launch sign-in is untested. |
+| `rich.pages` | Read an inline visual and open its page card. Nova uses an isolated viewer and blocks outgoing navigation. |

@@ -6,7 +6,8 @@ enum Action: Int32 {
     case typeSize, search, date, reply, order, remove, step, effort, lift, move, drop, cancel, split, react, color,
         tint, peek, preview, answer, closeTab, openTab, saturation, hue
     case boardCard, boardHandle, boardLift, boardPreview, boardLane, boardCancel
-    case dueDate, calendarMonth, calendarDay, calendarClear, repository
+    case dueDate, calendarMonth, calendarDay, calendarClear, repository, openProject, nativePicker
+    case saveMode
 }
 
 enum Input: Int32 { case field, notes, message, prompt, search, command, answer, code, oneTimeCode, hex }
@@ -19,26 +20,52 @@ extension Command {
     var copyContent: Copy? { action == .copy ? Copy(rawValue: value) : nil }
     var action: Action { Action(rawValue: option)! }
     var isSticker: Bool {
-        (action == .react && semanticRole == .check) || (action == .panel && title == "More reactions")
+        (action == .react && semanticRole == .check) || (action == .panel && semanticRole == .popup && control_key == -1)
     }
     var menuDecoration: MenuDecoration? { MenuDecoration(rawValue: selected >> 2) }
     var menuSelected: Bool { selected & 1 != 0 }
     var menuEnabled: Bool { menuDecoration == nil && selected & 2 == 0 }
-    var adjustable: Bool { semanticRole == .slider || semanticRole == .splitter }
-    var id: String {
+    var adjustable: Bool { semanticRole == .slider || isSidebarSplitter }
+    var controlID: KitControlID {
+        let key: Int32
         switch action {
-        case .submit, .search, .split, .hue, .saturation: return String(option)
-        case .order: return "\(option)/\(title)"
-        case .react: return "\(option)/\(role)/\(value)/\(title)"
-        case .amount: return semanticRole == .slider ? String(option) : "\(option)/button"
-        case .open, .variant, .select, .edit, .pause, .trigger:
-            return "\(option)/\(value)"
-        default: return "\(option)/\(value)/\(title)"
+        case .submit, .search, .split, .hue, .saturation, .amount: key = control_key
+        default: key = control_key == 0 ? value : control_key
         }
+        return KitControlID(option, role: role, value: key)
     }
+    var id: String { controlID.rawValue }
 }
 
 extension Scene {
+    static func storyIndex() -> ([Command], [String: [Int]]) {
+        var index = [Command](repeating: Command(), count: 256)
+        let count = Int(gallery_index(&index, Int32(index.count)))
+        precondition(count > 0 && count <= index.count)
+        var layer = ""
+        var pages: [Command] = []
+        var layers: [String: [Int]] = [:]
+        for entry in index.prefix(count) {
+            if entry.menuDecoration == .header {
+                layer = entry.title
+            } else {
+                layers[layer, default: []].append(pages.count)
+                pages.append(entry)
+            }
+        }
+        return (pages, layers)
+    }
+
+    var story: StoryID { StoryID(rawValue: state.page)! }
+    var current: Command { pages.first { $0.value == state.page }! }
+    var focused: Command? { controls.first { $0.id == focus } }
+    var modal: Bool { items.contains { $0.type == .modal } }
+    var visiblePages: [Command] { controls.filter { $0.action == .open } }
+    var accessibleItems: ArraySlice<Command> {
+        guard let i = items.lastIndex(where: { $0.type == .modal }) else { return items[...] }
+        return items[i...]
+    }
+
     func identifier(_ item: Command) -> String { item.id }
     func text(_ item: Command) -> String {
         if item.type == .target {
@@ -48,6 +75,7 @@ extension Scene {
             default: return item.semanticRole == .message ? readableText(item) : item.title
             }
         }
+        if item.type == .composerReply { return "Blippy" }
         guard item.type == .value else { return item.title }
         switch item.title {
         case "submitted": return submitted
@@ -79,7 +107,7 @@ extension Scene {
     }
 
     func readableText(_ item: Command) -> String {
-        if item.copyContent == .markdown { return inlineMarkdown(item.title, palette: Palette(self)).string }
+        if item.copyContent == .markdown { return richMarkdown(item.title, palette: Palette(self)).string }
         if item.copyContent == .history { return history }
         return item.copyContent == .sent ? submitted : item.title
     }

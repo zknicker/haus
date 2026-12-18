@@ -1,10 +1,12 @@
-import { ItemCard, PressableFeedback } from '@heroui-pro/react';
+import { CellSlider, ItemCard, PressableFeedback, Segment } from '@heroui-pro/react';
 import { Button, Switch } from '@heroui/react';
 import { ArrowRight01Icon, LaptopIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../../src/styles/global.css';
+
+const percent = { maximumFractionDigits: 0, style: 'unit', unit: 'percent' } as const;
 
 function References() {
     const [count, setCount] = useState(0);
@@ -26,6 +28,42 @@ function References() {
                 <DeviceLink />
             </div>
             <output aria-label="Invocations">{count}</output>
+            <div
+                style={{
+                    bottom: 24,
+                    display: 'grid',
+                    gap: 24,
+                    justifyItems: 'center',
+                    position: 'fixed',
+                    right: 24,
+                    width: 326,
+                }}
+            >
+                <Segment aria-label="Token usage range" defaultSelectedKey="30" size="sm">
+                    {[7, 30, 90].map((range) => (
+                        <Segment.Item aria-label={`${range} days`} id={String(range)} key={range}>
+                            {range}d
+                        </Segment.Item>
+                    ))}
+                </Segment>
+                <div style={{ width: 326 }}>
+                    <CellSlider
+                        aria-label="Image opacity"
+                        defaultValue={50}
+                        formatOptions={percent}
+                        maxValue={100}
+                        minValue={0}
+                        step={1}
+                    >
+                        <CellSlider.Track>
+                            <CellSlider.Fill />
+                            <CellSlider.Thumb />
+                            <CellSlider.Label>Image opacity</CellSlider.Label>
+                            <CellSlider.Output />
+                        </CellSlider.Track>
+                    </CellSlider>
+                </div>
+            </div>
         </div>
     );
 }

@@ -33,8 +33,11 @@ import AppKit
 
     required init?(coder: NSCoder) { nil }
 
+    /// Command results link their AX element from updateAccessibility, so redraws leave the editor's AX alone.
+    private var commandInput: Bool { input == .command && !local }
+
     private var browserEditingField: Bool {
-        !finder && !local && host?.scene.current.title == GalleryBrowserAddress.page
+        !finder && !local && host?.scene.story == .story27_browser
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? {
@@ -59,28 +62,23 @@ import AppKit
         input = kind
         generation = scene.generation
         isHidden = false
-        frame = target.bounds
         let enabled = target.type != .disabled
         editor.isEditable = enabled
         editor.isSelectable = enabled
-        editor.setAccessibilityEnabled(enabled)
         if !enabled && window?.firstResponder === editor { window?.makeFirstResponder(host) }
         editor.multiline = target.semanticRole == .editor
-        editor.minSize = bounds.size
-        editor.setFrameSize(CGSize(width: bounds.width, height: max(bounds.height, editor.bounds.height)))
-        editor.setAccessibilityLabel(target.title)
+        editor.isChatComposer = kind == .message && scene.items.contains { $0.type == .composer }
         editor.placeholder = kind == .oneTimeCode || !enabled ? "" : (finder ? "Search" : target.title)
         if browserEditingField { editor.placeholder = "Search or enter a URL" }
         let font = kind == .oneTimeCode
             ? NSFont.monospacedSystemFont(ofSize: 17 * scene.textScale, weight: .semibold)
             : palette.fonts[finder || kind == .hex ? 7 : 0]
-        if editor.font != font { editor.font = font }
-        editor.textColor = palette[enabled ? .text : .muted]
-        editor.insertionPointColor = palette[.text]
-        editor.textContainerInset = CGSize(
-            width: 0,
-            height: max(1, ((kind == .oneTimeCode ? bounds.height : min(24, bounds.height))
-                - ceil(font.ascender - font.descender + font.leading)) / 2))
+        if editor.isChatComposer {
+            editor.styleMessage(palette, scale: scene.textScale, enabled: enabled)
+            editor.describeMessage(target.title, enabled: enabled)
+        } else {
+            alignField(at: target, font: font, palette: palette, enabled: enabled)
+        }
         let text = browserEditingField ? host.browserAddress.display(in: host)
             : local ? (changed ? "" : editor.string) : finder ? scene.query : scene.draft
         let updateText = kind != .hex || text != shownHex
@@ -90,19 +88,21 @@ import AppKit
             editor.replaceContent(text)
             editor.setSelectedRange(NSRange(location: (text as NSString).length, length: 0))
         }
-        editor.setAccessibilityRole(editor.multiline ? .textArea : .textField)
+        if editor.isChatComposer {
+            editor.positionMessage(in: self, at: target.bounds, fitting: CGFloat(scene.state.editor_height))
+        }
         if browserEditingField {
             configureBrowserEditor()
         } else if host.formStoryActive {
-            FormStory.configure(editor, target: target, variant: scene.state.variant, count: scene.state.typed)
-        } else {
+            FormStory.configure(editor, target: target, state: scene.state)
+        } else if !editor.isChatComposer {
             editor.setAccessibilityHelp(nil)
         }
         if kind == .oneTimeCode {
             let slots = scene.items.filter { $0.type == .stroke && target.bounds.contains($0.bounds) }.map(\.bounds)
             FormStory.layoutCode(editor, slots: slots, font: font)
         }
-        if !browserEditingField {
+        if !browserEditingField && !commandInput {
             editor.setAccessibilityExpanded(false)
             editor.setAccessibilityLinkedUIElements(nil)
         }
@@ -129,6 +129,25 @@ import AppKit
         }
     }
 
+    private func alignField(at target: Command, font: NSFont, palette: Palette, enabled: Bool) {
+        frame = target.bounds
+        editor.minSize = bounds.size
+        editor.setFrameSize(CGSize(width: bounds.width, height: max(bounds.height, editor.bounds.height)))
+        if editor.font != font { editor.font = font }
+        editor.textColor = palette[enabled ? .text : .muted]
+        editor.insertionPointColor = palette[.text]
+        let lineHeight = input == .oneTimeCode ? bounds.height : min(24, bounds.height)
+        editor.textContainerInset = CGSize(
+            width: 0, height: max(1, (lineHeight - ceil(font.ascender - font.descender + font.leading)) / 2))
+        if editor.defaultParagraphStyle != nil {
+            editor.defaultParagraphStyle = nil
+            editor.typingAttributes.removeValue(forKey: .paragraphStyle)
+        }
+        editor.setAccessibilityLabel(target.title)
+        editor.setAccessibilityEnabled(enabled)
+        if !commandInput { editor.setAccessibilityRole(editor.multiline ? .textArea : .textField) }
+    }
+
     func textDidEndEditing(_ notification: Notification) {
         if browserEditingField, let host { host.browserAddress.end(in: host) }
         if input == .hex, target != nil { host?.commitHex(editor) }
@@ -140,6 +159,7 @@ import AppKit
     }
 
     func textDidChange(_ notification: Notification) {
+        if local, !editor.hasMarkedText(), let host, host.formStoryActive { host.scene.edit(host.scene.draft) }
         guard let scene = host?.scene, !local, !editor.hasMarkedText() else { return }
         if input == .hex { return }
         if browserEditingField, let host {
@@ -159,14 +179,12 @@ import AppKit
             scene.filter(editor.string)
             return
         }
-        if let container = editor.textContainer, let layout = editor.layoutManager {
-            layout.ensureLayout(for: container)
-            let line = max(1, layout.defaultLineHeight(for: editor.font!))
-            let height = layout.usedRect(for: container).height
-            scene.edit(editor.string, lines: Int(ceil(height / line)))
-        } else {
-            scene.edit(editor.string)
-        }
+        scene.edit(editor.string, editorHeight: messageHeight(in: scene))
+    }
+
+    func messageHeight(in scene: Scene) -> Int32 {
+        guard input == .message, let shell = scene.items.last(where: { $0.type == .composer }) else { return 0 }
+        return Int32(editor.composerHeight(width: shell.bounds.width, maxHeight: 84, scale: scene.textScale).rounded())
     }
 
     func textView(_ textView: NSTextView, shouldChangeTextIn affectedCharRange: NSRange, replacementString: String?)
@@ -192,7 +210,9 @@ import AppKit
     func submit() {
         guard let host else { return }
         let scene = host.scene
-        if browserEditingField {
+        if input == .command && !finder {
+            CommandInput.commit(in: host)
+        } else if browserEditingField {
             host.browserAddress.commit(in: host)
         } else if finder, let page = scene.visiblePages.first {
             scene.filter("")
@@ -203,6 +223,8 @@ import AppKit
             host.activate(send)
         } else if host.formStoryActive, let help = editor.accessibilityHelp(), input != .search {
             host.announce(help)
+        } else if input == .search && GalleryChatSearch.submit(in: host) {
+            return
         } else if !finder, let row = scene.controls.first(where: { $0.semanticRole == .row && $0.action != .open })
         {
             host.activate(row)
@@ -220,7 +242,10 @@ import AppKit
             host.scene.filter("")
             return
         }
-        if (input == .search || input == .command) && !host.scene.draft.isEmpty {
+        if input == .command {
+            CommandInput.escape(in: host)
+            return
+        } else if input == .search && !host.scene.draft.isEmpty {
             host.scene.edit("")
             return
         }
@@ -236,6 +261,10 @@ import AppKit
         guard let host else { return }
         if browserEditingField {
             host.browserAddress.move(step, in: host)
+            return
+        }
+        if input == .command && !finder {
+            CommandInput.move(step, in: host)
             return
         }
         let rows = host.scene.controls.filter {

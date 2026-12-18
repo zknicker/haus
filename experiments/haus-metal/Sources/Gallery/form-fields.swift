@@ -29,21 +29,24 @@ import AppKit
         }
     }
 
-    static func configure(_ editor: NSTextView, target: Command, variant: Int32, count: Int32) {
+    static func projectNameInvalid(_ state: GalleryState) -> Bool { state.notice != 0 && state.typed < 3 }
+
+    static func configure(_ editor: NSTextView, target: Command, state: GalleryState) {
         editor.setAccessibilityIdentifier(target.id)
         editor.setAccessibilityRole(target.semanticRole == .editor ? .textArea : .textField)
-        switch (target.title, count) {
-        case ("Device login code", _): editor.setAccessibilityHelp(codeHelp)
-        case ("Captain name", _): editor.setAccessibilityHelp(validation)
-        case ("Project name", 1...2) where variant == groupVariant: editor.setAccessibilityHelp(validation)
-        case ("Project description", _): editor.setAccessibilityHelp("Optional.")
+        switch Input(rawValue: target.value) {
+        case .oneTimeCode: editor.setAccessibilityHelp(codeHelp)
+        case .field where state.variant == 2: editor.setAccessibilityHelp(validation)
+        case .field where state.variant == groupVariant && projectNameInvalid(state):
+            editor.setAccessibilityHelp(validation)
+        case .notes where state.variant == groupVariant: editor.setAccessibilityHelp("Optional.")
         default: editor.setAccessibilityHelp(nil)
         }
     }
 }
 
 extension GalleryView {
-    var formStoryActive: Bool { scene.current.title == FormStory.page }
+    var formStoryActive: Bool { scene.story == .story42_fields }
 
     func editor(for item: Command) -> KitEditor {
         formStoryActive && item.id == formNote.id ? formNote.editor : field.editor
@@ -62,6 +65,15 @@ extension GalleryView {
             return true
         }
         if action.action == .submit, scene.state.variant == FormStory.groupVariant {
+            // Return during IME composition belongs to the input method; the draft is not final yet.
+            guard !field.editor.hasMarkedText(), !formNote.editor.hasMarkedText() else { return true }
+            guard scene.state.typed >= 3 else {
+                scene.send(.notice, 1)
+                focus(scene.controls.first { $0.action == .edit && $0.value == Input.field.rawValue })
+                announce(FormStory.validation)
+                return true
+            }
+            if scene.state.notice != 0 { scene.send(.notice, 0) }
             let note = formNote.editor.string.trimmingCharacters(in: .whitespacesAndNewlines)
             if !note.isEmpty { scene.edit(scene.draft + "\n" + note) }
             formNote.clearLocal()

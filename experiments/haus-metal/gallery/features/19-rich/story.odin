@@ -24,11 +24,11 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     catalog.hint(c,p,"⌘C","Copy selection")
     catalog.hint(c,p,"⌃↩","More options",1)
     b := ui.center(r.preview,min(f32(424),r.preview.w-56),238)
-    ui.photo(c,{b.x,b.y,ui.AVATAR,ui.AVATAR},"blippy",9)
+    ui.photo(c,{b.x,b.y,ui.AVATAR,ui.AVATAR},"blippy",ui.identity_radius(ui.AVATAR))
     ui.label(c,{b.x+42,b.y,b.w-42,30},"Blippy",.Label,.Accent_Text)
     ui.separator(c,b,46)
     if s.variant==1 {
-        ui.fill(c,{b.x,b.y+68,3,56},.Muted,1.5)
+        ui.fill(c,{b.x,b.y+68,3,56},.Muted)
         ui.readable(c,{b.x+16,b.y+70,b.w-22,55},"Keep every unread badge in sync with the last visible message.",A.Copy,0,.Muted)
         ui.menu_item(c,"Copy quote",A.Copy)
     } else if s.variant==2 {
@@ -47,7 +47,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
         for name,i in refs {
             chip := ui.columns({b.x,b.y+169,b.w,32},i,3,9)
             ui.chip(c,chip,name,.Accent,marks[i])
-            ui.target(c,chip,name,A.Panel,i32(i)+1,.Link,radius=16)
+            ui.target(c,chip,name,A.Panel,i32(i)+1,.Link,radius=ui.RADIUS*2)
             ui.menu_item(c,"Open reference",A.Panel,i32(i)+1)
             ui.menu_item(c,"Copy name",A.Copy)
         }

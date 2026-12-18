@@ -42,7 +42,7 @@ tree :: proc(c:^ui.Canvas, b:ui.Box, s:catalog.State) {
     index := s.selection-1
     ui.label(c,{box.x,box.y,box.w,22},files[index],.Label)
     ui.label(c,{box.x,box.y+23,box.w,22},details[index],.Caption,.Muted)
-    if index==1 { ui.photo(c,ui.center(box,126,126,28),"cove-avatar-experiment",9) }
+    if index==1 { ui.photo(c,ui.center(box,126,126,28),"cove-avatar-experiment",ui.RADIUS*0.75) }
     else {
         ui.readable(c,{box.x,box.y+60,box.w,122},documents[index],A.Copy,0)
         ui.menu_item(c,"Copy contents",A.Copy)
@@ -53,7 +53,7 @@ folder :: proc(c:^ui.Canvas,b:ui.Box,s:catalog.State,name:cstring,key:i32) {
     open := !catalog.flag(s,key)
     caret := ui.box(b.x,b.y,24,b.h)
     ui.symbol(c,caret,open ? "chevron.down" : "chevron.right",.Muted,11)
-    ui.target(c,caret,name,A.Flag,key,.Disclosure,open,radius=6)
+    ui.target(c,caret,name,A.Flag,key,.Disclosure,open,radius=ui.RADIUS*0.75)
     ui.list_row(c,{b.x+24,b.y,b.w-24,b.h},name,"folder",A.Select,key,s.selection==key,tone=.Accent)
 }
 

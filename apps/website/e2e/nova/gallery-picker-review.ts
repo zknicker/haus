@@ -77,7 +77,7 @@ export async function captureReviewPicker({
     page,
     picker,
 }: {
-    capture: (name: string, target: Locator, padding: number, anchor: Locator) => Promise<void>;
+    capture: (name: string, target: Locator, padding: number, anchor?: Locator) => Promise<void>;
     items: string[];
     metrics: Record<string, number>;
     name: string;
@@ -101,13 +101,15 @@ export async function captureReviewPicker({
     const selected = (await selection.innerText()).trim();
     const popover = page.locator('.inline-select__popover').filter({ has: list });
     await capture(name, popover, 14, trigger);
-    const anchor = await trigger.boundingBox();
-    const panel = await popover.boundingBox();
-    if (!(anchor && panel)) {
-        throw new Error('Missing InlineSelect anchor or popover');
+    if (name === 'home-menu') {
+        const anchor = await trigger.boundingBox();
+        const panel = await popover.boundingBox();
+        if (!(anchor && panel)) {
+            throw new Error('Missing InlineSelect anchor or popover');
+        }
+        metrics[name + 'Start'] = panel.x - anchor.x;
+        metrics[name + 'Gap'] = panel.y - anchor.y - anchor.height;
     }
-    metrics[name + 'Start'] = panel.x - anchor.x;
-    metrics[name + 'Gap'] = panel.y - anchor.y - anchor.height;
 
     await page.keyboard.press('Escape');
     await expect(list).toBeHidden();
@@ -120,6 +122,9 @@ export async function captureReviewPicker({
     await expect(list).toBeHidden();
     await expect(trigger).toContainText(items.at(-1)!);
     await expect(trigger).toBeFocused();
+    if (name === 'device-menu') {
+        await capture('device-selected', page.locator('.home-composer__pickers'), 20);
+    }
 
     await trigger.click();
     await list.getByRole('option', { exact: true, name: selected }).click();

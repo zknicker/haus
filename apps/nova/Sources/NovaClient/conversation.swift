@@ -9,7 +9,7 @@ import HausTransport
     package private(set) var server: ServerSummary?
     package private(set) var viewerID: String?
     package private(set) var chats: [ChatSummary] = []
-    package private(set) var tabs = Tabs()
+    package internal(set) var tabs = Tabs()
     package var destination: Destination? { tabs.current?.destination }
     package var chatID: String? { selected?.id ?? selectedTask?.chatID }
     package var selectedTask: TaskRecord? {
@@ -22,7 +22,9 @@ import HausTransport
     }
     package private(set) var connection = Connection.starting
     package var readFailed: Bool { transcript.readFailed || listFailed || markerFailed }
+    package var workspaceReady: (() -> Void)?
     package var changed: () -> Void = {}
+    package var notifier: MessageNotifier?
     package var isReading: Bool { transcript.isReading }
     package var messages: [ChatMessage]? { transcript.messages }
     package var isBrowsingHistory: Bool { transcript.isBrowsingHistory }
@@ -34,7 +36,10 @@ import HausTransport
     package let sidebar: Sidebar
     package let home: Home
     package let sections: Sections
+    package let projects: Projects
+    var openingChat: (id: String, newTab: Bool)?
     let scope = ServerScope()
+    weak var openBoard: IssueDesk?
     var listingTasks: Task<Void, Never>?
     let client: TRPCClient
     let auth: NativeAuthClient
@@ -42,8 +47,14 @@ import HausTransport
     var mediaCache: AttachmentFileCache?
     var restarts = RealtimeStreamRestarts()
     let transcript: ChatTranscript
+    var engagements = ChatActivity()
+    var engagementStream: Task<Void, Never>?
+    var engagementExpiry: Task<Void, Never>?
+    package internal(set) var turn: TurnFollow?
     var drafts = ChatDrafts()
-    var pendingReactions: Set<ReactionWrite> = []
+    var mentionOptionsByChat: [String: [MentionOption]] = [:]
+    var mentionRead: Task<Void, Never>?
+    var pendingReactions: [(key: ReactionWrite, adding: Bool)] = []
     var reactionErrors: [String: String] = [:]
     let attachmentStaging = DraftAttachmentStaging()
     var attachmentImport: Task<Void, Never>?
@@ -71,13 +82,17 @@ import HausTransport
         sidebar = Sidebar(client, scope: scope, preferences: preferences)
         home = Home(client, scope: scope)
         sections = Sections(client, scope: scope)
+        projects = Projects(client, scope: scope)
+        projects.changed = { [weak self] in self?.changed() }
+        projects.lifecycleChanged = { [weak self] in self?.refreshChats() }
         sections.changed = { [weak self] in self?.changed() }
         home.changed = { [weak self] in self?.changed() }
         sidebar.changed = { [weak self] in self?.changed() }
         transcript.changed = { [weak self] in self?.changed() }
-        transcript.didReadPage = { [weak self] input, messages in
+        transcript.didReadPage = { [weak self] input, messages, displayedThrough in
             guard let self, scope.isActive(input.serverID), let viewerID else { return }
-            attachmentStaging.trash(drafts.reconcile(messages, in: input, viewerID: viewerID))
+            attachmentStaging.trash(drafts.reconcile(messages, in: input, viewerID: viewerID, displayedThrough: displayedThrough))
+            releaseEngagements(in: input, messages: messages.filter { $0.sequence <= displayedThrough })
         }
     }
 
@@ -107,6 +122,7 @@ import HausTransport
         }
         listing?.cancel()
         listing = nil
+        selectEngagements(nil)
         connection = .stopped
         changed()
     }
@@ -120,13 +136,21 @@ import HausTransport
         scope.activate(nil)
         sidebar.reset()
         home.reset()
+        projects.reset()
+        openingChat = nil
         sections.show(nil, chats: [])
         listingTasks?.cancel()
         transcript.reset()
+        selectEngagements(nil)
+        turn?.pause()
+        turn = nil
         ledger = ChatReadLedger()
         attachmentStaging.trash(drafts.retainedAttachments)
         attachmentImport = nil
         drafts = ChatDrafts()
+        mentionRead?.cancel()
+        mentionRead = nil
+        mentionOptionsByChat = [:]
         pendingReactions = []
         reactionErrors = [:]
     }
@@ -148,11 +172,13 @@ import HausTransport
         if previous != nil && previous != destination { didSelect() } else { changed() }
     }
 
-    private func didSelect() {
+    func didSelect() {
         focused = false
         markerFailed = false
         let input = chatID.flatMap { chatID in server.map { ChatScopeInput(chatID: chatID, serverID: $0.id) } }
         transcript.select(input)
+        selectEngagements(input)
+        refreshMentionOptions()
         refreshSection()
         changed()
     }
@@ -161,9 +187,11 @@ import HausTransport
         sidebar.refresh()
         refreshTasks()
         refreshChats()
+        refreshMentionOptions()
         refreshSection()
         loadMessages()
         acknowledge()
+        turn?.refresh()
     }
 
     private func refreshSection() {
@@ -210,6 +238,7 @@ import HausTransport
                     sidebar.reconcile(latest)
                     listFailed = false
                     reconcileTabs()
+                    openListedChat()
                     if destination == .home && membershipChanged { home.refresh(chats: chats) }
                 } catch {
                     guard !Task.isCancelled else { return }
@@ -228,11 +257,13 @@ import HausTransport
             connection = connected ? .live : .reconnecting
             if connected { refresh() }
             changed()
-        } else if connected, stream == .chatRead {
+        } else if connected, stream == .chatRead || stream == .chatLifecycle {
             refreshChats()
-        } else if connected, stream == .messageReactionUpdated {
+        } else if connected, stream == .decisionChanged {
+            if sections.current == .inbox { reloadSection() }
+        } else if connected, stream == .messageReactionUpdated || stream == .claimChanged {
             loadMessages()
-        } else if connected {
+        } else if connected, stream == .taskCreated || stream == .taskUpdated {
             refreshTasks()
         }
     }

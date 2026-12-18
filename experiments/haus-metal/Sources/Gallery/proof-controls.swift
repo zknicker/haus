@@ -7,6 +7,7 @@ extension Proof {
             try checkButtonFeedback(scheme)
             try checkSelectionFeedback(scheme)
             try checkPressableFeedback(scheme)
+            try checkSplitButton()
             scene.send(.theme)
         }
         print("Controls passed hover, press, drag cancellation and return, keyboard focus, disabled input and AX")
@@ -56,6 +57,8 @@ extension Proof {
         guard scene.pressed == button.id else { throw GalleryError.failed("Button drag back") }
         try up(at: center)
         let done = try find("Done")
+        guard button.controlID == done.controlID, view.elements[button.id]?.accessibilityLabel() == done.title
+        else { throw GalleryError.failed("Changing Continue to Done lost its identity or accessible label") }
         guard scene.focusRing == nil else { throw GalleryError.failed("Pointer focus drew a focus ring") }
         view.focus(done)
         try key("@tab")
@@ -76,6 +79,12 @@ extension Proof {
         guard scene.state.trigger == 0, scene.pressed == nil else {
             throw GalleryError.failed("Keyboard Space did not activate exactly once on release")
         }
+        try space(.keyDown)
+        try key("@escape")
+        try space(.keyUp)
+        guard scene.state.trigger == 0, scene.pressed == nil, scene.focusRing == done.id else {
+            throw GalleryError.failed("Escape did not cancel a held keyboard press")
+        }
 
         try click(find("Enabled"))
         guard let disabled = view.elements[button.id], disabled.accessibilityRole() == .button,
@@ -93,36 +102,97 @@ extension Proof {
     private func checkSelectionFeedback(_ scheme: String) throws {
         try open("Selection", "Switch")
         let toggle = try find("Notify when needed")
+        let native = try nativeToggle(toggle)
+        let center = center(of: toggle)
+        let outside = CGPoint(x: center.x, y: toggle.bounds.minY - 10)
         let crop = toggle.bounds.insetBy(dx: -5, dy: -5)
-        try move(to: CGPoint(x: toggle.bounds.midX, y: toggle.bounds.minY - 10))
+        let renderer = view.renderer
+        try move(to: outside)
         let on = try controlFrame("switch-on-\(scheme)", crop)
+        guard view.hitTest(view.convert(center, to: view.superview)) === native, let cell = native.cell,
+            cell.accessibilityRole() == .checkBox, cell.accessibilityLabel() == toggle.title,
+            cell.accessibilityValue() as? Int == 1, cell.isAccessibilityEnabled(),
+            view.accessibilityChildren()?.filter({ ($0 as AnyObject) === cell }).count == 1
+        else { throw GalleryError.failed("Switch native hit testing or its one accessibility cell") }
+
+        // AppKit tracking cannot be observed mid-click offscreen, so highlight the real button.
+        try crossing(native, entered: true)
+        native.highlight(true)
+        guard scene.hover == toggle.id, scene.pressed == toggle.id else { throw GalleryError.failed("Switch hover") }
+        _ = try controlFrame("switch-press-\(scheme)", crop)
+        native.highlight(false)
+        try crossing(native, entered: false)
+        guard scene.hover == nil, scene.pressed == nil else { throw GalleryError.failed("Switch hover release") }
+        _ = try controlFrame(nil, crop, animate: true)
+        renderer.advanceControls(by: 0.30)
+
+        try clickNative(toggle, at: center, releasingAt: outside)
+        _ = try controlFrame(nil, crop, animate: true)
+        guard try find(toggle.title).selected == 1, cell.accessibilityValue() as? Int == 1, scene.pressed == nil,
+            !renderer.controlAnimating
+        else { throw GalleryError.failed("Switch drag-out did not cancel") }
+        try clickNative(toggle, at: center)
+        _ = try controlFrame(nil, crop, animate: true)
+        guard try find(toggle.title).selected == 0, cell.accessibilityValue() as? Int == 0,
+            renderer.controlAnimating, view.nativeToggles[toggle.id] === native
+        else { throw GalleryError.failed("Switch click did not run once with its motion") }
+        renderer.advanceControls(by: 0.30)
+        try clickNative(toggle, at: center)
+        renderer.advanceControls(by: 0.30)
+        guard try find(toggle.title).selected == 1, cell.accessibilityValue() as? Int == 1 else {
+            throw GalleryError.failed("Switch click did not restore its value")
+        }
+
         view.focus(toggle)
         try key("@tab")
         try key("@back")
-        guard scene.focusRing == toggle.id, let element = view.elements[toggle.id],
-            element.accessibilityRole() == .checkBox, element.accessibilityValue() as? Int == 1
-        else { throw GalleryError.failed("Switch focus and AX value") }
+        guard scene.focusRing == toggle.id, view.window?.firstResponder === native else {
+            throw GalleryError.failed("Switch Tab round trip lost its responder")
+        }
+        try key("@enter")
+        _ = try controlFrame(nil, crop, animate: true)
+        guard try find(toggle.title).selected == 0, cell.accessibilityValue() as? Int == 0,
+            view.window?.firstResponder === native
+        else { throw GalleryError.failed("Switch Return did not toggle once") }
+        renderer.advanceControls(by: 0.30)
+        try key("@enter")
+        _ = try controlFrame(nil, crop, animate: true)
+        renderer.advanceControls(by: 0.30)
+        guard try find(toggle.title).selected == 1, cell.accessibilityValue() as? Int == 1 else {
+            throw GalleryError.failed("Switch Return did not restore once")
+        }
         try key("@space")
         _ = try controlFrame(nil, crop, animate: true)
-        let renderer = view.renderer
-        guard renderer.controlAnimating, element.accessibilityValue() as? Int == 0 else {
-            throw GalleryError.failed("Switch selection transition")
-        }
+        guard renderer.controlAnimating, cell.accessibilityValue() as? Int == 0,
+            view.window?.firstResponder === native, scene.focusRing == toggle.id
+        else { throw GalleryError.failed("Switch Space on the same responder") }
         renderer.advanceControls(by: 0.12)
         let moving = try controlFrame("switch-moving-\(scheme)", crop, animate: true)
         renderer.advanceControls(by: 0.18)
         let off = try controlFrame("switch-off-\(scheme)", crop, animate: true)
         guard moving != off, moving != on, off != on, !renderer.controlAnimating,
-            element.accessibilityPerformPress(), try find(toggle.title).selected == 1
+            cell.accessibilityPerformPress(), try find(toggle.title).selected == 1
         else { throw GalleryError.failed("Switch Metal thumb or AX press") }
 
         try open("Icon buttons", "Formatting")
         let bold = try find("Bold")
-        try click(bold)
-        guard try find("Bold").selected != 0, let toggleElement = view.elements[bold.id],
+        let boldNative = try nativeToggle(bold)
+        guard view.elements[bold.id] == nil, boldNative.isEnabled else {
+            throw GalleryError.failed("Formatting is not one native toggle")
+        }
+        try clickNative(bold, at: CGPoint(x: bold.bounds.midX, y: bold.bounds.midY))
+        guard try find("Bold").selected != 0, let toggleElement = try axElement(bold),
             toggleElement.accessibilityValue() as? Int == 1, toggleElement.accessibilityPerformPress(),
-            try find("Bold").selected == 0
+            try find("Bold").selected == 0, try nativeToggle(find("Bold")) === boldNative
         else { throw GalleryError.failed("Formatting toggle selection") }
+        view.focus(try find("Italic"))
+        try key("@space")
+        guard try find("Italic").selected != 0, view.window?.firstResponder === (try nativeToggle(find("Italic")))
+        else { throw GalleryError.failed("Formatting Space did not toggle once") }
+        try press("Enabled")
+        guard let boldCell = boldNative.cell, !boldNative.isEnabled, !boldCell.isAccessibilityEnabled(),
+            !boldCell.accessibilityPerformPress(), boldNative === view.nativeToggles[bold.id]
+        else { throw GalleryError.failed("Disabled Formatting toggle stayed active") }
     }
 
     private func checkPressableFeedback(_ scheme: String) throws {
@@ -140,10 +210,13 @@ extension Proof {
         try drag(to: outside)
         try up(at: outside)
         let cancelled = try controlFrame(nil, crop, animate: true)
-        guard rest != hover, hover != down, rest == cancelled, scene.state.trigger == 0,
-            !view.renderer.controlAnimating, let link = view.elements[device.id], link.accessibilityRole() == .link,
+        guard rest != hover, hover != down, rest == cancelled, scene.state.trigger == 0 else {
+            throw GalleryError.failed("Device hover, press or drag cancellation")
+        }
+        guard !view.renderer.controlAnimating else { throw GalleryError.failed("Unfinished animation on Device") }
+        guard let link = view.elements[device.id], link.accessibilityRole() == .link,
             link.accessibilityPerformPress(), scene.state.trigger == 1
-        else { throw GalleryError.failed("PressableFeedback highlight, cancellation or AX") }
+        else { throw GalleryError.failed("Device accessibility activation") }
     }
 
     private func controlFrame(_ name: String?, _ crop: CGRect, animate: Bool = false) throws -> Data {

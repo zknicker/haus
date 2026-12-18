@@ -5,6 +5,34 @@ extension Proof {
         try checkDeviceCode()
         try checkGroupedFields()
         try checkSearchField()
+        try checkValidationAfterSave()
+    }
+
+    private func checkValidationAfterSave() throws {
+        try open(FormStory.page, "Validation")
+        let field = view.field.editor
+        try click(find("Captain name"))
+        func receipt() -> Bool { scene.items.contains { $0.type == .value && $0.title == "submitted" } }
+        try insert("Ada", editor: field)
+        try enter(field)
+        guard scene.submitted == "Ada", field.string.isEmpty, view.window?.firstResponder === field, receipt() else {
+            throw GalleryError.failed("Valid Captain name submits, resets and keeps focus")
+        }
+        try insert("Bo", editor: field)
+        try enter(field)
+        guard scene.submitted == "Ada", !receipt(),
+            scene.items.contains(where: { $0.type == .text && $0.title == FormStory.validation })
+        else { throw GalleryError.failed("A short new name shows validation, not the old receipt, and refuses Return") }
+        field.selectAll(nil)
+        field.delete(nil)
+        guard scene.draft.isEmpty, !receipt() else { throw GalleryError.failed("Deleting the edit keeps the old receipt gone") }
+        try insert("   ", editor: field)
+        guard !receipt() else { throw GalleryError.failed("Whitespace keeps the old receipt gone") }
+        try insert("Bob", editor: field)
+        try enter(field)
+        guard scene.submitted == "Bob", field.string.isEmpty else {
+            throw GalleryError.failed("A corrected name submits the new value")
+        }
     }
 
     private func checkDeviceCode() throws {
@@ -69,11 +97,22 @@ extension Proof {
         else { throw GalleryError.failed("Named fieldset owns both independently labeled editors") }
 
         try press("Project name")
+        func errorShown() -> Bool { scene.items.contains { $0.type == .text && $0.title == FormStory.validation } }
         try insert("ab", editor: name)
-        try enter(name)
-        guard scene.submitted.isEmpty, name.accessibilityHelp() == FormStory.validation else {
-            throw GalleryError.failed("Project name validation blocks submission and explains the error")
+        guard name.accessibilityHelp() == nil, !errorShown() else {
+            throw GalleryError.failed("Project name is not validated before Save")
         }
+        try press("Save Project")
+        guard scene.submitted.isEmpty, scene.state.sent == 0, errorShown(),
+            name.accessibilityHelp() == FormStory.validation, view.window?.firstResponder === name
+        else { throw GalleryError.failed("Refused Save shows the error, explains it and focuses Project name") }
+        try save("Project name error")
+        try insert("   ", editor: name)
+        guard errorShown(), name.accessibilityHelp() == FormStory.validation else {
+            throw GalleryError.failed("Whitespace does not satisfy Project name")
+        }
+        name.selectAll(nil)
+        try insert("ab", editor: name)
         try key("@tab")
         guard view.window?.firstResponder === note else { throw GalleryError.failed("Tab enters the second editor") }
         try insert("Keep selection", editor: note)
@@ -126,6 +165,10 @@ extension Proof {
             scene.controls.contains(where: { $0.title == "Release" }),
             !scene.controls.contains(where: { $0.title == "Clear search" })
         else { throw GalleryError.failed("Clear search restores results and the input focus") }
+        field.undoManager?.undo()
+        guard field.string.isEmpty, scene.query.isEmpty, scene.draft.isEmpty else {
+            throw GalleryError.failed("Undo must not resurrect a cleared search")
+        }
     }
 
     private func formKey(_ field: NSTextView, code: UInt16, characters: String, flags: NSEvent.ModifierFlags) throws {

@@ -32,10 +32,14 @@ extension Proof {
         guard scene.focused?.title == "Close sheet", scene.controls.count == 4 else {
             throw GalleryError.failed("Sheet control scope")
         }
-        try key("@tab")
-        try key("@space")
         let notifications = try find("Notifications")
-        guard notifications.selected == 0, view.elements[notifications.id]?.accessibilityValue() as? Int == 0
+        try key("@tab")
+        guard view.window?.firstResponder === (try nativeToggle(notifications)) else {
+            throw GalleryError.failed("Sheet Tab did not reach the native switch")
+        }
+        try key("@space")
+        guard try find("Notifications").selected == 0,
+            try axElement(notifications)?.accessibilityValue() as? Int == 0
         else { throw GalleryError.failed("Sheet toggle state") }
         try press("Sounds")
         try key("@escape")
@@ -55,7 +59,31 @@ extension Proof {
         try save("Project details popover")
         try pointerClick(at: CGPoint(x: anchor.bounds.midX, y: anchor.bounds.midY))
         guard !scene.modal, scene.focused?.id == anchor.id else { throw GalleryError.failed("Outside dismissal") }
+        try checkDetailsDismissal(anchor)
         try checkReferencePreviews()
+    }
+
+    private func checkDetailsDismissal(_ anchor: Command) throws {
+        try click(anchor)
+        guard let panel = scene.accessibleItems.first(where: { $0.type == .card }), scene.modal,
+            view.elements[anchor.id] == nil
+        else { throw GalleryError.failed("Details popover did not isolate its trigger") }
+        try key("@tab")
+        guard scene.focused?.title == "Close" else { throw GalleryError.failed("Details Tab escaped popover") }
+        try pointerClick(at: CGPoint(x: panel.bounds.minX + 4, y: panel.bounds.maxY - 4))
+        guard scene.modal, scene.focused?.title == "Close" else {
+            throw GalleryError.failed("Click inside Details dismissed it or lost focus")
+        }
+        try key("@escape")
+        guard !scene.modal, scene.focused?.id == anchor.id else { throw GalleryError.failed("Details Escape focus") }
+        try click(anchor)
+        try pointerClick(at: CGPoint(x: anchor.bounds.midX, y: anchor.bounds.minY - 40))
+        guard !scene.modal, scene.focused?.id == anchor.id else {
+            throw GalleryError.failed("Details outside click focus")
+        }
+        try click(anchor)
+        try press("Close")
+        guard !scene.modal, scene.focused?.id == anchor.id else { throw GalleryError.failed("Details Close focus") }
     }
 
     private func checkReferencePreviews() throws {

@@ -8,22 +8,45 @@ enum SaveNotice: Int32 {
 
 extension Command {
     var dismissesFeedbackToast: Bool {
-        action == .notice && value == SaveNotice.dismissed.rawValue && title == "Dismiss toast"
+        action == .notice && value == SaveNotice.dismissed.rawValue
     }
 }
 
 extension Scene {
     var feedbackToast: Command? {
-        guard current.title == "Alerts & toasts", state.variant == 0,
+        guard story == .story61_feedback, state.variant == 0,
             controls.contains(where: \.dismissesFeedbackToast)
         else { return nil }
         return items.last { $0.type == .card }
+    }
+
+    func cancelNotice() {
+        transientNotice?.invalidate()
+        transientNotice = nil
+        noticeRemaining = nil
+    }
+
+    /// Pauses a timed save result while the pointer or keyboard focus is on its toast, then resumes the rest.
+    func holdNotice() {
+        guard let timer = transientNotice, timer.isValid else { return }
+        let held = feedbackToast.map { toast in
+            let close = controls.first(where: \.dismissesFeedbackToast)
+            let area = toast.bounds.union(close?.bounds ?? .null)
+            return pointer.map(area.contains) == true || focused?.dismissesFeedbackToast == true
+        } ?? false
+        if held, noticeRemaining == nil {
+            noticeRemaining = max(0, timer.fireDate.timeIntervalSinceNow)
+            timer.fireDate = .distantFuture
+        } else if !held, let left = noticeRemaining {
+            timer.fireDate = Date(timeIntervalSinceNow: left)
+            noticeRemaining = nil
+        }
     }
 }
 
 extension GalleryView {
     func handleFeedbackAction(_ item: Command) -> Bool {
-        guard item.action == .notice, scene.current.title == "Alerts & toasts", scene.state.variant == 0,
+        guard item.action == .notice, scene.story == .story61_feedback, scene.state.variant == 0,
             let request = SaveNotice(rawValue: item.value),
             let current = SaveNotice(rawValue: scene.state.notice)
         else { return false }

@@ -63,6 +63,7 @@ extension GalleryView {
         guard let window else { return }
         setAccessibilityElement(false)
         let replace = axGeneration != scene.generation
+        alignPaneSplitter(replacing: replace)
         var next: [String: AccessibleControl] = [:]
         var children: [Any] = []
         var groupChildren: [Any] = []
@@ -107,7 +108,8 @@ extension GalleryView {
             let rect = window.convertToScreen(convert(control.bounds, to: nil))
             switch control.type {
             case .text, .value:
-                guard !scene.boardDragging else { continue }
+                guard !scene.boardDragging,
+                    !nativePickers.values.contains(where: { $0.frame.contains(control.bounds) }) else { continue }
                 if namedGroup?.bounds.contains(control.bounds) == true { continue }
                 if control.type == .value && (control.title == "calendar-day" || control.title == "due-date") { continue }
                 let text = scene.accessibilityText(control)
@@ -122,6 +124,10 @@ extension GalleryView {
                 addChild(element, for: control)
             case .target, .disabled, .readout:
                 guard scene.boardAccessibilityAllows(control) else { continue }
+                if control.action == .nativePicker || nativeToggles[control.id] != nil {
+                    if let cell = nativeCell(control.id) { addChild(cell, for: control) }
+                    continue
+                }
                 if let text = readable[control.id]?.documentView {
                     children.append(text)
                     continue
@@ -134,7 +140,7 @@ extension GalleryView {
                     let editor = editor(for: control)
                     editor.setAccessibilityParent(self)
                     addChild(editor, for: control)
-                    if scene.current.title == GalleryBrowserAddress.page,
+                    if scene.story == .story27_browser,
                         let suggestions = browserAddress.accessibility(in: self, editor: editor) {
                         children.append(suggestions)
                     }
@@ -144,12 +150,16 @@ extension GalleryView {
                     children.append(datePicker)
                     continue
                 }
+                if control.isPaneSplitter {
+                    if let paneSplitter { children.append(paneSplitter) }
+                    continue
+                }
                 let key = control.type == .readout ? "readout/\(index)" : control.id
                 let child = (replace ? nil : elements[key]) ?? AccessibleControl(view: self, id: key)
                 child.setAccessibilityParent(self)
                 child.setAccessibilityIdentifier(key)
                 child.setAccessibilityFrame(rect)
-                child.setAccessibilityLabel(control.title)
+                child.setAccessibilityLabel(control.reactionLabel)
                 child.setAccessibilityEnabled(control.type != .disabled)
                 child.updateFocus(scene.focus == key && activeMenu == nil)
                 let previous = child.accessibilityValue() as? Int
@@ -160,12 +170,10 @@ extension GalleryView {
                 case .splitter:
                     child.setAccessibilityRole(.splitter)
                     child.setAccessibilityOrientation(.vertical)
-                    if control.isSidebarSplitter, let sidebar = scene.workspaceSidebar {
+                    if let sidebar = scene.workspaceSidebar {
                         child.setAccessibilityMinValue(208)
                         child.setAccessibilityMaxValue(360)
                         child.setAccessibilityValue(Int(sidebar.value))
-                    } else {
-                        child.setAccessibilityValue(Int(control.value))
                     }
                 case .editor: child.setAccessibilityRole(.textArea)
                 case .field: child.setAccessibilityRole(.textField)
@@ -216,9 +224,9 @@ extension GalleryView {
                         child.setAccessibilityValueDescription(
                             control.action == .hue ? "\(control.value)°" : "\(control.value)%")
                     }
-                case .radio, .tab, .check, .toggle, .gridCell:
+                case .radio, .segment, .tab, .check, .toggle, .checkbox, .gridCell:
                     child.setAccessibilityRole(
-                        [ControlRole.radio, .tab].contains(control.semanticRole) ? .radioButton : .checkBox)
+                        [ControlRole.radio, .segment, .tab].contains(control.semanticRole) ? .radioButton : .checkBox)
                     child.setAccessibilityValue(Int(control.selected))
                 case .popup:
                     child.setAccessibilityRole(.popUpButton)
@@ -278,6 +286,7 @@ extension GalleryView {
         }
         let changed = announcedFocus == nil || replace || next.keys != elements.keys
         elements = next
+        if scene.ownsCommandInput { CommandInput.link(in: self) }
         axGeneration = scene.generation
         setAccessibilityChildren(children)
         if changed { NSAccessibility.post(element: self, notification: .layoutChanged) }

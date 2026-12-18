@@ -24,7 +24,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
         ui.label(c,{b.x,b.y+18,b.w,24},"Captains with access",.Label,.Text,.Center)
         for i in 0..<count {
             a := ui.box(x+f32(i)*stride,b.y+60,ui.AVATAR,ui.AVATAR)
-            ui.fill(c,ui.inset(a,-2),.Surface,ui.RADIUS*2+2)
+            ui.fill(c,ui.inset(a,-2),.Surface,ui.identity_radius(a.w)+2)
             portrait(c,a,i,photos[i])
         }
         ui.label(c,{b.x,b.y+108,b.w,24},s.toggle==1 ? "6 Captains" : "3 Captains",.Detail,.Muted,.Center)
@@ -43,7 +43,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
 }
 
 portrait :: proc(c:^ui.Canvas,a:ui.Box,index:int,photo:cstring) {
-    radius := a.w==ui.AVATAR ? f32(ui.RADIUS*2) : ui.RADIUS*a.w/16
+    radius := ui.identity_radius(a.w)
     if photo!=nil { ui.photo(c,a,photo,radius) }
     else {
         ui.fill(c,a,.Raised,radius)

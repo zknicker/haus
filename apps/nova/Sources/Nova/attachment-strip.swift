@@ -4,19 +4,23 @@ import HausModels
 import UniformTypeIdentifiers
 
 extension Transcript {
-    func attach(_ row: MessageRow, in surface: Surface, offset: CGFloat) {
+    func attachmentFrame(_ row: MessageRow) -> CGRect? {
+        let content = CGFloat(row.message.attachments.count) * AttachmentStrip.step - KitMetrics.mediaGap
+        let width = min(content, view.bounds.width - 72)
+        guard width > 0 else { return nil }
+        let rect = CGRect(x: row.end ? row.box.maxX - width : row.box.minX, y: row.box.maxY + 7,
+                          width: width, height: KitMetrics.mediaHeight)
+        return view.backingAlignedRect(rect, options: .alignAllEdgesNearest)
+    }
+
+    func attach(_ row: MessageRow, in surface: Surface, frame: CGRect, offset: CGFloat) -> AttachmentStrip {
         let files = row.message.attachments
         let images = files.filter(\.image)
         let step = AttachmentStrip.step
         let content = CGFloat(files.count) * step - KitMetrics.mediaGap
-        let width = min(content, view.bounds.width - 72)
-        guard width > 0 else { return }
-        let rect = CGRect(x: row.end ? row.box.maxX - width : row.box.minX, y: row.box.maxY + 7,
-                          width: width, height: KitMetrics.mediaHeight)
-        let strip = AttachmentStrip(frame: view.backingAlignedRect(rect, options: .alignAllEdgesNearest),
-                                    message: row.message)
+        let strip = AttachmentStrip(frame: frame, message: row.message)
         strip.documentView = NSView(frame: .init(x: 0, y: 0, width: content, height: KitMetrics.mediaHeight))
-        install(strip)
+        view.addSubview(strip)
         if offset > 0 { strip.scroll(to: offset) }
         for (i, file) in (images + files.filter { !$0.image }).enumerated() {
             let button = AttachmentButton(file, in: row.message.posted, surface: surface)
@@ -33,6 +37,7 @@ extension Transcript {
                 }
             }
         }
+        return strip
     }
 }
 
@@ -61,9 +66,7 @@ final class AttachmentButton: NSButton {
         isEnabled = !pending
         setAccessibilityLabel((pending ? "" : "Open ") + file.filename)
         wantsLayer = true
-        layer?.cornerRadius = 8
-        layer?.borderWidth = 1
-        layer?.borderColor = palette[.line].cgColor
+        KitCorners.clip(self, radius: KitMetrics.radius * 1.5)
         if file.image {
             tile.frame = bounds
             tile.setAccessibilityElement(false)
@@ -89,6 +92,8 @@ final class AttachmentButton: NSButton {
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
+        palette[.line].setStroke()
+        KitCorners.path(bounds.insetBy(dx: 0.5, dy: 0.5), radius: KitMetrics.radius * 1.5 - 0.5).stroke()
         guard let mark else { return }
         let content = bounds.insetBy(dx: 12, dy: 12)
         mark.draw(in: .init(x: content.minX, y: content.minY, width: 36, height: 36),
@@ -140,9 +145,13 @@ final class AttachmentButton: NSButton {
 
     override func becomeFirstResponder() -> Bool {
         guard super.becomeFirstResponder() else { return false }
+        reveal()
+        return true
+    }
+
+    func reveal() {
         (enclosingScrollView as? AttachmentStrip)?.reveal(self)
         scrollToVisible(bounds)
-        return true
     }
 
     override func keyDown(with event: NSEvent) {
@@ -183,6 +192,13 @@ final class AttachmentStrip: NSScrollView {
     func reveal(_ button: AttachmentButton) {
         guard !documentVisibleRect.contains(button.frame) else { return }
         scroll(to: button.frame.minX)
+    }
+
+    func place(at frame: CGRect) {
+        guard self.frame != frame else { return }
+        let offset = documentVisibleRect.minX
+        self.frame = frame
+        scroll(to: offset)
     }
 
     override func scrollWheel(with event: NSEvent) {
@@ -231,7 +247,7 @@ final class AttachmentStrip: NSScrollView {
     }
 }
 
-private extension AttachmentMetadata {
+extension AttachmentMetadata {
     var contentType: UTType {
         let mime = mediaType.components(separatedBy: ";")[0].trimmingCharacters(in: .whitespaces)
         let declared = UTType(mimeType: mime)

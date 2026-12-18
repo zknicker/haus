@@ -10,32 +10,46 @@ public extension URL {
 @MainActor private let webLinks = try! NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
 
 /// Preserve TextKit selection across emphasis and inline code. Links are separate, actionable targets.
-@MainActor public func inlineMarkdown(_ source: String, palette: Palette) -> NSAttributedString {
+@MainActor public func inlineMarkdown(
+    _ source: String, palette: Palette, allowsLink: (URL) -> Bool = { _ in false }
+) -> NSAttributedString {
     let options = AttributedString.MarkdownParsingOptions(
         interpretedSyntax: .inlineOnlyPreservingWhitespace)
     let parsed =
         (try? AttributedString(markdown: source, options: options)) ?? AttributedString(source)
+    return renderMarkdownRuns(parsed[parsed.startIndex..<parsed.endIndex], font: palette.fonts[0],
+                              foreground: palette[.text], palette: palette, allowsLink: allowsLink)
+}
+
+@MainActor func renderMarkdownRuns(
+    _ parsed: AttributedSubstring, font baseFont: NSFont, foreground: NSColor,
+    palette: Palette, preserveSoftBreaks: Bool = false, allowsLink: (URL) -> Bool
+) -> NSAttributedString {
     let result = NSMutableAttributedString()
     for run in parsed.runs {
         let intent = run.inlinePresentationIntent ?? []
         let code = intent.contains(.code)
-        var font = palette.fonts[code ? 6 : 0]
+        var font = code ? palette.fonts[6] : baseFont
         if intent.contains(.stronglyEmphasized) {
             font = NSFontManager.shared.convert(font, toHaveTrait: .boldFontMask)
         }
         if intent.contains(.emphasized) {
             font = NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask)
         }
-        var attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: palette[.text]]
-        if code { attributes[.backgroundColor] = palette[.raised] }
-        if let url = run.link, url.isWebLink {
+        var attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: foreground]
+        if code {
+            attributes[.backgroundColor] = palette[.raised]
+            attributes[.foregroundColor] = palette[.text]
+        }
+        if let url = run.link, url.isWebLink || allowsLink(url) {
             attributes[.link] = url
             attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
         }
         if intent.contains(.strikethrough) {
             attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
         }
-        let text = String(parsed[run.range].characters)
+        let raw = String(parsed[run.range].characters)
+        let text = preserveSoftBreaks && raw == " " && run.markdownSourcePosition == nil ? "\n" : raw
         let start = result.length
         result.append(NSAttributedString(string: text, attributes: attributes))
         guard !code, run.link == nil, text.contains("://") else { continue }

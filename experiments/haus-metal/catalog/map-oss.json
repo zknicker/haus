@@ -87,7 +87,7 @@
     },
     {
         "components": "Dropdown",
-        "interaction": "Open the Issue actions menu, move through Status choices past the static heading and divider, update status, and invoke Copy code or Copy link with focus returning to the trigger.",
+        "interaction": "Open the Issue actions menu, type “in p” to reach In progress, move past the static heading and divider, update status, and invoke Copy code or Copy link with focus returning to the trigger. Hover highlights without moving keyboard focus, and the next arrow continues from the hovered row. Escape closes it and a stale accessibility item cannot press.",
         "page": "Context menus",
         "remaining": "Artifact sort and display menus still need their own state and nested choices checked with Haus.",
         "group": "menus"
@@ -143,7 +143,7 @@
     },
     {
         "components": "Popover",
-        "interaction": "Anchor Project details to its button and dismiss it by clicking the trigger again. Focus returns to Details.",
+        "interaction": "Anchor Project details to its button. Focus starts on Close and Tab stays inside while the trigger is isolated. A click inside keeps it open. Escape, Close, the trigger or an outside click dismiss it and return focus to Details.",
         "page": "Dialogs & sheets",
         "remaining": "Compare product-specific filters and appearance popovers in their own layouts.",
         "group": "overlays"
@@ -185,16 +185,16 @@
     },
     {
         "components": "Tabs",
-        "interaction": "Select, close and reopen a tab and inspect the pane.",
+        "interaction": "Use Home and End to navigate the workspace tabs. Close active and inactive tabs, reopen them and check keyboard focus and selection.",
         "page": "Workspace tabs",
         "remaining": "The site’s workspace strip is separate from HeroUI Tabs in Agent and Task panels. Verify contained focus and selection in those panels.",
         "group": "workspace"
     },
     {
         "components": "Toast",
-        "interaction": "Save changes, complete or fail the save, dismiss it, and replace a pending notification without the previous timer hiding the new result.",
+        "interaction": "Save changes, complete or fail the save, then hold the result with the pointer or keyboard focus. Leaving both resumes expiry. A replacement cancels the previous timer.",
         "page": "Alerts & toasts",
-        "remaining": "Queueing, motion, hover pause and spoken announcements remain open.",
+        "remaining": "Queueing, motion and spoken announcements remain open.",
         "group": "feedback"
     },
     {

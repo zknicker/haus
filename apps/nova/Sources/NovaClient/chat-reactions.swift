@@ -10,8 +10,9 @@ extension Conversation {
             let message = messages?.first(where: { $0.id == messageID })
         else { return }
         let reaction = ReactionWrite(chatID: chatID, messageID: messageID, emoji: emoji)
-        guard pendingReactions.insert(reaction).inserted else { return }
+        guard !reactionPending(messageID: messageID, emoji: emoji) else { return }
         let input = reaction.input(for: message, viewerID: viewerID, serverID: ticket.serverID)
+        pendingReactions.append((reaction, !input.remove))
         reactionErrors[chatID] = nil
         changed()
         Task {
@@ -26,14 +27,33 @@ extension Conversation {
                 if self.chatID == chatID { transcript.refreshMessage(messageID) }
             }
             guard scope.isCurrent(ticket) else { return }
-            pendingReactions.remove(reaction)
+            pendingReactions.removeAll { $0.key == reaction }
             changed()
         }
     }
 
     package func reactionPending(messageID: String, emoji: String) -> Bool {
         guard let chatID else { return false }
-        return pendingReactions.contains(ReactionWrite(chatID: chatID, messageID: messageID, emoji: emoji))
+        let key = ReactionWrite(chatID: chatID, messageID: messageID, emoji: emoji)
+        return pendingReactions.contains { $0.key == key }
+    }
+
+    // Only project pending additions. Server messages remain authoritative for the next write.
+    package func displayingReactions(_ message: ChatMessage) -> ChatMessage {
+        guard !pendingReactions.isEmpty, let viewerID, let chatID else { return message }
+        var shown = message
+        for (key, adding) in pendingReactions where adding && key.chatID == chatID && key.messageID == message.id {
+            let actor = ChatMessageReactionActor(id: viewerID, kind: .human)
+            if let i = shown.reactions.firstIndex(where: { $0.emoji == key.emoji }) {
+                let actors = shown.reactions[i].actors
+                if !actors.contains(where: { $0.id == viewerID && $0.kind == .human }) {
+                    shown.reactions[i] = .init(actors: actors + [actor], emoji: key.emoji)
+                }
+            } else {
+                shown.reactions.append(.init(actors: [actor], emoji: key.emoji))
+            }
+        }
+        return shown
     }
 }
 

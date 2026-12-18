@@ -8,6 +8,12 @@ toolchain and Odin. The gallery opens to AI chat. Right-click Blippy’s message
 react. Type in the composer, drop a file or press Return to send locally. The gallery uses
 sample content. It never contacts a Server, reads dropped file contents or records audio.
 
+In AI chat, type a short line and press Command-Return or Shift-Return. Backspace
+returns to one line. In Sidebar → Workspace, click Search to filter sample destinations or
+use + to try a local creation flow. Compare the round ends here with the standard
+corners in Buttons. The [paired review](../../docs/internals/native-gallery.md#compare-with-haus)
+links the captures to measured corners in both clients.
+
 For a live preview run `./gallery.sh dev`. Use `./gallery.sh dev --background` to leave the
 current app in front on the first launch too. An edit rebuilds the native app and replaces
 the window after compilation succeeds. It keeps the page, variant, theme, type size, pause
@@ -32,7 +38,7 @@ the desktop alone.
 ```
 
 See the [architecture and Clay comparison](../../docs/internals/native-gallery.md) and the
-[verification skill](.agents/skills/verify-haus-gallery/SKILL.md). To add a component example,
+[verification skill](../../.agents/skills/verify-haus-parity/SKILL.md). To add a component example,
 run `./gallery.sh new 49-badge` and edit its new story. For the layout benchmark run
 `comparison/run.sh`.
 

@@ -9,6 +9,7 @@ const inks = {
     Surface: 'surface',
     Workspace: 'shell-card',
     Agent_Bubble: 'surface-secondary',
+    Peer_Bubble: 'default',
     Decision_Option: 'surface-tertiary',
     Raised: 'default',
     Line: 'border',
@@ -22,6 +23,8 @@ const inks = {
     Warning: 'warning',
     Focus: 'focus',
     Outline: 'button-outline-edge',
+    Field_Border: 'field-border',
+    Composer_Focus: 'field-border',
     Segment: 'segment',
     Secondary: 'surface-secondary',
     Danger_Text: 'danger-soft-foreground',
@@ -47,10 +50,16 @@ const inks = {
     Chart_1: 'chart-1',
     Chart_2: 'chart-2',
     Chart_5: 'chart-5',
+    Reaction_Diecut: 'reaction-diecut',
+    Reaction_Puff: 'reaction-puff',
+    Reaction_Speck: 'reaction-speck',
 };
 
 const metrics = {
     SPACE: 'spacing',
+    COMPACT_SPACE: 'spacing-compact',
+    CHROME_FIELD: 'chrome-field-height',
+    SIDEBAR_HEADER: 'shell-sidebar-header-height',
     RADIUS: 'radius',
     BUTTON_RADIUS: 'button-radius',
     BUTTON_SM: 'button-height-sm',
@@ -65,6 +74,7 @@ const metrics = {
     TAB_HEIGHT: 'shell-tab-height',
     TAB_WIDTH: 'shell-tab-width',
     TAB_RADIUS: 'shell-tab-radius',
+    SHELL_RADIUS: 'shell-card-radius',
     TAB_GAP: 'shell-tab-gap',
     TAB_MARK: 'shell-tab-mark-size',
     TAB_GUTTER: 'shell-tab-content-gap',
@@ -76,7 +86,11 @@ const header =
 const root = new URL('../../packages/haus-kit/', import.meta.url);
 
 function values(scheme: Scheme) {
-    const cascade = collectCascade(TOKEN_SOURCES, scheme);
+    const cascade = collectCascade(
+        TOKEN_SOURCES,
+        scheme,
+        '@supports (corner-shape: superellipse(1.5))'
+    );
     const resolve = (key: string) => resolveVariable(cascade, `--${key}`);
     const length = (key: string) => {
         const value = resolve(key);
@@ -90,7 +104,19 @@ function values(scheme: Scheme) {
     const palette = Object.entries(inks).map(([ink, token]) => {
         const key = ink === 'Decision_Option' && scheme === 'light' ? 'surface' : token;
         let hex = ink === 'Switch_Thumb' ? '#ffffff' : resolve(key);
-        if (ink === 'Switch_Hover') {
+        if (ink === 'Peer_Bubble') {
+            hex = resolveExpression(
+                cascade,
+                ink,
+                'color-mix(in oklab, var(--accent) var(--transcript-peer-tint), var(--default))'
+            );
+        } else if (ink === 'Composer_Focus') {
+            hex = resolveExpression(
+                cascade,
+                ink,
+                'color-mix(in oklab, var(--field-border, var(--border)), var(--foreground) var(--composer-focus-ink))'
+            );
+        } else if (ink === 'Switch_Hover') {
             hex = resolveExpression(
                 cascade,
                 ink,
@@ -146,6 +172,9 @@ ${lengths.join('\n')}
 import Foundation
 
 public enum KitMetrics {
+    public static let spacing: CGFloat = ${dark.length(metrics.SPACE)}
+    public static let radius: CGFloat = ${dark.length(metrics.RADIUS)}
+    public static let smallButton: CGFloat = ${dark.length(metrics.BUTTON_SM)}
     public static let bodySize: CGFloat = ${sizes[0]}
     public static let mediaWidth: CGFloat = ${dark.length(metrics.MEDIA_WIDTH)}
     public static let mediaHeight: CGFloat = ${dark.length(metrics.MEDIA_HEIGHT)}

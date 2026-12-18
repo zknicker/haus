@@ -9,7 +9,7 @@ struct GalleryPosition: Codable {
     let minimized: Bool
 
     @MainActor init(_ scene: Scene, window: NSWindow) {
-        page = scene.current.title
+        page = String(describing: scene.story)
         variant = scene.items.first { $0.type == .target && $0.action == .variant && $0.selected != 0 }?.title
         light = scene.light
         paused = scene.state.paused
@@ -24,7 +24,9 @@ struct GalleryPosition: Codable {
         if scene.light != light { scene.send(.theme) }
         if scene.state.paused != paused { scene.send(.pause) }
         scene.send(.typeSize, textSize)
-        if let example = scene.pages.first(where: { $0.title == page }) {
+        if let example = scene.pages.first(where: {
+            StoryID(rawValue: $0.value).map { String(describing: $0) } == page
+        }) {
             scene.send(example)
             scene.reveal(example)
             if let option = scene.controls.first(where: { $0.action == .variant && $0.title == variant }) {

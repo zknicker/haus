@@ -18,7 +18,11 @@ extension GalleryView {
         let palette = Palette(scene)
         let name: NSAppearance.Name = scene.light == 0 ? .darkAqua : .aqua
         if appearance?.name != name { appearance = NSAppearance(named: name) }
+        if scene.items.contains(where: { $0.type == .composer }), field.editor.string == scene.draft {
+            scene.fitComposer(field.messageHeight(in: scene))
+        }
         if scene.fitReceipt(alignReadable(palette)) { _ = alignReadable(palette) }
+        scene.projectComposer(renderer.composer, animate: motionAllowed)
         finder.align(in: self, at: scene.controls.first { $0.action == .search }, palette: palette)
         let targets = formStoryActive
             ? scene.accessibleItems.filter { ($0.type == .target || $0.type == .disabled) && $0.action == .edit }

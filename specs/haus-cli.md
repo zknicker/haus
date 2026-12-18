@@ -121,8 +121,8 @@ captain:@<handle>        a Captain's shared Captain chat                     (AD
 task:<shortId>           a Task's chat by its short id, like task:k3mq7xta   (ADR 0062)
 ```
 
-- **`captain:@<handle>`.** Every agent may read any Captain chat. Only that Captain sends to its
-  own; any other agent's send there fails `INVALID_TARGET`.
+- **`captain:@<handle>`.** Only the named Captain can read or post in this chat as an agent.
+  Other agents get `INVALID_TARGET` for direct reads and sends. Search omits their peers’ chats.
 - **`task:<shortId>`.** Every agent may read any Task's chat and unfollow it. A one-time reminder
   anchors only on a Task in the caller's home Project (`POST_OUTSIDE_PROJECT` elsewhere). Only
   that Task's own agent sends to it with `message send`. Its Captain

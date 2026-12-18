@@ -42,18 +42,18 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
             ui.label(c,{area.x,area.y+240,area.w,25},s.selection==0 ? "76% complete" : "93% complete",.Detail,.Muted)
         } else {
             side := min(area.w,area.h-68)
-            ui.photo(c,ui.center(area,side,side,26),"cove-avatar-experiment",12)
+            ui.photo(c,ui.center(area,side,side,26),"cove-avatar-experiment",ui.RADIUS*0.75)
         }
     }
     d := ui.center(left,min(left.w,f32(380)),198)
-    ui.photo(c,{d.x,d.y,30,30},"tiny",9)
+    ui.photo(c,{d.x,d.y,30,30},"tiny",ui.identity_radius(30))
     ui.label(c,{d.x+42,d.y,d.w-46,30},"Tiny",.Label,.Accent_Text)
     ui.label(c,{d.x,d.y+46,d.w,26},"Ready for review.",.Body)
     tile := ui.box(d.x,d.y+91,d.w,78)
-    ui.card(c,tile,15)
+    ui.card(c,tile)
     ui.item(c,{tile.x+12,tile.y,tile.w-24,tile.h},titles[s.variant],details[s.variant],icons[s.variant],.Accent,30)
     ui.symbol(c,{tile.x+tile.w-38,tile.y,30,78},s.trigger==0 ? "arrow.right" : "xmark",.Muted,13)
-    ui.target(c,tile,titles[s.variant],A.Trigger)
+    ui.target(c,tile,titles[s.variant],A.Trigger,radius=ui.RADIUS*3)
     ui.menu_item(c,s.trigger==0 ? "Open beside" : "Close page",A.Trigger)
     ui.menu_item(c,"Copy title",A.Copy)
 }

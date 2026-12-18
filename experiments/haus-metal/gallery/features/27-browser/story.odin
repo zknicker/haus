@@ -7,7 +7,7 @@ names := [?]cstring{"Page","Loading","Error"}
 icons := [?]cstring{"globe","arrow.clockwise","exclamationmark.triangle"}
 
 story :: proc() -> catalog.Example {
-    return {"Browser toolbar","globe","Exercise an address field, local history and a page menu offline.",.Workspace,draw}
+    return {"Browser toolbar","globe","Exercise an address field, local history and a page menu offline.",.Navigation,draw}
 }
 
 draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
@@ -17,7 +17,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     catalog.hint(c,p,"↑ ↓","History",1)
     catalog.hint(c,p,"⇧⌫","Remove visit",2)
     b := ui.center(r.preview,r.preview.w-38,312)
-    ui.card(c,b)
+    ui.card(c,b,ui.SHELL_RADIUS,curve=.Round)
     y := b.y+12
     ui.icon_button(c,{b.x+10,y,32,35},"Back","chevron.left",A.Select,0,enabled=s.selection==1)
     ui.icon_button(c,{b.x+44,y,32,35},"Forward","chevron.right",A.Select,1,enabled=s.selection==0 && s.sent!=0)

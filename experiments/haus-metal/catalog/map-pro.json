@@ -11,6 +11,7 @@
         "interaction": "Drag the Image opacity track, use arrow keys and accessibility actions in one-percent steps, then disable it.",
         "page": "Sliders & steppers",
         "remaining": "Verify the Appearance setting persists after reopening.",
+        "captures": "opacity-slider",
         "group": "selection"
     },
     {
@@ -30,9 +31,9 @@
     },
     {
         "components": "ChatAttachment ChatAttachmentGroup",
-        "interaction": "Preview a file or image, dismiss its preview, and remove one item from the draft group.",
+        "interaction": "Preview a file, dismiss it, then remove multiple files. Focus moves to the next file, the previous one, then Reset.",
         "page": "Attachments",
-        "remaining": "Check multiple removals and refocus the adjacent item. The local example cannot upload.",
+        "remaining": "The Gallery cannot upload. In Nova, chat.attachments checks removal, return to the editor, restaging and delivery.",
         "group": "input"
     },
     {
@@ -66,9 +67,10 @@
     },
     {
         "components": "Command",
-        "interaction": "Filter commands, move with arrows, choose with Return and clear the query.",
+        "interaction": "Filter commands to Drive. The first match highlights while typing and Down keeps the editor focused until Return runs it. The first Escape clears a nonempty query.",
         "page": "Search & commands",
-        "remaining": "Open from the real shell shortcut and check Escape returns focus to the caller.",
+        "remaining": "A second Escape dismisses the command modal in Nova and Electron. The embedded Gallery releases focus from its card. Mixed Nova results use a single heading.",
+        "captures": "command-search",
         "group": "workspace"
     },
     {
@@ -118,8 +120,8 @@
         "components": "InlineSelect",
         "interaction": "Open Device or Repository at its trigger. Select a repository to reveal Base branch next in tab order. Changing the repository restores the default branch. Clearing the repository removes Base branch.",
         "page": "Home composer",
-        "remaining": "Repository and Device triggers and open menus are paired. Gallery checks branch selection, reset and focus with fixture branches. The paired run uses repositories without GitHub branch access. Settings InlineSelect composition remains separate.",
-        "captures": "home device home-menu device-menu",
+        "remaining": "Repository and Device triggers, committed Device focus and the open Repository menu are paired. The AppKit Device menu has option and selection checks only. Gallery checks branch selection, reset and focus with fixture branches. The paired run uses repositories without GitHub branch access. Settings InlineSelect composition remains separate.",
+        "captures": "home device home-menu device-selected",
         "group": "input"
     },
     {
@@ -198,9 +200,10 @@
     },
     {
         "components": "Segment",
-        "interaction": "Enter the 7d, 30d and 90d range selector through one Tab stop. Arrows change the selected period and update the chart and four KPI values.",
+        "interaction": "Enter the 7d, 30d and 90d range selector through one Tab stop. Arrows move focus without changing the selection and do not wrap. Space or Return applies the focused period and updates the chart and four KPI values.",
         "page": "Usage & charts",
         "remaining": "Check live data refresh and the separate Appearance and connection selectors.",
+        "captures": "usage-focus usage-segment",
         "group": "activity"
     },
     {

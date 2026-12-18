@@ -26,7 +26,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     b := ui.center(r.preview,382,390)
     more:ui.Box
     if single {
-        ui.photo(c,{b.x,b.y,38,38},"tiny",12)
+        ui.photo(c,{b.x,b.y,38,38},"tiny",ui.identity_radius(38))
         ui.label(c,{b.x+55,b.y,122,38},"Tiny",.Subtitle)
         ui.label(c,{b.x+97,b.y,40,38},ui.reactions[s.selection].emoji,.Heading,.Text,.Center)
     } else {

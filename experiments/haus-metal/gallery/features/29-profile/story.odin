@@ -18,7 +18,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     b := ui.center(r.preview,min(f32(408),r.preview.w-46),364)
     ui.card(c,b)
     d := ui.inset(b,20)
-    ui.photo(c,{d.x,d.y,46,46},"blippy",12)
+    ui.photo(c,{d.x,d.y,46,46},"blippy",ui.identity_radius(46))
     if s.sent!=0 { ui.value(c,{d.x+60,d.y,d.w-63,24},"submitted",0,.Subtitle) }
     else { ui.label(c,{d.x+60,d.y,d.w-63,24},"Blippy",.Subtitle) }
     ui.label(c,{d.x+60,d.y+25,d.w-63,22},"Captain · Product design",.Detail,.Muted)

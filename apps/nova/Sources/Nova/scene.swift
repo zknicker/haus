@@ -8,7 +8,8 @@ import WebKit
 enum Action: Int32 {
     case sidebar, reload, transcript, editor, send, selectTab, closeTab, back, forward
     case selectPage, closePage, reloadPage, webContent, divider, newTask, prompt, pick, start
-    case section, toggleSidebar, commands, attach, files, cancelReply, latest, retry, discard
+    case section, toggleSidebar, commands, attach, files, cancelReply, restore, discard, newMenu
+    case filter, sectionEntry
 }
 extension Command { var action: Action { Action(rawValue: option)! } }
 
@@ -16,6 +17,9 @@ extension Command { var action: Action { Action(rawValue: option)! } }
     let client: Conversation
     var tabs: Tabs { client.tabs }
     let browser = Browser()
+    let portraits = TranscriptMedia()
+    private(set) var tabPhotos: [Int: NSImage] = [:]
+    private(set) var rowPhotos: [Int: NSImage] = [:]
     var webFocused = false
     var sidebarHidden = false
     var sectionScroll: Int32 = 0
@@ -25,6 +29,7 @@ extension Command { var action: Action { Action(rawValue: option)! } }
     var canForward: Bool { webFocused ? browser.current?.canGoForward == true : tabs.canForward }
     var minimumWidth: CGFloat { CGFloat(state.minimum_width) }
     var divider: Float = 0
+    var panesSwapped = false
     private var state = Workspace()
     private(set) var rows: [Sidebar.Row] = []
     private(set) var items = [Command]()
@@ -32,10 +37,16 @@ extension Command { var action: Action { Action(rawValue: option)! } }
     private(set) var size = CGSize(width: 1140, height: 762)
     private(set) var light: Int32 = 1
     var editorHeight: Float = 0
+    private(set) var editorViewport: CGFloat = 0
+    private(set) var recoveries = [Conversation.FailedSend]()
+    private var previews = [String]()
+    private(set) var recoveryTitle: String?
     var chatNotice: String? {
         client.draft.attachmentError ?? client.draft.sendError ?? client.messageActionError
+            ?? (state.recovery_failed != 0 ? "Couldn’t send. Restore the message to try again." : nil)
     }
     var focus: String?
+    var composerFocused = false
     var keyboardNavigation = true
     var focusRing: String? { keyboardNavigation ? focus : nil }
     var pressed: String?
@@ -50,11 +61,13 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         let previous = Int(state.lifted)
         let returning = rows.indices.contains(previous) ? rows[previous].chat?.id : nil
         rows = sidebar.rows
-        let entries = rows.map { row -> SidebarRow in
+        rowPhotos.removeAll(keepingCapacity: true)
+        let entries = rows.enumerated().map { index, row -> SidebarRow in
             switch row {
             case .chat(let chat):
+                rowPhotos[index] = portrait(chat.captainID)
                 return SidebarRow(
-                    kind: chat.captainID == nil ? 0 : 1,
+                    kind: chat.captainID == nil ? 0 : rowPhotos[index] == nil ? 1 : 5,
                     unread: Int32(clamping: chat.unreadCount), folded: 0)
             case .task: return SidebarRow(kind: 4, unread: 0, folded: 0)
             case .tasks: return SidebarRow(kind: 2, unread: 0, folded: sidebar.isFolded("tasks") ? 1 : 0)
@@ -83,6 +96,7 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         state.page_loading = page?.isLoading == true ? 1 : 0
         state.page_failed = page?.failed == true ? 1 : 0
         state.divider = divider
+        state.swapped = panesSwapped ? 1 : 0
         state.back = canBack ? 1 : 0
         state.forward = canForward ? 1 : 0
         state.connection =
@@ -115,17 +129,19 @@ extension Command { var action: Action { Action(rawValue: option)! } }
                 }
             }
             state.enabled = home.canStart ? 1 : 0
+            state.projects_available = home.options(.project).contains { $0.id != nil && $0.enabled } ? 1 : 0
+            state.machines_available = home.options(.machine).contains { $0.id != nil && $0.enabled } ? 1 : 0
             state.notice = home.notice == nil ? 0 : home.failure == nil ? 1 : 2
-            state.effort = home.options(.effort).count > 1 ? 1 : 0
+            state.models_available = home.options(.model).isEmpty ? 0 : 1
             state.branch = home.selected(.repo)?.id == nil ? 0 : home.options(.branch).isEmpty ? 1 : 2
         }
         let draft = client.draft
         state.read_only = client.selected?.isReadOnly == true ? 1 : 0
         state.replying = draft.replyTarget == nil ? 0 : 1
         state.attachments = draft.attachments.isEmpty && !draft.preparingAttachments ? 0 : 1
-        if client.pendingSend != nil && state.messages <= 0 { state.messages = 1 }
-        state.history = client.isBrowsingHistory ? 1 : 0
-        state.recovery = client.failedSends.isEmpty ? 0 : 1
+        if state.messages <= 0 && !client.pendingSends.isEmpty { state.messages = 1 }
+        projectRecoveries()
+        state.restore_disabled = draft.sending || draft.preparingAttachments ? 1 : 0
         state.chat_notice = chatNotice == nil ? 0 : 1
         state.editor_height = editorHeight
         if draft.failed {
@@ -137,18 +153,53 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         }
         var buffer = [Command](repeating: Command(), count: 128)
         var capacity = Int32(buffer.count)
-        let count = nova_scene(&state, entries, Float(size.width), Float(size.height), &buffer, capacity)
+        tabPhotos.removeAll(keepingCapacity: true)
+        let marks = tabs.pages.enumerated().map { index, page in
+            if case .chat(let id) = page.destination {
+                tabPhotos[index] = portrait(client.chats.first { $0.id == id }?.captainID)
+            }
+            return tabMark(page).rawValue
+        }
+        let count = nova_scene(&state, entries, marks, Float(size.width), Float(size.height), &buffer, capacity)
         if count > capacity {
             capacity = count
             buffer = [Command](repeating: Command(), count: Int(count))
-            _ = nova_scene(&state, entries, Float(size.width), Float(size.height), &buffer, capacity)
+            _ = nova_scene(&state, entries, marks, Float(size.width), Float(size.height), &buffer, capacity)
         }
         sectionScroll = state.section_first
         items = Array(buffer.prefix(Int(count)))
         controls = items.filter { $0.type == .target || $0.type == .disabled }
     }
 
+    private func projectRecoveries() {
+        let drafts = client.failedSends
+        guard drafts.map(\.id) != recoveries.map(\.id) else { return }
+        recoveries = drafts
+        let failed = drafts.count(where: { $0.error != nil })
+        state.recovery = Int32(drafts.count)
+        state.recovery_failed = Int32(failed)
+        previews = drafts.map { draft in
+            let caption = ComposerMentionText.preview(draft.text).trimmingCharacters(in: .whitespacesAndNewlines)
+            return caption.isEmpty ? draft.attachments.map(\.filename).joined(separator: ", ") : caption
+        }
+        state.recovery_width = previews.map { KitMetrics.labelWidth($0) }.max() ?? 0
+        if drafts.isEmpty { recoveryTitle = nil }
+        else if failed == 0 { recoveryTitle = drafts.count == 1 ? "Saved draft" : "\(drafts.count) saved drafts" }
+        else if failed != drafts.count { recoveryTitle = "Failed messages and saved drafts" }
+        else { recoveryTitle = failed == 1 ? "A message failed to send." : "\(failed) messages failed to send." }
+    }
+
+    func projectComposer(_ motion: ComposerMotion, animate: Bool = false, advance: Float? = nil) {
+        if let advance { motion.advance(advance, in: &items) }
+        else {
+            editorViewport = controls.first { $0.action == .editor }?.bounds.height ?? 0
+            motion.prepare(&items, animate: animate)
+        }
+        controls = items.filter { $0.type == .target || $0.type == .disabled }
+    }
+
     func text(_ item: Command) -> String {
+        if item.type == .composerReply { return client.draft.replyTarget?.author.name ?? "" }
         guard item.type == .value else { return item.title }
         switch item.title {
         case "row":
@@ -157,19 +208,22 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         case "section": return Section(rawValue: item.value)!.title
         case "entry": return client.sections.rows![Int(item.value)].title
         case "detail": return client.sections.rows![Int(item.value)].detail
-        case "tab": return tabName(Int(item.value))
+        case "filter": return client.sections.activity.filterTitle
+        case "tab":
+            let i = Int(item.value)
+            if case .chat(let id) = tabs.pages[i].destination, let chat = client.chats.first(where: { $0.id == id }),
+                chat.kind == .channel, let name = chat.name { return name }
+            return tabName(i)
         case "page": return browser.pages[Int(item.value)].label
-        case "address": return browser.current?.url?.absoluteString ?? "Loading…"
+        case "address": return browser.current?.address ?? "Loading…"
         case "unread":
             let count = rows[Int(item.value)].chat?.unreadCount ?? 0
             return count > 99 ? "99+" : String(count)
         case "choice": return client.home.label(Home.Picker(rawValue: item.value)!)
         case "notice": return client.home.notice ?? ""
         case "chat-notice": return chatNotice ?? ""
-        case "reply": return "Replying to \(client.draft.replyTarget?.author.name ?? "")"
-        case "failed":
-            guard let failure = client.failedSends.first else { return "" }
-            return "Couldn’t send · " + (failure.text.isEmpty ? failure.attachments.map(\.filename).joined(separator: ", ") : failure.text)
+        case "recovery": return recoveryTitle ?? ""
+        case "draft": return previews[Int(item.value)]
         case "task":
             guard let task = client.selectedTask else { return "" }
             return "\(task.shortID)   \(task.title)"
@@ -178,18 +232,39 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         }
     }
 
+    func recoveryPreview(_ item: Command) -> String { previews[Int(item.value)] }
+
     func identifier(_ item: Command) -> String {
-        "\(item.option)/\(item.value)/\(item.title)"
+        let index = Int(item.value)
+        let entity: String
+        switch item.action {
+        case .divider: return "pane-divider"
+        case .sectionEntry: entity = "entry/" + client.sections.rows![index].id
+        case .restore, .discard: entity = recoveries[index].id
+        case .sidebar:
+            entity = switch rows[index] {
+            case .chat(let chat): "chat/" + chat.id
+            case .task(let task): "task/" + task.id
+            case .tasks: "tasks"
+            case .captains: "captains"
+            case .folder(let folder): "folder/" + folder.id
+            }
+        case .selectTab, .closeTab: entity = tabs.pages[index].id.uuidString
+        case .selectPage, .closePage: entity = browser.pages[index].pageID.uuidString
+        default: return KitControlID(item.option, role: item.role, value: item.control_key == 0 ? item.value : item.control_key).rawValue
+        }
+        return KitControlID(item.option, entity: entity).rawValue
     }
 
     func label(_ item: Command) -> String {
         switch item.action {
-        case .retry, .discard:
-            item.title + " failed message"
+        case .restore, .discard:
+            item.title + (recoveries[Int(item.value)].error == nil ? " saved draft" : " failed message")
         case .pick:
             Home.Picker(rawValue: item.value)!.title + " · "
                 + client.home.label(Home.Picker(rawValue: item.value)!)
         case .section: Section(rawValue: item.value)!.title
+        case .sectionEntry: client.sections.rows![Int(item.value)].accessibilityLabel
         case .sidebar: rows[Int(item.value)].title
         case .selectPage, .closePage: item.title + " " + browser.pages[Int(item.value)].label
         case .selectTab, .closeTab: item.title + " " + tabName(Int(item.value))

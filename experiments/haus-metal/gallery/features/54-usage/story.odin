@@ -34,17 +34,28 @@ segment :: proc(c:^ui.Canvas, b:ui.Box, active:i32) {
     names := [?]cstring{"7d","30d","90d"}
     labels := [?]cstring{"7 days","30 days","90 days"}
     values := [?]i32{1,0,2}
-    ui.fill(c,b,.Raised,b.h/2)
+    padding :: ui.SPACE/2
+    widths: [len(names)]f32
+    total: f32 = 2*padding
     for name,i in names {
-        cell := ui.columns(ui.inset(b,ui.SPACE/2),i,len(names),0)
+        widths[i] = c.measure(name,12*c.text_scale)+5*ui.SPACE
+        total += widths[i]
+    }
+    track := ui.Box{b.x+b.w-total,b.y,total,b.h}
+    inner := ui.inset(track,padding)
+    ui.fill(c,track,.Raised,ui.BUTTON_RADIUS+padding)
+    x := inner.x
+    for name,i in names {
+        cell := ui.Box{x,inner.y,widths[i],inner.h}
+        x += widths[i]
         on := values[i] == active
         if on {
-            ui.fill(c,cell,.Segment,cell.h/2)
+            ui.fill(c,cell,.Segment,ui.BUTTON_RADIUS)
         } else if i > 0 && values[i-1] != active {
             ui.fill(c,{cell.x,cell.y+cell.h/4,1,cell.h/2},.Outline,0.5)
         }
         ui.label(c,cell,name,.Caption,on ? .Text : .Muted,.Center)
-        ui.target(c,cell,labels[i],A.Choose,values[i],.Radio,on,radius=cell.h/2)
+        ui.target(c,cell,labels[i],A.Choose,values[i],.Segment,on,radius=ui.BUTTON_RADIUS)
     }
 }
 

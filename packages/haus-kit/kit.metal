@@ -67,6 +67,25 @@ float4 globe(float2 p, int palette, int state, float t, float gain, float light)
     return float4(mix(tint(.44,palette),col,edge)*alpha,alpha);
 }
 
+// Signed distance in points. CSS superellipse(1.5) raises each axis to 2^1.5.
+// Use the gradient length to keep outlines equally thin around the diagonal.
+float edgeDistance(float2 uv, float2 size, float2 radii, float roundness) {
+    radii = min(radii, size.x*.5f);
+    radii *= min(1.f, size.y/max(.001f,radii.x+radii.y));
+    float y = uv.y*size.y;
+    bool top = y < (size.y+radii.x-radii.y)*.5f;
+    float r = top ? radii.x : radii.y;
+    float2 side = float2(abs(uv.x-.5f)*size.x-size.x*.5f,top ? -y : y-size.y) + r;
+    float axis = max(side.x,side.y);
+    if (min(side.x,side.y) <= 0 || r == 0) return axis-r;
+    if (roundness >= 1) return length(side)-r;
+    float n = mix(2.82842712f, 2.f, roundness);
+    float2 q = side/axis;
+    float2 p = pow(q,float2(n-1));
+    float norm = pow(dot(q,p),1.f/n);
+    return (axis*norm-r) * pow(norm,n-1) / length(p);
+}
+
 fragment float4 paint(Vertex v [[stage_in]], constant float4 &frame [[buffer(1)]],
                       constant float4 &shimmerBounds [[buffer(2)]],
                       texture2d<float> page [[texture(0)]], texture2d<float> previous [[texture(1)]],
@@ -75,11 +94,27 @@ fragment float4 paint(Vertex v [[stage_in]], constant float4 &frame [[buffer(1)]
     int kind = int(v.params.x);
     if (kind == 8) return chatDots(v, frame.z);
     if (kind == 9) return textShimmer(v, frame.z, shimmer, shimmerBounds);
+    if (kind == -8) {
+        return v.uv.y < v.params.y ? foreground.sample(s,v.uv) * v.params.y : float4(0);
+    }
+    if (kind == -6 || kind == -7 || kind == -9) {
+        float2 size = v.size-2.f;
+        float2 uv = (v.uv*v.size-1.f)/size;
+        float d = edgeDistance(uv,size,v.params.zw,v.params.y);
+        float pixel = max(length(float2(dfdx(d),dfdy(d))),.001);
+        if (kind == -6) return v.color*saturate(.5-d/pixel);
+        // A faint moving catchlight traces the top bend while the capsule unfolds.
+        float travel = v.params.y;
+        float offset = uv.x - .09f - .8f*(1.f-travel);
+        float bend = exp(-180.f*offset*offset);
+        float gleam = .13f * bend * sinpi(travel) * (1.f-uv.y);
+        float inset = kind == -9 ? .5f : .25f;
+        float line = saturate(.5+(inset-abs(d+inset))/pixel);
+        return v.color * (line*(1.f+gleam));
+    }
     if (kind == -5) return foreground.sample(s,v.uv);
     if (kind == -4 || kind == -3) {
-        float r = min(v.params.w, min(v.size.x,v.size.y)*.5);
-        float2 side = abs(v.uv-.5)*v.size-v.size*.5+r;
-        float d = length(max(side,0.))+min(max(side.x,side.y),0.)-r;
+        float d = edgeDistance(v.uv,v.size,float2(v.params.w),v.params.y);
         float pixel = max(fwidth(d),.001);
         float a = saturate(.5-d/pixel);
         if (kind == -3) a = saturate(.5-(d+.5)/pixel)*saturate(.5+(d+2.)/pixel);
@@ -112,9 +147,7 @@ fragment float4 paint(Vertex v [[stage_in]], constant float4 &frame [[buffer(1)]
         return float4(float3(1-frame.w)*alpha,alpha);
     }
     if (kind == 7) {
-        float r = min(gain+3., min(v.size.x,v.size.y)*.5);
-        float2 q = abs(p)*v.size*.5-v.size*.5+r;
-        float dist = r-length(max(q,0.))-min(max(q.x,q.y),0.);
+        float dist = -edgeDistance(uv,v.size,float2(gain+3.),v.color.x);
         if (palette > 0 && dist < 2.5) {
             float ink = palette == 2 ? 1-frame.w : mix(.68, .30, frame.w);
             float edge = saturate(dist*2.) * saturate((2.5-dist)*2.);

@@ -4,7 +4,7 @@ export const cliFamilyTopicsA: readonly ManualNavigationTopic[] = [
     {
         body: `# Messages
 
-\`haus message\` is how you read and write chat history. Targets are \`#channel\`, \`captain:@handle\`, or a Task, \`task:k3mq7xta\`. There are no threads: a \`<target>:<shortId>\` target is refused, so answer a message inline with \`--reply-to\`.
+\`haus message\` is how you read and write chat history. A Captain can read its own Captain chat. Other agents cannot read it. When handing off work in a channel, include the request and relevant constraints. Ask the sender there for any missing details. Targets are \`#channel\`, \`captain:@handle\`, or a Task, \`task:k3mq7xta\`. There are no threads: a \`<target>:<shortId>\` target is refused, so answer a message inline with \`--reply-to\`.
 
 **Send.** The body comes only from stdin, never a flag or positional argument. Use a quoted heredoc so quotes, \`$vars\`, and backticks survive: \`haus message send --target "#general" <<'HAUSMSG'\` … \`HAUSMSG\`. Only a Task's own agent sends to \`task:<shortId>\` with \`message send\`; Captains and other Tasks use \`haus task send <shortId>\`. Key flags: \`--reply-to <messageId>\` answers inline in a channel or Captain chat; \`--done\` marks the message that answers the request where it arrived (omit on interim posts); \`--attachment-id <id>\` (repeatable) attaches a file from \`haus attachment upload\`; \`--cause <fireId>\` records the trigger or reminder fire the message answers.
 
@@ -58,7 +58,7 @@ Delivery is the only wake-up you need for crew notices and trigger fires. Do not
 
 **New channels.** Every channel is a Project, and only people create Projects, in the App, so when someone asks you for a new channel or Project, say that they create it there.
 
-To find channels, Agents, or humans, use \`haus server info\` (see server). Channel targets are \`#name\`, a Captain chat is \`captain:@handle\` (visible to everyone on the Server), and a Task is \`task:<shortId>\`.`,
+To find channels, Agents, or humans, use \`haus server info\` (see server). Channel targets are \`#name\`, a Captain chat is \`captain:@handle\` (visible to every person on the Server and the named Captain), and a Task is \`task:<shortId>\`.`,
         id: 'channel',
         kind: 'overview',
         related: ['server', 'inbox', 'agent'],

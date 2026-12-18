@@ -10,7 +10,7 @@ marks := [?]cstring{"person.crop.circle","number","house","globe"}
 closes := [?]cstring{"Close Blippy","Close product","Close Home","Close new tab"}
 
 story :: proc() -> catalog.Example {
-    return {"Workspace tabs","rectangle.split.2x1","Open a new tab, close it or return to a conversation.",.Workspace,draw}
+    return {"Workspace tabs","rectangle.split.2x1","Open a new tab, close it or return to a conversation.",.Navigation,draw}
 }
 
 draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
@@ -19,22 +19,18 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     catalog.hint(c,p,"← →","Change tab")
     catalog.hint(c,p,"⌃↩","Tab menu",1)
     if s.variant != 0 { catalog.hint(c,p,"← →","Resize divider",2) }
+    catalog.hint(c,p,"↖ ↘","First / last tab",s.variant==0 ? 2 : 3)
     b := ui.center(r.preview,r.preview.w-40,302)
-    ui.fill(c,b,.Base,18)
-    base := s.variant==0 ? 1 : 7
-    available := base | (s.step!=0 ? 8 : 0)
-    open := available &~ int(s.flags)
-    if available != open {
-        ui.button(c,A.Menu,{p.x,p.y+112,p.w,ui.BUTTON_MD},"Reopen tab",.Secondary)
+    ui.fill(c,b,.Base,16,.Round)
+    open := catalog.open_tabs(s)
+    if s.flags != 0 {
+        ui.button(c,A.Menu,{p.x,p.y+140,p.w,ui.BUTTON_MD},"Reopen tab",.Secondary)
         for name,i in tabs { if catalog.flag(s,1<<uint(i)) { ui.menu_item(c,name,A.Open_Tab,i32(i)) } }
     }
-    count,active := 0,-1
-    for _,i in tabs {
-        if open & (1<<uint(i)) == 0 { continue }
-        // A closed selection leaves the next tab active, or its predecessor at the right edge.
-        if active < int(s.selection) { active=i }
-        count += 1
-    }
+    count := 0
+    for _,i in tabs { if open & (1<<uint(i)) != 0 { count += 1 } }
+    // Closing the selected tab already moved selection; only an empty strip has no active tab.
+    active := open & (1<<uint(s.selection)) != 0 ? int(s.selection) : -1
     x, y := b.x+10,b.y+8
     width := min(f32(ui.TAB_WIDTH),(b.w-50)/f32(max(1,count))-ui.TAB_GAP)
     for name,i in tabs {
@@ -54,13 +50,13 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
         x = i==0 ? area.x : split+6
         end := i==0 ? split-6 : area.x+area.w
         pane := ui.box(x,area.y,end-x,area.h)
-        ui.card(c,pane,13)
+        ui.card(c,pane,ui.SHELL_RADIUS,curve=.Round)
         if i!=0 {
             ui.empty(c,pane,s.variant==1 ? "doc.text" : "globe",s.variant==1 ? "Brief.pdf" : "haus.chat","Right pane")
         } else if active < 0 {
             ui.button(c,A.Open_Tab,ui.center(pane,134,ui.BUTTON_MD),"Open Blippy",.Secondary)
         } else if active==0 {
-            ui.photo(c,ui.center(pane,56,56,-16),"blippy",17)
+            ui.photo(c,ui.center(pane,56,56,-16),"blippy",ui.identity_radius(56))
             ui.label(c,ui.center(pane,132,26,34),"Blippy",.Subtitle,.Text,.Center)
         } else if active==3 {
             ui.button(c,A.Open_Tab,ui.center(pane,146,ui.BUTTON_MD),"Return to Blippy",.Secondary)

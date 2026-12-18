@@ -23,7 +23,7 @@ case "${1:-open}" in
   build) exec gallery/build.sh ;;
   open) gallery/build.sh; exec open "$app" ;;
   review)
-    if ! "$0" doctor; then gallery/build.sh; fi
+    if ! ./gallery.sh doctor; then gallery/build.sh; fi
     cd ../../apps/website
     mkdir -p ../nova/.build
     bunx tsc --project e2e/nova --incremental --tsBuildInfoFile ../nova/.build/e2e.tsbuildinfo
@@ -31,7 +31,7 @@ case "${1:-open}" in
   verify|drive|window-check)
     mode=$1
     shift
-    if ! "$0" doctor; then gallery/build.sh; fi
+    if ! ./gallery.sh doctor; then gallery/build.sh; fi
     export GALLERY_OUTPUT
     GALLERY_OUTPUT=$(mktemp -d "$PWD/.build/$mode.XXXXXXXX")
     echo "Evidence $GALLERY_OUTPUT"

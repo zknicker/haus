@@ -5,7 +5,7 @@ import Testing
 
 @Test func failedInlineReplyKeepsItsParentFilesAndNonce() throws {
     let parent = try chatMessage("original", sequence: 1)
-    let file = attachment()
+    let file = exampleChatAttachment()
     var drafts = ChatDrafts()
     drafts["all"] = Conversation.Draft(text: "Follow-up", replyTarget: parent, attachments: [file])
     drafts["product"].text = "Another chat"
@@ -30,35 +30,10 @@ import Testing
     #expect(request["nonce"] as? String == sending.nonce)
 }
 
-@Test func failedAttachmentSendAndRetryLeaveNewerDraftUntouched() throws {
-    let file = attachment()
-    var drafts = ChatDrafts()
-    drafts["all"].attachments = [file]
-    let started = drafts.begin(chatID: "all")
-    let sending = try #require(started)
-    drafts["all"].text = "Later note"
-    drafts["all"].replyTarget = try chatMessage("different-parent", sequence: 29)
-    drafts.fail(sending.nonce, chatID: "all", error: "Temporary failure")
-
-    let failed = try #require(drafts.failures(for: "all").first)
-    #expect(failed.attachments == [file])
-    #expect(failed.id == sending.nonce)
-    let restarted = drafts.retry(failed.id, chatID: "all")
-    let retry = try #require(restarted)
-    #expect(retry.draft.attachments == [file])
-    #expect(retry.nonce == sending.nonce)
-    drafts.finish(retry.nonce, chatID: "all")
-
-    #expect(drafts["all"].text == "Later note")
-    #expect(drafts["all"].replyTarget?.id == "different-parent")
-    #expect(drafts["all"].attachments.isEmpty)
-    #expect(drafts.failures(for: "all").isEmpty)
-}
-
 @Test(arguments: [true, false])
 func editingARestoredAttachmentCaptionReusesTheNonceOnlyForTheSameContent(equivalent: Bool) throws {
     var drafts = ChatDrafts()
-    let file = attachment()
+    let file = exampleChatAttachment()
     drafts["all"] = Conversation.Draft(text: "Caption", attachments: [file])
     let firstSend = drafts.begin(chatID: "all")
     let first = try #require(firstSend)
@@ -72,7 +47,7 @@ func editingARestoredAttachmentCaptionReusesTheNonceOnlyForTheSameContent(equiva
     #expect((second.nonce == first.nonce) == equivalent)
 
     let posted = try chatMessage("posted", sequence: 1, userID: "viewer", nonce: first.nonce)
-    _ = drafts.reconcile([posted], in: .init(chatID: "all", serverID: "dev"), viewerID: "viewer")
+    _ = drafts.reconcile([posted], in: .init(chatID: "all", serverID: "dev"), viewerID: "viewer", displayedThrough: 1)
     #expect(drafts.sending(to: "all")?.committed == equivalent)
     let needsRetry = drafts.fail(second.nonce, chatID: "all", error: "Dropped receipt")
     #expect(needsRetry != equivalent)
@@ -82,7 +57,7 @@ func editingARestoredAttachmentCaptionReusesTheNonceOnlyForTheSameContent(equiva
 func droppedSendReceiptReconcilesTheAuthoritativeMessage(receiptDropsFirst: Bool, hasNewerDraft: Bool) async throws {
     let input = ChatScopeInput(chatID: "all", serverID: "dev")
     let viewerID = "viewer"
-    let file = attachment()
+    let file = exampleChatAttachment()
     var drafts = ChatDrafts()
     drafts["all"] = Conversation.Draft(text: "First message", attachments: [file])
     let started = drafts.begin(chatID: "all")
@@ -104,8 +79,8 @@ func droppedSendReceiptReconcilesTheAuthoritativeMessage(receiptDropsFirst: Bool
     let transcript = ChatTranscript(
         readPage: { _ in ChatMessagePage(messages: page, nextBeforeSequence: nil) },
         readEntity: { _ in throw UnexpectedRequest() })
-    transcript.didReadPage = { input, messages in
-        released += drafts.reconcile(messages, in: input, viewerID: viewerID)
+    transcript.didReadPage = { input, messages, displayedThrough in
+        released += drafts.reconcile(messages, in: input, viewerID: viewerID, displayedThrough: displayedThrough)
     }
     await transcript.select(input)?.value
     #expect(drafts.sending(to: "all")?.committed == false)
@@ -127,7 +102,9 @@ func droppedSendReceiptReconcilesTheAuthoritativeMessage(receiptDropsFirst: Bool
         await transcript.refresh()?.value
         let failed = drafts.fail(attempt.nonce, chatID: "all", error: "Dropped receipt")
         #expect(!failed)
-        drafts.finish(attempt.nonce, chatID: "all")
+        let cleanup = drafts.finish(attempt.nonce, chatID: "all", sequence: nil)
+        #expect(cleanup == [file])
+        #expect(drafts.pending(in: "all").isEmpty)
     }
     #expect(drafts["all"].text == (hasNewerDraft ? "Newer draft" : ""))
     #expect(drafts["all"].replyTarget == (hasNewerDraft ? newerReplyTarget : nil))
@@ -135,31 +112,6 @@ func droppedSendReceiptReconcilesTheAuthoritativeMessage(receiptDropsFirst: Bool
     #expect(drafts["all"].failedNonce == nil)
     #expect(!drafts["all"].failed)
     #expect(drafts.failures(for: "all").isEmpty)
-}
-
-@Test func lateConfirmationCannotReplaceAnActiveRetry() throws {
-    var drafts = ChatDrafts()
-    drafts["all"].text = "First"
-    let first = drafts.begin(chatID: "all")
-    let retry = try #require(first).nonce
-    drafts["all"].text = "Second"
-    drafts.fail(retry, chatID: "all", error: "Offline")
-    let second = drafts.begin(chatID: "all")
-    let nonce = try #require(second).nonce
-    drafts.fail(nonce, chatID: "all", error: "Missing receipt")
-    _ = drafts.retry(retry, chatID: "all")
-
-    let posted = try chatMessage("posted", sequence: 1, userID: "viewer", nonce: nonce)
-    _ = drafts.reconcile([posted], in: .init(chatID: "all", serverID: "dev"), viewerID: "viewer")
-    #expect(drafts["all"].text.isEmpty)
-    drafts.finish(nonce, chatID: "all")
-    drafts["all"].text = "Third"
-    let blocked = drafts.begin(chatID: "all")
-    #expect(blocked == nil)
-    #expect(drafts.sending(to: "all")?.nonce == retry)
-    drafts.finish(retry, chatID: "all")
-    #expect(drafts["all"].text == "Third")
-    #expect(drafts["all"].canSend)
 }
 
 @MainActor @Test func offPageJumpStaysAtParentWhenNewMessagesArrive() async throws {
@@ -268,13 +220,13 @@ func droppedSendReceiptReconcilesTheAuthoritativeMessage(receiptDropsFirst: Bool
 
 private struct UnexpectedRequest: Error {}
 
-private func attachment() -> DraftAttachment {
+func exampleChatAttachment() -> DraftAttachment {
     DraftAttachment(
         id: "selected-file", filename: "Example.png", mediaType: "image/png",
         localURL: URL(filePath: "/tmp/Example.png"), sizeBytes: 12)
 }
 
-private func chatMessage(
+func chatMessage(
     _ id: String, sequence: Int, chatID: String = "all", serverID: String = "dev",
     userID: String = "author", nonce: String? = nil
 ) throws -> ChatMessage {

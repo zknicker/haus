@@ -1,4 +1,5 @@
 import AppKit
+import HausKit
 import ImageIO
 
 final class ImageViewerStage: NSScrollView {
@@ -6,6 +7,8 @@ final class ImageViewerStage: NSScrollView {
     var changed: () -> Void = {}
     var dismiss: () -> Void = {}
     private var fitting = true
+    private let pictureMask = CAShapeLayer()
+    private var maskRadius: CGFloat = 0
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -21,6 +24,8 @@ final class ImageViewerStage: NSScrollView {
         maxMagnification = 4
         usesPredominantAxisScrolling = false
         picture.imageScaling = .scaleAxesIndependently
+        picture.wantsLayer = true
+        picture.layer?.mask = pictureMask
         documentView = picture
     }
 
@@ -32,6 +37,7 @@ final class ImageViewerStage: NSScrollView {
         picture.image = NSImage(cgImage: image, size: size)
         picture.frame = CGRect(origin: .zero, size: size)
         fitImage()
+        updatePictureMask()
     }
 
     func clear() {
@@ -76,7 +82,21 @@ final class ImageViewerStage: NSScrollView {
 
     override func reflectScrolledClipView(_ clipView: NSClipView) {
         super.reflectScrolledClipView(clipView)
+        updatePictureMask()
         changed()
+    }
+
+    private func updatePictureMask() {
+        let bounds = picture.bounds
+        guard !bounds.isEmpty, magnification > 0 else { return }
+        let radius = KitMetrics.radius * 0.75 / magnification
+        guard pictureMask.frame != bounds || radius != maskRadius else { return }
+        maskRadius = radius
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        pictureMask.frame = bounds
+        pictureMask.path = KitCorners.path(pictureMask.bounds, radius: radius).cgPath
+        CATransaction.commit()
     }
 
     override func mouseDown(with event: NSEvent) {

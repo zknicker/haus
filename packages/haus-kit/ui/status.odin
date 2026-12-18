@@ -16,7 +16,7 @@ status :: proc(c:^Canvas, b:Box, activity:Activity, compact:bool = false) {
         dot.x = b.x
         label(c,{b.x+18,b.y,b.w-18,b.h},activity_labels[int(activity)],.Label,activity_inks[activity])
     }
-    fill(c,dot,activity_inks[activity],5)
+    fill(c,dot,activity_inks[activity],5,.Round)
 }
 
 agent_row :: proc(c:^Canvas, b:Box, name, detail:cstring, activity:Activity, compact:bool, palette_id:i32) {

@@ -14,42 +14,6 @@ extension Proof {
         }
     }
 
-    func choose(_ control: Command, _ title: String) throws {
-        if control.action == .menu {
-            if view.activeMenu?.owner.id != control.id { try click(control) }
-            guard let menu = view.activeMenu, menu.owner.id == control.id,
-                let index = menu.options.firstIndex(where: { $0.title == title && $0.menuEnabled }),
-                menu.surface.visibleRows.contains(index)
-            else { throw GalleryError.failed("Missing visible menu item \(control.title) / \(title)") }
-            try clickMenuRow(menu, index)
-            guard view.activeMenu == nil else { throw GalleryError.failed("Menu didn't commit \(title)") }
-            print("Anchored menu", control.title, title)
-            return
-        }
-        let point = view.convert(CGPoint(x: control.bounds.midX, y: control.bounds.midY), to: nil)
-        guard
-            let event = NSEvent.mouseEvent(
-                with: .rightMouseDown, location: point,
-                modifierFlags: [], timestamp: 0, windowNumber: view.window!.windowNumber,
-                context: nil, eventNumber: 1, clickCount: 1, pressure: 1),
-            let hit = view.hitTest(view.superview?.convert(point, from: nil) ?? point)
-        else { throw GalleryError.failed("Menu target") }
-        if view.scene.menus[control.id]?.contains(where: { $0.semanticRole == .popup }) == true {
-            guard hit is Readable else { throw GalleryError.failed("Missed the selectable text") }
-            hit.rightMouseDown(with: event)
-            guard scene.modal else { throw GalleryError.failed("Context did not open") }
-            if title != "Message actions" { try press(title) }
-            return
-        }
-        guard let menu = (view.readable[control.id]?.documentView ?? view).menu(for: event),
-            let item = menu.item(withTitle: title), item.isEnabled
-        else {
-            throw GalleryError.failed("Missing menu item \(control.title) / \(title)")
-        }
-        menu.performActionForItem(at: menu.index(of: item))
-        print("Menu", control.title, title)
-    }
-
     func insert(_ text: String, editor: NSTextView) throws {
         guard view.window?.firstResponder === editor else { throw GalleryError.failed("Missing text focus") }
         editor.insertText(text, replacementRange: editor.selectedRange())
@@ -158,6 +122,18 @@ extension Proof {
         try press("Reconnect")
         try press("Send")
         guard scene.submitted == "Send later" else { throw GalleryError.failed("Reconnect") }
+        try open("Prompt input")
+        guard let prompt = scene.controls.first(where: { $0.action == .edit }) else { throw GalleryError.failed("Message") }
+        try click(prompt)
+        try insert("Hello Haus", editor: field)
+        let initial = scene.controlFrame(prompt).bounds
+        try exerciseComposerMotion()
+        let expanded = scene.controlFrame(prompt).bounds
+        guard scene.draft == "Hello Haus\n", expanded.maxY == initial.maxY,
+            initial.height == 46, expanded.height == 113.5, view.window?.firstResponder === field
+        else { throw GalleryError.failed("Command-Return at fixed baseline \(initial), \(expanded)") }
+        try key("@backspace")
+        guard scene.controlFrame(prompt).bounds == initial else { throw GalleryError.failed("Backspace to one line") }
         try open("Prompt input", "Failed")
         let retry = scene.draft
         try press("Retry send")
@@ -168,7 +144,9 @@ extension Proof {
         try choose(find("Project"), "product")
         for (picker, expected) in [("Model", "GPT-5.6 Sol"), ("Device", "MacBook Pro"), ("Project", "product")] {
             let control = try find(picker)
-            guard view.elements[control.id]?.accessibilityValue() as? String == expected else {
+            let value = control.action == .nativePicker
+                ? view.nativePickers[control.id]?.cell?.accessibilityValue() : view.elements[control.id]?.accessibilityValue()
+            guard value as? String == expected else {
                 throw GalleryError.failed("Home picker \(picker) did not retain \(expected)")
             }
         }
@@ -191,6 +169,7 @@ extension Proof {
         guard !scene.controls.contains(where: { $0.title == "Cove.png" }) else {
             throw GalleryError.failed("Remove")
         }
+        try checkAttachmentRemoval()
         try open("Decisions")
         try choose(find("AI chat"), "Copy name")
         _ = try find("Friday afternoon")
@@ -255,11 +234,24 @@ extension Proof {
         else {
             throw GalleryError.failed("AX radio or stale slider")
         }
+        guard scene.focused?.title == "Mentions" else { throw GalleryError.failed("AX press keeps focus") }
+        try key("@tab")
+        try key("@back")
+        guard scene.focused?.title == "Mentions" else { throw GalleryError.failed("Radio has two Tab stops") }
         radio.setAccessibilityFocused(true)
         guard scene.focused?.title == "Mentions" else { throw GalleryError.failed("AX focus") }
         try key("@left")
         guard scene.focused?.title == "All activity", scene.state.selection == 0 else {
             throw GalleryError.failed("Arrow")
+        }
+        try key("@left")
+        let last = scene.controls.last { $0.action == scene.focused?.action && $0.semanticRole == .radio }
+        guard scene.focused?.id == last?.id, scene.state.selection == last?.value else {
+            throw GalleryError.failed("Left wraps to the last radio")
+        }
+        try key("@home")
+        guard scene.focused?.title == "All activity", scene.state.selection == 0 else {
+            throw GalleryError.failed("Home selects the first radio")
         }
         try open("Buttons")
         let button = try find("Continue")

@@ -2,9 +2,9 @@ import AppKit
 
 extension GalleryView {
     private var driveTree: Bool {
-        scene.current.title == "Drive" && scene.state.variant == 0 && !scene.modal
+        scene.story == .story25_drive && scene.state.variant == 0 && !scene.modal
     }
-    private var fileSelection: Bool { scene.current.title == "File actions" && scene.state.variant == 0 }
+    private var fileSelection: Bool { scene.story == .story37_files && scene.state.variant == 0 }
     private var nodes: [Command] { scene.controls.filter { $0.action == .select && $0.semanticRole == .row } }
     private var toolbar: [Command] {
         scene.controls.filter { $0.semanticRole == .button && ($0.action == .panel || $0.action == .flag) }

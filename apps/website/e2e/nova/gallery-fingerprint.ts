@@ -20,10 +20,13 @@ const files = [
     'apps/website/e2e/nova/controls.html',
     'apps/website/e2e/nova/controls.tsx',
     'apps/website/e2e/nova/gallery-controls.ts',
+    'apps/website/e2e/nova/gallery-corners.ts',
     'apps/website/e2e/nova/gallery-fingerprint.ts',
     'apps/website/e2e/nova/gallery-pairs.ts',
     'apps/website/e2e/nova/gallery-picker-review.ts',
     'apps/website/e2e/nova/gallery-report.ts',
+    'apps/website/e2e/nova/gallery-search.ts',
+    'apps/website/e2e/nova/gallery-stickers.ts',
     'apps/website/e2e/nova/gallery.spec.ts',
     'apps/website/e2e/nova/journey.ts',
 ];
@@ -74,6 +77,7 @@ export function galleryReviewFingerprint(root = rootPath, requireBuiltGallery = 
 export function galleryArtifactFingerprint(run: string) {
     const hash = createHash('sha256');
     hashFile(hash, run, 'index.html');
+    hashFile(hash, run, 'device-menu.png');
     hashTree(hash, run, 'native');
     for (const [id] of pairs) {
         hashFile(hash, run, id + '.png');

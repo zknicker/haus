@@ -21,7 +21,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     p := catalog.inspector(c,r,s,names[:],"View","Show file name")
     catalog.hint(c,p,"⌘C","Copy selection")
     b := ui.center(r.preview,min(r.preview.w-56,f32(460)),236)
-    ui.fill(c,b,.Secondary,14)
+    ui.fill(c,b,.Secondary,ui.RADIUS*1.5)
     d := ui.inset(b,16)
     if s.toggle != 0 { ui.label(c,{d.x,d.y,d.w-56,30},"ui/controls.odin",.Label) }
     if s.variant == 2 {

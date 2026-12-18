@@ -27,6 +27,13 @@ focus. A hidden channel can still gain an unread badge.
 
 - Select text directly in the conversation. Right-click a message to reply or add a reaction.
   Escape cancels a reply. Click a quoted reply to reveal its original message.
+- In a chat, Shift-Return or Command-Return adds a line. Deleting the last line break
+  brings the controls back beside the text when it fits. Long drafts scroll inside the field.
+- Type `@` for a person or Captain, `#` for a Project or `$` for a skill. Use the arrow
+  keys to choose a result, Tab to insert it and Escape to dismiss the list. Select a
+  posted Project reference to open its chat or a Captain reference to read the profile.
+- Scroll up to load older messages. Jump to latest returns to the end. The typing strip
+  stays above the composer as Captains join and finish.
 - Click your reaction to remove it. The other participants' reactions stay in place.
 - Attach files, paste or drop them in the composer. Click an image to zoom or move between
   images with the arrow keys. Escape closes the viewer.
@@ -35,13 +42,21 @@ focus. A hidden channel can still gain an unread badge.
 
 ## Commands and sidebar
 
-- Press Command-K or click the magnifying glass. Search for a section, chat or active
+- Press Command-K or click Search. Search for a section, chat or active
   Task. Use the arrow keys and Return to open it. Escape returns to your draft.
+- Press Command-F in a conversation to search messages by text, author, chat and date.
+  Select a result to open its message. Escape clears the query, then closes search.
+- Use + to start a Task, create a Project or create a Captain with a Project, Machine
+  and model. Right-click a Captain and choose Profile to inspect the saved choices.
+- Right-click a Project to archive it. Choose Archived projects from another
+  Project’s menu to read recent messages and restore a Project.
 - Control-Command-S hides or shows the sidebar. The rail stays visible. Option-Command
   plus 1 through 5 opens Inbox, Work, Find tasks, Drive or Activity in the current tab.
   Find tasks shares the Work icon. Use Command-[ to go Back.
-- These section pages are read-only. Nova shows open Decisions, issues, unarchived
-  Tasks, Drive root counts and recent Agent turns. Use Command-R for a fresh read.
+- Open a row to answer a Decision, edit an Issue, inspect a Task or see an Agent turn.
+  Filter Activity by Captain. Command-R refreshes the current section.
+- In a chat, open a Task below its source message, change a claim from its chip or
+  open Turn details to inspect tool output during a live run.
   The command menu searches destinations on this Server. It doesn’t search messages.
 - Choose Go → Focus Sidebar, then use the arrow keys. Return opens the row.
   Space picks up a Project or Captain, the arrows move it, Space drops it and
@@ -52,12 +67,29 @@ focus. A hidden channel can still gain an unread badge.
 - Click Captains or a folder to fold or expand it. Folding stays local. Folders
   belong to your account on the worktree Server.
 
+## Captains, preferences and Drive
+
+- Right-click a Captain and choose Profile. Open Reminders to follow a result, Triggers
+  to create and test a webhook, Skills to import a skill or Usage to inspect token totals.
+  A webhook secret appears once. Keep it private.
+- Use Haus Nova → Appearance (Command-,) to change the theme and text size across windows.
+  Notifications start off. Enabling them from the same menu can request macOS permission.
+- In Drive, choose an area to browse. Return opens a folder and Command-Up goes back up.
+  Drop files to upload them. Select multiple rows to move them together. Right-click a
+  file to open Revisions or Sharing.
+
 ## Conversation tabs
 
 - Click a conversation to navigate in place. Shift-click opens it in a selected tab.
   Command-click or middle-click opens a background tab.
 - Use Command-[ and Command-] for Back and Forward in the selected tab. Command-R
-  refetches the conversation. Each chat keeps its draft for the app session.
+  refetches the conversation. Shift-Return on a sidebar row opens a new tab.
+  Command-Return opens one in the background and leaves focus on the row.
+- Drag a tab along its row or to another window’s conversation tabs. Command-Option-Shift
+  plus Left or Right moves the selected tab. Right-click a tab to move it to a new
+  window. Keep another tab in the source window when using that menu.
+  A shared draft stays put while another tab in that window shows the same chat.
+- Command-N opens a separate window. Command-Shift-W closes it.
 - Command-1 through Command-8 select by position. Command-9 selects the last tab.
   Command-Option-Left and Right cycle through the row.
 - With multiple tabs open, Command-W closes the selected tab. Middle-click closes the
@@ -65,20 +97,29 @@ focus. A hidden channel can still gain an unread badge.
 
 Click an explicit web link in a message to open a web page beside the chat. Drag the divider
 to resize the panes. Sidebar navigation changes the chat while the page stays open.
-Closing the last web page restores the full-width conversation.
+Use View → Swap Chat and Web Panes or Option-Command-X to trade sides. Control-Command
+plus Left or Right focuses the pane on that side. Closing the last web page restores
+the full-width conversation.
 
-The current build opens one window and keeps at least one left tab. Home keeps a
-single unsent prompt within this window. Moving tabs between windows, full rich-text editing,
-the Task details pane and a full browser toolbar remain on the plan. The browser
-has only been exercised with local test pages.
+Agent pages open beside chat in an isolated viewer. Their scripts can run locally.
+External assets and outgoing navigation are blocked. Ordinary website tabs share
+a separate website session across Nova windows.
+
+On a normal quit, Nova saves window frames, open tabs, history, chat draft text,
+web URLs, sidebar visibility and split position in Application Support under
+`Haus Nova/Workspaces`, scoped to the local Server and viewer. Reopening reloads the
+web pages. Live website state, Home prompts, reply context, files and failed or
+in-flight sends do not persist. The browser has only been exercised with local test pages.
+A tab transfer moves one conversation or destination at a time. Browser tabs stay in
+their window.
 
 ## Verify
 
 `./nova.sh check` compiles each Odin feature with Haus Kit, builds the shell and the Swift
 packages, tests tab history, drafts and retries, compiles Metal and verifies the signature. Run
 `./nova.sh compare <journey>` for an [isolated desktop comparison](parity/README.md).
-Use `chat.all`, `chat.replies`, `chat.reactions`, `chat.attachments`, `shell.home`,
-`shell.commands` or `shell.panes` to compare both clients offscreen.
+See the [inventory](parity/inventory.json) for journey names. Drive uploads, revision
+restore and page comparisons need `versitygw` on PATH for isolated object storage.
 The `shell.sidebar` and `shell.tabs` checks require `--foreground` because they use a real
 sheet or active window. These checks bring apps to the front and need an idle, unlocked Mac.
 See [Strata](../../docs/internals/strata.md)

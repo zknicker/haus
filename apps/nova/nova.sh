@@ -8,10 +8,19 @@ display=
 case "$mode" in
   open|check|build) ;;
   compare)
+    export NOVA_LIVE_PACING=0
+    if [[ ${2:-} == chat.composer && ${3:-} == --live-pacing ]]; then
+      echo "Nova will briefly show a click-through window to sample display timing."
+      export NOVA_LIVE_PACING=1
+    fi
     case "${2:-}" in
+      chat.project|chat.dm|chat.search|chat.realtime|rich.references|agent.profile) journey="${2/./\\.}$" ;;
+      agent.tasks|agent.decisions|agent.activity|work.issues|agent.turn|agent.claims) journey="${2/./\\.}$" ;;
+      settings.appearance|agent.reminders|settings.usage|agent.skills|agent.triggers|desktop.notifications) journey="${2/./\\.}$" ;;
+      drive.files|drive.revisions|drive.sharing|browser.tabs|rich.pages) journey="${2/./\\.}$" ;;
       chat.all) journey='chat\.all$' ;;
-      chat.reactions|chat.replies|chat.attachments) journey="chat\\.${2#chat.}$" ;;
-      shell.home|shell.commands|shell.panes) journey="shell\\.${2#shell.}$" ;;
+      chat.composer|chat.history|chat.engagements|chat.reactions|chat.replies|chat.attachments) journey="chat\\.${2#chat.}$" ;;
+      shell.home|shell.commands|shell.panes|shell.windows) journey="shell\\.${2#shell.}$" ;;
       shell.sidebar|shell.tabs)
         if [[ ${3:-} != --foreground ]]; then
           echo "$2 uses the desktop. To opt in, run ./nova.sh compare $2 --foreground" >&2
@@ -19,12 +28,13 @@ case "$mode" in
         fi
         display=--headed
         journey="shell\\.${2#shell.}$" ;;
-      *) echo "Available comparisons: chat.all, chat.reactions, chat.replies, chat.attachments, shell.home, shell.commands, shell.sidebar, shell.tabs, shell.panes" >&2; exit 2 ;;
+      *) echo "See apps/nova/parity/inventory.json for available journeys." >&2; exit 2 ;;
     esac ;;
-  *) echo "Usage: ./nova.sh [open|check|build|compare <journey> [--foreground]]" >&2; exit 2 ;;
+  *) echo "Usage: ./nova.sh [open|check|build|compare <journey> [--foreground|--live-pacing]]" >&2; exit 2 ;;
 esac
 if [[ $mode == compare && -z $display ]]; then app=".build/Nova Comparison.app"; fi
 mkdir -p .build
+bash ../../scripts/check-native-layout.sh .build/check-layout
 flags=(-no-entry-point -vet -warnings-as-errors "-collection:kit=$kit")
 for feature in features/*/; do odin check "$feature" "${flags[@]}"; done
 odin build shell "${flags[@]}" -collection:feature=features -build-mode:obj -o:speed -out:.build/scene.o
@@ -55,5 +65,9 @@ case "$mode" in
     export NOVA_PAGE_PORT
     cd ../website
     bunx tsc --project e2e/nova --incremental --tsBuildInfoFile ../nova/.build/e2e.tsbuildinfo
-    HAUS_DEV_STACK=1 HAUS_E2E_TEST_DIR=./e2e/nova exec bun e2e/run-playwright.ts --grep "$journey" $display ;;
+    runner=e2e/run-playwright.ts
+    case "$2" in
+      drive.files|drive.revisions|rich.pages) runner=e2e/nova/with-storage.mjs ;;
+    esac
+    HAUS_DEV_STACK=1 HAUS_E2E_TEST_DIR=./e2e/nova exec bun "$runner" --grep "$journey" $display ;;
 esac

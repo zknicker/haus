@@ -18,7 +18,6 @@ extension Parity {
         try await wait("Show sidebar on Home") {
             client.home.ready && client.connection == .live && surface.buttons.contains { $0.title == "#all" }
         }
-        try press("Hide sidebar", in: surface)
 
         func key(_ text: String, code: UInt16, modifiers: NSEvent.ModifierFlags) throws -> NSEvent {
             guard let window = surface.window,
@@ -38,18 +37,117 @@ extension Parity {
             }
         }
 
-        try shortcut("k", 40, .command)
-        guard let editor = menu.search.currentEditor() as? NSTextView else {
-            throw Failure(reason: "Command search did not accept input")
+        let search = try target("Search", in: surface)
+        let create = try target("New", in: surface)
+        let row = try target("#all", in: surface)
+        try capture(surface, to: output.appendingPathComponent("nova-sidebar.png"))
+        guard search.accessibilityLabel() == "Search", search.isAccessibilityEnabled(),
+            create.accessibilityRole() == .popUpButton, create.accessibilityLabel() == "New",
+            search.frame.maxX < create.frame.minX, create.frame.maxY <= row.frame.minY,
+            surface.window?.makeFirstResponder(search) == true
+        else { throw Failure(reason: "The sidebar header controls are missing or unreachable") }
+        search.keyDown(with: try key("\r", code: 36, modifiers: []))
+        guard let searchEditor = menu.search.currentEditor() as? NSTextView else {
+            throw Failure(reason: "The Search button did not open the command menu from the keyboard")
         }
-        editor.insertText("Drive", replacementRange: editor.selectedRange())
-        menu.layoutSubtreeIfNeeded()
-        guard let stack = menu.table.view(atColumn: 0, row: 0, makeIfNecessary: true) as? NSStackView,
-            (stack.arrangedSubviews.first as? NSTextField)?.stringValue == "Drive",
-            stack.visibleRect.height > 0, menu.table.selectedRow == 0, menu.search.stringValue == "Drive"
-        else { throw Failure(reason: "Missing Drive in the filtered menu") }
+        searchEditor.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        guard menu.isHidden, surface.window?.firstResponder === search else {
+            throw Failure(reason: "Canceling Search did not restore focus to the sidebar")
+        }
+        try press("Hide sidebar", in: surface)
+        _ = try target("Command menu", in: surface)
+        guard !surface.buttons.contains(where: { ["Search", "New"].contains($0.title) }) else {
+            throw Failure(reason: "The sidebar header is still exposed when hidden")
+        }
+
+        func enter(_ field: NSTextView, _ text: String) {
+            field.insertText(text, replacementRange: field.selectedRange())
+            menu.layoutSubtreeIfNeeded()
+        }
+        func openMenu() throws -> NSTextView {
+            try shortcut("k", 40, .command)
+            guard let editor = menu.search.currentEditor() as? NSTextView else {
+                throw Failure(reason: "Command search did not accept input")
+            }
+            return editor
+        }
+
+        let editor = try openMenu()
+        enter(editor, "Drive")
+        guard let stack = menu.table.view(atColumn: 0, row: 1, makeIfNecessary: true) as? NSStackView,
+            stack.arrangedSubviews.contains(where: { ($0 as? NSTextField)?.stringValue == "Drive" }),
+            stack.arrangedSubviews.first is NSImageView, menu.headings == ["Navigation"],
+            stack.visibleRect.height > 0, menu.highlighted == 0, menu.table.selectedRow == 1,
+            menu.search.stringValue == "Drive"
+        else { throw Failure(reason: "Missing Drive under its Navigation heading in the filtered menu") }
         try capture(surface, to: output.appendingPathComponent("nova-menu.png"))
-        editor.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        guard let cell = menu.search.cell as? NSSearchFieldCell, let window = editor.window else {
+            throw Failure(reason: "Missing search field cell")
+        }
+        // Button and editor hit areas can overlap. Check the first rendered character against the icon.
+        let button = cell.searchButtonRect(forBounds: menu.search.bounds)
+        let glyph = editor.firstRect(forCharacterRange: NSRange(location: 0, length: 1), actualRange: nil)
+        let first = menu.search.convert(window.convertFromScreen(glyph), from: nil)
+        guard let icon = cell.searchButtonCell?.imageRect(forBounds: button),
+            !icon.isEmpty, first.height > 0, first.minX >= icon.maxX
+        else { throw Failure(reason: "Command text \(first), icon \(String(describing: cell.searchButtonCell?.imageRect(forBounds: button)))") }
+
+        // Same sequence as the Electron command search review: arrows keep the query and focus,
+        // the first Escape clears, typing resumes after an arrow, the second Escape closes.
+        let route = client.destination
+        editor.doCommand(by: #selector(NSResponder.moveDown(_:)))
+        guard menu.search.stringValue == "Drive", menu.search.currentEditor() === editor,
+            client.destination == route, !menu.isHidden,
+            editor.accessibilityRole() == .comboBox, editor.isAccessibilityExpanded()
+        else { throw Failure(reason: "An arrow key changed the query, focus or route") }
+        editor.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        guard menu.search.stringValue.isEmpty, !menu.isHidden, menu.search.currentEditor() === editor,
+            menu.table.numberOfRows > 1
+        else { throw Failure(reason: "The first Escape did not clear the query and keep the menu open") }
+        enter(editor, "i")
+        editor.doCommand(by: #selector(NSResponder.moveDown(_:)))
+        enter(editor, "n")
+        guard menu.search.stringValue == "in", menu.search.currentEditor() === editor,
+            menu.table.numberOfRows > 0, menu.highlighted == 0
+        else { throw Failure(reason: "Typing after an arrow lost the query or highlight") }
+        editor.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        guard menu.search.stringValue.isEmpty, !menu.isHidden else {
+            throw Failure(reason: "Escape did not clear the second query")
+        }
+        editor.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        guard menu.isHidden, client.destination == route else {
+            throw Failure(reason: "The second Escape did not close the menu in place")
+        }
+
+        // A blank query mixes groups. Headings never take the highlight, the pointer moves it
+        // without taking focus from the field, and a query with no match consumes Return.
+        let mixed = try openMenu()
+        let lastRow = menu.table.numberOfRows - 1
+        guard menu.headings.count > 1, menu.headings.first == "Navigation", menu.highlighted == 0,
+            menu.table.selectedRow == 1, !menu.table.acceptsFirstResponder, menu.empty.isHidden
+        else { throw Failure(reason: "The blank menu did not group its results under headings") }
+        try capture(surface, to: output.appending(path: "nova-groups.png"))
+        menu.table.hover?(lastRow)
+        let hovered = menu.highlighted
+        menu.table.hover?(0)
+        guard hovered == lastRow - menu.headings.count, menu.table.selectedRow == lastRow,
+            menu.highlighted == hovered, menu.search.currentEditor() === mixed
+        else { throw Failure(reason: "Pointer hover missed a result, selected a heading or took focus") }
+        enter(mixed, "zzzqx")
+        mixed.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        guard menu.table.numberOfRows == 0, !menu.empty.isHidden, menu.empty.stringValue == "No matching commands.",
+            menu.highlighted == nil, !menu.isHidden, client.destination == route
+        else { throw Failure(reason: "A query without matches did not show the empty state and keep the menu open") }
+        mixed.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        guard menu.search.stringValue.isEmpty, menu.table.numberOfRows > 1, menu.empty.isHidden else {
+            throw Failure(reason: "Escape did not recover from the empty state")
+        }
+        mixed.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        guard menu.isHidden else { throw Failure(reason: "The menu stayed open after the final Escape") }
+
+        let reopened = try openMenu()
+        enter(reopened, "Drive")
+        reopened.doCommand(by: #selector(NSResponder.insertNewline(_:)))
 
         var routes: [String] = []
         var activeRail: [String] = []
@@ -80,7 +178,9 @@ extension Parity {
         }
         func find(_ title: String) throws -> String {
             while true {
-                if let entry = values("entry").first(where: { $0 == title }) { return entry }
+                if client.sections.current == .activity {
+                    if values("detail").contains(where: { $0.hasPrefix(title + "  ·  ") }) { return title }
+                } else if values("entry").contains(title) { return title }
                 let start = scene.sectionScroll
                 surface.keyDown(with: try key("\u{F72D}", code: 121, modifiers: .function))
                 guard scene.sectionScroll > start else { throw Failure(reason: "Missing \(title)") }
@@ -132,6 +232,15 @@ extension Parity {
         else {
             throw Failure(reason: "Closing the menu lost the draft or selection")
         }
+
+        let newButton = try target("New", in: surface)
+        guard let creation = surface.newTaskMenu(newButton),
+            let item = creation.item(withTitle: "New task"), item.isEnabled
+        else { throw Failure(reason: "The New menu did not offer New task") }
+        creation.performActionForItem(at: creation.index(of: item))
+        guard client.destination == .home, client.tabs.pages.count == 1,
+            !surface.promptScroll.isHidden, surface.window?.firstResponder === surface.prompt
+        else { throw Failure(reason: "New task did not focus the Home prompt in the current tab") }
         try JSONEncoder().encode(report).write(to: output.appendingPathComponent("nova.json"))
     }
 }

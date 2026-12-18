@@ -47,7 +47,7 @@ extension ChatSummary {
     private let organization: CaptainOrganizationModel
     private let preferences: UserDefaults
     private var prefix = ""
-    private var agents: [String] = []
+    package private(set) var agents: [AgentSummary] = []
     private var chats: [ChatSummary] = []
     private var projects: [String] = []
     private var captains: [String] = []
@@ -91,7 +91,7 @@ extension ChatSummary {
                     "agent.list", input: ServerScopeInput(serverID: ticket.serverID))
                 try Task.checkCancellation()
                 guard scope.isCurrent(ticket) else { return }
-                agents = list.map(\.id)
+                agents = list
             } catch {
                 guard !Task.isCancelled else { return }
                 print("Captain list failed", error.localizedDescription)
@@ -107,7 +107,7 @@ extension ChatSummary {
         chats = available
         let ids = available.filter { $0.kind == .channel && !$0.isAll }.map(\.id)
         let live = Set(available.compactMap(\.captainID))
-        let visible = agents.filter { live.contains($0) }
+        let visible = agents.map(\.id).filter { live.contains($0) }
         if let lifted, !available.contains(where: { $0.id == lifted }) { self.lifted = nil }
         projects = ordered(ids, key: "projects", preview: projects)
         captains = ordered(visible, key: "captains", preview: captains)

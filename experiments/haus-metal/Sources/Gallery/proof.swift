@@ -25,6 +25,11 @@ import AppKit
         guard let window = view.window, let buttons = menu.item(withTitle: "Buttons"),
             let presence = menu.item(withTitle: "Presence")
         else { throw GalleryError.failed("Menu") }
+        guard let shell = layers.item(withTitle: "App shell")?.submenu, let workspace = shell.item(withTitle: "App shell") else {
+            throw GalleryError.failed("Missing shell in the Layers menu")
+        }
+        shell.performActionForItem(at: shell.index(of: workspace))
+        guard scene.story == .story20_shell else { throw GalleryError.failed("Layers opened the wrong example") }
         menu.performActionForItem(at: menu.index(of: buttons))
         try click(find("Continue"))
         _ = try find("Done")
@@ -82,6 +87,22 @@ import AppKit
         guard view.control(at: point)?.id == control.id else {
             throw GalleryError.failed("Occluded \(control.title)")
         }
+        if control.isNativeToggle {
+            // AppKit's button tracking owns the click, so deliver it to the view under the pointer.
+            try crossing(nativeToggle(control), entered: true)
+            try clickNative(control, at: point)
+            return
+        }
+        if control.action == .nativePicker {
+            // The window is offscreen. Confirm ownership without entering AppKit's menu tracking loop.
+            guard let picker = view.nativePickers[control.id],
+                view.hitTest(view.convert(point, to: view.superview)) === picker
+            else {
+                throw GalleryError.failed("Did not hit the native \(control.title) picker")
+            }
+            view.focus(control)
+            return
+        }
         if hit == nil && [.edit, .search, .date].contains(control.action),
             let target = view.hitTest(view.convert(point, to: view.superview)), target !== view
         {
@@ -90,7 +111,7 @@ import AppKit
             let owner: NSView = control.action == .date ? view.datePicker :
                 (control.action == .search ? view.finder.editor : view.editor(for: control))
             guard target === owner || target.isDescendant(of: owner) else {
-                throw GalleryError.failed("Wrong editor under \(control.title): \(type(of: target))")
+                throw GalleryError.failed("Wrong editor under \(control.title): \(type(of: target)) at \(point), owner \(owner.frame), visible \(owner.visibleRect), field \(view.field.frame), clip \(view.field.contentView.bounds)")
             }
             view.focus(control)
             return
@@ -102,7 +123,7 @@ import AppKit
     func pointerClick(at point: CGPoint) throws {
         let location = view.convert(point, to: nil)
         let hit = view.hitTest(view.convert(point, to: view.superview))
-        guard let window = view.window, let target = hit, target === view else {
+        guard let window = view.window, let target = hit, target === view || target === view.paneSplitter else {
             throw GalleryError.failed("Pointer missed the canvas on \(scene.current.title) at \(point): \(String(describing: hit))")
         }
         for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
@@ -133,7 +154,7 @@ import AppKit
             case .menu where menus[target.id]?.first?.action == .typeSize: continue
             default: break
             }
-            if target.action != .menu && target.semanticRole != .message {
+            if ![.menu, .nativePicker].contains(target.action) && target.semanticRole != .message {
                 try click(target, fraction: target.adjustable ? 0.6 : 0.5)
                 checkResult()
             }

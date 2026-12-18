@@ -22,12 +22,12 @@ import AppKit
     }
 
     override func clicked(onLink link: Any, at charIndex: Int) {
-        guard let host, host.scene.current.title == "Markdown & links" else {
+        guard let host, host.scene.story == .story19_rich else {
             super.clicked(onLink: link, at: charIndex)
             return
         }
         guard (link as? URL)?.absoluteString == "https://haus.chat",
-            let target = host.scene.controls.first(where: { $0.semanticRole == .link && $0.title == "haus.chat" })
+            let target = host.scene.controls.first(where: { $0.semanticRole == .link && $0.action == .panel && $0.value == 4 })
         else { return }
         host.activate(target, from: item)
     }
@@ -101,7 +101,7 @@ extension GalleryView {
             text.minSize = scroll.bounds.size
             text.setFrameSize(scroll.bounds.size)
             if item.copyContent == .markdown {
-                let rich = inlineMarkdown(item.title, palette: palette)
+                let rich = richMarkdown(item.title, palette: palette)
                 if !text.attributedString().isEqual(to: rich) { text.textStorage?.setAttributedString(rich) }
             } else {
                 let value = scene.readableText(item)

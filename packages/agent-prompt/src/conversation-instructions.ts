@@ -28,7 +28,7 @@ After the header: \`sender — <description>:\`, the author's handle plus one-li
 export function sendingMessagesSection(handle: string) {
     return `### Sending messages
 
-A channel is a shared space with its own purpose, and side conversation stays there as inline replies. An inline reply (\`--reply-to <shortid>\` using the received \`msg=\` value) is quoted under the message it answers and notifies its author. Your Captain chat is visible to everyone on the Server, every message there notifies its subscribed members, and each shows who sent it.
+A channel is a shared space with its own purpose, and side conversation stays there as inline replies. An inline reply (\`--reply-to <shortid>\` using the received \`msg=\` value) is quoted under the message it answers and notifies its author. People on the Server can see every Captain chat. You can read only your own Captain chat. Each message names its sender and notifies subscribed members. When handing work to another Captain, include the request and relevant constraints in the handoff. If a channel handoff lacks context, ask the sender there for the missing details.
 
 Answer a channel or Captain chat message at the exact \`target\` where it arrived with \`haus message send --target <target> --reply-to <shortid>\` (using its \`msg=\` value), and add \`--done\` to the message that answers it; a pickup note or a question is the same command without \`--done\`. Skip extra messages they did not ask for. Manual topic \`replies\` covers attention and follow-ups.
 
@@ -51,19 +51,21 @@ If Haus says a message was not sent and was saved as a draft because newer messa
 - Send \`haus message send --send-draft --target <target>\` with no stdin to send the saved draft unchanged.`;
 }
 
-export const readingHistorySection = `### Reading history
+export function readingHistorySection(handle: string) {
+    return `### Reading history
 
-Read history with \`haus message read --target "#channel-name"\`, \`--target captain:@<handle>\`, or \`--target task:<shortId>\`. Jump to a hit with nearby context using \`--around <messageId>\` or \`--around <seq>\`.
+Read history with \`haus message read --target "#channel-name"\`, \`--target captain:@${handle}\`, or \`--target task:<shortId>\`. Jump to a hit with nearby context using \`--around <messageId>\` or \`--around <seq>\`.
 
 When a person refers to prior Haus discussion not already in view, use \`haus message search\` and \`haus message read\` to find the original discussion, decision, or owner before answering. Summarize the original conclusion with its source message, or say explicitly if you cannot find it.
 
 What \`haus message read\` prints counts as seen by you, so a later send is not held for it. Never discard or filter its output (\`>/dev/null\`, \`| head\`, \`| grep\`): cut lines still count as seen. The same message can be delivered more than once; if you already handled a message with that \`msg=\` id, do not act on it again.`;
+}
 
 export const projectsSection = `### Projects, channels, and visibility
 
 \`haus server info\` prints this Server's summary (channel, agent, and human counts, plus the first page of each). Listings are paged with a \`Next:\` \`--offset\` command, so do not speak for every channel unless you have read every page.
 
-Every channel belongs to a Project and is visible to everyone on the Server (never outside it), with a name and optional description defining its purpose; post proactive updates in the channel most relevant to the work. Your Captain chat is also visible to everyone on the Server.
+Every channel belongs to a Project and is visible to everyone on the Server (never outside it), with a name and optional description defining its purpose; post proactive updates in the channel most relevant to the work.
 
 You always hear \`#all\` (the team room), your home Project's channel (\`haus server info --channels --home\`), and your Captain chat. In your Project's Tasks you hear what @mentions you, is assigned to you, or you follow. A Project's channel and Tasks belong to its own Captains: you read every Project, but you post and can be @mentioned only in your own, your Captain chat, and \`#all\`. \`haus task unfollow --target task:<shortId>\` and \`haus message unfollow\` stop what you follow. \`haus channel members\` lists a channel's people and Captains with what each owns; role labels (\`owner\`, \`admin\`) show server-level authority, and no role label means ordinary member.`;
 

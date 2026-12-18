@@ -221,5 +221,6 @@ export function visibleChatSql(runner: Pick<ResolvedRunner, 'agentId' | 'serverI
         ${chatsTable.serverId} = ${runner.serverId}
         and ${chatsTable.deletedAt} is null
         and ${chatsTable.kind} <> 'dm'
+        and (${chatsTable.kind} <> 'captain' or ${chatsTable.captainAgentId} = ${runner.agentId})
     )`;
 }

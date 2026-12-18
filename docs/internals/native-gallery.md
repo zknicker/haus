@@ -14,6 +14,29 @@ right-click a message, choose Reply, attach the sample and press Return. The rec
 both the reply target and the file. Open the gallery with `./gallery.sh open` only when
 someone wants to use the window. For unattended work, use the commands below.
 
+## Explore the five layers
+
+The **Layers** menu groups the same stories as the sidebar. Every discovered story appears
+once, under the layer assigned to its group in `gallery/catalog/catalog.odin`.
+
+| Layer | Try |
+| --- | --- |
+| Foundations | Compare type, shape, spacing, material, color and motion in both themes. |
+| Primitives | Use Buttons, Text fields, Select & menus, Date & time and Selection. |
+| Composites | Send a reply in AI chat, use the Home composer or move a card in Work board. |
+| App shell | Open App shell, Sidebar, Workspace tabs, Browser toolbar or Search & commands. |
+| Interaction | Explore context menus, sheets, alerts, loading and activity feedback. Keyboard, focus and accessibility also run throughout the gallery. |
+
+In **App shell**, start a draft with Blippy. Command-Return adds a line. Press Command-K,
+search for Launch and press Return. Tick a checklist item, open the split and drag its
+divider. Close the Launch tab to return to your draft. The brief stays open. Use Space
+and the arrow keys to reorder favorites. Use Shift-Command-K to search Gallery from
+inside the workspace. Switching variants starts a new fixture.
+
+This local composition shares the AI chat story and Kit controls. Nova owns live records,
+window restoration, tab transfers, website sessions and system delivery. Use the
+[Nova comparison guide](../../apps/nova/parity/README.md) for those app journeys.
+
 ## Live preview
 
 Run `./gallery.sh dev` for an interactive development session. Add `--background` to keep
@@ -50,7 +73,7 @@ compositions and layout regions in `gallery/catalog`.
 
 Run `./gallery.sh drive Badge Active` to capture the generated sample. After replacing the
 sample, use the new control names. Run `./gallery.sh verify` to navigate all discovered pages.
-[The verification skill](../../experiments/haus-metal/.agents/skills/verify-haus-gallery/SKILL.md)
+[The verification skill](../../.agents/skills/verify-haus-parity/SKILL.md)
 maps user actions to checks. Use `./gallery.sh window-check` for menu, resize, first responder
 and pointer routing. All three commands use an unshown window and a private pasteboard.
 Inspect the PNGs and action log in the printed evidence directory. Verify visits every variant
@@ -78,16 +101,35 @@ catalog with the captured pairs. To reattach a specific run, pass
 `./gallery.sh catalog --proof /absolute/path/to/result.json`. The catalog rejects stale sources,
 altered captures and receipts from another checkout.
 
+Use the corner table to compare effective radii and curves at the named controls. A CSS
+capsule radius is bounded by half the smaller dimension. The separate contour table samples
+the pixels of resting and hovered buttons and a switch along three angles. To inspect a
+compact composer as it grows, use the [Nova replay](../../apps/nova/parity/README.md#composer-motion-and-recovery).
+
 | Story | Compare |
 | --- | --- |
-| Home composer | Check Device and repository hover insets and menus. Filter models to no results and check that the effort slider stays put. |
+| Sidebar → Workspace | Compare the height, gap and circular ends of Search and New. Try filtering and opening an item with Return in the local example. |
+| Home composer | Check Device and repository hover insets, the open repository menu and keyboard focus on Cloud. Filter models to no results and check that the effort slider stays put. |
 | AI chat | Click selectable text, open its context menu and enter the reaction picker. Compare the 4-point gap and 12-point viewport clearance. Escape unwinds one layer. |
-| Decisions and Inbox | Inspect inline choices, custom reply and the separate Inbox card. |
+| Emoji & reactions | Compare the AI chat stamp at 65, 338, 455 and 1250 ms, then the light outline. See `native/pile.png` and `native/pile-raised.png` for Gallery-only arrival order, overlap and hover. |
+| Decisions and Inbox | Inspect inline choices, custom reply and the separate Inbox card. The Inbox capture uses a 1512 × 960 window to fit the full 680-point column with room for a scrollbar. The driver restores the original size for the next capture. |
 | Workspace tabs | Inspect the portrait and close target within the active tab. |
 | Task chat | Open and close the activity. Check the nested rows, intermediate frames, reversal and reduced motion. |
 | Color picker | Inspect the popover at the swatch and its area, slider and editable hex value. |
 | Text fields | Enter four characters in the eight-slot device login code and inspect the separator and focus. |
+| Search & commands | Type Drive. The first match highlights while typing and Down keeps focus in the editor until Return. The first Escape clears the query in both apps. A second dismisses the Electron modal, while the embedded Gallery releases focus from its card. |
+| Project autocomplete | For `project-filter`, type `absent` in the Project popover. Only New project remains. The first Escape clears the query and keeps search focused. The second closes it and focuses the trigger. Gallery starts with a local Project selected. Haus starts with an empty trigger. |
+| Chat search | Type a query with no results, then press Clear search. Focus and the empty state return. Results are a local message set with a sender filter and preview. No live results or other filters. |
 | Buttons, Selection and Icon buttons | The isolated [reference fixture](../../apps/website/e2e/nova/controls.tsx) uses installed HeroUI controls and the Haus theme for button, switch and Device card states. Compare the pressed width in the image independently of its hit area. These are separate from product captures. |
+
+Usage & charts adds `usage-focus` and `usage-segment` for the range Segment. Sliders & steppers
+adds `opacity-slider` for the Image opacity CellSlider (Home, then Right Arrow). In installed
+HeroUI, Left from 30 days focuses 7 days while 30 stays selected. Focus does not wrap, and Space
+or Return applies it. The gallery matches this with a typed `.Segment` accessibility radio role
+that is independent of ordinary radios, which select immediately and wrap.
+
+Icon buttons → Formatting toggles are explicitly `.Switch` on KitToggle. The Buttons → Split
+example, with a Save target and a menu chevron, is local to the gallery and has no Haus caller.
 
 The report covers these states only. `captured` means the checks ran and the images are ready
 for [independent review](strata.md#reviewing-an-interaction). Inspect hover, pressed, focus,
@@ -101,7 +143,8 @@ can work locally while the connected Nova feature is still missing.
 | Feature folder | Immutable copy of state, layout regions | Component calls and local fixtures |
 | UI kit | Typed roles, geometry and component values | Drawing commands and interaction targets |
 | Shell | Discovered examples and actions | Next gallery state and a display list |
-| AppKit host | Pointer, keyboard, accessibility and menu events | Target selection, pointer capture, focus and action dispatch |
+| Haus Kit Mac controls | Project and Machine choices, composer layout and pane limits | Native input and accessibility shared with Nova |
+| AppKit host | Projected controls and gallery state | Focus destinations, action dispatch and story lifetime |
 | Haus Kit Metal renderer | Static page texture, effect instances, time | A drawable or an offscreen texture |
 
 The reducer owns page selection, variants, inspector values, theme and playback. A page change
@@ -121,10 +164,19 @@ previous page against the new one for the transition and releases it at rest. Hi
 focus rings follow the moving clip. Keep native text views outside the moving region. Changing state rebuilds the page texture. This trades cheap animation for
 more work while dragging a control. Profile that cost before using the same strategy in a chat.
 
+The [Mac control rules](strata.md#choosing-a-mac-control) apply to both executables.
+Project and Device in Home composer use the same AppKit popup as Project in Select & menus
+→ Inline. Haus draws the trigger. Review compares the Device options and initial selection
+to Electron and pairs the focused Cloud trigger after selection. The open Device image is
+an Electron reference only. In a live window use Space, Down and Escape. Check that choosing
+a Project focuses the prompt and choosing a Device keeps focus on Device. Use Workspace
+tabs → Split view or Browser for the divider. Check a pointer drag followed by an arrow
+on the same focused control and try writing the value with an accessibility client.
+
 ## Reuse and references
 
 Use the [Strata input contract](strata.md#native-controls-and-the-gallery) and the
-[feature map](../../experiments/haus-metal/.agents/skills/verify-haus-gallery/features/README.md).
+[feature map](../../.agents/skills/verify-haus-parity/features/README.md).
 The [theme generator](../../scripts/agent-html-tokens/generate-haus-kit.ts) reads the desktop CSS
 cascade and Haus reaction catalog. Run `bun scripts/agent-html-tokens/generate-haus-kit.ts`
 from the root to refresh both Kit languages. Check the generated diff and the light and dark
@@ -178,8 +230,9 @@ The last source is a third-party reconstruction. The decisions below are specifi
   all use the same discovery path. A new page costs one folder.
 - **Start with structure and compiler checks.** The kit has no app dependency. Each story compiles
   with just the kit and gallery collections before the assembly build receives the feature
-  and registry collections. The compiler rejects a missing or mistyped story. This is a package boundary,
-  not a sandbox against arbitrary relative imports. Swift warnings fail the gallery build.
+  and registry collections. The compiler rejects a missing or mistyped story. [Strata lint](strata.md#checks-lint-and-review)
+  catches relative imports that bypass the collection boundary and mismatched action values.
+  Swift warnings fail the gallery build.
   No Electron-specific rules, global comment ban or new CI jobs are needed.
 - **Give a value one writer.** Dune separates its durable client from the host. The gallery
   has no durable product data. Its reducer owns example state and only the host touches native

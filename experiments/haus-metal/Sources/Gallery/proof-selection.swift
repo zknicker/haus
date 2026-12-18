@@ -17,6 +17,34 @@ extension Proof {
             !effort.accessibilityPerformIncrement()
         else { throw GalleryError.failed("Reasoning advances one named effort and stops at High") }
         try save("Reasoning slider")
+        let track = reasoning.bounds.insetBy(dx: 7, dy: 0)
+        try drag(reasoning, to: CGPoint(x: track.minX + track.width * 0.4, y: reasoning.bounds.midY))
+        guard scene.state.amount == 50, effort.accessibilityValueDescription() == "Medium" else {
+            throw GalleryError.failed("Dragging Reasoning stores the canonical stop position")
+        }
+        try drag(reasoning, to: CGPoint(x: track.maxX, y: reasoning.bounds.midY))
+        try drag(reasoning, to: CGPoint(x: track.minX + track.width * 0.4, y: reasoning.bounds.midY))
+        guard scene.state.amount == 50 else { throw GalleryError.failed("Repeated drags return to a previous stop") }
+
+        try open("Sliders & steppers", "Stepper")
+        guard scene.state.step == 0, !scene.controls.contains(where: { $0.title == "Decrease" }) else {
+            throw GalleryError.failed("Parallel Tasks starts with Decrease unavailable")
+        }
+        try press("Increase")
+        view.focus(try find("Decrease"))
+        try key("@space")
+        guard scene.state.step == 0, scene.focused?.action == .step else {
+            throw GalleryError.failed("Stepping back to the endpoint leaves keyboard focus on the stepper")
+        }
+        for _ in 0..<6 { try press("Increase") }
+        let last = try find("Increase")
+        let lastAX = try axElement(last)
+        view.focus(last)
+        try key("@space")
+        guard scene.state.step == 7, scene.focused?.title == "Decrease",
+            !scene.controls.contains(where: { $0.title == "Increase" }),
+            lastAX?.accessibilityPerformPress() != true, scene.state.step == 7
+        else { throw GalleryError.failed("The upper endpoint disables Increase, moves focus and rejects stale AX") }
 
         try open("Sliders & steppers", "Cell slider")
         let opacity = try find("Image opacity")
@@ -42,31 +70,62 @@ extension Proof {
         try open("Selection", "Checkbox")
         let grotto = try find("zknicker/grotto")
         let agents = try find("zknicker/agents")
+        let grottoNative = try nativeToggle(grotto)
+        let agentsNative = try nativeToggle(agents)
+        func checked(_ item: Command) throws -> Int? { try axElement(item)?.accessibilityValue() as? Int }
         guard let linked = scene.accessibleItems.first(where: { $0.type == .disabled && $0.title == "team/design-system" }),
-            let linkedAX = view.elements[linked.id], linkedAX.accessibilityRole() == .checkBox,
+            let linkedAX = try axElement(linked), linkedAX.accessibilityRole() == .checkBox,
             !linkedAX.isAccessibilityEnabled(), !linkedAX.accessibilityPerformPress(),
             view.control(at: CGPoint(x: linked.bounds.midX, y: linked.bounds.midY)) == nil
         else { throw GalleryError.failed("Already-linked checkouts remain visible and unavailable") }
+        let flags = scene.state.flags
+        let linkedValue = try checked(linked)
+        try clickNative(linked, at: CGPoint(x: linked.bounds.midX, y: linked.bounds.midY))
+        guard scene.state.flags == flags, try checked(linked) == linkedValue else {
+            throw GalleryError.failed("A click changed an unavailable checkout")
+        }
+        try clickNative(agents, at: CGPoint(x: agents.bounds.midX, y: agents.bounds.midY), releasingAt: .zero)
+        guard scene.state.flags == flags, try checked(agents) == 0, scene.pressed == nil else {
+            throw GalleryError.failed("Dragging off a checkbox did not cancel it")
+        }
         view.focus(grotto)
+        guard view.window?.firstResponder === grottoNative else { throw GalleryError.failed("Checkbox focus owner") }
         try key("@space")
+        guard view.window?.firstResponder === grottoNative, try checked(grotto) == 1, try checked(agents) == 0 else {
+            throw GalleryError.failed("Space changed more than the focused checkbox")
+        }
         try key("@tab")
-        guard scene.focused?.id == agents.id else {
+        guard scene.focused?.id == agents.id, view.window?.firstResponder === agentsNative else {
             throw GalleryError.failed("Checkboxes have independent Tab stops")
         }
         try key("@space")
-        guard view.elements[grotto.id]?.accessibilityValue() as? Int == 1,
-            view.elements[agents.id]?.accessibilityValue() as? Int == 1
-        else { throw GalleryError.failed("Both checkout choices can be selected independently") }
+        guard try checked(grotto) == 1, try checked(agents) == 1 else {
+            throw GalleryError.failed("Both checkout choices can be selected independently")
+        }
         try save("Checkout checkboxes")
         try press("Allow changes")
-        guard let locked = view.elements[grotto.id], !locked.isAccessibilityEnabled(),
-            locked.accessibilityValue() as? Int == 1, !locked.accessibilityPerformPress()
+        guard let locked = try axElement(grotto), !locked.isAccessibilityEnabled(),
+            locked.accessibilityValue() as? Int == 1, !locked.accessibilityPerformPress(), !grottoNative.isEnabled
         else { throw GalleryError.failed("Locking the group retains its checked values") }
+        let locks = scene.state.flags
+        try clickNative(grotto, at: CGPoint(x: grotto.bounds.midX, y: grotto.bounds.midY))
+        guard scene.state.flags == locks, try checked(grotto) == 1 else {
+            throw GalleryError.failed("A click changed a locked checkout")
+        }
         try press("Allow changes")
         try click(agents)
-        guard view.elements[grotto.id]?.accessibilityValue() as? Int == 1,
-            view.elements[agents.id]?.accessibilityValue() as? Int == 0
-        else { throw GalleryError.failed("Pointer deselection leaves the other checkout checked") }
+        guard try checked(grotto) == 1, try checked(agents) == 0, view.nativeToggles[agents.id] === agentsNative else {
+            throw GalleryError.failed("Pointer deselection leaves the other checkout checked")
+        }
         try validateControls()
+
+        // Leaving the story retires its buttons. An old accessibility cell or action must stay inert.
+        guard let stale = grottoNative.cell else { throw GalleryError.failed("Checkbox cell") }
+        try open("Buttons")
+        let retired = scene.state.flags
+        grottoNative.performClick(nil)
+        guard grottoNative.superview == nil, view.nativeToggles[grotto.id] == nil, !stale.isAccessibilityEnabled(),
+            !stale.accessibilityPerformPress(), scene.state.flags == retired
+        else { throw GalleryError.failed("A retired checkbox stayed live") }
     }
 }

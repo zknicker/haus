@@ -42,7 +42,8 @@ select_menu :: proc(c:^ui.Canvas, b:ui.Box, name:cstring, items:[]cstring, activ
 inline_menu :: proc(c:^ui.Canvas,row:^ui.Box,title:cstring,choices:[]cstring,selected:i32,action:Action,icon:cstring) {
     b := row^
     b.w = ui.inline_width(c.measure(choices[selected],13*c.text_scale))
-    ui.inline_picker(c,b,title,icon,Action.Menu,i32(action),choices[selected],model=action==.Model)
+    owner := action == .Project || action == .Device ? Action.Native_Picker : .Menu
+    ui.inline_picker(c,b,title,icon,owner,i32(action),choices[selected],model=action==.Model)
     row.x += b.w+ui.INLINE_GAP
     if action == .Model { model_options(c,selected); return }
     for name,i in choices { ui.menu_item(c,name,action,i32(i),i32(i)==selected) }

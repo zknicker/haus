@@ -58,6 +58,7 @@ extension Parity {
                 else { throw Failure(reason: "Keyboard move lost the selected row \(initial[index])") }
             }
             try capture(surface, to: output.appendingPathComponent("nova-ordered.png"))
+            try openInBackground(surface, rows().first { $0.title == "#product" }, window: window)
             try await fileBlippy(rows(), window: window, name: folder)
         }
         let projects = rows().compactMap { surface.sidebarRow($0)?.chat }.filter { $0.kind == .channel }
@@ -88,6 +89,31 @@ extension Parity {
             try capture(surface, to: output.appendingPathComponent("nova.png"))
             try JSONEncoder().encode(report).write(to: path)
         }
+    }
+
+    /// The menu item and Command-Return each add a background tab and keep the page and row focus.
+    static func openInBackground(_ surface: Surface, _ button: TargetButton?, window: NSWindow) throws {
+        let client = surface.client
+        guard let button, let row = surface.sidebarRow(button), let destination = row.destination,
+            let menu = surface.sidebarMenu(button), menu.item(withTitle: "Open") != nil,
+            let item = menu.item(withTitle: "Open in new tab"), window.makeFirstResponder(button),
+            let key = NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: .command,
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false,
+                keyCode: 36)
+        else { throw Failure(reason: "Missing background tab actions") }
+        let count = client.tabs.pages.count, active = client.tabs.active
+        menu.performActionForItem(at: menu.index(of: item))
+        window.sendEvent(key)
+        let opened = client.tabs.pages.map(\.destination)
+        guard opened.count == count + 2, client.tabs.active == active,
+            opened[(active + 1)...(active + 2)].allSatisfy({ $0 == destination }),
+            window.firstResponder === button
+        else { throw Failure(reason: "Background tabs changed the page or lost row focus") }
+        client.navigate(.close(active + 2))
+        client.navigate(.close(active + 1))
+        guard client.tabs.pages.count == count else { throw Failure(reason: "Could not close test tabs") }
     }
 
     private static func fileBlippy(_ rows: [TargetButton], window: NSWindow, name: String) async throws {

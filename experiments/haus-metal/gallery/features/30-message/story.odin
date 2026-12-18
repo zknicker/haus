@@ -15,7 +15,7 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     b := ui.center(r.preview,min(r.preview.w-64,460),206)
     i := s.variant
     if s.trigger!=0 && i!=3 { i = min(i+1,2) }
-    ui.fill(c,{b.x+b.w-294,b.y,294,42},.Raised,ui.BUBBLE_RADIUS)
+    ui.fill(c,{b.x+b.w-294,b.y,294,42},.Raised,ui.BUBBLE_RADIUS,.Round)
     ui.label(c,{b.x+b.w-294,b.y,294,42},"Where are we on the release notes?",.Body,.Text,.Center)
     ui.effect(c,{b.x-8,b.y+60,56,56},.Orb,s.palette,i,f32(s.amount)/100)
     ui.label(c,{b.x+52,b.y+66,256,22},"Luna",.Label)

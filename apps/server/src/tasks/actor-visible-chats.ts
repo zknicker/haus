@@ -4,12 +4,14 @@ import { chatsTable } from '../postgres/schema.ts';
 import type { TaskActor } from './task-actor.ts';
 
 export function actorVisibleChats(actor: TaskActor) {
-    return (actor.kind === 'user' ? visibleChats(actor.userId) : agentVisibleChats()) satisfies SQL;
+    return (
+        actor.kind === 'user' ? visibleChats(actor.userId) : agentVisibleChats(actor.agentId)
+    ) satisfies SQL;
 }
 
-function agentVisibleChats() {
+function agentVisibleChats(agentId: string) {
     return sql`(
-        ${chatsTable.kind} = 'captain'
+        (${chatsTable.kind} = 'captain' and ${chatsTable.captainAgentId} = ${agentId})
         or (${chatsTable.kind} = 'channel' and ${chatsTable.deletedAt} is null)
         or (
             ${chatsTable.kind} = 'task'

@@ -9,6 +9,21 @@ extension Proof {
 
     private func checkWorkspaceLayout() throws {
         try open("Sidebar", "Workspace")
+        let search = try find("Search"), create = try find("New")
+        guard search.curve == 1, create.curve == 1, search.bounds.height == 30,
+            create.bounds.width == 30, create.bounds.height == 30,
+            create.bounds.minX - search.bounds.maxX == 7.5
+        else { throw GalleryError.failed("Unexpected sidebar Search or New geometry") }
+        try click(search)
+        try insert("des", editor: view.field.editor)
+        try key("@enter")
+        guard !scene.modal, scene.focused?.id == search.id, try find("design").selected == 1
+        else { throw GalleryError.failed("Opening a filtered project must return focus to Search") }
+        try choose(create, "New task")
+        try insert("Review the icon", editor: view.field.editor)
+        try key("@enter")
+        guard !scene.modal, scene.submitted == "Review the icon", scene.focused?.id == create.id
+        else { throw GalleryError.failed("New task did not return to the sidebar") }
         let divider = try find("Resize sidebar")
         let toggle = try find("Toggle sidebar")
         guard let ax = view.elements[divider.id], ax.accessibilityRole() == .splitter,
@@ -38,7 +53,7 @@ extension Proof {
             scene.items.first(where: { $0.type == .text && $0.title == "Chat history" })?.bounds.width ?? 0 > width
         else { throw GalleryError.failed("Collapse removes sidebar actions, expands content and keeps the selected chat") }
         try save("Workspace sidebar hidden")
-        guard view.elements[toggle.id]?.accessibilityPerformPress() == true,
+        guard try axElement(find("Toggle sidebar"))?.accessibilityPerformPress() == true,
             scene.workspaceSidebar?.value == 360, try find("product").selected == 1
         else { throw GalleryError.failed("Reopening retains the previous width and selection") }
     }

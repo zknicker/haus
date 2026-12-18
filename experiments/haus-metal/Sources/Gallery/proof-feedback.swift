@@ -20,9 +20,9 @@ extension Proof {
         try press("Complete save")
         _ = try checkSaveToast(.saved, title: "Saved", detail: "Takes effect on each Captain's next session.")
         try save("Saved toast")
+        let close = try find("Dismiss toast")
         let theme = try find("Change theme")
         view.focus(theme)
-        let close = try find("Dismiss toast")
         try hover(close)
         try click(close)
         guard scene.feedbackToast == nil, scene.focused?.id == theme.id else {
@@ -48,6 +48,24 @@ extension Proof {
         try key("@enter")
         guard scene.feedbackToast == nil, scene.focused?.id == trigger.id else {
             throw GalleryError.failed("Keyboard dismissal restores the save trigger")
+        }
+
+        try click(trigger)
+        try press("Fail save")
+        let dismiss = try find("Dismiss toast")
+        // Bring the actual deadline forward so both holds cross it without a long wait.
+        scene.transientNotice?.fireDate = Date(timeIntervalSinceNow: 0.2)
+        try hover(dismiss)
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.25))
+        guard scene.feedbackToast != nil else { throw GalleryError.failed("Hover did not hold the toast") }
+        view.focus(dismiss)
+        try hover(theme)
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.25))
+        guard scene.feedbackToast != nil else { throw GalleryError.failed("Focus did not hold the toast") }
+        view.focus(theme)
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.4))
+        guard scene.feedbackToast == nil, scene.focused?.id == theme.id else {
+            throw GalleryError.failed("Expiry did not resume or stole focus")
         }
     }
 

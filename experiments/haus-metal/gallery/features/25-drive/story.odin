@@ -39,13 +39,15 @@ collection :: proc(c:^ui.Canvas, b:ui.Box, s:catalog.State) {
         is_image := i==1
         icon:cstring = is_image ? "photo" : "doc.text"
         if s.variant==1 {
+            radius :: ui.RADIUS*3
+            inset :: ui.SPACE*4
             area := ui.columns({b.x,b.y+56,b.w,168},i,3)
-            ui.fill(c,area,.Secondary,12)
-            preview := ui.box(area.x+8,area.y+8,area.w-16,112)
-            if is_image { ui.photo(c,preview,"cove-avatar-experiment",9) }
+            ui.fill(c,area,.Secondary,radius)
+            preview := ui.box(area.x+inset,area.y+inset,area.w-2*inset,112-inset)
+            if is_image { ui.photo(c,preview,"cove-avatar-experiment",max(ui.RADIUS,radius-inset)) }
             else { ui.symbol(c,preview,icon,.Muted,32) }
             ui.label(c,{area.x+4,area.y+126,area.w-8,28},name,.Detail,.Text,.Center)
-            ui.target(c,area,name,A.Panel,i32(i)+1)
+            ui.target(c,area,name,A.Panel,i32(i)+1,radius=radius)
         } else {
             row := ui.box(b.x,b.y+52+f32(i)*54,b.w,49)
             ui.item(c,row,name,details[i],icon,.Neutral,52)
@@ -60,7 +62,7 @@ preview_file :: proc(c:^ui.Canvas, r:catalog.Regions, index:i32) {
     d := catalog.dialog(c,r,files[index],408,336)
     ui.label(c,{d.x,d.y,d.w-50,30},files[index],.Subtitle)
     ui.icon_button(c,{d.x+d.w-32,d.y,32,32},"Close file","xmark",A.Panel)
-    if index==1 { ui.photo(c,ui.center(d,224,224,20),"cove-avatar-experiment",12) }
+    if index==1 { ui.photo(c,ui.center(d,224,224,20),"cove-avatar-experiment",0) }
     else {
         ui.readable(c,{d.x,d.y+65,d.w,150},documents[index],A.Copy,0)
         ui.menu_item(c,"Copy contents",A.Copy)

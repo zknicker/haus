@@ -47,3 +47,9 @@ scripts/visuals-lab/skills
 
 .agents/*
 !.agents/cloud/
+!.agents/skills/
+.agents/skills/*
+!.agents/skills/develop-nova/
+!.agents/skills/develop-haus-kit/
+!.agents/skills/verify-haus-parity/
+!.agents/skills/review-strata/

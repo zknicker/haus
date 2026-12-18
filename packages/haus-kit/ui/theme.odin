@@ -7,6 +7,7 @@ Ink :: enum i32 {
     Surface,
     Workspace,
     Agent_Bubble,
+    Peer_Bubble,
     Decision_Option,
     Raised,
     Line,
@@ -20,6 +21,8 @@ Ink :: enum i32 {
     Warning,
     Focus,
     Outline,
+    Field_Border,
+    Composer_Focus,
     Segment,
     Secondary,
     Danger_Text,
@@ -45,11 +48,17 @@ Ink :: enum i32 {
     Chart_1,
     Chart_2,
     Chart_5,
+    Reaction_Diecut,
+    Reaction_Puff,
+    Reaction_Speck,
 }
 
 SPACE :: 3.75
-RADIUS :: 6
-BUTTON_RADIUS :: 12
+COMPACT_SPACE :: 3.1875
+CHROME_FIELD :: 30
+SIDEBAR_HEADER :: 44
+RADIUS :: 5.4
+BUTTON_RADIUS :: 10.8
 BUTTON_SM :: 26.25
 BUTTON_MD :: 28.125
 BUBBLE_RADIUS :: 18.5
@@ -62,6 +71,7 @@ MEDIA_HEIGHT :: 132
 TAB_HEIGHT :: 28
 TAB_WIDTH :: 240
 TAB_RADIUS :: 10
+SHELL_RADIUS :: 13
 TAB_GAP :: 4
 TAB_MARK :: 20
 TAB_GUTTER :: 8

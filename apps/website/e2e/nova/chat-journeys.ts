@@ -3,7 +3,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type ElectronApplication, expect, type Page } from '@playwright/test';
 import { assertOpaqueId } from '../support/server.ts';
-import { nova, type NovaChatStep, type Run, type setupPeer } from './journey.ts';
+import { nova, type Run, type setupPeer } from './journey.ts';
+import type { NovaChatStep } from './steps.ts';
 
 type Fixture = Awaited<ReturnType<typeof setupPeer>>;
 
@@ -65,7 +66,7 @@ export function readChatMarkers(fixture: Fixture, markers: string[]) {
 
 export function messageRow(page: Page, messageId: string) {
     assertOpaqueId(messageId);
-    return page.locator(`[data-message-id="${messageId}"]`);
+    return page.locator(`[data-slot="context-menu-trigger"][data-message-id="${messageId}"]`);
 }
 
 export function sqlString(value: string) {

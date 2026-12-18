@@ -46,7 +46,7 @@ issue :: proc(c:^ui.Canvas, preview,b:ui.Box, s:catalog.State) {
     if s.notice != 0 {
         notice := ui.box(preview.x+preview.w-220,preview.y+18,204,44)
         ok := s.notice != 3
-        ui.card(c,notice,12,.Overlay)
+        ui.card(c,notice,ink=.Overlay)
         ui.symbol(c,{notice.x+4,notice.y,32,notice.h},ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill",ok ? .Success : .Danger,16)
         message: cstring = s.notice == 1 ? "HAU-128 copied" : s.notice == 2 ? "Link copied" : "Could not copy"
         ui.label(c,{notice.x+38,notice.y,notice.w-46,notice.h},message,.Label)

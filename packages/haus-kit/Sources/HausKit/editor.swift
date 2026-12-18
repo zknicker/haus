@@ -5,11 +5,13 @@ import AppKit
     public var submit: (() -> Void)?
     public var advance: ((Bool) -> Void)?
     public var focused: (() -> Void)?
+    public var resigned: (() -> Void)?
     public var cancel: (() -> Void)?
     public var navigate: ((Int) -> Void)?
     public var handleKey: ((NSEvent) -> Bool)?
     public var placeholder = "" { didSet { needsDisplay = true } }
     public var multiline = false
+    public var isChatComposer = false
     public var receiveFiles: ((NSPasteboard) -> Bool)?
     private let history = UndoManager()
     public override var undoManager: UndoManager? { history }
@@ -37,16 +39,49 @@ import AppKit
         return true
     }
 
+    public override func resignFirstResponder() -> Bool {
+        guard super.resignFirstResponder() else { return false }
+        resigned?()
+        return true
+    }
+
+    // TextKit puts the extra line height above the baseline. Match the centered
+    // line box used by the composer, including the caret and selection rectangles.
+    public override var textContainerOrigin: NSPoint {
+        var origin = super.textContainerOrigin
+        if isChatComposer, let font, let line = defaultParagraphStyle?.minimumLineHeight {
+            origin.y -= max(0, line - ceil(font.ascender - font.descender + font.leading)) / 2
+        }
+        return origin
+    }
+
     public override func draw(_ rect: NSRect) {
+        let context = NSGraphicsContext.current?.cgContext
+        context?.saveGState()
+        defer { context?.restoreGState() }
+        if isChatComposer { context?.setShouldSmoothFonts(false) }
         super.draw(rect)
         if string.isEmpty && !hasMarkedText() {
+            let font = font ?? NSFont.systemFont(ofSize: 14)
+            let line = defaultParagraphStyle?.minimumLineHeight ?? 0
+            let inset = max(0, (line - ceil(font.ascender - font.descender + font.leading)) / 2)
             (placeholder as NSString).draw(
-                in: bounds.insetBy(dx: textContainerInset.width, dy: textContainerInset.height),
+                in: bounds.insetBy(dx: textContainerInset.width, dy: max(inset, textContainerInset.height)),
                 withAttributes: [
-                    .font: font ?? NSFont.systemFont(ofSize: 14),
+                    .font: font,
                     .foregroundColor: NSColor.placeholderTextColor,
                 ])
         }
+    }
+
+    public override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if isChatComposer && multiline && window?.firstResponder === self && !hasMarkedText()
+            && (event.keyCode == 36 || event.keyCode == 76)
+            && event.modifierFlags.intersection([.command, .control, .option, .shift]) == .command {
+            insertNewlineIgnoringFieldEditor(nil)
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
     }
 
     public override func keyDown(with event: NSEvent) {
@@ -58,7 +93,7 @@ import AppKit
         let flags = event.modifierFlags.intersection([.command, .control, .option, .shift])
         switch event.keyCode {
         case 36, 76:
-            if flags == .shift && multiline {
+            if multiline && (flags == .shift || flags == .command && isChatComposer) {
                 insertNewlineIgnoringFieldEditor(nil)
                 return
             }
@@ -66,7 +101,7 @@ import AppKit
                 submit()
                 return
             }
-        case 48:
+        case 48 where flags.isEmpty || flags == .shift:
             if let advance {
                 advance(flags.contains(.shift))
                 return

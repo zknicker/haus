@@ -7,6 +7,10 @@ extension Proof {
         view.window?.contentView?.layoutSubtreeIfNeeded()
         var metrics: [String: CGFloat] = [:]
         var menuOptions: [String: MenuReviewOptions] = [:]
+        func corner(_ name: String, _ item: Command) {
+            metrics[name + "CornerRadius"] = CGFloat(item.radius)
+            metrics[name + "CornerExponent"] = item.curve == 1 ? 1 : 1.5
+        }
         func measure(_ name: String, _ box: CGRect) {
             metrics[name + "Width"] = box.width
             metrics[name + "Height"] = box.height
@@ -24,6 +28,7 @@ extension Proof {
             guard scene.modal, let card = scene.accessibleItems.first(where: { $0.type == .card }) else {
                 throw GalleryError.failed("Missing in-window popover " + name)
             }
+            if name == "color" || name == "reactions" { corner(name, card) }
             if let anchor {
                 try capturePanel(name, panel: card.bounds, anchor: anchor, padding: padding)
             } else {
@@ -33,14 +38,26 @@ extension Proof {
             return card.bounds
         }
 
+        try open("Sidebar", "Workspace")
+        let search = try find("Search"), create = try find("New")
+        corner("sidebarSearch", search)
+        corner("sidebarNew", create)
+        measure("sidebarNew", create.bounds)
+        metrics["sidebarGap"] = create.bounds.minX - search.bounds.maxX
+        metrics["sidebarSearchHeight"] = search.bounds.height
+        try save("sidebar", crop: search.bounds.union(create.bounds).insetBy(dx: -8, dy: -7))
+
         try open("Workspace tabs")
         let tab = try find("Blippy")
         let close = try find("Close Blippy")
         let frame = tab.bounds.union(close.bounds)
         guard let card = scene.items.last(where: { $0.type == .card && $0.bounds.contains(frame) }),
-            scene.items.contains(where: { $0.type == .photo && card.bounds.contains($0.bounds) }),
+            let mark = scene.items.first(where: { $0.type == .photo && card.bounds.contains($0.bounds) }),
             close.bounds.maxX < card.bounds.maxX
         else { throw GalleryError.failed("Tab layout") }
+        corner("tabs", card)
+        corner("tabClose", close)
+        corner("tabMark", mark)
         measure("tabs", card.bounds)
         try hover(tab)
         try save("tabs", crop: card.bounds.insetBy(dx: -38, dy: -21).offsetBy(dx: 0, dy: 17))
@@ -49,28 +66,41 @@ extension Proof {
         try choose(find("Device"), "Development Mac")
         try choose(find("Model"), "GPT-5.6 Sol")
         let device = try find("Device")
-        for (name, picker) in [("home", try find("Repository")), ("device", device)] {
+        let repository = try find("Repository")
+        let pickerRow = CGRect(x: device.bounds.minX - 20, y: device.bounds.minY - 20, width: 608, height: 65)
+        for (name, picker) in [("home", repository), ("device", device)] {
             try hover(picker)
             guard let icon = scene.items.first(where: { $0.type == .symbol && picker.bounds.contains($0.bounds) })
             else { throw GalleryError.failed("Picker icon") }
             metrics[name + "Inset"] = icon.bounds.minX - picker.bounds.minX
-            try save(
-                name, crop: CGRect(x: device.bounds.minX - 20, y: picker.bounds.minY - 20, width: 608, height: 65))
-            let menuName = name + "-menu"
-            try click(picker)
-            guard let menu = view.activeMenu, menu.surface.isSelection,
-                let selected = menu.options.first(where: \.menuSelected)?.title
-            else { throw GalleryError.failed("Missing in-window select " + menuName) }
-            let rect = view.convert(menu.surface.panel, from: menu.surface)
-            measure(menuName, rect)
-            metrics[menuName + "Start"] = rect.minX - picker.bounds.minX
-            metrics[menuName + "Gap"] = rect.minY - picker.bounds.maxY
-            menuOptions[menuName] = MenuReviewOptions(items: menu.options.map(\.title), selected: selected)
-            try save(menuName, crop: rect.union(picker.bounds).insetBy(dx: -14, dy: -14))
-            try key("@escape")
-            guard view.activeMenu == nil, scene.focused?.id == picker.id else {
-                throw GalleryError.failed("Select focus return " + menuName)
-            }
+            try save(name, crop: pickerRow)
+        }
+        guard let devicePicker = view.nativePickers[device.id], let selected = devicePicker.selectedItem?.title else {
+            throw GalleryError.failed("Missing native Device picker")
+        }
+        menuOptions["device-menu"] = MenuReviewOptions(items: devicePicker.itemArray.map(\.title), selected: selected)
+        try choose(device, "Cloud")
+        scene.hover = nil
+        guard devicePicker.cell?.accessibilityValue() as? String == "Cloud",
+            view.window?.firstResponder === devicePicker, scene.focusRing == device.id
+        else { throw GalleryError.failed("Device selection and keyboard focus") }
+        try save("device-selected", crop: pickerRow)
+        try choose(find("Device"), "Development Mac")
+
+        let menuName = "home-menu"
+        try click(repository)
+        guard let menu = view.activeMenu, menu.surface.isSelection,
+            let selectedRepository = menu.options.first(where: \.menuSelected)?.title
+        else { throw GalleryError.failed("Missing in-window repository picker") }
+        let rect = view.convert(menu.surface.panel, from: menu.surface)
+        measure(menuName, rect)
+        metrics[menuName + "Start"] = rect.minX - repository.bounds.minX
+        metrics[menuName + "Gap"] = rect.minY - repository.bounds.maxY
+        menuOptions[menuName] = MenuReviewOptions(items: menu.options.map(\.title), selected: selectedRepository)
+        try save(menuName, crop: rect.union(repository.bounds).insetBy(dx: -14, dy: -14))
+        try key("@escape")
+        guard view.activeMenu == nil, scene.focused?.id == repository.id else {
+            throw GalleryError.failed("Repository picker focus return")
         }
 
         let models = try checkPickers { name, panel, trigger in
@@ -82,6 +112,7 @@ extension Proof {
         let message = try find("The unread badges are in.")
         try hover(message)
         let bubble = scene.controlFrame(message).bounds
+        corner("message", scene.controlFrame(message))
         measure("message", bubble)
         try clickText(message, crop: bubble.insetBy(dx: -60, dy: -60))
         try choose(message, "Message actions")
@@ -96,6 +127,7 @@ extension Proof {
         try key("@escape")
         guard scene.focusRing == message.id else { throw GalleryError.failed("Keyboard focus return") }
 
+        try reviewStickers()
         try open("Decisions")
         for state in ["decision", "answer"] {
             if state == "answer" { try press("Write a reply") }
@@ -104,6 +136,10 @@ extension Proof {
                     $0.type == .fill && CGFloat($0.radius) == KitMetrics.bubbleRadius
                 })
             else { throw GalleryError.failed("Missing decision") }
+            if state == "decision" {
+                corner(state, bubble)
+                corner("decisionAction", try find("Friday afternoon"))
+            }
             measure(state, bubble.bounds)
             try save(state, crop: bubble.bounds.insetBy(dx: -20, dy: -20))
         }
@@ -112,6 +148,12 @@ extension Proof {
         let link = try find("Open chat")
         guard let inbox = scene.items.last(where: { $0.type == .card && $0.bounds.contains(link.bounds) })
         else { throw GalleryError.failed("Inbox card") }
+        guard let band = scene.items.first(where: { $0.type == .fill && inbox.bounds.contains($0.bounds) }) else {
+            throw GalleryError.failed("Inbox header")
+        }
+        corner("inbox", inbox)
+        corner("inboxBand", band)
+        corner("inboxAction", try find("Friday afternoon"))
         measure("inbox", inbox.bounds)
         try save("inbox", crop: inbox.bounds.insetBy(dx: -20, dy: -20))
         try taskMotion(&metrics)
@@ -125,6 +167,7 @@ extension Proof {
             !NSColorPanel.sharedColorPanelExists || !NSColorPanel.shared.isVisible
         else { throw GalleryError.failed("Detached color picker") }
         try key("@escape")
+        try reviewSearch(measure: measure)
         try reviewControls(measure: measure)
         try JSONEncoder().encode(scene.pages.map(\.title)).write(
             to: destination.appendingPathComponent("pages.json"))

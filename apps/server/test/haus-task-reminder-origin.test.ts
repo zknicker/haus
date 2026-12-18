@@ -143,18 +143,37 @@ test('a Task sets reminders only in its own chat', async () => {
         taskChatId,
         false
     );
-    const response = await fetch(new URL('/api/agent/reminders/schedule', fixture.harness.url), {
-        body: JSON.stringify({
-            commandId: 'task-reminder-outside',
-            fireAt: '2099-01-01T00:00:00.000Z',
-            messageId: dmMessageId,
-            title: 'Nudge the Captain chat',
-        }),
-        headers: { authorization: `Bearer ${asTask.token}`, 'content-type': 'application/json' },
-        method: 'POST',
+    const schedule = async (messageId: string) => {
+        const response = await fetch(
+            new URL('/api/agent/reminders/schedule', fixture.harness.url),
+            {
+                body: JSON.stringify({
+                    commandId: `task-reminder-outside-${messageId}`,
+                    fireAt: '2099-01-01T00:00:00.000Z',
+                    messageId,
+                    title: 'Nudge the sender',
+                }),
+                headers: {
+                    authorization: `Bearer ${asTask.token}`,
+                    'content-type': 'application/json',
+                },
+                method: 'POST',
+            }
+        );
+        expect(response.status).toBe(404);
+        return await response.json();
+    };
+    expect(await schedule(dmMessageId)).toMatchObject({
+        code: 'INVALID_TARGET',
+        message: 'That message does not exist.',
     });
-    expect(response.status).toBe(404);
-    expect(await response.json()).toMatchObject({
+    const channel = await fixture.owner.trpc.chat.send.mutate({
+        chatId: fixture.channelId,
+        content: 'A visible channel message',
+        nonce: 'task-reminder-channel',
+        serverId: fixture.serverId,
+    });
+    expect(await schedule(channel.message.id)).toMatchObject({
         code: 'INVALID_TARGET',
         message: 'A Task sets reminders only in its own chat. Use --target task:<your short id>.',
     });

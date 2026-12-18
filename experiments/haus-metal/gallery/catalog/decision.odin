@@ -14,9 +14,9 @@ decision :: proc(c:^ui.Canvas,area:ui.Box,s:State,status:Decision) {
     h:f32 = resolved ? 66 : writing ? 181 : 94
     reply_height := clamp(f32(s.receipt_height)+2*ui.BUBBLE_Y,38,min(area.h-146,162))
     b := ui.center(area,w,h,answered ? -(reply_height+12)/2 : 10)
-    ui.photo(c,{b.x,b.y-36,24,24},"blippy",7)
+    ui.photo(c,{b.x,b.y-36,24,24},"blippy",ui.identity_radius(24))
     ui.label(c,{b.x+32,b.y-36,160,24},"Blippy",.Label,.Accent_Text)
-    ui.fill(c,b,.Agent_Bubble,ui.BUBBLE_RADIUS)
+    ui.fill(c,b,.Agent_Bubble,ui.BUBBLE_RADIUS,.Round)
     d := ui.box(b.x+ui.BUBBLE_X,b.y+9,w-2*ui.BUBBLE_X,h-18)
     ui.label(c,{d.x,d.y,d.w,20},question)
     if resolved {
@@ -41,9 +41,9 @@ decision :: proc(c:^ui.Canvas,area:ui.Box,s:State,status:Decision) {
 inbox_decision :: proc(c:^ui.Canvas,area:ui.Box,s:State) {
     writing := (s.variant==1) != (s.trigger!=0)
     b := ui.center(area,min(area.w-40,678),writing ? 254 : 160)
-    ui.card(c,b,13)
-    ui.fill(c,{b.x+4,b.y+4,b.w-8,40},.Soft,10)
-    ui.photo(c,{b.x+15,b.y+14,20,20},"blippy",6)
+    ui.card(c,b)
+    ui.fill(c,{b.x+ui.SPACE,b.y+ui.SPACE,b.w-ui.SPACE*2,40},.Soft,ui.RADIUS*3-ui.SPACE)
+    ui.photo(c,{b.x+15,b.y+14,20,20},"blippy",ui.identity_radius(20))
     ui.label(c,{b.x+45,b.y+4,b.w-60,40},question,.Label)
     d := ui.inset(b,16)
     ui.label(c,{d.x,b.y+54,d.w-122,22},"Blippy · #product · just now",.Detail,.Muted)
@@ -58,7 +58,7 @@ inbox_decision :: proc(c:^ui.Canvas,area:ui.Box,s:State) {
 
 answer_field :: proc(c:^ui.Canvas,b:ui.Box,s:State) {
     ui.prompt(c,b,"Reply to Blippy",Action.Edit,Action.Submit,i32(Input.Answer),
-        s.typed>0 ? .Ready : .Empty,large=true,send_name="Send answer")
+        s.typed>0 ? .Ready : .Empty,send_name="Send answer")
 }
 
 choices :: proc(c:^ui.Canvas,b:ui.Box,inbox:bool) {
@@ -66,20 +66,20 @@ choices :: proc(c:^ui.Canvas,b:ui.Box,inbox:bool) {
     for name,i in decision_options {
         w := c.measure(name,13*c.text_scale)+2*ui.SPACE*2.25+(inbox ? 28 : 0)
         choice := ui.box(x,b.y,w,b.h)
-        ui.fill(c,choice,inbox ? .Raised : i==0 ? .Soft : .Decision_Option,8)
+        ui.fill(c,choice,inbox ? .Raised : i==0 ? .Soft : .Decision_Option,ui.BUTTON_RADIUS)
         if inbox { ui.label(c,{x+6,b.y,18,b.h},i==0 ? "1" : "2",.Detail,.Muted,.Center) }
         offset:f32 = inbox ? 28 : 0
         ui.label(c,{x+offset,b.y,w-offset,b.h},name,.Detail,inbox ? .Text : .Accent,.Center)
-        ui.target(c,choice,name,inbox ? Action.Answer : Action.Notice,i32(i)+1,radius=8)
+        ui.target(c,choice,name,inbox ? Action.Answer : Action.Notice,i32(i)+1)
         x += w+ui.SPACE*1.5
     }
     if inbox {
         ui.icon_button(c,{b.x+b.w-b.h,b.y,b.h,b.h},"Something else","ellipsis.bubble",Action.Trigger,0,.Muted)
     } else {
         reply := ui.box(x,b.y,b.x+b.w-x,b.h)
-        ui.fill(c,reply,.Decision_Option,8)
+        ui.fill(c,reply,.Decision_Option,ui.BUTTON_RADIUS)
         ui.label(c,{x,b.y,reply.w-19,b.h},"Write a reply",.Detail,.Accent,.Center)
         ui.symbol(c,{x+reply.w-23,b.y,15,b.h},"pencil.line",.Accent,12)
-        ui.target(c,reply,"Write a reply",Action.Trigger,radius=8)
+        ui.target(c,reply,"Write a reply",Action.Trigger)
     }
 }

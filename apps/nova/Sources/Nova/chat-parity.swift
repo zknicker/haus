@@ -3,6 +3,11 @@ import HausModels
 
 extension Parity {
     enum ChatStep: String {
+        case project, dm, search, realtime, references, profile
+        case tasks, decisions, activity, issues, turn, claims
+        case appearance, reminders, usage, skills, triggers, notifications
+        case drive, revisions, sharing, browser, pages
+        case composer, history, engagements, composerRecovery = "composer-recovery"
         case reactions, reactionRestore = "reaction-restore", reactionRemoved = "reaction-removed"
         case replySend = "reply-send", replyRestore = "reply-restore"
         case attachmentsSend = "attachments-send", attachmentsRestore = "attachments-restore"
@@ -12,6 +17,33 @@ extension Parity {
         let data = try Data(contentsOf: output.appendingPathComponent(step.rawValue + "-input.json"))
         let report: any Encodable
         switch step {
+        case .project: report = try await project(surface, data, output: output)
+        case .dm: report = try await dm(surface, data, output: output)
+        case .search: report = try await search(surface, data, output: output)
+        case .realtime: report = try await realtime(surface, data, output: output)
+        case .references: report = try await references(surface, data, output: output)
+        case .profile: report = try await profile(surface, data, output: output)
+        case .tasks: report = try await tasks(surface, data, output: output)
+        case .decisions: report = try await decisions(surface, data, output: output)
+        case .activity: report = try await activity(surface, data, output: output)
+        case .issues: report = try await issues(surface, data, output: output)
+        case .turn: report = try await turn(surface, data, output: output)
+        case .claims: report = try await claims(surface, data, output: output)
+        case .appearance: report = try await appearance(surface, data, output: output)
+        case .reminders: report = try await reminders(surface, data, output: output)
+        case .usage: report = try await usage(surface, data, output: output)
+        case .skills: report = try await skills(surface, data, output: output)
+        case .triggers: report = try await triggers(surface, data, output: output)
+        case .notifications: report = try await notifications(surface, data, output: output)
+        case .drive: report = try await drive(surface, data, output: output)
+        case .revisions: report = try await revisions(surface, data, output: output)
+        case .sharing: report = try await sharing(surface, data, output: output)
+        case .browser: report = try await browser(surface, data, output: output)
+        case .pages: report = try await pages(surface, data, output: output)
+        case .composerRecovery: report = try await composerRecovery(surface, data, output: output)
+        case .composer: report = try await composer(surface, data, output: output)
+        case .history: report = try await history(surface, data, output: output)
+        case .engagements: report = try await verifyEngagements(surface, data, output: output)
         case .reactions, .reactionRestore, .reactionRemoved:
             report = try await reactions(surface, data, output: output, step: step)
         case .replySend, .replyRestore:
@@ -93,6 +125,7 @@ extension Parity {
         var after: [Group]?
         var beforeStickers: [Sticker]?
         var focusRestored: Bool?
+        var keyboardPicker: Bool?
     }
 
     private static func reactions(_ surface: Surface, _ data: Data, output: URL, step: ChatStep) async throws -> Reactions {
@@ -101,7 +134,7 @@ extension Parity {
         let id = request.messageID
         let row = try reveal(id, content: request.content, in: surface)
         func stickers() -> [ReactionButton] {
-            let pile = surface.transcript.decorations.compactMap { $0 as? ReactionPile }.first { $0.messageID == id }
+            let pile = surface.transcript.reactionPile(id)
             return pile?.stickers.filter { !$0.isHiddenOrHasHiddenAncestor && !$0.visibleRect.isEmpty } ?? []
         }
         func observed() -> [Reactions.Group] {
@@ -123,6 +156,9 @@ extension Parity {
                 return .init(label: label, checked: checked == 1)
             }
         }
+        guard surface.transcript.movingStickers.isEmpty else { throw Failure(reason: "Replayed saved reactions") }
+        surface.transcript.manualStamps = true
+        defer { surface.transcript.manualStamps = false }
         let before = observed()
         let beforeStickers = try observedStickers()
         let owner = request.viewerID
@@ -139,35 +175,39 @@ extension Parity {
                 window.makeFirstResponder(peer), window.firstResponder === peer
             else { throw Failure(reason: "Could not focus the peer sticker") }
             let size = surface.frame.size
+            let initialWidth = surface.transcript.scroll.frame.width
             surface.setFrameSize(.init(width: size.width - 32, height: size.height))
             surface.refresh()
-            guard let rebuilt = stickers().first(where: { $0.identifier == key }),
-                rebuilt !== peer, window.firstResponder === rebuilt
-            else { throw Failure(reason: "Transcript rebuild lost the focused peer sticker") }
-            surface.setFrameSize(size)
-            surface.refresh()
+            guard surface.transcript.scroll.frame.width < initialWidth,
+                let narrow = surface.transcript.rows.first(where: { $0.message.id == id }),
+                let pile = peer.superview,
+                abs(narrow.end ? pile.frame.maxX - narrow.box.maxX : pile.frame.minX - narrow.box.minX) <= 1,
+                stickers().first(where: { $0.identifier == key }) === peer, window.firstResponder === peer
+            else { throw Failure(reason: "Resize moved the sticker away from its message or lost keyboard focus") }
             guard let sticker = stickers().first(where: { $0.emoji == request.emoji && $0.actorID == owner }),
                 window.makeFirstResponder(sticker), window.firstResponder === sticker else {
                 throw Failure(reason: "Missing viewer sticker on reload")
             }
             try hit(sticker, in: surface)
+            surface.setFrameSize(size)
+            surface.refresh()
         } else {
-            try expose(row, in: surface, context: true)
-            try messageAction("Add reaction", in: surface)
-            let actions = surface.actions
-            guard actions.mode == .picker, actions.buttons.count == 48, let first = actions.buttons.first else {
-                throw Failure(reason: "Incomplete reaction grid")
-            }
-            try chatKey(first, 53)
-            guard actions.mode == .context, (surface.window?.firstResponder as? NSButton)?.title == "Add reaction" else {
-                throw Failure(reason: "Escape lost the reaction trigger")
-            }
-            try messageAction("Add reaction", in: surface)
-            try capture(surface, to: output.appendingPathComponent("nova-picker.png"))
-            try messageAction("Thumbs up", in: surface)
+            try verifyReactionPicker(row, in: surface, output: output)
+            surface.refresh()
+            guard let face = stickers().first(where: { $0.actorID == owner })?.face,
+                surface.transcript.movingStickers.filter(\.stamping) == [face], surface.client.reactionPending(messageID: id, emoji: request.emoji)
+            else { throw Failure(reason: "Picker did not stamp only the new actor before the receipt") }
+            surface.transcript.advanceStickers(by: 0.065)
+            try capture(surface, to: output.appendingPathComponent("nova-stamp.png"))
+            surface.transcript.advanceStickers(by: 0.29)
+            try capture(surface, to: output.appendingPathComponent("nova-impact.png"))
+            surface.transcript.advanceStickers(by: 1)
         }
         try await wait("Observe the changed reaction pile") {
             !surface.client.reactionPending(messageID: id, emoji: request.emoji) && observed() != before
+        }
+        if !restoring && !surface.transcript.movingStickers.isEmpty {
+            throw Failure(reason: "Server receipt replayed the reaction")
         }
         guard surface.actions.isHidden else { throw Failure(reason: "Reaction menu stayed open") }
         try capture(surface, to: output.appendingPathComponent(restoring ? "nova-removed.png" : "nova-reactions.png"))
@@ -179,6 +219,56 @@ extension Parity {
             return .init(messageID: id, stickers: visibleStickers, before: before, after: observed(),
                 beforeStickers: beforeStickers, focusRestored: true)
         }
-        return .init(messageID: id, stickers: visibleStickers, reactions: observed(), beforeStickers: beforeStickers)
+        return .init(messageID: id, stickers: visibleStickers, reactions: observed(),
+            beforeStickers: beforeStickers, keyboardPicker: true)
+    }
+
+    private static func verifyReactionPicker(_ row: MessageRow, in surface: Surface, output: URL) throws {
+        let actions = surface.actions
+        let view = surface.transcript.view
+        guard let window = surface.window, window.makeFirstResponder(view) else {
+            throw Failure(reason: "Could not focus transcript before opening the reaction picker")
+        }
+        try expose(row, in: surface, context: true)
+        try messageAction("Add reaction", in: surface)
+        guard actions.mode == .picker, actions.buttons.count == 48,
+            let first = window.firstResponder as? MessageActionButton, first.tag == 0 else {
+            throw Failure(reason: "Incomplete reaction grid or missing initial focus")
+        }
+        try chatKey(first, 125)
+        guard let next = window.firstResponder as? MessageActionButton, next.tag == 6, next.showsRing else {
+            throw Failure(reason: "ArrowDown did not focus the next picker row")
+        }
+        try chatKey(next, 53)
+        guard actions.mode == .context, let trigger = window.firstResponder as? MessageActionButton,
+            trigger.title == "Add reaction", trigger.showsRing else {
+            throw Failure(reason: "Escape lost the reaction trigger")
+        }
+        try chatKey(trigger, 53)
+        guard actions.isHidden, window.firstResponder === view else {
+            throw Failure(reason: "Closing the context menu did not restore transcript focus")
+        }
+        try expose(row, in: surface, context: true)
+        let outside = CGPoint(x: 4, y: 4)
+        guard surface.hitTest(surface.convert(outside, to: surface.superview)) === actions,
+            let click = NSEvent.mouseEvent(with: .leftMouseDown, location: surface.convert(outside, to: nil),
+                modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else {
+            throw Failure(reason: "Context actions did not intercept the outside click")
+        }
+        actions.mouseDown(with: click)
+        guard actions.isHidden, window.firstResponder === view else {
+            throw Failure(reason: "The outside click did not dismiss and restore focus")
+        }
+        try expose(row, in: surface, context: true)
+        try messageAction("Add reaction", in: surface)
+        try capture(surface, to: output.appendingPathComponent("nova-picker.png"))
+        guard let thumb = window.firstResponder as? MessageActionButton, thumb.title == "Thumbs up" else {
+            throw Failure(reason: "Reopened picker lost its first choice")
+        }
+        try chatKey(thumb, 36)
+        guard window.firstResponder === view else {
+            throw Failure(reason: "Choosing a reaction did not restore transcript focus")
+        }
     }
 }

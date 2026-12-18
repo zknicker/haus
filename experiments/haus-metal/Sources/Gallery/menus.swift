@@ -19,6 +19,7 @@ extension GalleryView {
     }
 
     func contextMenu(for control: Command) -> NSMenu? {
+        guard control.action != .nativePicker else { return nil }
         let menu = NSMenu()
         menu.autoenablesItems = false
         func add(_ title: String, _ command: Command) {
@@ -104,7 +105,7 @@ extension GalleryView {
             text = scene.controls.first { $0.semanticRole == .message && $0.copyContent == .snippet }?.title ?? ""
         case .sent: text = scene.submitted
         case .link:
-            text = scene.current.title == "Tools & sources" && owner.title == "Release notes · Haus"
+            text = scene.story == .story16_tools && owner.action == .select && owner.value == 0
                 ? "https://haus.chat/changelog" : "https://haus.chat"
         case .draft: text = scene.draft
         case .markdown: text = owner.title

@@ -13,12 +13,12 @@ extension Command {
 
 extension Scene {
     func portrait(at point: CGPoint) -> Command? {
-        guard current.title == "Avatars & badges" else { return nil }
+        guard story == .story52_identity else { return nil }
         return accessibleItems.last { $0.isPortrait && $0.bounds.contains(point) }
     }
 
     var portraitGroup: (label: String, bounds: CGRect)? {
-        guard current.title == "Avatars & badges" else { return nil }
+        guard story == .story52_identity else { return nil }
         let portraits = accessibleItems.filter(\.isPortrait)
         let names = portraits.map(\.title).joined(separator: ", ")
         let bounds = portraits.reduce(CGRect.null) { $0.union($1.bounds) }
@@ -26,7 +26,7 @@ extension Scene {
     }
 
     func accessibilityText(_ control: Command) -> String {
-        if control.type == .value, control.title == "count", current.title == "Avatars & badges" {
+        if control.type == .value, control.title == "count", story == .story52_identity {
             return "\(control.value) unread"
         }
         return text(control)
@@ -35,7 +35,7 @@ extension Scene {
 
 extension GalleryView {
     private var fileCollection: Bool {
-        scene.current.title == "Data grid" || (scene.current.title == "Cards" && scene.state.variant == 2)
+        scene.story == .story53_list || (scene.story == .story51_cards && scene.state.variant == 2)
     }
     private var fileRows: [Command] {
         scene.controls.filter { $0.semanticRole == .row && $0.action == .select }
@@ -45,9 +45,9 @@ extension GalleryView {
         if item.isPortrait {
             child.setAccessibilityRole(.image)
             child.setAccessibilityValue(nil)
-        } else if item.semanticRole == .slider, scene.current.title == "Avatars & badges" {
+        } else if item.semanticRole == .slider, scene.story == .story52_identity {
             child.setAccessibilityValueDescription("\(item.value) unread")
-        } else if item.action == .trigger, scene.current.title == "Data grid" {
+        } else if item.action == .trigger, scene.story == .story53_list {
             child.setAccessibilityValueDescription(scene.state.trigger == 0 ? "Ascending" : "Descending")
         }
     }
@@ -60,7 +60,7 @@ extension GalleryView {
     }
 
     func handleCollectionAction(_ item: Command) -> Bool {
-        if item.action == .amount, item.semanticRole == .button, scene.current.title == "Avatars & badges" {
+        if item.action == .amount, item.semanticRole == .button, scene.story == .story52_identity {
             scene.send(item)
             focus(scene.controls.first { $0.id == item.id })
             announce("\(scene.state.amount) unread")

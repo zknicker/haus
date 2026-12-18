@@ -12,11 +12,60 @@ extension Scene {
 }
 
 extension Command {
-    var isSidebarSplitter: Bool { action == .split && title == "Resize sidebar" }
+    var isSidebarSplitter: Bool { action == .split && control_key == 1 }
+    var isPaneSplitter: Bool { action == .split && semanticRole == .splitter && !isSidebarSplitter }
     var isMediaTile: Bool { type == .target && action == .panel }
 }
 
 extension GalleryView {
+    override func resetCursorRects() {
+        super.resetCursorRects()
+        for item in scene.controls {
+            if item.isSidebarSplitter { addCursorRect(item.bounds, cursor: .resizeLeftRight) }
+            if item.semanticRole == .movable { addCursorRect(item.bounds, cursor: .openHand) }
+        }
+    }
+
+    func alignPaneSplitter(replacing: Bool) {
+        let layout = scene.modal ? nil : KitPaneSplitter.layout(in: scene.items)
+        if replacing || layout == nil {
+            if window?.firstResponder === paneSplitter { window?.makeFirstResponder(self) }
+            paneSplitter?.conceal()
+            paneSplitter?.removeFromSuperview()
+            paneSplitter = nil
+        }
+        guard let layout else { return }
+        if paneSplitter == nil {
+            let splitter = KitPaneSplitter()
+            let id = layout.target.id
+            splitter.identifier = NSUserInterfaceItemIdentifier("pane-divider")
+            splitter.isUncovered = { [weak self] in
+                guard let self else { return false }
+                return activeMenu == nil
+            }
+            splitter.onResize = { [weak self] position, viaKeyboard in
+                guard let self else { return }
+                if viaKeyboard { scene.keyboardNavigation = true }
+                scene.send(.split, Int32(position.rounded()))
+            }
+            splitter.onFocusChange = { [weak self] focus in
+                guard let self else { return }
+                let previousRing = scene.focusRing
+                if focus == .unfocused {
+                    if scene.focus == id { scene.focus = nil }
+                } else {
+                    scene.keyboardNavigation = focus == .keyboard
+                    scene.focus = id
+                }
+                if previousRing != scene.focusRing, window?.isVisible == true { draw() }
+            }
+            splitter.onTab = { [weak self] backwards in self?.moveFocus(backwards: backwards) }
+            addSubview(splitter)
+            paneSplitter = splitter
+        }
+        paneSplitter?.update(target: layout.target, range: layout.range)
+    }
+
     func handleLayoutKey(_ event: NSEvent) -> Bool {
         guard event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
             let focused = scene.focused
