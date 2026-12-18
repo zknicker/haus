@@ -38,7 +38,9 @@ final class MessageActions: NSView, DisplayScene {
     var pressed: String? { nil }
     override var isFlipped: Bool { true }
 
-    func identifier(_ item: Command) -> String { item.title }
+    func identifier(_ item: Command) -> String {
+        KitControlID(item.option, role: item.role, value: item.value).rawValue
+    }
     func text(_ item: Command) -> String { item.title }
 
     override init(frame: CGRect) {
@@ -105,8 +107,6 @@ final class MessageActions: NSView, DisplayScene {
     }
 
     private func render(_ next: Presentation) {
-        let focus = window?.firstResponder as? MessageActionButton
-        let preserve = ownsFocus && next.mode == presentation?.mode ? focus?.title : nil
         presentation = next
         func populate() -> Int {
             Int(nova_message_actions(mode.rawValue, MessageRect(next.area), MessageRect(next.origin), next.selected,
@@ -121,9 +121,14 @@ final class MessageActions: NSView, DisplayScene {
         items.removeSubrange(count...)
         let start = items.lastIndex { $0.type == .modal } ?? 0
         controls = items[start...].filter { $0.type == .target }
-        let old = Dictionary(uniqueKeysWithValues: buttons.map { ($0.title, $0) })
+        var reusable = buttons.indexedForReuse()
         for (i, item) in controls.enumerated() {
-            let button = old[item.title] ?? MessageActionButton(title: item.title, target: self, action: #selector(choose))
+            let id = identifier(item)
+            let button = reusable.removeValue(forKey: id) ?? MessageActionButton(
+                title: item.title, target: self, action: #selector(choose))
+            button.identifier = NSUserInterfaceItemIdentifier(id)
+            button.setAccessibilityIdentifier(id)
+            button.title = item.title
             button.tag = i
             button.isBordered = false
             button.isTransparent = true
@@ -139,14 +144,9 @@ final class MessageActions: NSView, DisplayScene {
             }
             if button.superview == nil { addSubview(button) }
         }
-        for button in old.values where !controls.contains(where: { $0.title == button.title }) {
-            button.removeFromSuperview()
-        }
-        hover = nil
+        for button in reusable.values { button.removeFromSuperview() }
+        if let hover, reusable[hover] != nil { self.hover = nil }
         setAccessibilityLabel(mode == .picker ? "Add a reaction" : "Message actions")
-        if let preserve, let index = controls.firstIndex(where: { $0.title == preserve }) {
-            focusButton(index, keyboard: focus?.keyboard == true)
-        }
         needsDisplay = true
     }
 
@@ -208,10 +208,10 @@ final class MessageActions: NSView, DisplayScene {
     override func draw(_ dirtyRect: NSRect) {
         if let context = NSGraphicsContext.current?.cgContext { drawContent(in: context) }
         let colors = Palette(self)
-        for case let button as MessageActionButton in buttons where button.showsRing || hover == button.title || button.isHighlighted {
+        for case let button as MessageActionButton in buttons where button.showsRing || hover == button.identifier?.rawValue || button.isHighlighted {
             let control = controls[button.tag]
             let path = KitCorners.path(button.frame, radius: CGFloat(control.radius), round: control.curve == 1)
-            if hover == button.title || button.isHighlighted {
+            if hover == button.identifier?.rawValue || button.isHighlighted {
                 colors[.text].withAlphaComponent(button.isHighlighted ? 0.13 : 0.07).setFill()
                 path.fill()
             }
@@ -270,7 +270,8 @@ final class MessageActions: NSView, DisplayScene {
 
     func focusButton(_ i: Int, keyboard: Bool) {
         guard let command = controls.indices.contains(i) ? controls[i] : nil,
-            let button = buttons.first(where: { $0.title == command.title }) as? MessageActionButton else { return }
+            let button = buttons.first(where: { $0.identifier?.rawValue == identifier(command) }) as? MessageActionButton
+        else { return }
         button.keyboard = keyboard
         window?.makeFirstResponder(button)
         needsDisplay = true

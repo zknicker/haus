@@ -102,12 +102,16 @@ import AppKit
     }
 
     static func capture(_ surface: Surface, to url: URL) throws {
+        for buttons in [surface.buttons as [NSButton], surface.actions.buttons] {
+            let ids = Set(buttons.compactMap(\.identifier))
+            guard ids.count == buttons.count else { throw Failure(reason: "Duplicate or missing control identity") }
+        }
         let png = try surface.renderer.snapshot(
             surface.scene, time: surface.time,
             overlays: [surface.transcript.scroll, surface.transcript.engagement, surface.transcript.latest,
                        surface.editorScroll,
                        surface.files, surface.mentions.overlay, surface.promptScroll, surface.commands,
-                       surface.actions, surface.viewer])
+                       surface.actions, surface.viewer] + (surface.modelList.map { [$0.surface] } ?? []))
         try png.write(to: url)
     }
 

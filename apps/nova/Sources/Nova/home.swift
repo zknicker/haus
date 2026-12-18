@@ -71,6 +71,13 @@ extension Surface: NSTextViewDelegate {
             }
             if !picker.isEnabled, scene.hover == picker.identifier?.rawValue { scene.hover = nil }
         }
+        if modelList != nil {
+            if covered || homePickerTarget(.model)?.type != .target {
+                closeModelPicker(animated: false)
+            } else {
+                placeModelPicker()
+            }
+        }
     }
 
     func moveHomeFocus(from view: NSView, backwards: Bool) -> Bool {
@@ -152,7 +159,7 @@ extension Surface: NSTextViewDelegate {
 
     func pickerMenu(_ button: TargetButton) -> NSMenu? {
         let target = scene.controls[button.tag]
-        guard let picker = target.homePicker, !target.isNativeHomePicker else { return nil }
+        guard let picker = target.homePicker, !target.isNativeHomePicker, picker != .model else { return nil }
         let menu = NSMenu(title: picker.title)
         menu.autoenablesItems = false
         let home = client.home

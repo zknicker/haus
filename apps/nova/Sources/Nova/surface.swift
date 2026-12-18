@@ -25,6 +25,7 @@ import NovaClient
     let machinePicker = KitPicker(label: "Machine")
     let promptScroll = NSScrollView()
     let prompt = KitEditor(frame: .zero)
+    var modelList: KitSearchList?
     private(set) var buttons: [TargetButton] = []
     private(set) var submissions = 0
     private(set) var time: Float = 1.25
@@ -142,7 +143,7 @@ import NovaClient
         updateMotion()
     }
 
-    private var motionAllowed: Bool {
+    var motionAllowed: Bool {
         window?.occlusionState.contains(.visible) == true
             && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
@@ -160,8 +161,7 @@ import NovaClient
 
     func refresh(scroll: Int32 = 0) {
         if client.tabs.current == nil && !commands.isHidden { commands.close() }
-        let focusedChat = focusedSidebarChat
-        let recoveryFocus = (window?.firstResponder as? TargetButton)?.recoveryIdentifier
+        let recoveryFocus = (window?.firstResponder as? TargetButton).flatMap { $0.isRecovery ? $0 : nil }
         let sameChat = editingChat == client.chatID && bounds.size == scene.size
         let previousRecovery = scene.recoveryTitle
         scene.rebuild(size: bounds.size, appearance: effectiveAppearance, scroll: scroll)
@@ -184,19 +184,24 @@ import NovaClient
         let targets = controls.enumerated().filter {
             !$0.element.isNativeHomePicker && ![.prompt, .transcript, .editor, .files, .webContent, .divider].contains($0.element.action)
         }
-        while buttons.count > targets.count { buttons.removeLast().removeFromSuperview() }
-        while buttons.count < targets.count {
+        // Reuse each native control by its stable identity so focus and tracking follow a reorder.
+        var reusable = buttons.indexedForReuse()
+        buttons = targets.map { _, target in
+            let id = scene.identifier(target)
+            if let button = reusable.removeValue(forKey: id) { return button }
             let button = TargetButton(title: "", target: self, action: #selector(activateControl))
             button.isBordered = false
             button.isTransparent = true
-            buttons.append(button)
+            button.identifier = NSUserInterfaceItemIdentifier(id)
+            button.setAccessibilityIdentifier(id)
             addSubview(button, positioned: .below, relativeTo: commands)
+            return button
         }
+        for button in reusable.values { button.removeFromSuperview() }
         for (button, (index, target)) in zip(buttons, targets) {
             button.tag = index
             button.isEnabled = target.type == .target
             button.title = scene.label(target)
-            button.identifier = NSUserInterfaceItemIdentifier(scene.identifier(target))
             button.frame = target.bounds
             button.setAccessibilityLabel(button.title)
             button.cell?.setAccessibilityLabel(button.title)
@@ -212,12 +217,8 @@ import NovaClient
                     || (target.action == .selectPage && scene.browser.active == Int(target.value)))
             button.toolTip = button.title
         }
-        if let recoveryFocus {
-            if let control = buttons.first(where: { $0.isEnabled && $0.identifier == recoveryFocus }) {
-                window?.makeFirstResponder(control)
-            } else if !editor.isHiddenOrHasHiddenAncestor {
-                window?.makeFirstResponder(editor)
-            }
+        if let recoveryFocus, recoveryFocus.superview == nil, !editor.isHiddenOrHasHiddenAncestor {
+            window?.makeFirstResponder(editor)
         }
         let pickers = availableHomePickers
         scene.focus = pickers.first { window?.firstResponder === $0 }?.identifier?.rawValue
@@ -227,11 +228,6 @@ import NovaClient
             !buttons.contains(where: { $0.identifier?.rawValue == hover }) {
             scene.hover = nil
         }
-        if let focusedChat, focusedChat != focusedSidebarChat,
-            let button = buttons.first(where: { sidebarRow($0)?.chat?.id == focusedChat })
-        {
-            window?.makeFirstResponder(button)
-        }
         renderer.invalidate()
         updateMotion()
         if window != nil { draw() }
@@ -239,6 +235,10 @@ import NovaClient
     }
 
     override func accessibilityChildren() -> [Any]? {
+        if let list = modelList {
+            let open: [Any?] = [list.search?.field, list.accessibility?.element, list.empty, list.effort?.slider]
+            return open.compactMap { $0 }
+        }
         if actions.modal { return [actions] }
         if !viewer.isHidden { return [viewer] }
         if !commands.isHidden { return [commands] }
@@ -248,6 +248,7 @@ import NovaClient
     override var acceptsFirstResponder: Bool { client.sections.current != nil }
 
     override func mouseDown(with event: NSEvent) {
+        if let list = modelList { return list.pointer(event) }
         guard commands.isHidden, let item = scene.hit(convert(event.locationInWindow, from: nil)),
             item.action == .editor || item.action == .prompt
         else { return super.mouseDown(with: event) }
@@ -268,6 +269,7 @@ import NovaClient
     }
 
     override func scrollWheel(with event: NSEvent) {
+        if let list = modelList { return list.pointer(event) }
         let point = convert(event.locationInWindow, from: nil)
         let sidebar = scene.controls.first { $0.action == .sidebar }
         let overSidebar = sidebar.map { point.x >= $0.bounds.minX && point.x < $0.bounds.maxX } ?? false

@@ -124,7 +124,7 @@ extension Command { var action: Action { Action(rawValue: option)! } }
             state.projects_available = home.options(.project).contains { $0.id != nil && $0.enabled } ? 1 : 0
             state.machines_available = home.options(.machine).contains { $0.id != nil && $0.enabled } ? 1 : 0
             state.notice = home.notice == nil ? 0 : home.failure == nil ? 1 : 2
-            state.effort = home.options(.effort).count > 1 ? 1 : 0
+            state.models_available = home.options(.model).isEmpty ? 0 : 1
             state.branch = home.selected(.repo)?.id == nil ? 0 : home.options(.branch).isEmpty ? 1 : 2
         }
         let draft = client.draft
@@ -215,11 +215,24 @@ extension Command { var action: Action { Action(rawValue: option)! } }
     func recoveryPreview(_ item: Command) -> String { previews[Int(item.value)] }
 
     func identifier(_ item: Command) -> String {
-        if item.action == .divider { return "pane-divider" }
-        if item.action == .restore || item.action == .discard {
-            return "\(item.option)/\(recoveries[Int(item.value)].id)"
+        let index = Int(item.value)
+        let entity: String
+        switch item.action {
+        case .divider: return "pane-divider"
+        case .restore, .discard: entity = recoveries[index].id
+        case .sidebar:
+            entity = switch rows[index] {
+            case .chat(let chat): "chat/" + chat.id
+            case .task(let task): "task/" + task.id
+            case .tasks: "tasks"
+            case .captains: "captains"
+            case .folder(let folder): "folder/" + folder.id
+            }
+        case .selectTab, .closeTab: entity = tabs.pages[index].id.uuidString
+        case .selectPage, .closePage: entity = browser.pages[index].pageID.uuidString
+        default: return KitControlID(item.option, role: item.role, value: item.control_key == 0 ? item.value : item.control_key).rawValue
         }
-        return "\(item.option)/\(item.value)/\(item.title)"
+        return KitControlID(item.option, entity: entity).rawValue
     }
 
     func label(_ item: Command) -> String {

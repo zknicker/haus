@@ -20,7 +20,7 @@ package struct Tabs {
     private static let historyLimit = 50, closedLimit = 20
 
     package struct Page {
-        let id = UUID()
+        package let id = UUID()
         var past: [Destination] = []
         package var destination: Destination
         var future: [Destination] = []

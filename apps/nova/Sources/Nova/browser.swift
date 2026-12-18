@@ -3,6 +3,7 @@ import WebKit
 
 @MainActor final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate {
     final class Page: WKWebView {
+        let pageID = UUID()
         var observations: [NSKeyValueObservation] = []
         var failed = false
         var requestedURL: URL?

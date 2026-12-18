@@ -103,12 +103,65 @@ extension Parity {
         let modelOption = "GPT-5.6 Terra"
         let modelButton = try target("Model · " + home.label(.model), in: surface)
         try tab(machine, to: modelButton)
-        guard let modelMenu = surface.pickerMenu(modelButton), let item = modelMenu.item(withTitle: modelOption),
-            item.isEnabled, item.state == .off
+        let modelPoint = surface.convert(CGPoint(x: modelButton.frame.midX, y: modelButton.frame.midY), to: surface.superview)
+        func openModels() throws -> (KitSearchList, NSTextView) {
+            modelButton.performClick(nil)
+            guard let list = surface.modelList, let editor = list.search?.field.currentEditor() as? NSTextView,
+                window.firstResponder === editor, surface.hitTest(modelPoint) === surface
+            else { throw Failure(reason: "Model picker did not open with search focus") }
+            return (list, editor)
+        }
+        var (list, editor) = try openModels()
+        guard let modelRows = list.accessibility?.element.accessibilityChildren() as? [NSAccessibilityElement],
+            modelRows.contains(where: { $0.accessibilityRole() == .row && $0.isAccessibilityEnabled() }),
+            let slider = list.effort?.slider, slider.isAccessibilityEnabled()
+        else { throw Failure(reason: "Missing model rows or effort slider") }
+        try capture(surface, to: output.appendingPathComponent("nova-model.png"))
+        guard let row = list.items.firstIndex(where: { $0.selected }) else {
+            throw Failure(reason: "Missing selected model")
+        }
+        let bounds = list.surface.visibleRowBounds(row)
+        let point = list.surface.convert(CGPoint(x: bounds.midX, y: bounds.midY), to: nil)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            guard let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+            else { throw Failure(reason: "Missing model click") }
+            guard let hit = surface.hitTest(surface.superview?.convert(point, from: nil) ?? point),
+                hit === surface else { throw Failure(reason: "Model click hit a covered control") }
+            if type == .leftMouseDown { hit.mouseDown(with: event) } else { hit.mouseUp(with: event) }
+        }
+        guard surface.modelList == nil else { throw Failure(reason: "Model did not commit on release") }
+        guard window.firstResponder === modelButton else {
+            throw Failure(reason: "Clicking the model row did not return to the trigger")
+        }
+        (list, editor) = try openModels()
+        guard let previous = list.accessibility?.element.accessibilityChildren()?.compactMap({ $0 as? NSAccessibilityElement })
+            .first(where: { $0.accessibilityRole() == .row && $0.isAccessibilityEnabled() })
+        else { throw Failure(reason: "Missing selectable model") }
+        editor.insertText("no such model", replacementRange: editor.selectedRange())
+        editor.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        guard list.items.isEmpty, list.empty != nil, surface.modelList === list, !previous.accessibilityPerformPress() else {
+            throw Failure(reason: "Model search kept stale choices or accepted Return with no match")
+        }
+        editor.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        guard surface.modelList === list, editor.string.isEmpty, !list.items.isEmpty else {
+            throw Failure(reason: "First Escape did not clear the model search")
+        }
+        editor.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        guard surface.modelList == nil, window.firstResponder === modelButton else {
+            throw Failure(reason: "Second Escape did not dismiss the model picker and restore focus")
+        }
+        (list, editor) = try openModels()
+        editor.insertText("terra", replacementRange: editor.selectedRange())
+        editor.doCommand(by: #selector(NSResponder.moveDown(_:)))
+        guard let first = list.items.first(where: \.available), first.title == modelOption, !first.selected,
+            let chosen = home.options(.model).first(where: { $0.id == first.id })?.id
         else { throw Failure(reason: "Expected \(modelOption) in \(home.options(.model))") }
-        modelMenu.performActionForItem(at: modelMenu.index(of: item))
-        guard modelButton.title == "Model · " + modelOption,
-            let effort = home.selected(.effort)?.id, window.firstResponder === surface.prompt
+        editor.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        guard surface.modelList == nil, home.selected(.model)?.id == chosen,
+            modelButton.title == "Model · " + modelOption,
+            let effort = home.selected(.effort)?.id, window.firstResponder === modelButton
         else {
             throw Failure(reason: "Missing selected model, effort or prompt focus")
         }

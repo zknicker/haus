@@ -19,6 +19,7 @@ import NovaClient
     func windowDidResignKey(_ notification: Notification) {
         surface.actions.close()
         surface.mentions.close()
+        surface.closeModelPicker(animated: false)
         surface.viewportChanged()
     }
     func windowDidChangeOcclusionState(_ notification: Notification) {

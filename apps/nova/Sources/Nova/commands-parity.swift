@@ -60,18 +60,56 @@ extension Parity {
             throw Failure(reason: "The sidebar header is still exposed when hidden")
         }
 
-        try shortcut("k", 40, .command)
-        guard let editor = menu.search.currentEditor() as? NSTextView else {
-            throw Failure(reason: "Command search did not accept input")
+        func enter(_ field: NSTextView, _ text: String) {
+            field.insertText(text, replacementRange: field.selectedRange())
+            menu.layoutSubtreeIfNeeded()
         }
-        editor.insertText("Drive", replacementRange: editor.selectedRange())
-        menu.layoutSubtreeIfNeeded()
+        func openMenu() throws -> NSTextView {
+            try shortcut("k", 40, .command)
+            guard let editor = menu.search.currentEditor() as? NSTextView else {
+                throw Failure(reason: "Command search did not accept input")
+            }
+            return editor
+        }
+
+        let editor = try openMenu()
+        enter(editor, "Drive")
         guard let stack = menu.table.view(atColumn: 0, row: 0, makeIfNecessary: true) as? NSStackView,
             (stack.arrangedSubviews.first as? NSTextField)?.stringValue == "Drive",
             stack.visibleRect.height > 0, menu.table.selectedRow == 0, menu.search.stringValue == "Drive"
         else { throw Failure(reason: "Missing Drive in the filtered menu") }
         try capture(surface, to: output.appendingPathComponent("nova-menu.png"))
-        editor.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+
+        // Same sequence as the Electron command search review: arrows keep the query and focus,
+        // the first Escape clears, typing resumes after an arrow, the second Escape closes.
+        let route = client.destination
+        editor.doCommand(by: #selector(NSResponder.moveDown(_:)))
+        guard menu.search.stringValue == "Drive", menu.search.currentEditor() === editor,
+            client.destination == route, !menu.isHidden,
+            editor.accessibilityRole() == .comboBox, editor.isAccessibilityExpanded()
+        else { throw Failure(reason: "An arrow key changed the query, focus or route") }
+        editor.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        guard menu.search.stringValue.isEmpty, !menu.isHidden, menu.search.currentEditor() === editor,
+            menu.table.numberOfRows > 1
+        else { throw Failure(reason: "The first Escape did not clear the query and keep the menu open") }
+        enter(editor, "i")
+        editor.doCommand(by: #selector(NSResponder.moveDown(_:)))
+        enter(editor, "n")
+        guard menu.search.stringValue == "in", menu.search.currentEditor() === editor,
+            menu.table.numberOfRows > 0, menu.table.selectedRow == 0
+        else { throw Failure(reason: "Typing after an arrow lost the query or highlight") }
+        editor.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        guard menu.search.stringValue.isEmpty, !menu.isHidden else {
+            throw Failure(reason: "Escape did not clear the second query")
+        }
+        editor.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        guard menu.isHidden, client.destination == route else {
+            throw Failure(reason: "The second Escape did not close the menu in place")
+        }
+
+        let reopened = try openMenu()
+        enter(reopened, "Drive")
+        reopened.doCommand(by: #selector(NSResponder.insertNewline(_:)))
 
         var routes: [String] = []
         var activeRail: [String] = []

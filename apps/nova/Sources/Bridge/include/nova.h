@@ -12,7 +12,7 @@ typedef struct {
     float editor_height, recovery_width;
     int32_t pages, page, web_focused, page_loading, page_failed;
     float divider, minimum_width;
-    int32_t is_home, enabled, sending, notice, effort, branch, projects_available, machines_available;
+    int32_t is_home, enabled, sending, notice, models_available, branch, projects_available, machines_available;
     float picker_widths[6];
     int32_t hidden, rail, route, section_rows, section_first, section_failed;
 } Workspace;

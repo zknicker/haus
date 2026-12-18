@@ -132,7 +132,11 @@ extension Surface: NSMenuItemValidation {
             }
         case .newTask: openTaskPrompt()
         case .pick:
-            pickerMenu(sender)?.popUp(positioning: nil, at: .zero, in: sender)
+            if control.homePicker == .model {
+                showModelPicker(from: sender)
+            } else {
+                pickerMenu(sender)?.popUp(positioning: nil, at: .zero, in: sender)
+            }
         case .start: client.startTask()
         case .prompt, .transcript, .editor, .files, .webContent, .divider: preconditionFailure("Native input")
         }
@@ -189,9 +193,7 @@ final class TargetButton: NSButton {
     var modifiers: NSEvent.ModifierFlags = []
     var middle = false
     private(set) var trackingID: NSUserInterfaceItemIdentifier?
-    var recoveryIdentifier: NSUserInterfaceItemIdentifier? {
-        controlAction == .restore || controlAction == .discard ? identifier : nil
-    }
+    var isRecovery: Bool { controlAction == .restore || controlAction == .discard }
 
     private var surface: Surface? { superview as? Surface }
     private var hoverArea: NSTrackingArea?

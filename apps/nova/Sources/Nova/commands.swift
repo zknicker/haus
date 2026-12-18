@@ -5,6 +5,7 @@ import NovaClient
 extension Surface {
     @objc func showCommands() {
         guard viewer.isHidden && !actions.modal else { return }
+        closeModelPicker(animated: false)
         actions.close()
         if commands.isHidden {
             guard client.tabs.current != nil else { return }
@@ -75,11 +76,13 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
         search.stringValue = ""
         filter()
         window?.makeFirstResponder(search)
+        link()
         surface.alignHomePickers()
         surface.viewportChanged()
     }
 
     func close() {
+        KitCommandSearch.unlink(search.currentEditor())
         isHidden = true
         results = []
         table.reloadData()
@@ -119,14 +122,17 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
     }
 
     @objc private func run() {
-        guard results.indices.contains(table.selectedRow) else { return }
-        let choice = results[table.selectedRow]
+        let current = results.indices.contains(table.selectedRow) ? table.selectedRow : nil
+        guard let row = KitCommandSearch.commit(highlighted: current, count: results.count) else { return }
+        let choice = results[row]
         close()
         guard let surface, surface.client.availablePages.contains(choice.destination) else { return }
         surface.navigate(.go(choice.destination))
     }
 
-    func controlTextDidChange(_ obj: Notification) { filter() }
+    func controlTextDidChange(_ obj: Notification) {
+        if (search.currentEditor() as? NSTextView)?.hasMarkedText() != true { filter() }
+    }
 
     private func filter() {
         guard let client = surface?.client else { return }
@@ -140,29 +146,50 @@ final class CommandMenu: NSView, NSSearchFieldDelegate, NSTableViewDataSource, N
         choices += client.sidebar.tasks.map {
             Choice(title: $0.title, destination: .task($0.id), hint: $0.shortID)
         }
-        let query = search.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        results = choices.filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) }
+        results = choices.filter { KitCommandSearch.matches($0.title, query: search.stringValue) }
         empty.isHidden = !results.isEmpty
         table.reloadData()
-        if !results.isEmpty { select(0) }
+        select(0)
         needsLayout = true
         layoutSubtreeIfNeeded()
+        link()
     }
 
-    private func select(_ index: Int) {
-        guard results.indices.contains(index) else { return }
+    private func select(_ index: Int?) {
+        guard let index, results.indices.contains(index) else { return }
         table.selectRowIndexes(IndexSet(integer: index), byExtendingSelection: false)
         table.scrollRowToVisible(index)
     }
 
+    private func move(_ step: Int) {
+        let current = results.indices.contains(table.selectedRow) ? table.selectedRow : nil
+        select(KitCommandSearch.step(step, from: current, count: results.count))
+        link()
+    }
+
+    private func link() {
+        let row = results.indices.contains(table.selectedRow)
+            ? table.rowView(atRow: table.selectedRow, makeIfNecessary: true) : nil
+        KitCommandSearch.link(search.currentEditor(), rows: results.count, selected: row)
+    }
+
+    /// The row highlighted by default is the first one, so only a moved highlight counts.
+    private func escape() {
+        switch KitCommandSearch.escape(query: search.stringValue, moved: table.selectedRow > 0) {
+        case .clear:
+            search.stringValue = ""
+            filter()
+        case .close: close()
+        }
+    }
+
     func control(_ control: NSControl, textView: NSTextView, doCommandBy command: Selector) -> Bool {
+        guard !textView.hasMarkedText() else { return false }
         switch command {
         case #selector(NSResponder.insertNewline(_:)): run()
-        case #selector(NSResponder.moveDown(_:)), #selector(NSResponder.insertTab(_:)):
-            select(table.selectedRow + 1)
-        case #selector(NSResponder.moveUp(_:)), #selector(NSResponder.insertBacktab(_:)):
-            select(table.selectedRow - 1)
-        case #selector(NSResponder.cancelOperation(_:)): close()
+        case #selector(NSResponder.moveDown(_:)), #selector(NSResponder.insertTab(_:)): move(1)
+        case #selector(NSResponder.moveUp(_:)), #selector(NSResponder.insertBacktab(_:)): move(-1)
+        case #selector(NSResponder.cancelOperation(_:)): escape()
         default: return false
         }
         return true

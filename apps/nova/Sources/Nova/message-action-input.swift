@@ -15,13 +15,13 @@ final class MessageActionButton: NSButton {
     }
 
     override func mouseEntered(with event: NSEvent) {
-        actions?.hover = title
+        actions?.hover = identifier?.rawValue
         actions?.needsDisplay = true
     }
 
     override func mouseExited(with event: NSEvent) {
         guard let actions else { return }
-        if actions.hover == title { actions.hover = nil }
+        if actions.hover == identifier?.rawValue { actions.hover = nil }
         actions.needsDisplay = true
         if !actions.modal, !actions.ownsFocus, !actions.isOverToolbar(event.locationInWindow),
             let surface = actions.superview as? Surface {
