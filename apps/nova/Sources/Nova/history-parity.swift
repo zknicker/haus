@@ -87,6 +87,13 @@ extension Parity {
             throw Failure(reason: "The code copy button changed the source")
         }
         view.scroll(CGPoint(x: 0, y: readingTop))
+        // A chat behind another destination must reopen at the same message,
+        // even after loading an older page and changing the window width.
+        try await leaveAndReturn(surface)
+        let restored = try historyRow(request.anchorID, in: surface)
+        guard abs(restored.box.minY - view.visibleRect.minY - before) <= 1 else {
+            throw Failure(reason: "Back lost the reading position")
+        }
         try Data().write(to: output.appendingPathComponent("nova-history-reading"))
         try await wait("Offer the newer page while browsing history") {
             client.isBrowsingHistory && !transcript.latest.isHidden
@@ -112,12 +119,17 @@ extension Parity {
                 && historyEnd(in: surface)
         }
         guard let messageID = transcript.rows.last?.message.id else { throw Failure(reason: "Missing send") }
+        try await leaveAndReturn(surface)
+        guard transcript.followsIncoming, abs(view.bounds.maxY - view.visibleRect.maxY) <= 1 else {
+            throw Failure(reason: "Back left the bottom text inset outside the viewport")
+        }
         try Data().write(to: output.appendingPathComponent("nova-history-following"))
         try await wait("Follow an incoming message at the bottom") {
             visible(in: surface, matching: [request.following]).count == 1 && historyEnd(in: surface) && transcript.latest.isHidden
         }
         try capture(surface, to: output.appendingPathComponent("nova.png"))
         guard let row = transcript.rows.last else { throw Failure(reason: "Missing picker anchor") }
+        try await exerciseMessageScroll(row, in: surface, output: output)
         try expose(row, in: surface, context: true)
         try messageAction("Add reaction", in: surface)
         let pickerTop = view.visibleRect.minY
@@ -128,7 +140,7 @@ extension Parity {
         }
         guard surface.actions.modal, surface.actions.mode == .picker, surface.actions.ownsFocus,
             surface.window?.firstResponder === focus, surface.actions.messageID == row.message.id,
-            !transcript.motion.isFollowing, abs(view.visibleRect.minY - pickerTop) <= 1 else {
+            !transcript.scroll.isFollowing, abs(view.visibleRect.minY - pickerTop) <= 1 else {
             throw Failure(reason: "Incoming message moved the reaction picker or its keyboard focus")
         }
         try capture(surface, to: output.appendingPathComponent("nova-history-picker.png"))
@@ -140,6 +152,43 @@ extension Parity {
         return HistoryObservation(anchorID: request.anchorID, olderID: request.olderID,
                                   messageID: messageID, selectedText: request.selectedText,
                                   copiedText: copiedText, displacement: displacement, composerGrowth: composerGrowth)
+    }
+
+    private static func leaveAndReturn(_ surface: Surface) async throws {
+        let chat = surface.client.chatID
+        surface.navigate(.go(.home))
+        guard surface.transcript.scroll.isHidden else { throw Failure(reason: "Home still displays the conversation") }
+        surface.navigate(.back)
+        try await wait("Restore the conversation after Back") {
+            surface.client.chatID == chat && !surface.client.isReading && !surface.transcript.scroll.isHidden
+        }
+    }
+
+    private static func exerciseMessageScroll(_ row: MessageRow, in surface: Surface, output: URL) async throws {
+        let chat = surface.transcript
+        let view = chat.view
+        let end = view.visibleRect.minY
+        view.scroll(CGPoint(x: 0, y: end - 8))
+        guard chat.followsIncoming, chat.latest.isHidden else { throw Failure(reason: "Lost the 8 pt end tolerance") }
+        view.scroll(CGPoint(x: 0, y: end - 12))
+        guard !chat.followsIncoming, !chat.latest.isHidden else { throw Failure(reason: "Still following above the edge") }
+        try hit(chat.latest, in: surface)
+        try expose(row, in: surface, context: false)
+        guard let button = surface.actions.buttons.first, let wheel = CGEvent(
+            scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: 100, wheel2: 0, wheel3: 0
+        ).flatMap({ NSEvent(cgEvent: $0) }) else { throw Failure(reason: "Missing action or wheel event") }
+        let center = CGPoint(x: button.bounds.midX, y: button.bounds.midY)
+        guard surface.hitTest(button.convert(center, to: surface.superview)) === button else {
+            throw Failure(reason: "The hover bar is visible but unreachable")
+        }
+        try capture(surface, to: output.appendingPathComponent("nova-hover.png"))
+        chat.scroll.scrollWheel(with: wheel)
+        try await wait("Wheel scroll releases the hover target") {
+            surface.actions.isHidden && !chat.latest.isHidden && !chat.followsIncoming && view.visibleRect.minY < end - 30
+        }
+        try capture(surface, to: output.appendingPathComponent("nova-scrolled.png"))
+        try hit(chat.latest, in: surface)
+        guard abs(view.visibleRect.minY - end) <= 1 else { throw Failure(reason: "Jump stopped short of the end") }
     }
 
     private static func historyRow(_ id: String, in surface: Surface) throws -> MessageRow {

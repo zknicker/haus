@@ -10,16 +10,15 @@ import MetalKit
     private var tracking: NSTrackingArea?
     private var capture: Command?
     var keyPress: (id: String, key: UInt16)?
-    private var anchor: CGPoint = .zero
-    private var wheel: CGFloat = 0
+    private var anchor: CGPoint = .zero, wheel: CGFloat = 0
     var activeMenu: GalleryMenu?
     var stickers: [String: KitSticker] = [:]
-    var stickerGeneration = -1
-    var lastReactions: UInt64 = 0
+    var stickerGeneration = -1, lastReactions: UInt64 = 0
     var reviewStamps = false
     let tooltip = GalleryTooltip()
     var referenceDelay: Timer?
     var readable: [String: NSScrollView] = [:]
+    var liveConversation: GalleryConversation?
     let finder = Field(finder: true)
     let field = Field(finder: false)
     let browserAddress = GalleryBrowserAddress()
@@ -90,6 +89,7 @@ import MetalKit
         alignNativePickers()
         alignNativeToggles()
         alignStickers()
+        alignConversation()
         placeMenu()
         tooltip.dismiss()
         window?.invalidateCursorRects(for: self)

@@ -55,10 +55,6 @@ import NovaClient
         addSubview(chatSearch)
         addSubview(actions)
         addSubview(viewer)
-        transcript.scroll.contentView.postsBoundsChangedNotifications = true
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(viewportChanged), name: NSView.boundsDidChangeNotification,
-            object: transcript.scroll.contentView)
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(updateMotion),
             name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)

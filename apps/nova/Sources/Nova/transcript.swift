@@ -4,12 +4,12 @@ import HausModels
 
 @MainActor final class Transcript: NSObject, NSTextViewDelegate {
     var openLink: (URL) -> Void = { _ in }
-    let scroll = NSScrollView()
+    let scroll = KitMessageScrollView()
     let view = MessageText(frame: .zero)
     let engagement = EngagementStrip()
-    let latest = LatestMessageButton()
+    let latest = KitLatestMessageButton()
     let turn = TurnButton()
-    let motion = TranscriptScrollMotion()
+    private var readingPositions: [String: TranscriptPosition] = [:]
     weak var surface: Surface?
     private var displayed: [TranscriptEntry] = []
     private var prepared: [MessageBody.Prepared] = []
@@ -22,7 +22,7 @@ import HausModels
     private var highContrast = false
     private var textScale: CGFloat = 0
     private var width: CGFloat = 0
-    private var browsingHistory = false
+    private(set) var browsingHistory = false
     private(set) var rows: [MessageRow] = []
     var ranges: [(NSRange, ChatMessage)] {
         rows.compactMap { row in row.message.posted.map { (row.range, $0) } }
@@ -39,11 +39,6 @@ import HausModels
         super.init()
         view.transcript = self
         view.delegate = self
-        scroll.drawsBackground = false
-        scroll.borderType = .noBorder
-        scroll.hasVerticalScroller = true
-        scroll.scrollerStyle = .overlay
-        scroll.autohidesScrollers = true
         view.isEditable = false
         view.isSelectable = true
         view.focusRingType = .none
@@ -56,10 +51,7 @@ import HausModels
         view.textContainer?.widthTracksTextView = true
         view.setAccessibilityLabel("Messages")
         scroll.documentView = view
-        scroll.contentView.postsBoundsChangedNotifications = true
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(clipMoved), name: NSView.boundsDidChangeNotification,
-            object: scroll.contentView)
+        scroll.onViewportChange = { [weak self] in self?.clipMoved() }
     }
 
     func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
@@ -100,6 +92,11 @@ import HausModels
         let frame = available.map { engagement.place(under: $0, enabled: hasTypingLane) }
         if frame == nil { engagement.frame = .zero }
         let switched = chatID != client.chatID || serverID != client.server?.id || viewer != client.viewerID
+        if serverID != client.server?.id || viewer != client.viewerID {
+            readingPositions.removeAll()
+        } else if (switched || frame == nil), let chatID, !rows.isEmpty, !scroll.isHidden {
+            readingPositions[chatID] = followingLatest ? nil : TranscriptPosition(view, rows: rows)
+        }
         if switched {
             chatID = client.chatID
             serverID = client.server?.id
@@ -115,16 +112,17 @@ import HausModels
             TranscriptEntry(client.displayingReactions($0), tasks: branches[$0.id] ?? [], questions: questions)
         } + outgoing
         let oldTop = view.visibleRect.minY
-        let first = rows.first { view.visibleRect.intersects($0.fullBounds) }
+        let position = TranscriptPosition(view, rows: rows)
         let prepended = displayed.first.map { previous in
             messages.first?.sameRow(as: previous) == false &&
                 messages.contains { $0.sameRow(as: previous) }
         } ?? false
-        let follow = switched || submitted || (!prepended && followsIncoming)
+        let opening = switched || displayed.isEmpty
+        let saved = opening ? chatID.flatMap { readingPositions[$0] } : nil
+        let follow = submitted || opening || (!prepended && followsIncoming)
         // The bottom of the previous page is not the end of the conversation.
         browsingHistory = client.isBrowsingHistory
         let resized = frame != scroll.frame
-        let wasEmpty = displayed.isEmpty
         updating = true
         defer { updating = false }
         scroll.isHidden = frame == nil
@@ -138,11 +136,11 @@ import HausModels
             || self.projectLinks != projectLinks || self.captainLinks != captainLinks
         let rebuild = blocks.takeDirty() || contentChanged || width != size.width
         if rebuild {
-            motion.cancel()
+            scroll.cancelFollow()
             let focused = view.window?.firstResponder as? NSButton
             let key = !switched && focused?.isDescendant(of: view) == true ? focused?.identifier : nil
             let reaction = (focused?.superview as? ReactionPile)?.messageID
-            let selection = switched ? nil : TranscriptSelection(view, rows: rows)
+            let selection = switched || submitted ? nil : TranscriptSelection(view, rows: rows)
             displayed = messages
             self.projectLinks = projectLinks
             self.captainLinks = captainLinks
@@ -181,88 +179,28 @@ import HausModels
                 }
             }
             selection?.restore(in: view, rows: rows)
-            if !follow, let first, let anchor = rows.first(where: { $0.message.sameRow(as: first.message) }) {
-                view.scroll(CGPoint(x: 0, y: max(0, oldTop + anchor.box.minY - first.box.minY)))
-            } else if !switched {
-                view.scroll(CGPoint(x: 0, y: oldTop))
+            if !opening {
+                scroll.restoreTop(follow ? oldTop : position?.top(in: rows) ?? oldTop)
             }
         }
         if focusedReply != client.draft.replyTarget?.id {
             focusedReply = client.draft.replyTarget?.id
             view.needsDisplay = true
         }
-        if let id = client.takeMessageJump(), let row = rows.first(where: { $0.message.id == id }) {
-            motion.cancel()
+        if frame != nil, !rows.isEmpty, let id = client.takeMessageJump(), let row = rows.first(where: { $0.message.id == id }) {
             let y = max(0, row.box.midY - view.visibleRect.height / 2)
-            view.scroll(CGPoint(x: 0, y: y))
+            scroll.restoreTop(y)
             view.flash(row)
             if y <= 160 { client.loadEarlierMessages() }
+        } else if !submitted, let saved, let top = saved.top(in: rows) {
+            scroll.restoreTop(top)
         } else if follow && frame != nil && (rebuild || resized) {
-            if switched || submitted || wasEmpty {
-                view.scrollToEndOfDocument(nil)
-            } else {
-                motion.followEnd(of: view)
-            }
+            scroll.followEnd(animated: !opening && !submitted && surface.motionAllowed)
         }
         engagement.show(in: surface, media: media, reset: switched)
         turn.place(in: surface, lane: engagement.frame, above: engagement)
         latest.apply(Palette(surface.scene))
         placeLatest()
-    }
-
-    private var hasTypingLane: Bool { surface?.client.chatID != nil && surface?.client.selected?.isReadOnly != true }
-
-    func fitComposer(_ available: CGRect) {
-        let frame = engagement.place(under: available, enabled: hasTypingLane)
-        guard scroll.frame != frame else { return }
-        let follow = followsIncoming
-        motion.cancel()
-        updating = true
-        scroll.frame = frame
-        placeLatest()
-        if let surface { turn.place(in: surface, lane: engagement.frame, above: engagement) }
-        if follow { view.scrollToEndOfDocument(nil) }
-        updating = false
-    }
-
-    private var followingLatest: Bool { !browsingHistory && (motion.isFollowing || isAtEnd) }
-    var followsIncoming: Bool { followingLatest && surface?.actions.modal != true }
-
-    func placeLatest() {
-        guard let surface, !scroll.isHidden, !rows.isEmpty, scroll.frame.height >= 44,
-            surface.client.isBrowsingHistory || !followingLatest else {
-            latest.isHidden = true
-            return
-        }
-        let side = KitMetrics.smallButton
-        latest.frame = CGRect(x: scroll.frame.midX-side/2, y: scroll.frame.maxY-16-side, width: side, height: side)
-        latest.isHidden = false
-    }
-
-    @objc private func jumpToLatest() {
-        guard let surface else { return }
-        if surface.window?.firstResponder === latest { surface.window?.makeFirstResponder(view) }
-        if surface.client.isBrowsingHistory { surface.client.showLatestMessages() }
-        else {
-            motion.followEnd(of: view)
-            placeLatest()
-            surface.viewportChanged()
-        }
-    }
-
-    private var isAtEnd: Bool {
-        view.visibleRect.maxY >= view.bounds.maxY - view.textContainerInset.height
-    }
-
-    @objc private func clipMoved() {
-        guard !updating, !motion.driving, !scroll.isHidden, let client = surface?.client else { return }
-        motion.cancel()
-        placeLatest()
-        if view.visibleRect.minY <= 160 {
-            client.loadEarlierMessages()
-        } else if isAtEnd {
-            client.loadLaterMessages()
-        }
     }
 
     private func layoutRows() {

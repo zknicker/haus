@@ -56,7 +56,7 @@ extension Parity {
             }
             guard let anchor = transcript.rows.first(where: { $0.message.id == edgeID }),
                 abs(anchor.box.minY - view.visibleRect.minY - offset) <= 1,
-                view.visibleRect.intersects(anchor.box), !transcript.motion.isFollowing else {
+                view.visibleRect.intersects(anchor.box), !transcript.scroll.isFollowing else {
                 throw Failure(reason: "Reading forward skipped the first new messages")
             }
             try hit(transcript.latest, in: surface)

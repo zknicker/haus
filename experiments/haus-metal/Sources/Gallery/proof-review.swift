@@ -126,6 +126,7 @@ extension Proof {
         guard scene.modal, scene.focusRing != nil else { throw GalleryError.failed("Keyboard message actions") }
         try key("@escape")
         guard scene.focusRing == message.id else { throw GalleryError.failed("Keyboard focus return") }
+        try reviewLiveConversation()
 
         try reviewStickers()
         try open("Decisions")

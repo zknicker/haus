@@ -75,7 +75,7 @@ final class MessageText: NSTextView {
 
     override func mouseMoved(with event: NSEvent) {
         super.mouseMoved(with: event)
-        guard let surface = transcript?.surface, !surface.actions.modal else { return }
+        guard let surface = transcript?.surface, !surface.actions.modal, !surface.actions.ownsFocus else { return }
         let point = convert(event.locationInWindow, from: nil)
         guard surface.commands.isHidden, !surface.actions.isOverToolbar(event.locationInWindow) else { return }
         guard selectedRange().length == 0 else {
@@ -91,20 +91,18 @@ final class MessageText: NSTextView {
 
     override func mouseExited(with event: NSEvent) {
         super.mouseExited(with: event)
-        if let actions = transcript?.surface?.actions, !actions.modal, !actions.isOverToolbar(event.locationInWindow) {
-            actions.close()
-        }
+        transcript?.surface?.actions.pointerLeft(at: event.locationInWindow)
     }
 
     override func mouseDown(with event: NSEvent) {
-        transcript?.motion.cancel()
+        transcript?.scroll.cancelFollow()
         if event.modifierFlags.contains(.control), openMenu(event) { return }
         transcript?.surface?.actions.close()
         super.mouseDown(with: event)
     }
 
     override func rightMouseDown(with event: NSEvent) {
-        transcript?.motion.cancel()
+        transcript?.scroll.cancelFollow()
         if !openMenu(event) { super.rightMouseDown(with: event) }
     }
 
@@ -160,7 +158,7 @@ final class MessageText: NSTextView {
             clicked(onLink: url, at: caret.location)
             return
         }
-        transcript?.motion.cancel()
+        transcript?.scroll.cancelFollow()
         super.keyDown(with: event)
     }
 }

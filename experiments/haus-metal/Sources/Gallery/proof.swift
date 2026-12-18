@@ -171,7 +171,8 @@ import AppKit
             let png = try view.renderer.snapshot(
                 scene, time: 1.25,
                 overlays: [view.finder, view.field, view.formNote, view.datePicker] + Array(view.readable.values)
-                    + [view.activeMenu?.surface, view.tooltip.surface, view.browserAddress.surface].compactMap { $0 }, crop: crop)
+                    + [view.liveConversation, view.activeMenu?.surface, view.tooltip.surface, view.browserAddress.surface]
+                    .compactMap { $0 }, crop: crop)
             try png.write(to: destination.appendingPathComponent(name + ".png"))
         }
     }

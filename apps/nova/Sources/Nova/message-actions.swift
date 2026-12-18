@@ -35,7 +35,7 @@ final class MessageActions: NSView, DisplayScene {
     var light: Int32 { surface?.scene.light ?? 1 }
     var focus: String? { nil }
     var hover: String?
-    var pressed: String? { nil }
+    var pressed: String? { buttons.first(where: \.isHighlighted)?.identifier?.rawValue }
     override var isFlipped: Bool { true }
 
     func identifier(_ item: Command) -> String {
@@ -77,9 +77,10 @@ final class MessageActions: NSView, DisplayScene {
         isHidden = false
         reposition(in: surface)
         if modal {
-            surface.transcript.motion.cancel()
+            surface.transcript.scroll.cancelFollow()
             let target = keyboard ? controls.firstIndex { $0.semanticRole == .row } : 0
             if let target { focusButton(target, keyboard: keyboard) }
+            animateEntry()
             surface.viewportChanged()
         }
         return !isHidden
@@ -158,9 +159,10 @@ final class MessageActions: NSView, DisplayScene {
         switch choice {
         case .picker:
             mode = .picker
-            surface.transcript.motion.cancel()
+            surface.transcript.scroll.cancelFollow()
             reposition(in: surface)
             focusButton(0, keyboard: (sender as? MessageActionButton)?.keyboard == true)
+            animateEntry()
             surface.viewportChanged()
         case .copy:
             let text = item.value == -1 ? link?.absoluteString : message.content
@@ -186,6 +188,8 @@ final class MessageActions: NSView, DisplayScene {
         let covered = modal
         let returnFocus = (covered || ownsFocus) && surface?.client.chatID == chatID
         isHidden = true
+        cancelEntry()
+        hover = nil
         if returnFocus, let surface, let window {
             let original = previous as? NSView
             if let original, original.window === window, !original.isHiddenOrHasHiddenAncestor,
@@ -207,26 +211,13 @@ final class MessageActions: NSView, DisplayScene {
 
     override func draw(_ dirtyRect: NSRect) {
         if let context = NSGraphicsContext.current?.cgContext { drawContent(in: context) }
-        let colors = Palette(self)
-        for case let button as MessageActionButton in buttons where button.showsRing || hover == button.identifier?.rawValue || button.isHighlighted {
-            let control = controls[button.tag]
-            let path = KitCorners.path(button.frame, radius: CGFloat(control.radius), round: control.curve == 1)
-            if hover == button.identifier?.rawValue || button.isHighlighted {
-                colors[.text].withAlphaComponent(button.isHighlighted ? 0.13 : 0.07).setFill()
-                path.fill()
-            }
-            if button.showsRing {
-                colors[.focus].setStroke()
-                path.lineWidth = 2
-                path.stroke()
-            }
-        }
+        drawFeedback()
     }
 
     func isOverToolbar(_ location: CGPoint) -> Bool {
-        guard !isHidden, mode == .hover else { return false }
+        guard !isHidden, mode == .hover, let origin = presentation?.origin else { return false }
         let point = convert(location, from: nil)
-        return items.contains { $0.type == .card && $0.bounds.insetBy(dx: -3, dy: -6).contains(point) }
+        return hoverHold(origin).contains { $0.contains(point) }
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? {

@@ -279,6 +279,7 @@ extension GalleryView {
             group.setAccessibilityChildren(groupChildren)
             children.append(group)
         }
+        if let liveConversation { children.append(liveConversation) }
         if let calendar = calendarAccessibility(in: window) {
             for case let element as NSAccessibilityElement in children { element.setAccessibilityParent(calendar) }
             calendar.setAccessibilityChildren(children)

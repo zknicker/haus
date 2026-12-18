@@ -96,12 +96,10 @@ refresh broke live reads. Restoring it fixed them. Rerun [`./nova.sh compare cha
 ## Sprint 2 · Workspace
 
 Pending an explicitly requested foreground run for [`shell.tabs`](parity/README.md#tab-history-drafts-and-unread-messages).
-The client keeps channel history per tab and drafts per chat. The Mac window supplies
-focus and the visible message sequence. Odin draws the row and the unread badges.
+The client keeps history per tab and drafts per chat. The window reports focus and visible rows.
 
 - The first run showed the restored draft and the new message while macOS was locked.
-  The badge correctly stayed unread. Require an active window in each client during
-  the hidden interval and after reveal. Leave this pending until the person at the Mac opts in.
+  The badge stayed unread. Check both clients in active windows during and after reveal.
 - An isolated client check supplied an inactive viewport, then two visible sequences.
   The Server-backed list went from nine unread to one to zero. Native controls also
   passed background open order, Back, close and reopen, safe middle-click, draft
@@ -111,12 +109,9 @@ focus and the visible message sequence. Odin draws the row and the unread badges
   cover insertion order and removed channels. Middle-click cannot submit a draft.
   Capture Electron only once the outgoing badge leaves the screen.
 
-An unlocked run exposed the last cached message at the bottom after returning to a
-chat. TextKit had left its 18-point inset below the visible text. A 12-point tolerance
-prevented following the next message. Using the actual inset fixed the isolated
-reproduction. After the peer sent sequence 16, Nova now showed 16 instead of 15 and
-preserved the draft and caret. Scrolling up still excluded the later rows. Review
-also caught a check that ignored extra Home tabs. Count every tab and verify the active one.
+TextKit left its 18-point inset outside the viewport on return. Kit now scrolls the
+clip view to the actual end. `chat.history` verifies the whole inset before a peer
+post. This allows the same 8-point follow tolerance as Electron.
 
 ### Browser feasibility
 
@@ -252,11 +247,13 @@ arrival orders and late confirmation after failure with and without a newer draf
 Only a new submission can force the transcript to follow a pending row. A late confirmation
 preserves the reader’s anchor. Skill suggestions still need a comparison with a Computer.
 
-[History and typing](parity/README.md#history-and-typing) cover selection through a page
-prepend, a parked viewport, a live reaction picker, the latest-message jump and a Captain
-reply from the recording runner. Review kept Markdown blocks for the history selection
-and Copy code checks, and shared radius steps for the Gallery-wide shape change. Code
-coloring and live model execution remain outside these checks.
+[History and typing](parity/README.md#history-and-typing) · 2026-12-18 UTC
+
+On the local diff over `2b31513d6`, `chat.history` held the anchor within one point through
+Back and resize, measured zero drift on prepend and kept selection, Copy and picker focus.
+Gallery’s Live story samples the jump at 30, 75 and 180 ms and interrupts it with a wheel event.
+After review we confirmed Surface reports visibility after refresh. The initial viewports differ.
+Physical momentum and display pacing remain unverified.
 
 ### Shared Mac controls · 2026-12-18 UTC
 

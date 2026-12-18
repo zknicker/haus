@@ -87,8 +87,11 @@ link action and Return and verifies that Back restores the draft.
   a heading next to nested lists, code and a link. Check the selection and scroll offset
   after an older page arrives and as Nova narrows to 720 points and back. The same Copy code
   button must stay inside its panel. Compare behavior on incoming messages, a growing draft and
-  Send. Nova also checks keyboard focus in the reaction picker when
-  a peer posts. Inspect `nova-history-picker.png` and the two `*-history.png` captures.
+  Send. Nova leaves the chat and goes Back both while reading and while following. It
+  checks the bottom inset, moves 8 and 12 points from the end, then sends a pixel wheel
+  event with the message toolbar visible. Inspect `nova-hover.png`, `nova-scrolled.png`
+  and both `*-history.png` captures. Check `nova-history-picker.png` for a reaction picker
+  that kept its target and keyboard focus during a peer post.
 - [`chat.engagements`](../../website/e2e/nova/engagements.spec.ts) uses the isolated
   Server's recording runner. Check a Captain's typing label, leave and return while it
   is active, then observe an interim message and the final reply. The `*-engagement-live.png`

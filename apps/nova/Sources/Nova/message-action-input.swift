@@ -1,7 +1,24 @@
 import AppKit
 import HausKit
 
+// AppKit tracks drags and release. The shared action bar paints the highlight.
+@MainActor private final class MessageActionCell: NSButtonCell {
+    override var isHighlighted: Bool {
+        didSet { controlView?.superview?.needsDisplay = true }
+    }
+
+    override func highlight(_ flag: Bool, withFrame frame: NSRect, in view: NSView) {
+        super.highlight(flag, withFrame: frame, in: view)
+        view.superview?.needsDisplay = true
+    }
+}
+
 final class MessageActionButton: NSButton {
+    override class var cellClass: AnyClass? {
+        get { MessageActionCell.self }
+        set {}
+    }
+
     var keyboard = false
     private var actions: MessageActions? { superview as? MessageActions }
     var showsRing: Bool { keyboard && window?.firstResponder === self }
@@ -23,14 +40,7 @@ final class MessageActionButton: NSButton {
         guard let actions else { return }
         if actions.hover == identifier?.rawValue { actions.hover = nil }
         actions.needsDisplay = true
-        if !actions.modal, !actions.ownsFocus, !actions.isOverToolbar(event.locationInWindow),
-            let surface = actions.superview as? Surface {
-            let view = surface.transcript.view
-            let point = view.convert(event.locationInWindow, from: nil)
-            if !view.visibleRect.contains(point) || surface.transcript.row(at: point)?.message.id != actions.messageID {
-                actions.close()
-            }
-        }
+        actions.pointerLeft(at: event.locationInWindow)
     }
 
     override func mouseDown(with event: NSEvent) {
