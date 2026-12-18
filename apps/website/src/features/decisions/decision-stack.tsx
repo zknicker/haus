@@ -100,8 +100,8 @@ function DecisionOutcome({
                     icon={outcome.kind === 'answered' ? CheckmarkCircle02Icon : Cancel01Icon}
                     size={16}
                 />
-                <span className="text-foreground min-w-0 shrink truncate">{text}</span>
-                <span className="text-muted min-w-0 flex-1 truncate">· {question}</span>
+                <span className="text-foreground min-w-0 shrink truncate text-base">{text}</span>
+                <span className="text-muted min-w-0 flex-1 truncate text-base">· {question}</span>
                 <OpenChatLink href={href} />
             </Card.Content>
         </Card>

@@ -26,13 +26,15 @@ export function DecisionInboxActions({
                     <Button
                         key={option}
                         onPress={() => onAnswer(index)}
-                        size="sm"
+                        size="md"
                         variant={index === recommendedIndex ? 'secondary' : 'tertiary'}
                     >
                         <Kbd aria-hidden="true" variant="light">
-                            <Kbd.Content>{optionKey(index)}</Kbd.Content>
+                            <Kbd.Content>
+                                <span className="text-base">{optionKey(index)}</span>
+                            </Kbd.Content>
                         </Kbd>
-                        {option}
+                        <span className="text-base">{option}</span>
                     </Button>
                 ))}
             </div>
@@ -47,7 +49,7 @@ export function DecisionInboxActions({
                         aria-label="Something else"
                         isIconOnly
                         onPress={onSomethingElse}
-                        size="sm"
+                        size="md"
                         variant="ghost"
                     >
                         <Icon

@@ -10,7 +10,7 @@ export function OpenChatLink({ href }: { href: string }) {
     return (
         <Link
             {...opensPlace}
-            className="text-muted shrink-0 text-sm"
+            className="text-muted shrink-0 text-base"
             onPress={() =>
                 navigate(href, {
                     state: tabIntentState(

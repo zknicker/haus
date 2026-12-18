@@ -15,7 +15,13 @@ export interface RecordedIssueEvent {
 
 export async function appendIssueEvents(
     tx: Writer,
-    input: { actor: IssueActor | null; changes: IssueChange[]; issueId: string; serverId: string }
+    input: {
+        actor: IssueActor | null;
+        changes: IssueChange[];
+        issueId: string;
+        serverId: string;
+        startedTaskId?: string;
+    }
 ) {
     const recorded: RecordedIssueEvent[] = [];
     for (const change of input.changes) {
@@ -29,6 +35,10 @@ export async function appendIssueEvents(
             id,
             issueId: input.issueId,
             kind: change.kind,
+            taskStarted:
+                change.kind === 'assignee_changed' &&
+                change.to?.kind === 'task' &&
+                change.to.taskId === input.startedTaskId,
             serverId: input.serverId,
         });
         recorded.push({ change, id, issueId: input.issueId });

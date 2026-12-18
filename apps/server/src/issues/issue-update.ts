@@ -36,7 +36,7 @@ import {
 export async function updateIssue(
     db: HausDatabase,
     actor: IssueActor,
-    input: IssueUpdateInput,
+    input: IssueUpdateInput & { startedTaskId?: string },
     guard?: IssueWriteGuard
 ) {
     return await db.transaction(async (tx) => {
@@ -65,6 +65,7 @@ export async function updateIssue(
         const recorded = await appendIssueEvents(tx, {
             actor,
             changes,
+            startedTaskId: input.startedTaskId,
             issueId: current.id,
             serverId,
         });

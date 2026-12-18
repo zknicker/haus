@@ -1,4 +1,5 @@
 import { createRouter } from '../trpc.ts';
+import { issueActivityProcedure } from './activity.ts';
 import { commentIssueProcedure } from './comment.ts';
 import { createIssueProcedure } from './create.ts';
 import { editIssueCommentProcedure } from './edit-comment.ts';
@@ -14,6 +15,7 @@ import { unlinkIssueTaskProcedure } from './unlink-task.ts';
 import { updateIssueProcedure } from './update.ts';
 
 export const issueRouter = createRouter({
+    activity: issueActivityProcedure,
     comment: commentIssueProcedure,
     create: createIssueProcedure,
     editComment: editIssueCommentProcedure,

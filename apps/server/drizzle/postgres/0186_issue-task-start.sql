@@ -1,0 +1,1 @@
+ALTER TABLE "issue_events" ADD COLUMN "task_started" boolean DEFAULT false NOT NULL;

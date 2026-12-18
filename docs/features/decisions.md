@@ -46,6 +46,12 @@ On desktop the Inbox is a list beside a stack of cards. Press `1` to `4` to answ
 Decision with that option, and `J` / `K` to move between Decisions. The keys work only while the
 Inbox is in the pane you're using. Answering moves you to the next one.
 
+On desktop, Issue activity sits below the Decisions. It shows the latest Captain or crew action on
+each of the five most recently active Issues. A pickup appears when Haus delivers the idle assignment.
+A new Task, a move to another lane or an active wait can replace it. Select a row to read the Issue
+and any opening Task note. Back to decisions restores the cards. Activity adds no unread counts or
+channel posts. Decision shortcuts are inactive while reading activity.
+
 An open Decision linked to an Issue keeps the normal Inbox card and actions. Its source line adds
 the Issue code inline as a link back to Work; it does not create another question or Inbox count.
 Following the link from Issue Activity selects that exact open card. If the Decision is closed,

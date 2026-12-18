@@ -155,6 +155,7 @@ export * from './image-generation.ts';
 export * from './image-generation-models.ts';
 export * from './image-generation-settings.ts';
 export * from './issue.ts';
+export * from './issue-activity.ts';
 export * from './issue-agent.ts';
 export * from './issue-input.ts';
 export * from './issue-notification.ts';

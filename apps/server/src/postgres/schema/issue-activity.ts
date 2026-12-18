@@ -1,6 +1,7 @@
 import type { IssueChange, IssueEventKind } from '@haus/api';
 import { sql } from 'drizzle-orm';
 import {
+    boolean,
     check,
     foreignKey,
     index,
@@ -91,6 +92,7 @@ export const issueEventsTable = pgTable(
         id: text('id').primaryKey(),
         issueId: text('issue_id').notNull(),
         kind: text('kind').notNull().$type<IssueEventKind>(),
+        taskStarted: boolean('task_started').notNull().default(false),
         serverId: text('server_id').notNull(),
     },
     (table) => [
