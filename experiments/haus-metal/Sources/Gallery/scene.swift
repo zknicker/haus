@@ -100,18 +100,17 @@ import AppKit
 
     func edit(_ value: String, editorHeight: Int32 = 0) {
         draft = value
+        if current.title == FormStory.page { state.sent = 0 }
+        let query = value.trimmingCharacters(in: .whitespacesAndNewlines)
         if items.contains(where: { $0.type == .candidate }) { state.selection = 0 }
-        state.typed = Int32(clamping: value.trimmingCharacters(in: .whitespacesAndNewlines).count)
+        if ownsCommandInput { state.order = 0 }
+        state.typed = Int32(clamping: query.count)
         if items.contains(where: { $0.type == .target && $0.action == .color }) {
             state.typed = state.readHex(value) ? 7 : 0
             state.copied = 0
         }
         state.editor_height = editorHeight
-        state.matches = 0
-        for item in items
-        where item.type == .candidate && (value.isEmpty || item.title.localizedCaseInsensitiveContains(value)) {
-            state.matches |= 1 << item.value
-        }
+        state.matches = matchingCandidates(query)
         rebuild()
         changed()
     }
@@ -218,6 +217,7 @@ import AppKit
             return
         default: break
         }
+        if action == .select && ownsCommandInput { state.order = 0 }
         gallery_event(&state, action.rawValue, value)
         if draft.isEmpty { state.matches = -1 }
         let stepping = action == .step && focused?.action == .step

@@ -108,7 +108,7 @@ new_items := [?]cstring{"New task","New Captain","New project"}
 
 project_search :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     d := catalog.dialog(c,r,"Search",414,216)
-    catalog.edit(c,{d.x,d.y,d.w,ui.CHROME_FIELD},"Search projects",.Command,.Search)
+    catalog.edit(c,{d.x,d.y,d.w,ui.CHROME_FIELD},"Search projects",.Search,.Search)
     y := d.y+42
     for name,i in projects {
         ui.candidate(c,name,i32(i))

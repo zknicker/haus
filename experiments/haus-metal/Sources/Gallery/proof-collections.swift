@@ -28,6 +28,61 @@ extension Proof {
         else { throw GalleryError.failed("Context action must address its own file") }
         try checkPortraits()
         try checkDocumentGrid()
+        try checkChatSearch()
+    }
+
+    private func checkChatSearch() throws {
+        let label = GalleryChatSearch.field
+        let editor = view.field.editor
+        let rows = { scene.controls.filter { $0.semanticRole == .row && $0.action == .panel }.map(\.title) }
+        let shows = { (text: String) in scene.items.contains { $0.type == .text && $0.title == text } }
+        let has = { (title: String) in scene.controls.contains { $0.title == title } }
+        func query(_ text: String) throws {
+            try click(find(label))
+            try insert(text, editor: editor)
+        }
+
+        try open("Chat search")
+        guard shows("Search this Server"), rows().isEmpty, !has("Clear search"), !has("From") else {
+            throw GalleryError.failed("Chat search starts on Search this Server with no stale action")
+        }
+        let title = "The badges are in."
+        try query(" badges ")
+        let clear = try find("Clear search")
+        guard editor.accessibilityLabel() == label, scene.draft == " badges ", rows() == [title],
+            clear.bounds.minX >= view.field.frame.maxX
+        else { throw GalleryError.failed("A padded query matches, keeps its draft and clears outside the editor") }
+        try key("@enter")
+        guard view.window?.firstResponder === editor, !scene.modal, rows() == [title] else {
+            throw GalleryError.failed("Return submits the query without opening the first result")
+        }
+        try key("@down")
+        let row = try find(title)
+        guard scene.focused?.id == row.id else { throw GalleryError.failed("Down reaches the first result") }
+        try key("@enter")
+        guard scene.modal, scene.state.panel == 2 else {
+            throw GalleryError.failed("Down then Return opens the result")
+        }
+        try key("@escape")
+        try choose(find("From"), "Tiny")
+        let reset = try find("Clear filters")
+        guard rows().isEmpty, shows("No results from Tiny"), scene.draft == " badges ",
+            let ax = view.elements[reset.id], ax.isAccessibilityEnabled(), ax.accessibilityPerformPress()
+        else { throw GalleryError.failed("Clear filters restores results through accessibility") }
+        view.refresh()
+        guard rows() == [title], scene.draft == " badges ", editor.string == " badges ",
+            view.window?.firstResponder === editor
+        else { throw GalleryError.failed("Clear filters preserved neither the query nor its focus") }
+        try choose(find(title), "Show in chat")
+        try press("Close result")
+        guard !scene.modal, scene.focused?.id == row.id, scene.draft == " badges " else {
+            throw GalleryError.failed("Closing a result restores its row and the query")
+        }
+        try save("Chat search result")
+        try key("@escape")
+        guard scene.draft.isEmpty, rows().isEmpty, shows("Search this Server") else {
+            throw GalleryError.failed("Escape clears the search")
+        }
     }
 
     private func checkPortraits() throws {

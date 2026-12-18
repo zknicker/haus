@@ -76,7 +76,7 @@ search :: proc(c:^ui.Canvas,b:ui.Box,s:catalog.State) {
     let_clear := s.typed>0
     ui.form_field(c,{area.x,area.y,area.w,40},"Search files",A.Edit,i32(I.Search),.Search,disabled=disabled,trailing=let_clear ? 34 : 0)
     if let_clear {
-        ui.icon_button(c,{area.x+area.w-39,area.y+4,34,32},"Clear search","xmark.circle.fill",A.Clear,0,.Muted,enabled=!disabled)
+        ui.icon_button(c,{area.x+area.w-39,area.y+4,34,32},"Clear search","xmark",A.Clear,0,.Muted,enabled=!disabled)
     }
     y := area.y+52
     found := false

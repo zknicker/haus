@@ -118,7 +118,7 @@ extension GalleryView {
                 focus(
                     scene.controls.first { $0.action == .select && $0.selected != 0 }
                         ?? scene.controls.first { $0.action == .openTab })
-            } else if !hadEditor || [.reply, .clear, .submit].contains(item.action),
+            } else if !hadEditor || [.reply, .clear, .submit].contains(item.action) || restoresChatSearch(item),
                 let editor = scene.controls.first(where: { $0.action == .edit })
             {
                 focus(editor)

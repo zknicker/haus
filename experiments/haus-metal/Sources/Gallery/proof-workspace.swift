@@ -107,7 +107,9 @@ extension Proof {
         try insert("wor", editor: view.field.editor)
         try key("@down")
         try key("@enter")
-        guard scene.focused?.title == "Work", scene.state.selection == 3 else {
+        guard view.window?.firstResponder === view.field.editor, scene.focused?.action == .edit,
+            scene.state.selection == 3
+        else {
             throw GalleryError.failed("Command")
         }
         try key("@escape")

@@ -33,6 +33,9 @@ import AppKit
 
     required init?(coder: NSCoder) { nil }
 
+    /// Command results link their AX element from updateAccessibility, so redraws leave the editor's AX alone.
+    private var commandInput: Bool { input == .command && !local }
+
     private var browserEditingField: Bool {
         !finder && !local && host?.scene.current.title == GalleryBrowserAddress.page
     }
@@ -99,7 +102,7 @@ import AppKit
             let slots = scene.items.filter { $0.type == .stroke && target.bounds.contains($0.bounds) }.map(\.bounds)
             FormStory.layoutCode(editor, slots: slots, font: font)
         }
-        if !browserEditingField {
+        if !browserEditingField && !commandInput {
             editor.setAccessibilityExpanded(false)
             editor.setAccessibilityLinkedUIElements(nil)
         }
@@ -142,7 +145,7 @@ import AppKit
         }
         editor.setAccessibilityLabel(target.title)
         editor.setAccessibilityEnabled(enabled)
-        editor.setAccessibilityRole(editor.multiline ? .textArea : .textField)
+        if !commandInput { editor.setAccessibilityRole(editor.multiline ? .textArea : .textField) }
     }
 
     func textDidEndEditing(_ notification: Notification) {
@@ -156,6 +159,7 @@ import AppKit
     }
 
     func textDidChange(_ notification: Notification) {
+        if local, !editor.hasMarkedText(), let host, host.formStoryActive { host.scene.edit(host.scene.draft) }
         guard let scene = host?.scene, !local, !editor.hasMarkedText() else { return }
         if input == .hex { return }
         if browserEditingField, let host {
@@ -206,7 +210,9 @@ import AppKit
     func submit() {
         guard let host else { return }
         let scene = host.scene
-        if browserEditingField {
+        if input == .command && !finder {
+            CommandInput.commit(in: host)
+        } else if browserEditingField {
             host.browserAddress.commit(in: host)
         } else if finder, let page = scene.visiblePages.first {
             scene.filter("")
@@ -217,6 +223,8 @@ import AppKit
             host.activate(send)
         } else if host.formStoryActive, let help = editor.accessibilityHelp(), input != .search {
             host.announce(help)
+        } else if input == .search && GalleryChatSearch.submit(in: host) {
+            return
         } else if !finder, let row = scene.controls.first(where: { $0.semanticRole == .row && $0.action != .open })
         {
             host.activate(row)
@@ -234,7 +242,13 @@ import AppKit
             host.scene.filter("")
             return
         }
-        if (input == .search || input == .command) && !host.scene.draft.isEmpty {
+        if input == .command {
+            let scene = host.scene
+            if !scene.draft.isEmpty || scene.state.order != 0 || scene.state.selection != 0 {
+                scene.edit("")
+                return
+            }
+        } else if input == .search && !host.scene.draft.isEmpty {
             host.scene.edit("")
             return
         }
@@ -250,6 +264,10 @@ import AppKit
         guard let host else { return }
         if browserEditingField {
             host.browserAddress.move(step, in: host)
+            return
+        }
+        if input == .command && !finder {
+            CommandInput.move(step, in: host)
             return
         }
         let rows = host.scene.controls.filter {

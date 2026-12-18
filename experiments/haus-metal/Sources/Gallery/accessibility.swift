@@ -286,6 +286,7 @@ extension GalleryView {
         }
         let changed = announcedFocus == nil || replace || next.keys != elements.keys
         elements = next
+        if scene.ownsCommandInput { CommandInput.link(in: self) }
         axGeneration = scene.generation
         setAccessibilityChildren(children)
         if changed { NSAccessibility.post(element: self, notification: .layoutChanged) }
