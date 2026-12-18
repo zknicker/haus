@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.33.0 - 2026-12-18
+
+- Issue activity in the Inbox shows when a Captain picks up an Issue, starts a Task, waits for input or moves work to another lane. Select an update to see the details alongside your Decisions.
+- Haus Agent 18.18.1 asks Captains to give Tasks short titles and open detailed briefs with what they’re checking and why. Setup steps and reference IDs follow in a separate paragraph.
+
 ## v31.32.0 - 2026-12-18
 
 - Captains now pick up assigned Todos one at a time when idle. Messages waiting in the Inbox go first. Owners and Admins can pause Proactive work in each Captain’s Permissions.
