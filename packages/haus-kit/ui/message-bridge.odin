@@ -2,11 +2,11 @@ package ui
 import "base:runtime"
 
 @(export)
-kit_message_actions :: proc "c" (mode:Message_Mode, viewport,anchor:Box, selected:u64, link,writable:i32,
+kit_message_actions :: proc "c" (mode:Message_Mode, viewport,anchor:Box, selected:u64, link,writable,copied:i32,
                                   commands:[^]Command, capacity:i32) -> i32 {
     context = runtime.default_context()
     c := Canvas{output=commands[:capacity]}
-    message_actions(&c,mode,viewport,anchor,selected,link!=0,writable!=0)
+    message_actions(&c,mode,viewport,anchor,selected,link!=0,writable!=0,copied!=0)
     return i32(c.count)
 }
 

@@ -31,9 +31,18 @@ extension Proof {
         }
         try show(context: false)
         try save("live-hover", crop: crop)
+        let copy = bar.buttons.first { $0.title == "Copy" }
+        let focus = window.firstResponder
         try chooseAction("Copy")
-        guard view.clipboard.string(forType: .string) == last.text else { throw GalleryError.failed("Live copy") }
-        try show(context: false)
+        guard view.clipboard.string(forType: .string) == last.text, let copy,
+            !bar.isHidden, copy.superview === bar, window.firstResponder === focus,
+            bar.items.contains(where: { $0.type == .symbol && $0.title == "checkmark" && $0.bounds == copy.frame })
+        else { throw GalleryError.failed("Copy lost the toolbar or failed to confirm in place") }
+        try save("live-copied", crop: crop)
+        guard waitFor({ copy.toolTip == "Copy" }, timeout: 3), copy.superview === bar,
+            bar.items.contains(where: { $0.type == .symbol && $0.title == "square.on.square" })
+        else { throw GalleryError.failed("Copy did not reset in place") }
+        try chooseAction("Copy")
         live.scroll.restoreTop(live.scroll.contentView.bounds.minY - 32)
         guard bar.isHidden else { throw GalleryError.failed("Hover survived scrolling") }
         live.scroll.followEnd(.instant)
@@ -41,6 +50,9 @@ extension Proof {
         view.reviewStamps = true
         defer { view.reviewStamps = false }
         try show(context: false)
+        guard !bar.items.contains(where: { $0.type == .symbol && $0.title == "checkmark" }) else {
+            throw GalleryError.failed("Stale copy confirmation after scrolling")
+        }
         try chooseAction("React with 👍")
         live.advanceStickers(by: 1.25)
         try show(context: true)
@@ -95,6 +107,17 @@ extension Proof {
             throw GalleryError.failed("Quote did not reveal its parent")
         }
         try checkLiveLink(live)
+        try press("Change theme")
+        guard let light = view.liveConversation, let link = light.rows.first(where: { $0.text.contains("https://") }),
+            let body = light.views[link.id]?.body else { throw GalleryError.failed("Missing light Live link") }
+        light.reveal(link.id)
+        body.mouseMoved(with: try pointer(.mouseMoved, at: center(body, in: nil)))
+        guard let button = light.actions.buttons.first(where: { $0.title == "Copy" }) else {
+            throw GalleryError.failed("Missing Copy on linked message")
+        }
+        button.performClick(nil)
+        try save("live-copied-light", crop: light.frame)
+        try press("Change theme")
         print("Live hover, menu, incoming during picker, stamp, removal, keyboard and reply passed")
     }
 
@@ -116,7 +139,9 @@ extension Proof {
         }
         copy.performClick(nil)
         guard view.clipboard.string(forType: .string) == "https://github.com/zknicker/haus/pulls",
-            window.firstResponder === body else { throw GalleryError.failed("Copy link destination or focus") }
+            window.firstResponder === body, live.actions.isHidden, live.actions.copyNotice?.superview === live
+        else { throw GalleryError.failed("Copy link destination, confirmation or focus") }
+        try save("live-link-copied", crop: live.frame)
         try key("@tab")
         try insert("Still drafting", editor: view.field.editor)
         try key("@back")

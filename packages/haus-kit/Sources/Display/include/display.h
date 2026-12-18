@@ -10,5 +10,5 @@ typedef struct {
     int32_t role, selected, control_key;
 } Command;
 int32_t kit_message_actions(int32_t mode, RectF viewport, RectF anchor, uint64_t selected,
-                             int32_t link, int32_t writable, void *commands, int32_t capacity);
+                             int32_t link, int32_t writable, int32_t copied, void *commands, int32_t capacity);
 const char *kit_reaction(int32_t index);

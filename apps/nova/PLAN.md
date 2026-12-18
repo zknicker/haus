@@ -202,13 +202,13 @@ folders and paging back through Activity. Keep those journeys separate.
 
 [Compare replies, reactions and files](parity/README.md#replies-reactions-and-files) on the isolated Server.
 Replies jump beyond the latest 50 messages. Reload and reaction removal preserve peer order.
-Live and Nova share Kit text, actions, quotes and reactions. Live checks keyboard focus, copy,
-reply and a peer arrival during picking. Kit fades in on first hover (90 ms) and switches rows instantly.
+Live and Nova share Kit text, actions, quotes and reactions. First hover fades in (90 ms). Row changes are instant.
+Live checks focus, reply and arrivals during picking. On local edits over `282638abc`, `chat.replies` preserved
+selection and copied the link. Kit shows a two-second check without HeroUI’s spring and anchors menu notices.
 Live places piles above adjacent bubbles. At 65 ms the incoming sticker is on top in `live-stamp.png`
 and `nova-stamp.png`. Nova can clip the enlarged thumb at the right edge. Attachment overlap is unverified.
 Kit moves only the sticker during impact to keep text selection stable. Electron nudges the row.
-Compare two PNGs and three documents per client for identity, order, bytes, controls and zoom.
-Move to the second image and press Escape to check focus restoration.
+Check two PNGs and three files for identity, order, bytes, controls and zoom. Escape from image two restores focus.
 
 Review found that a retry after editing only surrounding whitespace could post the same
 message twice. Compare the submitted text when deciding whether to reuse the nonce. A late

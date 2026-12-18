@@ -11,7 +11,7 @@ public final class MessageActions: NSView, DisplayScene {
         let mode: Mode
         let area, origin: CGRect
         let selected: UInt64
-        let link, writable: Bool
+        let link, writable, copied: Bool
     }
 
     weak var host: (any KitMessageHost)?
@@ -22,6 +22,8 @@ public final class MessageActions: NSView, DisplayScene {
     private var scrollOrigin = CGPoint.zero
     private var presentation: Presentation?
     private var link: URL?
+    var copyReset: Task<Void, Never>?
+    weak var copyNotice: KitAnchoredTooltip?
     public var clipboard = { NSPasteboard.general }
     public private(set) var mode = Mode.hover
     public private(set) var messageID: String?
@@ -59,6 +61,7 @@ public final class MessageActions: NSView, DisplayScene {
         }
         guard let view = host.messageScroll.documentView, let row = host.messageTarget(id) else { return false }
         if modal { close() }
+        resetCopy()
         let entering = isHidden
         self.host = host
         previous = window?.firstResponder
@@ -99,7 +102,7 @@ public final class MessageActions: NSView, DisplayScene {
         let writable = row.writable
         guard writable || mode == .context else { return close() }
         let next = Presentation(mode: mode, area: area, origin: origin,
-            selected: row.selected, link: link != nil, writable: writable)
+            selected: row.selected, link: link != nil, writable: writable, copied: copyReset != nil && copyNotice == nil)
         if next != presentation { render(next) }
     }
 
@@ -107,7 +110,7 @@ public final class MessageActions: NSView, DisplayScene {
         presentation = next
         func populate() -> Int {
             Int(kit_message_actions(mode.rawValue, RectF(next.area), RectF(next.origin), next.selected,
-                next.link ? 1 : 0, next.writable ? 1 : 0, &items, Int32(items.count)))
+                next.link ? 1 : 0, next.writable ? 1 : 0, next.copied ? 1 : 0, &items, Int32(items.count)))
         }
         items = Array(repeating: Command(), count: 128)
         let count = populate()
@@ -131,7 +134,7 @@ public final class MessageActions: NSView, DisplayScene {
             button.isTransparent = true
             button.focusRingType = .none
             button.frame = item.bounds
-            button.toolTip = item.title
+            button.toolTip = next.copied && item.option == Choice.copy.rawValue ? "Copied" : item.title
             button.setAccessibilityLabel(item.title)
             if item.option == Choice.react.rawValue {
                 button.setAccessibilityRole(.checkBox)
@@ -161,12 +164,9 @@ public final class MessageActions: NSView, DisplayScene {
             animateEntry()
             host.messageMenuChanged()
         case .copy:
-            let text = item.value == -1 ? link?.absoluteString : message.text
-            close()
-            guard let text else { return }
-            let board = clipboard()
-            board.clearContents()
-            board.setString(text, forType: .string)
+            let isLink = item.value == -1
+            guard let text = isLink ? link?.absoluteString : message.text else { return close() }
+            copyText(text, isLink: isLink, from: sender, in: host)
         case .reply:
             close()
             host.reply(to: messageID)
@@ -183,6 +183,7 @@ public final class MessageActions: NSView, DisplayScene {
         let covered = modal
         let returnFocus = (covered || ownsFocus) && host?.messageScope == chatID
         isHidden = true
+        resetCopy()
         cancelEntry()
         hover = nil
         if returnFocus, let host, let window {

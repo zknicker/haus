@@ -31,12 +31,13 @@ quick_reaction :: proc(c:^Canvas,b:Box,selected:u64,i:int,action:$A) {
     target(c,b,item.action,action,i32(i),.Button,active,radius=BUTTON_RADIUS)
 }
 
-message_toolbar :: proc(c:^Canvas,pill:Box,selected:u64,react,copy,reply:$A,copy_value:i32,can_reply:bool = true) {
+message_toolbar :: proc(c:^Canvas,pill:Box,selected:u64,react,copy,reply:$A,copy_value:i32,can_reply:bool = true,copied:bool = false) {
     card(c,pill,pill.h/2,curve=.Round)
     items := [?]int{0,2,4,45}
     for i,j in items { quick_reaction(c,{pill.x+4+f32(j)*23,pill.y+4,22,22},selected,i,react) }
     fill(c,{pill.x+98,pill.y+7,1,16},.Line)
-    icon_button(c,{pill.x+101,pill.y+4,22,22},"Copy","square.on.square",copy,copy_value,.Muted)
+    icon_button(c,{pill.x+101,pill.y+4,22,22},"Copy",copied ? "checkmark" : "square.on.square",
+                copy,copy_value,copied ? .Success_Text : .Muted)
     if can_reply { icon_button(c,{pill.x+124,pill.y+4,22,22},"Reply","arrowshape.turn.up.left",reply,1,.Muted) }
 }
 
