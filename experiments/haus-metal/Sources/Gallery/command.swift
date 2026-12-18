@@ -75,7 +75,7 @@ extension Scene {
             default: return item.semanticRole == .message ? readableText(item) : item.title
             }
         }
-        if item.type == .composerReply { return "Blippy" }
+        if item.type == .composerReply { return state.reply == 2 ? "You" : "Blippy" }
         guard item.type == .value else { return item.title }
         switch item.title {
         case "submitted": return submitted

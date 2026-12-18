@@ -1,5 +1,4 @@
 import AppKit
-import HausKit
 
 // AppKit tracks drags and release. The shared action bar paints the highlight.
 @MainActor private final class MessageActionCell: NSButtonCell {
@@ -13,57 +12,57 @@ import HausKit
     }
 }
 
-final class MessageActionButton: NSButton {
-    override class var cellClass: AnyClass? {
+public final class MessageActionButton: NSButton {
+    public override class var cellClass: AnyClass? {
         get { MessageActionCell.self }
         set {}
     }
 
     var keyboard = false
     private var actions: MessageActions? { superview as? MessageActions }
-    var showsRing: Bool { keyboard && window?.firstResponder === self }
+    public var showsRing: Bool { keyboard && window?.firstResponder === self }
 
-    override var acceptsFirstResponder: Bool { true }
+    public override var acceptsFirstResponder: Bool { true }
 
-    override func updateTrackingAreas() {
+    public override func updateTrackingAreas() {
         super.updateTrackingAreas()
         for area in trackingAreas where area.owner === self { removeTrackingArea(area) }
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.inVisibleRect, .mouseEnteredAndExited, .activeInKeyWindow], owner: self))
     }
 
-    override func mouseEntered(with event: NSEvent) {
+    public override func mouseEntered(with event: NSEvent) {
         actions?.hover = identifier?.rawValue
         actions?.needsDisplay = true
     }
 
-    override func mouseExited(with event: NSEvent) {
+    public override func mouseExited(with event: NSEvent) {
         guard let actions else { return }
         if actions.hover == identifier?.rawValue { actions.hover = nil }
         actions.needsDisplay = true
         actions.pointerLeft(at: event.locationInWindow)
     }
 
-    override func mouseDown(with event: NSEvent) {
+    public override func mouseDown(with event: NSEvent) {
         keyboard = false
         super.mouseDown(with: event)
     }
 
-    override func rightMouseDown(with event: NSEvent) { actions?.rightMouseDown(with: event) }
+    public override func rightMouseDown(with event: NSEvent) { actions?.rightMouseDown(with: event) }
 
-    override func becomeFirstResponder() -> Bool {
+    public override func becomeFirstResponder() -> Bool {
         guard super.becomeFirstResponder() else { return false }
         if NSApp.currentEvent?.type == .keyDown { keyboard = true }
         actions?.needsDisplay = true
         return true
     }
 
-    override func resignFirstResponder() -> Bool {
+    public override func resignFirstResponder() -> Bool {
         guard super.resignFirstResponder() else { return false }
         actions?.needsDisplay = true
         return true
     }
 
-    override func keyDown(with event: NSEvent) {
+    public override func keyDown(with event: NSEvent) {
         if actions?.key(event, from: self) != true { super.keyDown(with: event) }
     }
 }
@@ -120,7 +119,7 @@ extension MessageActions {
 }
 
 extension NSTextView {
-    func messageLink(at point: CGPoint, in range: NSRange) -> URL? {
+    public func messageLink(at point: CGPoint, in range: NSRange) -> URL? {
         guard let layout = layoutManager, let container = textContainer else { return nil }
         let origin = textContainerOrigin
         let local = CGPoint(x: point.x - origin.x, y: point.y - origin.y)
@@ -132,7 +131,7 @@ extension NSTextView {
         return messageLink(at: index, in: range)
     }
 
-    func messageLink(at index: Int, in range: NSRange) -> URL? {
+    public func messageLink(at index: Int, in range: NSRange) -> URL? {
         guard let textStorage, index < textStorage.length, NSLocationInRange(index, range) else { return nil }
         return textStorage.attribute(.link, at: index, effectiveRange: nil) as? URL
     }

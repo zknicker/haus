@@ -22,19 +22,9 @@ private final class MessageHighlight: NSView {
     }
 }
 
-final class MessageText: NSTextView {
+final class MessageText: KitMessageText {
     weak var transcript: Transcript?
-    var clipboard = { NSPasteboard.general }
-    private var area: NSTrackingArea?
     weak var highlight: NSView?
-
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        if let area { removeTrackingArea(area) }
-        let next = NSTrackingArea(rect: .zero, options: [.inVisibleRect, .mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow], owner: self)
-        addTrackingArea(next)
-        area = next
-    }
 
     override func draw(_ dirtyRect: NSRect) {
         if let transcript, let surface = transcript.surface {
@@ -73,93 +63,12 @@ final class MessageText: NSTextView {
         }
     }
 
-    override func mouseMoved(with event: NSEvent) {
-        super.mouseMoved(with: event)
-        guard let surface = transcript?.surface, !surface.actions.modal, !surface.actions.ownsFocus else { return }
-        let point = convert(event.locationInWindow, from: nil)
-        guard surface.commands.isHidden, !surface.actions.isOverToolbar(event.locationInWindow) else { return }
-        guard selectedRange().length == 0 else {
-            surface.actions.close()
-            return
-        }
-        if let row = transcript?.row(at: point), surface.client.selected?.isReadOnly != true {
-            surface.actions.show(row, in: surface, at: nil)
-        } else {
-            surface.actions.close()
-        }
-    }
-
-    override func mouseExited(with event: NSEvent) {
-        super.mouseExited(with: event)
-        transcript?.surface?.actions.pointerLeft(at: event.locationInWindow)
-    }
-
-    override func mouseDown(with event: NSEvent) {
-        transcript?.scroll.cancelFollow()
-        if event.modifierFlags.contains(.control), openMenu(event) { return }
-        transcript?.surface?.actions.close()
-        super.mouseDown(with: event)
-    }
-
-    override func rightMouseDown(with event: NSEvent) {
-        transcript?.scroll.cancelFollow()
-        if !openMenu(event) { super.rightMouseDown(with: event) }
-    }
-
-    override func copy(_ sender: Any?) {
-        let range = selectedRange()
-        let contents = string as NSString
-        guard range.length > 0, NSMaxRange(range) <= contents.length else { return }
-        let board = clipboard()
-        if writeSelection(to: board, types: writablePasteboardTypes) { return }
-        // AppKit can decline to export an inactive window's selection.
-        board.clearContents()
-        board.setString(contents.substring(with: range), forType: .string)
-    }
-
-    private func openMenu(_ event: NSEvent) -> Bool {
-        let point = convert(event.locationInWindow, from: nil)
-        guard !selectionContains(point),
-            let surface = transcript?.surface,
-            let row = transcript?.row(at: point) else { return false }
-        return surface.actions.show(row, in: surface, at: point)
-    }
-
-    private func selectionContains(_ point: CGPoint) -> Bool {
-        let selection = selectedRange()
-        guard selection.length > 0, let layoutManager, let textContainer else { return false }
-        let origin = textContainerOrigin
-        let local = CGPoint(x: point.x - origin.x, y: point.y - origin.y)
-        let index = layoutManager.characterIndex(
-            for: local, in: textContainer, fractionOfDistanceBetweenInsertionPoints: nil)
-        guard NSLocationInRange(index, selection) else { return false }
-        let glyph = layoutManager.glyphRange(forCharacterRange: NSRange(location: index, length: 1),
-                                             actualCharacterRange: nil)
-        return layoutManager.boundingRect(forGlyphRange: glyph, in: textContainer).contains(local)
-    }
-
-    override func accessibilityPerformShowMenu() -> Bool {
-        guard let surface = transcript?.surface, let row = transcript?.rows.first(where: {
+    override var keyboardMessage: (id: String, range: NSRange)? {
+        let row = transcript?.rows.first {
             $0.message.posted != nil && NSLocationInRange(selectedRange().location, $0.range) && visibleRect.intersects($0.box)
-        }) ?? transcript?.rows.last(where: { $0.message.posted != nil && visibleRect.intersects($0.box) }) else { return false }
-        return surface.actions.show(row, in: surface, at: .init(x: row.box.midX, y: row.box.midY), keyboard: true)
-    }
-
-    override func keyDown(with event: NSEvent) {
-        if (event.keyCode == 36 && event.modifierFlags.contains(.control))
-            || (event.keyCode == 109 && event.modifierFlags.contains(.shift)),
-            accessibilityPerformShowMenu() { return }
-        let caret = selectedRange()
-        if (event.keyCode == 36 || event.keyCode == 76),
-            event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
-            caret.length == 0, let textStorage, caret.location < textStorage.length,
-            let url = textStorage.attribute(.link, at: caret.location, effectiveRange: nil) as? URL,
-            url.scheme == "chat" || url.scheme == "agent" {
-            clicked(onLink: url, at: caret.location)
-            return
-        }
-        transcript?.scroll.cancelFollow()
-        super.keyDown(with: event)
+        } ?? transcript?.rows.last { $0.message.posted != nil && visibleRect.intersects($0.box) }
+        guard let row, let id = row.message.id else { return nil }
+        return (id, row.range)
     }
 }
 

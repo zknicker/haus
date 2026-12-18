@@ -70,6 +70,9 @@ extension Proof {
         guard !live.scroll.isFollowing, distanceFromEnd(live) < 1 else {
             throw GalleryError.failed("Reduce Motion animated a new message")
         }
+        view.applyMotionPreference(false)
+        live.scroll.manualTime = nil
+        try checkLiveActions(live)
         print("Live chat follow, reading hold, prepend, jump and send passed")
     }
 

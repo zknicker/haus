@@ -1,4 +1,5 @@
 import AppKit
+import HausKit
 
 extension Parity {
     private struct Reply: Decodable {
@@ -75,6 +76,16 @@ extension Parity {
         let row = try reveal(request.parentID, content: request.parentText, in: surface)
         try verifyMessageCopy(row, text: request.parentText, in: surface)
         try expose(row, in: surface, context: false)
+        let board = isolatedClipboard(for: surface.actions)
+        defer { board.close() }
+        guard let copy = surface.actions.buttons.first(where: { $0.title == "Copy" }),
+            surface.window?.makeFirstResponder(copy) == true else { throw Failure(reason: "Copy focus") }
+        try chatKey(copy, 36)
+        guard surface.actions.copyButton.copied, surface.window?.firstResponder === copy,
+            board.pasteboard.string(forType: .string) == request.parentText else {
+            throw Failure(reason: "Hover Copy changed focus or missed the parent")
+        }
+        try capture(surface, to: output.appendingPathComponent("nova-copied.png"))
         guard let replyControl = surface.actions.buttons.first(where: { $0.title == "Reply" }),
             surface.window?.makeFirstResponder(replyControl) == true else {
             throw Failure(reason: "Hover Reply did not accept keyboard focus")
@@ -193,6 +204,18 @@ extension Parity {
         guard board.pasteboard.string(forType: .string) == url else {
             throw Failure(reason: "Copy link did not copy the link destination")
         }
+        let open = surface.transcript.openLink
+        let previous = window.firstResponder
+        defer {
+            surface.transcript.openLink = open
+            window.makeFirstResponder(previous)
+        }
+        var opened: [String] = []
+        surface.transcript.openLink = { opened.append($0.absoluteString) }
+        window.makeFirstResponder(view)
+        view.setSelectedRange(NSRange(location: row.range.location, length: 0))
+        try chatKey(view, 36)
+        guard opened == [url] else { throw Failure(reason: "Return did not open the copied link exactly once") }
     }
 
     private static func isolatedClipboard(for actions: MessageActions) -> (pasteboard: NSPasteboard, close: () -> Void) {

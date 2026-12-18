@@ -23,6 +23,13 @@ icon_button :: proc(c:^Canvas, b:Box, name,icon:cstring, action:$A, value:i32 = 
     target(c,b,name,action,value,role,selected,enabled,radius,curve)
 }
 
+// KitCopyButton draws the moving glyph inside the enabled target. Disabled buttons stay on the canvas.
+copy_button :: proc(c:^Canvas, b:Box, action:$A, value:i32 = 0, enabled:bool = true) {
+    start := begin_pressable_feedback(c,b,enabled,min(b.h/2,f32(BUTTON_RADIUS)))
+    if !enabled { symbol(c,b,"square.on.square",.Muted,16) }
+    end_pressable_feedback(c,start,"Copy",action,value)
+}
+
 // Use the selected neutral fill of Haus's ghost ToggleButton.
 // An independent toggle: the Mac host owns it as a native switch, never a chip or a file row.
 icon_toggle :: proc(c:^Canvas, b:Box, name,icon:cstring, action:$A, value:i32, selected:bool,

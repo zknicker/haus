@@ -20,7 +20,6 @@ main :: proc() {
 `)
     check("Command", ui.Command)
     check("RectF", ui.Box)
-    check("MessageRect", ui.Box)
     check("SidebarRow", sidebar.Row)
     check("Workspace", shell.Workspace)
     check("GalleryState", catalog.State)

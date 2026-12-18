@@ -1,12 +1,11 @@
 import AppKit
-import Bridge
-import Display
-import HausKit
-import HausModels
+#if SWIFT_PACKAGE
+    import Display
+#endif
 
 /// The hover bar and both menu levels share the same Kit display list as Gallery.
-final class MessageActions: NSView, DisplayScene {
-    enum Mode: Int32 { case hover, context, picker }
+public final class MessageActions: NSView, DisplayScene {
+    public enum Mode: Int32 { case hover, context, picker }
     private enum Choice: Int32 { case react, copy, reply, picker }
     private struct Presentation: Equatable {
         let mode: Mode
@@ -15,7 +14,7 @@ final class MessageActions: NSView, DisplayScene {
         let link, writable: Bool
     }
 
-    private weak var surface: Surface?
+    weak var host: (any KitMessageHost)?
     private weak var previous: NSResponder?
     private var previousControl: NSUserInterfaceItemIdentifier?
     private var chatID: String?
@@ -23,94 +22,96 @@ final class MessageActions: NSView, DisplayScene {
     private var scrollOrigin = CGPoint.zero
     private var presentation: Presentation?
     private var link: URL?
-    var clipboard = { NSPasteboard.general }
-    private(set) var mode = Mode.hover
-    private(set) var messageID: String?
-    private(set) var items: [Command] = []
-    private(set) var controls: [Command] = []
-    var buttons: [NSButton] { subviews.compactMap { $0 as? NSButton } }
-    var modal: Bool { !isHidden && mode != .hover }
-    var ownsFocus: Bool { (window?.firstResponder as? NSView)?.superview === self }
-    var size: CGSize { bounds.size }
-    var light: Int32 { surface?.scene.light ?? 1 }
-    var focus: String? { nil }
-    var hover: String?
-    var pressed: String? { buttons.first(where: \.isHighlighted)?.identifier?.rawValue }
-    override var isFlipped: Bool { true }
+    public let copyButton = KitCopyButton(frame: .zero)
+    var noticeReset: Task<Void, Never>?
+    weak var copyNotice: KitAnchoredTooltip?
+    public var clipboard = { NSPasteboard.general }
+    public private(set) var mode = Mode.hover
+    public private(set) var messageID: String?
+    public private(set) var items: [Command] = []
+    public private(set) var controls: [Command] = []
+    public var buttons: [NSButton] { subviews.compactMap { $0 as? NSButton } }
+    public var modal: Bool { !isHidden && mode != .hover }
+    public var ownsFocus: Bool { (window?.firstResponder as? NSView)?.superview === self }
+    public var size: CGSize { bounds.size }
+    public var light: Int32 { host?.messageLight ?? 1 }
+    public var focus: String? { nil }
+    public var hover: String?
+    public var pressed: String? { buttons.first(where: \.isHighlighted)?.identifier?.rawValue }
+    public override var isFlipped: Bool { true }
 
-    func identifier(_ item: Command) -> String {
+    public func identifier(_ item: Command) -> String {
         KitControlID(item.option, role: item.role, value: item.value).rawValue
     }
-    func text(_ item: Command) -> String { item.title }
+    public func text(_ item: Command) -> String { item.title }
 
-    override init(frame: CGRect) {
+    public override init(frame: CGRect) {
         super.init(frame: frame)
         isHidden = true
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
     }
 
-    required init?(coder: NSCoder) { nil }
+    public required init?(coder: NSCoder) { nil }
 
     @discardableResult
-    func show(_ row: MessageRow, in surface: Surface, at point: CGPoint?, keyboard: Bool = false) -> Bool {
-        guard row.message.posted != nil, surface.commands.isHidden, surface.viewer.isHidden else { return false }
+    public func show(_ id: String, in host: any KitMessageHost, at point: CGPoint?, link: URL? = nil, keyboard: Bool = false) -> Bool {
         if point == nil, !isHidden {
             if modal || ownsFocus { return false }
-            if messageID == row.message.id { return true }
+            if messageID == id { return true }
         }
+        guard let view = host.messageScroll.documentView, let row = host.messageTarget(id) else { return false }
         if modal { close() }
-        let view = surface.transcript.view
-        self.surface = surface
+        resetCopy()
+        presentation = nil
+        let entering = isHidden
+        self.host = host
         previous = window?.firstResponder
-        if let button = previous as? NSButton, button.isDescendant(of: view) {
-            previousControl = button.identifier
-        } else { previousControl = nil }
-        chatID = surface.client.chatID
-        frame = surface.bounds
-        messageID = row.message.id
+        previousControl = (previous as? NSButton).flatMap { $0.isDescendant(of: view) ? $0.identifier : nil }
+        chatID = host.messageScope
+        messageID = id
         mode = point == nil ? .hover : .context
         contextPoint = point.map { CGPoint(x: $0.x - row.box.minX, y: $0.y - row.box.minY) }
         scrollOrigin = view.visibleRect.origin
-        link = keyboard ? view.messageLink(at: view.selectedRange().location, in: row.range)
-            : point.flatMap { view.messageLink(at: $0, in: row.range) }
+        self.link = link
         isHidden = false
-        reposition(in: surface)
+        reposition()
+        guard !isHidden else { return false }
+        if entering || modal { animateEntry() }
         if modal {
-            surface.transcript.scroll.cancelFollow()
+            host.messageScroll.cancelFollow()
             let target = keyboard ? controls.firstIndex { $0.semanticRole == .row } : 0
             if let target { focusButton(target, keyboard: keyboard) }
-            animateEntry()
-            surface.viewportChanged()
+            host.messageMenuChanged()
         }
-        return !isHidden
+        return true
     }
 
-    func reposition(in surface: Surface) {
+    public func reposition() {
         guard !isHidden else { return }
-        let view = surface.transcript.view
-        guard chatID == surface.client.chatID, !view.isHiddenOrHasHiddenAncestor,
-            let row = surface.transcript.rows.first(where: { $0.message.id == messageID }),
-            view.visibleRect.intersects(row.fullBounds), let message = row.message.posted,
+        guard let host, let view = host.messageScroll.documentView,
+            chatID == host.messageScope, !view.isHiddenOrHasHiddenAncestor,
+            let messageID, let row = host.messageTarget(messageID),
+            view.visibleRect.intersects(row.fullBounds),
             modal || view.visibleRect.origin == scrollOrigin
         else { return close() }
-        frame = surface.bounds
+        frame = superview?.bounds ?? host.bounds
         let anchor = contextPoint.map { CGPoint(x: row.box.minX + $0.x, y: row.box.minY + $0.y) }
         let origin = anchor.map { CGRect(origin: convert($0, from: view), size: .zero) }
             ?? convert(row.box.intersects(view.visibleRect) ? row.box.intersection(view.visibleRect)
                 : row.fullBounds.intersection(view.visibleRect), from: view)
-        let area = modal ? bounds : surface.transcript.scroll.frame
-        let writable = surface.client.selected?.isReadOnly != true
+        let area = modal ? bounds : convert(host.messageScroll.bounds, from: host.messageScroll)
+        let writable = row.writable
         guard writable || mode == .context else { return close() }
         let next = Presentation(mode: mode, area: area, origin: origin,
-            selected: selectedReactions(message, viewer: surface.client.viewerID), link: link != nil, writable: writable)
+            selected: row.selected, link: link != nil, writable: writable)
         if next != presentation { render(next) }
     }
 
     private func render(_ next: Presentation) {
         presentation = next
         func populate() -> Int {
-            Int(nova_message_actions(mode.rawValue, MessageRect(next.area), MessageRect(next.origin), next.selected,
+            Int(kit_message_actions(mode.rawValue, RectF(next.area), RectF(next.origin), next.selected,
                 next.link ? 1 : 0, next.writable ? 1 : 0, &items, Int32(items.count)))
         }
         items = Array(repeating: Command(), count: 128)
@@ -136,6 +137,9 @@ final class MessageActions: NSView, DisplayScene {
             button.focusRingType = .none
             button.frame = item.bounds
             button.toolTip = item.title
+            if mode == .hover, item.option == Choice.copy.rawValue {
+                placeCopyButton(on: button)
+            }
             button.setAccessibilityLabel(item.title)
             if item.option == Choice.react.rawValue {
                 button.setAccessibilityRole(.checkBox)
@@ -152,107 +156,100 @@ final class MessageActions: NSView, DisplayScene {
     }
 
     @objc private func choose(_ sender: NSButton) {
-        guard let surface, sender.superview === self, controls.indices.contains(sender.tag),
-            let message = surface.client.messages?.first(where: { $0.id == messageID }),
+        guard let host, sender.superview === self, controls.indices.contains(sender.tag),
+            let messageID, let message = host.messageTarget(messageID),
             let choice = Choice(rawValue: controls[sender.tag].option) else { return close() }
         let item = controls[sender.tag]
         switch choice {
         case .picker:
             mode = .picker
-            surface.transcript.scroll.cancelFollow()
-            reposition(in: surface)
+            host.messageScroll.cancelFollow()
+            reposition()
             focusButton(0, keyboard: (sender as? MessageActionButton)?.keyboard == true)
             animateEntry()
-            surface.viewportChanged()
+            host.messageMenuChanged()
         case .copy:
-            let text = item.value == -1 ? link?.absoluteString : message.content
-            close()
-            guard let text else { return }
-            let board = clipboard()
-            board.clearContents()
-            board.setString(text, forType: .string)
+            let isLink = item.value == -1
+            guard let text = isLink ? link?.absoluteString : message.text else { return close() }
+            copyText(text, isLink: isLink, from: sender, in: host)
         case .reply:
             close()
-            surface.client.beginReply(to: message.id)
-            surface.focusComposer()
+            host.reply(to: messageID)
         case .react:
             close()
-            if let emoji = nova_reaction(item.value) {
-                surface.client.toggleReaction(messageID: message.id, emoji: String(cString: emoji))
+            if let emoji = kit_reaction(item.value) {
+                host.react(to: messageID, emoji: String(cString: emoji))
             }
         }
     }
 
-    func close() {
+    public func close() {
         guard !isHidden else { return }
         let covered = modal
-        let returnFocus = (covered || ownsFocus) && surface?.client.chatID == chatID
+        let returnFocus = (covered || ownsFocus) && host?.messageScope == chatID
         isHidden = true
+        resetCopy()
         cancelEntry()
         hover = nil
-        if returnFocus, let surface, let window {
+        if returnFocus, let host, let window {
             let original = previous as? NSView
             if let original, original.window === window, !original.isHiddenOrHasHiddenAncestor,
                 window.makeFirstResponder(original) {
                 // The original view still owns its selection and insertion point.
-            } else if let previousControl, let replacement = surface.transcript.control(previousControl) {
-                window.makeFirstResponder(replacement)
-            } else if !surface.transcript.view.isHiddenOrHasHiddenAncestor {
-                window.makeFirstResponder(surface.transcript.view)
-            } else { surface.focusComposer() }
+            } else { host.restoreMessageFocus(previousControl) }
         }
         for button in buttons { button.removeFromSuperview() }
         messageID = nil
         presentation = nil
         previous = nil
         previousControl = nil
-        if covered { surface?.viewportChanged() }
+        if covered { host?.messageMenuChanged() }
     }
 
-    override func draw(_ dirtyRect: NSRect) {
+    public override func draw(_ dirtyRect: NSRect) {
         if let context = NSGraphicsContext.current?.cgContext { drawContent(in: context) }
         drawFeedback()
     }
 
-    func isOverToolbar(_ location: CGPoint) -> Bool {
+    public func isOverToolbar(_ location: CGPoint) -> Bool {
         guard !isHidden, mode == .hover, let origin = presentation?.origin else { return false }
         let point = convert(location, from: nil)
         return hoverHold(origin).contains { $0.contains(point) }
     }
 
-    override func hitTest(_ point: NSPoint) -> NSView? {
+    public override func hitTest(_ point: NSPoint) -> NSView? {
         if isHidden { return nil }
         let hit = super.hitTest(point)
         return !modal && hit === self ? nil : hit
     }
 
-    override func mouseDown(with event: NSEvent) {
+    public override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
         if !items.contains(where: { $0.type == .card && $0.bounds.contains(point) }) { close() }
         else if mode == .picker, items.last(where: { $0.type == .card })?.bounds.contains(point) != true { back(keyboard: false) }
     }
 
-    override func rightMouseDown(with event: NSEvent) {
+    public override func rightMouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
         let insideMenu = items.contains { $0.type == .card && $0.bounds.contains(point) }
-        let view = surface?.transcript.view
+        let view = host?.messageScroll.documentView
         close()
-        if !insideMenu, let view, view.visibleRect.contains(view.convert(event.locationInWindow, from: nil)) {
-            view.rightMouseDown(with: event)
+        if !insideMenu, let view, let parent = view.superview, view.visibleRect.contains(view.convert(event.locationInWindow, from: nil)) {
+            view.hitTest(parent.convert(event.locationInWindow, from: nil))?.rightMouseDown(with: event)
         }
     }
 
-    override func scrollWheel(with event: NSEvent) {
+    public override func scrollWheel(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
-        guard let scroll = surface?.transcript.scroll, scroll.frame.contains(point) else { return }
+        guard let scroll = host?.messageScroll, convert(scroll.bounds, from: scroll).contains(point) else { return }
         close()
         scroll.scrollWheel(with: event)
     }
 
     func back(keyboard: Bool) {
-        if mode == .picker, let surface {
+        if mode == .picker {
             mode = .context
-            reposition(in: surface)
+            reposition()
             if let index = controls.firstIndex(where: { $0.option == Choice.picker.rawValue }) {
                 focusButton(index, keyboard: keyboard)
             }
@@ -269,19 +266,6 @@ final class MessageActions: NSView, DisplayScene {
     }
 }
 
-private extension MessageRect {
+private extension RectF {
     init(_ r: CGRect) { self.init(x: Float(r.minX), y: Float(r.minY), w: Float(r.width), h: Float(r.height)) }
-}
-
-@MainActor private func selectedReactions(_ message: ChatMessage, viewer: String?) -> UInt64 {
-    let own = Set(message.reactions.filter { group in
-        group.actors.contains { $0.kind == .human && $0.id == viewer }
-    }.map(\.emoji))
-    guard !own.isEmpty else { return 0 }
-    var selected: UInt64 = 0
-    for index in 0..<64 {
-        guard let glyph = nova_reaction(Int32(index)) else { break }
-        if own.contains(String(cString: glyph)) { selected |= 1 << index }
-    }
-    return selected
 }

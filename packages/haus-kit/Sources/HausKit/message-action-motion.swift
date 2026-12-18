@@ -1,10 +1,6 @@
 import AppKit
-import HausKit
 import QuartzCore
 
-/// Pointer feedback and motion for message actions. The hover bar appears and leaves at once, like
-/// the Electron turn island. Modal menus fade in like its popover. Every exit is immediate, so no
-/// invisible target outlives what the person sees.
 extension MessageActions {
     func drawFeedback() {
         let colors = Palette(self)
@@ -47,20 +43,19 @@ extension MessageActions {
     /// to the bar. Keyboard focus in the bar keeps it until the person moves focus away.
     func pointerLeft(at location: CGPoint) {
         guard !isHidden, !modal, !ownsFocus, !isOverToolbar(location),
-            let surface = superview as? Surface else { return }
-        let view = surface.transcript.view
+            let host, let view = host.messageScroll.documentView else { return }
         let point = view.convert(location, from: nil)
-        if !view.visibleRect.contains(point) || surface.transcript.row(at: point)?.message.id != messageID {
+        if !view.visibleRect.contains(point) || host.messageID(at: point) != messageID {
             close()
         }
     }
 
     func animateEntry() {
-        guard modal, window?.isVisible == true, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        guard host?.motionAllowed == true else { return }
         wantsLayer = true
         let fade = CABasicAnimation(keyPath: "opacity")
         fade.fromValue = 0
-        fade.duration = 0.12
+        fade.duration = modal ? 0.12 : 0.09
         fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
         layer?.add(fade, forKey: "entry")
     }

@@ -6,8 +6,21 @@ extension GalleryView {
         scene.motionEnabled && window?.occlusionState.contains(.visible) == true
     }
 
+    func applyMotionPreference(_ reduce: Bool) {
+        if reduce {
+            renderer.finishDisclosure()
+            advanceComposer(by: ComposerMotion.duration)
+            renderer.finishControlMotion()
+            copyButton.advance(by: 1)
+            liveConversation?.actions.copyButton.advance(by: 1)
+            activeMenu?.surface.layer?.removeAllAnimations()
+        }
+        scene.setReduceMotion(reduce)
+    }
+
     func scheduleFrame() {
-        let active = motionAllowed && (stickers.values.contains(where: \.animating) || scene.animated || renderer.revealing || renderer.controlAnimating || renderer.composer.active)
+        let liveCopy = liveConversation?.actions.copyButton
+        let active = motionAllowed && (copyButton.animating || liveCopy?.animating == true || liveConversation?.moving.isEmpty == false || stickers.values.contains(where: \.animating) || scene.animated || renderer.revealing || renderer.controlAnimating || renderer.composer.active)
         if active && display?.isPaused == true { previous = CACurrentMediaTime() }
         display?.isPaused = !active
     }
@@ -19,6 +32,9 @@ extension GalleryView {
         elapsed += delta
         renderer.advanceDisclosure(by: delta)
         for face in stickers.values { face.advance(by: CGFloat(delta)) }
+        copyButton.advance(by: CGFloat(delta))
+        liveConversation?.actions.copyButton.advance(by: CGFloat(delta))
+        liveConversation?.advanceStickers(by: CGFloat(delta))
         renderer.advanceControls(by: delta)
         advanceComposer(by: delta)
         draw()

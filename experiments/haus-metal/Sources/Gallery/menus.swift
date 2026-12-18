@@ -124,6 +124,10 @@ extension GalleryView {
             }
         }
         guard !text.isEmpty else { return }
+        if scene.story == .story40_button {
+            copyButton.copyText(text, to: clipboard)
+            return
+        }
         clipboard.clearContents()
         let copied = clipboard.setString(text, forType: .string)
         if let issueNotice {

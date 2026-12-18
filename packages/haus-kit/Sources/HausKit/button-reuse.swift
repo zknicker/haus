@@ -1,7 +1,7 @@
 import AppKit
 
 extension Array where Element: NSButton {
-    @MainActor func indexedForReuse() -> [String: Element] {
+    @MainActor public func indexedForReuse() -> [String: Element] {
         var result: [String: Element] = [:]
         for button in self {
             guard let id = button.identifier?.rawValue, result[id] == nil else {

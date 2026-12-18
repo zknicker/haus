@@ -127,7 +127,7 @@ extension Surface {
 
     @objc func viewportChanged() {
         guard !transcript.updating, let chatID = client.chatID else { return }
-        actions.reposition(in: self)
+        actions.reposition()
         client.followMessages(in: chatID, atEnd: transcript.followsIncoming)
         let reading = isReadingWindow
         let sequence = reading ? transcript.visibleSequence(in: chatID) : 0

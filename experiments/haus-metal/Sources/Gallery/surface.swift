@@ -16,6 +16,7 @@ import MetalKit
     var stickerGeneration = -1, lastReactions: UInt64 = 0
     var reviewStamps = false
     let tooltip = GalleryTooltip()
+    let copyButton = KitCopyButton(frame: .zero)
     var referenceDelay: Timer?
     var readable: [String: NSScrollView] = [:]
     var liveConversation: GalleryConversation?
@@ -73,21 +74,12 @@ import MetalKit
         applyMotionPreference(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
     }
 
-    func applyMotionPreference(_ reduce: Bool) {
-        if reduce {
-            renderer.finishDisclosure()
-            advanceComposer(by: ComposerMotion.duration)
-            renderer.finishControlMotion()
-            activeMenu?.surface.layer?.removeAllAnimations()
-        }
-        scene.setReduceMotion(reduce)
-    }
-
     func refresh() {
         if scene.generation != axGeneration { renderer.controls.reset() }
         alignFields()
         alignNativePickers()
         alignNativeToggles()
+        alignCopyButton()
         alignStickers()
         alignConversation()
         placeMenu()
@@ -121,9 +113,9 @@ import MetalKit
         guard let toggle = hit as? KitToggle, let top = control(at: local) else { return hit }
         return nativeToggles[top.id] === toggle ? hit : self
     }
-
     override func mouseMoved(with event: NSEvent) {
         let p = point(event)
+        liveConversation?.actions.pointerLeft(at: event.locationInWindow)
         if let menu = activeMenu {
             menu.list.pointer(event)
             return
