@@ -7,12 +7,15 @@ import {
     installChatEngagementProjector,
     subscribeToChatEngagements,
 } from '../src/agent-delivery/chat-engagement-events.ts';
-import { readChatEngagements } from '../src/agent-delivery/chat-engagement.ts';
+import {
+    readActiveRunRequest,
+    readChatEngagements,
+} from '../src/agent-delivery/chat-engagement.ts';
+import { createCaptainChat } from '../src/chats/captain-chat.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
-import { agentsTable } from '../src/postgres/schema.ts';
-import { testAgentHome } from './agent-home.ts';
-import { agentPost, post, settledSummary, wakeOn } from './chat-engagement-harness.ts';
+import { chatMessagesTable } from '../src/postgres/schema.ts';
+import { addPeer, agentPost, post, settledSummary, wakeOn } from './chat-engagement-harness.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 
 let cluster: TestDatabase;
@@ -252,22 +255,32 @@ test('Agent-authored messages and messages older than the last send never engage
     await compose(runner, [wakeMessage]);
     expect(eventsFor(runner.runId)).toEqual([]);
 
-    const peerAgentId = createOpaqueId('agt');
-    await connection.db.insert(agentsTable).values({
-        computerId: seed.computerId,
-        desiredModelId: 'fake-model',
-        desiredRuntimeId: 'fake',
-        displayName: 'Cove',
-        handle: `cove-${peerAgentId
-            .slice(-6)
-            .toLowerCase()
-            .replace(/[^a-z0-9]/gu, 'x')}`,
-        homeTimezone: 'UTC',
-        id: peerAgentId,
-        homeProjectId: await testAgentHome(connection.db, seed.serverId),
-        serverId: seed.serverId,
-    });
+    const peerAgentId = await addPeer(connection.db, seed);
     const peer = await agentPost(connection.db, seed, seed.captainChatId, peerAgentId);
     await compose(runner, [peer]);
     expect(eventsFor(runner.runId)).toEqual([]);
+});
+
+test("reading another Captain's chat does not show the reader typing there", async () => {
+    const { runner, seed, wakeMessage } = await wakeOn(connection.db);
+    await compose(runner, [wakeMessage]);
+    const chatId = await createCaptainChat(connection.db, {
+        agentId: await addPeer(connection.db, seed),
+        ownerUserId: null,
+        serverId: seed.serverId,
+    });
+    const question = { chatId, id: createOpaqueId('msg'), sequence: 1 };
+    await connection.db.insert(chatMessagesTable).values({
+        ...question,
+        authorUserId: seed.userId,
+        content: 'Can you check this?',
+        nonce: createOpaqueId('nonce'),
+        serverId: seed.serverId,
+    });
+    await compose(runner, [question]);
+    expect(eventsFor(runner.runId)).toEqual([{ chatId: seed.channelId, type: 'started' }]);
+    expect(await readChatEngagements(connection.db, { chatId, serverId: seed.serverId })).toEqual(
+        []
+    );
+    expect((await readActiveRunRequest(connection.db, runner))?.id).toBe(wakeMessage.id);
 });

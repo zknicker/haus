@@ -2,7 +2,8 @@ import type { AddressedReason, AgentTurnSummary } from '@haus/api';
 import { eq, max } from 'drizzle-orm';
 import type { HausDatabase } from '../src/postgres/connection.ts';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
-import { chatMessagesTable, chatsTable } from '../src/postgres/schema.ts';
+import { agentsTable, chatMessagesTable, chatsTable } from '../src/postgres/schema.ts';
+import { testAgentHome } from './agent-home.ts';
 import { offlineDelivery, type Seed, seedAgent } from './agent-inbox-harness.ts';
 
 async function nextSequence(db: HausDatabase, chatId: string) {
@@ -113,4 +114,23 @@ export function settledSummary(agentId: string, runId: string) {
         type: 'turn',
         visibleMessages: [],
     } satisfies AgentTurnSummary;
+}
+
+export async function addPeer(db: HausDatabase, seed: Seed) {
+    const peerAgentId = createOpaqueId('agt');
+    await db.insert(agentsTable).values({
+        computerId: seed.computerId,
+        desiredModelId: 'fake-model',
+        desiredRuntimeId: 'fake',
+        displayName: 'Cove',
+        handle: `cove-${peerAgentId
+            .slice(-6)
+            .toLowerCase()
+            .replace(/[^a-z0-9]/gu, 'x')}`,
+        homeTimezone: 'UTC',
+        id: peerAgentId,
+        homeProjectId: await testAgentHome(db, seed.serverId),
+        serverId: seed.serverId,
+    });
+    return peerAgentId;
 }

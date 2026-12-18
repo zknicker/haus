@@ -97,6 +97,11 @@ function engagingMessage() {
     return and(
         isNotNull(visibility.servedRunId),
         isNotNull(message.authorUserId),
+        sql`exists (
+            select 1 from chats c
+            where c.server_id = ${visibility.serverId} and c.id = ${visibility.chatId}
+              and (c.kind <> 'captain' or c.captain_agent_id = ${visibility.agentId})
+        )`,
         sql`${message.sequence} > ${lastOwnSequence}`
     );
 }
