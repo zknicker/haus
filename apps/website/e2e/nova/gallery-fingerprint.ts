@@ -25,6 +25,7 @@ const files = [
     'apps/website/e2e/nova/gallery-pairs.ts',
     'apps/website/e2e/nova/gallery-picker-review.ts',
     'apps/website/e2e/nova/gallery-report.ts',
+    'apps/website/e2e/nova/gallery-search.ts',
     'apps/website/e2e/nova/gallery.spec.ts',
     'apps/website/e2e/nova/journey.ts',
 ];

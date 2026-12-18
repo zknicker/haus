@@ -18,6 +18,7 @@ import {
     seedReviewPickers,
 } from './gallery-picker-review.ts';
 import { reviewGallery } from './gallery-report.ts';
+import { reviewSearch } from './gallery-search.ts';
 import { parity } from './journey.ts';
 
 const message = 'The unread badges are in.';
@@ -217,6 +218,7 @@ parity('gallery.review', async (run) => {
         await capture('color', page.locator('.color-picker__popover'), 42);
         await page.keyboard.press('Escape');
         await expect(hex).toBeHidden();
+        await reviewSearch(page, capture, slug);
         Object.assign(metrics, await reviewControls(page, capture));
         return reviewGallery(run.output, { metrics, menus, opening, closing }, app);
     });

@@ -87,10 +87,11 @@
     },
     {
         "components": "SearchField",
-        "interaction": "Type to filter sample files, then clear with the trailing button. Restore results and input focus.",
-        "page": "Text fields",
-        "remaining": "Drive and Chat search still need paired product flows.",
-        "group": "forms"
+        "interaction": "Type a query with no matches in the local message set, then clear it with the trailing button. The empty state and input focus return.",
+        "page": "Chat search",
+        "remaining": "Results are a local message set with a sender filter and preview. There are no live results or other filters. Text fields → Search stays in forms.",
+        "captures": "chat-search chat-search-cleared",
+        "group": "collections"
     },
     {
         "components": "Select",

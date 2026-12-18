@@ -166,6 +166,7 @@ extension Proof {
             !NSColorPanel.sharedColorPanelExists || !NSColorPanel.shared.isVisible
         else { throw GalleryError.failed("Detached color picker") }
         try key("@escape")
+        try reviewSearch(measure: measure)
         try reviewControls(measure: measure)
         try JSONEncoder().encode(scene.pages.map(\.title)).write(
             to: destination.appendingPathComponent("pages.json"))

@@ -258,12 +258,13 @@ With VoiceOver enabled earlier, Gallery preserved Project through Space, Down an
 returned to the prompt. An accessibility write moved the divider from 566 to 593.
 Review caught stale focus rings after dragging. Check arrows on the same responder.
 
-Offscreen checks covered 54 pages, 209 variants and 1,341 actions across both themes.
-Review caught a stale Split receipt and stepper focus loss. Segment arrows now move
-focus and Space applies the period. KitToggle handles switches, checkboxes and icon toggles.
-The 30 pairs leave Split and icon states unpaired. Check the opacity slider’s whole-track
-focus ring against HeroUI’s clipped thumb outline before parity. Speech and connected
-Nova flows were outside this sweep.
+Earlier offscreen checks covered 54 pages and 209 variants across both themes. Review caught
+a stale Split receipt and stepper focus loss. Segment arrows now move focus and Space applies
+the period. KitToggle handles switches, checkboxes and icon toggles. The 33 targeted pairs
+leave Split and icon states unpaired. Command search highlights the first match and keeps
+editor focus. Escape clears a query in both apps. Then Electron dismisses its modal and
+Gallery releases focus. Chat search pairs only the field, not local rows or sender filters.
+Compare opacity slider focus with HeroUI’s clipped thumb. Speech and connected flows are unchecked.
 
 ### Resize and composer redraws · 2026-12-18 UTC
 

@@ -97,6 +97,24 @@ const product = [
         'Check the swatch anchor, spectrum, hue and hex field. Escape returns to the swatch.',
     ],
     [
+        'command-search',
+        'Search & commands',
+        'Command menu filtered',
+        'Drive highlights before Return. Down keeps the editor focused. Escape clears the query in both apps. A second Escape closes the Haus dialog or releases focus in the embedded Gallery card. Compare the highlight, clear button and footer.',
+    ],
+    [
+        'chat-search',
+        'Chat search',
+        'Chat search with no results',
+        'Typed novanotfound. Compare the field, clear button and focus outline. The crops exclude the results and sender filter.',
+    ],
+    [
+        'chat-search-cleared',
+        'Chat search',
+        'Chat search cleared',
+        'Clear search empties the field and keeps focus. The Haus placeholder is Search messages... and the Gallery label is Search messages.',
+    ],
+    [
         'code',
         'Text fields',
         'Device login',

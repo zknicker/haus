@@ -67,9 +67,10 @@
     },
     {
         "components": "Command",
-        "interaction": "Filter commands, move with arrows, choose with Return and clear the query.",
+        "interaction": "Filter commands to Drive. The first match highlights while typing and Down keeps the editor focused until Return runs it. The first Escape clears a nonempty query.",
         "page": "Search & commands",
-        "remaining": "Open from the real shell shortcut and check Escape returns focus to the caller.",
+        "remaining": "A second Escape dismisses the Electron modal, while the embedded Gallery releases focus from its card. Open from the real shell shortcut and check Escape returns focus to the caller.",
+        "captures": "command-search",
         "group": "workspace"
     },
     {
