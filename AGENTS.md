@@ -87,8 +87,17 @@ so `docs:list` routes future agents correctly.
 
 ## Haus Nova
 
-For the native Mac client, shared Haus Kit, gallery and Electron parity work, follow
-[Strata](docs/internals/strata.md). The [Nova sprint plan](apps/nova/PLAN.md) tracks scope and proof.
+[Strata](docs/internals/strata.md) governs the native Mac client. The [Nova sprint plan](apps/nova/PLAN.md)
+tracks scope and proof. For architecture questions read those docs. For native work use the
+matching skills under `.agents/skills` at the relevant stage.
+
+- Use `develop-nova` for app features, navigation, state and integration.
+- Use `develop-haus-kit` for shared controls, rendering and Gallery stories, even when the issue
+  appears in Nova. Use both development skills only when both owners change.
+- Use `verify-haus-parity` for native verification requests and after native behavior changes.
+- For a completed native diff, give a fresh read-only reviewer `review-strata` before pushing.
+
+Electron-only work follows Haus App UI below. Reading a reference does not change the target.
 
 ## Haus App UI
 

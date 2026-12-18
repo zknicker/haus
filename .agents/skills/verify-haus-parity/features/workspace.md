@@ -1,7 +1,7 @@
 # Workspace
 
 Use Command-K and search by page name. All changes here are local. Try the controls in
-each example separately. The [Nova comparisons](../../../../../../apps/nova/parity/README.md)
+each example separately. The [Nova comparisons](../../../../apps/nova/parity/README.md)
 exercise the connected client.
 
 | Examples | Try with `./gallery.sh drive` | Check |

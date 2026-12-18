@@ -50,7 +50,7 @@ compositions and layout regions in `gallery/catalog`.
 
 Run `./gallery.sh drive Badge Active` to capture the generated sample. After replacing the
 sample, use the new control names. Run `./gallery.sh verify` to navigate all discovered pages.
-[The verification skill](../../experiments/haus-metal/.agents/skills/verify-haus-gallery/SKILL.md)
+[The verification skill](../../.agents/skills/verify-haus-parity/SKILL.md)
 maps user actions to checks. Use `./gallery.sh window-check` for menu, resize, first responder
 and pointer routing. All three commands use an unshown window and a private pasteboard.
 Inspect the PNGs and action log in the printed evidence directory. Verify visits every variant
@@ -152,7 +152,7 @@ on the same focused control and try writing the value with an accessibility clie
 ## Reuse and references
 
 Use the [Strata input contract](strata.md#native-controls-and-the-gallery) and the
-[feature map](../../experiments/haus-metal/.agents/skills/verify-haus-gallery/features/README.md).
+[feature map](../../.agents/skills/verify-haus-parity/features/README.md).
 The [theme generator](../../scripts/agent-html-tokens/generate-haus-kit.ts) reads the desktop CSS
 cascade and Haus reaction catalog. Run `bun scripts/agent-html-tokens/generate-haus-kit.ts`
 from the root to refresh both Kit languages. Check the generated diff and the light and dark

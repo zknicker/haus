@@ -38,7 +38,7 @@ the desktop alone.
 ```
 
 See the [architecture and Clay comparison](../../docs/internals/native-gallery.md) and the
-[verification skill](.agents/skills/verify-haus-gallery/SKILL.md). To add a component example,
+[verification skill](../../.agents/skills/verify-haus-parity/SKILL.md). To add a component example,
 run `./gallery.sh new 49-badge` and edit its new story. For the layout benchmark run
 `comparison/run.sh`.
 

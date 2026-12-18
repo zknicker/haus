@@ -3,6 +3,16 @@
 [Strata](../../docs/internals/strata.md) governs architecture and review. Integrate one
 [journey](parity/inventory.json) at a time with separate file ownership and proof per task.
 
+### Native skill routing · 2026-12-18 UTC
+
+The [root instructions](../../AGENTS.md#haus-nova) route native work by owner and stage.
+Fresh Claude Code and Codex sessions on an instructions-only snapshot selected the right
+owner for a shared picker and a lost draft, verification for two comparisons and review
+for a completed change. Neither loaded a native skill for an architecture question or
+an Electron-only request. Codex also consulted verification while planning both fixes.
+Review clarified where read-only comparisons stop. Both clients reported missing
+evidence on that follow-up. These probes cover skill selection only.
+
 ### Strata foundations · 2026-12-18 UTC
 
 Both clients use Kit command search and the Model list. Commands retain different
