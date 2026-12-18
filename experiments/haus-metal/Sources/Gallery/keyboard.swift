@@ -18,7 +18,7 @@ extension GalleryView {
             return
         }
         switch item?.action {
-        case .projectPicker: window?.makeFirstResponder(projectPicker)
+        case .nativePicker: if let item, let picker = nativePickers[item.id] { window?.makeFirstResponder(picker) }
         case .edit: if let item { window?.makeFirstResponder(editor(for: item)) }
         case .search: window?.makeFirstResponder(finder.editor)
         case .date: window?.makeFirstResponder(datePicker)
@@ -85,7 +85,7 @@ extension GalleryView {
         case .open: selectPage(item)
         case .edit, .date, .search: focus(item)
         case .menu: openMenu(item)
-        case .projectPicker: focus(item, presentsTooltip: false)
+        case .nativePicker: break
         case .boardHandle: beginBoardMove(item, selectsDestination: true)
         case .boardLane: finishBoardMove(to: item)
         case .boardCancel: finishBoardMove(to: nil)

@@ -2,15 +2,16 @@ import AppKit
 
 extension Proof {
     func choose(_ control: Command, _ title: String) throws {
-        if control.id == view.nativeProjectTarget?.id {
+        if control.action == .nativePicker {
             try click(control)
-            let picker = view.projectPicker
-            guard let menu = picker.menu, let item = menu.item(withTitle: title), item.isEnabled else {
-                throw GalleryError.failed("Missing native Project option \(title)")
+            guard let picker = view.nativePickers[control.id], let menu = picker.menu,
+                let item = menu.item(withTitle: title), item.isEnabled
+            else {
+                throw GalleryError.failed("Missing native menu item \(control.title) / \(title)")
             }
             menu.performActionForItem(at: menu.index(of: item))
             guard picker.selectedItem?.title == title, view.activeMenu == nil else {
-                throw GalleryError.failed("Native Project picker did not select \(title)")
+                throw GalleryError.failed("Native \(control.title) picker did not select \(title)")
             }
             print("Native menu", control.title, title)
             return
@@ -59,8 +60,7 @@ extension Proof {
     func checkAnchoredMenus() throws {
         try open("Select & menus", "Inline")
         let picker = try find("Project")
-        let field = view.projectPicker
-        guard let cell = field.cell, cell.accessibilityRole() == .popUpButton,
+        guard let field = view.nativePickers[picker.id], let cell = field.cell, cell.accessibilityRole() == .popUpButton,
             cell.accessibilityLabel() == "Project", cell.accessibilityValue() as? String == "planning",
             view.accessibilityChildren()?.contains(where: { ($0 as AnyObject) === cell }) == true,
             view.elements[picker.id] == nil, field.item(withTitle: "Archived project")?.isEnabled == false
@@ -95,7 +95,7 @@ extension Proof {
         guard !cell.isAccessibilityEnabled(), !field.acceptsFirstResponder else {
             throw GalleryError.failed("Disabled inline Project popup remained available")
         }
-        view.alignProjectPicker()
+        view.alignNativePickers()
         try choose(picker, "product")
         guard scene.state.project == 1, cell.accessibilityValue() as? String == "product",
             view.window?.firstResponder === field

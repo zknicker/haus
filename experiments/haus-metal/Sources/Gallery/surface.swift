@@ -22,7 +22,8 @@ import MetalKit
     var paneSplitter: KitPaneSplitter?
     let formNote = Field(finder: false, local: true)
     let datePicker = NSDatePicker()
-    var projectPicker = KitPicker(label: "Project")
+    var nativePickers: [String: KitPicker] = [:]
+    var pickerGeneration = -1
     var clipboard = NSPasteboard.general
     var returnFocus: [(id: String, panel: Int32)] = []
     var elements: [String: AccessibleControl] = [:]
@@ -79,7 +80,7 @@ import MetalKit
 
     func refresh() {
         alignFields()
-        alignProjectPicker()
+        alignNativePickers()
         placeMenu()
         tooltip.dismiss()
         window?.invalidateCursorRects(for: self)
@@ -101,7 +102,6 @@ import MetalKit
     }
 
     private func point(_ event: NSEvent) -> CGPoint { convert(event.locationInWindow, from: nil) }
-
     func control(at point: CGPoint) -> Command? { renderer.hit(point, in: scene) }
 
     override func hitTest(_ point: NSPoint) -> NSView? {
@@ -173,7 +173,7 @@ import MetalKit
         if scene.state.sorting.lifted >= 0 { finishMove(cancel: true) }
         anchor = p
         capture = control(at: p)
-        if capture?.isPaneSplitter == true { capture = nil }
+        if capture?.isPaneSplitter == true || capture?.action == .nativePicker { capture = nil }
         scene.hover = capture?.id
         if capture == nil && scene.modal {
             if !scene.accessibleItems.contains(where: { $0.type == .card && $0.bounds.contains(p) }) {

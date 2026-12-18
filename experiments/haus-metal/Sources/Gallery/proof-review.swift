@@ -66,28 +66,41 @@ extension Proof {
         try choose(find("Device"), "Development Mac")
         try choose(find("Model"), "GPT-5.6 Sol")
         let device = try find("Device")
-        for (name, picker) in [("home", try find("Repository")), ("device", device)] {
+        let repository = try find("Repository")
+        let pickerRow = CGRect(x: device.bounds.minX - 20, y: device.bounds.minY - 20, width: 608, height: 65)
+        for (name, picker) in [("home", repository), ("device", device)] {
             try hover(picker)
             guard let icon = scene.items.first(where: { $0.type == .symbol && picker.bounds.contains($0.bounds) })
             else { throw GalleryError.failed("Picker icon") }
             metrics[name + "Inset"] = icon.bounds.minX - picker.bounds.minX
-            try save(
-                name, crop: CGRect(x: device.bounds.minX - 20, y: picker.bounds.minY - 20, width: 608, height: 65))
-            let menuName = name + "-menu"
-            try click(picker)
-            guard let menu = view.activeMenu, menu.surface.isSelection,
-                let selected = menu.options.first(where: \.menuSelected)?.title
-            else { throw GalleryError.failed("Missing in-window select " + menuName) }
-            let rect = view.convert(menu.surface.panel, from: menu.surface)
-            measure(menuName, rect)
-            metrics[menuName + "Start"] = rect.minX - picker.bounds.minX
-            metrics[menuName + "Gap"] = rect.minY - picker.bounds.maxY
-            menuOptions[menuName] = MenuReviewOptions(items: menu.options.map(\.title), selected: selected)
-            try save(menuName, crop: rect.union(picker.bounds).insetBy(dx: -14, dy: -14))
-            try key("@escape")
-            guard view.activeMenu == nil, scene.focused?.id == picker.id else {
-                throw GalleryError.failed("Select focus return " + menuName)
-            }
+            try save(name, crop: pickerRow)
+        }
+        guard let devicePicker = view.nativePickers[device.id], let selected = devicePicker.selectedItem?.title else {
+            throw GalleryError.failed("Missing native Device picker")
+        }
+        menuOptions["device-menu"] = MenuReviewOptions(items: devicePicker.itemArray.map(\.title), selected: selected)
+        try choose(device, "Cloud")
+        scene.hover = nil
+        guard devicePicker.cell?.accessibilityValue() as? String == "Cloud",
+            view.window?.firstResponder === devicePicker, scene.focusRing == device.id
+        else { throw GalleryError.failed("Device selection and keyboard focus") }
+        try save("device-selected", crop: pickerRow)
+        try choose(find("Device"), "Development Mac")
+
+        let menuName = "home-menu"
+        try click(repository)
+        guard let menu = view.activeMenu, menu.surface.isSelection,
+            let selectedRepository = menu.options.first(where: \.menuSelected)?.title
+        else { throw GalleryError.failed("Missing in-window repository picker") }
+        let rect = view.convert(menu.surface.panel, from: menu.surface)
+        measure(menuName, rect)
+        metrics[menuName + "Start"] = rect.minX - repository.bounds.minX
+        metrics[menuName + "Gap"] = rect.minY - repository.bounds.maxY
+        menuOptions[menuName] = MenuReviewOptions(items: menu.options.map(\.title), selected: selectedRepository)
+        try save(menuName, crop: rect.union(repository.bounds).insetBy(dx: -14, dy: -14))
+        try key("@escape")
+        guard view.activeMenu == nil, scene.focused?.id == repository.id else {
+            throw GalleryError.failed("Repository picker focus return")
         }
 
         let models = try checkPickers { name, panel, trigger in

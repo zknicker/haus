@@ -118,8 +118,8 @@
         "components": "InlineSelect",
         "interaction": "Open Device or Repository at its trigger. Select a repository to reveal Base branch next in tab order. Changing the repository restores the default branch. Clearing the repository removes Base branch.",
         "page": "Home composer",
-        "remaining": "Repository and Device triggers and open menus are paired. Gallery checks branch selection, reset and focus with fixture branches. The paired run uses repositories without GitHub branch access. Settings InlineSelect composition remains separate.",
-        "captures": "home device home-menu device-menu",
+        "remaining": "Repository and Device triggers, committed Device focus and the open Repository menu are paired. The AppKit Device menu has option and selection checks only. Gallery checks branch selection, reset and focus with fixture branches. The paired run uses repositories without GitHub branch access. Settings InlineSelect composition remains separate.",
+        "captures": "home device home-menu device-selected",
         "group": "input"
     },
     {

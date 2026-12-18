@@ -75,6 +75,7 @@ export function galleryReviewFingerprint(root = rootPath, requireBuiltGallery = 
 export function galleryArtifactFingerprint(run: string) {
     const hash = createHash('sha256');
     hashFile(hash, run, 'index.html');
+    hashFile(hash, run, 'device-menu.png');
     hashTree(hash, run, 'native');
     for (const [id] of pairs) {
         hashFile(hash, run, id + '.png');

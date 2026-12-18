@@ -24,10 +24,10 @@ const product = [
         'Compare the bottom-start anchor, matching repository options and selected No repo row.',
     ],
     [
-        'device-menu',
+        'device-selected',
         'Home composer',
-        'Device picker open',
-        'Compare the bottom-start anchor, matching Devices and selected Development Mac row.',
+        'Device selection and focus',
+        'Compare Cloud and the focused trigger. Electron uses the keyboard. Gallery dispatches the native menu action.',
     ],
     [
         'model',

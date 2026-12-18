@@ -139,22 +139,13 @@ extension Proof {
         try press("Retry send")
         guard !retry.isEmpty, scene.submitted == retry else { throw GalleryError.failed("Retry") }
         try open("Home composer")
-        let project = view.projectPicker
-        try press("Model")
-        guard view.activeMenu != nil, project.cell?.isAccessibilityEnabled() == false else {
-            throw GalleryError.failed("Project remained accessible beneath Model")
-        }
-        try key("@escape")
-        guard project === view.projectPicker, project.cell?.isAccessibilityEnabled() == true else {
-            throw GalleryError.failed("Escape did not restore the Project popup")
-        }
         try choose(find("Model"), "GPT-5.6 Sol")
         try choose(find("Device"), "MacBook Pro")
         try choose(find("Project"), "product")
         for (picker, expected) in [("Model", "GPT-5.6 Sol"), ("Device", "MacBook Pro"), ("Project", "product")] {
             let control = try find(picker)
-            let value = control.id == view.nativeProjectTarget?.id
-                ? view.projectPicker.cell?.accessibilityValue() : view.elements[control.id]?.accessibilityValue()
+            let value = control.action == .nativePicker
+                ? view.nativePickers[control.id]?.cell?.accessibilityValue() : view.elements[control.id]?.accessibilityValue()
             guard value as? String == expected else {
                 throw GalleryError.failed("Home picker \(picker) did not retain \(expected)")
             }

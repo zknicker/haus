@@ -86,7 +86,7 @@ compact composer as it grows, use the [Nova replay](../../apps/nova/parity/READM
 | Story | Compare |
 | --- | --- |
 | Sidebar → Workspace | Compare the height, gap and circular ends of Search and New. Try filtering and opening an item with Return in the local example. |
-| Home composer | Check Device and repository hover insets and menus. Filter models to no results and check that the effort slider stays put. |
+| Home composer | Check Device and repository hover insets, the open repository menu and keyboard focus on Cloud. Filter models to no results and check that the effort slider stays put. |
 | AI chat | Click selectable text, open its context menu and enter the reaction picker. Compare the 4-point gap and 12-point viewport clearance. Escape unwinds one layer. |
 | Decisions and Inbox | Inspect inline choices, custom reply and the separate Inbox card. The Inbox capture uses a 1512 × 960 window to fit the full 680-point column with room for a scrollbar. The driver restores the original size for the next capture. |
 | Workspace tabs | Inspect the portrait and close target within the active tab. |
@@ -107,7 +107,7 @@ can work locally while the connected Nova feature is still missing.
 | Feature folder | Immutable copy of state, layout regions | Component calls and local fixtures |
 | UI kit | Typed roles, geometry and component values | Drawing commands and interaction targets |
 | Shell | Discovered examples and actions | Next gallery state and a display list |
-| Haus Kit Mac controls | Project choices, composer layout and pane limits | Native input and accessibility shared with Nova |
+| Haus Kit Mac controls | Project and Machine choices, composer layout and pane limits | Native input and accessibility shared with Nova |
 | AppKit host | Projected controls and gallery state | Focus destinations, action dispatch and story lifetime |
 | Haus Kit Metal renderer | Static page texture, effect instances, time | A drawable or an offscreen texture |
 
@@ -129,9 +129,11 @@ focus rings follow the moving clip. Keep native text views outside the moving re
 more work while dragging a control. Profile that cost before using the same strategy in a chat.
 
 The [Mac control rules](strata.md#choosing-a-mac-control) apply to both executables.
-Check Project in Home composer and Select & menus → Inline. The closed trigger uses Haus
-artwork. AppKit owns its menu, unlike the anchored list in Electron. Check Shift-Tab from
-the prompt, Space, Down, Escape and Tab back to the prompt in a live window. Use Workspace
+Project and Device in Home composer use the same AppKit popup as Project in Select & menus
+→ Inline. Haus draws the trigger. Review compares the Device options and initial selection
+to Electron and pairs the focused Cloud trigger after selection. The open Device image is
+an Electron reference only. In a live window use Space, Down and Escape. Check that choosing
+a Project focuses the prompt and choosing a Device keeps focus on Device. Use Workspace
 tabs → Split view or Browser for the divider. Check a pointer drag followed by an arrow
 on the same focused control and try writing the value with an accessibility client.
 

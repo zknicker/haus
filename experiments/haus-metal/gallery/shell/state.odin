@@ -6,7 +6,7 @@ import "gallery:catalog"
 gallery_event :: proc "c" (s:^catalog.State, action:catalog.Action, value:i32) {
     context = runtime.default_context()
     switch action {
-    case .None, .Menu, .Project_Picker, .Edit, .Clear, .Search, .Date, .Tint, .Hue, .Saturation,
+    case .None, .Menu, .Native_Picker, .Edit, .Clear, .Search, .Date, .Tint, .Hue, .Saturation,
         .Due_Date, .Calendar_Month, .Calendar_Day, .Calendar_Clear:
     case .Color: s.panel = 1
     case .Copy: s.copied = 1

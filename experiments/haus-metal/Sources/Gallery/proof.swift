@@ -82,9 +82,12 @@ import AppKit
         guard view.control(at: point)?.id == control.id else {
             throw GalleryError.failed("Occluded \(control.title)")
         }
-        if control.id == view.nativeProjectTarget?.id {
-            guard view.hitTest(view.convert(point, to: view.superview)) === view.projectPicker else {
-                throw GalleryError.failed("Did not hit the native Project picker")
+        if control.action == .nativePicker {
+            // The window is offscreen. Confirm ownership without entering AppKit's menu tracking loop.
+            guard let picker = view.nativePickers[control.id],
+                view.hitTest(view.convert(point, to: view.superview)) === picker
+            else {
+                throw GalleryError.failed("Did not hit the native \(control.title) picker")
             }
             view.focus(control)
             return
@@ -140,7 +143,7 @@ import AppKit
             case .menu where menus[target.id]?.first?.action == .typeSize: continue
             default: break
             }
-            if ![.menu, .projectPicker].contains(target.action) && target.semanticRole != .message {
+            if ![.menu, .nativePicker].contains(target.action) && target.semanticRole != .message {
                 try click(target, fraction: target.adjustable ? 0.6 : 0.5)
                 checkResult()
             }

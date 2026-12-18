@@ -58,8 +58,65 @@ extension Proof {
         else { throw GalleryError.failed("Return from effort to Model") }
         try choose(trigger, "GPT-5.6 Sol")
         guard scene.state.model == 0, scene.state.effort == 2 else { throw GalleryError.failed("Preserve supported effort") }
+        try checkHomeNativePickers()
         try checkProjectSearch()
         return names
+    }
+
+    private func checkHomeNativePickers() throws {
+        try open("Home composer")
+        let device = try find("Device")
+        let project = try find("Project")
+        let model = try find("Model")
+        guard let picker = view.nativePickers[device.id], let cell = picker.cell,
+            let projectPicker = view.nativePickers[project.id], let projectCell = projectPicker.cell,
+            let menu = picker.menu, menu.items.map(\.title) == ["Development Mac", "Studio Mac", "MacBook Pro", "Cloud"],
+            menu.items.allSatisfy(\.isEnabled), cell.accessibilityRole() == .popUpButton,
+            cell.accessibilityLabel() == "Device", cell.accessibilityValue() as? String == "Development Mac",
+            view.accessibilityChildren()?.filter({ ($0 as AnyObject) === cell }).count == 1,
+            view.elements[device.id] == nil, view.contextMenu(for: device) == nil
+        else { throw GalleryError.failed("Home Device menu and native accessibility owner") }
+
+        try press("Start a Task")
+        try insert("Keep this draft", editor: view.field.editor)
+        try click(device)
+        guard view.window?.firstResponder === picker, view.activeMenu == nil else {
+            throw GalleryError.failed("Home Device native focus")
+        }
+        try key("@tab")
+        guard scene.focused?.id == model.id, view.window?.firstResponder === view else {
+            throw GalleryError.failed("Tab from Device to Model")
+        }
+        try key("@back")
+        guard scene.focusRing == device.id, view.window?.firstResponder === picker else {
+            throw GalleryError.failed("Shift-Tab from Model to Device")
+        }
+        try click(model)
+        guard view.activeMenu != nil, !cell.isAccessibilityEnabled(), !projectCell.isAccessibilityEnabled(),
+            view.accessibilityChildren()?.contains(where: { ($0 as AnyObject) === cell }) == false
+        else { throw GalleryError.failed("Home popups remained accessible beneath Model") }
+        try key("@escape")
+        guard view.nativePickers[device.id] === picker, view.nativePickers[project.id] === projectPicker,
+            cell.isAccessibilityEnabled(), projectCell.isAccessibilityEnabled()
+        else { throw GalleryError.failed("Escape did not restore the Home popups") }
+
+        try choose(device, "MacBook Pro")
+        guard scene.state.device == 2, scene.state.project == 0, scene.draft == "Keep this draft",
+            cell.accessibilityValue() as? String == "MacBook Pro", view.window?.firstResponder === picker
+        else { throw GalleryError.failed("Home Device selection, focus and draft") }
+
+        try open("Select & menus", "Device")
+        guard picker.superview == nil, projectPicker.superview == nil,
+            !cell.isAccessibilityEnabled(), !projectCell.isAccessibilityEnabled(),
+            let stale = menu.item(withTitle: "Cloud")
+        else { throw GalleryError.failed("Home popups survived leaving the story") }
+        menu.performActionForItem(at: menu.index(of: stale))
+        guard scene.state.device == 0 else { throw GalleryError.failed("A retired Device menu changed the story") }
+        try press("Choose Device")
+        guard let standalone = view.activeMenu, standalone.surface.isSelection else {
+            throw GalleryError.failed("Standalone Device menu must remain anchored")
+        }
+        try key("@escape")
     }
 
     private func checkProjectSearch() throws {

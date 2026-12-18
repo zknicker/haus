@@ -127,11 +127,9 @@ export async function reviewGallery(
     for (const key of ['homeInset', 'deviceInset', 'sidebarSearchHeight', 'sidebarGap']) {
         expect(Math.abs(metrics[key] - reference.metrics[key])).toBeLessThanOrEqual(0.5);
     }
-    for (const name of ['home-menu', 'device-menu']) {
-        for (const dimension of ['Width', 'Height', 'Start', 'Gap']) {
-            const key = name + dimension;
-            expect(Math.abs(metrics[key] - reference.metrics[key]), key).toBeLessThanOrEqual(2);
-        }
+    for (const dimension of ['Width', 'Height', 'Start', 'Gap']) {
+        const key = 'home-menu' + dimension;
+        expect(Math.abs(metrics[key] - reference.metrics[key]), key).toBeLessThanOrEqual(2);
     }
     for (const name of ['model', 'model-empty', 'reactions']) {
         for (const dimension of ['Width', 'Height', 'End', 'Gap']) {
@@ -185,6 +183,9 @@ function report(
         <figure><figcaption>Gallery · ${page}</figcaption>${capture(key, title + ' in Gallery', true)}</figure></div></article>`
         )
         .join('');
+    const deviceMenu = `<article><h2>Device menu · Electron reference</h2>
+    <p>macOS presents the native menu outside the Gallery window. Compare the <a href="native/menu-options.json">native choices</a> and selected value. Menu position and tracking need live review.</p>
+    ${capture('device-menu', 'Device menu in Haus')}</article>`;
     const trace = (samples: Sample[]) =>
         [0, 55, 110, 165, 220]
             .map((time) => {
@@ -226,7 +227,7 @@ function report(
     <p>${pairs.filter(([id]) => isFixture(id)).length} reference crops use the installed HeroUI components with the Haus theme in an isolated page. The remaining crops come from the running Haus app.</p>
     <p>Haus shows Orbit in #all. Gallery uses the same portrait for Blippy in #product, local fixtures and SF Symbols. Grouping changes the chat bubble corners. The Captain determines the Inbox tint.</p>
     <details><summary>${coverage.missing.length} pages without a paired capture</summary><p>${missing}</p></details>
-    </header>${cornerReport(reference.metrics, metrics, corners)}${rows}${motion}</html>`;
+    </header>${cornerReport(reference.metrics, metrics, corners)}${rows}${deviceMenu}${motion}</html>`;
     return { files, render };
 }
 

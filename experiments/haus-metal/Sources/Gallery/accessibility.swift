@@ -102,14 +102,14 @@ extension GalleryView {
                 children.append(child)
             }
         }
-        let project = nativeProjectTarget
         let items = scene.accessibleItems
         let labelled = Set(items.filter { $0.type == .target || $0.type == .disabled }.map(\.title))
         for (index, control) in items.enumerated() {
             let rect = window.convertToScreen(convert(control.bounds, to: nil))
             switch control.type {
             case .text, .value:
-                guard !scene.boardDragging, project?.bounds.contains(control.bounds) != true else { continue }
+                guard !scene.boardDragging,
+                    !nativePickers.values.contains(where: { $0.frame.contains(control.bounds) }) else { continue }
                 if namedGroup?.bounds.contains(control.bounds) == true { continue }
                 if control.type == .value && (control.title == "calendar-day" || control.title == "due-date") { continue }
                 let text = scene.accessibilityText(control)
@@ -124,8 +124,8 @@ extension GalleryView {
                 addChild(element, for: control)
             case .target, .disabled, .readout:
                 guard scene.boardAccessibilityAllows(control) else { continue }
-                if control.id == project?.id, let cell = projectPicker.cell {
-                    addChild(cell, for: control)
+                if control.action == .nativePicker {
+                    if let cell = nativePickers[control.id]?.cell { addChild(cell, for: control) }
                     continue
                 }
                 if let text = readable[control.id]?.documentView {

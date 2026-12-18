@@ -249,7 +249,7 @@ extension Proof {
         var keys = Set<String>()
         for control in scene.controls {
             let rect = control.bounds
-            guard ![.menu, .projectPicker].contains(control.action) || scene.menus[control.id]?.isEmpty == false,
+            guard ![.menu, .nativePicker].contains(control.action) || scene.menus[control.id]?.isEmpty == false,
                 !control.title.isEmpty, keys.insert(control.id).inserted,
                 CGRect(origin: .zero, size: scene.size).contains(rect),
                 scene.hit(CGPoint(x: rect.midX, y: rect.midY))?.id == control.id

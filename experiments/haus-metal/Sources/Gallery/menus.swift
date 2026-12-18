@@ -19,7 +19,7 @@ extension GalleryView {
     }
 
     func contextMenu(for control: Command) -> NSMenu? {
-        guard control.id != nativeProjectTarget?.id else { return nil }
+        guard control.action != .nativePicker else { return nil }
         let menu = NSMenu()
         menu.autoenablesItems = false
         func add(_ title: String, _ command: Command) {
