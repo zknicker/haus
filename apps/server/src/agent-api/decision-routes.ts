@@ -15,6 +15,7 @@ import {
 } from '../decisions/create-decision.ts';
 import { DecisionClosedError, DecisionNotFoundError } from '../decisions/decision-errors.ts';
 import { DecisionAlreadyClosedError, withdrawDecision } from '../decisions/withdraw-decision.ts';
+import { IssueInvariantError, IssueNotFoundError } from '../issues/issue-errors.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { publishRealtime } from '../realtime/topic.ts';
 import type { ServerPostCommitWork } from '../server-post-commit-work.ts';
@@ -90,7 +91,7 @@ export function registerAgentDecisionRoutes(
         }
         try {
             const withdrawn = await withdrawDecision(options.db, runner, parsed.data.messageId);
-            publishRealtime(withdrawn.event);
+            publishRealtime(withdrawn.events);
             return withdrawn.receipt;
         } catch (cause) {
             return sendDecisionFailure(reply, cause, null);
@@ -104,6 +105,8 @@ function sendDecisionFailure(reply: FastifyReply, cause: unknown, target: string
         return laneRefusal;
     }
     if (
+        cause instanceof IssueInvariantError ||
+        cause instanceof IssueNotFoundError ||
         cause instanceof AgentMessageContentTooLongError ||
         cause instanceof AttachmentAssociationError ||
         cause instanceof DecisionMediaError ||

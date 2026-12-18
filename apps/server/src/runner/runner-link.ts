@@ -2,6 +2,7 @@ import type { RunnerDownFrame, RunnerInventoryFrame, RunnerRuntimeSettingsFrame 
 import { DispatchedTurnTraces } from './dispatched-turn-traces.ts';
 
 export interface RunnerAttachment {
+    agentVersion?: string | null;
     close(code: number, reason: string): void;
     isOpen(): boolean;
     send(frame: RunnerDownFrame): void;
@@ -12,6 +13,10 @@ export class RunnerLink {
     private attached: RunnerAttachment | null = null;
     private reportedInventory: RunnerInventoryFrame | null = null;
     private settingsSends: Promise<void> = Promise.resolve();
+
+    get agentVersion() {
+        return this.attached?.agentVersion ?? null;
+    }
 
     get inventory() {
         return this.reportedInventory;

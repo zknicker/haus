@@ -131,7 +131,9 @@ export const issueCreatedEventSchema = z
     })
     .strict();
 
-export const issueUpdatedEventSchema = issueCreatedEventSchema;
+export const issueUpdatedEventSchema = issueCreatedEventSchema.extend({
+    decisionLinkChanged: z.literal(true).optional(),
+});
 
 export const issueCommentedEventSchema = z
     .object({ commentId: idSchema, issueId: idSchema, serverId: idSchema })

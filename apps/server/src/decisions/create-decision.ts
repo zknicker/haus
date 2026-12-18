@@ -12,6 +12,7 @@ import { requireAgentMessageAttachments } from '../attachments/message-attachmen
 import { findChatAccess, requireChatWritable } from '../chats/chat-access.ts';
 import { sendAgentMessage } from '../chats/send-agent-message.ts';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
+import { recordAgentIssueWait } from '../issues/agent-issue-wait.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 import {
@@ -107,6 +108,8 @@ export async function createDecision(
                         options: input.options,
                         question: input.question,
                         recommendedIndex: input.recommendedIndex,
+                        requestedIssueCode: input.issueCode,
+                        requestedReviewAt: input.nextCheckAt ? new Date(input.nextCheckAt) : null,
                         serverId: runner.serverId,
                     });
                 },
@@ -123,6 +126,16 @@ export async function createDecision(
         if (!row) {
             throw new Error('The Decision could not be projected after creation.');
         }
+        const wait = input.issueCode
+            ? await recordAgentIssueWait(tx, runner, {
+                  code: input.issueCode,
+                  reason: 'a decision',
+                  decisionId,
+                  nextCheckAt:
+                      input.nextCheckAt ??
+                      new Date(createdAt.getTime() + 24 * 60 * 60 * 1000).toISOString(),
+              })
+            : null;
         const decision = toDecision(row);
         const receipt: AgentDecisionCreateReceipt = {
             addresseeHandle: addressee.handle,
@@ -135,7 +148,7 @@ export async function createDecision(
         };
         return {
             activities: sent.activities,
-            events: [...sent.events, prepareDecisionEvent(row, 'opened')],
+            events: [...sent.events, prepareDecisionEvent(row, 'opened'), ...(wait?.events ?? [])],
             receipt,
             wakes: sent.wakes,
         };

@@ -97,7 +97,12 @@ test("archiving a Task hands its open Issues to its Captain, with the Server's a
         actor_agent_id: null,
         actor_task_id: null,
         actor_user_id: null,
-        change: { from: { kind: 'task', taskId }, kind: 'assignee_changed', to: captain },
+        change: {
+            assignmentVersion: 2,
+            from: { kind: 'task', taskId },
+            kind: 'assignee_changed',
+            to: captain,
+        },
     });
     expect(archived.wakes).toContainEqual({ agentId: seed.agentId, serverId: seed.serverId });
     expect((await issueInboxRows(connection.db, seed.agentId)).map((row) => row.dedupeKey)).toEqual(

@@ -12,6 +12,7 @@ import { appendIssueEvents, prepareIssueUpdatedEvent } from './issue-events.ts';
 import { subscribeToIssue } from './issue-fields.ts';
 import type { IssueAgentWake } from './issue-inbox.ts';
 import { lockIssue, readIssue } from './issue-read.ts';
+import { clearIssueWait } from './issue-waits.ts';
 import { deriveIssueWrite } from './issue-wakes.ts';
 import { settleIssueWrite } from './issue-write-effects.ts';
 import type { IssueTx } from './issue-write.ts';
@@ -57,15 +58,23 @@ export async function handBackArchivedTaskIssues(
         }
         const recorded = await appendIssueEvents(tx, {
             actor: null,
-            changes: [{ from: current.assignee, kind: 'assignee_changed', to: next }],
+            changes: [
+                {
+                    assignmentVersion: current.version + 1,
+                    from: current.assignee,
+                    kind: 'assignee_changed',
+                    to: next,
+                },
+            ],
             issueId: id,
             serverId,
         });
         const issue = await readIssue(tx, serverId, id);
+        const decisionLinkChanged = await clearIssueWait(tx, { issueId: id, serverId });
         const settled = await settleIssueWrite(tx, {
             actor,
             before: current,
-            events: [prepareIssueUpdatedEvent(issue)],
+            events: [prepareIssueUpdatedEvent(issue, decisionLinkChanged)],
             issue,
             recorded,
             wakes: deriveIssueWrite({ actor, after: issue, before: current, events: recorded }),

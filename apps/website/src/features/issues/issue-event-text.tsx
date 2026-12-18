@@ -21,7 +21,7 @@ export function IssueChangeText({ change }: { change: IssueChange }) {
         case 'assignee_changed':
             return change.to ? (
                 <>
-                    assigned it to <ActorName actor={change.to} />
+                    assigned this to <ActorName actor={change.to} />
                 </>
             ) : (
                 'removed the assignee'

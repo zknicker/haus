@@ -63,13 +63,16 @@ export function startRunnerSocket(
             return;
         }
         socketServer.handleUpgrade(request, socket, head, (connection) => {
-            socketServer.emit('connection', connection);
+            socketServer.emit('connection', connection, request);
         });
     };
     server.on('upgrade', onUpgrade);
-    socketServer.on('connection', (socket: WebSocket) => {
+    socketServer.on('connection', (socket: WebSocket, request: IncomingMessage) => {
         sockets.add(socket);
         const attachment: RunnerAttachment = {
+            agentVersion: new URL(request.url ?? '/', 'http://localhost').searchParams.get(
+                'agentVersion'
+            ),
             close: (code, reason) => socket.close(code, reason),
             isOpen: () => socket.readyState === WebSocket.OPEN,
             send: (frame) => socket.send(JSON.stringify(frame)),

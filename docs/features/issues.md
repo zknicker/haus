@@ -1,5 +1,5 @@
 ---
-summary: Issues in the App — the Issues page with Following, Assigned to me, Created by me, Mentioned and All issues views, Project, assignee and label filters, a list grouped by status and a board by status with drag to move; the Issue page with its property chips, linked Tasks, description, sub-issues, activity and comment box.
+summary: Issues in the App — the Issues page with Following, Assigned to me, Created by me, Mentioned and All issues views, Project, assignee and label filters, a list grouped by status and a board by status with drag to move; the Issue page with its property chips, linked Tasks, description, sub-issues, activity and comment box, including opt-in Captain pickup and wait evidence.
 read_when:
   - changing the Issues page, its views, filters, list or board
   - changing the Issue page, its property chips, sub-issues, linked Tasks, activity or comment box
@@ -56,6 +56,31 @@ Task), due date and labels; each edits with `issue.update` under the Issue's ver
 the description, the linked Tasks with their activity, the linked Tasks' pull requests,
 sub-issues with "x/y closed", and the activity feed (All or Comments) with its comment box. The
 band carries Subscribe and the Issue menu.
+
+Idle pickup is off by default. The production Environment variable `HAUS_FORGE_PILOT`
+takes one Captain ID and one Issue ID separated by a colon (`agt_…:iss_…`). The deploy
+renders that scope into the Server environment. Other Issues keep normal assignment delivery.
+Clear the variable before the next deploy to disable the pilot. For development, use a Captain
+ID alone for all eligible Todos or `1` for the Forge fixture.
+
+The runner reports its Haus Agent version when connecting. Idle pickup waits for a connected
+runner matching the Server’s Agent version so an older runner cannot take work during rollout.
+An idle delivery sweep picks one top-level Todo
+by priority and age. Existing work, queued messages, waits and parked Issues take precedence.
+A pickup is deduplicated per assignment, including Issues that predate the pilot.
+
+When the Captain pilot is enabled, the same Activity feed adds evidence rows without
+inventing delivery: the existing assignment event names who assigned the Issue, a receipt row
+appears only after that Captain's assignment inbox item is model-visible, and a Task row links to
+the live Task only after the Issue is assigned to that Task. A separate compact wait row names the
+owner, reason and next check; an open Decision reason links to that person's actual Inbox card.
+The pilot Captain or its assigned crew Task can include `--issue <code>` in a Decision.
+Haus records one question, one wait and one review together. The default review is 24 hours
+later. `--until` overrides that time and `--due` only labels the human deadline.
+The review brings the question back to its asker and grants no permission to proceed.
+`haus issue wait` can link an existing question by its Decision ID or full Message ID.
+Waiting does not change the Issue's workflow state. Reassignment, closure, cancellation or a
+closed Decision clears the wait and refreshes the Issue.
 
 ## Freshness
 

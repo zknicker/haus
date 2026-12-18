@@ -28,6 +28,8 @@ export const decisionsTable = pgTable(
         evidence: text('evidence').notNull(),
         id: text('id').primaryKey(),
         messageId: text('message_id').notNull(),
+        requestedIssueCode: text('requested_issue_code'),
+        requestedReviewAt: timestamp('requested_review_at', { withTimezone: true }),
         options: text('options').array().notNull(),
         question: text('question').notNull(),
         recommendedIndex: integer('recommended_index').notNull(),

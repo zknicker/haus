@@ -32,13 +32,13 @@ describe('Inbox Decisions', () => {
         expect(merged[0]?.feedback).toBe('Your answer didn’t send. Try again.');
     });
 
-    test('a link selects its Decision while shown, else the first open one', () => {
+    test('a link selects its Decision while shown and never falls through to another card', () => {
         const first = entry('dcs_a', '2026-12-02T09:00:00.000Z', 'Merge the fix?');
         const second = entry('dcs_b', '2026-12-02T10:00:00.000Z', 'Raise the budget?');
         const shown = mergeInboxDecisions([first, second], new Map(), new Map());
         expect(inboxDecisionRoute('acme', 'dcs_b')).toBe('/s/acme/inbox?d=dcs_b');
         expect(inboxSelectedId(shown, 'dcs_b')).toBe('dcs_b');
-        expect(inboxSelectedId(shown, 'dcs_gone')).toBe('dcs_a');
+        expect(inboxSelectedId(shown, 'dcs_gone')).toBeNull();
         expect(inboxSelectedId([], 'dcs_gone')).toBeNull();
     });
 
@@ -58,6 +58,7 @@ describe('Inbox Decisions', () => {
                         },
                     ]}
                     onAnswer={() => undefined}
+                    serverSlug="acme"
                     selectedId="dcs_a"
                 />
             </MemoryRouter>

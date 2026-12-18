@@ -14,6 +14,7 @@ export interface AgentLoopHost {
 }
 
 export interface RunnerWire {
+    readonly agentVersion?: string | null;
     isOnline(): boolean;
     send(frame: RunnerDownFrame): boolean;
 }

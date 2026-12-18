@@ -9,6 +9,7 @@ import {
     runIssueShow,
     runIssueSubscription,
     runIssueUpdate,
+    runIssueWait,
 } from './agent-issue-actions.ts';
 import type { IssueDeps } from './agent-issue-view.ts';
 import { args, harness } from './agent-task.fixture.ts';
@@ -138,6 +139,38 @@ describe('haus issue', () => {
             expectAssignee: null,
             expectedVersion: undefined,
         });
+    });
+
+    test('wait records a future review and optional dependency through the Agent API', async () => {
+        const stub = issueHarness(() => ({ issue }));
+        await stub.exec(
+            runIssueWait,
+            args({
+                positionals: ['GEN-12'],
+                values: {
+                    '--dependency': 'TECH-52',
+                    '--reason': 'Waiting for the connector to settle.',
+                    '--until': '2026-12-20T14:00:00Z',
+                },
+            })
+        );
+        expect(stub.calls).toEqual([
+            {
+                input: {
+                    body: {
+                        code: 'GEN-12',
+                        dependency: 'TECH-52',
+                        nextCheckAt: '2026-12-20T14:00:00Z',
+                        reason: 'Waiting for the connector to settle.',
+                    },
+                    method: 'POST',
+                },
+                route: '/api/agent/issues/wait',
+            },
+        ]);
+        expect(stub.lines.join('')).toBe(
+            'Waiting on GEN-12 until 2026-12-20T14:00:00Z: Waiting for the connector to settle.\n'
+        );
     });
 
     test('list defaults to open Issues assigned to the caller', async () => {

@@ -10,16 +10,28 @@ import { useServerContext } from '../servers/server-context.ts';
 import { useIssueActor } from './issue-actor.ts';
 import { IssueCommentBox } from './issue-comment-box.tsx';
 import { ActorName, IssueChangeText } from './issue-event-text.tsx';
+import {
+    pilotActivityEntries,
+    PilotActivityEntry,
+    type IssuePilotActivityEntry,
+} from './issue-pilot.tsx';
 
 type ActivityFilter = 'all' | 'comments';
 
 type ActivityEntry =
     | { comment: IssueComment; createdAt: string; id: string; kind: 'comment' }
-    | { createdAt: string; event: IssueEvent; id: string; kind: 'event' };
+    | { createdAt: string; event: IssueEvent; id: string; kind: 'event' }
+    | { createdAt: string; entry: IssuePilotActivityEntry; id: string; kind: 'pilot' };
 
-export function IssueActivity({ detail }: { detail: IssueDetail }) {
+export function IssueActivity({
+    detail,
+    showComposer = true,
+}: {
+    detail: IssueDetail;
+    showComposer?: boolean;
+}) {
     const [filter, setFilter] = React.useState<ActivityFilter>('all');
-    const entries = React.useMemo(() => activityEntries(detail, filter), [detail, filter]);
+    const timeline = React.useMemo(() => activityEntries(detail, filter), [detail, filter]);
     return (
         <section aria-label="Activity" className="issue-section">
             <div className="flex items-center justify-between gap-2">
@@ -43,15 +55,19 @@ export function IssueActivity({ detail }: { detail: IssueDetail }) {
                 </Tabs>
             </div>
             <ol className="issue-activity">
-                {entries.map((entry) =>
-                    entry.kind === 'comment' ? (
+                {timeline.map((entry) =>
+                    entry.kind === 'pilot' ? (
+                        <PilotActivityEntry entry={entry.entry} key={entry.entry.id} />
+                    ) : entry.kind === 'comment' ? (
                         <CommentEntry comment={entry.comment} key={entry.id} />
                     ) : (
                         <EventEntry event={entry.event} key={entry.id} />
                     )
                 )}
             </ol>
-            <IssueCommentBox issueId={detail.issue.id} serverId={detail.issue.serverId} />
+            {showComposer ? (
+                <IssueCommentBox issueId={detail.issue.id} serverId={detail.issue.serverId} />
+            ) : null}
         </section>
     );
 }
@@ -114,7 +130,16 @@ function activityEntries(detail: IssueDetail, filter: ActivityFilter) {
                   id: event.id,
                   kind: 'event',
               }));
-    const ordered = [...events, ...roots].sort((left, right) =>
+    const pilotEntries: ActivityEntry[] =
+        detail.pilot && filter === 'all'
+            ? pilotActivityEntries(detail.pilot).map((entry) => ({
+                  createdAt: entry.createdAt,
+                  entry,
+                  id: entry.id,
+                  kind: 'pilot',
+              }))
+            : [];
+    const ordered = [...events, ...roots, ...pilotEntries].sort((left, right) =>
         left.createdAt.localeCompare(right.createdAt)
     );
     const threaded: ActivityEntry[] = [];

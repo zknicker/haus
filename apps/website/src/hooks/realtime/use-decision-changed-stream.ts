@@ -45,6 +45,6 @@ export function applyDecisionChange(
     }
 }
 
-function invalidateOpenDecisions(coalescer: TargetedReadCoalescer, serverId: string) {
+export function invalidateOpenDecisions(coalescer: TargetedReadCoalescer, serverId: string) {
     coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.decision.listOpen, { serverId }) });
 }
