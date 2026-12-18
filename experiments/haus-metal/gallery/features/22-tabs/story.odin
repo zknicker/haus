@@ -19,22 +19,18 @@ draw :: proc(c:^ui.Canvas, r:catalog.Regions, s:catalog.State) {
     catalog.hint(c,p,"← →","Change tab")
     catalog.hint(c,p,"⌃↩","Tab menu",1)
     if s.variant != 0 { catalog.hint(c,p,"← →","Resize divider",2) }
+    catalog.hint(c,p,"↖ ↘","First / last tab",s.variant==0 ? 2 : 3)
     b := ui.center(r.preview,r.preview.w-40,302)
     ui.fill(c,b,.Base,16,.Round)
-    base := s.variant==0 ? 1 : 7
-    available := base | (s.step!=0 ? 8 : 0)
-    open := available &~ int(s.flags)
-    if available != open {
-        ui.button(c,A.Menu,{p.x,p.y+112,p.w,ui.BUTTON_MD},"Reopen tab",.Secondary)
+    open := catalog.open_tabs(s)
+    if s.flags != 0 {
+        ui.button(c,A.Menu,{p.x,p.y+140,p.w,ui.BUTTON_MD},"Reopen tab",.Secondary)
         for name,i in tabs { if catalog.flag(s,1<<uint(i)) { ui.menu_item(c,name,A.Open_Tab,i32(i)) } }
     }
-    count,active := 0,-1
-    for _,i in tabs {
-        if open & (1<<uint(i)) == 0 { continue }
-        // A closed selection leaves the next tab active, or its predecessor at the right edge.
-        if active < int(s.selection) { active=i }
-        count += 1
-    }
+    count := 0
+    for _,i in tabs { if open & (1<<uint(i)) != 0 { count += 1 } }
+    // Closing the selected tab already moved selection; only an empty strip has no active tab.
+    active := open & (1<<uint(s.selection)) != 0 ? int(s.selection) : -1
     x, y := b.x+10,b.y+8
     width := min(f32(ui.TAB_WIDTH),(b.w-50)/f32(max(1,count))-ui.TAB_GAP)
     for name,i in tabs {

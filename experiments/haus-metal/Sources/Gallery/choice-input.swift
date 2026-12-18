@@ -55,6 +55,18 @@ extension GalleryView {
         return true
     }
 
+    /// Home and End select the first or last tab and keep focus on it.
+    func handleTabEdgeKey(_ event: NSEvent) -> Bool {
+        guard [115, 119].contains(event.keyCode), event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty,
+            let focused = scene.focused, focused.semanticRole == .tab else { return false }
+        let tabs = scene.controls.filter { $0.semanticRole == .tab && $0.action == focused.action }
+        if let edge = event.keyCode == 115 ? tabs.first : tabs.last {
+            activate(edge)
+            focus(edge)
+        }
+        return true
+    }
+
     /// Arrow fallback for tabs, rows, movable rows and tint swatches. Radios use `handleChoiceKey`.
     func moveWithinGroup(from focused: Command?, step: Int) {
         let controls = scene.controls

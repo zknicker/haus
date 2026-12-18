@@ -169,6 +169,7 @@ extension Proof {
         guard !scene.controls.contains(where: { $0.title == "Cove.png" }) else {
             throw GalleryError.failed("Remove")
         }
+        try checkAttachmentRemoval()
         try open("Decisions")
         try choose(find("AI chat"), "Copy name")
         _ = try find("Friday afternoon")

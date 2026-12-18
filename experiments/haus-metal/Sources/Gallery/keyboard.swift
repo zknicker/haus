@@ -77,7 +77,7 @@ extension GalleryView {
         if handleDriveAction(item, from: origin) { return }
         if handleCollectionAction(item) || toggleReference(item) { return }
         if handleFormAction(item) || handleCalendarAction(item) || handleColorAction(item) { return }
-        if handleFeedbackAction(item) { return }
+        if handleFeedbackAction(item) || removeAttachment(item) { return }
         renderer.toggle(item, in: scene, reduceMotion: !scene.motionEnabled)
         if item.semanticRole == .message {
             focus(item)
@@ -98,6 +98,7 @@ extension GalleryView {
             let wasModal = scene.modal
             let panel = scene.state.panel
             let hadEditor = scene.controls.contains { $0.action == .edit }
+            let before = scene.focus
             scene.send(item)
             if scene.modal && (!wasModal || panel != scene.state.panel) {
                 if !wasModal { returnFocus.removeAll() }
@@ -115,8 +116,10 @@ extension GalleryView {
             } else if isChoice(item) {
                 focus(scene.controls.first { $0.id == item.id })
             } else if item.action == .closeTab || item.action == .openTab {
+                // Closing another tab leaves focus on the tab that still has it. Otherwise the selected tab takes it.
                 focus(
-                    scene.controls.first { $0.action == .select && $0.selected != 0 }
+                    scene.controls.first { item.action == .closeTab && $0.id == before && $0.action == .select && $0.semanticRole == .tab }
+                        ?? scene.controls.first { $0.action == .select && $0.selected != 0 }
                         ?? scene.controls.first { $0.action == .openTab })
             } else if !hadEditor || [.reply, .clear, .submit].contains(item.action) || restoresChatSearch(item),
                 let editor = scene.controls.first(where: { $0.action == .edit })
@@ -250,6 +253,7 @@ extension GalleryView {
             showContextMenu(for: focused)
             return
         }
+        if handleTabEdgeKey(event) { return }
         switch event.keyCode {
         case 48: moveFocus(backwards: event.modifierFlags.contains(.shift))
         case 53: cancelOperation(nil)

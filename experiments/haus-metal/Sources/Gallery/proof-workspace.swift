@@ -59,6 +59,23 @@ extension Proof {
         guard try find("product").selected != 0, scene.focused?.title == "product"
         else { throw GalleryError.failed("Wrong neighbor at right edge") }
         try choose(find("Reopen tab"), "Home")
+        guard try find("control:Home").selected != 0, scene.focused?.title == "Home" else {
+            throw GalleryError.failed("Reopened tab must be selected and focused")
+        }
+        try press("Close Blippy")
+        guard scene.state.selection == 2, try find("control:Home").selected != 0, scene.focused?.title == "Home" else {
+            throw GalleryError.failed("Closing an inactive tab must keep selection and focus")
+        }
+        try key("@home")
+        guard scene.state.selection == 1, scene.focused?.title == "product" else {
+            throw GalleryError.failed("Home must select and focus the first tab")
+        }
+        try key("@end")
+        guard scene.state.selection == 2, scene.focused?.title == "Home" else {
+            throw GalleryError.failed("End must select and focus the last tab")
+        }
+        try save("Tab focus after close")
+        try choose(find("Reopen tab"), "Blippy")
         let divider = try find("Resize panes")
         let x = divider.bounds.midX + 48
         try drag(divider, to: CGPoint(x: x, y: divider.bounds.midY))

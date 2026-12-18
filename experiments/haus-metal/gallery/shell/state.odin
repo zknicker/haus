@@ -42,7 +42,19 @@ gallery_event :: proc "c" (s:^catalog.State, action:catalog.Action, value:i32) {
         if value==3 { s.step = 1 }
         s.flags &~= 1<<u32(value)
         s.selection = value
-    case .Close_Tab: s.flags |= 1<<u32(value)
+    case .Close_Tab:
+        s.flags |= 1<<u32(value)
+        // Only closing the selected tab moves selection: to its next neighbor, else the previous one.
+        if s.selection == value {
+            open := catalog.open_tabs(s^)
+            next, previous := i32(-1), i32(-1)
+            for i in 0..<i32(4) {
+                if open & (1<<u32(i)) == 0 { continue }
+                if i > value && next < 0 { next = i }
+                if i < value { previous = i }
+            }
+            if next >= 0 { s.selection = next } else if previous >= 0 { s.selection = previous }
+        }
     case .Select: s.selection = value
     case .Save_Mode: s.selection, s.trigger = value, 0
     case .Open_Project: s.selection, s.panel = value, 0
@@ -67,7 +79,9 @@ gallery_event :: proc "c" (s:^catalog.State, action:catalog.Action, value:i32) {
     case .Effort: s.effort = value
     case .Reply: s.reply, s.panel = value, 0
     case .Order: s.order = value
-    case .Remove: s.removed |= value
+    case .Remove:
+        s.removed |= value
+        s.panel = 0
     case .Step: s.step = max(0,s.step+value)
     case .Palette: s.palette = value
     case .Amount: s.amount = clamp(value,0,100)
