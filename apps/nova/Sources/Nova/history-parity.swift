@@ -68,6 +68,19 @@ extension Parity {
         guard let copyCode = transcript.control(.init("code/\(request.anchorID)/0")),
             copyCode.accessibilityLabel() == "Copy code"
         else { throw Failure(reason: "No accessible code copy button") }
+        let original = surface.frame.size
+        let selection = view.selectedRange()
+        for width in [CGFloat(720), original.width] {
+            let previousWidth = view.bounds.width
+            surface.setFrameSize(CGSize(width: width, height: original.height))
+            if surface.scene.size != surface.bounds.size { surface.refresh() }
+            let reflowed = try historyRow(request.anchorID, in: surface)
+            guard view.bounds.width != previousWidth, view.selectedRange() == selection,
+                let panel = reflowed.code.first,
+                copyCode.superview === view, panel.box.contains(copyCode.frame),
+                abs(reflowed.box.minY - view.visibleRect.minY - before) <= 1
+            else { throw Failure(reason: "Resize lost the selection, reading position or Copy code button") }
+        }
         view.scroll(CGPoint(x: 0, y: max(0, copyCode.frame.midY - view.visibleRect.height / 2)))
         try hit(copyCode, in: surface)
         guard clipboard.string(forType: .string) == request.code else {

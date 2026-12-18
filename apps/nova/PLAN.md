@@ -269,13 +269,25 @@ Spoken announcements, a physical input method and live frame pacing still need p
 The Gallery sweep covered 54 pages, 208 variants and 1,334 actions. Comparing captures
 before and after sharing the page bytes between Quartz and Metal caught clipped text beside
 a disabled checkbox. Using the whole drawing group restored all 213 captures byte for byte.
-The hidden Nova window now skips drawable submissions and redraws on visibility. Compare
-the [composer samples](parity/README.md#composer-motion-and-recovery) separately from the
-layout replay. On this Mac a 2× resize took 27.30 ms at the median, including 9.97 ms for
-layout. Submission took 0.46 ms at the median, but the first and last steps of both
-transitions exceeded 8.33 ms. Profile page rebuilds during live resize before expanding
-the pattern to a full window. The three offscreen comparisons passed on the same native
-build. The paired Gallery review covers only its listed crops.
+The hidden Nova window skips drawable submissions and redraws on visibility. The paired
+Gallery review covers only its listed crops.
+
+### Resize and composer redraws · 2026-12-18 UTC
+
+Kit reuses configured SF Symbols. When only the width changes, Nova retains Markdown
+and native controls as TextKit reflows the transcript. Changes to messages, identity,
+theme or Project links rebuild the content.
+
+In two [2× offscreen runs](parity/README.md#composer-motion-and-recovery) on this Mac,
+median resize took 10.06 and 13.39 ms, down from 32.15 ms on `dbf9d70e2`. Peak composer CPU
+submission fell from 19.99 to 4.24 and 5.71 ms. All 42 motion crops and 213 Gallery images
+matched the prior build byte for byte. Full-page drawing remains the largest resize cost.
+Measure live pacing separately.
+
+Review prompted us to drop a redundant view list and caught a check that widened the
+window before clicking. The narrower reaction stays anchored and clickable. History checks
+selection, reading position and Copy code across both widths. Attachments check focus after
+closing the viewer. Replies and split panes also passed offscreen.
 
 ### Next workspace proof
 

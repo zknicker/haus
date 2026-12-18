@@ -74,8 +74,9 @@ link action and Return and verifies that Back restores the draft.
 
 - [`chat.history`](../../website/e2e/nova/history.spec.ts) inserts 120 messages. Select
   a heading next to nested lists, code and a link. Check the selection and scroll offset
-  after an older page arrives. Compare behavior on incoming messages, a growing draft and
-  Send. Nova also checks Copy code and keeps keyboard focus in the reaction picker when
+  after an older page arrives and as Nova narrows to 720 points and back. The same Copy code
+  button must stay inside its panel. Compare behavior on incoming messages, a growing draft and
+  Send. Nova also checks keyboard focus in the reaction picker when
   a peer posts. Inspect `nova-history-picker.png` and the two `*-history.png` captures.
 - [`chat.engagements`](../../website/e2e/nova/engagements.spec.ts) uses the isolated
   Server's recording runner. Check a Captain's typing label, leave and return while it

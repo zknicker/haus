@@ -105,7 +105,7 @@ extension Parity {
             surface.refresh()
             try chatKey(viewer.next, 53)
             guard viewer.isHidden, let button = surface.transcript.control(.init(files[0].id)),
-                button !== tiles[0], window.firstResponder === button
+                button === tiles[0], window.firstResponder === button, button.visibleRect == button.bounds
             else {
                 throw Failure(reason: "Escape did not restore the thumbnail")
             }

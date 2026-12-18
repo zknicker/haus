@@ -11,11 +11,13 @@ import HausModels
     let motion = TranscriptScrollMotion()
     weak var surface: Surface?
     private var displayed: [TranscriptEntry] = []
+    private var prepared: [MessageBody.Prepared] = []
     private var viewer: String?
     private var chatID: String?
     private var serverID: String?
     private var projectLinks: TranscriptProjectLinks?
     private var light: Int32?
+    private var highContrast = false
     private var width: CGFloat = 0
     private var browsingHistory = false
     private(set) var rows: [MessageRow] = []
@@ -24,7 +26,7 @@ import HausModels
     }
     var focusedReply: String?
     let media = TranscriptMedia()
-    var decorations: [NSView] = []
+    var rowDecorations: [MessageDecorations] = []
     var updating = false
 
     override init() {
@@ -113,8 +115,10 @@ import HausModels
         if let frame { scroll.frame = frame }
         let size = scroll.contentSize
         let projectLinks = TranscriptProjectLinks(client)
-        let rebuild = switched || displayed != messages || light != surface.scene.light || width != size.width ||
-            self.projectLinks != projectLinks
+        let contrast = surface.scene.highContrast
+        let contentChanged = switched || displayed != messages || light != surface.scene.light ||
+            highContrast != contrast || self.projectLinks != projectLinks
+        let rebuild = contentChanged || width != size.width
         if rebuild {
             motion.cancel()
             let focused = view.window?.firstResponder as? NSButton
@@ -125,6 +129,7 @@ import HausModels
             self.projectLinks = projectLinks
             viewer = client.viewerID
             light = surface.scene.light
+            highContrast = contrast
             width = size.width
             if switched {
                 surface.actions.close()
@@ -134,18 +139,22 @@ import HausModels
             view.setFrameSize(size)
             let style = MessageBody(palette: Palette(surface.scene), width: width - 16, viewer: viewer,
                                     projectLinks: projectLinks)
-            let (text, next) = style.layout(messages)
+            if contentChanged { prepared = messages.map(style.prepare) }
+            let (text, next) = style.layout(prepared)
             view.textStorage?.setAttributedString(text)
             rows = next
             view.sizeToFit()
             layoutRows()
-            decorate(in: surface, switched: switched)
-            decorateCode(in: surface)
+            if contentChanged || !placeDecorations() { decorate(in: surface, switched: switched) }
             if let key {
                 if let button = control(key) {
-                    view.window?.makeFirstResponder(button)
+                    if button === focused, let attachment = button as? AttachmentButton {
+                        attachment.reveal()
+                    } else if button !== focused {
+                        view.window?.makeFirstResponder(button)
+                    }
                 } else if let reaction, let previous = focused as? ReactionButton {
-                    let pile = decorations.compactMap { $0 as? ReactionPile }.first { $0.messageID == reaction }
+                    let pile = reactionPile(reaction)
                     let peer = pile?.stickers.first { $0.emoji == previous.emoji }
                     let sibling: NSView? = peer ?? pile?.stickers.first
                     view.window?.makeFirstResponder(sibling ?? view)

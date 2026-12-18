@@ -72,16 +72,12 @@ extension Transcript {
         }
     }
 
-    func decorateCode(in surface: Surface) {
-        let color = Palette(surface.scene)[.text]
-        for row in rows {
-            for (index, block) in row.code.enumerated() {
-                let button = CopyCodeButton(block.text, clipboard: { [weak view] in view?.clipboard() })
-                button.identifier = .init("code/\(row.message.id ?? row.message.nonce)/\(index)")
-                button.contentTintColor = color
-                button.frame = CGRect(x: block.box.maxX - 23, y: block.box.minY + 1, width: 22, height: 20)
-                install(button)
-            }
+    func codeButtons(for row: MessageRow, color: NSColor) -> [NSButton] {
+        row.code.enumerated().map { index, block in
+            let button = CopyCodeButton(block.text, clipboard: { [weak view] in view?.clipboard() })
+            button.identifier = .init("code/\(row.message.id ?? row.message.nonce)/\(index)")
+            button.contentTintColor = color
+            return button
         }
     }
 }

@@ -206,7 +206,7 @@ extension Parity {
     }
 
     private static func quote(_ surface: Surface, _ row: MessageRow, _ id: String) -> NSButton? {
-        surface.transcript.decorations.compactMap { $0 as? NSButton }.first {
+        surface.transcript.rowDecorations.lazy.compactMap(\.quote).first {
             row.message.quote?.id == id && $0.identifier?.rawValue == "quote/" + (row.message.id ?? row.message.nonce) && abs($0.frame.maxY - row.box.minY) < 1 && !$0.visibleRect.isEmpty
         }
     }

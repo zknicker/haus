@@ -107,7 +107,7 @@ extension Parity {
         let id = request.messageID
         let row = try reveal(id, content: request.content, in: surface)
         func stickers() -> [ReactionButton] {
-            let pile = surface.transcript.decorations.compactMap { $0 as? ReactionPile }.first { $0.messageID == id }
+            let pile = surface.transcript.reactionPile(id)
             return pile?.stickers.filter { !$0.isHiddenOrHasHiddenAncestor && !$0.visibleRect.isEmpty } ?? []
         }
         func observed() -> [Reactions.Group] {
@@ -145,18 +145,22 @@ extension Parity {
                 window.makeFirstResponder(peer), window.firstResponder === peer
             else { throw Failure(reason: "Could not focus the peer sticker") }
             let size = surface.frame.size
+            let initialWidth = surface.transcript.scroll.frame.width
             surface.setFrameSize(.init(width: size.width - 32, height: size.height))
             surface.refresh()
-            guard let rebuilt = stickers().first(where: { $0.identifier == key }),
-                rebuilt !== peer, window.firstResponder === rebuilt
-            else { throw Failure(reason: "Transcript rebuild lost the focused peer sticker") }
-            surface.setFrameSize(size)
-            surface.refresh()
+            guard surface.transcript.scroll.frame.width < initialWidth,
+                let narrow = surface.transcript.rows.first(where: { $0.message.id == id }),
+                let pile = peer.superview,
+                abs(narrow.end ? pile.frame.maxX - narrow.box.maxX : pile.frame.minX - narrow.box.minX) <= 1,
+                stickers().first(where: { $0.identifier == key }) === peer, window.firstResponder === peer
+            else { throw Failure(reason: "Resize moved the sticker away from its message or lost keyboard focus") }
             guard let sticker = stickers().first(where: { $0.emoji == request.emoji && $0.actorID == owner }),
                 window.makeFirstResponder(sticker), window.firstResponder === sticker else {
                 throw Failure(reason: "Missing viewer sticker on reload")
             }
             try hit(sticker, in: surface)
+            surface.setFrameSize(size)
+            surface.refresh()
         } else {
             try verifyReactionPicker(row, in: surface, output: output)
         }

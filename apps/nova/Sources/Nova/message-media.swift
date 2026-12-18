@@ -74,32 +74,73 @@ import NovaClient
     return image
 }
 
+@MainActor struct MessageDecorations {
+    var avatar: ImageTile?
+    var quote: NSButton?
+    var quoteWidth: CGFloat = 0
+    var attachments: AttachmentStrip?
+    var reactions: ReactionPile?
+    var code: [NSButton] = []
+
+    func remove() {
+        avatar?.removeFromSuperview()
+        quote?.removeFromSuperview()
+        attachments?.removeFromSuperview()
+        reactions?.removeFromSuperview()
+        for button in code { button.removeFromSuperview() }
+    }
+
+    func place(for row: MessageRow, in view: NSView) {
+        avatar?.frame.origin.y = row.box.minY
+        if let quote {
+            let width = min(view.bounds.width * 0.525, quoteWidth)
+            quote.frame = CGRect(x: row.end ? row.box.maxX - width : row.box.minX,
+                                 y: row.box.minY - 36, width: width, height: 36)
+        }
+        if let reactions {
+            reactions.frame.origin = .init(x: row.end ? row.box.maxX - reactions.frame.width : row.box.minX,
+                                          y: row.box.maxY + row.mediaHeight + 5)
+        }
+        for (button, block) in zip(code, row.code) {
+            button.frame = CGRect(x: block.box.maxX - 23, y: block.box.minY + 1, width: 22, height: 20)
+        }
+    }
+}
+
 extension Transcript {
+    func reactionPile(_ messageID: String) -> ReactionPile? {
+        rowDecorations.lazy.compactMap(\.reactions).first { $0.messageID == messageID }
+    }
+
     func control(_ key: NSUserInterfaceItemIdentifier) -> NSButton? {
-        for child in decorations {
-            if let button = child as? NSButton, button.identifier == key { return button }
-            let options: [NSView] = (child as? ReactionPile)?.stickers ?? (child as? NSScrollView)?.documentView?.subviews ?? []
-            if let found = options.first(where: { $0.identifier == key }) as? NSButton { return found }
+        for row in rowDecorations {
+            if row.quote?.identifier == key { return row.quote }
+            if let button = row.code.first(where: { $0.identifier == key }) { return button }
+            if let sticker = row.reactions?.stickers.first(where: { $0.identifier == key }) { return sticker }
+            if let tile = row.attachments?.documentView?.subviews.first(where: { $0.identifier == key }) as? NSButton {
+                return tile
+            }
         }
         return nil
     }
 
     func decorate(in surface: Surface, switched: Bool) {
-        let strips = switched ? [] : decorations.compactMap { $0 as? AttachmentStrip }
+        let strips = switched ? [] : rowDecorations.compactMap(\.attachments)
         view.highlight?.removeFromSuperview()
-        for child in decorations { child.removeFromSuperview() }
-        decorations = []
+        for row in rowDecorations { row.remove() }
         let palette = Palette(surface.scene)
         let client = surface.client
-        for row in rows {
+        rowDecorations = rows.map { row in
+            var local = MessageDecorations()
             if !row.end && !row.follows {
-                let avatar = ImageTile(frame: .init(x: 8, y: row.box.minY, width: 30, height: 30))
+                let avatar = ImageTile(frame: .init(x: 8, y: 0, width: 30, height: 30))
                 avatar.clipRadius = KitMetrics.identityRadius(for: avatar.bounds.width)
                 avatar.image = NSImage(systemSymbolName: "person.crop.square.fill", accessibilityDescription: nil)
                 avatar.imageScaling = .scaleProportionallyUpOrDown
                 avatar.contentTintColor = palette[.muted]
                 avatar.setAccessibilityElement(false)
-                install(avatar)
+                local.avatar = avatar
+                view.addSubview(avatar)
                 if let path = row.message.author.avatar {
                     media.load(path, into: avatar) { try await client.avatar(path) }
                 }
@@ -108,8 +149,7 @@ extension Transcript {
                 let text = quote.content.split(whereSeparator: \.isWhitespace).joined(separator: " ")
                 let title = text.isEmpty ? "Attachment" : text
                 let button = NSButton(title: title, target: self, action: #selector(jump))
-                let w = min(view.bounds.width * 0.525, max(64, CGFloat(KitMetrics.labelWidth(title)) + 32))
-                button.frame = CGRect(x: row.end ? row.box.maxX - w : row.box.minX, y: row.box.minY - 36, width: w, height: 36)
+                local.quoteWidth = max(64, CGFloat(KitMetrics.labelWidth(title)) + 32)
                 button.identifier = .init("quote/" + (row.message.id ?? row.message.nonce))
                 button.setAccessibilityLabel("Jump to \(quote.author.name)’s message, \(title)")
                 button.isBordered = false
@@ -121,24 +161,41 @@ extension Transcript {
                 button.layer?.borderWidth = 1
                 button.layer?.borderColor = palette[.line].cgColor
                 button.toolTip = title
-                install(button)
+                local.quote = button
+                view.addSubview(button)
             }
-            if !row.message.attachments.isEmpty {
+            if let frame = attachmentFrame(row) {
                 let previous = strips.first { $0.message.sameRow(as: row.message) }
-                attach(row, in: surface, offset: previous?.documentVisibleRect.minX ?? 0)
+                local.attachments = attach(row, in: surface, frame: frame, offset: previous?.documentVisibleRect.minX ?? 0)
             }
             if let posted = row.message.posted, !posted.reactions.isEmpty {
                 let pile = ReactionPile(posted, viewer: client.viewerID, client: client, palette: palette)
-                pile.frame.origin = .init(x: row.end ? row.box.maxX - pile.frame.width : row.box.minX,
-                                          y: row.box.maxY + row.mediaHeight + 5)
-                install(pile)
+                local.reactions = pile
+                view.addSubview(pile)
             }
+            local.code = codeButtons(for: row, color: palette[.text])
+            local.place(for: row, in: view)
+            return local
+        }
+        for local in rowDecorations {
+            for button in local.code { view.addSubview(button) }
         }
     }
 
-    func install(_ child: NSView) {
-        decorations.append(child)
-        view.addSubview(child)
+    func placeDecorations() -> Bool {
+        let frames = rows.map(attachmentFrame)
+        guard rows.count == rowDecorations.count,
+            rows.indices.allSatisfy({
+                (rowDecorations[$0].attachments != nil) == (frames[$0] != nil) &&
+                    rowDecorations[$0].code.count == rows[$0].code.count
+            }) else { return false }
+        view.highlight?.removeFromSuperview()
+        for i in rows.indices {
+            let local = rowDecorations[i]
+            local.place(for: rows[i], in: view)
+            if let frame = frames[i] { local.attachments?.place(at: frame) }
+        }
+        return true
     }
 
     @objc private func jump(_ button: NSButton) {

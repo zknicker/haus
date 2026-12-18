@@ -57,18 +57,25 @@ extension AttachmentMetadata {
 }
 
 @MainActor struct MessageBody {
+    struct Prepared {
+        let message: TranscriptEntry
+        let text: NSAttributedString
+        let preferredWidth: CGFloat
+    }
+
     let palette: Palette
     let width: CGFloat
     let viewer: String?
     let projectLinks: TranscriptProjectLinks
 
-    func layout(_ messages: [TranscriptEntry]) -> (NSAttributedString, [MessageRow]) {
+    func layout(_ messages: [Prepared]) -> (NSAttributedString, [MessageRow]) {
         let text = NSMutableAttributedString()
         var rows: [MessageRow] = []
-        for (i, message) in messages.enumerated() {
+        for (i, prepared) in messages.enumerated() {
+            let message = prepared.message
             let mine = message.author.person && message.author.id == viewer
             let follows = message.follows(rows.last?.message)
-            let continues = i + 1 < messages.count && messages[i+1].follows(message)
+            let continues = i + 1 < messages.count && messages[i+1].message.follows(message)
             let end = message.author.person
             let extra = rows.last?.extra ?? 0
             let quote = follows ? nil : message.quote
@@ -90,7 +97,7 @@ extension AttachmentMetadata {
                     .paragraphStyle: paragraph,
                 ]))
             }
-            let body = styled(message, mine: mine, before: header ? 0 : gap)
+            let body = styled(prepared, before: header ? 0 : gap)
             let range = NSRange(location: text.length, length: body.length - 1)
             text.append(body)
             rows.append(MessageRow(message: message, range: range, mine: mine, follows: follows, continues: continues))
@@ -101,25 +108,31 @@ extension AttachmentMetadata {
         return (text, rows)
     }
 
-    private func styled(_ message: TranscriptEntry, mine: Bool, before: CGFloat) -> NSAttributedString {
+    func prepare(_ message: TranscriptEntry) -> Prepared {
         let source = message.content.isEmpty ? "\u{200b}" : message.content
+        let mine = message.author.person && message.author.id == viewer
         let foreground = palette[mine ? .on_accent : .text]
         let rendered = richMarkdown(source, palette: palette, foreground: foreground) { url in
             projectLinks.projectID(for: url, in: message.posted) != nil
         }
         let body = NSMutableAttributedString(attributedString: rendered)
         if body.length == 0 { body.append(NSAttributedString(string: source)) }
-        let end = message.author.person
-        let pad = KitMetrics.bubbleX
-        let maxWidth = min(588, floor(width * 0.75)) - 2 * pad
         var indent: CGFloat = 0
         let hasCode = MessageCode.reserveGutters(in: body)
         body.enumerateAttribute(.paragraphStyle, in: NSRange(location: 0, length: body.length)) { style, _, _ in
             indent = max(indent, (style as? NSParagraphStyle)?.headIndent ?? 0)
         }
-        let measure = min(maxWidth, max(hasCode ? MessageCode.minimumWidth : 10, ceil(body.size().width + indent) + 1))
-        let leading = end ? width - measure - pad : 42 + pad
+        let preferredWidth = max(hasCode ? MessageCode.minimumWidth : 10, ceil(body.size().width + indent) + 1)
         body.append(NSAttributedString(string: "\n", attributes: [.font: NSFont.systemFont(ofSize: KitMetrics.bodySize)]))
+        return Prepared(message: message, text: NSAttributedString(attributedString: body), preferredWidth: preferredWidth)
+    }
+
+    private func styled(_ prepared: Prepared, before: CGFloat) -> NSAttributedString {
+        let end = prepared.message.author.person
+        let pad = KitMetrics.bubbleX
+        let maxWidth = min(588, floor(width * 0.75)) - 2 * pad
+        let leading = end ? width - min(maxWidth, prepared.preferredWidth) - pad : 42 + pad
+        let body = NSMutableAttributedString(attributedString: prepared.text)
         let characters = body.string as NSString
         var start = 0
         while start < body.length {
