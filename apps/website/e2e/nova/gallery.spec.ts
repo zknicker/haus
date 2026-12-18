@@ -180,6 +180,9 @@ parity('gallery.review', async (run) => {
         await decision.getByRole('button', { name: 'Write a reply' }).click();
         await capture('answer', decision);
         await decision.getByRole('button', { name: 'Cancel' }).click();
+        const shell = await app.browserWindow(page);
+        const size = await shell.evaluate((window) => window.getContentSize());
+        await shell.evaluate((window) => window.setContentSize(1512, 960));
         await page.keyboard.press('Alt+Meta+Digit1');
         const inbox = page.locator('.decision-card').filter({ hasText: question });
         await capture('inbox', inbox);
@@ -191,6 +194,7 @@ parity('gallery.review', async (run) => {
                 inbox.getByRole('button', { name: /Friday afternoon/ })
             )
         );
+        await shell.evaluate((window, [w, h]) => window.setContentSize(w, h), size);
         await page
             .locator('[data-slot="hover-card-trigger"]')
             .filter({ hasText: 'Finished turns: add keyboard shortcuts to the Inbox' })

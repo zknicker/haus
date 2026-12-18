@@ -1,6 +1,6 @@
 import { execFile, execFileSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -12,6 +12,22 @@ import { galleryReviewFingerprint } from './gallery-fingerprint.ts';
 
 const website = fileURLToPath(new URL('../../', import.meta.url));
 const build = join(website, '../nova/.build');
+const git = (...args: string[]) =>
+    execFileSync('git', args, { cwd: website, encoding: 'utf8' }).trim();
+
+function verifyCheckout(revision: string, dirty: boolean) {
+    if (revision !== git('rev-parse', 'HEAD') || (!dirty && git('status', '--porcelain'))) {
+        throw new Error('The checkout changed during comparison. Run a fresh comparison.');
+    }
+}
+
+function novaBuild(foreground: boolean) {
+    const bundle = join(build, foreground ? 'Haus Nova.app' : 'Nova Comparison.app', 'Contents');
+    return createHash('sha256')
+        .update(readFileSync(join(bundle, 'MacOS/Nova')))
+        .update(readFileSync(join(bundle, 'Resources/kit.metallib')))
+        .digest('hex');
+}
 
 export interface Run {
     output: string;
@@ -71,6 +87,9 @@ export function parity(
             );
         report({ status: 'incomplete' });
         try {
+            const revision = git('rev-parse', 'HEAD');
+            const dirty = Boolean(git('status', '--porcelain'));
+            const nativeBuild = journey === 'gallery.review' ? undefined : novaBuild(foreground);
             const sourceFingerprint =
                 journey === 'gallery.review'
                     ? galleryReviewFingerprint(undefined, true)
@@ -81,6 +100,10 @@ export function parity(
                 foreground,
                 electron: (step) => withElectron(baseURL, runId, output, foreground, step),
             });
+            if (nativeBuild && nativeBuild !== novaBuild(foreground)) {
+                throw new Error('Nova was rebuilt during comparison. Run a fresh comparison.');
+            }
+            verifyCheckout(revision, dirty);
             if (
                 sourceFingerprint &&
                 sourceFingerprint !== galleryReviewFingerprint(undefined, true)
@@ -91,6 +114,9 @@ export function parity(
             }
             report({
                 ...result,
+                revision,
+                dirty,
+                nativeBuild,
                 status: journey === 'gallery.review' ? 'captured' : 'passed',
                 ...(sourceFingerprint && { sourceFingerprint }),
             });
