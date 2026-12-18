@@ -31,17 +31,29 @@ extension Proof {
         }
         try show(context: false)
         try save("live-hover", crop: crop)
-        let copy = bar.buttons.first { $0.title == "Copy" }
+        let face = bar.copyButton
+        face.motionAllowed = { true }  // Step the hidden window's animation manually.
         let focus = window.firstResponder
         try chooseAction("Copy")
-        guard view.clipboard.string(forType: .string) == last.text, let copy,
-            !bar.isHidden, copy.superview === bar, window.firstResponder === focus,
-            bar.items.contains(where: { $0.type == .symbol && $0.title == "checkmark" && $0.bounds == copy.frame })
+        guard let copy = bar.buttons.first(where: { $0.title == "Copy" }),
+            view.clipboard.string(forType: .string) == last.text, !bar.isHidden,
+            window.firstResponder === focus, face.frame == copy.frame, face.copied, face.animating
         else { throw GalleryError.failed("Copy lost the toolbar or failed to confirm in place") }
+        let buttonStrip = bar.convert(copy.frame, to: view).insetBy(dx: -145, dy: -55)
+        func sample(_ phase: String) throws {
+            for frame in 0...9 {
+                if frame > 0 { face.advance(by: 1.0 / 30) }
+                try save("live-copy-\(phase)-\(frame)", crop: buttonStrip)
+            }
+        }
+        try sample("enter")
+        guard face.progress == 1, !face.animating else { throw GalleryError.failed("Unsettled check") }
         try save("live-copied", crop: crop)
-        guard waitFor({ copy.toolTip == "Copy" }, timeout: 3), copy.superview === bar,
-            bar.items.contains(where: { $0.type == .symbol && $0.title == "square.on.square" })
-        else { throw GalleryError.failed("Copy did not reset in place") }
+        try chooseAction("Copy")
+        guard !face.animating, waitFor({ copy.toolTip == "Copy" }, timeout: 3),
+            copy.superview === bar, !face.copied else { throw GalleryError.failed("Copy reset or repeat") }
+        try sample("exit")
+        guard face.progress == 0 else { throw GalleryError.failed("Unsettled Copy") }
         try chooseAction("Copy")
         live.scroll.restoreTop(live.scroll.contentView.bounds.minY - 32)
         guard bar.isHidden else { throw GalleryError.failed("Hover survived scrolling") }
@@ -50,7 +62,7 @@ extension Proof {
         view.reviewStamps = true
         defer { view.reviewStamps = false }
         try show(context: false)
-        guard !bar.items.contains(where: { $0.type == .symbol && $0.title == "checkmark" }) else {
+        guard !face.copied, face.progress == 0 else {
             throw GalleryError.failed("Stale copy confirmation after scrolling")
         }
         try chooseAction("React with 👍")
@@ -115,9 +127,25 @@ extension Proof {
         guard let button = light.actions.buttons.first(where: { $0.title == "Copy" }) else {
             throw GalleryError.failed("Missing Copy on linked message")
         }
+        view.applyMotionPreference(true)
         button.performClick(nil)
+        guard light.actions.copyButton.progress == 1, !light.actions.copyButton.animating else {
+            throw GalleryError.failed("Reduce Motion should show the check immediately")
+        }
         try save("live-copied-light", crop: light.frame)
+        view.applyMotionPreference(false) // reviewLiveConversation restores the original preference on exit.
         try press("Change theme")
+        try open("Buttons", "Copy")
+        try press("Copy")
+        guard view.copyButton.copied, view.clipboard.string(forType: .string) == "https://haus.chat" else {
+            throw GalleryError.failed("Standalone Copy")
+        }
+        try save("button-copied")
+        try press("Enabled")
+        guard view.copyButton.superview == nil, !scene.controls.contains(where: { $0.action == .copy }) else {
+            throw GalleryError.failed("Disabled Copy still active")
+        }
+        try save("button-copy-disabled")
         print("Live hover, menu, incoming during picker, stamp, removal, keyboard and reply passed")
     }
 

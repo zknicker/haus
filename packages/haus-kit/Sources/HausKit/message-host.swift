@@ -37,6 +37,7 @@ public struct KitMessageTarget {
     var motionAllowed: Bool { get }
     func messageID(at point: CGPoint) -> String?
     func messageTarget(_ id: String) -> KitMessageTarget?
+    func scheduleCopyMotion()
     func messageMenuChanged()
     func restoreMessageFocus(_ control: NSUserInterfaceItemIdentifier?)
     func reply(to id: String)

@@ -203,8 +203,8 @@ folders and paging back through Activity. Keep those journeys separate.
 [Compare replies, reactions and files](parity/README.md#replies-reactions-and-files) on the isolated Server.
 Replies jump beyond the latest 50 messages. Reload and reaction removal preserve peer order.
 Live and Nova share Kit text, actions, quotes and reactions. First hover fades in (90 ms). Row changes are instant.
-Live checks focus, reply and arrivals during picking. On local edits over `282638abc`, `chat.replies` preserved
-selection and copied the link. Kit shows a two-second check without HeroUI’s spring and anchors menu notices.
+On local edits over `26422d4dc`, `chat.replies` preserved selection, link copy and keyboard focus on Copy.
+Live samples the 300 ms icon spring in both directions. Reduce Motion shows the check immediately.
 Live places piles above adjacent bubbles. At 65 ms the incoming sticker is on top in `live-stamp.png`
 and `nova-stamp.png`. Nova can clip the enlarged thumb at the right edge. Attachment overlap is unverified.
 Kit moves only the sticker during impact to keep text selection stable. Electron nudges the row.

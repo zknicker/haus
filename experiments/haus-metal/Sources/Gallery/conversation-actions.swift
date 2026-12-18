@@ -26,6 +26,7 @@ extension GalleryConversation: KitMessageHost {
         if !actions.isHidden { children.append(actions) }
     }
 
+    func scheduleCopyMotion() { gallery?.scheduleFrame() }
     func messageMenuChanged() { gallery?.updateAccessibility() }
 
     func restoreMessageFocus(_ control: NSUserInterfaceItemIdentifier?) {

@@ -19,6 +19,7 @@ extension Surface: KitMessageHost {
             reactions: Set(own.map(\.emoji)), writable: client.selected?.isReadOnly != true)
     }
 
+    func scheduleCopyMotion() { updateMotion() }
     func messageMenuChanged() { viewportChanged() }
 
     func restoreMessageFocus(_ control: NSUserInterfaceItemIdentifier?) {

@@ -3,19 +3,26 @@ import "kit:ui"
 import "gallery:catalog"
 
 A :: catalog.Action
-styles := [?]cstring{"Primary","Secondary","Outline","Danger","Ghost","Soft danger","Tertiary","Split"}
+styles := [?]cstring{"Primary","Secondary","Outline","Danger","Ghost","Soft danger","Tertiary","Split","Copy"}
 tones := [?]ui.Button{.Primary,.Secondary,.Outline,.Danger,.Ghost,.Danger_Soft,.Tertiary,.Primary}
 actions := [?]cstring{"Continue","Save draft","Preview","Remove","More","Archive","Later","Save"}
 receipts := [?]cstring{"Done","Saved","Opened","Removed","Less","Undo","Set","Saved"}
 SPLIT :: 7
+COPY :: 8
 
 story :: proc() -> catalog.Example {
     return {"Buttons","cursorarrow.click","Actions with immediate feedback, disabled states and clear hierarchy.",.Controls,draw}
 }
 draw :: proc(c:^ui.Canvas,r:catalog.Regions,s:catalog.State) {
     i := s.variant
-    name := s.trigger == 0 ? actions[i] : receipts[i]
-    if i == SPLIT {
+    if i == COPY {
+        h := button_box(c,r.preview,"Copy",s.size).h
+        link := cstring("https://haus.chat")
+        width := c.measure(link,14*c.text_scale)+2
+        row := ui.center(r.preview,width+ui.SPACE*2+h,h)
+        ui.label(c,{row.x,row.y,width,h},link,.Body,.Text,.Center)
+        ui.copy_button(c,{row.x+row.w-h,row.y,h,h},A.Copy,i32(catalog.Copy.Link),s.toggle != 0)
+    } else if i == SPLIT {
         // The label keeps its identity through a press. The receipt is a status below it, cleared by any mode choice.
         share := s.selection == 1
         split(c,r.preview,share ? "Save and share" : "Save",s.size,s.toggle == 0,s.selection)
@@ -23,12 +30,17 @@ draw :: proc(c:^ui.Canvas,r:catalog.Regions,s:catalog.State) {
             ui.label(c,ui.center(r.preview,240,24,40),share ? "Shared" : "Saved",.Detail,.Muted,.Center)
         }
     } else {
+        name := s.trigger == 0 ? actions[i] : receipts[i]
         b := button_box(c,r.preview,name,s.size)
         ui.button(c,A.Trigger,b,name,tones[i],s.toggle == 0)
     }
     catalog.options(c,r,s,"Enabled",styles[:])
     for _,j in styles {
         tile := catalog.variant(c,r,s,styles[:],j)
+        if j == COPY {
+            ui.symbol(c,ui.center(tile,22,22),"square.on.square",.Muted,16)
+            continue
+        }
         if j == SPLIT {
             split_sample(c,tile)
             continue

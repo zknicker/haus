@@ -76,6 +76,16 @@ extension Parity {
         let row = try reveal(request.parentID, content: request.parentText, in: surface)
         try verifyMessageCopy(row, text: request.parentText, in: surface)
         try expose(row, in: surface, context: false)
+        let board = isolatedClipboard(for: surface.actions)
+        defer { board.close() }
+        guard let copy = surface.actions.buttons.first(where: { $0.title == "Copy" }),
+            surface.window?.makeFirstResponder(copy) == true else { throw Failure(reason: "Copy focus") }
+        try chatKey(copy, 36)
+        guard surface.actions.copyButton.copied, surface.window?.firstResponder === copy,
+            board.pasteboard.string(forType: .string) == request.parentText else {
+            throw Failure(reason: "Hover Copy changed focus or missed the parent")
+        }
+        try capture(surface, to: output.appendingPathComponent("nova-copied.png"))
         guard let replyControl = surface.actions.buttons.first(where: { $0.title == "Reply" }),
             surface.window?.makeFirstResponder(replyControl) == true else {
             throw Failure(reason: "Hover Reply did not accept keyboard focus")

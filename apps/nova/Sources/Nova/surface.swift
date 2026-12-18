@@ -132,6 +132,7 @@ import NovaClient
         if !isPaused {
             time = Float(now.truncatingRemainder(dividingBy: 3600))
             let delta = Float(now - lastFrame)
+            actions.copyButton.advance(by: CGFloat(delta))
             transcript.advanceStickers(by: CGFloat(delta))
             renderer.advanceControls(by: delta)
             if !manualComposerMotion { advanceComposer(by: delta) }
@@ -150,7 +151,8 @@ import NovaClient
 
     @objc func updateMotion() {
         if !motionAllowed && !transcript.manualStamps { transcript.advanceStickers(by: nil) }
-        let active = !transcript.movingStickers.isEmpty || client.connection == .starting || client.draft.sending || client.home.submitting
+        if !motionAllowed { actions.copyButton.advance(by: 1) }
+        let active = actions.copyButton.animating || !transcript.movingStickers.isEmpty || client.connection == .starting || client.draft.sending || client.home.submitting
         if !motionAllowed && !manualComposerMotion { advanceComposer(by: ComposerMotion.duration) }
         if !motionAllowed && renderer.controlAnimating { renderer.finishControlMotion() }
         let pause = !motionAllowed || !(active || renderer.controlAnimating || renderer.composer.active)
