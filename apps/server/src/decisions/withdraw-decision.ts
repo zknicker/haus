@@ -3,6 +3,7 @@ import { and, eq, ilike, sql } from 'drizzle-orm';
 import { targetForChat } from '../agent-api/message-view.ts';
 import { escapeLike } from '../agent-api/resolve-target.ts';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
+import { clearIssueWaitForDecision } from '../issues/issue-waits.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { decisionsTable } from '../postgres/schema.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
@@ -69,7 +70,11 @@ export async function withdrawDecision(
             decision: toDecision(withdrawn),
             target: await targetForChat(tx, runner.serverId, withdrawn.chatId),
         };
-        return { event: prepareDecisionEvent(withdrawn, 'closed'), receipt };
+        const updates = await clearIssueWaitForDecision(tx, {
+            serverId: runner.serverId,
+            decisionId: withdrawn.id,
+        });
+        return { events: [prepareDecisionEvent(withdrawn, 'closed'), ...updates], receipt };
     });
 }
 

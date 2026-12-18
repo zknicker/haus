@@ -4,6 +4,7 @@ import type {
     ReminderScriptCommand,
     ReminderScriptResult,
 } from '@haus/api';
+import { hausAgentVersion } from '@haus/api';
 import type { EffectRuntime } from '@haus/effect';
 import type { MachineChangeStep } from '../agent-machine/advance-machine-change.ts';
 import {
@@ -14,6 +15,7 @@ import {
 } from '../agent-machine/machine-change-delivery.ts';
 import { type MachineFences, unfencedMachines } from '../agent-machine/machine-change-effects.ts';
 import { retireOnServerComputers } from '../computers/agent-retirement.ts';
+import { queueForgeIdlePickup } from '../issues/forge-pilot-pickup.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { settleReminderScript } from '../reminders/reminder-script-delivery.ts';
 import { sendReminderScript } from '../reminders/reminder-script-placement.ts';
@@ -54,7 +56,7 @@ export class AgentDelivery {
         private readonly db: HausDatabase,
         private readonly transport: DeliveryTransport,
         readonly runtime?: EffectRuntime<never>,
-        runner: RunnerWire = offlineRunner,
+        private readonly runner: RunnerWire = offlineRunner,
         private readonly fences: MachineFences = unfencedMachines
     ) {
         this.route = new AgentLoopRoute(transport, runner);
@@ -240,6 +242,9 @@ export class AgentDelivery {
 
     async sweep() {
         await advancePendingMachines(this.machineDeps());
+        if (this.runner.agentVersion === hausAgentVersion && this.runner.isOnline()) {
+            await queueForgeIdlePickup(this.db);
+        }
         await dispatchEach(this, await store.listDispatchCandidates(this.db));
     }
 

@@ -34,6 +34,17 @@ export const DECISION_SUBCOMMANDS: SubCommand[] = [
                 name: '--target',
                 valueName: '<target>',
             },
+            {
+                description:
+                    'Link your assigned Issue and schedule a review in 24 hours for a pilot Captain or its crew',
+                name: '--issue',
+                valueName: '<code>',
+            },
+            {
+                description: 'Review the Issue at this future ISO time instead',
+                name: '--until',
+                valueName: '<time>',
+            },
             { description: 'The one person who decides', name: '--to', valueName: '@<handle>' },
             {
                 description: `The choice, one line of at most ${decisionQuestionMaxLength} characters`,
@@ -73,7 +84,7 @@ export const DECISION_SUBCOMMANDS: SubCommand[] = [
         positionals: [],
         run: (args) => runDecisionAsk(args, defaultMessageDeps()),
         summary: 'Ask one person to choose between options; the evidence comes from stdin',
-        usage: 'haus decision ask --target <t> --to @<handle> --question <text> --option <text> --option <text> [--option <text>]... --recommend <n> [--attachment-id <id>]... [--due <time>] [--reply-to <messageId>]',
+        usage: 'haus decision ask --target <t> --to @<handle> --question <text> --option <text> --option <text> [--option <text>]... --recommend <n> [--attachment-id <id>]... [--issue <code> [--until <time>]] [--due <time>] [--reply-to <messageId>]',
     },
     {
         examples: ['haus decision withdraw 1a2b3c4d'],
@@ -94,6 +105,19 @@ export async function runDecisionAsk(args: ParsedArgs, deps: DecisionDeps) {
     const options = readOptions(valuesFor(args, '--option'));
     const recommendedIndex = readRecommend(requiredValue(args, '--recommend'), options.length);
     const attachmentIds = readAttachmentIds(valuesFor(args, '--attachment-id'));
+    const issueCode =
+        args.values['--issue'] === undefined
+            ? undefined
+            : requiredValue(args, '--issue').toUpperCase();
+    const nextCheckAt = args.values['--until'];
+    if (
+        nextCheckAt !== undefined &&
+        (!issueCode ||
+            !z.iso.datetime({ offset: true }).safeParse(nextCheckAt).success ||
+            Date.parse(nextCheckAt) <= Date.now())
+    ) {
+        throw new AgentCliError('INVALID_ARG', '--until needs --issue and a future ISO time.');
+    }
     const dueAt =
         args.values['--due'] === undefined ? undefined : readDue(requiredValue(args, '--due'));
     const replyToMessageId =
@@ -109,6 +133,8 @@ export async function runDecisionAsk(args: ParsedArgs, deps: DecisionDeps) {
                 attachmentIds,
                 ...(dueAt ? { dueAt } : {}),
                 evidence,
+                ...(issueCode ? { issueCode } : {}),
+                ...(nextCheckAt ? { nextCheckAt } : {}),
                 nonce: deps.mintNonce(),
                 options,
                 question,
@@ -124,6 +150,12 @@ export async function runDecisionAsk(args: ParsedArgs, deps: DecisionDeps) {
     deps.write(
         [
             `Decision ${receipt.idempotent ? 'already sent' : 'sent'} to ${receipt.target} for ${person}. Message ID: ${receipt.messageId}`,
+            `Decision ID: ${receipt.decision.id}`,
+            ...(issueCode && !receipt.idempotent
+                ? [
+                      `${issueCode} is waiting for this answer. Review ${nextCheckAt ?? 'in 24 hours'}.`,
+                  ]
+                : []),
             `${person} is notified, and it stays in their Inbox until they answer. Their answer arrives as an inline reply to this message.`,
             '',
         ].join('\n')

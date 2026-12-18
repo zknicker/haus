@@ -23,6 +23,7 @@ import { IssueTakenError, requireIssueVersion } from './issue-errors.ts';
 import { appendIssueEvents, prepareIssueUpdatedEvent } from './issue-events.ts';
 import { requireIssueParent, subscribeToIssue, writeIssueLabels } from './issue-fields.ts';
 import { lockIssue, readIssue } from './issue-read.ts';
+import { clearIssueWait, resolveIssueWaitsForDependency } from './issue-waits.ts';
 import { deriveIssueWrite, deriveSubIssuesClosed, type IssueWake } from './issue-wakes.ts';
 import { settleIssueWrite } from './issue-write-effects.ts';
 import {
@@ -68,13 +69,35 @@ export async function updateIssue(
             serverId,
         });
         const issue = await readIssue(tx, serverId, current.id);
+        let decisionLinkChanged = false;
+        if (
+            recorded.some((event) => event.change.kind === 'assignee_changed') ||
+            issue.state.id === 'backlog' ||
+            issue.state.type === 'closed'
+        ) {
+            decisionLinkChanged = await clearIssueWait(tx, { issueId: issue.id, serverId });
+        }
         if (
             !sameIssueActor(current.assignee, issue.assignee) ||
             current.state.type !== issue.state.type
         ) {
             await requireActiveTaskAssignee(tx, { ...issue, open: issue.state.type === 'open' });
         }
-        const events = [prepareIssueUpdatedEvent(issue)];
+        const events: PreparedRealtimeEvent[] = [
+            prepareIssueUpdatedEvent(issue, decisionLinkChanged),
+        ];
+        const resolvedWaits =
+            issue.state.type === 'closed' &&
+            recorded.some((event) => event.change.kind === 'state_changed')
+                ? await resolveIssueWaitsForDependency(tx, {
+                      actor,
+                      dependencyCode: issue.code,
+                      dependencyIssueId: issue.id,
+                      dependencyVersion: issue.version,
+                      serverId,
+                  })
+                : { agentWakes: [], events: [] };
+        events.push(...resolvedWaits.events);
         const wakes: IssueWake[] = [
             ...deriveIssueWrite({ actor, after: issue, before: current, events: recorded }),
         ];
@@ -92,7 +115,12 @@ export async function updateIssue(
             recorded,
             wakes,
         });
-        return { ...settled, issue, wakes } satisfies IssueWriteResult;
+        return {
+            ...settled,
+            agentWakes: [...settled.agentWakes, ...resolvedWaits.agentWakes],
+            issue,
+            wakes,
+        } satisfies IssueWriteResult;
     });
 }
 
@@ -117,7 +145,9 @@ async function applyPatch(
         changes.push({ from: current.labelIds, kind: 'labels_changed', to: [...patch.labelIds] });
     }
     if (patch.assignee !== undefined && !sameIssueActor(patch.assignee, current.assignee)) {
-        changes.push(...(await changeAssignee(tx, actor, current, patch.assignee)));
+        changes.push(
+            ...(await changeAssignee(tx, actor, current, patch.assignee, current.version + 1))
+        );
         const assigned = actorColumns(patch.assignee);
         columns.assigneeAgentId = assigned.agentId;
         columns.assigneeTaskId = assigned.taskId;
@@ -183,10 +213,18 @@ async function changeAssignee(
     tx: IssueTx,
     actor: IssueActor,
     current: Issue,
-    next: IssueActor | null
+    next: IssueActor | null,
+    assignmentVersion: number
 ) {
     const { serverId } = current;
-    const changes: IssueChange[] = [{ from: current.assignee, kind: 'assignee_changed', to: next }];
+    const changes: IssueChange[] = [
+        {
+            assignmentVersion,
+            from: current.assignee,
+            kind: 'assignee_changed',
+            to: next,
+        },
+    ];
     if (next) {
         await requireIssueAssignee(tx, serverId, next);
     }

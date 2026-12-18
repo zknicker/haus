@@ -74,6 +74,31 @@ export async function runIssueUpdate(args: ParsedArgs, deps: IssueDeps) {
     return 0;
 }
 
+export async function runIssueWait(args: ParsedArgs, deps: IssueDeps) {
+    const nextCheckAt = requiredValue(args, '--until');
+    if (!Number.isFinite(new Date(nextCheckAt).getTime())) {
+        throw new AgentCliError('INVALID_ARG', '--until needs an ISO timestamp in the future.');
+    }
+    const { issue } = await deps.client.request(
+        '/api/agent/issues/wait',
+        agentIssueSingleResponseSchema,
+        {
+            body: {
+                code: codeArgument(args),
+                nextCheckAt,
+                reason: requiredValue(args, '--reason'),
+                ...(args.values['--decision'] ? { decisionId: args.values['--decision'] } : {}),
+                ...(args.values['--dependency'] ? { dependency: args.values['--dependency'] } : {}),
+            },
+            method: 'POST',
+        }
+    );
+    deps.write(
+        `Waiting on ${issue.code} until ${nextCheckAt}: ${requiredValue(args, '--reason')}\n`
+    );
+    return 0;
+}
+
 export async function runIssueList(args: ParsedArgs, deps: IssueDeps) {
     const query = listQuery(args);
     const { issues, omitted } = await deps.client.request(

@@ -1,5 +1,6 @@
 import type { Provider } from '@earendil-works/pi-ai';
 import {
+    hausAgentVersion,
     type ModelSignInProvider,
     type RunnerDownFrame,
     type RunnerInventoryFrame,
@@ -172,7 +173,7 @@ export function openServerLink(input: {
     const connect = () => {
         retry = null;
         const url = `${input.config.serverUrl.replace(/^http/u, 'ws')}${runnerSocketPath}`;
-        const current = new WebSocket(url);
+        const current = new WebSocket(`${url}?agentVersion=${hausAgentVersion}`);
         socket = current;
         current.addEventListener('open', () => {
             current.send(JSON.stringify({ token: input.config.runnerToken, type: 'runner-hello' }));

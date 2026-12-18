@@ -5929,6 +5929,17 @@
         font-variant-numeric: tabular-nums;
     }
 
+    .issue-pilot-activity__row {
+        align-items: center;
+        display: flex;
+        gap: calc(var(--spacing) * 2);
+        min-width: 0;
+    }
+
+    .issue-pilot-activity__row--waiting {
+        align-items: flex-start;
+    }
+
     .issue-comment-box {
         display: flex;
         flex-direction: column;

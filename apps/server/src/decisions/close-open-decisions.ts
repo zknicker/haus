@@ -1,4 +1,5 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
+import { clearIssueWaitForDecision } from '../issues/issue-waits.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { decisionsTable } from '../postgres/schema.ts';
 import { prepareDecisionEvent } from './decision-events.ts';
@@ -9,7 +10,7 @@ export type DecisionAutoClose =
     | { chatIds: string[]; reason: 'source_closed' };
 
 export async function closeOpenDecisions(
-    tx: Pick<HausDatabase, 'update'>,
+    tx: Pick<HausDatabase, 'delete' | 'select' | 'update'>,
     serverId: string,
     filter: DecisionAutoClose
 ) {
@@ -33,7 +34,15 @@ export async function closeOpenDecisions(
             messageId: decisionsTable.messageId,
             serverId: decisionsTable.serverId,
         });
-    return closed.map((decision) => prepareDecisionEvent(decision, 'closed'));
+    const updates = [];
+    for (const decision of closed) {
+        const events = await clearIssueWaitForDecision(tx, {
+            decisionId: decision.id,
+            serverId: decision.serverId,
+        });
+        updates.push(...events);
+    }
+    return [...closed.map((decision) => prepareDecisionEvent(decision, 'closed')), ...updates];
 }
 
 function scope(filter: DecisionAutoClose) {

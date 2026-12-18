@@ -8,6 +8,7 @@ import {
     decisionQuestionSchema,
     decisionSchema,
 } from './decision-shared.ts';
+import { issueCodeSchema } from './issue.ts';
 import { participantHandleSchema } from './participant-handle.ts';
 
 export * from './decision-shared.ts';
@@ -21,6 +22,8 @@ export const agentDecisionCreateInputSchema = z
         attachmentIds: z.array(idSchema).max(decisionMediaMaxCount).default([]),
         dueAt: timestampSchema.optional(),
         evidence: decisionEvidenceSchema,
+        issueCode: issueCodeSchema.optional(),
+        nextCheckAt: timestampSchema.optional(),
         nonce: nonceSchema,
         options: decisionOptionsSchema,
         question: decisionQuestionSchema,
@@ -31,6 +34,13 @@ export const agentDecisionCreateInputSchema = z
     })
     .strict()
     .superRefine((input, context) => {
+        if (input.nextCheckAt && !input.issueCode) {
+            context.addIssue({
+                code: 'custom',
+                message: 'A review time needs an Issue.',
+                path: ['nextCheckAt'],
+            });
+        }
         if (input.recommendedIndex >= input.options.length) {
             context.addIssue({
                 code: 'custom',
@@ -82,11 +92,26 @@ export type DecisionListOpenInput = z.infer<typeof decisionListOpenInputSchema>;
 
 /** Where an open Decision was asked, as the Inbox names it. */
 export const decisionSourceSchema = z.discriminatedUnion('kind', [
-    z.object({ chatId: idSchema, kind: z.literal('channel'), name: z.string().min(1) }).strict(),
-    z.object({ chatId: idSchema, kind: z.literal('captain'), name: z.string().min(1) }).strict(),
     z
         .object({
             chatId: idSchema,
+            issueCode: issueCodeSchema.optional(),
+            kind: z.literal('channel'),
+            name: z.string().min(1),
+        })
+        .strict(),
+    z
+        .object({
+            chatId: idSchema,
+            issueCode: issueCodeSchema.optional(),
+            kind: z.literal('captain'),
+            name: z.string().min(1),
+        })
+        .strict(),
+    z
+        .object({
+            chatId: idSchema,
+            issueCode: issueCodeSchema.optional(),
             kind: z.literal('task'),
             name: z.string().min(1),
             taskShortId: z.string().min(1),

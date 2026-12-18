@@ -10,6 +10,8 @@ import {
     issueTitleSchema,
 } from './issue.ts';
 import { pullRequestStates } from './pull-request.ts';
+import { taskShortIdSchema } from './task-short-id.ts';
+import { taskTitleSchema } from './task.ts';
 
 export const ISSUE_COMMENT_MAX_CHARS = 20_000;
 
@@ -50,7 +52,14 @@ export const issueChangeSchema = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('created') }).strict(),
     change('state_changed', issueStateSchema),
     change('priority_changed', issuePrioritySchema),
-    change('assignee_changed', issueActorSchema.nullable()),
+    z
+        .object({
+            assignmentVersion: z.number().int().positive().optional(),
+            from: issueActorSchema.nullable(),
+            kind: z.literal('assignee_changed'),
+            to: issueActorSchema.nullable(),
+        })
+        .strict(),
     change('title_changed', issueTitleSchema),
     z.object({ kind: z.literal('description_edited') }).strict(),
     change('parent_set', issueCodeSchema.nullable()),
@@ -103,11 +112,54 @@ export const issuePullRequestSchema = z
 
 export type IssuePullRequest = z.infer<typeof issuePullRequestSchema>;
 
+export const issuePilotAssignmentSchema = z
+    .object({
+        assignedTo: issueActorSchema,
+        seenAt: timestampSchema.nullable(),
+    })
+    .strict();
+
+export type IssuePilotAssignment = z.infer<typeof issuePilotAssignmentSchema>;
+
+export const issuePilotTaskSchema = z
+    .object({
+        id: idSchema,
+        shortId: taskShortIdSchema,
+        startedAt: timestampSchema,
+        title: taskTitleSchema,
+    })
+    .strict();
+
+export type IssuePilotTask = z.infer<typeof issuePilotTaskSchema>;
+
+export const issuePilotWaitSchema = z
+    .object({
+        decisionId: idSchema.nullable(),
+        nextCheckAt: timestampSchema,
+        owner: issueActorSchema,
+        reason: z.string().trim().min(1).max(500),
+        updatedAt: timestampSchema,
+    })
+    .strict();
+
+export type IssuePilotWait = z.infer<typeof issuePilotWaitSchema>;
+
+export const issuePilotSchema = z
+    .object({
+        assignment: issuePilotAssignmentSchema,
+        task: issuePilotTaskSchema.nullable(),
+        waiting: issuePilotWaitSchema.nullable(),
+    })
+    .strict();
+
+export type IssuePilot = z.infer<typeof issuePilotSchema>;
+
 export const issueDetailSchema = z
     .object({
         comments: z.array(issueCommentSchema),
         events: z.array(issueEventSchema),
         issue: issueSchema,
+        pilot: issuePilotSchema.nullable().optional(),
         pullRequests: z.array(issuePullRequestSchema),
         subIssues: z.array(issueSchema),
         subscribed: z.boolean(),

@@ -12,6 +12,21 @@ const crewGuidance =
 const eventGuidance =
     '`haus issue show <code>` prints the whole Issue, and `haus issue comment <code> --reply-to <commentId>` answers a comment on it. An update that needs nothing from you needs no reply, and `haus issue unsubscribe <code>` stops an Issue you no longer need to hear.';
 
+function waitGuidance(code: string) {
+    return [
+        `For a human choice, \`haus decision ask --issue ${code}\` links the question to the Issue and schedules a review in 24 hours. \`--until <future ISO time>\` sets another review time. Approval options include a way to decline.`,
+        `For other blockers, \`haus issue wait ${code} --reason <text> --until <future ISO time>\` can include \`--dependency <code>\`. A review grants no approval.`,
+    ].join(' ');
+}
+
+function pickupGuidance(code: string, channelName: string) {
+    const channel = '#' + flattened(channelName);
+    return [
+        `${code} is an idle pickup in ${channel}. Check current ownership, linked work and approvals first.`,
+        `When you start a new Task without an existing conversation, one message in ${channel} with ${code}, the Task link and your first step lets people follow along.`,
+    ].join(' ');
+}
+
 /**
  * A Captain starts crew for an Issue. A Task cannot, and a session whose kind the runner could
  * not read gets no crew line rather than a recipe it may be refused.
@@ -20,6 +35,8 @@ export function composeIssueAssignmentInput(
     assignments: readonly AgentIssueAssignment[],
     recipient: 'captain' | 'task' | null
 ) {
+    const waiting = assignments.find((item) => item.canWait || item.pickup);
+    const pickup = recipient === 'captain' ? assignments.find((item) => item.pickup) : null;
     return [
         `${assignments.length} ${plural(assignments.length, 'Issue')} assigned to you:`,
         ...assignments.map(
@@ -28,6 +45,10 @@ export function composeIssueAssignmentInput(
         ),
         '',
         recipient === 'captain' ? `${assignmentGuidance} ${crewGuidance}` : assignmentGuidance,
+        ...(waiting && recipient
+            ? [waitGuidance(assignments.length === 1 ? waiting.code : '<code>')]
+            : []),
+        ...(pickup?.pickup ? [pickupGuidance(pickup.code, pickup.pickup.channelName)] : []),
     ].join('\n');
 }
 
@@ -59,6 +80,9 @@ function changeLabel(code: string, change: AgentIssueEventChange) {
     }
     if (change.kind === 'state_changed') {
         return `state ${code} ${change.from}→${change.to}`;
+    }
+    if (change.kind === 'dependency_resolved') {
+        return `dependency ${change.dependency} resolved for ${code}`;
     }
     return `sub-issues closed ${code} total=${change.total}`;
 }

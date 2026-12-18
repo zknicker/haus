@@ -84,6 +84,16 @@ export const agentIssueUpdateInputSchema = z
         'Provide at least one Issue field.'
     );
 
+export const agentIssueWaitInputSchema = z
+    .object({
+        code: issueCodeSchema,
+        decisionId: idSchema.nullable().optional(),
+        dependency: issueCodeSchema.nullable().optional(),
+        nextCheckAt: timestampSchema,
+        reason: z.string().trim().min(1).max(500),
+    })
+    .strict();
+
 export const agentIssueCommentInputSchema = z
     .object({ body: issueCommentBodySchema, code: issueCodeSchema, replyTo: idSchema.optional() })
     .strict();
@@ -179,6 +189,7 @@ export const agentIssueCommentResponseSchema = z
 export type AgentIssueListQuery = z.infer<typeof agentIssueListQuerySchema>;
 export type AgentIssueCreateInput = z.infer<typeof agentIssueCreateInputSchema>;
 export type AgentIssueUpdateInput = z.infer<typeof agentIssueUpdateInputSchema>;
+export type AgentIssueWaitInput = z.infer<typeof agentIssueWaitInputSchema>;
 export type AgentIssueCommentInput = z.infer<typeof agentIssueCommentInputSchema>;
 export type AgentIssueLinkInput = z.infer<typeof agentIssueLinkInputSchema>;
 export type AgentIssueSubscriptionInput = z.infer<typeof agentIssueSubscriptionInputSchema>;

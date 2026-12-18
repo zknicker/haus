@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { invocationGraceMs, invocationRunnerMarginMs } from '@haus/api';
+import { hausAgentVersion, invocationGraceMs, invocationRunnerMarginMs } from '@haus/api';
 import { openDispatchLedger } from './dispatch/ledger.ts';
 import { manualClock } from './manual-clock.ts';
 import { runnerModelCatalog } from './model-catalog.ts';
@@ -17,6 +17,7 @@ describe('runner server link', () => {
     test('attaches, reports its harnesses, and runs a start through machine, refused, and lone haus tools', async () => {
         const server = serverStandIn();
         const runner = await attachRunner(server);
+        expect(server.agentVersion).toBe(hausAgentVersion);
         expect(await server.frame('runner-inventory')).toEqual({
             harnesses: ['claude-agent-sdk', 'pi-durable'],
             runtimes: runnerModelCatalog(),

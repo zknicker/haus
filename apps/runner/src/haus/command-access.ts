@@ -60,6 +60,7 @@ const commandTable: Readonly<Record<string, Readonly<Record<string, CommandAcces
         unlink: serverOnly,
         unsubscribe: serverOnly,
         update: serverOnly,
+        wait: serverOnly,
     },
     manual: { get: serverOnly, search: serverOnly },
     message: {

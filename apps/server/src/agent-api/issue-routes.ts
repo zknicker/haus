@@ -1,6 +1,7 @@
 import {
     type AgentIssueListQuery,
     type AgentIssueUpdateInput,
+    agentIssueWaitInputSchema,
     agentIssueCommentInputSchema,
     agentIssueCreateInputSchema,
     agentIssueLinkInputSchema,
@@ -14,6 +15,7 @@ import {
 import type { FastifyInstance } from 'fastify';
 import type { AgentDelivery } from '../agent-delivery/delivery.ts';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
+import { writeAgentIssueWait } from '../issues/agent-issue-wait.ts';
 import { nameIssueActors } from '../issues/issue-actor-names.ts';
 import { addIssueComment } from '../issues/issue-comments.ts';
 import { createIssue } from '../issues/issue-create.ts';
@@ -160,6 +162,17 @@ export function registerAgentIssueRoutes(
             await publish(result);
             const name = await nameIssueActors(db, serverId, [actor]);
             return { comment: toAgentComment(result.comment, name) };
+        }
+    );
+
+    agentIssueWrite(
+        app,
+        db,
+        { body: agentIssueWaitInputSchema, path: '/api/agent/issues/wait' },
+        async (runner, input) => {
+            const result = await writeAgentIssueWait(db, runner, input);
+            publishRealtime(result.events);
+            return { issue: await toAgentIssueRow(db, runner.serverId, result.issue) };
         }
     );
 
