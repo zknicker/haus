@@ -8,13 +8,19 @@ import NovaClient
     let scroll = NSScrollView()
     let trace = TurnTraceView(frame: .zero)
     let subtitle = NSTextField(labelWithString: "")
-    private let agentName: String
+    let agentName: String
+    let prompt: TurnStopPrompt
+    let stopButton = DialogButton(title: "Stop Agent…", target: nil, action: nil)
     private(set) var done: NSButton!
     private(set) var applied = 0
+    var stopping: Task<Void, Never>?
+    var stopSettled = false
+    var stopNotice: String?
 
     init(_ follow: TurnFollow, agentName: String) {
         self.follow = follow
         self.agentName = agentName
+        prompt = TurnStopPrompt(agentName: agentName)
         super.init(title: "Turn details")
         subtitle.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         subtitle.textColor = .secondaryLabelColor
@@ -26,12 +32,26 @@ import NovaClient
         scroll.documentView = trace
         scroll.setAccessibilityLabel("Turn activity")
         card.addSubview(scroll)
-        done = FocusableButton(title: "Done", target: self, action: #selector(close))
+        done = DialogButton(title: "Done", target: self, action: #selector(close))
         done.bezelStyle = .push
         done.keyEquivalent = "\r"
         done.identifier = .init("dialog.done")
         done.setAccessibilityIdentifier("dialog.done")
         card.addSubview(done)
+        stopButton.bezelStyle = .push
+        stopButton.target = self
+        stopButton.action = #selector(askToStop)
+        stopButton.identifier = .init("turn.stop")
+        stopButton.setAccessibilityIdentifier("turn.stop")
+        stopButton.setAccessibilityLabel("Stop \(agentName)…")
+        stopButton.setAccessibilityHelp("Asks first. Stopping ends the turn and clears queued messages in every chat")
+        stopButton.isHidden = true
+        card.addSubview(stopButton)
+        prompt.keep.target = self
+        prompt.keep.action = #selector(keepRunning)
+        prompt.confirm.target = self
+        prompt.confirm.action = #selector(confirmStop)
+        card.addSubview(prompt)
         trace.toggled = { [weak self] row in self?.relayout(keeping: row) }
         follow.changed = { [weak self] in self?.update() }
         let center = NotificationCenter.default
@@ -41,7 +61,14 @@ import NovaClient
 
     required init?(coder: NSCoder) { nil }
 
-    override var keyLoop: [NSView] { trace.toolButtons + [done] }
+    override var keyLoop: [NSView] {
+        isConfirmingStop ? [prompt.confirm, prompt.keep] : trace.toolButtons + [stopButton, done]
+    }
+
+    /// Escape while asking to stop keeps the Agent running and leaves the details open.
+    override func cancelOperation(_ sender: Any?) {
+        if isConfirmingStop { closeStopPrompt() } else { super.cancelOperation(sender) }
+    }
 
     func present(in surface: Surface) {
         sizeCard(to: surface.bounds.size)
@@ -70,25 +97,56 @@ import NovaClient
         done.sizeToFit()
         done.frame = CGRect(x: size.width - 20 - max(80, done.frame.width), y: 14,
                             width: max(80, done.frame.width), height: done.frame.height)
-        status.frame = CGRect(x: 20, y: done.frame.midY - 8, width: max(0, done.frame.minX - 32), height: 16)
-        let frame = CGRect(x: 8, y: done.frame.maxY + 10, width: size.width - 16,
-                           height: max(40, size.height - 72 - done.frame.maxY - 10))
+        stopButton.sizeToFit()
+        stopButton.frame = CGRect(x: 20, y: 14, width: stopButton.frame.width, height: stopButton.frame.height)
+        let lead = stopButton.isHidden ? 20 : stopButton.frame.maxX + 12
+        var footer = done.frame.maxY
+        if isConfirmingStop {
+            let height = prompt.height(for: size.width - 40)
+            prompt.frame = CGRect(x: 20, y: 14, width: size.width - 40, height: height)
+            status.frame = CGRect(x: 20, y: prompt.frame.maxY + 6, width: size.width - 40, height: 16)
+            footer = status.isHidden ? prompt.frame.maxY : status.frame.maxY
+        } else {
+            let width = max(0, done.frame.minX - 12 - lead)
+            let fit = status.cell?.cellSize(forBounds: CGRect(x: 0, y: 0, width: width, height: 64)).height ?? 16
+            let height = min(48, max(16, ceil(fit)))
+            status.frame = CGRect(x: lead, y: height > 16 ? 14 : done.frame.midY - 8, width: width, height: height)
+            footer = max(footer, status.isHidden ? 0 : status.frame.maxY)
+        }
+        let frame = CGRect(x: 8, y: footer + 10, width: size.width - 16,
+                           height: max(40, size.height - 72 - footer - 10))
         if scroll.frame != frame {
             scroll.frame = frame
             relayout(keeping: nil)
         }
     }
 
+    override func validateSession() {
+        super.validateSession()
+        guard let host, window != nil else { return dismiss() }
+        let offered = isConfirmingStop || !stopButton.isHidden
+        if subtitle.stringValue != agentName + " · " + linkLabel ||
+            (!stopSettled && stopping == nil && offered != host.client.canStop(follow)) { update() }
+    }
+
     func update() {
         subtitle.stringValue = agentName + " · " + linkLabel
         subtitle.setAccessibilityLabel(subtitle.stringValue)
-        if follow.missing {
+        let offered = (stopButton.isHidden, isConfirmingStop)
+        let leavingStop = window?.firstResponder === stopButton
+        let refocus = refreshStop() || (leavingStop && stopButton.isHidden && !isConfirmingStop)
+        if let stopNotice {
+            show(stopNotice)
+        } else if follow.missing {
             show("This turn has no recorded activity yet.")
         } else if follow.readFailed {
             show("Turn activity is unavailable right now.")
         } else {
             show(nil)
         }
+        needsLayout = true
+        if offered != (stopButton.isHidden, isConfirmingStop) { relinkKeys() }
+        if refocus { window?.makeFirstResponder(done) }
         let anchor = Anchor(trace, clip: scroll.contentView, focus: window?.firstResponder)
         let before = trace.order.map { $0.step?.key }
         trace.apply(follow.steps, width: scroll.contentSize.width)
@@ -98,9 +156,10 @@ import NovaClient
     }
 
     private var linkLabel: String {
-        switch follow.link {
+        if let status = follow.journal?.status, status != .running { return status.rawValue.capitalized }
+        return switch follow.link {
         case .connecting: "Connecting…"
-        case .live: "Live"
+        case .live: host?.client.isRunning(follow) == true ? "Live" : "Turn history"
         case .reconnecting: "Reconnecting…"
         case .paused: "Paused"
         case .unavailable: "Not live"
@@ -126,7 +185,7 @@ import NovaClient
         scroll.reflectScrolledClipView(clip)
     }
 
-    private func relinkKeys() {
+    func relinkKeys() {
         let loop = keyLoop.filter(\.canBecomeKeyView)
         for (index, view) in loop.enumerated() { view.nextKeyView = loop[(index + 1) % loop.count] }
     }
@@ -134,12 +193,6 @@ import NovaClient
     private func sizeCard(to size: CGSize) {
         cardSize = CGSize(width: min(640, max(320, size.width - 64)), height: max(320, size.height - 96))
     }
-}
-
-/// Takes keyboard focus whether or not Full Keyboard Access is on, like the rest of the dialog.
-private final class FocusableButton: NSButton {
-    override var acceptsFirstResponder: Bool { isEnabled }
-    override var canBecomeKeyView: Bool { isEnabled && !isHiddenOrHasHiddenAncestor }
 }
 
 /// Where the reader is: the focused or expanded row in view, else the first row in view.

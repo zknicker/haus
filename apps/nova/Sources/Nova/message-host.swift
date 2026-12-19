@@ -16,7 +16,8 @@ extension Surface: KitMessageHost {
             group.actors.contains { $0.kind == .human && $0.id == client.viewerID }
         }
         return KitMessageTarget(box: row.box, fullBounds: row.fullBounds, text: message.content,
-            reactions: Set(own.map(\.emoji)), writable: client.selected?.isReadOnly != true)
+            reactions: Set(own.map(\.emoji)), writable: client.selected?.isReadOnly != true,
+            viewTurn: turnAction(for: message))
     }
 
     func scheduleCopyMotion() { updateMotion() }

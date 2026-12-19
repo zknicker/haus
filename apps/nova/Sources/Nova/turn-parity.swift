@@ -12,7 +12,7 @@ extension Parity {
         let agentID, runID, inspected: String
         let tools: Int
         let expanded: [String]
-        let keyboardExpand, retainedRow, recovered, focusRestored: Bool
+        let keyboardExpand, retainedRow, recovered, focusRestored, stopDeclined: Bool
         let anchorDrift, humanScroll, reconnectDrift: Double
         let reads, chatRefreshes: Int
     }
@@ -37,6 +37,7 @@ extension Parity {
         try await wait("Load the turn journal live") {
             dialog.follow.link == .live && trace.toolButtons.count == request.tools && text(trace).contains(request.reasoning)
         }
+        let stopDeclined = try turnStopDeclines(dialog, agentName: request.agentName, in: surface)
         let buttons = trace.toolButtons
         guard let row = trace.rows["tool:" + request.inspected], let button = row.button,
             let index = buttons.firstIndex(where: { $0 === button }), window.makeFirstResponder(buttons[0])
@@ -107,9 +108,12 @@ extension Parity {
         try chatKey(button, 53)
         let focusRestored = surface.activeDialog == nil && window.firstResponder === opener && client.turn == nil
         guard focusRestored else { throw Failure(reason: "Escape did not close turn details back to its opener") }
+        client.changed = forward
+        try await cycleFixtureAgent(request, in: surface, output: output)
         return TurnReport(agentID: request.agentID, runID: request.runID, inspected: request.inspected,
             tools: trace.toolButtons.count, expanded: trace.expanded.sorted(),
             keyboardExpand: true, retainedRow: true, recovered: true, focusRestored: focusRestored,
+            stopDeclined: stopDeclined,
             anchorDrift: anchorDrift, humanScroll: humanScroll, reconnectDrift: reconnectDrift,
             reads: reads, chatRefreshes: chatRefreshes)
     }

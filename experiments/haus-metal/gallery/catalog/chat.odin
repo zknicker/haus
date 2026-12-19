@@ -84,7 +84,7 @@ toolbar :: proc(c:^ui.Canvas,s:State,b:ui.Box,right:f32) {
 
 message_menu :: proc(c:^ui.Canvas,r:Regions,s:State,bubble:ui.Box) {
     origin := ui.box(bubble.x+s.anchor_x,bubble.y+s.anchor_y,0,0)
-    more := ui.message_menu(c,window(r),origin,s.reactions,Action.React,Action.Copy,Action.Reply,Action.Panel,
+    more := ui.message_menu(c,window(r),origin,s.reactions,Action.React,Action.Copy,Action.Reply,Action.Panel,Action.Panel,
                             i32(Copy.Message),details=true)
     if s.panel==4 { reaction_picker(c,r,s,more) }
 }

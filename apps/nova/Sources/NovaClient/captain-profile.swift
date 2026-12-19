@@ -20,6 +20,7 @@ package struct CaptainProfile: Equatable, Sendable {
     package let model: String
     package let effort: String?
     package let created: Date
+    package let stopped: Bool
 
     package var fields: [(label: String, value: String)] {
         [
@@ -41,6 +42,15 @@ package enum CaptainProfileError: LocalizedError {
 }
 
 extension Conversation {
+    package func startAgent(_ id: String) async throws -> Bool {
+        guard canStopAgents, let ticket = scope.ticket else { throw ServerScopeError.serverUnavailable }
+        let state: AgentDeliveryState = try await client.mutation(
+            "agent.start", input: AgentTarget(agentID: id, serverID: ticket.serverID))
+        guard scope.isCurrent(ticket), state.agentID == id else { throw ServerScopeError.serverUnavailable }
+        sidebar.refresh()
+        return !state.stopped
+    }
+
     /// Reads the Captain, its home Project and Machine together for the current Server.
     package func captainProfile(agentID: String) async throws -> CaptainProfile {
         guard let ticket = scope.ticket else { throw ServerScopeError.serverUnavailable }
@@ -65,6 +75,6 @@ extension Conversation {
             },
             model: label ?? modelID,
             effort: (agent.effectiveReasoningEffort ?? agent.desiredReasoningEffort)?.rawValue,
-            created: agent.createdAt)
+            created: agent.createdAt, stopped: agent.availability == .stopped)
     }
 }

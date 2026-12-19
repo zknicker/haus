@@ -6,12 +6,12 @@ import AppKit
 /// The hover bar and both menu levels share the same Kit display list as Gallery.
 public final class MessageActions: NSView, DisplayScene {
     public enum Mode: Int32 { case hover, context, picker }
-    private enum Choice: Int32 { case react, copy, reply, picker }
+    private enum Choice: Int32 { case react, copy, reply, picker, turn }
     private struct Presentation: Equatable {
         let mode: Mode
         let area, origin: CGRect
         let selected: UInt64
-        let link, writable: Bool
+        let link, writable, details: Bool
     }
 
     weak var host: (any KitMessageHost)?
@@ -104,7 +104,7 @@ public final class MessageActions: NSView, DisplayScene {
         let writable = row.writable
         guard writable || mode == .context else { return close() }
         let next = Presentation(mode: mode, area: area, origin: origin,
-            selected: row.selected, link: link != nil, writable: writable)
+            selected: row.selected, link: link != nil, writable: writable, details: row.viewTurn != nil)
         if next != presentation { render(next) }
     }
 
@@ -112,7 +112,7 @@ public final class MessageActions: NSView, DisplayScene {
         presentation = next
         func populate() -> Int {
             Int(kit_message_actions(mode.rawValue, RectF(next.area), RectF(next.origin), next.selected,
-                next.link ? 1 : 0, next.writable ? 1 : 0, &items, Int32(items.count)))
+                next.link ? 1 : 0, next.writable ? 1 : 0, next.details ? 1 : 0, &items, Int32(items.count)))
         }
         items = Array(repeating: Command(), count: 128)
         let count = populate()
@@ -172,6 +172,9 @@ public final class MessageActions: NSView, DisplayScene {
             let isLink = item.value == -1
             guard let text = isLink ? link?.absoluteString : message.text else { return close() }
             copyText(text, isLink: isLink, from: sender, in: host)
+        case .turn:
+            close()
+            message.viewTurn?()
         case .reply:
             close()
             host.reply(to: messageID)

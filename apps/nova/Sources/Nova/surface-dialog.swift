@@ -79,7 +79,7 @@ import AppKit
     }
 }
 
-private final class DialogButton: NSButton {
+final class DialogButton: NSButton {
     override var acceptsFirstResponder: Bool { isEnabled }
     override var canBecomeKeyView: Bool { isEnabled && !isHiddenOrHasHiddenAncestor }
 }

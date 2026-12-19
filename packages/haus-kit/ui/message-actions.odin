@@ -43,7 +43,7 @@ message_toolbar :: proc(c:^Canvas,pill:Box,selected:u64,react,copy,reply:$A,copy
 }
 
 // Context actions follow the Haus message menu. Only offer actions backed by this host.
-message_menu :: proc(c:^Canvas,area,origin:Box,selected:u64,react,copy,reply,panel:$A,copy_value:i32,
+message_menu :: proc(c:^Canvas,area,origin:Box,selected:u64,react,copy,reply,panel,turn:$A,copy_value:i32,
                     details:bool = false,can_reply:bool = true,link:bool = false,can_react:bool = true) -> Box {
     rows := 1+int(details)+int(can_reply)+int(link)
     top:f32 = can_react ? 43 : 5
@@ -60,7 +60,7 @@ message_menu :: proc(c:^Canvas,area,origin:Box,selected:u64,react,copy,reply,pan
         {link,"Copy link","link",copy,-1},
         {true,"Copy message","square.on.square",copy,copy_value},
         {can_reply,"Reply","arrowshape.turn.up.left",reply,1},
-        {details,"View turn details","waveform.path.ecg.rectangle",panel,5},
+        {details,"View turn details","waveform.path.ecg.rectangle",turn,5},
     }
     y := m.y+top
     for item in choices {

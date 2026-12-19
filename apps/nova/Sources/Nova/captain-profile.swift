@@ -23,6 +23,7 @@ final class CaptainProfilePanel: SurfaceModal {
 
     let heading = NSTextField(labelWithString: "Captain")
     let status = NSTextField(wrappingLabelWithString: "")
+    private(set) lazy var start = DialogButton(title: "Start Agent", target: self, action: #selector(startAgent))
     let done = NSButton(title: "Done", target: nil, action: nil)
     let rows: [(label: NSTextField, value: NSTextField)] = CaptainProfilePanel.labels.map { title in
         let label = NSTextField(labelWithString: title)
@@ -45,7 +46,7 @@ final class CaptainProfilePanel: SurfaceModal {
         NSButton(title: "Usage", target: self, action: #selector(usage)),
         NSButton(title: "Triggers", target: self, action: #selector(triggers)),
     ]
-    override var keyLoop: [NSView] { options + [done] }
+    override var keyLoop: [NSView] { options + (start.isHidden ? [done] : [start, done]) }
 
     private func openSection(_ open: (Surface, String) -> Void) {
         guard let host, let agentID, profile != nil else { return }
@@ -69,12 +70,16 @@ final class CaptainProfilePanel: SurfaceModal {
         for option in options { addSubview(option) }
         done.target = self
         done.action = #selector(close)
-        for view in [heading, status, done] + rows.flatMap({ [$0.label, $0.value] }) { addSubview(view) }
+        start.isHidden = true
+        start.identifier = .init("captain.start")
+        start.setAccessibilityIdentifier("captain.start")
+        for view in [heading, status, start, done] + rows.flatMap({ [$0.label, $0.value] }) { addSubview(view) }
     }
 
     required init?(coder: NSCoder) { nil }
 
     func open(agentID: String, in surface: Surface) {
+        reading?.cancel()
         self.agentID = agentID
         if surface.client.server?.role == .member {
             options.removeAll { option in
@@ -85,12 +90,16 @@ final class CaptainProfilePanel: SurfaceModal {
         }
         show(nil, notice: "Loading profile…")
         present(in: surface, focus: done)
+        read(agentID, in: surface)
+    }
+
+    private func read(_ agentID: String, in surface: Surface) {
         reading = Task { [weak self] in
             let notice: String
             do {
                 let profile = try await surface.client.captainProfile(agentID: agentID)
                 guard let self, self.agentID == agentID, !Task.isCancelled else { return }
-                return show(profile, notice: nil)
+                return show(profile, notice: profile.stopped ? "Stopped. New messages won’t reach this Agent." : nil)
             } catch is CancellationError {
                 return
             } catch {
@@ -98,6 +107,29 @@ final class CaptainProfilePanel: SurfaceModal {
             }
             guard let self, self.agentID == agentID, !Task.isCancelled else { return }
             fail(notice)
+        }
+    }
+
+    @objc private func startAgent() {
+        guard let host, let profile, profile.stopped, !start.isHidden, start.isEnabled else { return }
+        reading?.cancel()
+        start.isEnabled = false
+        reading = Task { [weak self] in
+            let notice: String
+            do {
+                let started = try await host.client.startAgent(profile.agentID)
+                guard let self, agentID == profile.agentID, !Task.isCancelled else { return }
+                if started {
+                    window?.makeFirstResponder(done)
+                    show(nil, notice: "Started. Refreshing profile…")
+                    return read(profile.agentID, in: host)
+                }
+                notice = "This Agent is still stopped."
+            } catch {
+                notice = "Couldn’t start this Agent. " + error.localizedDescription
+            }
+            guard let self, agentID == profile.agentID, !Task.isCancelled else { return }
+            show(profile, notice: notice)
         }
     }
 
@@ -110,6 +142,10 @@ final class CaptainProfilePanel: SurfaceModal {
 
     private func show(_ profile: CaptainProfile?, notice: String?) {
         self.profile = profile
+        start.isEnabled = true
+        start.isHidden = profile?.stopped != true || host?.client.canStopAgents != true
+        options.last?.nextKeyView = start.isHidden ? done : start
+        start.nextKeyView = start.isHidden ? nil : done
         let values = profile?.fields.map(\.value) ?? []
         for (index, row) in rows.enumerated() {
             row.value.stringValue = values.indices.contains(index) ? values[index] : ""
@@ -170,6 +206,10 @@ final class CaptainProfilePanel: SurfaceModal {
         done.sizeToFit()
         let button = CGSize(width: max(76, done.frame.width), height: done.frame.height)
         done.frame = CGRect(origin: CGPoint(x: inset + text - button.width, y: y + 6), size: button)
+        if !start.isHidden {
+            start.frame = CGRect(x: inset, y: done.frame.minY, width: text / 2, height: button.height)
+            placed.append(start)
+        }
         let height = done.frame.maxY + inset
         card = CGRect(x: round((bounds.width - width) / 2), y: round(max(24, (bounds.height - height) / 2)),
             width: width, height: height)
@@ -191,6 +231,6 @@ final class CaptainProfilePanel: SurfaceModal {
     }
 
     override func accessibilityChildren() -> [Any]? {
-        ([heading, status] + rows.map(\.value) + options + [done]).filter { !$0.isHidden }
+        ([heading, status] + rows.map(\.value) + options + (start.isHidden ? [done] : [start, done])).filter { !$0.isHidden }
     }
 }

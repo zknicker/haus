@@ -30,12 +30,12 @@ import NovaClient
         self.surface = surface
         if superview == nil { surface.addSubview(self, positioned: .above, relativeTo: strip) }
         let client = surface.client
-        let run = lane.height > 0 ? client.engagedRuns.first : nil
-        let name = run.flatMap { client.agentName($0.agentID) }
-        engagement = name == nil ? nil : run
-        isHidden = engagement == nil
-        guard let name else { return }
-        setAccessibilityLabel("Show \(name)’s turn details")
+        let runs = lane.height > 0 ? client.engagedRuns.filter { client.agentName($0.agentID) != nil } : []
+        engagement = runs.first
+        isHidden = runs.isEmpty
+        guard let engagement, let name = client.agentName(engagement.agentID) else { return }
+        title = runs.count == 1 ? "Turn details" : "Turn details (\(runs.count))"
+        setAccessibilityLabel(runs.count == 1 ? "Show \(name)’s turn details" : "Choose an Agent’s turn to inspect")
         toolTip = accessibilityLabel()
         sizeToFit()
         let size = CGSize(width: frame.width + 8, height: min(lane.height - 6, 20))
@@ -43,12 +43,39 @@ import NovaClient
                        width: size.width, height: size.height).integral
     }
 
-    @discardableResult @objc func open() -> TurnDialog? {
-        guard let surface, surface.activeDialog == nil, let engagement,
-            let name = surface.client.agentName(engagement.agentID),
-            let follow = surface.client.followTurn(engagement) else { return nil }
-        let dialog = TurnDialog(follow, agentName: name)
-        dialog.present(in: surface)
-        return dialog
+    @objc private func open() {
+        guard let surface, surface.activeDialog == nil else { return }
+        let runs = surface.client.engagedRuns.filter { surface.client.agentName($0.agentID) != nil }
+        if runs.count == 1, let run = runs.first { return show(run) }
+        guard !runs.isEmpty else { return }
+        let menu = NSMenu()
+        for run in runs {
+            guard let name = surface.client.agentName(run.agentID) else { continue }
+            let item = menu.addItem(withTitle: name, action: #selector(choose(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = run
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: bounds.minY), in: self)
+    }
+
+    @objc private func choose(_ sender: NSMenuItem) {
+        if let run = sender.representedObject as? ChatEngagement { show(run) }
+    }
+
+    private func show(_ run: ChatEngagement) {
+        guard let surface, surface.activeDialog == nil, let name = surface.client.agentName(run.agentID),
+            let follow = surface.client.followTurn(run) else { return }
+        TurnDialog(follow, agentName: name).present(in: surface)
+    }
+}
+
+extension Surface {
+    func turnAction(for message: ChatMessage) -> (@MainActor () -> Void)? {
+        guard case .agent = message.author, let run = message.runID, !run.isEmpty,
+            message.serverID == client.server?.id, message.chatID == client.chatID else { return nil }
+        return { [weak self, id = message.id, name = message.author.name] in
+            guard let self, activeDialog == nil, let follow = client.followTurn(messageID: id) else { return }
+            TurnDialog(follow, agentName: name).present(in: self)
+        }
     }
 }

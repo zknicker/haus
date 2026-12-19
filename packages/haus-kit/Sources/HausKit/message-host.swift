@@ -9,13 +9,16 @@ public struct KitMessageTarget {
     let text: String
     let reactions: Set<String>
     let writable: Bool
+    let viewTurn: (@MainActor () -> Void)?
 
-    public init(box: CGRect, fullBounds: CGRect, text: String, reactions: Set<String>, writable: Bool) {
+    public init(box: CGRect, fullBounds: CGRect, text: String, reactions: Set<String>, writable: Bool,
+                viewTurn: (@MainActor () -> Void)? = nil) {
         self.box = box
         self.fullBounds = fullBounds
         self.text = text
         self.reactions = reactions
         self.writable = writable
+        self.viewTurn = viewTurn
     }
 
     var selected: UInt64 {

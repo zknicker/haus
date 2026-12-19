@@ -173,10 +173,22 @@ extension Conversation {
     package var engagedRuns: [ChatEngagement] { engagements.active.sorted { $0.startedAt < $1.startedAt } }
 
     package func followTurn(_ engagement: ChatEngagement) -> TurnFollow? {
-        guard let server, engagement.chatID == chatID else { return nil }
+        guard let server, engagement.chatID == chatID, engagements.active.contains(engagement) else { return nil }
+        return follow(AgentRunTarget(agentID: engagement.agentID, runID: engagement.runID, serverID: server.id))
+    }
+
+    /// Resolve the posted message again after the menu closes. A reply can outlive its engagement.
+    package func followTurn(messageID: String) -> TurnFollow? {
+        guard let message = messages?.first(where: { $0.id == messageID }),
+            message.serverID == server?.id, message.chatID == chatID,
+            case .agent(let agentID, _) = message.author, let runID = message.runID, !runID.isEmpty
+        else { return nil }
+        return follow(AgentRunTarget(agentID: agentID, runID: runID, serverID: message.serverID))
+    }
+
+    private func follow(_ target: AgentRunTarget) -> TurnFollow {
         turn?.pause()
-        let follow = TurnFollow(
-            AgentRunTarget(agentID: engagement.agentID, runID: engagement.runID, serverID: server.id),
+        let follow = TurnFollow(target,
             client: client, reauthenticate: { [auth] in try await auth.refreshAfterUnauthorized() })
         turn = follow
         follow.resume()
