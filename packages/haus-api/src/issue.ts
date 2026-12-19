@@ -116,7 +116,11 @@ export const issueSchema = z.object(issueFields).strict().superRefine(checkIssue
 
 export type Issue = z.infer<typeof issueSchema>;
 
-export const issueListSchema = z.array(issueSchema);
+const issueListItemSchema = issueSchema.safeExtend({
+    waiting: z.object({ nextCheckAt: timestampSchema, reason: z.string() }).strict().optional(),
+});
+export type IssueListItem = z.infer<typeof issueListItemSchema>;
+export const issueListSchema = z.array(issueListItemSchema);
 
 export const issueMutationResultSchema = z.object({ issue: issueSchema }).strict();
 

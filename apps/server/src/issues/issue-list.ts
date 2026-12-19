@@ -12,6 +12,7 @@ import {
     issueEventsTable,
     issuesTable,
     issueTaskLinksTable,
+    issueWaitsTable,
     pullRequestReadingsTable,
     taskPullRequestsTable,
 } from '../postgres/schema.ts';
@@ -30,7 +31,39 @@ export async function listIssues(db: Reader, actor: IssueActor, input: IssueList
     await requireIssueActor(db, input.serverId, actor);
     const reader = await issueReaderFilter(db, actor, input);
     const issues = await readIssues(db, input.serverId, and(...listFilters(input), reader));
-    return [...issues].sort(byPriorityThenAge);
+    const sorted = [...issues].sort(byPriorityThenAge);
+    if (actor.kind !== 'user' || sorted.length === 0) {
+        return sorted;
+    }
+    const rows = await db
+        .select({
+            issueId: issueWaitsTable.issueId,
+            nextCheckAt: issueWaitsTable.nextCheckAt,
+            reason: issueWaitsTable.reason,
+        })
+        .from(issueWaitsTable)
+        .where(
+            and(
+                eq(issueWaitsTable.serverId, input.serverId),
+                inArray(
+                    issueWaitsTable.issueId,
+                    sorted.map((issue) => issue.id)
+                )
+            )
+        );
+    const waits = new Map(
+        rows.map((row) => [
+            row.issueId,
+            {
+                nextCheckAt: row.nextCheckAt.toISOString(),
+                reason: row.reason,
+            },
+        ])
+    );
+    return sorted.map((issue) => {
+        const waiting = waits.get(issue.id);
+        return waiting ? { ...issue, waiting } : issue;
+    });
 }
 
 export async function getIssue(db: Reader, actor: IssueActor, input: IssueGetInput) {

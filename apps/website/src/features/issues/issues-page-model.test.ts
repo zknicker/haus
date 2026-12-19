@@ -14,6 +14,28 @@ const read = (query: string) => readIssuesPageFilters(new URLSearchParams(query)
 const issue = (id: string, state: IssueState, labelIds: string[] = []) =>
     ({ id, labelIds, state: issueStateRef(state) }) as unknown as Issue;
 
+test('waiting Issues appear once and return to their underlying lane when the wait clears', () => {
+    const ready = issue('ready', 'todo');
+    const busy = issue('busy', 'in_progress');
+    const waiting = { nextCheckAt: '2026-12-20T10:00:00Z', reason: 'Report due' };
+    const items = [
+        ready,
+        { ...busy, waiting },
+        { ...issue('later', 'todo'), waiting: { ...waiting, nextCheckAt: '2026-12-19T10:00:00Z' } },
+    ];
+    expect(issueBoardColumns(items, 'hide').map((c) => [c.state, c.issues.length])).toEqual([
+        ['backlog', 0],
+        ['todo', 1],
+        ['in_progress', 0],
+        ['waiting', 2],
+    ]);
+    expect(groupIssuesByState(items).map((g) => g.state)).toEqual(['waiting', 'todo']);
+    expect(groupIssuesByState(items)[0]?.issues.map((item) => item.id)).toEqual(['later', 'busy']);
+    expect(filterIssues(items, read('status=todo'))).toEqual([ready]);
+    expect(filterIssues(items, read('status=waiting'))).toEqual(items.slice(1));
+    expect(groupIssuesByState([ready, busy]).map((g) => g.state)).toEqual(['in_progress', 'todo']);
+});
+
 test('each tab reads as its own issue.list lens', () => {
     expect(issueListInput(read('view=for-you'), viewer)).toEqual({ reader: 'subscribed' });
     expect(issueListInput(read('view=assigned'), viewer)).toEqual({

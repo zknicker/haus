@@ -7,7 +7,7 @@ import { ensureForgeWaitDecision } from '../src/development/seed-forge-pilot-wai
 import { writeAgentIssueWait } from '../src/issues/agent-issue-wait.ts';
 import { forgePilotAgentId } from '../src/issues/forge-pilot-config.ts';
 import { createIssue } from '../src/issues/issue-create.ts';
-import { getIssueDetail } from '../src/issues/issue-list.ts';
+import { getIssueDetail, listIssues } from '../src/issues/issue-list.ts';
 import { readIssue } from '../src/issues/issue-read.ts';
 import { updateIssue } from '../src/issues/issue-update.ts';
 import { clearIssueWait } from '../src/issues/issue-waits.ts';
@@ -138,6 +138,15 @@ test('Captain wait writes one hosted wake, clears it, and wakes once on dependen
         .select()
         .from(remindersTable)
         .where(eq(remindersTable.serverId, board.seed.serverId));
+    const { userId, serverId } = board.seed;
+    const listed = async () => {
+        const items = await listIssues(connection.db, { kind: 'user', userId }, { serverId });
+        return items.find((item) => item.id === waiting.issue.id);
+    };
+    expect(await listed()).toMatchObject({
+        state: { id: 'todo' },
+        waiting: { reason: input.reason, nextCheckAt: input.nextCheckAt },
+    });
     expect(waits).toHaveLength(1);
     expect(reminders).toHaveLength(1);
     expect(reminders[0]).toMatchObject({
@@ -172,6 +181,7 @@ test('Captain wait writes one hosted wake, clears it, and wakes once on dependen
         issueId: waiting.issue.id,
         serverId: board.seed.serverId,
     });
+    expect(await listed()).not.toHaveProperty('waiting');
     expect(
         await connection.db
             .select({ id: issueWaitsTable.issueId })

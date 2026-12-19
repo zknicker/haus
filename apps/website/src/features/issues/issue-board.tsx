@@ -1,4 +1,4 @@
-import type { Issue, IssueState } from '@haus/api';
+import type { IssueListItem, IssueState } from '@haus/api';
 import { Kanban } from '@heroui-pro/react';
 import { Button } from '@heroui/react';
 import { Add01Icon } from '@hugeicons-pro/core-stroke-rounded';
@@ -24,6 +24,7 @@ import {
 import { IssuePriorityMark, IssueStateDisc } from './issue-glyphs.tsx';
 import { IssueProgress, LinkedTaskCount } from './issue-progress.tsx';
 import { issueStateLabels } from './issue-state.ts';
+import { IssueWaitLabel } from './issue-wait-label.tsx';
 import {
     issueBoardColumns,
     type IssuesPageFilters,
@@ -39,7 +40,7 @@ export function IssueBoard({
     issues,
 }: {
     closed: IssuesPageFilters['closed'];
-    issues: readonly Issue[];
+    issues: readonly IssueListItem[];
 }) {
     const patch = useIssuePatch();
     const [moving, setMoving] = React.useState<IssueMoves>(() => new Map());
@@ -77,9 +78,13 @@ function IssueBoardColumn({
 }) {
     const openIssue = useInspectIssue();
     const label = issueStateLabels[column.state];
+    const target = column.state;
     const drop = async (items: readonly DropItem[]) => {
+        if (target === 'waiting') {
+            return;
+        }
         for (const id of await droppedIssueIds(items)) {
-            onMove(id, column.state);
+            onMove(id, target);
         }
     };
     const { dragAndDropHooks } = useDragAndDrop({
@@ -93,18 +98,22 @@ function IssueBoardColumn({
         <Kanban.Column>
             <Kanban.ColumnHeader>
                 <Kanban.ColumnIndicator>
-                    <IssueStateDisc state={column.state} />
+                    <span className="inline-flex h-(--button-height-sm) items-center">
+                        <IssueStateDisc state={column.state} />
+                    </span>
                 </Kanban.ColumnIndicator>
                 <Kanban.ColumnTitle>{label}</Kanban.ColumnTitle>
                 <Kanban.ColumnCount>{column.issues.length}</Kanban.ColumnCount>
-                <Kanban.ColumnActions>
-                    <AddToColumn state={column.state} />
-                </Kanban.ColumnActions>
+                {target !== 'waiting' && (
+                    <Kanban.ColumnActions>
+                        <AddToColumn state={target} />
+                    </Kanban.ColumnActions>
+                )}
             </Kanban.ColumnHeader>
             <Kanban.ColumnBody>
                 <Kanban.CardList
                     aria-label={`${label} issues`}
-                    dragAndDropHooks={dragAndDropHooks}
+                    dragAndDropHooks={target === 'waiting' ? undefined : dragAndDropHooks}
                     items={column.issues}
                     onAction={(key) => {
                         const issue = column.issues.find((candidate) => candidate.id === key);
@@ -154,10 +163,10 @@ function AddToColumn({ state }: { state: IssueState }) {
     );
 }
 
-function IssueCard({ issue }: { issue: Issue }) {
+function IssueCard({ issue }: { issue: IssueListItem }) {
     return (
         <Kanban.Card id={issue.id} textValue={`${issue.code} ${issue.title}`}>
-            <Kanban.DragHandle aria-label={`Move ${issue.code}`} />
+            {!issue.waiting && <Kanban.DragHandle aria-label={`Move ${issue.code}`} />}
             <span className="flex items-center justify-between gap-2">
                 <span className="text-muted flex items-center gap-1.5 text-xs tabular-nums">
                     {issue.code}
@@ -171,6 +180,7 @@ function IssueCard({ issue }: { issue: Issue }) {
                 <IssueAssigneeMark assignee={issue.assignee} />
             </span>
             <span className="text-sm leading-snug font-medium">{issue.title}</span>
+            {issue.waiting && <IssueWaitLabel wait={issue.waiting} />}
             <IssueProgress issue={issue} />
             <span className="flex min-w-0 flex-wrap items-center gap-1.5 empty:hidden">
                 {issue.priority === 'normal' ? null : (

@@ -7,7 +7,7 @@ import {
     issuePriorityLabels,
     issuePriorityOrder,
     issueStateLabels,
-    issueStateOrder,
+    issueLaneOrder,
 } from './issue-state.ts';
 import type { IssueView } from './issues-page-model.ts';
 
@@ -43,7 +43,7 @@ export function useIssueFilterFields(serverId: string, view: IssueView) {
             {
                 id: 'status',
                 label: 'Status',
-                options: issueStateOrder.map((state) => ({
+                options: issueLaneOrder.map((state) => ({
                     label: issueStateLabels[state],
                     value: state,
                 })),
