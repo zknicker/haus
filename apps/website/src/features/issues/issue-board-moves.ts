@@ -1,4 +1,4 @@
-import type { Issue, IssueState } from '@haus/api';
+import type { IssueListItem, IssueState } from '@haus/api';
 import { issueStateRef } from './issue-state.ts';
 
 export interface IssueMove {
@@ -20,7 +20,7 @@ export function settleMove(moves: IssueMoves, issueId: string, move: IssueMove) 
     return next;
 }
 
-export function withMoves(issues: readonly Issue[], moves: IssueMoves) {
+export function withMoves(issues: readonly IssueListItem[], moves: IssueMoves) {
     return issues.map((issue) => {
         const state = moves.get(issue.id)?.state;
         return state ? { ...issue, state: issueStateRef(state) } : issue;

@@ -10,7 +10,21 @@ import type { StatusDiscKind } from '../tasks/task-status-disc.tsx';
 
 export const issueStateOrder: readonly IssueState[] = issueStates;
 
-export const issueStateLabels: Record<IssueState, string> = {
+export type IssueLane = IssueState | 'waiting';
+export const issueLaneOrder: readonly IssueLane[] = [
+    'backlog',
+    'todo',
+    'in_progress',
+    'waiting',
+    'done',
+    'canceled',
+];
+export function isIssueLane(value: unknown): value is IssueLane {
+    return value === 'waiting' || isIssueState(value);
+}
+
+export const issueStateLabels: Record<IssueLane, string> = {
+    waiting: 'Waiting',
     backlog: 'Backlog',
     canceled: 'Canceled',
     done: 'Done',
@@ -26,8 +40,9 @@ export const issueStateDiscs: Record<IssueState, StatusDiscKind> = {
     todo: 'planned',
 };
 
-export const issueListStateOrder: readonly IssueState[] = [
+export const issueListStateOrder: readonly IssueLane[] = [
     'in_progress',
+    'waiting',
     'todo',
     'backlog',
     'done',

@@ -1,4 +1,4 @@
-import type { Issue } from '@haus/api';
+import type { IssueListItem } from '@haus/api';
 import { ListView } from '@heroui-pro/react';
 import { Disclosure } from '@heroui/react';
 import * as React from 'react';
@@ -16,9 +16,10 @@ import { IssuePriorityMark, IssueStateDisc, IssueStateMark } from './issue-glyph
 import { IssueMenu } from './issue-menu.tsx';
 import { IssueProgress, LinkedTaskCount } from './issue-progress.tsx';
 import { issueStateLabels } from './issue-state.ts';
-import { groupIssuesByState, type IssueStateGroup } from './issues-page-model.ts';
+import { IssueWaitLabel } from './issue-wait-label.tsx';
+import { issueLane, groupIssuesByState, type IssueStateGroup } from './issues-page-model.ts';
 
-export function IssueList({ issues }: { issues: readonly Issue[] }) {
+export function IssueList({ issues }: { issues: readonly IssueListItem[] }) {
     const now = useRelativeNow(60_000);
     const listRef = useKeyColumnWidth<HTMLDivElement>();
     const [collapsed, setCollapsed] = React.useState<ReadonlySet<string>>(() => new Set());
@@ -87,11 +88,11 @@ function IssueStateSection({
     );
 }
 
-function IssueRow({ issue, now }: { issue: Issue; now: number }) {
+function IssueRow({ issue, now }: { issue: IssueListItem; now: number }) {
     return (
         <ListView.Item id={issue.id} textValue={`${issue.code} ${issue.title}`}>
             <ListView.ItemContent>
-                <IssueStateMark state={issue.state.id} />
+                <IssueStateMark state={issueLane(issue)} />
                 <span className="task-list__key">{issue.code}</span>
                 <ListView.Title className="min-w-0">{issue.title}</ListView.Title>
                 <IssueProgress issue={issue} />
@@ -102,6 +103,7 @@ function IssueRow({ issue, now }: { issue: Issue; now: number }) {
             </ListView.ItemContent>
             <ListView.ItemAction>
                 <span className="task-list__facts">
+                    {issue.waiting && <IssueWaitLabel wait={issue.waiting} compact />}
                     <LinkedTaskCount count={issue.taskIds.length} />
                     <IssueDueDate issue={issue} />
                     <IssuePriorityMark priority={issue.priority} />

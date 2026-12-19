@@ -15,7 +15,7 @@ one Issue, and a quick investigation can stand alone.
 Work opens the Issue board at `/s/:slug/issues`. Open **All issues** at the top right
 to choose which Issues to show and switch between Board and List. The button shows your
 selection and the current layout icon. Turn off **Show completed** in that menu to keep only
-Backlog, Todo and In progress. Owners and admins can also manage labels here.
+Backlog, Todo, In progress and Waiting. Owners and admins can also manage labels here.
 Use the funnel to filter results or the top-right **+** (New issue) to add a card. Both layouts share the
 same Issues and filters. Cards show the linked Task count beside the Issue code.
 Select a card or row to inspect it in a drawer without losing the current filters. The bell in
@@ -40,10 +40,11 @@ A Task may also link to Issues it does not own. Completing the Task leaves those
   and reloads. A specific Status filter takes precedence until cleared.
 - **Filters**: Project and assignee narrow the read. Label, priority and status filter the rows.
   View, filters and layout live in the URL.
-- **List**: One collapsible group per visible status (In progress, Todo, Backlog, Done, Canceled) with its
+- **List**: One collapsible group per visible status (In progress, Waiting, Todo, Backlog, Done, Canceled) with its
   count. A row shows the status, code, title, sub-issue progress ("3/6"), labels, linked Task count, due date,
   priority, assignee and age, and its menu changes the status or copies the code or link.
-- **Board**: one HeroUI Pro `Kanban` column per visible status. Canceled appears when populated. Dragging a card, or its keyboard drag
+- **Board**: one HeroUI Pro `Kanban` column per visible status. Waiting and Canceled appear when populated.
+  Waiting orders cards by the next check and has no create or drag controls. Dragging a card, or its keyboard drag
   handle, to another column sets that status with `issue.update`; the card moves at once and
   settles to the Server's answer, or springs back on a refusal.
 - **New issue** files one in a Project; Owners and Admins manage the label catalog from the band's
@@ -77,7 +78,10 @@ Haus records one question, one wait and one review together. The default review 
 later. `--until` overrides that time and `--due` only labels the human deadline.
 The review brings the question back to its asker and grants no permission to proceed.
 `haus issue wait` can link an existing question by its Decision ID or full Message ID.
-Waiting does not change the Issue's workflow state. Reassignment, closure, cancellation or a
+The board and list group Issues with active waits under Waiting and exclude them from their
+usual lanes. The filter follows the same grouping. The board shows the reason and next check.
+Waiting is automatic. Ordinary reminders do not move cards. When the wait clears, the Issue
+returns to its underlying workflow state. Reassignment, closure, cancellation or a
 closed Decision clears the wait and refreshes the Issue.
 
 ## Freshness

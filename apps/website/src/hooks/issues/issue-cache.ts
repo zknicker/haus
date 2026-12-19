@@ -1,4 +1,4 @@
-import type { Issue, IssueDetail } from '@haus/api';
+import { type Issue, type IssueDetail, type IssueListItem, sameIssueActor } from '@haus/api';
 import type { QueryClient } from '@tanstack/react-query';
 import { getQueryKey } from '@trpc/react-query';
 import { hausTrpc } from '../../lib/haus-server.tsx';
@@ -24,11 +24,21 @@ export function detailHoldsIssue(issueId: string) {
 export function writeIssueResult(queryClient: QueryClient, issue: Issue) {
     const fresher = (cached: Issue) => cached.id === issue.id && cached.version <= issue.version;
     for (const query of listQueries(queryClient, issue.serverId)) {
-        const list = query.state.data as Issue[] | undefined;
+        const list = query.state.data as IssueListItem[] | undefined;
         if (list?.some(fresher)) {
-            queryClient.setQueryData<Issue[]>(
+            queryClient.setQueryData<IssueListItem[]>(
                 query.queryKey,
-                list.map((item) => (item.id === issue.id ? issue : item))
+                list.map((item) => {
+                    if (item.id !== issue.id) {
+                        return item;
+                    }
+                    return item.waiting &&
+                        issue.state.type === 'open' &&
+                        issue.state.id !== 'backlog' &&
+                        sameIssueActor(item.assignee, issue.assignee)
+                        ? { ...issue, waiting: item.waiting }
+                        : issue;
+                })
             );
         }
     }

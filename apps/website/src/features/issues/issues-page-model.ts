@@ -1,11 +1,12 @@
-import type { Issue, IssuePriority, IssueState } from '@haus/api';
+import type { IssueListItem, IssuePriority } from '@haus/api';
 import type { IssueListFilters } from '../../hooks/issues/use-issue-list.ts';
 import { issueActorFromKey, unassignedKey } from './issue-actor.ts';
 import {
     isIssuePriority,
-    isIssueState,
+    isIssueLane,
+    type IssueLane,
     issueListStateOrder,
-    issueStateOrder,
+    issueLaneOrder,
 } from './issue-state.ts';
 
 export const issueViews = [
@@ -26,7 +27,7 @@ export interface IssuesPageFilters {
     layout: IssueLayout;
     priority: IssuePriority | null;
     project: null | string;
-    status: IssueState | null;
+    status: IssueLane | null;
     view: IssueView;
 }
 
@@ -44,7 +45,7 @@ export function readIssuesPageFilters(params: URLSearchParams) {
         layout,
         priority: parsed(params.get('priority'), isIssuePriority),
         project: params.get('project'),
-        status: parsed(params.get('status'), isIssueState),
+        status: parsed(params.get('status'), isIssueLane),
         view: issueViews.some((entry) => entry.id === view) ? (view as IssueView) : 'all',
     } satisfies IssuesPageFilters;
 }
@@ -79,7 +80,7 @@ function viewInput(filters: IssuesPageFilters, viewerUserId: string) {
 }
 
 export function filterIssues(
-    issues: readonly Issue[],
+    issues: readonly IssueListItem[],
     filters: Pick<IssuesPageFilters, 'closed' | 'label' | 'priority' | 'status'>
 ) {
     const { closed, label, priority, status } = filters;
@@ -89,37 +90,50 @@ export function filterIssues(
             (priority === null || issue.priority === priority) &&
             (status === null
                 ? closed === 'show' || issue.state.type === 'open'
-                : issue.state.id === status)
+                : issueLane(issue) === status)
     );
 }
 
-export interface IssueStateGroup {
-    issues: Issue[];
-    state: IssueState;
+export function issueLane(issue: IssueListItem) {
+    return issue.waiting ? 'waiting' : issue.state.id;
 }
 
-export function groupIssuesByState(issues: readonly Issue[]) {
+export interface IssueStateGroup {
+    issues: IssueListItem[];
+    state: IssueLane;
+}
+
+export function groupIssuesByState(issues: readonly IssueListItem[]) {
     return issueListStateOrder
         .map((state) => stateGroup(issues, state))
         .filter((group) => group.issues.length > 0);
 }
 
-export function issueBoardColumns(issues: readonly Issue[], closed: IssuesPageFilters['closed']) {
-    return issueStateOrder
+export function issueBoardColumns(
+    issues: readonly IssueListItem[],
+    closed: IssuesPageFilters['closed']
+) {
+    return issueLaneOrder
         .map((state) => stateGroup(issues, state))
         .filter(
             ({ state, issues: cards }) =>
                 cards.length > 0 ||
-                (state !== 'canceled' && (state !== 'done' || closed === 'show'))
+                (state !== 'waiting' &&
+                    state !== 'canceled' &&
+                    (state !== 'done' || closed === 'show'))
         );
 }
 
-function stateGroup(issues: readonly Issue[], state: IssueState) {
-    const group: IssueStateGroup = {
-        issues: issues.filter((issue) => issue.state.id === state),
-        state,
-    };
-    return group;
+function stateGroup(issues: readonly IssueListItem[], state: IssueLane) {
+    const cards = issues.filter((issue) => issueLane(issue) === state);
+    if (state === 'waiting') {
+        cards.sort((a, b) =>
+            a.waiting && b.waiting
+                ? Date.parse(a.waiting.nextCheckAt) - Date.parse(b.waiting.nextCheckAt)
+                : 0
+        );
+    }
+    return { issues: cards, state } satisfies IssueStateGroup;
 }
 
 function assigneeFilter(filters: IssuesPageFilters) {

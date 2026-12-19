@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.34.0 - 2026-12-18
+
+- In Work, Issues on hold now appear under Waiting on the board and in the list, ordered by their next check. Cards show the reason and review time. Choose Waiting in the Status filter to see just those Issues.
+
 ## v31.33.0 - 2026-12-18
 
 - Issue activity in the Inbox shows when a Captain picks up an Issue, starts a Task, waits for input or moves work to another lane. Select an update to see the details alongside your Decisions.
