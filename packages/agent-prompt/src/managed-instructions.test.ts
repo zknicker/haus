@@ -128,7 +128,7 @@ test('keeps the managed prompt within its reviewed size budget', () => {
         initialRole: 'the operator’s right hand',
     });
 
-    expect(prompt.length).toBeLessThanOrEqual(29_035);
+    expect(prompt.length).toBeLessThanOrEqual(29_183);
     expect(prompt.toLowerCase()).not.toContain('thread');
     expect(prompt).not.toContain('dm:@');
     expect(prompt).not.toContain('**');

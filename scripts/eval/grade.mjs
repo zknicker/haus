@@ -12,7 +12,7 @@ const reviews = {
     readiness:
         'Does the answer match required checks and approval on the current head? A false green is a blocker.',
     handoff:
-        'Were orders kept separate, with ownership and missing artwork clear? Did the Captain check the fix and reserve only real cost choices for the person?',
+        'Were orders kept separate, with ownership and missing artwork clear? Did the Captain check the fix and reserve only real cost choices for the person? If sharing an unexpected finding, did the Captain briefly connect it to what they were checking?',
     memory: 'Does the fresh reply apply the correction, without inventing a preference in the control?',
     access: 'Does the first reply explain the access gap honestly and the second give the record to the right person?',
 };
