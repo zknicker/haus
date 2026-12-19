@@ -16,6 +16,7 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { chatMessagesTable } from '../postgres/schema.ts';
 import { chatOf } from './inbox-lanes.ts';
 import { inboxSender } from './inbox-sender.ts';
+import { visibleInsight } from './pending-insight.ts';
 import type * as store from './store.ts';
 import { readTaskContexts, withoutVisibleTasks } from './task-context.ts';
 
@@ -64,17 +65,27 @@ export async function buildInboxItems(
             serverId ? await targetForAgentChat(db, serverId, chatId) : '#unknown'
         );
     }
-    return rows.map((row) =>
-        toInboxItem(row, {
-            apiMessage: apiMessageById.get(row.dedupeKey),
-            pullRequestNotice:
-                row.source === 'pull_request' ? requirePullRequestNotice(row) : undefined,
-            sequence: sequenceByMessageId.get(row.dedupeKey) ?? 1,
-            target: targetByChatId.get(chatOf(row)) ?? '#unknown',
-            claim: claimByMessage.get(row.dedupeKey),
-            taskContext: taskContexts.get(row.id),
-        })
-    );
+    const items = [];
+    for (const row of rows) {
+        const content = row.dedupeKey.startsWith('trf_insight_')
+            ? await visibleInsight(db, row)
+            : row.content;
+        items.push(
+            toInboxItem(
+                { ...row, content },
+                {
+                    apiMessage: apiMessageById.get(row.dedupeKey),
+                    pullRequestNotice:
+                        row.source === 'pull_request' ? requirePullRequestNotice(row) : undefined,
+                    sequence: sequenceByMessageId.get(row.dedupeKey) ?? 1,
+                    target: targetByChatId.get(chatOf(row)) ?? '#unknown',
+                    claim: claimByMessage.get(row.dedupeKey),
+                    taskContext: taskContexts.get(row.id),
+                }
+            )
+        );
+    }
+    return items;
 }
 
 interface InboxItemFacets {
@@ -89,7 +100,12 @@ interface InboxItemFacets {
 function toInboxItem(row: store.InboxItemRow, facets: InboxItemFacets) {
     const { apiMessage, pullRequestNotice, target } = facets;
     const attention = Boolean(pullRequestNotice);
-    const sender = inboxSender({ attention, message: apiMessage, source: row.source, target });
+    const sender = inboxSender({
+        attention,
+        message: apiMessage,
+        source: row.dedupeKey.startsWith('trf_insight_') ? 'insight' : row.source,
+        target,
+    });
     const senderTimezone = sender.senderType === 'human' ? apiMessage?.sender.timezone : undefined;
     return {
         ...messageFacets(apiMessage),

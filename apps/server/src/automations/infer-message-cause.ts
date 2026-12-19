@@ -41,7 +41,12 @@ export async function inferMessageCause(
         )
         .limit(2);
     const [item] = served;
-    if (!item || served.length !== 1 || !isFireIdentity(item.dedupeKey)) {
+    if (
+        !item ||
+        item.dedupeKey.startsWith('trf_insight_') ||
+        served.length !== 1 ||
+        !isFireIdentity(item.dedupeKey)
+    ) {
         return undefined;
     }
     if (!(item.chatId && (await answeredChatIds(db, input)).includes(item.chatId))) {

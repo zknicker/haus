@@ -27,6 +27,7 @@ export interface TriggerAnchor {
 }
 
 export interface CreateTriggerRowInput {
+    backgroundInsight?: true;
     createdByUserId: string | null;
     instruction: string | null;
     kind: 'webhook';
@@ -44,7 +45,7 @@ export async function createTriggerRow(
 ) {
     const now = clock.now();
     const secret = mintTriggerSecret();
-    const triggerId = createOpaqueId('trg');
+    const triggerId = createOpaqueId(input.backgroundInsight ? 'trg_insight' : 'trg');
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
         const anchor = await resolveAnchor(tx, triggerId);

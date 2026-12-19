@@ -2,6 +2,7 @@ import type { AgentAutomationEvent } from '@haus/api';
 import { recordExactMessagesServed } from '../agent-delivery/cursors.ts';
 import { buildInboxItems } from '../agent-delivery/inbox-items.ts';
 import { chatOf, isNoticelessInboxSource } from '../agent-delivery/inbox-lanes.ts';
+import { visibleInsight } from '../agent-delivery/pending-insight.ts';
 import { readQueueDeliveryIds } from '../agent-delivery/queue-delivery.ts';
 import {
     attachQueuedItemsToRun,
@@ -41,12 +42,13 @@ export async function pullAgentEvents(db: HausDatabase, runner: ResolvedRunner) 
         for (const row of selected) {
             const target = await targetForChat(tx, runner.serverId, chatOf(row));
             if (!row.dedupeKey.startsWith('msg_')) {
+                const insight = row.dedupeKey.startsWith('trf_insight_');
                 automations.push({
-                    content: row.content,
+                    content: insight ? await visibleInsight(tx, row) : row.content,
                     createdAt: row.createdAt.toISOString(),
                     id: row.dedupeKey,
-                    senderHandle: typedSenderHandle(row.source),
-                    senderType: row.source === 'trigger' ? 'trigger' : 'system',
+                    senderHandle: insight ? 'haus' : typedSenderHandle(row.source),
+                    senderType: !insight && row.source === 'trigger' ? 'trigger' : 'system',
                     target,
                 });
                 continue;

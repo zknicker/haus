@@ -1,9 +1,10 @@
 import type { MessageCause } from '@haus/api';
-import { FlashIcon } from '@hugeicons-pro/core-solid-rounded';
+import { FlashIcon, LightbulbIcon } from '@hugeicons-pro/core-solid-rounded';
 import { identityMarkRadius } from '../../../components/ui/entity-avatar.tsx';
 import { Icon } from '../../../components/ui/icon.tsx';
 
 export type AutomationKeycapMark =
+    | { kind: 'insight' }
     | { hour: string; kind: 'reminder' }
     | { icon?: Parameters<typeof Icon>[0]['icon']; kind: 'trigger' };
 
@@ -45,7 +46,7 @@ export function AutomationKeycapFace({ mark, size }: { mark: AutomationKeycapMar
             style={inset}
         >
             <Icon
-                icon={mark.icon ?? FlashIcon}
+                icon={mark.kind === 'insight' ? LightbulbIcon : (mark.icon ?? FlashIcon)}
                 size={glyph}
                 style={{ height: glyph, width: glyph }}
             />
@@ -65,7 +66,14 @@ export function keycapHour(value: string, timeZone?: string) {
     );
 }
 
-export function causeKeycapMark(cause: Pick<MessageCause, 'firedAt' | 'kind'>) {
+export function causeKeycapMark(cause: MessageCause) {
+    if (
+        cause.kind === 'trigger' &&
+        cause.attribution === 'explicit' &&
+        cause.fireId.startsWith('trf_insight_')
+    ) {
+        return { kind: 'insight' } satisfies AutomationKeycapMark;
+    }
     return (
         cause.kind === 'reminder'
             ? { hour: keycapHour(cause.firedAt), kind: 'reminder' }

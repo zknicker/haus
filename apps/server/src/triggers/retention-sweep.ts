@@ -16,6 +16,15 @@ const dayMs = 24 * 60 * 60 * 1000;
 const githubDeliveryRetentionMs = 7 * dayMs;
 
 export async function deleteExpiredTriggerHistory(db: HausDatabase, now: Date) {
+    await db
+        .delete(agentInboxTable)
+        .where(
+            and(
+                eq(agentInboxTable.source, 'insight'),
+                eq(agentInboxTable.state, 'queued'),
+                lt(agentInboxTable.createdAt, new Date(now.getTime() - dayMs))
+            )
+        );
     const expiredBefore = new Date(now.getTime() - retentionMs);
     const triggerAwake = db
         .select({ id: agentInboxTable.id })

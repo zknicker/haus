@@ -182,3 +182,17 @@ function badge(cause: MessageCause) {
         </MessageCauseAvatarBadge>
     );
 }
+
+test('only an explicit insight has a lightbulb and a private preview', () => {
+    const cause = { ...triggerCause(), fireId: 'trf_insight_example' };
+    expect(render(badge(cause))).toContain('data-automation-keycap="insight"');
+    const preview = render(<MessageCauseHoverContent cause={cause} />);
+    expect(preview).toContain('Background insight');
+    expect(preview).not.toContain(cause.title);
+    expect(render(badge({ ...cause, attribution: 'inferred' }))).toContain(
+        'data-automation-keycap="trigger"'
+    );
+    expect(render(badge({ ...triggerCause(), title: 'Background insight' }))).toContain(
+        'data-automation-keycap="trigger"'
+    );
+});

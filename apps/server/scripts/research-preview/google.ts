@@ -1,12 +1,11 @@
-import { createHash } from 'node:crypto';
 import { and, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import type { HausDatabase } from '../../src/postgres/connection.ts';
 import { agentsTable as agents } from '../../src/postgres/schema.ts';
-import { readGrantedConnections } from '../../src/server-mcp/agent-access.ts';
 import { extractAttachment, readMail } from '../../src/server-mcp/gmail-attachment.ts';
-import { googleReader, type GoogleRead } from '../../src/server-mcp/google-read.ts';
+import type { GoogleRead } from '../../src/server-mcp/google-read.ts';
 import type { AgentScope } from '../../src/server-mcp/project-grants.ts';
+import { researchAccess } from '../../src/server-mcp/research-access.ts';
 import type { RecordSource, Snapshot } from './preview.ts';
 
 export async function snapshot(db: HausDatabase, scope: AgentScope, since: Date) {
@@ -28,26 +27,11 @@ export async function snapshot(db: HausDatabase, scope: AgentScope, since: Date)
         return { ...row, role: row.role };
     };
     const captain = await profile();
-    const connections = await readGrantedConnections(db, scope);
-    const signal = AbortSignal.timeout(240000);
-    const connect = (service: 'gmail' | 'google-calendar') => {
-        const matches = connections.filter((c) => c.preset === service);
-        if (matches.length !== 1) {
-            throw new Error('The pilot requires one granted ' + service + ' account.');
-        }
-        return googleReader(db, scope, matches[0].id, service, signal);
-    };
-    const gmail = await connect('gmail');
-    const calendar = await connect('google-calendar');
-    if (gmail.operator !== calendar.operator) {
-        throw new Error('Google connections belong to different operators.');
-    }
-    const binding = createHash('sha256')
-        .update(JSON.stringify([scope, gmail.binding, calendar.binding]))
-        .digest('hex');
+    const { binding, gmail, calendar, operator } = await researchAccess(db, scope);
     const records = await googleRecords(gmail.read, calendar.read, since);
     return {
         binding,
+        operator,
         captain,
         records,
         verify: async () => {

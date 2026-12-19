@@ -25,6 +25,8 @@ export interface RecordSource {
 }
 export interface Snapshot {
     binding: string;
+    operator?: string;
+    work?: unknown;
     captain: { handle: string; role: string };
     records: RecordSource[];
     verify: () => Promise<void>;
@@ -41,7 +43,12 @@ export function journal(path: string) {
     return db;
 }
 
-export async function preview(db: Database, source: Snapshot, research: Research) {
+export async function preview(
+    db: Database,
+    source: Snapshot,
+    research: Research,
+    onReviewed?: (proposals: z.infer<typeof response>['proposals']) => void
+) {
     db.run('begin immediate');
     try {
         const previous = db.query<{ binding: string }, []>('select binding from scope').get();
@@ -64,6 +71,7 @@ export async function preview(db: Database, source: Snapshot, research: Research
             : null;
         await source.verify();
         if (result) {
+            onReviewed?.(result.proposals);
             db.run('insert into runs values (?,?,?,?,?)', [
                 new Date().toISOString(),
                 changes.length,
@@ -76,7 +84,12 @@ export async function preview(db: Database, source: Snapshot, research: Research
             db.run('insert into seen values (?)', [key(record)]);
         }
         db.run('commit');
-        return result;
+        return result
+            ? {
+                  ...result,
+                  backlog: pending.filter((record) => !record.context).length - changes.length,
+              }
+            : null;
     } catch (cause) {
         db.run('rollback');
         throw cause;
@@ -112,6 +125,7 @@ async function evaluate(
         const packet = {
             now: new Date().toISOString(),
             captain: source.captain,
+            work: source.work,
             checkpoint,
             changed,
             records: Object.fromEntries(evidence),

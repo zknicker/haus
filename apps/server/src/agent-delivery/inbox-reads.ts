@@ -207,6 +207,7 @@ export function queuedFor(agentId: string) {
     return and(
         eq(agentInboxTable.agentId, agentId),
         eq(agentInboxTable.state, 'queued'),
+        ne(agentInboxTable.source, 'insight'),
         isNull(agentInboxTable.runId)
     );
 }

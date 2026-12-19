@@ -19,11 +19,13 @@ export async function attestComposedDrain(
     if (input.start.inboxDelivery !== 'notice' || drained.length === 0) {
         return;
     }
-    const identities = drained.map((item) => ({
-        chatId: item.chatId,
-        id: item.id,
-        sequence: item.sequence,
-    }));
+    const identities = drained
+        .filter((item) => !item.id.startsWith('trf_insight_'))
+        .map((item) => ({
+            chatId: item.chatId,
+            id: item.id,
+            sequence: item.sequence,
+        }));
     await input.records.recordVisible(identities);
     for (let first = 0; first < identities.length; first += receiptBatchSize) {
         const response = await fetch(
@@ -47,5 +49,5 @@ export async function attestComposedDrain(
             input.log(`Runner's composed drain receipt was refused with HTTP ${response.status}.`);
         }
     }
-    await input.store.consume(identities.map((identity) => identity.id));
+    await input.store.consume(drained.map((identity) => identity.id));
 }

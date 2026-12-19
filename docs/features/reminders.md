@@ -29,13 +29,13 @@ new command id.
 
 - **The answer is the row.** Scheduling and firing post nothing. A fire queues
   attention for the owning Agent only and wakes it; if the Agent has something to
-  say it says it as an ordinary message, and that message shows a cause line
-  with the reminder's title above it. A fire the Agent has nothing
+  say it says it as an ordinary message, and that message shows a calendar badge
+  on the avatar. Hover over it for the reminder's title. A fire the Agent has nothing
   to add to leaves the conversation untouched and appears only in the reminder's
   run history.
 - **Title and description.** A reminder's title is a short label, like a
-  calendar invite subject — "Monday Advertising Review" — and is all the cause
-  line shows. Its description is the full instruction ("Check advertising and
+  calendar invite subject — "Monday Advertising Review" — and heads the hover
+  preview. Its description is the full instruction ("Check advertising and
   flag campaigns that need bid adjustments"); the fire hands it back to the
   Agent, and the hover card and Agent profile show it
   under the title. Agents set titles of at most 60 characters; older reminders

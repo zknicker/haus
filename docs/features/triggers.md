@@ -208,3 +208,16 @@ contract, `specs/github-triggers.md` for the `github` kind,
 and [Triggers API](../api/triggers.md) for the wire surface.
 
 GitHub filters support include/exclude patterns for repositories, branches, workflows, check names, environments, and GitHub senders. Add alternative event groups for different policies; any matching group wakes the Agent once. The detail panel's **Edit filters** action preserves the trigger's identity and history. Agents have the same filtering through `haus trigger create` and `update`, plus `preview` for checking a webhook sample without firing. An Agent names the GitHub account (`--repo owner/name` or `--org <login>`) rather than an installation; if no installation covers that account, the refusal lists the accounts it can use and who installs the App. `haus trigger create --help` documents the events and filters.
+
+## Background insights
+
+In the opt-in pilot a private Trigger brings a Captain findings from granted mail and calendar
+changes. Routine mail can pass without a finding. Up to two time-sensitive batches in a rolling
+day can wake the Captain. Other batches wait for a person to start a turn in that Captain chat.
+One recent batch can join a turn. Unused findings expire after a day or at the end of the pilot,
+whichever comes first. A Captain can verify a lead and say nothing.
+
+On the web and desktop a lightbulb on the avatar identifies a message the Captain explicitly
+connected to a finding. Hover for the review time. The preview keeps source details private.
+Ordinary replies keep their usual appearance. The underlying Trigger remains in Automations,
+where the owner can disable it. See the [operator instructions](../../apps/server/scripts/research-preview/README.md).
