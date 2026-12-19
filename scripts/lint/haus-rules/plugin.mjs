@@ -6,16 +6,7 @@ import { herouiSpacingOverride } from './heroui-spacing-override.mjs';
 import { hugeiconsProOnly } from './hugeicons-pro-only.mjs';
 import { loadingMarkOnly } from './loading-mark-only.mjs';
 import { runnerBoundary } from './runner-boundary.mjs';
-import { strataBridge } from './strata-bridge.mjs';
-import { strataControls } from './strata-controls.mjs';
-import { strataImports } from './strata-imports.mjs';
 import { updateRequiredCode } from './update-required-code.mjs';
-
-export const nativeRules = {
-    'strata-imports': strataImports,
-    'strata-bridge': strataBridge,
-    'strata-controls': strataControls,
-};
 
 export default {
     meta: { name: 'haus' },
