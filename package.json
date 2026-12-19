@@ -29,6 +29,7 @@
         "env:contract": "bun run scripts/env-contract-check.ts",
         "env:load": "bunx varlock@1.16.1 load --agent",
         "eval": "bun scripts/eval/cli.mjs",
+        "eval:task-writing": "bun scripts/eval/task-writing.mjs",
         "eval:design": "bun scripts/design-eval.mjs",
         "gen:ios-tokens": "bun scripts/agent-html-tokens/generate-ios-tokens.ts && bun scripts/agent-html-tokens/generate-ios-design-tokens.ts",
         "hosted-mcp": "bun scripts/hosted-mcp.mjs",

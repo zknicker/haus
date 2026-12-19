@@ -10,7 +10,7 @@ export type DecisionAutoClose =
     | { chatIds: string[]; reason: 'source_closed' };
 
 export async function closeOpenDecisions(
-    tx: Pick<HausDatabase, 'delete' | 'select' | 'update'>,
+    tx: Pick<HausDatabase, 'delete' | 'insert' | 'select' | 'update'>,
     serverId: string,
     filter: DecisionAutoClose
 ) {

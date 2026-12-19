@@ -8,11 +8,13 @@ import { listOpenDecisions } from '../src/decisions/list-open-decisions.ts';
 import { withdrawDecision } from '../src/decisions/withdraw-decision.ts';
 import { writeAgentIssueWait } from '../src/issues/agent-issue-wait.ts';
 import { forgePilotAgentId } from '../src/issues/forge-pilot-config.ts';
+import { listIssueActivity } from '../src/issues/issue-activity.ts';
 import { getIssueDetail } from '../src/issues/issue-list.ts';
 import { updateIssue } from '../src/issues/issue-update.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import {
+    agentInboxTable,
     channelParticipantsTable,
     chatMessagesTable,
     decisionsTable,
@@ -110,7 +112,7 @@ test('one ask creates one linked wait and one review, and answering clears both'
     expect(await reminder()).toMatchObject([
         { anchorMessageId: receipt.messageId, status: 'scheduled' },
     ]);
-    await answerDecision(
+    const answer = await answerDecision(
         db,
         { id: userId },
         {
@@ -123,6 +125,16 @@ test('one ask creates one linked wait and one review, and answering clears both'
     );
     expect(await readWait(issue.id)).toBeUndefined();
     expect(await reminder()).toMatchObject([{ status: 'canceled' }]);
+    const activity = () => listIssueActivity(db, { kind: 'user', userId }, serverId);
+    expect(await activity()).toMatchObject([{ kind: 'wait', code: issue.code }]);
+    await db
+        .update(agentInboxTable)
+        .set({ servedAt: new Date(), state: 'served', runId: runner.runId })
+        .where(eq(agentInboxTable.dedupeKey, answer.receipt.message.id));
+    expect(await activity()).toMatchObject([
+        { kind: 'resume', code: issue.code },
+        { kind: 'wait', code: issue.code },
+    ]);
     await createDecision(db, runner, input, offline.delivery);
     expect(await readWait(issue.id)).toBeUndefined();
 });

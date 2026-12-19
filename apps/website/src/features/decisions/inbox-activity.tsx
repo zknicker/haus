@@ -49,7 +49,14 @@ export function InboxActivity({
                     <ListBox.Item
                         key={item.id}
                         id={item.id}
-                        textValue={item.code + ' ' + item.title}
+                        textValue={[
+                            item.code,
+                            activityVerb(item),
+                            item.kind === 'move' ? issueStateLabels[item.to] : '',
+                            item.title,
+                        ]
+                            .filter(Boolean)
+                            .join(' ')}
                     >
                         {({ isSelected }) => (
                             <>
@@ -78,7 +85,7 @@ export function InboxActivityDetail({
 }) {
     const { server } = useServerContext();
     const { data, error } = useIssueDetail(server.id, entry.code);
-    const task = entry.kind === 'start' ? entry.task : null;
+    const task = 'task' in entry ? entry.task : null;
     const body = task?.brief || data?.issue.description;
     const now = useRelativeNow();
     return (
@@ -104,7 +111,7 @@ export function InboxActivityDetail({
                     {body ? <ActivityBrief content={body} /> : null}
                     {entry.kind === 'wait' ? (
                         <p className="text-base">
-                            {entry.reason} · Next check{' '}
+                            {entry.reason} · Check scheduled for{' '}
                             {new Date(entry.nextCheckAt).toLocaleString()}
                         </p>
                     ) : null}
@@ -154,6 +161,10 @@ export function activityVerb(entry: IssueActivity) {
     switch (entry.kind) {
         case 'pickup':
             return 'picked up';
+        case 'resume':
+            return 'resumed';
+        case 'link':
+            return 'linked a Task to';
         case 'start':
             return 'started a Task on';
         case 'move':
@@ -188,7 +199,11 @@ function ActivityLine({ entry, now }: { entry: IssueActivity; now: number }) {
                     </>
                 ) : null}
             </span>
-            <time dateTime={entry.createdAt} className="text-muted shrink-0 tabular-nums">
+            <time
+                title={new Date(entry.createdAt).toLocaleString()}
+                dateTime={entry.createdAt}
+                className="text-muted shrink-0 tabular-nums"
+            >
                 {age === 'just now' ? 'now' : age.replace(' ago', '')}
             </time>
         </div>

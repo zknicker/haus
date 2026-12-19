@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { starterHausRules } from '@haus/agent-workspace';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { seedAgentStarterFiles } from '../src/starter-files/agent-files.ts';
+import { seedServerRules } from '../src/starter-files/server-rules.ts';
 import { testSqlAgentHome } from './agent-home.ts';
 import { drivePushFixture } from './drive-push.fixture.ts';
 
 const drive = drivePushFixture({ seedManagedSkills: true });
 const { fixture } = drive;
-const hausRules = '# Haus rules\n\nThese rules apply to every Captain and Task on this Server.\n';
 let connection: HausConnection;
 
 beforeAll(async () => {
@@ -36,8 +37,31 @@ test('a new Server holds a starter haus/AGENTS.md', async () => {
         author_key: 'haus',
         creator_agent_id: null,
         revision_number: 1,
-        text: hausRules,
+        text: starterHausRules,
     });
+});
+
+test('re-seeding keeps a team’s edited Task naming convention', async () => {
+    const path = 'haus/AGENTS.md';
+    const text = starterHausRules
+        .replace('Skip bold labels and emphasis.', 'Use bold labels in reports.')
+        .concat('\nStart standalone titles with one relevant emoji.\n');
+    expect(text).toContain('Use bold labels in reports.');
+    const edited = await drive.memberPut(
+        {
+            base_revision_id: (await headRevisionId(path)) ?? '',
+            content_type: 'text/markdown',
+            path,
+            request_id: 'edit-team-task-titles',
+        },
+        text
+    );
+    expect(edited.status).toBe(200);
+    await seedServerRules(connection.db, drive.storage, {
+        serverId: fixture.serverId,
+        userId: fixture.ownerUserId,
+    });
+    expect(await head(path)).toMatchObject({ revision_number: 2, text });
 });
 
 test('the starter MEMORY.md carries the creating Agent’s brief, and seeding never overwrites', async () => {

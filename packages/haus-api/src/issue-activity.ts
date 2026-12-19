@@ -25,7 +25,9 @@ const activity = z.object({
 
 export const issueActivitySchema = z.discriminatedUnion('kind', [
     activity.extend({ kind: z.literal('pickup') }),
+    activity.extend({ kind: z.literal('resume') }),
     activity.extend({ kind: z.literal('start'), task }),
+    activity.extend({ kind: z.literal('link'), task }),
     activity.extend({ kind: z.literal('move'), to: issueStateSchema }),
     activity.extend({ kind: z.literal('wait'), nextCheckAt: timestampSchema, reason: z.string() }),
 ]);

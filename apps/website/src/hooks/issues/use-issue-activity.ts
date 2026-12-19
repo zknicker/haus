@@ -9,7 +9,6 @@ export function useIssueActivity(serverId: string) {
         {
             ...queryPolicy.syncedSnapshot,
             enabled: shown,
-            refetchInterval: shown ? 60_000 : false,
         }
     );
 }

@@ -1,4 +1,4 @@
-import type { IssueChange, IssueEventKind } from '@haus/api';
+import type { IssueChange } from '@haus/api';
 import { sql } from 'drizzle-orm';
 import {
     boolean,
@@ -79,19 +79,29 @@ export const issueCommentsTable = pgTable(
     ]
 );
 
+type StoredIssueChange =
+    | IssueChange
+    | {
+          kind: 'wait_started';
+          reason: string;
+          nextCheckAt: string;
+          reminderId: string;
+          answerMessageId: string | null;
+      };
+
 export const issueEventsTable = pgTable(
     'issue_events',
     {
         actorAgentId: text('actor_agent_id'),
         actorTaskId: text('actor_task_id'),
         actorUserId: text('actor_user_id'),
-        change: bunJsonb('change').notNull().$type<IssueChange>(),
+        change: bunJsonb('change').notNull().$type<StoredIssueChange>(),
         createdAt: timestamp('created_at', { withTimezone: true })
             .notNull()
             .default(sql`clock_timestamp()`),
         id: text('id').primaryKey(),
         issueId: text('issue_id').notNull(),
-        kind: text('kind').notNull().$type<IssueEventKind>(),
+        kind: text('kind').notNull().$type<StoredIssueChange['kind']>(),
         taskStarted: boolean('task_started').notNull().default(false),
         serverId: text('server_id').notNull(),
     },

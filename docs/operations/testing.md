@@ -361,6 +361,29 @@ observation has fresh Agents. `--passes N` overrides the count. Compare only
 matching runtimes, models and effort levels. Missing setup stops the run.
 A model stall fails its observation.
 
+### Task titles and previews with prior history
+
+Run `bun run eval:task-writing` to compare the current Captain prompt with and without
+the starter team rules. The command uses the local Codex login for Sol 6.1 Medium. It
+sends invented shop history only. The shell is a declaration with no executor.
+Each request stops at the proposed tool call, before any Task or shop action.
+There is no dev stack or production connection.
+
+Three pairs per shift alternate order. Pass a positive count for a shorter run,
+such as `bun run eval:task-writing 1`. Each starts from the same 30 older handoffs,
+including a habit of putting dates and run IDs first. The candidate includes the full starter file
+before that history. The current reminder and simulated
+ledger read are identical within each pair.
+
+In the printed directory, judge `review.json` before opening `key.json`. A person
+should understand the action and target from the title and the purpose from the
+app preview. Check the full proposal for run ID, channel, scope, privacy and
+approval limits. In the afternoon case, both orders have extension previews available
+today at 9 AM Eastern and a pickup cutoff tomorrow at 2:59 AM Eastern. A brief that
+merges or swaps those times fails even if the preview reads well.
+Inspect unmatched calls as gaps. The mechanical checks alone
+cannot establish writing quality. Use `lookup-crew` for end-to-end delegation.
+
 ### Reviewing evidence
 
 Use the directory printed by the runner. Keep transcripts and logs local.

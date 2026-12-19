@@ -54,13 +54,22 @@ The Captain handles the request where it arrived. A subagent can isolate a noisy
 turn. A crew Task gives substantial work its own conversation where people can follow and steer
 it. People can also explicitly request crew. The Captain sends new constraints to that same Task.
 
-The Issue can carry the full assignment. A Captain's note in the Task chat adds missing context,
-such as “Keep the existing URLs.” A standalone Task needs a self-contained request.
+For an active Issue, the crew receives its title and description. The 200-character limit
+applies to the Captain's extra note, such as “Keep the existing URLs.” Longer additions
+can travel as a Drive attachment.
+
+A standalone Task needs a self-contained request. A simple question can stand alone.
 A short title names the work in the sidebar. The first paragraph explains what the crew will
 do and why it matters in one plain sentence. A blank line separates that preview from
-setup steps and reference IDs. The full brief preserves the person’s terms, limits and links.
-A simple question can stand alone. The Task's
-first useful contribution is a finding or question. Its Captain hears when the turn ends and
+setup steps and reference IDs. The crew gets the entire brief, including the requested
+deliverable, exact quantities, approval limits, deadlines and links. When a quote opens on
+Thursday and the answer is due Friday, the brief must distinguish the two times.
+
+New Servers start with an editable Task naming convention in Drive at `haus/AGENTS.md`.
+Teams can change it there, for example to request an emoji prefix on standalone Tasks.
+Seeding leaves existing rules in place. Tasks started from an active Issue inherit its title.
+
+The Task's first useful contribution is a finding or question. Its Captain hears when the turn ends and
 can answer a simple lookup from fresh, specific evidence the crew gathered. A claim of readiness
 still needs evidence from the work itself, such as checks on the current PR head.
 
@@ -85,11 +94,14 @@ showed the description alone lost `--done` and `--reply-to`.
 
 ## 2. House personality, conversation style, signature emoji
 
-Every Agent speaks as a senior teammate, not a service: short plain sentences, a committed take,
-pushback with a one-line reason, dry humor aimed at the situation, no closing offers, no em
-dashes. An optional per-Agent conversation style layers voice on top and wins on tone, never on
-rules. The signature emoji is the pickup reaction (default 👀) and is chosen at creation. The
-facts, privacy, and editing rules live in [Agents](agents.md#identity-and-instructions).
+The Captain prompt sets a baseline of concise, factual answers and reasoned disagreement.
+New Servers start with editable team defaults in `haus/AGENTS.md` for tone, punctuation,
+formatting, progress updates, reports, reactions and welcomes in `#all`. Both Captains and crew
+receive this file. Editing it changes future replies. Existing Servers keep their own files,
+so an older Server without these preferences gets the shorter built-in baseline. The team
+can adopt any of the [starter defaults](../../packages/agent-workspace/src/starter-rules.ts).
+Per-Captain conversation style wins on tone only. Signature emoji still controls pickup
+(default 👀). See [Agents](agents.md#identity-and-instructions).
 
 - Owner: `packages/agent-prompt/src/personality-sections.ts` (`housePersonalitySection`,
   `conversationStyleSection`, `defaultSignatureEmoji`); Server storage in
@@ -101,31 +113,31 @@ facts, privacy, and editing rules live in [Agents](agents.md#identity-and-instru
   `packages/haus-api/src/agent-conversation-style.test.ts`.
   Use the blind communication review for voice and clarity.
 
-## 3. Thanks and sign-offs get one reaction, not a reply
+## 3. Acknowledgments by default
 
-A human's thanks, ack, or sign-off to the Agent gets one emoji reaction fitting its tone and no
-message. An explicit FYI gets nothing. A thanks that also asks for something is a request and gets
-an answer. Silence is deliberate in DMs too.
+By default, a simple thanks or sign-off gets one fitting reaction. A pure FYI gets no
+reply, even in a Captain chat. A thanks that also asks for something gets an answer.
+Teams can change the etiquette in `haus/AGENTS.md`. A greeting in `#all` assigns no work.
 
-- Owner: Startup step 4 and the Conversation etiquette "Silence is deliberate" bullet in
-  `managed-instructions.ts`; `haus message react` help in
+- Owner: `packages/agent-workspace/src/starter-rules.ts` for team etiquette and
+  `communication-style-instructions.ts` for the reaction command; `haus message react` help in
   `packages/agent-cli/src/commands/agent-message.ts`; one-grapheme validation in
   `apps/server/src/agent-api/reaction-routes.ts`.
-- Guards include `managed-instructions.test.ts` (step 4 text, and no literal emoji elsewhere that would become
-  every Agent's default); `agent-message-react.test.ts`; `apps/server/test/agent-reaction-emoji.test.ts`.
+- Guards include `starter-rules.test.ts`, `managed-instructions.test.ts`,
+  `agent-message-react.test.ts` and `apps/server/test/agent-reaction-emoji.test.ts`.
 
 ## 4. Chat register: plain sentences, structure only for data
 
-Messages render as Markdown with GFM tables, but they are chat. Agents write plain sentences, do
-not bold for emphasis or as labels, and use lists, headings, or tables only for genuinely
-structured content such as steps, comparisons, or data. Tables belong in the reply, not inside a
-visual; a visual does only what text cannot.
+Messages render as Markdown with GFM tables. The starter rules favor plain sentences,
+reserve lists, headings and tables for structured content, and skip bold labels and emphasis.
+Teams can choose a different format, including when they prefer charts. Haus renders tables
+in the reply and charts in a visual.
 
-- Owner: Formatting section of `managed-instructions.ts`; the visuals skill
+- Owner: `starter-rules.ts` and `formatting-instructions.ts`; the visuals skill
   (`packages/agent-workspace/src/visuals-skill/SKILL.md`, [ADR 0012](../adr/0012-design-guidance-is-skill-carried.md)).
 - Guards: `personality-instructions.test.ts` ("teaches a chat register for Markdown formatting");
   `managed-instructions.test.ts` (GFM tables sentence); `packages/agent-workspace/src/managed-skills.test.ts`
-  ("visuals skill sends tables to the reply", "No mid-sentence bolding in the reply"); the voice gate's bold-label-wall rule on live output.
+  ("visuals skill sends tables to the reply", team formatting beside visuals); the voice gate's bold-label-wall rule on live output.
 
 ## 5. The right Agent answers; the others stay quiet
 

@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.35.0 - 2026-12-19
+
+- Inbox keeps separate entries when a Captain picks up, pauses or resumes an Issue. You can also see when they link an existing Task or start a new one.
+- Haus Agent 18.19.0 gives new teams editable chat and Task writing defaults in `haus/AGENTS.md`. Existing team rules stay intact.
+- Captains explain what prompted an unexpected finding and keep exact deadlines, quantities and approval limits in the full crew brief.
+
 ## v31.34.0 - 2026-12-18
 
 - In Work, Issues on hold now appear under Waiting on the board and in the list, ordered by their next check. Cards show the reason and review time. Choose Waiting in the Status filter to see just those Issues.

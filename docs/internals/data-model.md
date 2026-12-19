@@ -162,6 +162,11 @@ people, `issue_comments` the comments (replies one level deep through `parent_co
 cross-links to agents, memberships, Tasks and the ledger are deferred so a Server purge cascades
 through them.
 
+`issue_waits` owns each active pause. When a pause ends or is replaced, its original timestamp,
+owner, reason and scheduled check move into a `wait_started` record in `issue_events`.
+The Inbox joins that history to delivery receipts for resumes. Internal reminder and answer
+references stay out of the public Issue timeline.
+
 `pull_request_readings` holds the pull request readings a Task or Issue names. `computers` carries
 `disconnected_at`, which the `machine-offline` sweep reads. `repos` holds the Server's repo list,
 one lower-cased `owner/name` per Server, and `repo_folders` holds where each repo lives on a

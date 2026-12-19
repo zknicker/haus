@@ -2,7 +2,9 @@ import type { Agent, AgentLifecycleEvent } from '@haus/api';
 import { useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { hausTrpc } from '../../lib/haus-server.tsx';
+import { useTargetedReadCoalescer } from '../../lib/targeted-read-coalescer.ts';
 import { invalidateSettledAgentHistory } from '../agents/agent-history-cache.ts';
+import { invalidateIssueActivity } from '../realtime/issue-reads.ts';
 import { useSubscriptionRestart } from '../realtime/use-subscription-restart.ts';
 
 export type AgentLifecycles = ReadonlyMap<string, AgentLifecycleEvent>;
@@ -12,6 +14,7 @@ const emptyLifecycles: AgentLifecycles = new Map();
 export function useAgentLifecycleEvents(serverId: string | undefined) {
     const queryClient = useQueryClient();
     const utils = hausTrpc.useUtils();
+    const coalescer = useTargetedReadCoalescer();
     const [state, setState] = React.useState<{
         events: Map<string, AgentLifecycleEvent>;
         serverId: string | undefined;
@@ -43,6 +46,12 @@ export function useAgentLifecycleEvents(serverId: string | undefined) {
                     { agentId: event.agentId, serverId: event.serverId },
                     (agent) => (agent ? projectAgentAvailability([agent], event)[0] : agent)
                 );
+                if (
+                    event.phase === 'settled' ||
+                    (event.phase === 'working' && event.chatId === null)
+                ) {
+                    invalidateIssueActivity(coalescer, event.serverId);
+                }
                 if (event.phase === 'settled') {
                     void invalidateSettledAgentHistory(queryClient, event);
                     void Promise.all([

@@ -110,7 +110,8 @@ test('visuals skill states the non-negotiables before the design-system pointer'
     expect(flowText(defaultVisualsSkill)).toContain('**One y-axis by default.**');
     expect(flowText(defaultVisualsSkill)).toContain('a column takes **55–65% of its band**');
     expect(defaultVisualsSkill).toContain('Round every number that reaches the screen');
-    expect(defaultVisualsSkill).toContain('No mid-sentence bolding in the reply');
+    expect(defaultVisualsSkill).toContain('Follow the team’s chat formatting preferences');
+    expect(defaultVisualsSkill).toContain('lead with the sentence and skip bold emphasis');
     expect(defaultVisualsSkill).toContain('`var(--error)` message inline');
 });
 

@@ -30,10 +30,11 @@ test('the Agent prompt keeps collaboration principles and leaves notice mechanic
     expect(prompt).not.toContain('## Message Notifications');
     expect(prompt).not.toContain('The notice is not itself a request');
 
+    expect(prompt).toContain('`haus message react --message-id <id> --emoji <emoji>`');
     expect(prompt).toContain(
-        "a person's thanks, ack, or sign-off gets one fitting emoji (`haus message react --message-id <id> --emoji <emoji>`) with no message"
+        'even in your Captain chat, ignore pure FYIs and react once to thanks'
     );
-    expect(prompt).toContain('an explicit FYI gets nothing');
+    expect(prompt).toContain('unless someone needs an answer, correction or warning');
     expect(prompt.match(/\p{Extended_Pictographic}/gu)).toEqual(['👀']);
     expect(prompt).toContain('react with your signature emoji (👀) on pickup');
 });
@@ -128,7 +129,7 @@ test('keeps the managed prompt within its reviewed size budget', () => {
         initialRole: 'the operator’s right hand',
     });
 
-    expect(prompt.length).toBeLessThanOrEqual(29_183);
+    expect(prompt.length).toBeLessThanOrEqual(28_708);
     expect(prompt.toLowerCase()).not.toContain('thread');
     expect(prompt).not.toContain('dm:@');
     expect(prompt).not.toContain('**');

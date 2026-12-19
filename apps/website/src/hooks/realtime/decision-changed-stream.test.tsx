@@ -7,6 +7,7 @@ import {
     invalidated,
     runRestarts,
 } from '../../test-support/realtime-stream-harness.tsx';
+import { useAgentLifecycleEvents } from '../servers/use-agent-lifecycle.ts';
 import { useDecisionChangedStream } from './use-decision-changed-stream.ts';
 import { useIssueUpdatedStream } from './use-issue-updated-stream.ts';
 
@@ -79,5 +80,34 @@ test('only Issue updates that change the Decision link refresh the Inbox', async
     expect(changes).not.toContainEqual(openDecisions);
     harness.emit(route, { ...issue, decisionLinkChanged: true });
     expect(invalidated(harness.ops.splice(0))).toContainEqual(openDecisions);
+    await mounted.unmount();
+});
+
+test('delivery refreshes the Inbox activity read without fetching the board', async () => {
+    const harness = createRealtimeHarness();
+    function Stream() {
+        useAgentLifecycleEvents(serverId);
+        return null;
+    }
+    const mounted = await harness.mount(<Stream />);
+    const route = 'agent.onLifecycle';
+    harness.start(route);
+    harness.ops.length = 0;
+    const run = {
+        serverId,
+        chatId: null,
+        agentId: 'agt_1',
+        runId: 'run_1',
+        emittedAt: new Date().toISOString(),
+    };
+    const activity = { input: { serverId }, path: 'issue.activity' };
+    harness.emit(route, { ...run, phase: 'working' });
+    expect(invalidated(harness.ops.splice(0))).toEqual([activity]);
+    harness.emit(route, { ...run, phase: 'reading' });
+    expect(invalidated(harness.ops.splice(0))).toEqual([]);
+    harness.emit(route, { ...run, chatId: 'cht_1', phase: 'settled', outcome: 'completed' });
+    const settled = invalidated(harness.ops.splice(0));
+    expect(settled).toContainEqual(activity);
+    expect(settled.map((item) => item.path)).not.toContain('issue.list');
     await mounted.unmount();
 });

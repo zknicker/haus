@@ -8,6 +8,7 @@ import {
     type IssueAgentWake,
 } from './issue-inbox.ts';
 import { readIssue } from './issue-read.ts';
+import { issueWaitWakePrefix } from './issue-wait-reminders.ts';
 import type { IssueTx } from './issue-write.ts';
 
 export async function queueIssueWaitWake(
@@ -42,7 +43,7 @@ export async function queueIssueWaitWake(
     ) {
         return [];
     }
-    const identity = `${waitWakePrefix}${input.issue.id}:${input.dependencyIssueId}:${input.dependencyVersion}`;
+    const identity = `${issueWaitWakePrefix}${input.issue.id}:${input.dependencyIssueId}:${input.dependencyVersion}`;
     const attention: AgentIssueEvent = {
         by: await actorLabel(tx, input.serverId, input.actor),
         byAgent: input.actor.kind === 'captain' || input.actor.kind === 'task',
@@ -70,5 +71,3 @@ function recipientOf(owner: IssueActor) {
     }
     return owner.kind === 'task' ? { kind: 'task' as const, taskId: owner.taskId } : null;
 }
-
-const waitWakePrefix = 'issue-wait-resolved:';
