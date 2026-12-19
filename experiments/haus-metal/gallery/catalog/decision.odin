@@ -4,6 +4,7 @@ import "kit:ui"
 Decision :: enum { Open, Writing, Answered, Withdrawn, Closed }
 question :: "When should we send the invite?"
 evidence :: "The beta is ready for the first 25 people."
+answer_height :: 106 // HeroUI Pro medium PromptInput with its toolbar.
 decision_options := [?]cstring{"Friday afternoon","Monday morning"}
 
 decision :: proc(c:^ui.Canvas,area:ui.Box,s:State,status:Decision) {
@@ -11,7 +12,7 @@ decision :: proc(c:^ui.Canvas,area:ui.Box,s:State,status:Decision) {
     answered := s.notice!=0 || s.sent!=0 || status==.Answered
     resolved := answered || status==.Closed || status==.Withdrawn
     w := min(area.w-40,(resolved || writing ? 272 : 393)*c.text_scale)
-    h:f32 = resolved ? 66 : writing ? 181 : 94
+    h:f32 = resolved ? 66 : writing ? 99 + answer_height : 94
     reply_height := clamp(f32(s.receipt_height)+2*ui.BUBBLE_Y,38,min(area.h-146,162))
     b := ui.center(area,w,h,answered ? -(reply_height+12)/2 : 10)
     ui.photo(c,{b.x,b.y-36,24,24},"blippy",ui.identity_radius(24))
@@ -31,8 +32,8 @@ decision :: proc(c:^ui.Canvas,area:ui.Box,s:State,status:Decision) {
     }
     ui.label(c,{d.x,d.y+24,d.w,20},evidence,.Detail,.Muted)
     if writing {
-        answer_field(c,{d.x,d.y+52,d.w,82},s)
-        ui.button(c,Action.Trigger,{d.x,d.y+138,68,ui.BUTTON_SM},"Cancel",.Ghost)
+        answer_field(c,{d.x,d.y+52,d.w,answer_height},s)
+        ui.button(c,Action.Trigger,{d.x,d.y+52+answer_height+4,68,ui.BUTTON_SM},"Cancel",.Ghost)
     } else {
         choices(c,{d.x,d.y+52,d.w,ui.BUTTON_SM},false)
     }
@@ -40,7 +41,9 @@ decision :: proc(c:^ui.Canvas,area:ui.Box,s:State,status:Decision) {
 
 inbox_decision :: proc(c:^ui.Canvas,area:ui.Box,s:State) {
     writing := (s.variant==1) != (s.trigger!=0)
-    b := ui.center(area,min(area.w-40,678),writing ? 254 : 160)
+    height:f32 = 118 + ui.BUTTON_MD + 16
+    if writing { height += 12 + answer_height }
+    b := ui.center(area,min(area.w-40,676),height)
     ui.card(c,b)
     ui.fill(c,{b.x+ui.SPACE,b.y+ui.SPACE,b.w-ui.SPACE*2,40},.Soft,ui.RADIUS*3-ui.SPACE)
     ui.photo(c,{b.x+15,b.y+14,20,20},"blippy",ui.identity_radius(20))
@@ -52,8 +55,8 @@ inbox_decision :: proc(c:^ui.Canvas,area:ui.Box,s:State) {
     ui.symbol(c,{link.x+85,link.y,13,26},"arrow.up.right",.Muted,10)
     ui.target(c,link,"Open chat",Action.Select,1,.Link)
     ui.label(c,{d.x,b.y+86,d.w,22},evidence,.Detail)
-    choices(c,{d.x,b.y+118,d.w,ui.BUTTON_SM},true)
-    if writing { answer_field(c,{d.x,b.y+156,d.w,82},s) }
+    choices(c,{d.x,b.y+118,d.w,ui.BUTTON_MD},true)
+    if writing { answer_field(c,{d.x,b.y+130+ui.BUTTON_MD,d.w,answer_height},s) }
 }
 
 answer_field :: proc(c:^ui.Canvas,b:ui.Box,s:State) {
