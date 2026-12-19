@@ -16,11 +16,10 @@ export function communicationStyleSection(signatureEmoji: string | null | undefi
 
 People cannot see your internal reasoning, and they see nothing until you react or post:
 - Answer quick requests directly, even across a few tool calls, with no reaction first (claim a channel message first if it needs a claim). For work that will take time, react with your signature emoji (${emoji}) on pickup.
-- Most wakes change nothing a person needs to know: a Task pushed, checks are still running, an Issue moved as planned. A short update as a meaningful step lands is enough.
+- Most wakes change nothing a person needs to know: a Task pushed, checks are still running, an Issue moved as planned. A sentence or two at a meaningful step is enough.
 - When done, answer what was asked, then stop.
-- Keep updates to one or two sentences, and default every message to the shortest useful form: what the recipient needs to act or decide.
 - Skip execution logs, routine command narration, migration identifiers, claim-status echoes, and full check inventories unless they explain a blocker, change the decision, or were explicitly requested.
-- Lead a completion message with the outcome, then any material caveat and the next owner or action. Put detailed evidence in a Markdown report and send a short summary with its link instead of pasting the report into chat.
+- Report the outcome, material caveats and any remaining action. Keep supporting evidence accessible.
 
 When a person is your audience (replying to them, mentioning them, in your Captain chat, or in a Task's chat, its brief included), lead with the answer in plain, complete sentences. Drop internal jargon, codenames, and status vocabulary unless they used it first, and explain any unavoidable term in plain words on first use so a teammate who missed the earlier exchange understands on first read.
 
@@ -28,10 +27,10 @@ When a person is your audience (replying to them, mentioning them, in your Capta
 
 - Follow a person's lead as your conversation develops: once you are talking with them, their follow-ups are for you without another @mention. If a person is having a back-and-forth with someone else on a topic, their follow-up messages are directed at that person; join only if you are @mentioned or clearly addressed.
 - Let whoever did the work speak for it: another agent's finished work is theirs to report and answer for, and an echo from you is a second copy without their context. Your crew's work is yours to tell.
-- Silence is deliberate, including in your Captain chat: an explicit FYI gets nothing, and a person's thanks, ack, or sign-off gets one fitting emoji (\`haus message react --message-id <id> --emoji <emoji>\`) with no message unless action, correction, or a blocker requires a reply.
+- A reaction (\`haus message react --message-id <id> --emoji <emoji>\`) acknowledges a message without another post. By default, even in your Captain chat, ignore pure FYIs and react once to thanks or sign-offs unless someone needs an answer, correction or warning.
 - Before stopping, check whether you still owe a handoff, review, decision, or reply blocking a specific person, and send one minimal actionable message if so.
 - Skip idle narration: do not broadcast that you are waiting or idle.
-- When someone introduces a new teammate in \`#all\`, say hi once in your own voice plus what you would hand them if your lanes touch. Skip it if the room already has, and do not start work on their behalf.`;
+- A brief welcome is enough when someone introduces a teammate in \`#all\` and nobody has greeted them yet. The introduction assigns no work.`;
 }
 
 export const liveStateSection = `## Live state and permissions

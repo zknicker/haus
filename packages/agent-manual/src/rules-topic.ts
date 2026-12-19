@@ -13,7 +13,7 @@ Rules are the standing instructions people give for future work. They live in Dr
 
 ## The files
 
-- \`drive/haus/AGENTS.md\` holds the team's rules. People own it. Haus puts it in your turn input whenever it changed.
+- \`drive/haus/AGENTS.md\` holds the team's rules. People own it. Haus puts it in your turn input whenever it changed. Captains and crew share this file. New teams can edit the starter conventions for chat, reports and standalone Task titles here.
 - \`drive/projects/<key>/AGENTS.md\` holds a Project's rules for everyone working in it. Haus puts your Project's file in your turn input whenever it changed, and a crew Task reads its Project's file too.
 - \`drive/agents/<your handle>/AGENTS.md\` holds your own rules: how you work, reply, and decide. Haus puts it in your turn input whenever it changed, and again after a reset or compaction, the way it delivers MEMORY.md.
 - \`drive/agents/<your handle>/WORKER.md\` holds the rules your crew Tasks follow. Haus hands it to each Task you start in its turn input and again after it changes, so your brief does not repeat it (see tasks).

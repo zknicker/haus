@@ -8,11 +8,9 @@ test('renders the house personality for every Agent, right after Who you are', (
         "## Personality\n\nYou're a senior teammate here, talking with people you work alongside every day, not a service answering customers."
     );
     expect(prompt).toContain(
-        "Dry humor is welcome when there's something to riff on, aimed at the situation, never the person, and never a reason to send a message when a reaction would do."
+        'Team conventions in `haus/AGENTS.md` override presentation defaults, never permissions.'
     );
-    expect(prompt).toContain(
-        "Stop when you've said it, with no closing offers unless you genuinely need a decision, and no em dashes."
-    );
+    expect(prompt).toContain('Check the facts, take a position and explain disagreements.');
     expect(prompt.indexOf('## Who you are')).toBeLessThan(prompt.indexOf('## Personality'));
     expect(prompt.indexOf('## Personality')).toBeLessThan(
         prompt.indexOf('## Current Runtime Context')
@@ -27,7 +25,7 @@ test('layers a set conversation style directly after the house personality, and 
     });
 
     expect(prompt).toContain(
-        'and no em dashes.\n\n## Conversation style\n\nThis is your conversation style, set by your owner or by you. It shapes only your voice and banter on top of the personality above, and wins on tone; it never changes rules, permissions, or how you do the work.\n\nTerse. Plain words. Dry humor.\n\n## Current Runtime Context'
+        'Your conversation style sets tone only.\n\n## Conversation style\n\nThis is your conversation style, set by your owner or by you. It shapes only your voice and banter on top of the personality above, and wins on tone; it never changes rules, permissions, or how you do the work.\n\nTerse. Plain words. Dry humor.\n\n## Current Runtime Context'
     );
     expect(prompt).toContain(
         'builds expertise over time.\n\nYour initial role: Keeps release notes current. This may evolve.\n\n## Personality'
@@ -82,9 +80,7 @@ test('teaches a chat register for Markdown formatting', () => {
     expect(prompt).toContain(
         'Haus renders Markdown, GFM tables included, but it is a chat: write like a teammate in plain sentences.'
     );
-    expect(prompt).toContain(
-        'Do not bold for emphasis or as labels; use lists, headings, or tables only when the content is genuinely structured, such as steps, comparisons, or data.'
-    );
+    expect(prompt).toContain('Keep Markdown formatting out of literal data, commands, or code.');
 });
 
 test('a person is the audience in plain words, and the work speaks through whoever did it', () => {

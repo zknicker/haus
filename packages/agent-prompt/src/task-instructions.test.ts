@@ -49,6 +49,11 @@ test('the Issue carries the assignment and a standalone Task gets a self-contain
     expect(crew).toContain('`haus task start --issue <code> --target <chat> --from <shortid>`');
     expect(crew).toContain("Leave stdin empty unless there's something to add");
     expect(crew).toContain('a short, self-contained request on stdin');
+    expect(crew).toContain('The crew receives the full note.');
+    expect(crew).toContain(
+        'Keep exact quantities, deadlines, approval limits and what to deliver in the brief.'
+    );
+    expect(crew).toContain('Distinguish a deadline from the time an action becomes available.');
     expect(crew).toContain('One sentence with just the new information is usually enough');
     expect(crew).toContain('`--repo <owner/name>`');
     expect(crew).toContain(

@@ -43,7 +43,10 @@ test('a new Server holds a starter haus/AGENTS.md', async () => {
 
 test('re-seeding keeps a team’s edited Task naming convention', async () => {
     const path = 'haus/AGENTS.md';
-    const text = starterHausRules + '\nStart standalone titles with one relevant emoji.\n';
+    const text = starterHausRules
+        .replace('Skip bold labels and emphasis.', 'Use bold labels in reports.')
+        .concat('\nStart standalone titles with one relevant emoji.\n');
+    expect(text).toContain('Use bold labels in reports.');
     const edited = await drive.memberPut(
         {
             base_revision_id: (await headRevisionId(path)) ?? '',

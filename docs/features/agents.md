@@ -228,9 +228,10 @@ conversation style, and a signature emoji. The description is its role line: one
 message it sends (`@name — <description>:`) and every roster, so longer lane
 context belongs in the standing brief.
 
-Every Agent shares a built-in house personality: a senior teammate, short plain
-sentences, a committed take, no closing offers, no em dashes. The conversation
-style layers a voice on top of it (up to 2000 characters) and wins on tone; it
+Captains give clear answers and explain disagreements. The shared `haus/AGENTS.md`
+in Drive holds editable team preferences for writing, reporting, reactions and standalone
+Task titles. New Servers get starter text. Existing files stay intact. Conversation
+style adds a Captain’s voice (up to 2000 characters) and wins on tone. It
 shapes only voice and banter, never rules, permissions, or how the Agent works. The signature emoji is the reaction an Agent leaves when it picks
 up a request that needs real work (default 👀). It can be picked at creation, in
 the App's New Captain modal or with `haus agent create --emoji`, and is null when omitted.

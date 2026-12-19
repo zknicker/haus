@@ -40,7 +40,7 @@ test('a crew Task works in its one chat, defaults to its Machine while reaching 
         "- Your Captain and the people following this Task read its chat. They don't see your tool calls"
     );
     expect(prompt).toContain(
-        'give the finding first, any material caveat and what you need. A sentence or two usually suffices. Link detailed evidence.'
+        'give the finding first, any material caveat and what you need. Link detailed evidence.'
     );
     expect(prompt).toContain(
         'Omit routine logs, command narration and check inventories unless they explain a blocker or change the decision.'
@@ -142,5 +142,5 @@ test('a child reports to its parent without claiming a Captain or a human starte
 });
 
 test('keeps the Task prompt within its reviewed size budget', () => {
-    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(4432);
+    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(4396);
 });

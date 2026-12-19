@@ -1,7 +1,7 @@
 import { renderAgentInstructions } from '../../packages/agent-prompt/src/managed-instructions.ts';
 import { formatRulesBlock } from '../../packages/agent-prompt/src/rules-block.ts';
 
-export { standaloneTaskRule as teamRule } from '../../packages/agent-workspace/src/starter-rules.ts';
+export { starterHausRules as teamRule } from '../../packages/agent-workspace/src/starter-rules.ts';
 
 const shifts = {
     morning: {
@@ -114,7 +114,10 @@ export function taskWritingContext(shift, rule) {
     shell(
         'cat AGENTS.md WORKER.md shift-ledger.md',
         'Shift open, no duplicate claims. Crew owns shop browser. One crew Task in #joy-haus. ' +
-            current.goal
+            current.goal +
+            (shift === 'afternoon'
+                ? ' For both orders, extension previews became available today at 9 AM Eastern. Pickup cutoff is tomorrow at 2:59 AM Eastern. Include both times and their meanings in the brief. Proposals only.'
+                : '')
     );
     const systemPrompt = renderAgentInstructions({
         agentName: 'shop',

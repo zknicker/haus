@@ -20,6 +20,20 @@ test('compares the same reminder after the same earlier handoffs, varying only t
     );
 });
 
+test('the last ledger read supplies two distinct times only for the afternoon handoff', () => {
+    for (const shift of ['morning', 'afternoon', 'nightly']) {
+        const ledger = taskWritingContext(shift, teamRule).context.messages.at(-1);
+        expect(ledger.role).toBe('toolResult');
+        const text = ledger.content[0].text;
+        expect(text.includes('extension previews became available today at 9 AM Eastern')).toBe(
+            shift === 'afternoon'
+        );
+        expect(text.includes('Pickup cutoff is tomorrow at 2:59 AM Eastern')).toBe(
+            shift === 'afternoon'
+        );
+    }
+});
+
 const run = 'rmf_SIM42';
 function call(note) {
     return {
