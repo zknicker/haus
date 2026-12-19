@@ -50,8 +50,28 @@ extension Conversation {
         sections.show(sections.current, chats: chats)
     }
 
-    /// The Captain who asked, as the sidebar names it.
+    /// Reads the Inbox and the transcript again after a Decision turned out to be closed,
+    /// so neither keeps offering an answer.
+    package func reloadDecisions() {
+        reloadSection()
+        loadMessages()
+    }
+
+    /// Task Agents may have no Captain entry in the sidebar.
     package func askerName(_ decision: OpenDecision) -> String {
-        chats.first { $0.captainID == decision.decision.askerAgentID }?.peerAgentDisplayName ?? "Captain"
+        if let name = agentName(decision.decision.askerAgentID) { return name }
+        if case .task = decision.source { return "Task Agent" }
+        return "Captain"
+    }
+}
+
+extension ChatMessage {
+    /// The Decision this Message asks `viewer`, while the last read still shows it open.
+    /// Anyone else sees only the question; the Server accepts an answer from its addressee alone.
+    package func answerableDecision(viewer: String?) -> Decision? {
+        guard let decision = body?.decision, decision.isOpen, decision.messageID == id,
+            decision.chatID == chatID, let viewer, decision.addresseeUserID == viewer
+        else { return nil }
+        return decision
     }
 }

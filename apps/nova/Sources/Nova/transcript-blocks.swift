@@ -7,9 +7,12 @@ extension NSAttributedString.Key {
     static let agentBlock = NSAttributedString.Key("haus.agentBlock")
 }
 
-/// One visual or page fence held in transcript text by a placeholder line.
+/// One visual, page fence or Decision answer held in transcript text by a placeholder line.
 final class AgentBlock: NSObject {
-    enum Kind: Equatable { case visual(html: String, title: String?), page(PageFence) }
+    enum Kind: Equatable {
+        case visual(html: String, title: String?), page(PageFence)
+        case decision(id: String, chatID: String, question: String)
+    }
     let key: String
     let kind: Kind
     let authorAgentID: String?
@@ -27,6 +30,7 @@ final class AgentBlock: NSObject {
     static let gap: CGFloat = 8
     private(set) var visuals: [String: VisualFrame] = [:]
     private(set) var cards: [String: PageCard] = [:]
+    private(set) var answers: [String: DecisionAnswerButton] = [:]
     private var heights: [String: CGFloat] = [:]
     private var dirty = false
     private var loading: Task<Void, Never>?
@@ -35,6 +39,7 @@ final class AgentBlock: NSObject {
 
     func height(_ block: AgentBlock) -> CGFloat {
         if case .page = block.kind { return Self.cardHeight }
+        if case .decision = block.kind { return DecisionAnswerButton.height }
         return heights[block.key] ?? AgentHtmlDocument.heights.fallback
     }
 
@@ -78,7 +83,15 @@ final class AgentBlock: NSObject {
                 card.palette = palette
                 card.frame = CGRect(origin: frame.origin, size: .init(width: min(width, 360), height: frame.height))
                 if card.superview !== transcript.view { transcript.view.addSubview(card) }
+            case .decision(let id, let chatID, let question):
+                let button = answers[block.key] ?? makeAnswer(block.key, id: id, chatID: chatID, question: question)
+                button.frame = CGRect(origin: frame.origin, size: .init(width: min(width, ceil(button.fittingSize.width)), height: frame.height))
+                if button.superview !== transcript.view { transcript.view.addSubview(button) }
             }
+        }
+        for (key, button) in answers where !live.contains(key) {
+            button.removeFromSuperview()
+            answers[key] = nil
         }
         for (key, view) in visuals where !live.contains(key) {
             view.removeFromSuperview()
@@ -122,6 +135,14 @@ final class AgentBlock: NSObject {
         }
     }
 
+    /// Opens the Inbox's answer panel over this chat. Focus returns here on Escape and the
+    /// composer keeps its draft; the panel itself refuses a chat the reader has since left.
+    @objc func answer(_ sender: DecisionAnswerButton) {
+        guard let surface = transcript?.surface, sender.window != nil, !sender.isHiddenOrHasHiddenAncestor,
+            surface.client.chatID == sender.chatID else { return }
+        surface.openDecision(id: sender.decisionID, from: .chat(sender.chatID), opener: sender)
+    }
+
     func receive(height raw: Any, from webView: WKWebView?) {
         guard let frame = webView as? VisualFrame, let value = (raw as? NSNumber)?.doubleValue,
             let height = AgentHtmlDocument.clamp(value), abs((heights[frame.key] ?? 0) - height) >= 1 else { return }
@@ -155,6 +176,14 @@ final class AgentBlock: NSObject {
         card.action = #selector(openCard)
         cards[block.key] = card
         return card
+    }
+
+    private func makeAnswer(_ key: String, id: String, chatID: String, question: String) -> DecisionAnswerButton {
+        let button = DecisionAnswerButton(decisionID: id, chatID: chatID, question: question)
+        button.target = self
+        button.action = #selector(answer)
+        answers[key] = button
+        return button
     }
 
     private func measure(_ transcript: Transcript) -> CGFloat {

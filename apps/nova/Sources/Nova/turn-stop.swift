@@ -134,9 +134,11 @@ extension TurnDialog {
         switch outcome {
         case .stopping:
             stopSettled = true
+            agentStopped = true
             stopNotice = "Stopping \(agentName). Its queued messages in every chat were cleared."
         case .stopped:
             stopSettled = true
+            agentStopped = true
             stopNotice = "\(agentName) is stopped. Its queued messages in every chat were cleared."
         case .inactive: stopNotice = "This turn is no longer available to stop. Nothing was sent."
         case .denied(let reason):

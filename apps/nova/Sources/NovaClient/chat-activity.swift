@@ -40,7 +40,8 @@ struct ChatActivity {
     let input: ChatScopeInput?
     let activation = UUID()
     private(set) var hasSnapshot = false
-    private(set) var active: [ChatEngagement] = []
+    private(set) var active: [ChatEngagement] = [] { didSet { steps.keep(active) } }
+    private(set) var steps: [LiveStep] = []
     private var holds: [ChatTypingHold] = []
     private var order: [String] = []
     private var readEvents: [ChatEngagementEvent]?
@@ -114,6 +115,15 @@ struct ChatActivity {
         return true
     }
 
+    /// Records the run's current step. Returns whether the visible summary changed.
+    @discardableResult mutating func step(_ event: AgentActivityEvent) -> Bool {
+        guard event.serverID == input?.serverID, active.engages(agentID: event.agentID, runID: event.runID)
+        else { return false }
+        let previous = steps.first { $0.agentID == event.agentID && $0.runID == event.runID }?.label
+        guard steps.record(event) else { return false }
+        return steps.first(where: { $0.agentID == event.agentID && $0.runID == event.runID })?.label != previous
+    }
+
     private func current(_ event: ChatEngagementEvent, in roster: [ChatEngagement]) -> [ChatEngagement]? {
         if case .ended = event.kind,
             roster.contains(where: { event.names($0) && $0.startedAt > event.emittedAt }) { return nil }
@@ -145,7 +155,9 @@ extension Conversation {
     package func takeEngagementFaces() -> [ChatEngagementFace] { engagements.takeFaces() }
 
     func applyEngagedWork(_ event: AgentActivityEvent) {
-        if engagements.work(event) { changed() }
+        let face = engagements.work(event)
+        let step = selectedTask != nil && engagements.step(event)
+        if face || step { changed() }
     }
 
     func applyEngagement(_ event: ChatEngagementEvent) {

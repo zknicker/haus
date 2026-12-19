@@ -15,6 +15,7 @@ import NovaClient
     private(set) var subtaskButtons: [NSButton] = []
     private(set) var openButton: NSButton!
     private(set) var archiveButton: NSButton!
+    private(set) var startButton: NSButton!
     private(set) var doneButton: NSButton!
     private var read: Task<Void, Never>?
     private var openerKey: NSUserInterfaceItemIdentifier?
@@ -41,6 +42,8 @@ import NovaClient
         for view in [summary, origin, toggle, toggleLabel] as [NSView] { card.addSubview(view) }
         openButton = button("Open Task", #selector(openTask))
         archiveButton = button("Archive", #selector(archiveTask))
+        startButton = button("Start Agent", #selector(startAgent))
+        startButton.setAccessibilityHelp("Restore delivery of new messages to this Task Agent")
         doneButton = button("Done", #selector(close), key: "\r")
         apply()
     }
@@ -49,7 +52,7 @@ import NovaClient
 
     override var keyLoop: [NSView] {
         let head: [NSButton] = origin.isHidden ? [toggle] : [origin, toggle]
-        let controls: [NSButton] = head + subtaskButtons + [openButton, archiveButton, doneButton]
+        let controls: [NSButton] = head + [startButton] + subtaskButtons + [openButton, archiveButton, doneButton]
         return controls.filter(\.isEnabled)
     }
 
@@ -117,6 +120,8 @@ import NovaClient
         toggle.isEnabled = !busy && count > 0
         toggle.setAccessibilityLabel(toggleLabel.stringValue)
         syncOpenButton()
+        startButton.isEnabled = !busy && details?.stoppedAgentID != nil && host?.client.canStopAgents == true
+        startButton.isHidden = !startButton.isEnabled
         archiveButton.isEnabled = !busy && details?.archived == false
         archiveButton.title = details?.archived == true ? "Archived" : "Archive"
         rebuildSubtasks()
@@ -156,7 +161,8 @@ import NovaClient
         summary.frame = CGRect(x: 20, y: top(44, 18), width: width, height: 18)
         origin.frame = CGRect(x: 18, y: top(68, 20), width: min(width, origin.intrinsicContentSize.width + 8), height: 20)
         toggle.frame = CGRect(x: 18, y: top(98, 20), width: 20, height: 20)
-        toggleLabel.frame = CGRect(x: 40, y: top(99, 18), width: width - 20, height: 18)
+        toggleLabel.frame = CGRect(x: 40, y: top(99, 18), width: width - 136, height: 18)
+        startButton.frame = CGRect(x: cardSize.width - 132, y: top(94, 28), width: 112, height: 28)
         for (index, button) in subtaskButtons.enumerated() {
             button.frame = CGRect(x: 40, y: top(124 + CGFloat(index) * 28, 22), width: width - 20, height: 22)
         }
@@ -167,6 +173,25 @@ import NovaClient
             x -= w
             button.frame = CGRect(x: x, y: 14, width: w, height: 28)
             x -= 8
+        }
+    }
+
+    @objc private func startAgent() {
+        guard !busy, let agent = details?.stoppedAgentID, let client = host?.client else { return }
+        busy = true
+        window?.makeFirstResponder(doneButton)
+        show("Starting Agent…")
+        apply()
+        read = Task { [weak self] in
+            guard !Task.isCancelled else { return }
+            do {
+                let started = try await client.startAgent(agent)
+                guard let self, !Task.isCancelled else { return }
+                if started { load(taskID) } else { finish(nil, message: "Agent is still stopped.") }
+            } catch {
+                guard !Task.isCancelled else { return }
+                self?.finish(nil, message: "Couldn’t start Agent. " + error.localizedDescription)
+            }
         }
     }
 

@@ -7,6 +7,11 @@ mode=${1:-open}
 display=
 case "$mode" in
   open|check|build) ;;
+  live)
+    case "${2:-}" in
+      smoke|code|interrupt|recover) mode=compare ;;
+      *) echo "Choose smoke, code, interrupt or recover." >&2; exit 2 ;;
+    esac ;;
   compare)
     export NOVA_LIVE_PACING=0
     if [[ ${2:-} == chat.composer && ${3:-} == --live-pacing ]]; then
@@ -30,7 +35,7 @@ case "$mode" in
         journey="shell\\.${2#shell.}$" ;;
       *) echo "See apps/nova/parity/inventory.json for available journeys." >&2; exit 2 ;;
     esac ;;
-  *) echo "Usage: ./nova.sh [open|check|build|compare <journey> [--foreground|--live-pacing]]" >&2; exit 2 ;;
+  *) echo "Usage: ./nova.sh [open|check|build|live <scenario>|compare <journey> [--foreground|--live-pacing]]" >&2; exit 2 ;;
 esac
 if [[ $mode == compare && -z $display ]]; then app=".build/Nova Comparison.app"; fi
 mkdir -p .build
@@ -62,6 +67,10 @@ codesign --verify --strict "$app"
 case "$mode" in
   open) exec open "$app" ;;
   compare)
+    if [[ $1 == live ]]; then
+      cd ../..
+      exec bun scripts/eval/nova.mjs "$2"
+    fi
     NOVA_PAGE_PORT="$(dev-port 2)"
     export NOVA_PAGE_PORT
     cd ../website

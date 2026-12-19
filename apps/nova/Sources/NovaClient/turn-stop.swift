@@ -16,6 +16,18 @@ package enum TurnStopOutcome: Equatable, Sendable {
     case unconfirmed
 }
 
+/// What an explicit Start from turn details came to. Start only lets new messages reach
+/// the Agent again; the Server never resends what Stop cleared.
+package enum TurnStartOutcome: Equatable, Sendable {
+    /// The Server confirmed the Agent is no longer stopped.
+    case started
+    /// The Server answered, but the Agent is still stopped.
+    case stillStopped
+    /// Permission, the Server or the followed run changed before submission.
+    case inactive
+    case failed(String)
+}
+
 extension Conversation {
     /// Owners and Admins may stop any Agent, the roles the Server always allows.
     package var canStopAgents: Bool { server?.role == .owner || server?.role == .admin }
@@ -49,6 +61,23 @@ extension Conversation {
         } catch {
             print("Agent stop failed", error.localizedDescription)
             return .unconfirmed
+        }
+    }
+
+    /// Whether turn details may still act for this follow's Agent: the same followed run,
+    /// on the same Server, for a viewer the Server lets start and stop Agents.
+    package func canStart(_ follow: TurnFollow) -> Bool {
+        canStopAgents && turn === follow && server?.id == follow.target.serverID
+            && scope.ticket?.serverID == follow.target.serverID
+    }
+
+    /// Starts the Agent behind a stopped turn through `agent.start`. A stale target sends nothing.
+    package func startAgent(of follow: TurnFollow) async -> TurnStartOutcome {
+        guard canStart(follow) else { return .inactive }
+        do {
+            return try await startAgent(follow.target.agentID) ? .started : .stillStopped
+        } catch {
+            return .failed(error.localizedDescription)
         }
     }
 }

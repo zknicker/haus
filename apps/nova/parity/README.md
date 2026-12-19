@@ -285,3 +285,16 @@ record IDs in each result. Only the test Server receives writes.
 | `drive.sharing` | Nova copies to a private pasteboard. Electron uses a Server-issued link and disables it. The system clipboard stays untouched. |
 | `browser.tabs` | Sign in to a loopback site, step history and check cookie isolation. Electron uses site history. Its web pane is captured separately in `electron-site.png`. Nova uses window buttons with an ephemeral comparison profile. Cross-launch sign-in is untested. |
 | `rich.pages` | Read an inline visual and open its page card. Nova uses an isolated viewer and blocks outgoing navigation. |
+
+## Live Task checks
+
+These offscreen runs spend model credits and leave real Tasks on a dedicated development Server.
+From the root, export a fresh `HAUS_DEV_STACK_ID=nova-<id>-proof` in both terminals using
+lowercase letters and digits for the id. In the first run
+`HAUS_MCP_ALLOW_PRIVATE_NETWORKS=true bunx varlock run -- node scripts/run-dev-stack.mjs web --no-watch`.
+Connect the model in that Website’s Settings → Models. In the second terminal set
+`HAUS_AGENT_TESTS_MODEL` to `codex/terra` or `claude-code/opus` and export it.
+Run `apps/nova/nova.sh live smoke` for tools, `live interrupt` for Stop and Start,
+`live recover` for Start after closing details or `live code` for an inline Decision and
+SQLite fix with a simulated draft. Each relaunch checks the reply and unsent draft.
+Inspect the printed evidence directory. Only a completed check writes `result.json`.

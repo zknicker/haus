@@ -9,15 +9,17 @@ Six control frames match at 1440 × 960. [Gallery](../../docs/internals/native-g
 uses fixtures. Check native window controls, drag and the foreground journeys separately.
 Account actions, previews and multi-selection differ. Closing or transferring a tab loses its site.
 
-### Live chat · 2026-12-19 UTC
+### Live Tasks and chat · 2026-12-19 UTC
 
-[Checks](parity/README.md#history-and-typing) · dirty `54f1bba70`, build `56960b0f`.
-`chat.engagements` kept a draft through a reply, opened its turn and undid a mention.
-`agent.turn` kept tool focus through reconnect with zero drift or chat refreshes.
-Nova uses a dialog where Electron has a panel. Review improved Stop accessibility,
-profile refresh after Start and mention undo. Track one 84 pt history jump before two passes.
+[Ten checks](parity/README.md#history-and-typing) and [real Tasks](parity/README.md#live-task-checks)
+on dirty `bb9ead811`, build `4997dc96`. Codex and Claude Code ran a title lookup in both clients.
+Nova also exercised live tools, an inline Decision, local SQLite replays, Stop, explicit Start
+and draft recovery after relaunch. Review led to settled Electron captures, opening Find tasks
+by keyboard and checking Start via accessibility. Physical keys and multi-Agent menus remain open.
+`agent.turn` kept tool focus through reconnect with zero drift or chat refreshes. Nova uses
+a dialog where Electron has a panel. The inline history summary and Task avatar still differ.
+`chat.history` held position through 84 pt of composer growth. Watch for a prior intermittent jump.
 Gallery matches the medium Decision reply and Inbox actions. Attachment checks compare pixels.
-Verify multi-Agent menus, live execution and physical input separately from recording runs.
 
 ### Captains, settings, Drive and browser · 2026-12-18 UTC
 
@@ -30,9 +32,7 @@ before account connections, Device permissions, vaults and updates.
 ### Agent work and Decisions · 2026-12-18 UTC
 
 [Comparison guide](parity/README.md#agent-work-and-decisions)
-Open Inbox, Work, Find tasks or Activity and use Space or Return on a row.
-The checks cover changes to Server records, keyboard focus and recovery. Nova uses
-modal details and a simpler Work list. The board lives inside the Issue window.
+Use Space or Return on a row. Verify writes, focus and recovery in modal details, Work and the Issue board.
 
 ### Chat and Captains · 2026-12-18 UTC
 

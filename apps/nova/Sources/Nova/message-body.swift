@@ -1,6 +1,7 @@
 import AppKit
 import HausKit
 import HausModels
+import NovaClient
 import UniformTypeIdentifiers
 
 extension ChatAuthor {
@@ -130,6 +131,7 @@ extension AttachmentMetadata {
         let rendered = message.author.person ? markdown(source) : AgentBlock.compose(message, markdown: markdown)
         let body = NSMutableAttributedString(attributedString: rendered)
         if body.length == 0 { body.append(NSAttributedString(string: source)) }
+        if let decision = message.posted?.answerableDecision(viewer: viewer) { body.append(AgentBlock.answer(decision)) }
         var indent: CGFloat = 0
         let hasCode = MessageCode.reserveGutters(in: body)
         body.enumerateAttribute(.paragraphStyle, in: NSRange(location: 0, length: body.length)) { style, _, _ in

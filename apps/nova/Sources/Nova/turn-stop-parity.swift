@@ -12,7 +12,7 @@ extension Parity {
         }
         guard let window = surface.window, client.isRunning(dialog.follow), !dialog.stopButton.isHidden,
             dialog.stopButton.canBecomeKeyView, dialog.stopButton.accessibilityLabel() == "Stop \(agentName)…",
-            dialog.stopping == nil, !dialog.isConfirmingStop
+            dialog.stopping == nil, !dialog.isConfirmingStop, dialog.startButton.isHidden
         else { throw Failure(reason: "Stop missing, unlabeled or already asking for a running turn") }
         let prompt = dialog.prompt
 
@@ -52,6 +52,11 @@ extension Parity {
         guard dialog.stopSettled, dialog.stopButton.isHidden else {
             throw Failure(reason: "Stop failed: " + (dialog.stopNotice ?? "missing receipt"))
         }
+        // Offered, never pressed here: this journey starts the Agent from its profile.
+        guard dialog.agentStopped, !dialog.startButton.isHidden, dialog.startButton.canBecomeKeyView,
+            dialog.startButton.isEnabled, dialog.startButton.accessibilityLabel() == "Start \(dialog.agentName)",
+            dialog.startButton.nextKeyView === dialog.done
+        else { throw Failure(reason: "Turn details did not offer Start after a confirmed Stop") }
         dialog.dismiss()
         surface.showCaptainProfile(agentID: request.agentID)
         guard let panel = surface.openCaptainProfile else { throw Failure(reason: "No Captain profile") }

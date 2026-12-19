@@ -11,11 +11,15 @@ import NovaClient
     let agentName: String
     let prompt: TurnStopPrompt
     let stopButton = DialogButton(title: "Stop Agent…", target: nil, action: nil)
+    let startButton = DialogButton(title: "Start Agent", target: nil, action: nil)
     private(set) var done: NSButton!
     private(set) var applied = 0
     var stopping: Task<Void, Never>?
     var stopSettled = false
     var stopNotice: String?
+    /// Set only by a Server-confirmed Stop from here, cleared by a confirmed Start.
+    var agentStopped = false
+    var starting: Task<Void, Never>?
 
     init(_ follow: TurnFollow, agentName: String) {
         self.follow = follow
@@ -47,6 +51,7 @@ import NovaClient
         stopButton.setAccessibilityHelp("Asks first. Stopping ends the turn and clears queued messages in every chat")
         stopButton.isHidden = true
         card.addSubview(stopButton)
+        configureStart()
         prompt.keep.target = self
         prompt.keep.action = #selector(keepRunning)
         prompt.confirm.target = self
@@ -62,7 +67,7 @@ import NovaClient
     required init?(coder: NSCoder) { nil }
 
     override var keyLoop: [NSView] {
-        isConfirmingStop ? [prompt.confirm, prompt.keep] : trace.toolButtons + [stopButton, done]
+        isConfirmingStop ? [prompt.confirm, prompt.keep] : trace.toolButtons + [stopButton, startButton, done]
     }
 
     /// Escape while asking to stop keeps the Agent running and leaves the details open.
@@ -99,7 +104,10 @@ import NovaClient
                             width: max(80, done.frame.width), height: done.frame.height)
         stopButton.sizeToFit()
         stopButton.frame = CGRect(x: 20, y: 14, width: stopButton.frame.width, height: stopButton.frame.height)
-        let lead = stopButton.isHidden ? 20 : stopButton.frame.maxX + 12
+        startButton.sizeToFit()
+        startButton.frame = CGRect(x: 20, y: 14, width: startButton.frame.width, height: startButton.frame.height)
+        let opener = stopButton.isHidden ? startButton : stopButton
+        let lead = opener.isHidden ? 20 : opener.frame.maxX + 12
         var footer = done.frame.maxY
         if isConfirmingStop {
             let height = prompt.height(for: size.width - 40)
@@ -126,15 +134,19 @@ import NovaClient
         guard let host, window != nil else { return dismiss() }
         let offered = isConfirmingStop || !stopButton.isHidden
         if subtitle.stringValue != agentName + " · " + linkLabel ||
-            (!stopSettled && stopping == nil && offered != host.client.canStop(follow)) { update() }
+            (!stopSettled && stopping == nil && offered != host.client.canStop(follow))
+            || startButton.isHidden == offersStart { update() }
     }
 
     func update() {
         subtitle.stringValue = agentName + " · " + linkLabel
         subtitle.setAccessibilityLabel(subtitle.stringValue)
-        let offered = (stopButton.isHidden, isConfirmingStop)
-        let leavingStop = window?.firstResponder === stopButton
-        let refocus = refreshStop() || (leavingStop && stopButton.isHidden && !isConfirmingStop)
+        let offered = (stopButton.isHidden, startButton.isHidden, isConfirmingStop)
+        let focused = window?.firstResponder
+        let promptClosed = refreshStop()
+        startButton.isHidden = !offersStart
+        let lost = [stopButton, startButton].contains { $0 === focused && $0.isHidden } && !isConfirmingStop
+        let refocus = promptClosed || lost
         if let stopNotice {
             show(stopNotice)
         } else if follow.missing {
@@ -145,7 +157,7 @@ import NovaClient
             show(nil)
         }
         needsLayout = true
-        if offered != (stopButton.isHidden, isConfirmingStop) { relinkKeys() }
+        if offered != (stopButton.isHidden, startButton.isHidden, isConfirmingStop) { relinkKeys() }
         if refocus { window?.makeFirstResponder(done) }
         let anchor = Anchor(trace, clip: scroll.contentView, focus: window?.firstResponder)
         let before = trace.order.map { $0.step?.key }

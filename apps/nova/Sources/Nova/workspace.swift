@@ -58,7 +58,7 @@ extension Lifetime {
     func workspaceURL(for client: Conversation) throws -> URL? {
         guard let server = client.server?.id, let viewer = client.viewerID else { return nil }
         if parity {
-            guard ["windows", "relaunch", "panes", "restore-panes"].contains(CommandLine.arguments[2]) else { return nil }
+            guard ["windows", "relaunch", "panes", "restore-panes", "live-task", "live-return"].contains(CommandLine.arguments[2]) else { return nil }
             return URL(fileURLWithPath: CommandLine.arguments[6]).appending(path: "workspace.json")
         }
         let scope = try JSONEncoder().encode([String(port), server, viewer])

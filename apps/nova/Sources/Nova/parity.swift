@@ -21,7 +21,7 @@ import AppKit
         let env = ProcessInfo.processInfo.environment
         guard args.count == (foreground ? 8 : 7), args[1] == "--parity",
             ["tabs", "sidebar", "restore"].contains(args[2]) == foreground,
-            ["send", "read", "tabs", "panes", "sidebar", "restore", "home", "commands", "windows", "relaunch", "restore-panes"].contains(args[2])
+            ["send", "read", "tabs", "panes", "sidebar", "restore", "home", "commands", "windows", "relaunch", "restore-panes", "live-task", "live-return"].contains(args[2])
                 || ChatStep(rawValue: args[2]) != nil,
             env["NODE_ENV"] == "test", env["HAUS_DEV_STACK"] == "1",
             let run = env["HAUS_E2E_RUN_ID"], !run.isEmpty,
@@ -39,6 +39,17 @@ import AppKit
         let args = CommandLine.arguments
         let markers = [args[4], args[5]]
         let output = URL(fileURLWithPath: args[6])
+        if args[2] == "live-task" || args[2] == "live-return" {
+            guard ProcessInfo.processInfo.environment["HAUS_NOVA_LIVE"] == "1" else {
+                throw Failure(reason: "Live Task checks require explicit opt-in")
+            }
+            do { try await liveTask(surface, output: output, restoring: args[2] == "live-return") }
+            catch {
+                try capture(surface, to: output.appendingPathComponent("nova-failed.png"))
+                throw error
+            }
+            return
+        }
         if args[2] == "restore-panes" {
             return try await restorePanes(surface, draft: args[4], marker: String(args[5].dropFirst(5)), output: output)
         }
@@ -115,6 +126,7 @@ import AppKit
         let png = try surface.renderer.snapshot(
             surface.scene, time: surface.time,
             overlays: [surface.transcript.scroll, surface.transcript.engagement, surface.transcript.latest,
+                       surface.transcript.turn, surface.transcript.turn.step,
                        surface.editorScroll,
                        surface.files, surface.mentions.overlay, surface.promptScroll, surface.commands,
                        surface.actions, surface.viewer, surface.addressBar] + surface.scene.newTabPage.overlays
@@ -191,8 +203,8 @@ import AppKit
         }
     }
 
-    static func wait(_ goal: String, until done: () -> Bool) async throws {
-        let deadline = ContinuousClock.now + .seconds(10)
+    static func wait(_ goal: String, timeout: Duration = .seconds(10), until done: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + timeout
         while !done() {
             guard ContinuousClock.now < deadline else { throw Failure(reason: goal) }
             try await Task.sleep(for: .milliseconds(50))

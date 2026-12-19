@@ -21,6 +21,13 @@ Home. Click the compose icon beside the tabs or choose Go → New Task to return
 The worktree Server owns real writes. With an attached Computer, a Task can start an
 Agent turn. Use the isolated comparison below for an inert demo.
 
+In an active Task, choose **Turn details** beside the current step to inspect tools.
+Use **Answer…** under a Decision or open it in Inbox. Escape keeps the composer draft.
+For owners and admins, **Stop Agent** clears queued messages across chats and stops child
+Task Agents. **Start Agent** allows new messages. Send a follow-up to continue.
+If you closed the dialog, open the Task through **Find tasks** to start its stopped Agent.
+[Live checks](parity/README.md#live-task-checks) use a separate development Server.
+
 Click a conversation, type a message and press Return or click Send. Messages and read receipts
 go to the worktree Server. The latest visible message counts as read while the window has
 focus. A hidden channel can still gain an unread badge.

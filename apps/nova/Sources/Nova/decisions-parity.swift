@@ -17,6 +17,8 @@ extension Parity {
         let focusedEntryLabel: String
         let quoted: Bool
         let quoteTitle, quoteLabel: String
+        let inlineLabel: String
+        let inlineEscapeRestoredFocus, inlineGoneAfterAnswer: Bool
     }
 
     static func decisions(_ surface: Surface, _ data: Data, output: URL) async throws -> some Encodable {
@@ -26,6 +28,7 @@ extension Parity {
             client.messages?.contains(where: { $0.id == request.messageID }) == true,
             replies(to: request.messageID, in: client).isEmpty
         else { throw Failure(reason: "Expected the unanswered Decision in #all") }
+        let inlineLabel = try await inlineAnswer(request, surface)
 
         guard let inbox = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.command, .option],
                 timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
@@ -96,6 +99,9 @@ extension Parity {
                 $0.identifier?.rawValue == "quote/" + reply.id
             }), !quote.visibleRect.isEmpty, !quote.isHiddenOrHasHiddenAncestor
         else { throw Failure(reason: "The answer does not show its Decision quote") }
+        try await wait("Stop offering an answer under the answered Decision") {
+            !surface.transcript.blocks.answers.values.contains { $0.decisionID == request.decisionID }
+        }
         try capture(surface, to: output.appendingPathComponent("nova.png"))
         return DecisionReport(
             decisionID: request.decisionID, replyID: reply.id, parentID: request.messageID,
@@ -104,7 +110,34 @@ extension Parity {
             visibleReplies: visible(in: surface, matching: [request.option]).count,
             keyboardOpened: true, keyLoopContained: keyLoopContained, escapeRestoredFocus: true,
             focusAfterAnswer: true, focusedEntryLabel: focusedEntryLabel, quoted: true,
-            quoteTitle: quote.title, quoteLabel: quote.accessibilityLabel() ?? "")
+            quoteTitle: quote.title, quoteLabel: quote.accessibilityLabel() ?? "",
+            inlineLabel: inlineLabel, inlineEscapeRestoredFocus: true, inlineGoneAfterAnswer: true)
+    }
+
+    /// The Decision's own Message opens the same panel from the keyboard without leaving #all.
+    /// Escape returns to that button with the composer draft untouched.
+    private static func inlineAnswer(_ request: DecisionRequest, _ surface: Surface) async throws -> String {
+        let client = surface.client
+        func button() -> DecisionAnswerButton? {
+            surface.transcript.blocks.answers.values.first { $0.decisionID == request.decisionID }
+        }
+        try await wait("Offer an answer under the Decision") { button() != nil }
+        try type("Keep this Decision draft", in: surface)
+        let draft = client.draft.text
+        guard let window = surface.window, let inline = button(), let label = inline.accessibilityLabel(),
+            label == "Answer Decision: " + request.question, inline.chatID == client.chatID,
+            window.makeFirstResponder(inline), window.firstResponder === inline
+        else { throw Failure(reason: "The Decision Message lacks a focusable answer button") }
+        try stroke(36, "\r", on: inline)
+        try await wait("Open the Decision from its Message") { surface.decisionDialog != nil }
+        guard let dialog = surface.decisionDialog, dialog.decision.id == request.decisionID,
+            dialog.choices.map(\.title) == request.options, focused(in: dialog, window)
+        else { throw Failure(reason: "The Message opened a different or unfocused Decision panel") }
+        try stroke(53, "\u{1b}", on: window.firstResponder as? NSView)
+        guard surface.activeDialog == nil, window.firstResponder === inline, client.selected?.isAll == true,
+            client.draft.text == draft, replies(to: request.messageID, in: client).isEmpty
+        else { throw Failure(reason: "Escape did not return to the Decision Message with the draft intact") }
+        return label
     }
 
     private static func replies(to messageID: String, in client: Conversation) -> [ChatMessage] {
@@ -131,7 +164,7 @@ extension Parity {
         throw Failure(reason: "Tab never returns to the answer field")
     }
 
-    private static func stroke(_ code: UInt16, _ characters: String, on view: NSView?) throws {
+    static func stroke(_ code: UInt16, _ characters: String, on view: NSView?) throws {
         guard let view, let window = view.window, window.firstResponder === view,
             let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [],
                 timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,

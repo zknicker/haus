@@ -11,6 +11,7 @@ package struct TaskDetails: Sendable, Equatable {
 
     package let id, shortID, title, status: String
     package let archived: Bool
+    package let stoppedAgentID: String?
     package let version: Int
     package let chatID: String?
     package let origin: TaskOrigin?
@@ -47,11 +48,22 @@ extension Conversation {
                 "task.list", input: TaskListInput(serverID: ticket.serverID, archived: archived))
             children += page.filter { $0.parentTask?.id == id }
         }
+        var stopped: String?
+        if canStopAgents, task.archivedAt == nil, let agent = task.agentId {
+            do {
+                let delivery = try await client.call(
+                    AgentProcedures.deliveryState, AgentTarget(agentID: agent, serverID: ticket.serverID))
+                if delivery.agentID == agent, delivery.stopped { stopped = agent }
+            } catch {
+                // A missing delivery snapshot must not block opening the Task.
+                if !Task.isCancelled { print("Task delivery unavailable", error.localizedDescription) }
+            }
+        }
         guard scope.isCurrent(ticket), task.id == id else { throw TaskUnavailable() }
         let place = task.origin.flatMap { origin in chats.first { $0.id == origin.chatID } }
         return TaskDetails(
             id: task.id, shortID: task.shortId, title: task.title, status: task.status,
-            archived: task.archivedAt != nil, version: task.version, chatID: task.chatId,
+            archived: task.archivedAt != nil, stoppedAgentID: stopped, version: task.version, chatID: task.chatId,
             origin: task.origin, originPlace: place?.sidebarTitle,
             parentTitle: task.parentTask?.title,
             subtasks: children.sorted { $0.shortId < $1.shortId }.map {
@@ -87,7 +99,7 @@ private struct WireTask: Decodable, Sendable {
     let id, shortId, title, activity: String
     let archivedAt: String?
     let version: Int
-    let chatId: String?
+    let chatId, agentId: String?
     let origin: TaskOrigin?
     let parentTask: Parent?
 
