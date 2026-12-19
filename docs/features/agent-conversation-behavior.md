@@ -56,7 +56,13 @@ such as “Keep the existing URLs.” A standalone Task needs a self-contained r
 A short title names the work in the sidebar. The first paragraph explains what the crew will
 do and why it matters in one plain sentence. A blank line separates that preview from
 setup steps and reference IDs. The full brief preserves the person’s terms, limits and links.
-A simple question can stand alone. The Task's
+A simple question can stand alone.
+
+New Servers start with an editable Task naming convention in Drive at `haus/AGENTS.md`.
+Teams can change it there, for example to request an emoji prefix on standalone Tasks.
+Seeding leaves existing rules in place. Tasks started from an active Issue inherit its title.
+
+The Task's
 first useful contribution is a finding or question. Its Captain hears when the turn ends and
 can answer a simple lookup from fresh, specific evidence the crew gathered. A claim of readiness
 still needs evidence from the work itself, such as checks on the current PR head.
