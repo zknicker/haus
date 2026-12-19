@@ -59,9 +59,9 @@ public extension NSAttributedString.Key {
             let code = raw.hasSuffix("\n") ? String(raw.dropLast()) : raw
             paragraph.headIndent += KitMetrics.spacing * 3
             paragraph.firstLineHeadIndent += KitMetrics.spacing * 3
-            let label = language.flatMap { $0.isEmpty ? nil : $0 } ?? "Plain text"
+            let label = CodeLanguage.label(language ?? "")
             body.append(NSAttributedString(string: label.uppercased() + "\n", attributes: [
-                .font: NSFont.systemFont(ofSize: 11, weight: .medium),
+                .font: NSFont.systemFont(ofSize: 11, weight: .medium), .kern: 0.4,
                 .foregroundColor: palette[.muted],
             ]))
             let start = body.length

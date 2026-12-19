@@ -1,24 +1,31 @@
 # Haus Nova delivery plan
 
-[Strata](../../docs/internals/strata.md) governs architecture and review. Integrate one
-[journey](parity/inventory.json) at a time with separate file ownership and proof per task.
+Follow [Strata](../../docs/internals/strata.md) and verify each [journey](parity/inventory.json).
+
+### Live chat · 2026-12-19 UTC
+
+[Checks](parity/README.md#history-and-typing) · dirty `54f1bba70`, build `56960b0f`.
+`chat.engagements` kept a draft through a reply, opened its turn and undid a mention.
+`agent.turn` kept tool focus through reconnect with zero drift or chat refreshes.
+Nova uses a dialog where Electron has a panel. Review led to an accessible exit
+during Stop, a fresh profile read after Start and a separate undo step for mentions.
+`chat.history` kept code selection and position twice after one earlier 84 pt jump.
+Track that jump. Gallery matches Electron’s medium Decision reply and Inbox actions.
+Verify multi-Agent menus, live execution and physical input separately. The checks
+use a recording runner. The attachment strip compares rendered pixels on confirmation.
 
 ### Haus Kit · App shell
 
-[Gallery](../../docs/internals/native-gallery.md#explore-the-five-layers) composes tabs,
-sidebar, a searchable menu, a resizable brief and AI chat around local fixtures. Compare
-the shared sidebar controls in `shell.commands` and the split in `shell.panes`. The fixed
-favorites and brief demonstrate interactions.
+[Gallery](../../docs/internals/native-gallery.md#explore-the-five-layers) composes the shell
+and AI chat with local fixtures. Compare `shell.commands` and `shell.panes` in Nova.
 
 ### Captains, settings, Drive and browser · 2026-12-18 UTC
 
-36 of 43 journeys have drivers. [Comparison guide](parity/README.md#captains-settings-drive-and-browser)
-Open a Captain’s profile for Reminders, Triggers, Skills and Usage. Use the Nova
-menu for Appearance or Notifications. Check uploads, revision restore and sharing
-from Drive. See the comparison guide for what the isolated harness can verify.
-Native dialogs differ from Electron’s full pages and drawers. Check the listed
-behaviors separately from visual parity. Next, isolate session and access changes
-before tackling account connections, Device permissions, vaults and updates.
+[36 of 43 journeys have drivers](parity/README.md#captains-settings-drive-and-browser).
+Use Profile to start stopped Captains or inspect Reminders, Triggers, Skills and Usage.
+Owners and Admins can stop Agents across chats, including child Task agents.
+Compare dialog behavior separately from layout. Isolate session and access changes
+before account connections, Device permissions, vaults and updates.
 
 ### Agent work and Decisions · 2026-12-18 UTC
 
@@ -29,17 +36,11 @@ modal details and a simpler Work list. The board lives inside the Issue window.
 
 ### Chat and Captains · 2026-12-18 UTC
 
-[Chat and Captain checks](parity/README.md#chat-and-captains)
-cover creating, archiving and restoring Projects, viewing and creating Captains, filtered
-search, typed references and recovery after a Server restart. Keep sidebar and tab
-foreground checks pending. A driver records specific behavior and can still expose differences.
-
-Review caught missing remote lifecycle updates, polling after creation, an unreadable
-archive selection, hidden search failures and a misleading empty Project after a failed read.
-Use Server events, existing row selection drawing, one modal focus boundary and scoped reads.
-Nova opens profiles read-only. Match editing and the full archived transcript separately.
-Search uses a panel and lacks the destination highlight. Opening closed Tasks and archived
-matches from search remains open. No live VoiceOver or physical input was required.
+[Chat and Captain checks](parity/README.md#chat-and-captains) cover Projects, Captain
+creation, search, references and Server restart. Sidebar and tab foreground checks remain.
+Review caught stale lists, hidden read failures and an unreadable archive selection.
+Use Server events, scoped reads and one modal focus boundary. Profile editing, full
+archived transcripts, search highlighting and opening closed results remain open.
 
 ### Workspace windows · 2026-12-18 UTC
 
@@ -249,8 +250,7 @@ preserves the reader’s anchor. Skill suggestions still need a comparison with 
 
 [History and typing](parity/README.md#history-and-typing) · 2026-12-18 UTC
 
-On the local diff over `2b31513d6`, `chat.history` held the anchor within one point through
-Back and resize, measured zero drift on prepend and kept selection, Copy and picker focus.
+`chat.history` held the anchor through Back and resize and kept selection, Copy and picker focus.
 Gallery’s Live story samples the jump at 30, 75 and 180 ms and interrupts it with a wheel event.
 After review we confirmed Surface reports visibility after refresh. The initial viewports differ.
 Physical momentum and display pacing remain unverified.

@@ -36,7 +36,10 @@ extension Parity {
         let code = (view.string as NSString).range(of: request.code, range: anchor.range)
         let label = (view.string as NSString).range(of: "Guide", range: anchor.range)
         let body = (view.string as NSString).substring(with: anchor.range)
+        let header = code.location == NSNotFound ? "" : (view.string as NSString).substring(
+            with: (view.string as NSString).paragraphRange(for: NSRange(location: code.location - 1, length: 0)))
         guard selected.location != NSNotFound, code.location != NSNotFound, label.location != NSNotFound,
+            header == "SWIFT\n",
             body.contains("•\u{00a0}"), body.contains("3.\u{00a0}"),
             let block = anchor.code.first, block.numbers.count == 2,
             block.numbers.allSatisfy({ block.box.contains($0) }),
@@ -47,13 +50,14 @@ extension Parity {
 
         guard surface.window?.makeFirstResponder(view) == true else { throw Failure(reason: "Messages cannot focus") }
         view.setSelectedRange(selected)
+        try capture(surface, to: output.appendingPathComponent("nova-before-prepend.png"))
         try await wait("Read earlier history from the Server") {
             !client.isReading && transcript.rows.contains { $0.message.id == request.olderID }
         }
         let after = try historyRow(request.anchorID, in: surface)
         let displacement = after.box.minY - view.visibleRect.minY - before
         guard abs(displacement) <= 1, view.visibleRect.intersects(after.box) else {
-            throw Failure(reason: "Older page moved the anchor by \(displacement) points at scroll \(view.visibleRect.minY)")
+            throw Failure(reason: "Older page moved the anchor by \(displacement) points from \(before) at scroll \(view.visibleRect.minY)")
         }
         NSApp.sendAction(#selector(NSText.copy(_:)), to: view, from: nil)
         guard let copiedText = clipboard.string(forType: .string), copiedText == request.selectedText else {
@@ -85,6 +89,16 @@ extension Parity {
         try hit(copyCode, in: surface)
         guard clipboard.string(forType: .string) == request.code else {
             throw Failure(reason: "The code copy button changed the source")
+        }
+        // Copied shows on the shared Kit face; a repeat press copies again and stays Copied.
+        guard let face = (copyCode as? CopyCodeButton)?.face, face.copied, copyCode.toolTip == "Copied",
+            copyCode.accessibilityLabel() == "Copy code", view.selectedRange() == selection
+        else { throw Failure(reason: "Copy code showed no Copied feedback or moved the selection") }
+        try capture(surface, to: output.appendingPathComponent("nova-code-copied.png"))
+        clipboard.clearContents()
+        try hit(copyCode, in: surface)
+        guard face.copied, clipboard.string(forType: .string) == request.code else {
+            throw Failure(reason: "A repeat Copy code press lost its feedback or the source")
         }
         view.scroll(CGPoint(x: 0, y: readingTop))
         // A chat behind another destination must reopen at the same message,

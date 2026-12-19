@@ -138,12 +138,18 @@ struct ComposerMentionQuery: Equatable {
     {
         guard let trigger = ComposerMentionTrigger(kind: option.kind) else { return plain(option.insertText, in: editor) }
         let identity = ComposerMentionIdentity(id: option.id, name: option.kind == .skill ? option.insertText : option.label)
+        return insertion(identity, trigger: trigger, replacing: range, in: editor, avatars: avatars)
+    }
+
+    static func insertion(_ identity: ComposerMentionIdentity, trigger: ComposerMentionTrigger,
+                          replacing range: NSRange, in editor: KitEditor, avatars: ComposerMentionAvatars) -> NSAttributedString
+    {
         let label = String(trigger.rawValue) + identity.name
         let wireLabel = label.replacingOccurrences(of: "&", with: "&amp;")
             .replacingOccurrences(of: "[", with: "&#91;")
             .replacingOccurrences(of: "]", with: "&#93;")
             .components(separatedBy: .newlines).joined(separator: " ")
-        let markdown = "[\(wireLabel)](\(option.id))"
+        let markdown = "[\(wireLabel)](\(identity.id))"
         let replacement = NSMutableAttributedString(attributedString: attributed(
             identity, markdown: markdown, in: editor, avatars: avatars))
         let suffix = (editor.string as NSString).substring(from: NSMaxRange(range))

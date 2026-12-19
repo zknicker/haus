@@ -94,11 +94,17 @@ extension AttachmentMetadata {
                 paragraph.tailIndent = -KitMetrics.bubbleX
                 paragraph.lineBreakMode = .byTruncatingTail
                 let line = name + (quote.map { " replied to " + $0.author.name } ?? "") + "\n"
+                let start = text.length
                 text.append(NSAttributedString(string: line, attributes: [
                     .font: NSFont.systemFont(ofSize: 13, weight: .medium),
                     .foregroundColor: palette[end || quote != nil ? .muted : .accent_text],
                     .paragraphStyle: paragraph,
                 ]))
+                if case .agent(let id, _) = message.author, captainLinks.canMention(id, in: message.posted),
+                    let url = Transcript.authorMentionURL(agentID: id) {
+                    text.addAttributes([.link: url, .toolTip: "Mention \(name)"],
+                                       range: NSRange(location: start, length: name.utf16.count))
+                }
             }
             let body = styled(prepared, before: header ? 0 : gap)
             let range = NSRange(location: text.length, length: body.length - 1)

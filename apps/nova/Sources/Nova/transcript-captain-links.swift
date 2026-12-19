@@ -21,4 +21,10 @@ struct TranscriptCaptainLinks: Equatable {
         guard let serverID, message?.serverID == serverID else { return nil }
         return targets[url.absoluteString]
     }
+
+    /// A Captain's name above its messages can mention it only when it is in the same list.
+    func canMention(_ agentID: String, in message: ChatMessage?) -> Bool {
+        guard let serverID, message?.serverID == serverID else { return false }
+        return targets.values.contains(agentID)
+    }
 }

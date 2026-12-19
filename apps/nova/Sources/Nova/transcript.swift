@@ -31,6 +31,7 @@ import HausModels
     let media = TranscriptMedia()
     let blocks = TranscriptBlocks()
     var manualStamps = false
+    var codeCopies: [CopyCodeButton] = []
     var movingStickers: [KitSticker] = []
     var rowDecorations: [MessageDecorations] = []
     var updating = false
@@ -58,6 +59,11 @@ import HausModels
         guard let url = link as? URL else { return true }
         if url.isWebLink {
             openLink(url)
+        } else if let agent = Self.mentionedAuthor(url) {
+            guard let surface, !view.isHiddenOrHasHiddenAncestor, viewer == surface.client.viewerID,
+                let storage = textView.textStorage, charIndex < storage.length,
+                storage.attribute(.link, at: charIndex, effectiveRange: nil) as? URL == url else { return true }
+            surface.mentionAuthor(agentID: agent)
         } else if let surface, !view.isHiddenOrHasHiddenAncestor,
             let row = rows.first(where: { NSLocationInRange(charIndex, $0.range) }),
             row.message.posted?.chatID == surface.client.chatID,

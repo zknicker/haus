@@ -97,12 +97,12 @@ extension Parity {
                     throw Failure(reason: "Arrow focus failed")
                 }
             }
-            guard last.visibleRect.width == last.bounds.width,
+            guard fullyVisible(last),
                 tiles[0].visibleRect.width < tiles[0].bounds.width
             else { throw Failure(reason: "File visible rect \(last.visibleRect) of \(last.bounds)") }
             try capture(surface, to: output.appendingPathComponent("nova-strip-edge.png"))
             for tile in tiles.dropFirst().reversed() { try chatKey(tile, 123) }
-            guard window.firstResponder === tiles[0], tiles[0].visibleRect.width == tiles[0].bounds.width
+            guard window.firstResponder === tiles[0], fullyVisible(tiles[0])
             else { throw Failure(reason: "Left arrow did not reveal the first image") }
             try hit(tiles[0], in: surface)
             let viewer = surface.viewer
@@ -140,7 +140,7 @@ extension Parity {
             surface.refresh()
             try chatKey(viewer.next, 53)
             guard viewer.isHidden, let button = surface.transcript.control(.init(files[0].id)),
-                button === tiles[0], window.firstResponder === button, button.visibleRect == button.bounds
+                button === tiles[0], window.firstResponder === button, fullyVisible(button)
             else {
                 throw Failure(reason: "Escape did not restore the thumbnail")
             }
@@ -221,11 +221,19 @@ extension Parity {
             let fresh = confirmed.enclosingScrollView
         else { throw Failure(reason: "Confirmation lost the last file") }
         let restored = fresh.documentVisibleRect.minX
-        guard restored == offset, confirmed.visibleRect.contains(confirmed.bounds.insetBy(dx: 0.5, dy: 0.5)) else {
+        let scale = surface.window?.backingScaleFactor ?? 1
+        guard (restored * scale).rounded() == (offset * scale).rounded(), fullyVisible(confirmed) else {
             throw Failure(reason: "Pending offset \(offset), confirmed \(fresh.documentVisibleRect), last file \(confirmed.visibleRect) of \(confirmed.bounds)")
         }
         try capture(surface, to: output.appendingPathComponent("nova-attachments-confirmed.png"))
         return Delivered(messageID: posted.id, pendingFilenames: pending, attachments: posted.attachments,
                          pendingOffset: offset, confirmedOffset: restored)
+    }
+
+    // An AppKit clip can end at a fractional point after a row rebuild. Compare
+    // all four edges at the display’s actual resolution and report the raw offsets.
+    private static func fullyVisible(_ tile: NSView) -> Bool {
+        tile.backingAlignedRect(tile.visibleRect, options: .alignAllEdgesNearest)
+            == tile.backingAlignedRect(tile.bounds, options: .alignAllEdgesNearest)
     }
 }

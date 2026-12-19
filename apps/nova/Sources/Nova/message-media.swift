@@ -82,7 +82,7 @@ import NovaClient
     var messageID: String?
     var reactions: ReactionPile?
     var claim: ClaimChip?
-    var code: [NSButton] = []
+    var code: [CopyCodeButton] = []
     var tasks: [TaskBranchButton] = []
 
     func remove() {
@@ -184,15 +184,17 @@ extension Transcript {
                 local.claim = chip
                 view.addSubview(chip)
             }
-            local.code = codeButtons(for: row, color: palette[.text])
+            if !row.code.isEmpty {
+                let prior = row.message.id.flatMap { previous[$0] }?.code ?? []
+                local.code = codeButtons(for: row, previous: prior, palette: palette)
+            }
             local.tasks = row.message.tasks.map { TaskBranchButton($0, palette: palette, target: self) }
             for button in local.tasks { view.addSubview(button) }
             local.place(for: row, in: view)
             return local
         }
-        for local in rowDecorations {
-            for button in local.code { view.addSubview(button) }
-        }
+        codeCopies = rowDecorations.flatMap(\.code)
+        for button in codeCopies { view.addSubview(button) }
     }
 
     func placeDecorations() -> Bool {

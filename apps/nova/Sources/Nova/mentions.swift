@@ -117,6 +117,35 @@ import HausModels
         return false
     }
 
+    /// Inserts an option at the caret the way choosing it from the menu does. It replaces an open
+    /// `@` query or the selection, keeps the rest of the draft, and undoes as one step.
+    func insert(_ identity: ComposerMentionIdentity, in surface: Surface) {
+        let editor = surface.editor
+        guard !replacing, let storage = editor.textStorage else { return }
+        if editor.hasMarkedText() { editor.unmarkText() }
+        let selection = editor.selectedRange()
+        guard selection.location != NSNotFound, NSMaxRange(selection) <= storage.length else { return }
+        let active = ComposerMentionQuery(in: editor).flatMap { $0.trigger == .person ? $0 : nil }
+        let range = active?.range ?? ComposerMentionText.expanding(selection, in: storage)
+        close()
+        let value = NSMutableAttributedString(attributedString: ComposerMentionText.insertion(
+            identity, trigger: .person, replacing: range, in: editor, avatars: avatars))
+        if active == nil, range.location > 0 {
+            let unit = (storage.string as NSString).character(at: range.location - 1)
+            let spaced = Unicode.Scalar(unit).map(CharacterSet.whitespacesAndNewlines.contains) ?? false
+            if !spaced { value.insert(ComposerMentionText.plain(" ", in: editor), at: 0) }
+        }
+        // A transcript link can activate while the composer’s typing group is open.
+        // Split only the automatic outer group here, never during replay or menu edits.
+        editor.breakUndoCoalescing()
+        if let undo = editor.undoManager, undo.groupsByEvent, undo.groupingLevel == 1,
+            !undo.isUndoing, !undo.isRedoing {
+            undo.endUndoGrouping()
+            undo.beginUndoGrouping()
+        }
+        replace(value, in: range, editor: editor)
+    }
+
     func replaceText(_ value: String, in range: NSRange, editor: KitEditor) {
         replace(ComposerMentionText.plain(value, in: editor), in: range, editor: editor)
     }

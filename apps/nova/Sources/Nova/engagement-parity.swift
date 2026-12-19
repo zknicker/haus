@@ -53,6 +53,11 @@ extension Parity {
         try await wait("Keep typing after the interim reply appears") {
             !strip.isHidden && transcript.rows.contains { $0.message.posted?.content == request.interim }
         }
+        let draft = "Can you share the next step?"
+        let caret = NSRange(location: 8, length: 0)
+        surface.focusComposer()
+        surface.editor.insertText(draft, replacementRange: NSRange(location: 0, length: 0))
+        surface.editor.setSelectedRange(caret)
         try signal("interim")
         try await wait("Present the final reply and launch its confirmation face") {
             strip.isHidden && strip.launches.isShowing(.reply)
@@ -62,6 +67,22 @@ extension Parity {
         guard strip.frame.height == EngagementStrip.height, transcript.scroll.frame == frame,
             surface.editorScroll.frame == editor else { throw Failure(reason: "The finished turn shifted the chat layout") }
         try captureFace("settled")
+        guard let row = transcript.rows.first(where: { $0.message.posted?.content == request.reply }),
+            let runID = row.message.posted?.runID, surface.window?.firstResponder === surface.editor,
+            surface.editor.string == draft, surface.editor.selectedRange() == caret
+        else { throw Failure(reason: "The final reply lost its run or disturbed the draft") }
+        try expose(row, in: surface, context: true)
+        try capture(surface, to: output.appendingPathComponent("nova-engagement-menu.png"))
+        try messageAction("View turn details", in: surface)
+        guard let dialog = surface.activeDialog as? TurnDialog, dialog.follow.target.runID == runID,
+            dialog.follow.target.agentID == request.agentID, dialog.stopButton.isHidden
+        else { throw Failure(reason: "The reply didn’t open its own turn in read-only mode") }
+        try await wait("Read the posted turn") { dialog.follow.reads > 0 }
+        try chatKey(dialog.done, 53)
+        guard surface.activeDialog == nil, client.turn == nil, surface.editor.string == draft,
+            surface.editor.selectedRange() == caret
+        else { throw Failure(reason: "Closing turn history lost the draft or left the journal open") }
+        try verifyAuthorMention(surface)
         return EngagementReport(agentID: request.agentID, label: request.label, interim: request.interim,
                                 reply: request.reply, heldBeforeReply: heldBeforeReply)
 

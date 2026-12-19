@@ -85,8 +85,9 @@ link action and Return and verifies that Back restores the draft.
 
 - [`chat.history`](../../website/e2e/nova/history.spec.ts) inserts 120 messages. Select
   a heading next to nested lists, code and a link. Check the selection and scroll offset
-  after an older page arrives and as Nova narrows to 720 points and back. The same Copy code
-  button must stay inside its panel. Compare behavior on incoming messages, a growing draft and
+  after an older page arrives and as Nova narrows to 720 points and back. Check `nova-before-prepend.png` and
+  `nova-code-copied.png` for the reading position and Copy feedback. The Copy button
+  stays inside the panel. Compare behavior on incoming messages, a growing draft and
   Send. Nova leaves the chat and goes Back both while reading and while following. It
   checks the bottom inset, moves 8 and 12 points from the end, then sends a pixel wheel
   event with the message toolbar visible. Inspect `nova-hover.png`, `nova-scrolled.png`
@@ -96,6 +97,17 @@ link action and Return and verifies that Back restores the draft.
   Server's recording runner. Check a Captain's typing label, leave and return while it
   is active, then observe an interim message and the final reply. The `*-engagement-live.png`
   and `*-engagement-settled.png` captures show the space reserved above the composer.
+  Nova also holds a draft and caret through the final reply. Use **View turn details**
+  on the reply to inspect its run (see `nova-engagement-menu.png`). Escape closes it.
+  Return on the Captain’s name inserts a mention. Undo restores the prior draft.
+  A second activation checks replacement of an unfinished @ query.
+- [`agent.turn`](../../website/e2e/nova/turn.spec.ts) streams a journal for a recording
+  runner on the disposable Server. Keep an expanded tool focused while new evidence
+  arrives, scroll up, hide the app and reconnect. Compare the expanded tool in both
+  clients. Nova also declines Stop by Return and Escape, then explicitly stops the
+  fixture Agent and starts it again from its profile. Check `nova-stop.png` and
+  `nova-stopped.png`. Stop affects all chats and child Task agents. Starting one
+  Agent does not restore cleared queues or restart children.
 
 ## Replies, reactions and files
 
@@ -116,6 +128,7 @@ isolated channel and checks the visible result against the Server.
   three text files per client. Check the pending rows, stored IDs, file hashes, order and
   type. Reload, traverse the strip and compare viewer navigation and zoom. Inspect
   `electron-strip-start.png` and `nova-strip-edge.png` at each minimum window width.
+  Nova compares offsets on the display’s pixel grid and records raw point values.
   The result records whether Electron clips the first file. A successful delivery and
   viewer check alone cannot establish layout parity at minimum width.
 
@@ -243,7 +256,7 @@ record IDs in each result. Only the test Server receives writes.
 | `agent.claims` | Change status and assignee from the chat chip and check the saved state after reload. |
 | `agent.activity` | Choose one Captain, reload, inspect the same turns and open details. Nova shows a dialog. |
 | `work.issues` | Link a Task, move the card and confirm the status in the list. Nova opens the board from an Issue. |
-| `agent.turn` | Inspect a running turn through streamed updates and reconnect. The harness supplies a local journal without executing tools. |
+| `agent.turn` | [Inspect live tools, reconnect and test Stop and Start](#history-and-typing) with a recording runner. |
 
 ## Captains, settings, Drive and browser
 
