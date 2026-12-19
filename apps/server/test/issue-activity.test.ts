@@ -31,8 +31,13 @@ test('shows a start once with its real brief, scoped to a member who can see the
         fixture.outsider.trpc.issue.activity.query({ serverId: fixture.serverId })
     ).rejects.toThrow();
     const entries = await activity();
-    expect(entries.filter((row) => row.code === issue.code)).toHaveLength(1);
-    expect(entries[0]).toMatchObject({
+    expect(
+        entries
+            .filter((row) => row.code === issue.code)
+            .map((row) => row.kind)
+            .sort()
+    ).toEqual(['move', 'start']);
+    expect(entries.find((row) => row.kind === 'start')).toMatchObject({
         kind: 'start',
         agentId: fixture.orbitAgentId,
         code: issue.code,
@@ -40,7 +45,7 @@ test('shows a start once with its real brief, scoped to a member who can see the
     });
 });
 
-test('a queued pickup stays quiet until served and gives way to a real lane change', async () => {
+test('a queued pickup stays quiet until served and stays visible after a lane change', async () => {
     const { serverId, channelId, orbitAgentId } = fixture;
     const { issue } = await fixture.owner.trpc.issue.create.mutate({
         serverId,
@@ -58,5 +63,6 @@ test('a queued pickup stays quiet until served and gives way to a real lane chan
     await post('/api/agent/issues/update', { code: issue.code, state: 'in_progress' });
     expect((await activity()).filter((item) => item.code === issue.code)).toMatchObject([
         { kind: 'move', to: 'in_progress' },
+        { kind: 'pickup' },
     ]);
 });

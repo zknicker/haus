@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { renderWithTrpc } from '../../test-support/trpc-test-provider.tsx';
 import { DecisionStack } from './decision-stack.tsx';
 import { inboxSelectedId } from './decisions-inbox.tsx';
+import { InboxActivity } from './inbox-activity.tsx';
 import { inboxDecisionRoute } from './inbox-decision-link.ts';
 import { openDecisionFixture } from './open-decision.fixture.ts';
 import { mergeInboxDecisions } from './use-inbox-decisions.ts';
@@ -69,4 +70,55 @@ describe('Inbox Decisions', () => {
         expect(html).toContain('Answered: Raise');
         expect(html).not.toContain('Keep it');
     });
+});
+
+test('the same Issue can appear as separate pickup, pause, and resume rows', () => {
+    const issue = {
+        agentId: 'agt_blippy',
+        byCrew: false,
+        code: 'TECH-65',
+        title: 'Verify reminder health',
+    };
+    const html = renderWithTrpc(
+        <MemoryRouter>
+            <Routes>
+                <Route element={<Outlet context={{ server: { id: 'srv_1', slug: 'acme' } }} />}>
+                    <Route
+                        index
+                        element={
+                            <InboxActivity
+                                selectedId="pause"
+                                onSelect={() => undefined}
+                                entries={[
+                                    {
+                                        ...issue,
+                                        id: 'resume',
+                                        kind: 'resume',
+                                        createdAt: '2026-12-19T01:15:46.823Z',
+                                    },
+                                    {
+                                        ...issue,
+                                        id: 'pause',
+                                        kind: 'wait',
+                                        reason: 'Second check',
+                                        nextCheckAt: '2026-12-19T01:15:40.000Z',
+                                        createdAt: '2026-12-19T01:12:40.000Z',
+                                    },
+                                    {
+                                        ...issue,
+                                        id: 'pickup',
+                                        kind: 'pickup',
+                                        createdAt: '2026-12-19T01:12:34.266Z',
+                                    },
+                                ]}
+                            />
+                        }
+                    />
+                </Route>
+            </Routes>
+        </MemoryRouter>
+    );
+    expect(html.match(/role="option"/gu)).toHaveLength(3);
+    expect(html).toMatch(/resumed.*paused.*picked up/su);
+    expect(html.match(/aria-selected="true"/gu)).toHaveLength(1);
 });

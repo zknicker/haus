@@ -127,7 +127,7 @@ export function issueIdOfWakeKey(dedupeKey: string) {
     return (prefix === 'issue-assign' || prefix === 'issue-event') && issueId ? issueId : null;
 }
 
-const issueAssignmentKeyPrefix = 'issue-assign:';
+export const issueAssignmentKeyPrefix = 'issue-assign:';
 
 export async function recipientAgent(tx: IssueTx, serverId: string, recipient: IssueWakeRecipient) {
     if (recipient.kind === 'captain') {

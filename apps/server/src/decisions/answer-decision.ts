@@ -103,6 +103,7 @@ async function closeAnswered(
         throw new DecisionClosedError();
     }
     return await clearIssueWaitForDecision(tx, {
+        answerMessageId: answer.messageId,
         decisionId: decision.id,
         serverId: decision.serverId,
     });

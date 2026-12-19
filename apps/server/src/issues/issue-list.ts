@@ -6,7 +6,7 @@ import {
     issueEventSchema,
     issuePriorities,
 } from '@haus/api';
-import { and, asc, eq, ilike, inArray, isNull, or, type SQL } from 'drizzle-orm';
+import { and, asc, eq, ilike, inArray, isNull, ne, or, type SQL } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
     issueEventsTable,
@@ -99,7 +99,13 @@ async function listIssueEvents(db: Reader, serverId: string, issueId: string) {
     const rows = await db
         .select()
         .from(issueEventsTable)
-        .where(and(eq(issueEventsTable.serverId, serverId), eq(issueEventsTable.issueId, issueId)))
+        .where(
+            and(
+                eq(issueEventsTable.serverId, serverId),
+                eq(issueEventsTable.issueId, issueId),
+                ne(issueEventsTable.kind, 'wait_started')
+            )
+        )
         .orderBy(asc(issueEventsTable.createdAt), asc(issueEventsTable.id));
     return rows.map((row) =>
         issueEventSchema.parse({

@@ -1,5 +1,5 @@
 import type { IssueActor } from '@haus/api';
-import { and, asc, eq, isNull, like } from 'drizzle-orm';
+import { and, asc, eq, isNull, like, sql } from 'drizzle-orm';
 import { agentInboxTable, issueWaitsTable, remindersTable } from '../postgres/schema.ts';
 import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
 import { actorColumns, actorFromColumns } from './issue-actor.ts';
@@ -7,6 +7,7 @@ import { IssueInvariantError } from './issue-errors.ts';
 import { prepareIssueUpdatedEvent } from './issue-events.ts';
 import type { IssueAgentWake } from './issue-inbox.ts';
 import { readIssue } from './issue-read.ts';
+import { archiveIssueWait, waitHistoryColumns } from './issue-wait-history.ts';
 import {
     cancelIssueWaitReminder,
     createIssueWaitReminder,
@@ -44,6 +45,7 @@ export async function setIssueWait(
         return { decisionLinkChanged: false, reminderId: existing?.reminderId ?? null };
     }
     if (existing?.reminderId) {
+        await archiveIssueWait(db, existing);
         await cancelIssueWaitReminder(db, input.serverId, existing.reminderId);
     }
     await retireIssueWaitWakes(db, input.serverId, input.issueId);
@@ -68,6 +70,7 @@ export async function setIssueWait(
             reminderId,
             reason: input.reason,
             serverId: input.serverId,
+            updatedAt: sql`clock_timestamp()`,
         })
         .onConflictDoUpdate({
             set: {
@@ -79,7 +82,7 @@ export async function setIssueWait(
                 ownerUserId: columns.userId,
                 reminderId: reminderId ?? null,
                 reason: input.reason,
-                updatedAt: now,
+                updatedAt: sql`clock_timestamp()`,
             },
             target: [issueWaitsTable.serverId, issueWaitsTable.issueId],
         });
@@ -112,7 +115,7 @@ async function requireDependency(
 
 async function readIssueWait(db: IssueWaitDb, serverId: string, issueId: string) {
     const [wait] = await db
-        .select()
+        .select(waitHistoryColumns)
         .from(issueWaitsTable)
         .where(and(eq(issueWaitsTable.serverId, serverId), eq(issueWaitsTable.issueId, issueId)))
         .limit(1);
@@ -161,38 +164,29 @@ function sameWait(
 }
 
 export async function clearIssueWait(
-    db: IssueWaitDb,
-    input: { issueId: string; serverId: string }
+    db: IssueWaitWriter,
+    input: { answerMessageId?: string; issueId: string; serverId: string }
 ) {
-    const rows = await db
-        .select({ decisionId: issueWaitsTable.decisionId, reminderId: issueWaitsTable.reminderId })
-        .from(issueWaitsTable)
-        .where(
-            and(
-                eq(issueWaitsTable.serverId, input.serverId),
-                eq(issueWaitsTable.issueId, input.issueId)
-            )
-        );
-    for (const row of rows) {
-        if (row.reminderId) {
-            await cancelIssueWaitReminder(db, input.serverId, row.reminderId);
-        }
-    }
-    await retireIssueWaitWakes(db, input.serverId, input.issueId);
-    await db
+    const [wait] = await db
         .delete(issueWaitsTable)
         .where(
             and(
                 eq(issueWaitsTable.serverId, input.serverId),
                 eq(issueWaitsTable.issueId, input.issueId)
             )
-        );
-    return Boolean(rows[0]?.decisionId);
+        )
+        .returning(waitHistoryColumns);
+    if (wait?.reminderId) {
+        await archiveIssueWait(db, wait, input.answerMessageId);
+        await cancelIssueWaitReminder(db, input.serverId, wait.reminderId);
+    }
+    await retireIssueWaitWakes(db, input.serverId, input.issueId);
+    return Boolean(wait?.decisionId);
 }
 
 export async function clearIssueWaitForDecision(
-    db: IssueWaitDb,
-    input: { decisionId: string; serverId: string }
+    db: IssueWaitWriter,
+    input: { answerMessageId?: string; decisionId: string; serverId: string }
 ) {
     const rows = await db
         .select({ issueId: issueWaitsTable.issueId })
@@ -205,7 +199,11 @@ export async function clearIssueWaitForDecision(
         );
     const events: PreparedRealtimeEvent[] = [];
     for (const row of rows) {
-        await clearIssueWait(db, { issueId: row.issueId, serverId: input.serverId });
+        await clearIssueWait(db, {
+            answerMessageId: input.answerMessageId,
+            issueId: row.issueId,
+            serverId: input.serverId,
+        });
         events.push(
             prepareIssueUpdatedEvent(await readIssue(db, input.serverId, row.issueId), true)
         );

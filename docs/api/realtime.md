@@ -181,7 +181,9 @@ every start. They restart with the same policy.
 * **Agent lifecycle** (`agent.onLifecycle`): `working`, `reading`, `sending` (after the Agent's
   message commits), `settled` (terminal proof), projected to coarse availability. Every run
   publishes it; `chatId` is null for a chatless run (a sub-agent wake or an Issue item). Settlement
-  invalidates Agent list, delivery state, and activity reads. Lifecycle owns activity only: a
+  invalidates Agent list, delivery state, and activity reads. The Inbox refreshes Issue activity
+  on chatless starts and settlement to pick up delivery receipts between Issue edits.
+  Lifecycle owns activity only: a
   `sending` notice reads no transcript, and a missed Agent message recovers like any other, on
   the message stream's next start.
 * **Agent activity** (`agent.onActivity`): semantic activity written before broadcast; the Server
