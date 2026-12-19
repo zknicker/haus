@@ -15,6 +15,7 @@ import {
 } from '../reminders/reminder-model.ts';
 import type { ServerPostCommitWork } from '../server-post-commit-work.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
+import { parseInsight, insightEnvelope, grantsMatch } from './background-insight.ts';
 import { type TriggerSourceLines, triggerEnvelope } from './trigger-envelope.ts';
 import { hashTriggerSecret, type TriggerClock } from './trigger-model.ts';
 
@@ -112,7 +113,8 @@ export async function recordTriggerFire(
     },
     now: Date
 ) {
-    const fireId = createOpaqueId('trf');
+    const insight = request.trigger.id.startsWith('trg_insight_');
+    const fireId = createOpaqueId(insight ? 'trf_insight' : 'trf');
     const [locked] = await tx
         .select()
         .from(triggersTable)
@@ -151,6 +153,21 @@ export async function recordTriggerFire(
         } satisfies TriggerFireCommit;
     }
 
+    const batch = insight ? parseInsight(request.payload, now, locked.createdAt) : null;
+    if (
+        insight &&
+        !(
+            batch &&
+            (await grantsMatch(
+                tx,
+                { agentId: locked.ownerAgentId, serverId: locked.serverId },
+                batch.binding
+            ))
+        )
+    ) {
+        return { outcome: { code: 'trigger_unavailable', status: 'refused' } as const };
+    }
+    const deferred = batch?.timing === 'next';
     const payloadBytes = Buffer.byteLength(request.payload);
     await tx.insert(triggerFiresTable).values({
         contentType: request.contentType,
@@ -165,20 +182,22 @@ export async function recordTriggerFire(
     await delivery.enqueue(tx, {
         agentId: locked.ownerAgentId,
         chatId: locked.anchorChatId,
-        content: triggerEnvelope({
-            contentType: request.contentType,
-            fireId,
-            github: request.github,
-            instruction: locked.instruction,
-            payload: request.payload,
-            payloadBytes,
-            title: locked.title,
-            triggerId: locked.id,
-        }),
+        content: batch
+            ? insightEnvelope(batch, fireId)
+            : triggerEnvelope({
+                  contentType: request.contentType,
+                  fireId,
+                  github: request.github,
+                  instruction: locked.instruction,
+                  payload: request.payload,
+                  payloadBytes,
+                  title: locked.title,
+                  triggerId: locked.id,
+              }),
         createdAt: now,
         dedupeKey: fireId,
         serverId: locked.serverId,
-        source: 'trigger',
+        source: deferred ? 'insight' : 'trigger',
     });
     await tx
         .update(triggersTable)
@@ -190,7 +209,9 @@ export async function recordTriggerFire(
         })
         .where(and(eq(triggersTable.serverId, locked.serverId), eq(triggersTable.id, locked.id)));
     return {
-        dispatch: { agentId: locked.ownerAgentId, serverId: locked.serverId },
+        dispatch: deferred
+            ? undefined
+            : { agentId: locked.ownerAgentId, serverId: locked.serverId },
         outcome: { fireId, status: 'accepted', triggerId: locked.id } as const,
     } satisfies TriggerFireCommit;
 }

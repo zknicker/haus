@@ -1,6 +1,7 @@
 import type { MessageCause } from '@haus/api';
 import type * as React from 'react';
 import { CursorHoverCard } from '../../../components/ui/cursor-hover-card.tsx';
+import { formatRelativeTime } from '../../../lib/format.ts';
 import { AgentProfileLink } from '../../members/agent-profile-link.tsx';
 import {
     ReferencePreviewHeader,
@@ -22,7 +23,10 @@ export function MessageCauseAvatarBadge({
     children: React.ReactNode;
 }) {
     const mark = <AutomationKeycap mark={causeKeycapMark(cause)} size={causeMarkSize} />;
-    const label = `${automationLabel[cause.kind]}: ${cause.title}`;
+    const label =
+        causeKeycapMark(cause).kind === 'insight'
+            ? 'Background insight'
+            : `${automationLabel[cause.kind]}: ${cause.title}`;
 
     return (
         <span className="relative inline-flex" data-message-cause="">
@@ -67,6 +71,20 @@ const automationLabel = {
 } as const satisfies Record<MessageCause['kind'], string>;
 
 export function MessageCauseHoverContent({ cause }: { cause: MessageCause }) {
+    const mark = causeKeycapMark(cause);
+    if (mark.kind === 'insight') {
+        return (
+            <ReferencePreviewHeader
+                mark={<AutomationKeycap mark={mark} size={16} />}
+                meta={formatRelativeTime(cause.firedAt)}
+                title="Background insight"
+            >
+                <ReferencePreviewText>
+                    This came up during a background review of mail and calendar changes.
+                </ReferencePreviewText>
+            </ReferencePreviewHeader>
+        );
+    }
     const attributionNote = messageCauseAttributionNote(cause);
     const description = messageCauseDescription(cause);
     const instruction = messageCauseInstruction(cause);

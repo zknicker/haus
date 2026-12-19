@@ -57,7 +57,7 @@ export async function markConcreteItemsServed(
             and(
                 eq(agentInboxTable.agentId, input.agentId),
                 eq(agentInboxTable.runId, input.runId),
-                inArray(agentInboxTable.source, [...concreteInboxSources]),
+                inArray(agentInboxTable.source, [...concreteInboxSources, 'insight']),
                 eq(agentInboxTable.state, 'accepted'),
                 isNull(agentInboxTable.servedAt)
             )

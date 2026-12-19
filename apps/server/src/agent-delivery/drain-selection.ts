@@ -11,6 +11,7 @@ import {
     isNoticelessInboxSource,
 } from './inbox-lanes.ts';
 import { leadWithInterrupts } from './interrupt-lead.ts';
+import { takeInsight } from './pending-insight.ts';
 import type { AgentDeliveryRow } from './store.ts';
 import * as store from './store.ts';
 import { readTaskContexts, taskContextChars } from './task-context.ts';
@@ -42,7 +43,8 @@ export async function startFrame(
           })
         : [];
     const greets = attachedRows.some(isGreetingRow);
-    const runRows = attachedRows.filter((row) => !isGreetingRow(row));
+    const insights = attachedRows.filter((row) => row.source === 'insight');
+    const runRows = attachedRows.filter((row) => !isGreetingRow(row) && row.source !== 'insight');
     const chatlessRows = runRows.filter((row) => isChatlessInboxSource(row.source));
     if (chatlessRows.length > 0) {
         return chatlessStartFrame(state, config, chatlessRows);
@@ -64,12 +66,16 @@ export async function startFrame(
         ...startPromptFacts(config),
         agentName: config.agentName,
         chatId: state.activeRunChatId ?? '',
-        drainItemIds: [...runRows, ...humanDrain.drainRows].map((row) => row.dedupeKey),
+        drainItemIds: [...runRows, ...humanDrain.drainRows, ...insights].map(
+            (row) => row.dedupeKey
+        ),
         ...(greets ? { greets: true as const } : {}),
         homeTimezone: config.homeTimezone,
         inbox: await buildInboxItems(
             db,
-            runRows.length > 0 ? await leadWithInterrupts(db, runRows) : noticeRows,
+            runRows.length > 0
+                ? await leadWithInterrupts(db, runRows)
+                : [...noticeRows, ...insights],
             state.agentId
         ),
         inboxDelivery: runRows.length > 0 ? 'concrete' : 'notice',
@@ -120,7 +126,15 @@ export async function claimRunItems(
         runId,
     });
     const { drainRows, warmDrainRows } = await humanDrainSets(tx, noticeRows);
-    return { drainRows, greets, noticeRows, selected, warmDrainRows };
+    const insights =
+        noticeRows.length < maxDrainRows ? await takeInsight(tx, agentId, runId, drainRows) : [];
+    return {
+        drainRows: [...drainRows, ...insights],
+        greets,
+        noticeRows: [...noticeRows, ...insights],
+        selected,
+        warmDrainRows,
+    };
 }
 
 export async function readDrainCandidates(tx: HausDatabase, agentId: string) {

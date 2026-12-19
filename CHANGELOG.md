@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.36.0 - 2026-12-19
+
+- Haus Agent 18.20.0 lets a Captain in the background research pilot check time-sensitive findings right away and save other leads for your next conversation.
+- A lightbulb on a Captain’s avatar marks messages prompted by background research. Hover over it to see when the review happened.
+
 ## v31.35.0 - 2026-12-19
 
 - Inbox keeps separate entries when a Captain picks up, pauses or resumes an Issue. You can also see when they link an existing Task or start a new one.
