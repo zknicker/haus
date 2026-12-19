@@ -1,5 +1,5 @@
 export const visualsSentences = [
-    'Numbers over time or across categories get an inline visual (bespoke HTML/SVG) by default; full documents get pages.',
+    'Inline visuals help people compare trends and categories at a glance. Full documents get pages.',
     'Before emitting either fence, read the visuals skill for when not to render, fence contracts, and design tokens.',
     'Never put HTML, JSX, CSS, imports, or class names in plain message text.',
 ];
