@@ -27,11 +27,14 @@ import AppKit
 
     public required init?(coder: NSCoder) { nil }
 
-    public static func layout(in items: [Command]) -> (target: Command, range: CGRect)? {
-        guard let i = items.lastIndex(where: { $0.type == .splitRange }), items.indices.contains(i + 1),
-            items[i + 1].semanticRole == .splitter
-        else { return nil }
-        return (items[i + 1], items[i].bounds)
+    public static func layout(in items: [Command], matching accepts: (Command) -> Bool = { _ in true })
+        -> (target: Command, range: CGRect)?
+    {
+        for i in items.indices where items[i].type == .splitRange && items.indices.contains(i + 1) {
+            let target = items[i + 1]
+            if target.semanticRole == .splitter && accepts(target) { return (target, items[i].bounds) }
+        }
+        return nil
     }
 
     public func update(target: Command, range: CGRect) {

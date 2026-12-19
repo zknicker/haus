@@ -51,6 +51,12 @@ Ink :: enum i32 {
     Reaction_Diecut,
     Reaction_Puff,
     Reaction_Speck,
+    Band,
+    Card_Edge,
+    Divider,
+    Active_Tab,
+    Tab_Edge,
+    Inactive_Tab,
 }
 
 SPACE :: 3.75
@@ -68,6 +74,12 @@ BUBBLE_X :: 14.0625
 BUBBLE_Y :: 8
 MEDIA_WIDTH :: 176
 MEDIA_HEIGHT :: 132
+BAND_HEIGHT :: 36
+RAIL_WIDTH :: 48
+RAIL_ITEM :: 40
+RAIL_GAP :: 2
+CARD_GUTTER :: 3
+LIGHTS_WIDTH :: 88
 TAB_HEIGHT :: 28
 TAB_WIDTH :: 240
 TAB_RADIUS :: 10

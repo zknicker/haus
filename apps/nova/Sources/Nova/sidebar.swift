@@ -74,7 +74,10 @@ extension Surface {
     }
 
     func sidebarMenu(_ button: TargetButton) -> NSMenu? {
-        guard let row = sidebarRow(button) else { return nil }
+        guard scene.controls.indices.contains(button.tag) else { return nil }
+        let target = scene.controls[button.tag]
+        guard target.action == .sidebar || target.action == .rowMenu else { return nil }
+        let row = scene.rows[Int(target.value)]
         client.sidebar.drop(save: false)
         let menu = NSMenu()
         @discardableResult

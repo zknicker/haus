@@ -16,7 +16,7 @@ public enum KitMetrics {
 
 public enum Theme {
     public enum Ink: Int {
-        case base, rail, surface, workspace, agent_bubble, peer_bubble, decision_option, raised, line, text, muted, accent, soft, on_accent, success, danger, warning, focus, outline, field_border, composer_focus, segment, secondary, danger_text, danger_wash, success_text, success_wash, warning_text, warning_wash, accent_text, on_danger, disabled_accent, disabled_on_accent, disabled_danger, overlay, tooltip, tooltip_text, default_hover, accent_hover, danger_hover, danger_wash_hover, switch_thumb, switch_hover, chart_1, chart_2, chart_5, reaction_diecut, reaction_puff, reaction_speck
+        case base, rail, surface, workspace, agent_bubble, peer_bubble, decision_option, raised, line, text, muted, accent, soft, on_accent, success, danger, warning, focus, outline, field_border, composer_focus, segment, secondary, danger_text, danger_wash, success_text, success_wash, warning_text, warning_wash, accent_text, on_danger, disabled_accent, disabled_on_accent, disabled_danger, overlay, tooltip, tooltip_text, default_hover, accent_hover, danger_hover, danger_wash_hover, switch_thumb, switch_hover, chart_1, chart_2, chart_5, reaction_diecut, reaction_puff, reaction_speck, band, card_edge, divider, active_tab, tab_edge, inactive_tab
     }
     static let dark: [UInt32] = [
         0x060607ff, // --background
@@ -68,6 +68,12 @@ public enum Theme {
         0x0a0a0bff, // --reaction-diecut
         0x787a8673, // --reaction-puff
         0xaaacb8b3, // --reaction-speck
+        0x040405ff, // --shell-band-canvas
+        0xfcfcfc14, // --shell-card-border
+        0xfcfcfc0f, // --shell-band-divider
+        0x18181bff, // --shell-tab-active-background
+        0xfcfcfc1a, // --shell-tab-active-border
+        0xfcfcfc9e, // --shell-tab-foreground-muted
     ]
     static let light: [UInt32] = [
         0xf5f5f6ff, // --background
@@ -119,6 +125,12 @@ public enum Theme {
         0xffffffff, // --reaction-diecut
         0xcbcdd68c, // --reaction-puff
         0xaaaebccc, // --reaction-speck
+        0xf2f2f3ff, // --shell-band-canvas
+        0xe5e5e5ff, // --shell-card-border
+        0xf0f0f0ff, // --shell-band-divider
+        0xffffffff, // --shell-tab-active-background
+        0x18181b1f, // --shell-tab-active-border
+        0x18181b80, // --shell-tab-foreground-muted
     ]
-    static let sizes: [CGFloat] = [14, 12, 13, 24, 18, 20, 13, 13, 12]
+    static let sizes: [CGFloat] = [14, 12, 13, 24, 18, 20, 13, 13, 12, 13, 13]
 }

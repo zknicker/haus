@@ -30,6 +30,7 @@ extension KitMetrics {
         self.colors = colors
         let weights: [NSFont.Weight] = [
             .regular, .medium, .medium, .bold, .semibold, .semibold, .medium, .regular, .semibold,
+            .regular, .medium,
         ]
         fonts = Theme.sizes.enumerated().map { index, size in
             let points = size * scene.textScale

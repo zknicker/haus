@@ -15,11 +15,15 @@ import NovaClient
         client.notifier = notifications.notifier
         let surface = try Surface(Scene(client), Renderer())
         let window = NSWindow(
-            contentRect: surface.bounds, styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            contentRect: surface.bounds, styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.title = "Haus Nova"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.titlebarSeparatorStyle = .none
+        window.tabbingMode = .disallowed
         window.contentMinSize = CGSize(width: 720, height: 500)
         window.contentView = surface
         if let previous = NSApp.keyWindow {
@@ -162,7 +166,7 @@ import NovaClient
     }
 
     @objc private func newWindow() {
-        do { try openWindow { $0.navigate(.go(.section(.inbox))) } }
+        do { try openWindow { $0.focusComposer() } }
         catch { NSApp.presentError(error) }
     }
 }

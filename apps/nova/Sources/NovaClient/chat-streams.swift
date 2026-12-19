@@ -47,7 +47,7 @@ extension Conversation {
                 try await self.observe(.messageCreated, scope) { (event: MessageCreated) in
                     guard event.serverID == scope.serverID else { return }
                     if event.chatID == self.chatID { self.loadMessages() }
-                    if event.taskID == nil { self.refreshChats() }
+                    if event.taskID == nil { self.refreshChats() } else { self.sidebar.refreshUnread() }
                     self.offerAlert(event)
                 }
             }
@@ -55,7 +55,7 @@ extension Conversation {
                 try await self.observe(.chatRead, scope) { (event: ChatReadEvent) in
                     guard event.serverID == scope.serverID else { return }
                     self.observeRead(event)
-                    guard event.taskID == nil else { return }
+                    guard event.taskID == nil else { return self.sidebar.refreshUnread() }
                     self.refreshChats(readChatID: event.chatID)
                 }
             }

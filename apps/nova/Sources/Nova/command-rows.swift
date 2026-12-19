@@ -14,7 +14,7 @@ struct CommandChoice {
         switch destination {
         case .chat: "Chats"
         case .task: "Tasks"
-        case .home, .section: "Navigation"
+        case .home, .section, .newTab: "Navigation"
         }
     }
 
@@ -28,6 +28,7 @@ struct CommandChoice {
         case .home: "house"
         case .chat: "number"
         case .task: "doc.text"
+        case .newTab: "globe"
         }
     }
 
@@ -45,7 +46,7 @@ struct CommandChoice {
 
     private var groupOrder: Int {
         switch destination {
-        case .home, .section: 0
+        case .home, .section, .newTab: 0
         case .chat: 1
         case .task: 2
         }

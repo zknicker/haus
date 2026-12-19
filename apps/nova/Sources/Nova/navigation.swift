@@ -31,7 +31,9 @@ extension Surface: NSMenuItemValidation {
         add(go, "Back", "[") { $0.canBack ? .back : nil }
         add(go, "Forward", "]") { $0.canForward ? .forward : nil }
         add(go, "New Task", "") { $0.tabs.current == nil ? nil : .go(.home) }
-        add(tab, "Close Tab", "w") { $0.webFocused || $0.tabCount > 1 ? .close($0.activeTab) : nil }
+        go.addItem(withTitle: "Open Location", action: #selector(editLocation), keyEquivalent: "l").target = self
+        add(tab, "New Tab", "t") { $0.tabs.current == nil ? nil : .newTab }
+        add(tab, "Close Tab", "w") { $0.canCloseTab ? .close($0.activeTab) : nil }
         add(tab, "Reopen Closed Tab", "t", [.command, .shift]) {
             !$0.webFocused && $0.tabs.canReopen ? .reopen : nil
         }
@@ -62,6 +64,9 @@ extension Surface: NSMenuItemValidation {
         if !commands.isHidden { return item.action == #selector(showCommands) }
         if !chatSearch.isHidden { return item.action == #selector(showChatSearch) }
         if item.action == #selector(showChatSearch) { return canSearchMessages }
+        if item.action == #selector(editLocation) {
+            return scene.webFocused ? scene.browser.current?.document == nil : client.destination == .newTab
+        }
         if item.action == #selector(detachTab) {
             guard !scene.webFocused, scene.tabs.pages.count > 1, let id = scene.tabs.current?.id else { return false }
             return client.canDetach(id)
@@ -78,6 +83,7 @@ extension Surface: NSMenuItemValidation {
             let action = destination(scene)
         else { return }
         switch action {
+        case .newTab: openNewTab(inBrowser: scene.webFocused)
         case .select(let index) where scene.webFocused: selectPage(index)
         case .close(let index) where scene.webFocused: closePage(index)
         default: navigate(action)
@@ -117,6 +123,8 @@ extension Surface: NSMenuItemValidation {
             case nil: break
             }
         case .commands: showCommands()
+        case .rowMenu:
+            sidebarMenu(sender)?.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.maxY), in: sender)
         case .newMenu: showNewTaskMenu(from: sender)
         case .toggleSidebar: toggleSidebar()
         case .section, .sidebar:
@@ -156,7 +164,8 @@ extension Surface: NSMenuItemValidation {
                 client.discardFailedSend(failed.id)
                 window?.makeFirstResponder(editor)
             }
-        case .newTask: openTaskPrompt()
+        case .newTab: openNewTab(inBrowser: index == 1)
+        case .account: showAccount(from: sender)
         case .pick:
             if control.homePicker == .model {
                 showModelPicker(from: sender)
@@ -164,7 +173,7 @@ extension Surface: NSMenuItemValidation {
                 pickerMenu(sender)?.popUp(positioning: nil, at: .zero, in: sender)
             }
         case .start: client.startTask()
-        case .prompt, .transcript, .editor, .files, .webContent, .divider, .filter: preconditionFailure("Native input")
+        case .prompt, .transcript, .editor, .files, .webContent, .divider, .filter, .newPage, .sidebarWidth: preconditionFailure("Native input")
         }
     }
 
@@ -177,6 +186,13 @@ extension Surface: NSMenuItemValidation {
             case .forward:
                 page.goForward()
                 return
+            default: break
+            }
+        }
+        if !scene.webFocused, let id = scene.newTabPage.shown {
+            switch action {
+            case .back where scene.newTabPage.step(back: true, tab: id): return scene.newTabPage.focus()
+            case .forward where scene.newTabPage.step(back: false, tab: id): return scene.newTabPage.focus()
             default: break
             }
         }
@@ -216,6 +232,7 @@ extension Surface: NSMenuItemValidation {
     }
 
     func focusComposer() {
+        if client.destination == .newTab { return scene.newTabPage.focus() }
         if client.sections.current != nil {
             window?.makeFirstResponder(self)
             return
@@ -229,7 +246,7 @@ extension Surface: NSMenuItemValidation {
     }
 
     @objc func reload() {
-        if scene.webFocused { scene.browser.reload() } else { reloadChat() }
+        if scene.webFocused { scene.browser.reload() } else if !scene.newTabPage.reload() { reloadChat() }
     }
 
     private func reloadChat() {

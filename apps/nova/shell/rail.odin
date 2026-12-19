@@ -3,39 +3,49 @@ import "kit:ui"
 import "feature:sections"
 import "feature:sidebar"
 
-draw_rail :: proc(c:^ui.Canvas, s:^Workspace, rows:[^]sidebar.Row, w,h:f32, working:bool) -> f32 {
-    x :: 54
-    ui.fill(c,{0,0,x,h},.Rail)
-    ui.effect(c,{2,5,50,50},.Orb,0,working ? 0 : 3,0.8)
-    if s.tabs.count == 0 { return x }
+CARD_X :: ui.CARD_GUTTER + ui.RAIL_WIDTH
+lead_width :: proc(s:^Workspace) -> f32 {
+    return CARD_X+1+clamp(s.sidebar_width,208,360)
+}
 
-    ui.target(c,{8,11,38,38},"Home",Action.New_Task,key=1)
-    toggle := ui.box(8,h-50,38,38)
-    ui.symbol(c,toggle,"sidebar.left",.Muted,17)
-    ui.target(c,toggle,s.hidden != 0 ? "Show sidebar" : "Hide sidebar",Action.Toggle_Sidebar)
+draw_rail :: proc(c:^ui.Canvas, s:^Workspace, rows:[^]sidebar.Row, h:f32) {
+    lead := lead_width(s)
+    y :: (ui.BAND_HEIGHT-ui.TAB_HEIGHT)/2
+    history := [?]cstring{"Back","Forward"}
+    for name,i in history {
+        enabled := i == 0 ? s.tabs.back != 0 : s.tabs.forward != 0
+        b := ui.box(ui.LIGHTS_WIDTH+f32(i)*(ui.TAB_HEIGHT+2),y,ui.TAB_HEIGHT,ui.TAB_HEIGHT)
+        ui.symbol(c,b,i == 0 ? "ArrowLeft01Icon" : "ArrowRight01Icon",enabled ? .Text : .Muted,16)
+        ui.target(c,b,name,i == 0 ? Action.Back : Action.Forward,enabled=enabled)
+    }
+    toggle := ui.box(lead-ui.SPACE*2-ui.TAB_HEIGHT,y,ui.TAB_HEIGHT,ui.TAB_HEIGHT)
+    ui.icon_button(c,toggle,s.hidden != 0 ? "Show sidebar" : "Hide sidebar","SidebarLeftIcon",Action.Toggle_Sidebar,ink=.Muted)
+    ui.fill(c,{lead-1,10,1,16},.Card_Edge)
 
+    x :: (CARD_X-ui.RAIL_ITEM)/2
+    marks := [?]cstring{"InboxIcon","CheckListIcon","Folder01Icon","Activity03Icon"}
     routes := [?]sections.Route{.Inbox,.Work,.Drive,.Activity}
     for route,i in routes {
-        b := ui.box(8,h/2-85+44*f32(i),38,38)
+        mid := (ui.BAND_HEIGHT+h-ui.CARD_GUTTER)/2 + (f32(i)-1.5)*(ui.RAIL_ITEM+ui.RAIL_GAP)
+        b := ui.box(x,mid-ui.RAIL_ITEM/2,ui.RAIL_ITEM,ui.RAIL_ITEM)
         active := s.rail == route
-        if active { ui.fill(c,b,.Raised,ui.BUTTON_RADIUS) }
-        ui.symbol(c,b,sections.icons[route],active ? .Accent : .Muted,18)
-        ui.target(c,b,"Section",Action.Section,i32(route))
+        if active { ui.fill(c,b,.Raised,ui.identity_radius(ui.RAIL_ITEM)) }
+        ui.symbol(c,b,marks[i],active ? .Text : .Muted,20)
+        ui.target(c,b,"Section",Action.Section,i32(route),selected=active,radius=ui.identity_radius(ui.RAIL_ITEM))
     }
-    if s.hidden != 0 {
-        search := ui.box(8,62,38,38)
-        ui.symbol(c,search,"magnifyingglass",.Muted,17)
-        ui.target(c,search,"Command menu",Action.Commands)
-        return x
-    }
+    account := ui.box(x,h-10-ui.RAIL_ITEM,ui.RAIL_ITEM,ui.RAIL_ITEM)
+    if s.account != 0 { ui.photo(c,ui.inset(account,8),"account",ui.identity_radius(24)) }
+    else { ui.symbol(c,account,"person.crop.circle",.Muted,22) }
+    ui.target(c,account,"Account",Action.Account,role=.Popup)
 
-    width := clamp(w*0.19,f32(198),f32(246))
-    ui.value(c,{x+16,13,width-26,24},"server",0,.Subtitle)
-    states := [?]cstring{"Connecting…","Connected","Reconnecting…","Disconnected"}
-    ui.label(c,{x+16,36,width-26,19},states[s.connection],.Caption,.Muted)
-    header := ui.box(x,59,width,ui.SIDEBAR_HEADER)
+    if s.hidden != 0 { return }
+    header := ui.box(CARD_X+1,ui.BAND_HEIGHT+1,lead-CARD_X-1,ui.SIDEBAR_HEADER)
     ui.sidebar_header(c,header,Action.Commands,Action.New_Menu)
+    end := h-ui.CARD_GUTTER-1
+    edge := lead-1
+    ui.fill(c,{edge,header.y,1,end-header.y},.Divider)
+    ui.push(c,{box={CARD_X+208,header.y,360-208,end-header.y},kind=.Split_Range})
+    ui.target(c,{edge-5,header.y,11,end-header.y},"Resize sidebar",Action.Sidebar_Width,role=.Splitter,radius=3)
     top := header.y+header.h
-    sidebar.draw(c, &s.sidebar, {x,top,width,h-top}, rows, Action.Sidebar)
-    return x+width
+    sidebar.draw(c,&s.sidebar,{header.x,top,header.w,end-top},rows,Action.Sidebar,Action.Row_Menu)
 }

@@ -227,7 +227,8 @@ extension Proof {
             }
         }
         for item in scene.items where item.type == .symbol {
-            if NSImage(systemSymbolName: item.title, accessibilityDescription: nil) == nil {
+            if KitGlyph.symbol(item.title, size: CGFloat(item.radius), ink: .black) == nil,
+                NSImage(systemSymbolName: item.title, accessibilityDescription: nil) == nil {
                 throw GalleryError.failed("Missing symbol \(item.title) on \(scene.current.title)")
             }
         }

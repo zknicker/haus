@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Locator } from '@playwright/test';
+import { z } from 'zod';
 import { createAppTestFixture } from '../support/app-session.ts';
 import { seedAgentPage } from '../support/artifacts.ts';
 import { runPsql } from '../support/server.ts';
@@ -43,7 +44,45 @@ parity('shell.commands', async (run) => {
             path: 'haus/guide.html',
         });
 
-        await page.getByRole('button', { name: 'Hide sidebar' }).click();
+        const toggle = page.getByRole('button', { name: 'Hide sidebar' });
+        const plus = page.getByRole('button', { name: 'New tab', exact: true });
+        const header = page.locator('.capy-sidebar-header');
+        const controls = [
+            toggle,
+            tabs.first(),
+            plus,
+            header.getByRole('button', { name: 'Search', exact: true }),
+            header.getByRole('button', { name: 'New', exact: true }),
+            page.getByRole('treegrid', { name: 'Team room' }).getByRole('row'),
+        ];
+        await expect(page.locator('.shell-rail img')).toBeVisible();
+        await expect(page.locator('[data-slot="sidebar"] img').first()).toBeVisible();
+        const boxes = await Promise.all(
+            controls.map(async (control) => {
+                await expect(control).toBeInViewport();
+                const box = await control.boundingBox();
+                if (!box) {
+                    throw new Error('Missing shell control');
+                }
+                return [box.x, box.y, box.width, box.height];
+            })
+        );
+        writeFileSync(join(run.output, 'electron-band.json'), JSON.stringify(boxes));
+        await page.screenshot({ path: join(run.output, 'electron-sidebar.png') });
+        await plus.click();
+        await expect(tabs).toHaveCount(2);
+        await expect(page.getByRole('region', { name: 'New tab' })).toBeVisible();
+        await expect(tabs.last().getByRole('button', { name: /^Close /u })).toBeInViewport();
+        await page.screenshot({
+            animations: 'disabled',
+            path: join(run.output, 'electron-new-tab.png'),
+        });
+        await tabs
+            .last()
+            .getByRole('button', { name: /^Close /u })
+            .click();
+        await expect(tabs).toHaveCount(1);
+        await toggle.click();
         await page.keyboard.press('Meta+k');
         const menu = page.getByRole('dialog', { name: 'Command menu' });
         await menu.getByPlaceholder('Search or run a command...').fill('Drive');
@@ -136,6 +175,23 @@ parity('shell.commands', async (run) => {
         AbortSignal.timeout(30_000)
     );
     expect(JSON.parse(readFileSync(join(run.output, 'nova.json'), 'utf8'))).toEqual(electron);
+    const readBoxes = (app: string) =>
+        z
+            .array(z.array(z.number()))
+            .parse(JSON.parse(readFileSync(join(run.output, app + '-band.json'), 'utf8')));
+    const native = readBoxes('nova');
+    const reference = readBoxes('electron');
+    expect(native).toHaveLength(reference.length);
+    for (const [index, box] of reference.entries()) {
+        const actual = native[index];
+        expect(actual).toHaveLength(box.length);
+        for (const [axis, value] of box.entries()) {
+            expect(
+                Math.abs((actual?.[axis] ?? Number.NaN) - value),
+                `Control ${index}, axis ${axis}`
+            ).toBeLessThanOrEqual(1);
+        }
+    }
     for (const file of ['nova-menu.png', 'nova.png']) {
         expect(statSync(join(run.output, file)).size).toBeGreaterThan(0);
     }

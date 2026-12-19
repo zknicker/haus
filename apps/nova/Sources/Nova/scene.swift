@@ -7,9 +7,9 @@ import WebKit
 
 enum Action: Int32 {
     case sidebar, reload, transcript, editor, send, selectTab, closeTab, back, forward
-    case selectPage, closePage, reloadPage, webContent, divider, newTask, prompt, pick, start
+    case selectPage, closePage, reloadPage, webContent, divider, newTab, prompt, pick, start
     case section, toggleSidebar, commands, attach, files, cancelReply, restore, discard, newMenu
-    case filter, sectionEntry
+    case filter, sectionEntry, account, newPage, sidebarWidth, rowMenu
 }
 extension Command { var action: Action { Action(rawValue: option)! } }
 
@@ -17,6 +17,7 @@ extension Command { var action: Action { Action(rawValue: option)! } }
     let client: Conversation
     var tabs: Tabs { client.tabs }
     let browser = Browser()
+    lazy var newTabPage = NewTabPage(browser: browser)
     let portraits = TranscriptMedia()
     private(set) var tabPhotos: [Int: NSImage] = [:]
     private(set) var rowPhotos: [Int: NSImage] = [:]
@@ -25,8 +26,8 @@ extension Command { var action: Action { Action(rawValue: option)! } }
     var sectionScroll: Int32 = 0
     var tabCount: Int { webFocused ? browser.pages.count : tabs.pages.count }
     var activeTab: Int { webFocused ? browser.active : tabs.active }
-    var canBack: Bool { webFocused ? browser.current?.canGoBack == true : tabs.canBack }
-    var canForward: Bool { webFocused ? browser.current?.canGoForward == true : tabs.canForward }
+    var canBack: Bool { hasHistory(back: true) }
+    var canForward: Bool { hasHistory(back: false) }
     var minimumWidth: CGFloat { CGFloat(state.minimum_width) }
     var divider: Float = 0
     var panesSwapped = false
@@ -34,7 +35,7 @@ extension Command { var action: Action { Action(rawValue: option)! } }
     private(set) var rows: [Sidebar.Row] = []
     private(set) var items = [Command]()
     private(set) var controls = [Command]()
-    private(set) var size = CGSize(width: 1140, height: 762)
+    private(set) var size = CGSize(width: 1240, height: 800)
     private(set) var light: Int32 = 1
     var editorHeight: Float = 0
     private(set) var editorViewport: CGFloat = 0
@@ -65,11 +66,12 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         let entries = rows.enumerated().map { index, row -> SidebarRow in
             switch row {
             case .chat(let chat):
-                rowPhotos[index] = portrait(chat.captainID)
+                rowPhotos[index] = portrait(chat.captainID) ?? projectMark(chat, size: 24)
                 return SidebarRow(
-                    kind: chat.captainID == nil ? 0 : rowPhotos[index] == nil ? 1 : 5,
+                    kind: chat.captainID == nil ? (rowPhotos[index] == nil ? 0 : 6) : (rowPhotos[index] == nil ? 1 : 5),
                     unread: Int32(clamping: chat.unreadCount), folded: 0)
-            case .task: return SidebarRow(kind: 4, unread: 0, folded: 0)
+            case .task(let task):
+                return SidebarRow(kind: task.activity == .working ? 7 : 4, unread: Int32(clamping: sidebar.unreadCount(row)), folded: 0)
             case .tasks: return SidebarRow(kind: 2, unread: 0, folded: sidebar.isFolded("tasks") ? 1 : 0)
             case .captains:
                 return SidebarRow(kind: 2, unread: 0, folded: sidebar.isFolded("captains") ? 1 : 0)
@@ -110,6 +112,9 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         state.read_failed = client.readFailed ? 1 : 0
         state.task = client.selectedTask != nil ? 1 : 0
         state.is_home = client.destination == .home ? 1 : 0
+        state.account = accountPhoto == nil ? 0 : 1
+        state.new_page = client.destination == .newTab ? 1 : 0
+        state.sidebar_width = Float(sidebarWidth)
         state.hidden = sidebarHidden ? 1 : 0
         let sections = client.sections
         let route = sections.current?.rawValue ?? -1
@@ -155,10 +160,10 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         var capacity = Int32(buffer.count)
         tabPhotos.removeAll(keepingCapacity: true)
         let marks = tabs.pages.enumerated().map { index, page in
-            if case .chat(let id) = page.destination {
-                tabPhotos[index] = portrait(client.chats.first { $0.id == id }?.captainID)
+            if case .chat(let id) = page.destination, let chat = client.chats.first(where: { $0.id == id }) {
+                tabPhotos[index] = portrait(chat.captainID) ?? projectMark(chat, size: 20)
             }
-            return tabMark(page).rawValue
+            return (tabPhotos[index] == nil ? tabMark(page) : .avatar).rawValue
         }
         let count = nova_scene(&state, entries, marks, Float(size.width), Float(size.height), &buffer, capacity)
         if count > capacity {
@@ -215,9 +220,9 @@ extension Command { var action: Action { Action(rawValue: option)! } }
                 chat.kind == .channel, let name = chat.name { return name }
             return tabName(i)
         case "page": return browser.pages[Int(item.value)].label
-        case "address": return browser.current?.address ?? "Loading…"
+        case "address": return browser.current?.document?.address ?? ""
         case "unread":
-            let count = rows[Int(item.value)].chat?.unreadCount ?? 0
+            let count = client.sidebar.unreadCount(rows[Int(item.value)])
             return count > 99 ? "99+" : String(count)
         case "choice": return client.home.label(Home.Picker(rawValue: item.value)!)
         case "notice": return client.home.notice ?? ""
@@ -227,7 +232,6 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         case "task":
             guard let task = client.selectedTask else { return "" }
             return "\(task.shortID)   \(task.title)"
-        case "server": return client.server?.displayName ?? "Haus"
         default: preconditionFailure(item.title)
         }
     }
@@ -239,9 +243,10 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         let entity: String
         switch item.action {
         case .divider: return "pane-divider"
+        case .sidebarWidth: return "sidebar-divider"
         case .sectionEntry: entity = "entry/" + client.sections.rows![index].id
         case .restore, .discard: entity = recoveries[index].id
-        case .sidebar:
+        case .sidebar, .rowMenu:
             entity = switch rows[index] {
             case .chat(let chat): "chat/" + chat.id
             case .task(let task): "task/" + task.id
@@ -266,6 +271,7 @@ extension Command { var action: Action { Action(rawValue: option)! } }
         case .section: Section(rawValue: item.value)!.title
         case .sectionEntry: client.sections.rows![Int(item.value)].accessibilityLabel
         case .sidebar: rows[Int(item.value)].title
+        case .rowMenu: "More options for " + rows[Int(item.value)].title
         case .selectPage, .closePage: item.title + " " + browser.pages[Int(item.value)].label
         case .selectTab, .closeTab: item.title + " " + tabName(Int(item.value))
         default: item.title
@@ -275,6 +281,7 @@ extension Command { var action: Action { Action(rawValue: option)! } }
     private func tabName(_ index: Int) -> String {
         switch tabs.pages[index].destination {
         case .home: "Home"
+        case .newTab: newTabPage.label(for: tabs.pages[index].id)
         case .section(let section): section.title
         case .chat(let id): client.chats.first { $0.id == id }?.sidebarTitle ?? id
         case .task(let id): client.sidebar.tasks.first { $0.id == id }?.title ?? id

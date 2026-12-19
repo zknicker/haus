@@ -83,7 +83,8 @@ extension Surface {
             let item = menu.addItem(withTitle: title, action: action, keyEquivalent: "")
             item.representedObject = id
             item.target = self
-            item.isEnabled = scene.tabs.pages.count > 1 && (action == #selector(closeFromMenu) || client.canDetach(id))
+            item.isEnabled = action == #selector(closeFromMenu)
+                ? scene.canCloseMainTab : scene.tabs.pages.count > 1 && client.canDetach(id)
         }
         return menu
     }

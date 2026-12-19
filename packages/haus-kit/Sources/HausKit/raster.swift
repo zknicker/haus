@@ -17,7 +17,8 @@ import Metal
         if let image = symbols[key] { return image }
         let config = NSImage.SymbolConfiguration(pointSize: size, weight: .regular)
             .applying(.init(paletteColors: [ink]))
-        guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+        guard let image = KitGlyph.symbol(name, size: size, ink: ink)
+            ?? NSImage(systemSymbolName: name, accessibilityDescription: nil)?
             .withSymbolConfiguration(config) else { preconditionFailure(name) }
         if symbols.count >= 256 { symbols.removeAll(keepingCapacity: true) }
         symbols[key] = image
@@ -72,8 +73,24 @@ import Metal
     }
 
     static func drawLabel(
-        _ text: String, in rect: CGRect, font: NSFont, ink: NSColor, align: NSTextAlignment = .left
+        _ text: String, in rect: CGRect, font: NSFont, ink: NSColor, align: NSTextAlignment = .left, fade: Bool = false
     ) {
+        if fade, (text as NSString).size(withAttributes: [.font: font]).width > rect.width,
+            let context = NSGraphicsContext.current?.cgContext {
+            context.saveGState()
+            context.clip(to: rect)
+            context.beginTransparencyLayer(auxiliaryInfo: nil)
+            drawLabel(text, in: CGRect(x: rect.minX, y: rect.minY, width: rect.width + 64, height: rect.height),
+                      font: font, ink: ink)
+            let mask = CGGradient(colorSpace: CGColorSpaceCreateDeviceGray(), colorComponents: [1, 1, 1, 0], locations: nil, count: 2)!
+            context.setBlendMode(.destinationIn)
+            context.drawLinearGradient(mask, start: CGPoint(x: rect.maxX - 18, y: rect.midY),
+                                       end: CGPoint(x: rect.maxX - 1, y: rect.midY),
+                                       options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+            context.endTransparencyLayer()
+            context.restoreGState()
+            return
+        }
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = .byTruncatingTail
         paragraph.alignment = align
@@ -149,13 +166,16 @@ extension DisplayScene {
                 NSGraphicsContext.saveGraphicsState()
                 let shadow = NSShadow()
                 shadow.shadowOffset = CGSize(width: 0, height: -1)
-                shadow.shadowBlurRadius = 3
-                shadow.shadowColor = NSColor.black.withAlphaComponent(0.065)
+                let shell = cmd.ink == Theme.Ink.workspace.rawValue
+                let tab = cmd.ink == Theme.Ink.active_tab.rawValue
+                shadow.shadowBlurRadius = tab ? 2 : 3
+                let opacity: CGFloat = shell ? (scene.light == 0 ? 0.3 : 0.04) : 0.065
+                shadow.shadowColor = NSColor.black.withAlphaComponent(opacity)
                 shadow.set()
                 shape.fill()
                 NSGraphicsContext.restoreGraphicsState()
-                palette[.outline].setStroke()
-                shape.lineWidth = scene.highContrast ? 1 : 0.5
+                palette[shell ? .card_edge : tab ? .tab_edge : .outline].setStroke()
+                shape.lineWidth = scene.highContrast || shell ? 1 : 0.5
                 shape.stroke()
             case .scrollShadow:
                 Raster.drawScrollShadow(cmd, color: ink, in: context)
@@ -202,7 +222,7 @@ extension DisplayScene {
                 let align: [NSTextAlignment] = [.left, .center, .right]
                 Raster.drawLabel(
                     scene.text(cmd), in: rect, font: fonts[Int(cmd.option)], ink: ink,
-                    align: align[Int(cmd.type == .value ? cmd.selected : cmd.value)])
+                    align: align[Int(cmd.type == .value ? cmd.selected : cmd.value)], fade: cmd.option == 9 || cmd.option == 10)
             case .attachmentMark:
                 Raster.drawAttachment(in: rect, side: CGFloat(cmd.radius))
             case .symbol:

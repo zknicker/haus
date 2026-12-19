@@ -5,7 +5,7 @@ Kind :: enum i32 { Fill, Stroke, Text, Symbol, Shader, Target, Percent, Value, D
 Curve :: enum i32 { Squircle, Round }
 Role :: enum i32 { Button, Check, Switch, Radio, Tab, Disclosure, Slider, Popup, Field, Editor, Search, Link, Row, Message, Progress, Date, Movable, Splitter, Grid_Cell, Color_Well, Status, Checkbox, Segment }
 Effect :: enum i32 { Orb, Wave, Swatch, Grid, Pulse, Spinner, Thinking, Chat_Dots = 8, Text_Shimmer }
-Style :: enum i32 { Body, Caption, Label, Title, Subtitle, Heading, Mono, Detail, Badge }
+Style :: enum i32 { Body, Caption, Label, Title, Subtitle, Heading, Mono, Detail, Badge, Faded, Unread }
 Align :: enum i32 { Left, Center, Right }
 
 Command :: struct {

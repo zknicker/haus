@@ -6,6 +6,13 @@ import WebKit
 extension Surface {
     func installBrowser() {
         addSubview(divider)
+        addressBar.isHidden = true
+        addSubview(addressBar)
+        address.visit = { [weak self] url in
+            guard let self, let page = scene.browser.current, page.document == nil else { return }
+            page.load(URLRequest(url: url))
+            window?.makeFirstResponder(page)
+        }
         divider.isUncovered = { [weak self] in
             guard let self else { return false }
             return commands.isHidden && viewer.isHidden && !actions.modal
@@ -21,17 +28,19 @@ extension Surface {
             scene.divider = Float(position)
             refresh()
         }
-        divider.onFocusChange = { [weak self] focus in
-            guard let self else { return }
-            let previousRing = scene.focusRing
-            let id = divider.identifier?.rawValue
-            if focus == .unfocused {
-                if scene.focus == id { scene.focus = nil }
-            } else {
-                scene.keyboardNavigation = focus == .keyboard
-                scene.focus = id
+        for splitter in [divider, sidebarDivider] {
+            splitter.onFocusChange = { [weak self, weak splitter] focus in
+                guard let self else { return }
+                let previousRing = scene.focusRing
+                let id = splitter?.identifier?.rawValue
+                if focus == .unfocused {
+                    if scene.focus == id { scene.focus = nil }
+                } else {
+                    scene.keyboardNavigation = focus == .keyboard
+                    scene.focus = id
+                }
+                if previousRing != scene.focusRing { draw() }
             }
-            if previousRing != scene.focusRing { draw() }
         }
         transcript.openLink = { [weak self] url in
             guard let self else { return }
@@ -43,13 +52,21 @@ extension Surface {
 
     func alignBrowser() {
         let browser = scene.browser
+        scene.newTabPage.align(in: self, below: divider,
+            frame: scene.controls.first { $0.action == .newPage }?.bounds, tabs: scene.tabs)
+        let bar = scene.items.first { $0.type == .value && $0.title == "address" }
+        addressBar.isHidden = bar == nil || browser.current?.document != nil
+        if let bar, !addressBar.isHidden, let page = browser.current {
+            addressBar.frame = bar.bounds.insetBy(dx: 0, dy: 6)
+            address.update(page.url, id: page.pageID)
+        }
         let pageFrame = scene.controls.first { $0.action == .webContent }?.bounds
         for page in browser.pages {
             if page.superview == nil { addSubview(page, positioned: .below, relativeTo: divider) }
             page.isHidden = page !== browser.current || pageFrame == nil
             if let pageFrame, !page.isHidden { page.frame = pageFrame }
         }
-        if let split = KitPaneSplitter.layout(in: scene.items) {
+        if let split = KitPaneSplitter.layout(in: scene.items, matching: { $0.action == .divider }) {
             divider.identifier = NSUserInterfaceItemIdentifier(scene.identifier(split.target))
             divider.update(target: split.target, range: split.range)
         } else {
@@ -78,7 +95,7 @@ extension Surface {
     /// Mirrors the divider so each pane keeps its width while the panes trade sides.
     @objc func swapPanes() {
         guard scene.browser.current != nil else { return }
-        if scene.divider > 0, let split = KitPaneSplitter.layout(in: scene.items) {
+        if scene.divider > 0, let split = KitPaneSplitter.layout(in: scene.items, matching: { $0.action == .divider }) {
             let position = split.target.bounds.midX - 0.5
             scene.divider = Float(split.range.minX + split.range.maxX - position)
         }
@@ -105,13 +122,16 @@ extension Surface {
 
     func focusPage() {
         guard let page = scene.browser.current else { return }
-        window?.makeFirstResponder(page)
+        if page.url == nil && page.document == nil && page.requestedURL == nil && !page.isLoading {
+            address.focus()
+        } else { window?.makeFirstResponder(page) }
         trackPaneFocus()
     }
 
     func trackPaneFocus() {
         guard let first = window?.firstResponder as? NSView, !isHistoryControl(first) else { return }
-        let right = scene.browser.current.map { first.isDescendant(of: $0) } ?? false
+        let right = (scene.browser.current.map { first.isDescendant(of: $0) } ?? false)
+            || (!addressBar.isHidden && (first === address.currentEditor() || first === address))
         if right != scene.webFocused {
             scene.webFocused = right
             refresh()

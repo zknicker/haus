@@ -155,6 +155,18 @@ Task details and physical picker interaction for separate checks.
 
 Run `apps/nova/nova.sh compare shell.commands` to [check navigation](../../website/e2e/nova/commands.spec.ts).
 
+At 1440 × 960 the check first records the sidebar toggle, Home tab face, new tab button,
+Search, New and #all in that order. Compare the two `*-band.json` files for x, y, width and
+height in points. A difference above one point fails the check. Inspect `*-sidebar.png`
+and `*-new-tab.png` for type, icons and contrast. The tab face includes its close action.
+Nova also checks the account menu, row actions and resizing through accessibility.
+The test clicks the plus through the native hit path and checks address focus. Use
+`browser.tabs` for loading a local site and navigating its history in the main and split panes.
+These offscreen checks exclude system window controls and physical window dragging.
+New tab opens a blank address field. Recent sites, suggestions and restoring a closed
+website are still missing. The account menu exposes Appearance, notifications and
+reconnect when offline. Compare the page inside the card separately from the shell.
+
 1. Seed one file under Haus. Hide the sidebar. Search for Drive through Command-K.
 2. Use the five section shortcuts and Back. Require the sidebar to stay hidden, one
    tab and the correct selected icon at every step. Check the empty Inbox, a named

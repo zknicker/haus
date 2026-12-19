@@ -1,6 +1,7 @@
 import { reactionEmojiCatalog } from '../../apps/website/src/features/chats/reactions/reaction-emoji-catalog.ts';
 import { collectCascade, type Scheme } from './css-cascade.ts';
 import { TOKEN_SOURCES } from './generate-ios-tokens.ts';
+import { shellIcons } from './haus-shell-icons.ts';
 import { resolveExpression, resolveVariable } from './resolve-token.ts';
 
 const inks = {
@@ -53,6 +54,12 @@ const inks = {
     Reaction_Diecut: 'reaction-diecut',
     Reaction_Puff: 'reaction-puff',
     Reaction_Speck: 'reaction-speck',
+    Band: 'shell-band-canvas',
+    Card_Edge: 'shell-card-border',
+    Divider: 'shell-band-divider',
+    Active_Tab: 'shell-tab-active-background',
+    Tab_Edge: 'shell-tab-active-border',
+    Inactive_Tab: 'shell-tab-foreground-muted',
 };
 
 const metrics = {
@@ -71,6 +78,12 @@ const metrics = {
     BUBBLE_Y: 'transcript-bubble-padding-block',
     MEDIA_WIDTH: 'chat-media-tile-width',
     MEDIA_HEIGHT: 'chat-media-tile-height',
+    BAND_HEIGHT: 'app-shell-top-band-height',
+    RAIL_WIDTH: 'shell-rail-width',
+    RAIL_ITEM: 'shell-rail-item-size',
+    RAIL_GAP: 'shell-rail-item-gap',
+    CARD_GUTTER: 'shell-card-gutter',
+    LIGHTS_WIDTH: 'app-shell-traffic-lights-width',
     TAB_HEIGHT: 'shell-tab-height',
     TAB_WIDTH: 'shell-tab-width',
     TAB_RADIUS: 'shell-tab-radius',
@@ -145,12 +158,13 @@ function values(scheme: Scheme) {
 
 const dark = values('dark');
 const light = values('light');
-const fonts = ['base', 'xs', 'sm', '2xl', 'lg', 'xl', 'sm', 'sm', 'xs'];
+const fonts = ['base', 'xs', 'sm', '2xl', 'lg', 'xl', 'sm', 'sm', 'xs', 'sm', 'sm'];
 const sizes = fonts.map((step) => dark.length(`text-${step}`));
 const lengths = Object.entries(metrics).map(
     ([constant, name]) => `${constant} :: ${dark.length(name)}`
 );
 const sources = {
+    'Sources/HausKit/shell-icons.swift': `${header}\n${await shellIcons()}`,
     'ui/reaction-catalog.odin': `// Generated from the Haus emoji catalog with bun scripts/agent-html-tokens/generate-haus-kit.ts
 package ui
 

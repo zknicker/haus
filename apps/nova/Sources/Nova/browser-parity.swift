@@ -27,19 +27,29 @@ extension Parity {
         guard let window = surface.window, let url = URL(string: request.url), client.viewerID == request.viewerId else {
             throw Failure(reason: "Expected the signed-in owner and a loopback page")
         }
+        try await checkNewTab(url, in: surface, window: window)
         try openLink(request.messageId, url: url, in: surface)
         let browser = surface.scene.browser
         try await settlePage(browser, title: Site.home, in: surface)
         guard let page = browser.current, browser.pages.count == 1, page.url == url else {
             throw Failure(reason: "Expected one live page for the linked address")
         }
+        guard let plus = surface.buttons.first(where: {
+            let control = surface.scene.controls[$0.tag]
+            return control.action == .newTab && control.value == 1
+        }) else { throw Failure(reason: "Missing browser plus") }
+        try hit(plus, in: surface)
+        guard browser.pages.count == 2, surface.address.currentEditor() != nil,
+            browser.current !== page, page.isHidden else { throw Failure(reason: "Missing second browser tab") }
+        try press("Close New tab", in: surface)
+        guard browser.current === page, !page.isHidden else { throw Failure(reason: "The previous site was lost") }
         let store = page.configuration.websiteDataStore
         guard store === Browser.profile, store !== WKWebsiteDataStore.default(),
             await store.httpCookieStore.allCookies().isEmpty
         else { throw Failure(reason: "The website profile must start empty and apart from Haus sign-in") }
         try press("Tab \(Site.home)", in: surface)
         guard surface.scene.webFocused, (window.firstResponder as? NSView)?.isDescendant(of: page) == true,
-            !surface.buttons.contains(where: { $0.title == "Back" || $0.title == "Forward" })
+            surface.buttons.filter({ ["Back", "Forward"].contains($0.title) && !$0.isEnabled }).count == 2
         else { throw Failure(reason: "Selecting the page tab must focus the page with no web history yet") }
         try await act("document.getElementById('signin').click()", on: page)
         try await settlePage(browser, title: Site.signIn, in: surface)
@@ -62,7 +72,7 @@ extension Parity {
             back.append(title)
         }
         guard browser.current === page, !page.canGoBack, page.canGoForward, surface.scene.webFocused,
-            !surface.buttons.contains(where: { $0.title == "Back" })
+            surface.buttons.contains(where: { $0.title == "Back" && !$0.isEnabled })
         else { throw Failure(reason: "Back must step the page's own history and keep the web pane focused") }
         try stepHistory("Forward", in: surface)
         try await settlePage(browser, title: Site.signIn, in: surface)
@@ -93,6 +103,26 @@ extension Parity {
     }
 
     /// Waits for the page and the native tab that names it to agree on the title.
+    private static func checkNewTab(_ url: URL, in surface: Surface, window: NSWindow) async throws {
+        try press("New tab", in: surface)
+        let field = surface.scene.newTabPage.field
+        guard let editor = field.currentEditor() as? NSTextView else { throw Failure(reason: "No address field") }
+        editor.insertText(url.absoluteString, replacementRange: editor.selectedRange())
+        editor.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        try await wait("Visit the site in the original pane") {
+            surface.scene.browser.pages.isEmpty && surface.buttons.contains { $0.title == "Tab " + Site.home }
+        }
+        try press("Back", in: surface)
+        guard field.currentEditor() != nil, surface.buttons.contains(where: { $0.title == "Tab New tab" }) else {
+            throw Failure(reason: "Back did not return to the address field")
+        }
+        try press("Forward", in: surface)
+        try press("Close " + Site.home, in: surface)
+        guard surface.client.selected?.isAll == true, window.firstResponder === surface.editor else {
+            throw Failure(reason: "Close did not reveal the source chat")
+        }
+    }
+
     private static func settlePage(_ browser: Browser, title: String, in surface: Surface) async throws {
         try await wait("Load \(title) in the right pane") {
             guard let page = browser.current else { return false }
@@ -135,7 +165,7 @@ extension Parity {
         overlay.imageScaling = .scaleAxesIndependently
         let png = try surface.renderer.snapshot(
             surface.scene, time: surface.time,
-            overlays: [surface.transcript.scroll, surface.editorScroll, overlay])
+            overlays: [surface.transcript.scroll, surface.editorScroll, surface.addressBar, overlay])
         try png.write(to: output.appendingPathComponent("nova.png"))
     }
 }

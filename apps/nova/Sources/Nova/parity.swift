@@ -117,7 +117,8 @@ import AppKit
             overlays: [surface.transcript.scroll, surface.transcript.engagement, surface.transcript.latest,
                        surface.editorScroll,
                        surface.files, surface.mentions.overlay, surface.promptScroll, surface.commands,
-                       surface.actions, surface.viewer] + (surface.modelList.map { [$0.surface] } ?? [])
+                       surface.actions, surface.viewer, surface.addressBar] + surface.scene.newTabPage.overlays
+                + (surface.modelList.map { [$0.surface] } ?? [])
                 + (surface.activeDialog.map { [$0] } ?? []))
         try png.write(to: url)
     }

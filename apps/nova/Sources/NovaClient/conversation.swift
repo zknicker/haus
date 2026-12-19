@@ -162,7 +162,7 @@ import HausTransport
     }
 
     package var availablePages: [Destination] {
-        let pages: [Destination] = [.home] + Section.allCases.map(Destination.section)
+        let pages: [Destination] = [.home, .newTab] + Section.allCases.map(Destination.section)
         return pages + chats.map { .chat($0.id) } + sidebar.tasks.map { .task($0.id) }
     }
 
@@ -258,6 +258,7 @@ import HausTransport
             if connected { refresh() }
             changed()
         } else if connected, stream == .chatRead || stream == .chatLifecycle {
+            if stream == .chatRead { sidebar.refreshUnread() }
             refreshChats()
         } else if connected, stream == .decisionChanged {
             if sections.current == .inbox { reloadSection() }

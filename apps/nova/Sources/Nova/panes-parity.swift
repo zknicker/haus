@@ -193,7 +193,7 @@ extension Parity {
         let point = CGPoint(x: divider.frame.midX, y: divider.frame.midY)
         let id = divider.identifier
         let children = surface.accessibilityChildren() ?? []
-        guard children.compactMap({ $0 as? NSView }).filter({ $0.accessibilityRole() == .splitter }) == [divider],
+        guard children.compactMap({ $0 as? NSView }).filter({ $0.accessibilityRole() == .splitter && $0 !== surface.sidebarDivider }) == [divider],
             divider.isAccessibilityEnabled(), divider.accessibilityRole() == .splitter,
             let minimum = divider.accessibilityMinValue() as? NSNumber,
             let maximum = divider.accessibilityMaxValue() as? NSNumber, maximum.doubleValue > minimum.doubleValue,

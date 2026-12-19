@@ -15,7 +15,7 @@ final class TargetButton: NSButton {
     }
 
     override func accessibilityRole() -> NSAccessibility.Role? {
-        controlAction == .newMenu ? .popUpButton : super.accessibilityRole()
+        controlAction == .newMenu || controlAction == .account || controlAction == .rowMenu ? .popUpButton : super.accessibilityRole()
     }
 
     override func updateTrackingAreas() {
@@ -62,7 +62,9 @@ final class TargetButton: NSButton {
         if controlAction == .pick, event.keyCode == 48, event.modifierFlags.contains(.shift),
             event.modifierFlags.intersection([.command, .option, .control]).isEmpty,
             surface?.moveHomeFocus(from: self, backwards: true) == true { return }
-        if isEnabled, controlAction == .commands || controlAction == .newMenu || controlAction == .sectionEntry,
+        if isEnabled, let controlAction,
+            [.commands, .rowMenu, .newMenu, .sectionEntry, .account, .newTab, .toggleSidebar, .back, .forward,
+             .section, .selectTab, .selectPage, .closeTab, .closePage].contains(controlAction),
             event.keyCode == 36 || event.keyCode == 49,
             event.modifierFlags.intersection([.command, .option, .control]).isEmpty
         {

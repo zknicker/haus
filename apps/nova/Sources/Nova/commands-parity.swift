@@ -37,10 +37,10 @@ extension Parity {
             }
         }
 
+        try await checkBand(surface, output: output)
         let search = try target("Search", in: surface)
         let create = try target("New", in: surface)
         let row = try target("#all", in: surface)
-        try capture(surface, to: output.appendingPathComponent("nova-sidebar.png"))
         guard search.accessibilityLabel() == "Search", search.isAccessibilityEnabled(),
             create.accessibilityRole() == .popUpButton, create.accessibilityLabel() == "New",
             search.frame.maxX < create.frame.minX, create.frame.maxY <= row.frame.minY,
@@ -54,8 +54,11 @@ extension Parity {
         guard menu.isHidden, surface.window?.firstResponder === search else {
             throw Failure(reason: "Canceling Search did not restore focus to the sidebar")
         }
+        let toggleFrame = try target("Hide sidebar", in: surface).frame
         try press("Hide sidebar", in: surface)
-        _ = try target("Command menu", in: surface)
+        guard try target("Show sidebar", in: surface).frame == toggleFrame else {
+            throw Failure(reason: "Hiding the sidebar moved the band")
+        }
         guard !surface.buttons.contains(where: { ["Search", "New"].contains($0.title) }) else {
             throw Failure(reason: "The sidebar header is still exposed when hidden")
         }
@@ -233,6 +236,14 @@ extension Parity {
             throw Failure(reason: "Closing the menu lost the draft or selection")
         }
 
+        try shortcut("t", 17, .command)
+        guard client.destination == .newTab, scene.newTabPage.field.currentEditor() != nil else {
+            throw Failure(reason: "Command-T did not focus the new tab address")
+        }
+        try shortcut("w", 13, .command)
+        guard surface.editor.string == "Keep this draft", surface.window?.firstResponder === surface.editor else {
+            throw Failure(reason: "Closing the new tab lost the chat draft")
+        }
         let newButton = try target("New", in: surface)
         guard let creation = surface.newTaskMenu(newButton),
             let item = creation.item(withTitle: "New task"), item.isEnabled

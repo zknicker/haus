@@ -55,6 +55,7 @@ if [[ $mode == compare && -z $display ]]; then
 fi
 plutil -insert HausServerPort -integer "$(dev-port 3)" "$app/Contents/Info.plist"
 cp ../computer/assets/AppIcon.icns .build/kit.metallib "$app/Contents/Resources/"
+cp ../ios-swift/Sources/HausUI/Resources/channel-icons.json "$app/Contents/Resources/"
 cp .build/release/Nova "$app/Contents/MacOS/"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"

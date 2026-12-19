@@ -45,9 +45,11 @@ extension ChatSummary {
     package private(set) var tasks: [TaskRecord] = []
     private let client: TRPCClient
     private let organization: CaptainOrganizationModel
+    private let unread: SidebarUnread
     private let preferences: UserDefaults
     private var prefix = ""
     package private(set) var agents: [AgentSummary] = []
+    package private(set) var viewerAvatar: String?
     private var chats: [ChatSummary] = []
     private var projects: [String] = []
     private var captains: [String] = []
@@ -65,7 +67,21 @@ extension ChatSummary {
         self.client = client
         self.preferences = preferences
         organization = CaptainOrganizationModel(client: client, scope: scope)
+        unread = SidebarUnread(client, scope: scope)
+        unread.landed = { [weak self] in self?.changed() }
     }
+
+    /// The badge count for a row: the chat list for Projects and Captains, unread previews for Tasks.
+    package func unreadCount(_ row: Row) -> Int {
+        switch row {
+        case .chat(let chat): chat.unreadCount
+        case .task(let task): task.chatID.flatMap { unread.byChat[$0] } ?? 0
+        default: 0
+        }
+    }
+
+    /// Rereads Task unread counts. Call on Task chat messages and reads, which skip `chat.list`.
+    package func refreshUnread() { unread.refresh() }
 
     func start(server: String, viewer: String) {
         prefix = "sidebar.\(server).\(viewer)."
@@ -75,16 +91,20 @@ extension ChatSummary {
     func reset() {
         reading?.cancel()
         tasks = []
+        unread.reset()
         organization.reset()
         agents = []
+        viewerAvatar = nil
         lifted = nil
         reconcile([])
     }
 
     package func refresh() {
         guard let ticket = scope.ticket, !saving else { return }
+        unread.refresh()
         reading?.cancel()
         reading = Task {
+            async let member: Void = readViewer()
             async let folders: Void = organization.refresh()
             do {
                 let list: [AgentSummary] = try await client.query(
@@ -97,9 +117,21 @@ extension ChatSummary {
                 print("Captain list failed", error.localizedDescription)
             }
             await folders
+            await member
             guard !Task.isCancelled, scope.isCurrent(ticket) else { return }
             reconcile(chats)
             changed()
+        }
+    }
+
+    private func readViewer() async {
+        guard let ticket = scope.ticket else { return }
+        do {
+            let roster: MemberList = try await client.query("member.list", input: ServerScopeInput(serverID: ticket.serverID))
+            guard !Task.isCancelled, scope.isCurrent(ticket) else { return }
+            viewerAvatar = roster.members.first { $0.userID == roster.viewerUserID }?.avatarURL
+        } catch {
+            if !Task.isCancelled { print("Account photo lookup failed", error.localizedDescription) }
         }
     }
 
@@ -136,6 +168,7 @@ extension ChatSummary {
     }
 
     func showTasks(_ active: [TaskRecord]) {
+        if Set(active.map(\.id)) != Set(tasks.map(\.id)) { unread.refresh() }
         tasks = active
         rebuildRows()
     }

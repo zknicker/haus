@@ -9,6 +9,9 @@ import NovaClient
     let scene: Scene
     let renderer: Renderer
     let transcript = Transcript()
+    let addressBar = AddressBar()
+    var address: BrowserAddress { addressBar.input }
+    let sidebarDivider = KitPaneSplitter()
     let divider = KitPaneSplitter()
     let editor = KitEditor(frame: .zero)
     let editorScroll = NSScrollView()
@@ -33,7 +36,7 @@ import NovaClient
     private(set) var submissions = 0
     private(set) var time: Float = 1.25
     var client: Conversation { scene.client }
-    private var wheel: CGFloat = 0
+    var wheel: CGFloat = 0
     private var lastFrame = CACurrentMediaTime()
 
     init(_ scene: Scene, _ renderer: Renderer) {
@@ -51,6 +54,7 @@ import NovaClient
         installPrompt()
         registerTabDrops()
         installBrowser()
+        installSidebarDivider()
         addSubview(commands)
         addSubview(chatSearch)
         addSubview(actions)
@@ -181,6 +185,7 @@ import NovaClient
         let controls = scene.controls
         loadTabPortraits()
         alignBrowser()
+        alignSidebarDivider()
         alignHomePickers()
         alignActivityFilter()
         alignPrompt()
@@ -192,7 +197,7 @@ import NovaClient
         alignComposer()
         let targets = controls.enumerated().filter {
             !$0.element.isNativeHomePicker
-                && ![.prompt, .transcript, .editor, .files, .webContent, .divider, .filter].contains($0.element.action)
+                && ![.prompt, .transcript, .editor, .files, .webContent, .divider, .filter, .newPage, .sidebarWidth].contains($0.element.action)
         }
         // Reuse each native control by its stable identity so focus and tracking follow a reorder.
         var reusable = buttons.indexedForReuse()
@@ -218,7 +223,7 @@ import NovaClient
             let isDraft = target.action == .restore || target.action == .discard
             button.setAccessibilityHelp(isDraft ? scene.recoveryPreview(target) : nil)
             let row = target.action == .sidebar ? scene.rows[Int(target.value)] : nil
-            let unread = row?.chat?.unreadCount ?? 0
+            let unread = row.map(client.sidebar.unreadCount) ?? 0
             button.setAccessibilityValue(unread > 0 ? "\(unread) unread" : nil)
             button.setAccessibilitySelected(
                 (row?.destination != nil && row?.destination == client.destination)
@@ -233,7 +238,7 @@ import NovaClient
         let pickers = availableHomePickers + (captainFilter.isEnabled && !captainFilter.isHidden ? [captainFilter] : [])
         scene.focus = pickers.first { window?.firstResponder === $0 }?.identifier?.rawValue
             ?? (window?.firstResponder as? TargetButton)?.identifier?.rawValue
-        if window?.firstResponder === divider { scene.focus = divider.identifier?.rawValue }
+        if let split = window?.firstResponder as? KitPaneSplitter { scene.focus = split.identifier?.rawValue }
         if let hover = scene.hover, !pickers.contains(where: { $0.identifier?.rawValue == hover }),
             !buttons.contains(where: { $0.identifier?.rawValue == hover }) {
             scene.hover = nil
@@ -255,45 +260,5 @@ import NovaClient
         if !commands.isHidden { return [commands] }
         if !chatSearch.isHidden { return [chatSearch] }
         return super.accessibilityChildren()
-    }
-
-    override var acceptsFirstResponder: Bool { client.sections.current != nil }
-
-    override func mouseDown(with event: NSEvent) {
-        if let list = modelList { return list.pointer(event) }
-        guard commands.isHidden, let item = scene.hit(convert(event.locationInWindow, from: nil)),
-            item.action == .editor || item.action == .prompt
-        else { return super.mouseDown(with: event) }
-        focusComposer()
-    }
-
-    override func keyDown(with event: NSEvent) {
-        guard client.sections.current != nil else { return super.keyDown(with: event) }
-        let rows = Int32(scene.items.filter { $0.type == .value && $0.title == "entry" }.count)
-        switch event.keyCode {
-        case 125: scene.sectionScroll += 1
-        case 126: scene.sectionScroll -= 1
-        case 121: scene.sectionScroll += rows
-        case 116: scene.sectionScroll -= rows
-        default: return super.keyDown(with: event)
-        }
-        refresh()
-    }
-
-    override func scrollWheel(with event: NSEvent) {
-        if let list = modelList { return list.pointer(event) }
-        let point = convert(event.locationInWindow, from: nil)
-        let sidebar = scene.controls.first { $0.action == .sidebar }
-        let overSidebar = sidebar.map { point.x >= $0.bounds.minX && point.x < $0.bounds.maxX } ?? false
-        guard overSidebar || client.sections.current != nil else { return }
-        let row: CGFloat = overSidebar ? 36 : 60
-        wheel -= event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : row)
-        let steps = Int32(wheel / row)
-        if steps != 0 {
-            wheel -= CGFloat(steps) * row
-            if !overSidebar { scene.sectionScroll += steps }
-            refresh(scroll: overSidebar ? steps : 0)
-            syncHoverToPointer()
-        }
     }
 }

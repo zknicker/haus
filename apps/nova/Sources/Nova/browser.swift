@@ -13,7 +13,7 @@ import WebKit
         var label: String {
             if let document { return document.name }
             if let title, !title.isEmpty { return title }
-            return url?.host ?? "Web page"
+            return url?.host ?? (requestedURL == nil ? "New tab" : "Web page")
         }
     }
 
@@ -28,9 +28,25 @@ import WebKit
         ? .nonPersistent()
         : WKWebsiteDataStore(forIdentifier: UUID(uuidString: "8D1A66FC-57B3-4C1E-8B30-15881AA6C02A")!)
 
+    func openStart() {
+        pages.append(makePage())
+        active = pages.count - 1
+        changed()
+    }
+
     func open(_ url: URL) {
         guard url.isWebLink else { return }
         if let existing = pages.firstIndex(where: { $0.url == url }) { return select(existing) }
+        let page = makePage()
+        if !pages.isEmpty { active += 1 }
+        pages.insert(page, at: active)
+        changed()
+        page.load(URLRequest(url: url))
+    }
+
+    /// A website view under this browser's policy that is not one of its listed pages.
+    /// A link that asks for a new window still opens here, in the side pane.
+    func makePage() -> Page {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = Self.profile
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
@@ -48,10 +64,16 @@ import WebKit
         track(\.isLoading)
         track(\.canGoBack)
         track(\.canGoForward)
-        if !pages.isEmpty { active += 1 }
-        pages.insert(page, at: active)
-        changed()
-        page.load(URLRequest(url: url))
+        return page
+    }
+
+    /// Releases a view from `makePage` that is no longer shown anywhere.
+    func discard(_ page: Page) {
+        page.observations.removeAll()
+        page.navigationDelegate = nil
+        page.uiDelegate = nil
+        page.stopLoading()
+        page.removeFromSuperview()
     }
 
     /// Opens Agent HTML beside the chat in its own opaque-origin view, or selects the open copy.
@@ -86,12 +108,7 @@ import WebKit
 
     func close(_ index: Int) {
         guard pages.indices.contains(index) else { return }
-        let page = pages.remove(at: index)
-        page.observations.removeAll()
-        page.navigationDelegate = nil
-        page.uiDelegate = nil
-        page.stopLoading()
-        page.removeFromSuperview()
+        discard(pages.remove(at: index))
         if active > 0, index < active || active == pages.count { active -= 1 }
         changed()
     }

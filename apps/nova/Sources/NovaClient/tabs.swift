@@ -5,11 +5,15 @@ package enum Destination: Hashable, Sendable, Codable {
     case section(Section)
     case chat(String)
     case task(String)
+    /// The browser start page. Its tab never records a web address.
+    case newTab
 }
 
 package enum Navigation {
     case go(Destination)
     case open(Destination, background: Bool)
+    /// Appends a new tab page at the end of the row and selects it.
+    case newTab
     case select(Int)
     case close(Int)
     /// Moves the tab at `from` so it ends at index `to`. The active tab stays active.
@@ -85,6 +89,10 @@ package struct Tabs {
             pages.insert(Page(destination: id), at: insertion)
             nextInsertion = background ? insertion + 1 : nil
             if !background { active = insertion }
+        case .newTab:
+            nextInsertion = nil
+            pages.append(Page(destination: .newTab))
+            active = pages.count - 1
         case .back:
             guard let id = page.past.popLast() else { return }
             page.future.append(page.destination)
@@ -100,7 +108,12 @@ package struct Tabs {
             if pages.indices.contains(index) { active = index }
         case .close(let index):
             nextInsertion = nil
-            guard pages.count > 1, pages.indices.contains(index) else { return }
+            guard pages.indices.contains(index) else { return }
+            // The window's last tab leaves a fresh Home behind; a lone Home stays.
+            if pages.count == 1 {
+                guard page.destination != .home else { return }
+                pages.append(Page(destination: .home))
+            }
             closed.append((index, pages.remove(at: index)))
             if closed.count > Self.closedLimit { closed.removeFirst() }
             if index < active || active == pages.count { active -= 1 }

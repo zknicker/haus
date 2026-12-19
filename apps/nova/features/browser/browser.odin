@@ -4,8 +4,6 @@ import "kit:ui"
 View :: struct { loading, failed: i32 }
 
 draw :: proc(c:^ui.Canvas, b:ui.Box, s:View, $Action:typeid) {
-    toolbar := ui.box(b.x,b.y,b.w,40)
-    ui.fill(c,toolbar,.Surface)
     reload := ui.box(b.x+8,b.y+4,32,32)
     ui.symbol(c,reload,s.loading != 0 ? "xmark" : "arrow.clockwise",.Muted,13)
     ui.target(c,reload,s.loading != 0 ? "Stop loading" : "Reload page",Action.Reload_Page)

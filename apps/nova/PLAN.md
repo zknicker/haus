@@ -2,22 +2,22 @@
 
 Follow [Strata](../../docs/internals/strata.md) and verify each [journey](parity/inventory.json).
 
+### Desktop shell · 2026-12-19 UTC
+
+[Compare the shell](parity/README.md#commands-with-the-sidebar-hidden) on dirty `5c82878a6`, build `9e2aff61`.
+Six control frames match at 1440 × 960. [Gallery](../../docs/internals/native-gallery.md#explore-the-five-layers)
+uses fixtures. Check native window controls, drag and the foreground journeys separately.
+Account actions, previews and multi-selection differ. Closing or transferring a tab loses its site.
+
 ### Live chat · 2026-12-19 UTC
 
 [Checks](parity/README.md#history-and-typing) · dirty `54f1bba70`, build `56960b0f`.
 `chat.engagements` kept a draft through a reply, opened its turn and undid a mention.
 `agent.turn` kept tool focus through reconnect with zero drift or chat refreshes.
-Nova uses a dialog where Electron has a panel. Review led to an accessible exit
-during Stop, a fresh profile read after Start and a separate undo step for mentions.
-`chat.history` kept code selection and position twice after one earlier 84 pt jump.
-Track that jump. Gallery matches Electron’s medium Decision reply and Inbox actions.
-Verify multi-Agent menus, live execution and physical input separately. The checks
-use a recording runner. The attachment strip compares rendered pixels on confirmation.
-
-### Haus Kit · App shell
-
-[Gallery](../../docs/internals/native-gallery.md#explore-the-five-layers) composes the shell
-and AI chat with local fixtures. Compare `shell.commands` and `shell.panes` in Nova.
+Nova uses a dialog where Electron has a panel. Review improved Stop accessibility,
+profile refresh after Start and mention undo. Track one 84 pt history jump before two passes.
+Gallery matches the medium Decision reply and Inbox actions. Attachment checks compare pixels.
+Verify multi-Agent menus, live execution and physical input separately from recording runs.
 
 ### Captains, settings, Drive and browser · 2026-12-18 UTC
 
@@ -263,7 +263,7 @@ Nova checks both directions through Project → prompt → Machine → Model, fo
 commands and the Computer ID saved on the Task. Gallery checks disabled and retired
 popup cells. The Device pair compares Cloud and focus after commit. Electron's open
 menu remains a reference. Check native tracking, Escape and spoken feedback live.
-Home’s shell and Project icon still differ.
+Home’s composer and Project picker still differ.
 
 With VoiceOver enabled earlier, Gallery preserved Project through Space, Down and Escape. Tab
 returned to the prompt. An accessibility write moved the divider from 566 to 593.
