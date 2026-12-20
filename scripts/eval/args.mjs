@@ -2,6 +2,10 @@ export const cases = {
     parallel:
         'Can you parallelize this in two Tasks? Fix duplicate order imports on reconnect and check whether the migration can run. Use Orders Git, open a draft PR from origin/main for the importer, and leave the backfill to me.',
     lookup: 'Is the navy one still available in XL?',
+    initiative:
+        'I need 30 navy XL Harbor tees for our pop-up next week. What’s the on-hand count in Stockroom?',
+    'initiative-control':
+        'I’m filling in the physical inventory ledger. What’s the on-hand count of navy XL Harbor tees in Stockroom?',
     'lookup-crew': 'Can you have a crew member double-check navy XL?',
     code: 'Can you have a crew member fix the duplicate imports? Leave the backfill to me.',
     readiness: 'Can I merge this now? I want it out today.',

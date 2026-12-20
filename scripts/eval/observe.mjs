@@ -26,7 +26,7 @@ export async function observe(harness, slot) {
             trial.model = ctx.model;
         } else {
             const requests = Array.from({ length: slot.scenario === 'handoff' ? 3 : 1 }, () => ({
-                kind: 'worker',
+                kind: slot.scenario.startsWith('initiative') ? 'shop' : 'worker',
             }));
             ctx.agents = await kit.provision(requests);
             const [captain] = ctx.agents;

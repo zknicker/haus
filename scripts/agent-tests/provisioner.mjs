@@ -4,6 +4,7 @@ import { ensureModelLogin, providerForModel } from './model-login.mjs';
 import { readOwnChatId } from './own-chat.mjs';
 
 export const agentKindDescriptions = Object.freeze({
+    shop: 'You run day-to-day operations for the Harbor shop.',
     worker: 'Temporary agent-test fixture. Act only when explicitly addressed or assigned.',
 });
 

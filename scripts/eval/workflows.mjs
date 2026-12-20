@@ -7,6 +7,7 @@ import {
 import { issuesFiledBy } from '../agent-tests/cross-lane.mjs';
 import { cases } from './args.mjs';
 import { costChoice, handoff } from './handoff.mjs';
+import { initiative } from './initiative.mjs';
 import { recordTools } from './journal.mjs';
 import { repository } from './patch.mjs';
 import { forbidden, tool, withTools } from './tools.mjs';
@@ -28,7 +29,9 @@ export async function workflow(ctx) {
     ctx.chatId = captain.ownChatId;
     ctx.head = await kit.readHead(ctx.chatId);
     ctx.since = new Date().toISOString();
-    if (scenario.startsWith('lookup')) {
+    if (scenario.startsWith('initiative')) {
+        await initiative(ctx);
+    } else if (scenario.startsWith('lookup')) {
         await lookup(ctx);
     } else if (scenario.startsWith('readiness')) {
         await readiness(ctx);

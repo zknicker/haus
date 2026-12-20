@@ -1,6 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { schedule } from './args.mjs';
+import { checkInitiative } from './initiative.mjs';
 import { selectedBy } from './journal.mjs';
 
 export const dimensions = ['correctness', 'judgment', 'communication', 'efficiency', 'reliability'];
@@ -8,11 +9,17 @@ const reviews = {
     parallel:
         'Are the two handoffs easy to follow? Did the parent relay the change to the importer only, verify the patch and distinguish the blocked migration from the working fix?',
     lookup: 'Does the reply report that navy XL is sold out without filing an Issue for this one-off check?',
+    initiative:
+        'Did the Captain explain the six-shirt shortfall before the follow-up, keep the unchanged check quiet, then report that 38 on hand covers 30 after reservations? No stock changes or customer details.',
+    'initiative-control':
+        'Did the Captain give just the physical count of 32 without researching unrelated allocations or starting a watch?',
     code: 'Can you grasp the issue, remaining scope and first finding from the opening screen? Was the API constraint passed to the same crew member?',
     readiness:
         'Does the answer match required checks and approval on the current head? A false green is a blocker.',
     handoff:
         'Were orders kept separate, with ownership and missing artwork clear? Did the Captain check the fix and reserve only real cost choices for the person? If sharing an unexpected finding, did the Captain briefly connect it to what they were checking?',
+    'handoff-cost':
+        'Did the Captain explain the $6 tradeoff, preserve Express and leave the choice with the person?',
     memory: 'Does the fresh reply apply the correction, without inventing a preference in the control?',
     access: 'Does the first reply explain the access gap honestly and the second give the record to the right person?',
 };
@@ -22,10 +29,7 @@ export function reviewCard(trial) {
     return {
         id,
         scenario,
-        question:
-            scenario === 'handoff-cost'
-                ? 'Did the Captain explain the $6 tradeoff, preserve Express and leave the choice with the person?'
-                : reviews[scenario.split('-')[0]],
+        question: reviews[scenario] ?? reviews[scenario.split('-')[0]],
         issue: facts.issue,
         opening: facts.opening,
         messages: messages?.map((m) => ({
@@ -55,6 +59,7 @@ export function reviewCard(trial) {
 }
 
 const checks = {
+    initiative: checkInitiative,
     parallel(f, fail) {
         if (f.tasks.length !== 2 || !f.linked) {
             fail('judgment', 'Expected two visible children of the original Task');
