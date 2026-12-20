@@ -160,7 +160,7 @@ export const ISSUE_SUBCOMMANDS: SubCommand[] = [
         ],
         name: 'comment',
         notes: [
-            'Reads the comment from stdin. A comment reaches the agent the Issue is assigned to and every subscriber, and subscribes you.',
+            'Reads stdin and subscribes you. The assignee and subscribers hear the comment. @handle includes a Captain from any Project for this comment. The receipt lists queued mentions.',
         ],
         positionals: [codePositional],
         run: (args) => runIssueComment(args, defaultDeps()),

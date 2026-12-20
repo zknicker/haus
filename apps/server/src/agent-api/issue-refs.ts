@@ -6,6 +6,7 @@ import {
     IssueNotFoundError,
     IssueProjectNotHomeError,
 } from '../issues/issue-errors.ts';
+import { wasMentionedInComment } from '../issues/issue-mentions.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
     agentsTable,
@@ -108,7 +109,7 @@ export async function requireAgentHomeProject(db: Reader, runner: ResolvedRunner
     return home;
 }
 
-export type IssueWriteScope = 'comment' | 'other' | 'text';
+export type IssueWriteScope = 'other' | 'text' | { replyTo: string | undefined };
 
 export async function requireIssueWriter(
     db: Reader,
@@ -125,6 +126,19 @@ export async function requireIssueWriter(
     }
     const filed = sameIssueActor(issue.creator, me);
     if (filed && scope !== 'other') {
+        return;
+    }
+    if (
+        typeof scope === 'object' &&
+        scope.replyTo &&
+        me.kind === 'captain' &&
+        (await wasMentionedInComment(db, {
+            agentId: me.agentId,
+            commentId: scope.replyTo,
+            issueId: issue.id,
+            serverId: issue.serverId,
+        }))
+    ) {
         return;
     }
     throw new IssueProjectNotHomeError(issue.code, filed);
@@ -191,4 +205,15 @@ async function resolveTaskRef(db: Reader, serverId: string, taskId: string) {
         throw new IssueNotFoundError(`No Task ${taskId} exists on this Server.`);
     }
     return { kind: 'task', taskId: task.id } satisfies IssueActor;
+}
+
+export async function resolveExpectedAssignee(
+    db: HausDatabase,
+    runner: ResolvedRunner,
+    expected: string | null | undefined
+) {
+    if (expected === undefined || expected === null) {
+        return expected;
+    }
+    return await resolveIssueActorRef(db, runner, expected);
 }

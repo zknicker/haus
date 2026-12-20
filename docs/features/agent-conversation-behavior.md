@@ -224,6 +224,11 @@ For a one-off check explicitly delegated to crew, start one Task. Check the requ
 variant, report its actual availability in the original conversation and stop. Filing an
 Issue for that lookup, changing the listing or reporting only its general status is a mistake.
 
+When a decision belongs on an existing Issue, a Captain can share it in a comment with the
+other Captain’s `@handle`, including across Projects. The author reports who was queued from
+the receipt. A posted comment alone gives no confirmation that someone received or read it.
+A mentioned Captain can answer that comment on the Issue when needed. An FYI can stand alone.
+
 A Task starts in the Agent's Project. Work that belongs to another Project goes on that
 Project's board as an Issue assigned to one of its Captains (`haus issue create --project <KEY>
 --assignee @<captain>`); the filer is subscribed and hears its comments and state changes

@@ -9,6 +9,7 @@ export interface IssueWake {
     identity: string;
     issueId: string;
     kind: 'issue_assignment' | 'issue_event';
+    mentioned?: true;
     recipient: IssueWakeRecipient;
 }
 
@@ -59,9 +60,20 @@ export function deriveIssueComment(input: {
     actor: IssueActor;
     commentId: string;
     issue: IssueFacts & Pick<Issue, 'id'>;
+    mentioned?: readonly string[];
 }) {
-    const recipient = wakeable(input.actor, input.issue.assignee);
-    return recipient ? [issueEvent(input.issue.id, input.commentId, recipient)] : [];
+    const { actor, issue, commentId, mentioned = [] } = input;
+    const recipient = wakeable(actor, issue.assignee);
+    const wakes: IssueWake[] = mentioned
+        .filter((agentId) => actor.kind !== 'captain' || agentId !== actor.agentId)
+        .map((agentId) => ({
+            ...issueEvent(issue.id, commentId, { kind: 'captain', agentId }),
+            mentioned: true,
+        }));
+    if (recipient && !(recipient.kind === 'captain' && mentioned.includes(recipient.agentId))) {
+        wakes.push(issueEvent(issue.id, commentId, recipient));
+    }
+    return wakes;
 }
 
 export function deriveSubIssuesClosed(input: {

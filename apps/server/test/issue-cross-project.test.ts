@@ -225,3 +225,73 @@ describe('agent subscriptions', () => {
         expect(await issueEvents(fixture.orbitAgentId, id)).toHaveLength(2);
     });
 });
+
+test('a Captain can answer the comment that mentions them across Projects, even after cancellation', async () => {
+    const { code } = await write(orbit, '/api/agent/issues/create', {
+        title: 'Data freshness',
+        state: 'canceled',
+    });
+    const id = await issueId(code);
+    const route = '/api/agent/issues/comment';
+    const post = await call(orbit, route, {
+        body: '@Peer, use the final figures. Thanks @peer! @orbit @missing',
+        code,
+    });
+    expect(post.status).toBe(200);
+    expect(post.body).toMatchObject({ queuedCaptainMentions: ['peer'] });
+    const { comment: note } = agentIssueCommentResponseSchema.parse(post.body);
+    expect(note.body).toContain('[@peer](agent://' + fixture.peerAgentId + ')');
+    expect(await issueEvents(fixture.peerAgentId, id)).toEqual([
+        'issue-event:' + id + ':' + note.id,
+    ]);
+    expect(await subscriberAgents(code)).not.toContain(fixture.peerAgentId);
+    const other = await comment(orbit, code, 'No other changes.');
+    expect(await issueEvents(fixture.peerAgentId, id)).toHaveLength(1);
+    expect((await call(peer, route, { body: 'Unrelated', code, replyTo: other.id })).status).toBe(
+        403
+    );
+    expect((await call(peer, route, { body: 'Unrelated', code })).status).toBe(403);
+    expect((await call(peer, '/api/agent/issues/update', { code, state: 'todo' })).status).toBe(
+        403
+    );
+    const answer = await call(peer, route, { body: 'Confirmed.', code, replyTo: note.id });
+    expect(answer.status).toBe(200);
+    expect(answer.body).toMatchObject({ comment: { replyToCommentId: note.id } });
+    expect(await subscriberAgents(code)).toContain(fixture.peerAgentId);
+    await comment(orbit, code, '@peer one more thing.');
+    expect(await issueEvents(fixture.peerAgentId, id)).toHaveLength(2);
+});
+
+test('code, link labels and unknown handles cannot invite another Captain', async () => {
+    const { code } = await write(orbit, '/api/agent/issues/create', { title: 'Formatting' });
+    const post = await call(orbit, '/api/agent/issues/comment', {
+        body: '`@peer` [@peer](https://example.org) test@peer.org @peer-other @unknown\n\n```\n@peer\n```',
+        code,
+    });
+    expect(post.body).toMatchObject({ queuedCaptainMentions: [] });
+    expect(await issueEvents(fixture.peerAgentId, await issueId(code))).toEqual([]);
+});
+
+test('a subscription is not an invitation to reply, even after a mention is edited in', async () => {
+    const { code } = await write(orbit, '/api/agent/issues/create', { title: 'Following' });
+    const id = await issueId(code);
+    await call(peer, '/api/agent/issues/subscription', { code, subscribed: true });
+    const { serverId } = fixture;
+    const { comment: original } = await fixture.owner.trpc.issue.comment.mutate({
+        body: 'Following up',
+        issueId: id,
+        serverId,
+    });
+    await fixture.owner.trpc.issue.editComment.mutate({
+        body: 'Following up @peer',
+        commentId: original.id,
+        serverId,
+    });
+    expect(await issueEvents(fixture.peerAgentId, id)).toHaveLength(1);
+    const response = await call(peer, '/api/agent/issues/comment', {
+        body: 'Reply',
+        code,
+        replyTo: original.id,
+    });
+    expect(response.status).toBe(403);
+});

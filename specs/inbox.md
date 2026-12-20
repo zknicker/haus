@@ -497,7 +497,7 @@ Each follows the one lifecycle above, is concrete, never appears in a notice bod
 | Kind (`source`) | What it is | Identity | Lane |
 | --- | --- | --- | --- |
 | `issue_assignment` | An Issue assigned to this agent, or moved out of Backlog while assigned to it ([issues.md](issues.md#assignee-and-wakes)); replaces `task_assignment` in step 3 | `issue-assign:<issueId>:<version>` | Coalesces: every queued assignment rides one run, up to 50, by priority then age. A busy agent gets a count. Retired by reassigning or unassigning before a run takes it |
-| `issue_event` | A comment, a state change, or a closed last sub-issue on an Issue whose derived agent this is; or a comment or a state change on an Issue this agent subscribes to ([issues.md](issues.md#assignee-and-wakes)) | `issue-event:<issueId>:<timelineEventId>`, per recipient | Coalesces per agent, up to 50 |
+| `issue_event` | A comment, a state change, or a closed last sub-issue on an Issue whose derived agent this is; a comment mentioning this Captain, or a comment or a state change on an Issue this agent subscribes to ([issues.md](issues.md#assignee-and-wakes)) | `issue-event:<issueId>:<timelineEventId>`, per recipient | Coalesces per agent, up to 50 |
 
 An Agent that is both the derived agent and a subscriber gets one item per change, and no agent
 gets an item for its own change. Both spend the automation chain when an agent caused them, so
@@ -526,8 +526,9 @@ Built in step 3 (`apps/server/src/issues/issue-inbox.ts`):
   [Haus issue assignment GEN-9 priority=normal state=todo] Patch the host
   ```
 
-  Events open with "N updates on Issues assigned to you or that you subscribe to:", and their
-  guidance names `haus issue unsubscribe <code>`.
+  Events open with "N updates on Issues:". A comment that mentions this Captain carries
+  "mentioned you" beside its comment id even if the excerpt ends before the mention.
+  The guidance names `haus issue unsubscribe <code>`.
 
 ### Crew finishes
 

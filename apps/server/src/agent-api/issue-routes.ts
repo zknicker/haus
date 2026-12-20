@@ -33,6 +33,7 @@ import {
     agentIssueActor,
     type IssueWriteScope,
     requireIssueWriter,
+    resolveExpectedAssignee,
     resolveIssueActorRef,
     resolveIssueLabels,
     resolveProjectKey,
@@ -115,7 +116,7 @@ export function registerAgentIssueRoutes(
             const { serverId } = runner;
             const issue = await findIssueByCode(db, serverId, input.code);
             const patch = await resolvePatch(db, runner, input);
-            const expectAssignee = await resolveExpected(db, runner, input.expectAssignee);
+            const expectAssignee = await resolveExpectedAssignee(db, runner, input.expectAssignee);
             const actor = await agentIssueActor(db, runner);
             const result = await withImplicitIssueVersion(
                 input.expectedVersion,
@@ -157,11 +158,14 @@ export function registerAgentIssueRoutes(
                     ...(input.replyTo ? { replyToCommentId: input.replyTo } : {}),
                     serverId,
                 },
-                writerGuard(runner, 'comment')
+                writerGuard(runner, { replyTo: input.replyTo })
             );
             await publish(result);
             const name = await nameIssueActors(db, serverId, [actor]);
-            return { comment: toAgentComment(result.comment, name) };
+            return {
+                comment: toAgentComment(result.comment, name),
+                queuedCaptainMentions: result.queuedCaptainMentions,
+            };
         }
     );
 
@@ -280,17 +284,6 @@ async function resolvePatch(
         ...(title === undefined ? {} : { title }),
     };
     return patch;
-}
-
-async function resolveExpected(
-    db: HausDatabase,
-    runner: ResolvedRunner,
-    expected: string | null | undefined
-) {
-    if (expected === undefined || expected === null) {
-        return expected;
-    }
-    return await resolveIssueActorRef(db, runner, expected);
 }
 
 function updateScope(input: AgentIssueUpdateInput) {

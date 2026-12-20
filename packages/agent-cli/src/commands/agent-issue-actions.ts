@@ -142,7 +142,7 @@ export async function runIssueComment(args: ParsedArgs, deps: IssueDeps) {
         throw new AgentCliError('INVALID_ARG', 'Pipe the comment body on stdin.');
     }
     const replyTo = args.values['--reply-to'];
-    const { comment } = await deps.client.request(
+    const { comment, queuedCaptainMentions } = await deps.client.request(
         '/api/agent/issues/comment',
         agentIssueCommentResponseSchema,
         {
@@ -150,7 +150,10 @@ export async function runIssueComment(args: ParsedArgs, deps: IssueDeps) {
             method: 'POST',
         }
     );
-    deps.write(`Commented on ${codeArgument(args)}:\n${commentLine(comment)}\n`);
+    const receipt = queuedCaptainMentions.length
+        ? `Queued for ${queuedCaptainMentions.map((handle) => '@' + handle).join(', ')} by mention.`
+        : 'No Captain notifications queued by mention.';
+    deps.write(`Commented on ${codeArgument(args)}. ${receipt}\n${commentLine(comment)}\n`);
     return 0;
 }
 

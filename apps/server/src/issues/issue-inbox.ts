@@ -193,6 +193,7 @@ async function readEventChange(tx: IssueTx, serverId: string, wake: IssueWake) {
             body: comment.body.slice(0, agentIssueCommentExcerptMaxChars),
             commentId: eventId,
             kind: 'commented',
+            ...(wake.mentioned ? { mentioned: true as const } : {}),
             truncated,
         } satisfies AgentIssueEventChange;
     }

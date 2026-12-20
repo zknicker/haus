@@ -61,6 +61,7 @@ test('an event run quotes a comment and names state changes and closed sub-issue
                     body: 'Is the old\nkey revoked?',
                     commentId: 'icm_1',
                     kind: 'commented',
+                    mentioned: true,
                     truncated: true,
                 },
                 id: 'issue-event:iss_12:icm_1',
@@ -80,8 +81,8 @@ test('an event run quotes a comment and names state changes and closed sub-issue
         ])
     ).toBe(
         [
-            '3 updates on Issues assigned to you or that you subscribe to:',
-            '[Haus issue comment GEN-12 commentId=icm_1 by=@ada] Rotate the deploy key',
+            '3 updates on Issues:',
+            '[Haus issue comment GEN-12 commentId=icm_1 mentioned you by=@ada] Rotate the deploy key',
             '> Is the old key revoked? …',
             '[Haus issue state GEN-12 todo→done by=task:k3mq7xta] Rotate the deploy key',
             '[Haus issue sub-issues closed GEN-12 total=3 by=@ada] Rotate the deploy key',

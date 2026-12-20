@@ -183,7 +183,10 @@ export const agentIssueShowResponseSchema = z
     .strict();
 
 export const agentIssueCommentResponseSchema = z
-    .object({ comment: agentIssueCommentRowSchema })
+    .object({
+        comment: agentIssueCommentRowSchema,
+        queuedCaptainMentions: z.array(z.string().min(1)),
+    })
     .strict();
 
 export type AgentIssueListQuery = z.infer<typeof agentIssueListQuerySchema>;

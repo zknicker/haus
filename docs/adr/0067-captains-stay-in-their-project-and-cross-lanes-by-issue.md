@@ -69,7 +69,10 @@ the assignee's agent wakes, so the filer never hears the reply.
 4. **Lanes cross by Issue.** To ask another Project for work, a Captain files an Issue on that
    Project's board, and the assignee is required: one of that Project's Captains.
    `haus issue create --project <KEY>` files there; the filer may then comment on that Issue and
-   edit what it wrote. Other writes in another Project stay refused (`ISSUE_PROJECT_NOT_HOME`).
+   edit what it wrote. Amended 2026-12-20. A comment on an existing Issue may mention a
+   Captain from any Project. That Captain hears the comment once and may answer it with
+   `--reply-to`. This grants no other write or channel access. Other writes in another
+   Project stay refused (`ISSUE_PROJECT_NOT_HOME`).
 5. **Agents subscribe to Issues.** `issue_subscriptions` holds people and Agents. An Agent is
    subscribed when it files the Issue, comments on it, or subscribes by hand
    (`haus issue subscribe` / `unsubscribe`). A subscribed Agent gets an `issue_event` for each
@@ -86,7 +89,7 @@ the assignee's agent wakes, so the filer never hears the reply.
 
 - The bug above cannot happen: Zero's "@forge" in `#tech-alerts` is refused, and Zero files a
   TECH Issue for Forge instead, which Zero then hears through its subscription.
-- Removed: cross-Project @mention delivery, cross-Project reply-chain and Task follows, and the
+- Removed: cross-Project channel @mention delivery, cross-Project reply-chain and Task follows, and the
   "reachable everywhere" half of the inbox spec's reachable/ambient split. Existing follows
   outside an Agent's home are deleted by a one-off statement, not kept by compatibility code.
 - Quick cross-lane questions cost an Issue. That friction is intended; one Issue can carry

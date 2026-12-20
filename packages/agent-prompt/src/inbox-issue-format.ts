@@ -54,7 +54,7 @@ export function composeIssueAssignmentInput(
 
 export function composeIssueEventInput(events: readonly AgentIssueEvent[]) {
     return [
-        `${events.length} ${plural(events.length, 'update')} on Issues assigned to you or that you subscribe to:`,
+        `${events.length} ${plural(events.length, 'update')} on Issues:`,
         ...events.flatMap(formatEvent),
         '',
         eventGuidance,
@@ -76,7 +76,7 @@ function formatEvent(event: AgentIssueEvent) {
 
 function changeLabel(code: string, change: AgentIssueEventChange) {
     if (change.kind === 'commented') {
-        return `comment ${code} commentId=${change.commentId}`;
+        return `comment ${code} commentId=${change.commentId}${change.mentioned ? ' mentioned you' : ''}`;
     }
     if (change.kind === 'state_changed') {
         return `state ${code} ${change.from}→${change.to}`;

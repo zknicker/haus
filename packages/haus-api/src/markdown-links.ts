@@ -63,12 +63,7 @@ export function readMarkdownSpans(content: string) {
         }
         renderedChildren(node).forEach(visit);
     };
-    visit(
-        fromMarkdown(content, {
-            extensions: [gfm()],
-            mdastExtensions: [gfmFromMarkdown()],
-        }) as SourceNode
-    );
+    visit(markdownTree(content));
     return { code, links };
 }
 
@@ -79,4 +74,45 @@ function renderedChildren(node: SourceNode) {
     }
     const headerWidth = node.align?.length ?? 0;
     return children.map((row) => ({ ...row, children: row.children?.slice(0, headerWidth) }));
+}
+
+function markdownTree(content: string) {
+    return fromMarkdown(content, {
+        extensions: [gfm()],
+        mdastExtensions: [gfmFromMarkdown()],
+    }) as SourceNode;
+}
+
+export function readMarkdownAddresses(content: string) {
+    const handles: { start: number; end: number; handle: string }[] = [];
+    const targets: string[] = [];
+    const visit = (node: SourceNode) => {
+        if (node.type === 'link') {
+            if (node.url) {
+                targets.push(node.url);
+            }
+            return;
+        }
+        if (node.type === 'linkReference' || node.type === 'blockquote') {
+            return;
+        }
+        const start = node.position?.start.offset;
+        if (node.type === 'text' && start !== undefined) {
+            const text = content.slice(start, node.position?.end.offset);
+            for (const match of text.matchAll(
+                /(?<![\p{L}\p{N}_@/\\-])@[a-z0-9][a-z0-9-]{1,30}(?![\p{L}\p{N}_-])/giu
+            )) {
+                const offset = start + match.index;
+                handles.push({
+                    start: offset,
+                    end: offset + match[0].length,
+                    handle: match[0].slice(1).toLowerCase(),
+                });
+            }
+            return;
+        }
+        renderedChildren(node).forEach(visit);
+    };
+    visit(markdownTree(content));
+    return { handles, targets };
 }

@@ -51,6 +51,7 @@ export const agentIssueEventChangeSchema = z.discriminatedUnion('kind', [
             body: z.string().min(1).max(agentIssueCommentExcerptMaxChars),
             commentId: idSchema,
             kind: z.literal('commented'),
+            mentioned: z.literal(true).optional(),
             truncated: z.boolean(),
         })
         .strict(),
@@ -68,7 +69,7 @@ export const agentIssueEventChangeSchema = z.discriminatedUnion('kind', [
 export type AgentIssueEventChange = z.infer<typeof agentIssueEventChangeSchema>;
 
 /**
- * One change on an Issue whose derived agent this is, or that the agent subscribes to: a comment,
+ * One change on an assigned or subscribed Issue, or a direct mention in a comment: a comment,
  * a state change, or (for the derived agent only) its last open sub-issue closing. `id` is its inbox identity (`issue-event:<issueId>:<timelineEventId>`).
  */
 export const agentIssueEventSchema = z

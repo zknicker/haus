@@ -250,6 +250,28 @@ describe('haus issue', () => {
         expect(text).not.toContain('…');
     });
 
+    test('a comment receipt reports only the Captain mentions the Server queued', async () => {
+        for (const queuedCaptainMentions of [[], ['orbit']]) {
+            const stub = issueHarness(() => ({
+                comment: {
+                    author: { handle: 'kit', kind: 'captain' },
+                    body: '@orbit @unknown see this',
+                    createdAt: '2026-11-26T09:40:00.000Z',
+                    id: 'icm_1',
+                    parentCommentId: null,
+                    replyToCommentId: null,
+                },
+                queuedCaptainMentions,
+            }));
+            await stub.exec(runIssueComment, args({ positionals: ['GEN-12'] }));
+            expect(stub.lines.join('').split('\n')[0]).toBe(
+                queuedCaptainMentions.length
+                    ? 'Commented on GEN-12. Queued for @orbit by mention.'
+                    : 'Commented on GEN-12. No Captain notifications queued by mention.'
+            );
+        }
+    });
+
     test('a comment needs a body and an Issue code', async () => {
         const stub = issueHarness(() => ({}));
         await expect(stub.exec(runIssueComment, args({ positionals: ['gen-12'] }))).rejects.toThrow(

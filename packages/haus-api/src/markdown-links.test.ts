@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { readMarkdownSpans } from './markdown-links.ts';
+import { readMarkdownAddresses, readMarkdownSpans } from './markdown-links.ts';
 
 const urls = (text: string) => readMarkdownSpans(text).links.map((link) => link.url);
 
@@ -81,4 +81,15 @@ test('code spans report where their content sits', () => {
         { contentEnd: 6, contentStart: 2, end: 8, kind: 'inline', start: 0 },
         { contentEnd: 23, contentStart: 14, end: 23, kind: 'block', start: 14 },
     ]);
+});
+
+test('addresses keep prose offsets, ignore quoted examples and use the target of a linked name', () => {
+    const body =
+        '🙂 **@Alpha-2**, (@beta) [@other](agent://agt_kit) hello@site.com `@code` \\@escaped\n\n> @quoted\n\nhttps://example.org/@path';
+    const { handles, targets } = readMarkdownAddresses(body);
+    expect(handles.map(({ start, end, handle }) => [body.slice(start, end), handle])).toEqual([
+        ['@Alpha-2', 'alpha-2'],
+        ['@beta', 'beta'],
+    ]);
+    expect(targets.filter((target) => target.startsWith('agent://'))).toEqual(['agent://agt_kit']);
 });

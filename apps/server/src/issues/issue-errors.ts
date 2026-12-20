@@ -60,7 +60,7 @@ export class IssueProjectNotHomeError extends Error {
         this.name = 'IssueProjectNotHomeError';
         this.nextAction = filed
             ? `Comment on ${code} with what should change; its assignee decides.`
-            : "Comment on it if you filed it, or file a new Issue on that Project's board with haus issue create --project <KEY> --assignee @<captain>.";
+            : 'Use --reply-to <commentId> to answer a comment that mentions you, or file an Issue with haus issue create --project <KEY> --assignee @<captain>.';
     }
 }
 

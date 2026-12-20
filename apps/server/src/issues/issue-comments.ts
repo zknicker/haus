@@ -13,6 +13,7 @@ import { issueCommentedTopic } from '../realtime/topics.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { actorColumns, requireIssueActor, requiredActorFromColumns } from './issue-actor.ts';
 import { IssueInvariantError, IssueNotFoundError } from './issue-errors.ts';
+import { resolveIssueMentions } from './issue-mentions.ts';
 import { lockIssue } from './issue-read.ts';
 import { subscribeActorToIssue } from './issue-subscriptions.ts';
 import { deriveIssueComment } from './issue-wakes.ts';
@@ -40,13 +41,14 @@ export async function addIssueComment(
         if (reply && reply.issueId !== issue.id) {
             throw new IssueInvariantError('A reply answers a comment on the same Issue.');
         }
+        const { body, captains } = await resolveIssueMentions(tx, serverId, input.body);
         const author = actorColumns(actor);
         const id = createOpaqueId('icm');
         await tx.insert(issueCommentsTable).values({
             authorAgentId: author.agentId,
             authorTaskId: author.taskId,
             authorUserId: author.userId,
-            body: input.body,
+            body,
             id,
             issueId: issue.id,
             parentCommentId: reply ? (reply.parentCommentId ?? reply.id) : null,
@@ -54,10 +56,19 @@ export async function addIssueComment(
             serverId,
         });
         await subscribeActorToIssue(tx, { actor, issueId: issue.id, serverId });
-        const wakes = deriveIssueComment({ actor, commentId: id, issue });
+        const wakes = deriveIssueComment({
+            actor,
+            commentId: id,
+            issue,
+            mentioned: captains.map((captain) => captain.id),
+        });
         const settled = await settleIssueComment(tx, { actor, commentId: id, issue, wakes });
         return {
             agentWakes: settled.agentWakes,
+            queuedCaptainMentions: captains
+                .filter((captain) => settled.agentWakes.some((wake) => wake.agentId === captain.id))
+                .map((captain) => captain.handle)
+                .sort(),
             comment: await readComment(tx, serverId, id),
             events: [
                 issueCommentedTopic.prepare({ commentId: id, issueId: issue.id, serverId }),

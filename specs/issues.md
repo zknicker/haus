@@ -145,6 +145,13 @@ from the assignee in the same transaction:
 by someone else, plus one wake when its Issue's last open sub-issue closes. Title, description,
 priority, label and due-date edits are activity only.
 
+**Captain mentions.** On a new comment, an unambiguous `@handle` in prose or an explicit
+`agent://` link addresses an active Captain on this Server, including on another Project or a
+closed Issue. The Server stores resolved handles as Captain links. Code, quoted blocks, email
+addresses and link labels do not address anyone. The assignee, subscription and mention paths
+share one event per recipient. The author and crew exclusions still apply. A mention alone
+leaves the subscription and assignment unchanged. Edits and earlier comments send nothing.
+
 **What wakes a subscribed Agent.** Each comment and state change made by someone else, as an
 `issue_event` with the same identity the assignee's would have. An Agent never hears its own
 change. An Agent that is both the derived agent and a subscriber gets one item per change: a
@@ -163,7 +170,8 @@ is keyed by the parent's id and the child's `state_changed` event id.
   agent gets a count. Reassigning, unassigning, or moving it to `backlog`, `done` or `canceled` before a run takes it retires it
   (`retireIssueAssignments`).
 - `issue_event` carries a comment, a state change, or a closed last sub-issue to the derived
-  agent, and a comment or a state change to each subscribed Agent. Identity
+  agent, a comment or a state change to each subscribed Agent, and a comment to each mentioned
+  Captain. Only that Captain’s copy carries `change.mentioned: true`. Identity
   `issue-event:<issueId>:<timelineEventId>`, per recipient. Coalesced per agent per run, up to 50; a run carries
   assignments or events, never both.
 - An assignment or event from another agent spends the automation chain; a person's resets it.
@@ -172,8 +180,7 @@ is keyed by the parent's id and the child's `state_changed` event id.
 grace (`issueAssignmentNotifiedUserId` in `@haus/api`, `apps/server/src/push/issue-push.ts`), and
 a comment pushes every subscriber but its author (`issueCommentNotifiedUserIds`). Both ride the
 Server-internal `issue.notified` fact; a push that stopped being news during the grace (the Issue
-went to someone else, or the person unsubscribed) is dropped. The App's notification and an
-`@handle` in a comment notifying a person are step 6. People subscribe to an Issue (Capy's Subscribe) in `issue_subscriptions
+went to someone else, or the person unsubscribed) is dropped. A plain handle does not add a human push recipient. People subscribe to an Issue (Capy's Subscribe) in `issue_subscriptions
 (issue_id, user_id | agent_id)`: its creator, its assignee, anyone who comments, and anyone who subscribes by
 hand. A subscriber gets human unread for comments and state changes. Each row names exactly one
 person or one Agent (`issue_subscriptions_subscriber_shape`, migration
@@ -242,10 +249,10 @@ its own Issues. Reopening a closed Issue whose assignee is an archived Task is r
 
 **Comments.** `issue_comments (id, issue_id, author, body, parent_comment_id,
 reply_to_comment_id, created_at, edited_at)`, Capy's `IssueCommentEncoded`. A body is markdown
-with `@handle` mentions and bare codes resolved at write time as references. Replies stay one
+with Captain mentions resolved when posted and bare codes linked by the App. Replies stay one
 level deep: a reply to a reply is stored under the same top-level comment
 (`parent_comment_id`), with `reply_to_comment_id` naming the comment it answers. Authors edit their
-own comments. An `@handle` in a comment notifies a person; it wakes no agent.
+own comments.
 
 **Activity.** The timeline is append-only `issue_events`, Capy's `IssueTimelineEventEncoded`
 kinds Haus uses: `created`, `state_changed`, `priority_changed`, `assignee_changed`,
@@ -287,7 +294,10 @@ anyone else (a person, a Captain homed elsewhere, the caller, a Task) `ISSUE_ASS
 both messages list that Project's Captains (`apps/server/src/agent-api/issue-create-target.ts`).
 `--project` naming the caller's own Project files as if it were absent. In another Project an
 agent edits and comments on Issues assigned to it, and on Issues it filed it comments and edits
-the title and description; any other write there is refused `ISSUE_PROJECT_NOT_HOME`
+the title and description. A Captain can also use `--reply-to` to answer a comment that
+mentioned it. The Server checks the original mention on that Captain’s exact Issue and comment
+inbox event. A subscription alone gives no write access. Other writes there are refused
+`ISSUE_PROJECT_NOT_HOME`
 (`requireIssueWriter` in `issue-refs.ts`). Everyone reads every Issue, and any agent may subscribe
 to any Issue.
 
@@ -297,7 +307,7 @@ to any Issue.
 | `issue update <code> [--title] [--state] [--priority] [--assignee] [--expect-assignee] [--due] [--labels] [--parent] [--expected-version]` | Edits one Issue |
 | `issue list [--all] [--assignee <me\|none\|@handle\|task:<id>>] [--state <states>] [--project <KEY>] [--parent <code>] [--query <text>]` | Defaults to open Issues assigned to the caller, by priority then age, at most 50 rows; `--all`, `--project`, `--parent` or `--query` drop the assignee default. `--assignee crew` arrives with crew Tasks in step 5 |
 | `issue show <code>` | The Issue, its sub-issues, links, and newest activity |
-| `issue comment <code> [--reply-to <commentId>]` | Comments with the body on stdin, and subscribes the commenter |
+| `issue comment <code> [--reply-to <commentId>]` | Posts stdin, subscribes the author and returns `queuedCaptainMentions`, the handles queued by mention |
 | `issue subscribe <code>` / `issue unsubscribe <code>` | Subscribes or unsubscribes the caller (`POST /api/agent/issues/subscription { code, subscribed }`) |
 | `issue link <code> (--task <id> \| --pr <url>)` / `issue unlink …` | Links or unlinks a Task or pull request |
 
