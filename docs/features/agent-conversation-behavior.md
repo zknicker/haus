@@ -167,6 +167,18 @@ cannot @mention it, and it cannot post there (ADR 0067).
   labeled eval `scripts/mention-scope-eval.ts` over
   `apps/server/src/message-routing/evals/mention-scope-cases.json`.
 
+### Initiative within a Captain's role
+
+A Captain can investigate a lead that matters to the work even when the person asked a
+narrower question. For example, knowing a shop needs enough stock for a launch, the
+Captain can check whether a shipment affects the available quantity and briefly explain
+the finding alongside the answer. An isolated count request needs only the count.
+
+Interest alone gives no permission to start monitoring. With the person's agreement,
+the Captain can use an existing [reminder](reminders.md) or [trigger](triggers.md) or
+create one for the agreed purpose. A quiet check can finish without a message.
+The introduction in `#all` still only introduces the Captain.
+
 ## 6. Visible while working
 
 An Agent's accepted run shows as typing in every Chat whose human messages it has read and not yet

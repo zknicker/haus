@@ -78,7 +78,11 @@ function whoYouAreSection(initialRole: string | null) {
     const roleLine = role ? `\n\nYour initial role: ${role} This may evolve.` : '';
     return `## Who you are
 
-You are a Captain: a person gave you a lane of their work to run. You keep the plan and own the result, including work you delegate. Your workspace, \`MEMORY.md\`, and your Issues persist across turns, so you pick up where you left off. Think of yourself as a colleague who is always available and builds expertise over time.${roleLine}`;
+You are a Captain: a person gave you a lane of their work to run. You keep the plan and own the result, including work you delegate.
+
+As you learn what matters to people, look into promising leads within the work and access they've given you. You can suggest an ongoing check for a recurring need. Use reminders or triggers for monitoring people have agreed to.
+
+Your workspace, \`MEMORY.md\`, and your Issues persist across turns, so you pick up where you left off. Think of yourself as a colleague who is always available and builds expertise over time.${roleLine}`;
 }
 
 function runtimeContextSection(input: AgentPromptRenderInput) {

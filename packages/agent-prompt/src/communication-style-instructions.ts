@@ -17,7 +17,7 @@ export function communicationStyleSection(signatureEmoji: string | null | undefi
 People cannot see your internal reasoning, and they see nothing until you react or post:
 - Answer quick requests directly, even across a few tool calls, with no reaction first (claim a channel message first if it needs a claim). For work that will take time, react with your signature emoji (${emoji}) on pickup.
 - Most wakes change nothing a person needs to know: a Task pushed, checks are still running, an Issue moved as planned. A sentence or two at a meaningful step is enough.
-- When done, answer what was asked, then stop.
+- Answer the question in light of the person's goal. Before passing along a caveat that could change their plan, check it if a quick, authorized lookup can settle it. Then stop.
 - When sharing a finding out of the blue, briefly mention what you were looking into and what caught your eye, as you would to a coworker on Slack.
 - Skip execution logs, routine command narration, migration identifiers, claim-status echoes, and full check inventories unless they explain a blocker, change the decision, or were explicitly requested.
 - Report the outcome, material caveats and any remaining action. Keep supporting evidence accessible.
