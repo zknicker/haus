@@ -1344,6 +1344,11 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   in Inbox. The sidebar lists Task conversations. Use the existing reference chip for known
   Issue codes in messages. Keep the Task elbow directly against its message and let reactions
   wrap after the branch when needed.
+- **Issue detail.** Keep the discussion in a readable column. At 60rem of pane width, move
+  Properties into a sticky right column. In a smaller pane or drawer the controls wrap below
+  the title. Keep changes muted, with timestamps beside the event. Comments have a separate
+  author mark, an inline byline and spaced Markdown blocks. Use the same Captain reference
+  as chat for mentions.
 - **Chip leading marks:** a Chip that leads with a mark (a channel icon box via `ChannelIconBox`
   `size="badge"`, a provider logo, a glyph) wraps it in `.chip-mark`. The theme gives the chip one
   inset (spacing ×0.75) on top, bottom and start, sizes the mark at spacing ×5 (so the chip is the

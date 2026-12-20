@@ -38,6 +38,7 @@ function DescriptionBody({ issue }: { issue: Issue }) {
     const mentions = readReferenceMentions(issue.description, [], directory);
     return (
         <ReferenceMarkdown
+            className="issue-prose"
             content={issue.description}
             mentions={mentions}
             serverId={issue.serverId}

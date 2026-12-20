@@ -52,11 +52,15 @@ A Task may also link to Issues it does not own. Completing the Task leaves those
 
 ## The Issue page
 
-The code and age, the title, then chips for status, priority, assignee (a person, a Captain, or a
-Task), due date and labels; each edits with `issue.update` under the Issue's version. Below:
-the description, the linked Tasks with their activity, the linked Tasks' pull requests,
-sub-issues with "x/y closed", and the activity feed (All or Comments) with its comment box. The
-band carries Subscribe and the Issue menu.
+The main column shows the code and age, title, description, linked Tasks and pull requests,
+sub-issues and activity. Status, priority, assignee, due date and labels sit alongside it on
+wide pages and wrap under the title in smaller panes and the drawer. Each edits with
+`issue.update` under the Issue's version. The band carries Subscribe and the Issue menu.
+
+Activity shows the conversation with changes in context. Select Comments to read just the
+discussion. Type a Captain’s `@handle` in a new comment to include them from any Project.
+Haus shows the resolved Captain as an inline reference. They can reply on that Issue.
+Mentioning them once leaves their subscription unchanged. Editing a comment sends no new alert.
 
 **Proactive work** is on for existing and new Captains. Owners and Admins can pause it in
 the Captain's Permissions. Pausing stops new idle pickups. Direct assignments, messages,

@@ -1,5 +1,5 @@
 import type { IssueComment, IssueDetail, IssueEvent } from '@haus/api';
-import { Tabs } from '@heroui/react';
+import { Card, Tabs } from '@heroui/react';
 import * as React from 'react';
 import { RelativeTime } from '../../components/time/relative-time.tsx';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
@@ -33,7 +33,7 @@ export function IssueActivity({
     const [filter, setFilter] = React.useState<ActivityFilter>('all');
     const timeline = React.useMemo(() => activityEntries(detail, filter), [detail, filter]);
     return (
-        <section aria-label="Activity" className="issue-section">
+        <section aria-label="Activity" className="issue-section issue-discussion">
             <div className="flex items-center justify-between gap-2">
                 <h2 className="issue-section__title">Activity</h2>
                 <Tabs
@@ -96,21 +96,26 @@ function CommentEntry({ comment }: { comment: IssueComment }) {
             className="issue-activity__comment"
             data-reply={comment.parentCommentId ? '' : undefined}
         >
-            <EntityAvatar name={label} size={24} src={author?.avatarUrl ?? null} />
-            <div className="min-w-0 flex-1">
-                <div className="issue-activity__byline">
-                    <span className="text-foreground font-medium">{label}</span>
-                    <span className="issue-activity__time">
-                        <RelativeTime value={comment.createdAt} />
-                        {comment.editedAt ? ' · edited' : null}
-                    </span>
-                </div>
-                <ReferenceMarkdown
-                    content={comment.body}
-                    mentions={mentions}
-                    serverId={server.id}
-                />
-            </div>
+            <EntityAvatar name={label} size={28} src={author?.avatarUrl ?? null} />
+            <Card className="min-w-0 flex-1">
+                <Card.Header>
+                    <div className="issue-activity__byline">
+                        <span className="text-foreground font-medium">{label}</span>
+                        <span className="issue-activity__time">
+                            <RelativeTime value={comment.createdAt} />
+                            {comment.editedAt ? ' · edited' : null}
+                        </span>
+                    </div>
+                </Card.Header>
+                <Card.Content>
+                    <ReferenceMarkdown
+                        className="issue-prose"
+                        content={comment.body}
+                        mentions={mentions}
+                        serverId={server.id}
+                    />
+                </Card.Content>
+            </Card>
         </li>
     );
 }

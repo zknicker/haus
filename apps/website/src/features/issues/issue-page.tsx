@@ -7,7 +7,6 @@ import { useIssueDetail } from '../../hooks/issues/use-issue-list.ts';
 import { useSetIssueSubscription } from '../../hooks/issues/use-issue-mutations.ts';
 import { HeaderNotificationButton } from '../page-header/header-notification-button.tsx';
 import { useServerContext } from '../servers/server-context.ts';
-import { PageColumn } from '../shell/page-column.tsx';
 import { IssueActivity } from './issue-activity.tsx';
 import { IssueDescription } from './issue-description.tsx';
 import { IssueMenu } from './issue-menu.tsx';
@@ -21,15 +20,21 @@ export function IssuePage({ code }: { code: string }) {
         return error ? <IssueMissing message={error.message} /> : null;
     }
     return (
-        <div className="min-h-0 flex-1 overflow-y-auto">
-            <PageColumn className="issue-page">
+        <div className="issue-viewport min-h-0 flex-1 overflow-y-auto">
+            <div className="issue-page">
                 <IssueHeader detail={data} />
-                <IssueDescription issue={data.issue} key={data.issue.id} />
-                <IssueLinkedTasks issue={data.issue} />
-                <IssuePullRequests pullRequests={data.pullRequests} />
-                <IssueSubIssues subIssues={data.subIssues} />
-                <IssueActivity detail={data} key={data.issue.id} />
-            </PageColumn>
+                <aside aria-label="Issue properties" className="issue-sidebar">
+                    <h2 className="issue-section__title">Properties</h2>
+                    <IssueProperties issue={data.issue} />
+                </aside>
+                <div className="issue-content">
+                    <IssueDescription issue={data.issue} key={data.issue.id} />
+                    <IssueLinkedTasks issue={data.issue} />
+                    <IssuePullRequests pullRequests={data.pullRequests} />
+                    <IssueSubIssues subIssues={data.subIssues} />
+                    <IssueActivity detail={data} key={data.issue.id} />
+                </div>
+            </div>
         </div>
     );
 }
@@ -56,7 +61,6 @@ function IssueHeader({ detail }: { detail: IssueDetail }) {
                 {issue.code} · opened <RelativeTime value={issue.createdAt} />
             </p>
             <h1 className="issue-header__title">{issue.title}</h1>
-            <IssueProperties issue={issue} />
         </header>
     );
 }

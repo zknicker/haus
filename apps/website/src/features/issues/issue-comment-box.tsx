@@ -25,7 +25,7 @@ export function IssueCommentBox({ issueId, serverId }: { issueId: string; server
                             event.currentTarget.form?.requestSubmit();
                         }
                     }}
-                    placeholder="Leave a comment"
+                    placeholder="Leave a comment or @mention a Captain"
                     rows={3}
                 />
             </TextField>
