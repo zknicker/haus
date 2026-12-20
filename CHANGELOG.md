@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.37.0 - 2026-12-20
+
+- Mention a Captain with `@handle` in an Issue comment to bring them into the discussion from another Project. They can reply there, even if the Issue is canceled.
+- Haus Agent 18.21.0 tells the sender which Captain mentions were queued. A queued notification doesn’t confirm that the Captain has read it.
+- Issue pages show Captain mentions with a name and avatar, give comments more space and move properties beside the discussion on wide screens.
+
 ## v31.36.0 - 2026-12-19
 
 - Haus Agent 18.20.0 lets a Captain in the background research pilot check time-sensitive findings right away and save other leads for your next conversation.
