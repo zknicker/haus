@@ -307,7 +307,7 @@ to any Issue.
 | `issue update <code> [--title] [--state] [--priority] [--assignee] [--expect-assignee] [--due] [--labels] [--parent] [--expected-version]` | Edits one Issue |
 | `issue list [--all] [--assignee <me\|none\|@handle\|task:<id>>] [--state <states>] [--project <KEY>] [--parent <code>] [--query <text>]` | Defaults to open Issues assigned to the caller, by priority then age, at most 50 rows; `--all`, `--project`, `--parent` or `--query` drop the assignee default. `--assignee crew` arrives with crew Tasks in step 5 |
 | `issue show <code>` | The Issue, its sub-issues, links, and newest activity |
-| `issue comment <code> [--reply-to <commentId>]` | Posts stdin, subscribes the author and returns `queuedCaptainMentions`, the handles queued by mention |
+| `issue comment <code> [--reply-to <commentId>]` | Posts stdin, subscribes the author and requests `?receipt=mentions` for `queuedCaptainMentions`, the handles queued by mention. Without that query the Server returns only the comment |
 | `issue subscribe <code>` / `issue unsubscribe <code>` | Subscribes or unsubscribes the caller (`POST /api/agent/issues/subscription { code, subscribed }`) |
 | `issue link <code> (--task <id> \| --pr <url>)` / `issue unlink …` | Links or unlinks a Task or pull request |
 

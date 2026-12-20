@@ -35,6 +35,7 @@ async function write(as: { token: string }, path: string, body: unknown) {
 async function comment(as: { token: string }, code: string, body: string) {
     const reply = await call(as, '/api/agent/issues/comment', { body, code });
     expect(reply.status).toBe(200);
+    expect(Object.keys(reply.body as object)).toEqual(['comment']);
     return agentIssueCommentResponseSchema.parse(reply.body).comment;
 }
 
@@ -232,7 +233,7 @@ test('a Captain can answer the comment that mentions them across Projects, even 
         state: 'canceled',
     });
     const id = await issueId(code);
-    const route = '/api/agent/issues/comment';
+    const route = '/api/agent/issues/comment?receipt=mentions';
     const post = await call(orbit, route, {
         body: '@Peer, use the final figures. Thanks @peer! @orbit @missing',
         code,
@@ -264,7 +265,7 @@ test('a Captain can answer the comment that mentions them across Projects, even 
 
 test('code, link labels and unknown handles cannot invite another Captain', async () => {
     const { code } = await write(orbit, '/api/agent/issues/create', { title: 'Formatting' });
-    const post = await call(orbit, '/api/agent/issues/comment', {
+    const post = await call(orbit, '/api/agent/issues/comment?receipt=mentions', {
         body: '`@peer` [@peer](https://example.org) test@peer.org @peer-other @unknown\n\n```\n@peer\n```',
         code,
     });

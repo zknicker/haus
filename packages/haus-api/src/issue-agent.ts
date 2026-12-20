@@ -182,10 +182,12 @@ export const agentIssueShowResponseSchema = z
     })
     .strict();
 
+export const agentIssueCommentReceiptQuerySchema = z.object({ receipt: z.literal('mentions') });
+
 export const agentIssueCommentResponseSchema = z
     .object({
         comment: agentIssueCommentRowSchema,
-        queuedCaptainMentions: z.array(z.string().min(1)),
+        queuedCaptainMentions: z.array(z.string().min(1)).optional(),
     })
     .strict();
 

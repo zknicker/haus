@@ -44,7 +44,7 @@ export function agentIssueWrite<Schema extends z.ZodType>(
     app: FastifyInstance,
     db: HausDatabase,
     route: { body: Schema; path: string },
-    action: Action<z.output<Schema>>
+    action: (runner: ResolvedRunner, input: z.output<Schema>, query: unknown) => Promise<unknown>
 ) {
     app.post(route.path, async (request, reply) => {
         const runner = await authorizeAgentRunner(db, request);
@@ -55,7 +55,7 @@ export function agentIssueWrite<Schema extends z.ZodType>(
         if (!parsed.success) {
             return sendInvalid(reply, parsed.error);
         }
-        return await respond(reply, () => action(runner, parsed.data));
+        return await respond(reply, () => action(runner, parsed.data, request.query));
     });
 }
 

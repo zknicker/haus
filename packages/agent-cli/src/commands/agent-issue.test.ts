@@ -251,24 +251,27 @@ describe('haus issue', () => {
     });
 
     test('a comment receipt reports only the Captain mentions the Server queued', async () => {
-        for (const queuedCaptainMentions of [[], ['orbit']]) {
+        for (const [queuedCaptainMentions, expected] of [
+            [[], 'No Captain notifications queued by mention.'],
+            [['orbit'], 'Queued for @orbit by mention.'],
+            [undefined, 'The Server did not report whether any Captain mentions were queued.'],
+        ] as const) {
             const stub = issueHarness(() => ({
                 comment: {
-                    author: { handle: 'kit', kind: 'captain' },
+                    author: { handle: 'kit', kind: 'captain', extra: true },
+                    extra: true,
                     body: '@orbit @unknown see this',
                     createdAt: '2026-11-26T09:40:00.000Z',
                     id: 'icm_1',
                     parentCommentId: null,
                     replyToCommentId: null,
                 },
-                queuedCaptainMentions,
+                extra: true,
+                ...(queuedCaptainMentions ? { queuedCaptainMentions } : {}),
             }));
             await stub.exec(runIssueComment, args({ positionals: ['GEN-12'] }));
-            expect(stub.lines.join('').split('\n')[0]).toBe(
-                queuedCaptainMentions.length
-                    ? 'Commented on GEN-12. Queued for @orbit by mention.'
-                    : 'Commented on GEN-12. No Captain notifications queued by mention.'
-            );
+            expect(stub.calls[0]?.input?.query).toEqual({ receipt: 'mentions' });
+            expect(stub.lines.join('').split('\n')[0]).toBe('Commented on GEN-12. ' + expected);
         }
     });
 

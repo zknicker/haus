@@ -1,4 +1,5 @@
 import {
+    agentIssueActorSchema,
     agentIssueCommentResponseSchema,
     agentIssueListResponseSchema,
     agentIssueShowResponseSchema,
@@ -7,6 +8,7 @@ import {
     ISSUE_CODE_PATTERN,
     issueStates,
 } from '@haus/api';
+import * as z from 'zod';
 import { AgentCliError } from '../agent-error.ts';
 import type { ParsedArgs } from '../parse.ts';
 import { optionalInteger, requiredValue, valuesFor } from './agent-command-utils.ts';
@@ -136,6 +138,19 @@ export async function runIssueShow(args: ParsedArgs, deps: IssueDeps) {
     return 0;
 }
 
+const [person, captain, task] = agentIssueActorSchema.options;
+const commentResponse = z.object({
+    ...agentIssueCommentResponseSchema.shape,
+    comment: z.object({
+        ...agentIssueCommentResponseSchema.shape.comment.shape,
+        author: z.discriminatedUnion('kind', [
+            z.object(person.shape),
+            z.object(captain.shape),
+            z.object(task.shape),
+        ]),
+    }),
+});
+
 export async function runIssueComment(args: ParsedArgs, deps: IssueDeps) {
     const body = deps.stdinIsTty ? '' : (await deps.readStdin()).trim();
     if (!body) {
@@ -144,17 +159,26 @@ export async function runIssueComment(args: ParsedArgs, deps: IssueDeps) {
     const replyTo = args.values['--reply-to'];
     const { comment, queuedCaptainMentions } = await deps.client.request(
         '/api/agent/issues/comment',
-        agentIssueCommentResponseSchema,
+        commentResponse,
         {
+            query: { receipt: 'mentions' },
             body: { body, code: codeArgument(args), ...(replyTo ? { replyTo } : {}) },
             method: 'POST',
         }
     );
-    const receipt = queuedCaptainMentions.length
+    deps.write(
+        `Commented on ${codeArgument(args)}. ${mentionReceipt(queuedCaptainMentions)}\n${commentLine(comment)}\n`
+    );
+    return 0;
+}
+
+function mentionReceipt(queuedCaptainMentions: string[] | undefined) {
+    if (!queuedCaptainMentions) {
+        return 'The Server did not report whether any Captain mentions were queued.';
+    }
+    return queuedCaptainMentions.length
         ? `Queued for ${queuedCaptainMentions.map((handle) => '@' + handle).join(', ')} by mention.`
         : 'No Captain notifications queued by mention.';
-    deps.write(`Commented on ${codeArgument(args)}. ${receipt}\n${commentLine(comment)}\n`);
-    return 0;
 }
 
 export async function runIssueLink(args: ParsedArgs, deps: IssueDeps, verb: 'link' | 'unlink') {

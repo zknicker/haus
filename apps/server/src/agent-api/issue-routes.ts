@@ -3,6 +3,7 @@ import {
     type AgentIssueUpdateInput,
     agentIssueWaitInputSchema,
     agentIssueCommentInputSchema,
+    agentIssueCommentReceiptQuerySchema,
     agentIssueCreateInputSchema,
     agentIssueLinkInputSchema,
     agentIssueListQuerySchema,
@@ -145,7 +146,7 @@ export function registerAgentIssueRoutes(
         app,
         db,
         { body: agentIssueCommentInputSchema, path: '/api/agent/issues/comment' },
-        async (runner, input) => {
+        async (runner, input, query) => {
             const { serverId } = runner;
             const issue = await findIssueByCode(db, serverId, input.code);
             const actor = await agentIssueActor(db, runner);
@@ -164,7 +165,9 @@ export function registerAgentIssueRoutes(
             const name = await nameIssueActors(db, serverId, [actor]);
             return {
                 comment: toAgentComment(result.comment, name),
-                queuedCaptainMentions: result.queuedCaptainMentions,
+                ...(agentIssueCommentReceiptQuerySchema.safeParse(query).success
+                    ? { queuedCaptainMentions: result.queuedCaptainMentions }
+                    : {}),
             };
         }
     );
