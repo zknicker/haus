@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.37.1 - 2026-12-20
+
+- Haus Agent 18.21.1 asks Captains to check facts that could change your plans, even when you ask a narrower question. If a need keeps coming up, a Captain can suggest a recurring check and wait for your agreement before starting it.
+
 ## v31.37.0 - 2026-12-20
 
 - Mention a Captain with `@handle` in an Issue comment to bring them into the discussion from another Project. They can reply there, even if the Issue is canceled.
