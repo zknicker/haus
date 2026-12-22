@@ -3,7 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { appProtocolHeaders, appProtocolVersion } from '@haus/api/app-protocol';
-import { expect, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { createTRPCClient, httpLink } from '@trpc/client';
 import type { HausRouter } from '../../../server/src/haus-api/router.ts';
 import { type E2eIdentity, signInAsAppHuman } from './app-session.ts';
@@ -62,16 +62,6 @@ export async function openChannel(page: Page, name: string) {
     await page.getByRole('row', { exact: true, name }).click();
 }
 
-export async function runAgentAction(page: Page, action: string) {
-    await page
-        .getByRole('complementary', { name: 'Captain panel' })
-        .getByRole('button', { exact: true, name: 'Actions' })
-        .click();
-    const item = page.getByRole('menuitem', { exact: true, name: action });
-    await expect(item).toBeEnabled();
-    await item.click();
-}
-
 export async function openSection(page: Page, name: string) {
     if (name === 'Chat') {
         const back = page.getByRole('row', { exact: true, name: 'Back to chat' });
@@ -103,16 +93,6 @@ export async function openSettings(page: Page) {
         .getByRole('menu', { name: 'Account' })
         .getByRole('menuitem', { name: 'Settings' })
         .click();
-}
-
-export async function openNewMenuItem(page: Page, name: string) {
-    await page.getByRole('button', { exact: true, name: 'New' }).click();
-    await page.getByRole('menuitem', { exact: true, name }).click();
-}
-
-export async function openHappeningNow(page: Page) {
-    await page.getByRole('button', { name: /running now$/u }).click();
-    return page.getByRole('dialog').filter({ hasText: 'Happening now' });
 }
 
 export function createClient(token: string) {

@@ -82,8 +82,7 @@ visit this session, **warm** = revisit; profiles add **first** (first profile th
 
 Run these after any change to navigation, kept views, prefetch, or cache patching:
 
-- App e2e (`apps/website/e2e/tests/`): `chat-navigation`, `route-performance`,
-  `agent-profile-performance`, `agent-live-turn`, `chat-typing`, `messaging`, `inbox-unread`.
+- App e2e (`apps/website/e2e/tests/`): `agent-live-turn`, `messaging`, `chat-scroll`.
 - Unit (`apps/website/src/`): `hooks/realtime/*`, `chat-navigation-cache`,
   `query-policy-contract`, `query-polling-contract`, `start-reconciliation`,
   `agent-history-cache`, `desktop-tabs-store`, `kept-chat-views`, `kept-chat-view-invariants`,

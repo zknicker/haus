@@ -18,16 +18,16 @@ If a change matches several rows, run all of their checks.
 | Change | Run | Also |
 | --- | --- | --- |
 | Docs only | `bun run docs:list`, and check the links | |
-| App copy, tokens or CSS | `bun run lint`, plus typecheck for TS | App e2e if a browser test covers it |
+| App copy, tokens or CSS | `bun run lint`, plus typecheck for TS | |
 | iPhone | `swift test` in `apps/ios-swift`, and build for Simulator | Text layout or rendering: the `HausRenderingTests` target. Gestures, layout or chrome: drive the Simulator |
 | React view or local interaction | A focused test and website typecheck | Shared parts: the website gate. Anything every transcript row reads: `transcript-render-isolation` and `render-budget.spec.ts` |
-| React query, cache, realtime or optimistic state | A focused test and the website gate | Reload or reconnect: App e2e. Polling or refetch: `idle-silence.spec.ts`. A stream or its recovery: `realtime-server-restart.spec.ts` and `server-restart-harness.spec.ts` |
-| Routes, shell, navigation or layout | Website gate and scoped App e2e | Kept views or tab switching: `render-budget.spec.ts`. Large App changes: the `perf-haus-app` skill |
-| Server API, access, data or realtime | A focused test and the server gate | App e2e if the browser flow changed |
+| React query, cache, realtime or optimistic state | A focused test and the website gate | Polling or refetch: `idle-silence.spec.ts`. A stream or its recovery: `realtime-server-restart.spec.ts` |
+| Routes, shell, navigation or layout | Website gate | Kept views or tab switching: `render-budget.spec.ts`. Large App changes: the `perf-haus-app` skill |
+| Server API, access, data or realtime | A focused test and the server gate | |
 | A PostgreSQL migration | A seeded migration test and the server gate | [Rehearse it](haus-server-deploy.md#migration-rehearsal) before merging, and put the result in the PR |
 | Runner, models, delivery or tools | A focused test and the runner gate | The Computer gate if tools or installs changed. A live test or eval if fixtures cannot settle it |
 | Computer | A focused test and the computer gate | |
-| `haus-api` or SDK | `@haus/api check` or the SDK gate, and typecheck every consumer | Swift models are hand-written: update them too |
+| `haus-api` or SDK | `@haus/api check` or the SDK gate, and typecheck every consumer | If a Swift sample changed: `swift test --filter ServerContractTests` in `apps/ios-swift`, which CI does not run |
 | Agent CLI | `@haus/agent-cli` gate, the runner's `src/haus` tests and Computer typecheck | |
 | Text an Agent reads | `bun run test:prompt-contract` and the owning package's gate | An [eval](#evals) with `--baseline` when the meaning changed |
 
@@ -37,6 +37,9 @@ A **gate** is one package's tests and typecheck:
 bun run --filter @haus/<package> test
 bun run --filter @haus/<package> typecheck
 ```
+
+If a change shows in the App, use it in a real browser before you finish. That is the test: do not add
+a browser spec for it.
 
 Every code change also runs `bun run lint` (`lint:fix` to fix). If something you did not touch fails,
 check it on a clean checkout before chasing it. Say what you ran and what you did not.
@@ -55,7 +58,9 @@ folder.
 - **Server** tests use real PostgreSQL 16 and never mock it. Run one file with
   `bun test test/<file>.test.ts` in `apps/server`. Use `startMigratedDatabase()` unless you need an
   empty database or a cluster of your own.
-- **App e2e** is `bun run test:app`; one spec is `bun e2e/run-playwright.ts e2e/tests/<name>.spec.ts`
+- **App e2e** keeps only what is slow or hard to see by hand: messaging, scroll, live turns, restart
+  recovery, render and network budgets, and proof for our dependency patches. It is
+  `bun run test:app`; one spec is `bun e2e/run-playwright.ts e2e/tests/<name>.spec.ts`
   in `apps/website`. It uses installed Chrome and no model. If the dev stack never ran in this
   checkout, first run `node scripts/package-hosted-mcp.mjs .context/hosted-mcp/skool`.
 - **`bun run test:tracer`** proves one message from the real App to a real model and back.
