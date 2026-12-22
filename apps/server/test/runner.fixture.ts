@@ -1,4 +1,4 @@
-import { runnerSocketPath } from '@haus/api';
+import { type RunnerHello, runnerFeatures, runnerSocketPath } from '@haus/api';
 import { WebSocket } from 'ws';
 import type { HausServerHarness } from './haus-server-harness.ts';
 
@@ -18,7 +18,13 @@ export interface RunnerClient {
     send(frame: unknown): void;
 }
 
-export function connectRunner(harness: HausServerHarness, token: string) {
+export function connectRunner(
+    harness: HausServerHarness,
+    token: string,
+    says: Partial<Pick<RunnerHello, 'draining' | 'understands'>> = {
+        understands: [...runnerFeatures],
+    }
+) {
     const url = new URL(runnerSocketPath, harness.url);
     url.protocol = 'ws:';
     const socket = new WebSocket(url);
@@ -37,7 +43,7 @@ export function connectRunner(harness: HausServerHarness, token: string) {
     });
     const opened = new Promise<void>((resolve, reject) => {
         socket.once('open', () => {
-            socket.send(JSON.stringify({ token, type: 'runner-hello' }));
+            socket.send(JSON.stringify({ ...says, token, type: 'runner-hello' }));
             resolve();
         });
         socket.once('error', reject);

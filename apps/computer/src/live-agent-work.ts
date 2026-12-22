@@ -6,6 +6,7 @@ import {
 } from './attachment-daemon-process.ts';
 import { createLedger } from './invocations/ledger.ts';
 import { createProcessRecords } from './invocations/processes/process-records.ts';
+import { createRunRecords } from './task-workspace/run-records.ts';
 
 export interface LiveAgentWork {
     agentId: string;
@@ -40,7 +41,9 @@ async function readServerWork(serverRoot: string, serverId: string, kind: LiveAg
         return [];
     }
     const agentsRoot = join(serverRoot, 'agents');
-    return kind === 'command' ? await liveCommands(agentsRoot) : await liveProcesses(agentsRoot);
+    return kind === 'command'
+        ? await liveCommands(agentsRoot)
+        : [...(await liveProcesses(agentsRoot)), ...(await liveWorkspaceRuns(serverRoot))];
 }
 
 async function liveCommands(agentsRoot: string) {
@@ -70,4 +73,15 @@ async function liveProcesses(agentsRoot: string) {
             };
             return work;
         });
+}
+
+async function liveWorkspaceRuns(serverRoot: string) {
+    const records = createRunRecords(serverRoot);
+    return (await records.left()).map(({ agentId, id }) => {
+        const work: LiveAgentWork = {
+            agentId,
+            isLive: async () => (await records.left()).some((record) => record.id === id),
+        };
+        return work;
+    });
 }

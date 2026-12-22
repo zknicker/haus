@@ -8,7 +8,8 @@ import { memoryTidySource } from '../memory-tidy/memory-tidy-queue.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentInboxTable, agentRunTriggersTable } from '../postgres/schema.ts';
 import { inboxWork } from './inbox-work.ts';
-import { readDeliveryState } from './store.ts';
+import { awaitsNewSession } from './session-change.ts';
+import type { AgentDeliveryRow } from './store.ts';
 import { nextWakeState } from './wake-pause.ts';
 
 export const turnCutSource = 'turn_cut';
@@ -18,16 +19,34 @@ export function turnCutCause(summary: Pick<AgentTurnSummary, 'failureKind'>) {
     return failureKind === 'restart' || failureKind === 'update' ? failureKind : null;
 }
 
-export async function judgeTurnCut(db: HausDatabase, summary: AgentTurnSummary) {
-    if (summary.status !== 'failed' || turnCutCause(summary) !== 'restart') {
+export async function judgeTurnCut(
+    tx: HausDatabase,
+    state: AgentDeliveryRow,
+    summary: AgentTurnSummary
+) {
+    const cause = turnCutCause(summary);
+    if (!cause || summary.status === 'completed' || (await tidiesMemory(tx, summary))) {
         return summary;
     }
-    const state = await readDeliveryState(db, summary.agentId);
-    if (state?.activeRunId !== summary.runId || (await tidiesMemory(db, summary))) {
+    const pauses =
+        cause === 'restart' &&
+        nextWakeState(state, { ...summary, rateLimitStreak: 0 }, new Date()).pausedAt !== null;
+    const losesSession = summary.outputProduced && (await awaitsNewSession(tx, state));
+    const status = pauses || losesSession ? 'failed' : 'interrupted';
+    return { ...summary, status } satisfies AgentTurnSummary;
+}
+
+export function endedBeforeCut(summary: AgentTurnSummary) {
+    if (!turnCutCause(summary)) {
         return summary;
     }
-    const next = nextWakeState(state, { ...summary, rateLimitStreak: 0 }, new Date());
-    return next.pausedAt ? summary : { ...summary, status: 'interrupted' as const };
+    return {
+        ...summary,
+        failureCode: undefined,
+        failureFingerprint: undefined,
+        failureKind: undefined,
+        status: 'interrupted',
+    } satisfies AgentTurnSummary;
 }
 
 export async function queueTurnContinuation(

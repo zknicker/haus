@@ -61,11 +61,14 @@ test('dispatch → runner turn → Server MCP keeps one trace without trusting A
         2
     );
     const link = new RunnerLink();
-    link.attach({
-        close: () => undefined,
-        isOpen: () => true,
-        send: (frame) => runner.server.send(JSON.parse(JSON.stringify(frame))),
-    });
+    link.attach(
+        {
+            close: () => undefined,
+            isOpen: () => true,
+            send: (frame) => runner.server.send(JSON.parse(JSON.stringify(frame))),
+        },
+        { understands: [] }
+    );
     const runTurn = async (runId: string) => {
         const dispatched = await traceAgentDispatch(
             serverRuntime,

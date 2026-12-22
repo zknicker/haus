@@ -1,4 +1,4 @@
-import type { RunnerDownFrame } from '@haus/api';
+import { type RunnerDownFrame, type RunnerFeature, runnerFeatures } from '@haus/api';
 import type { RunnerWire } from '../src/agent-delivery/loop-host.ts';
 
 export class RecordingRunner implements RunnerWire {
@@ -6,8 +6,15 @@ export class RecordingRunner implements RunnerWire {
     private agentIds: ReadonlySet<string> = new Set();
     private draining = false;
     private online = false;
+    private understood: readonly RunnerFeature[] = runnerFeatures;
+
+    attachOlder(...agentIds: string[]) {
+        this.attach(...agentIds);
+        this.understood = [];
+    }
 
     attach(...agentIds: string[]) {
+        this.understood = runnerFeatures;
         this.draining = false;
         this.online = true;
         this.agentIds = new Set(agentIds);
@@ -27,6 +34,10 @@ export class RecordingRunner implements RunnerWire {
 
     isOnline() {
         return this.online;
+    }
+
+    understands(feature: RunnerFeature) {
+        return this.understood.includes(feature);
     }
 
     send(frame: RunnerDownFrame) {

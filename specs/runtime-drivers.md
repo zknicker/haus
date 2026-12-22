@@ -35,8 +35,8 @@ owns routing.
 
 The runner is one process in its own container, `haus-runner`, in the Server host's Compose
 project `haus`, with the named volume `haus_runner_data` mounted at `/data`. It is built and
-released with the Server from the same commit, so the runner and the Server never negotiate a
-version. Its code lives in `apps/runner/`.
+released with the Server from the same commit, so the two differ only during a deploy or after a
+rollback, which the runner's hello covers. Its code lives in `apps/runner/`.
 
 What the runner holds:
 
@@ -65,6 +65,17 @@ Nothing else in the runner can act as an Agent.
 The runner socket is `/runner/attachment`. Its first frame is `runner-hello` with the runner
 token, which the Server compares in constant time to its own `HAUS_RUNNER_TOKEN`. The
 Server delivers every Agent turn to the runner.
+
+A deploy can leave an older runner attached to a newer Server, for minutes or after a rollback. So
+the hello also lists what the runner `understands` (`runnerFeatures`), and the Server sends a runner
+nothing it did not name:
+
+- Without `turn-cut`, [continuations](#continuing-a-cut-turn) stay queued for a runner that has it.
+  One already running goes back to the queue. Every other wake starts as usual.
+- Without `invocation-started`, the Server never sends that frame, and a call keeps one window from
+  its request: its timeout plus the grace, which is what that runner waits.
+
+A Server ignores hello fields it does not know.
 
 In development, `bun run dev` runs the runner as a local process with the same environment
 contract and no container. The Oxlint rules hold the boundary there.
@@ -97,7 +108,7 @@ drains (`apps/runner/src/drain-runner.ts`):
 
 The container's `stop_grace_period` and the deploy's `docker stop` allow 360 seconds, more than the
 three steps can take, so Docker kills only a runner that hangs. A runner that reconnects while
-draining says so again. Two runners never overlap: one writer owns the volume's sessions and ledger.
+draining says so in its hello, before the Server can give it queued work. Two runners never overlap: one writer owns the volume's sessions and ledger.
 
 ### Continuing a cut turn
 
@@ -113,6 +124,13 @@ Server judges the settled run (`apps/server/src/agent-delivery/turn-cut.ts`):
   row settles `failed`, pauses the Agent and tells the person. A drain is not a failure and never
   counts.
 - **A person stopped it.** It never continues, and Stop also retires a continuation still queued.
+  A cut reported after the Stop leaves the turn recorded as stopped.
+- **Its session is over.** A continuation only makes sense on the session that was cut. When the
+  Agent's model or runtime changed during the turn, the turn settles `failed` instead, and its
+  pending messages start the new session. A session rotation retires a continuation still queued.
+
+The Server judges a cut and records the turn in the same transaction, under the Server lock, and only
+for the run that is still active. The first report of a run decides how it is shown.
 
 Nothing is replayed. The harness reopens the session, and dispatches still `accepted` stay
 `unknown`. The App shows the cut turn as paused by a Haus update or restart, not as failed. A
@@ -1295,6 +1313,9 @@ Codex installs and inventory, and updates.
 | A runner crash after recording a dispatch accepted reports `unknown` and never sends it again | `apps/runner/src/dispatch/dispatch-ledger-crash.test.ts` | R3 |
 | A run a crashed runner left accepted settles `runner-crashed` without relaunching, with output when it dispatched anything, and the next turn names its unknown tool calls | `apps/runner/src/turn/crash-recovery.test.ts`, `turn-input.test.ts` | R3 |
 | A draining runner takes no new start, lets a running turn finish, cuts it at the limit, and never outlasts the container's grace | `apps/runner/src/drain-runner.test.ts`, `drain-limits.test.ts` | Runner drain |
+| A runner that attaches while draining gets no queued work | `apps/server/test/runner-delivery.test.ts` | Runner drain |
+| A runner that does not name a feature is never sent it, and the work it cannot take waits without holding anything else up | `apps/server/test/turn-cut-older-runner.test.ts`, `agent-invocations-queue.test.ts` | Runner drain |
+| A continuation never crosses into a new session, and the messages waiting behind the cut turn still arrive | `apps/server/test/turn-cut-new-session.test.ts` | Runner drain |
 | A cut turn continues once on its own session, a command it had open is not sent again, a third crash in a row stops and tells the person, and a turn a person stopped never continues | `apps/server/test/turn-cut-delivery.test.ts`, `apps/runner/src/turn/turn-continuation.test.ts` | Runner drain |
 | A first turn that fails or is killed keeps its session for the next turn | `apps/runner/src/turn/session-keeping.test.ts`, `apps/runner/src/claude/claude-session-keeping.test.ts` | Runner drain |
 | A repeated `Haus-Dispatch-Id` on a mutating Agent API route returns the stored result and mutates nothing; one with a different body is refused with `IDEMPOTENCY_KEY_REUSED` | `apps/server/test/agent-api-dispatch-id.test.ts` | R3 |

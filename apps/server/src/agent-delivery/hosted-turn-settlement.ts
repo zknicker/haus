@@ -16,7 +16,7 @@ import { type DeliveryTransport, planDispatch } from './dispatch-plan.ts';
 import { publishAgentLifecycle } from './lifecycle.ts';
 import { type AgentLoopHost, AgentLoopRoute } from './loop-host.ts';
 import * as store from './store.ts';
-import { judgeTurnCut } from './turn-cut.ts';
+import { endedBeforeCut, judgeTurnCut } from './turn-cut.ts';
 import { recoverSessionResume, settleRun } from './turn-settlement.ts';
 
 interface HostedTurnSettlement {
@@ -33,28 +33,23 @@ export async function settleHostedTurn(
     reported: AgentTurnSummary
 ) {
     const { db, route, transport } = deps;
-    const summary = await judgeTurnCut(db, reported);
-    const recordingComputerId =
-        host.machineId ?? (await readAgentDispatchConfig(db, summary.agentId))?.computerId;
-    if (recordingComputerId) {
-        await recordAgentTurnSummary(db, recordingComputerId, summary);
-    }
-    const serverId = await store.readAgentServerId(db, summary.agentId);
+    const serverId = await store.readAgentServerId(db, reported.agentId);
     if (!serverId) {
         return;
     }
     await recordReminderWakeUsage(
         db,
-        { agentId: summary.agentId, runId: summary.runId, serverId },
-        summary.tokenUsage
+        { agentId: reported.agentId, runId: reported.runId, serverId },
+        reported.tokenUsage
     );
-    if (summary.failureKind === 'session-resume' && !summary.outputProduced) {
+    if (reported.failureKind === 'session-resume' && !reported.outputProduced) {
+        const summary = reported;
         const recovery = await db.transaction(async (tx) => {
-            const state = await lockSettlingRun(tx, route, host, serverId, summary);
-            if (!state) {
+            const settling = await recordSettlingRun(tx, route, host, serverId, reported);
+            if (!settling) {
                 return null;
             }
-            const recovered = await recoverSessionResume(tx, { serverId, state, summary });
+            const recovered = await recoverSessionResume(tx, { serverId, ...settling });
             return {
                 ...recovered,
                 plan: await planDispatch(tx, route, transport, summary.agentId),
@@ -86,13 +81,15 @@ export async function settleHostedTurn(
         return;
     }
     const settlement = await db.transaction(async (tx) => {
-        const state = await lockSettlingRun(tx, route, host, serverId, summary);
-        if (!state) {
+        const settling = await recordSettlingRun(tx, route, host, serverId, reported);
+        if (!settling) {
             return null;
         }
-        const settled = await settleRun(tx, { serverId, state, summary });
+        const { summary } = settling;
+        const settled = await settleRun(tx, { serverId, ...settling });
         return {
             ...settled,
+            summary,
             plan:
                 summary.status === 'completed' || 'memoryTidyFailed' in settled
                     ? await planDispatch(tx, route, transport, summary.agentId)
@@ -102,6 +99,7 @@ export async function settleHostedTurn(
     if (!settlement) {
         return;
     }
+    const { summary } = settlement;
     publishRealtime(settlement.claimEvents);
     if (settlement.activity) {
         publishCommittedAgentActivity(settlement.activity);
@@ -124,16 +122,22 @@ export async function settleHostedTurn(
     await deps.advanceMachineChange(summary.agentId);
 }
 
-async function lockSettlingRun(
+async function recordSettlingRun(
     tx: HausDatabase,
     route: AgentLoopRoute,
     host: AgentLoopHost,
     serverId: string,
-    summary: AgentTurnSummary
+    reported: AgentTurnSummary
 ) {
     await lockServerRow(tx, serverId);
-    const state = await store.readDeliveryState(tx, summary.agentId);
-    return state?.activeRunId === summary.runId && route.hosts(state.activeRunComputerId, host)
-        ? state
-        : null;
+    const state = await store.readDeliveryState(tx, reported.agentId);
+    const settles =
+        state?.activeRunId === reported.runId && route.hosts(state.activeRunComputerId, host);
+    const summary = settles ? await judgeTurnCut(tx, state, reported) : endedBeforeCut(reported);
+    const computerId =
+        host.machineId ?? (await readAgentDispatchConfig(tx, reported.agentId))?.computerId;
+    if (computerId) {
+        await recordAgentTurnSummary(tx, computerId, summary, { settles });
+    }
+    return settles ? { state, summary } : null;
 }

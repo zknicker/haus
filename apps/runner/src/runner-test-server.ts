@@ -13,6 +13,7 @@ import {
     runnerSocketPath,
     runnerUpFrameSchema,
 } from '@haus/api';
+import { chatMessage } from './chat-message.fixture.ts';
 import { openDispatchLedger } from './dispatch/ledger.ts';
 import type { InvocationClock } from './invocations/invocation-clock.ts';
 import { createConnectionBook } from './model-connections/connection-book.ts';
@@ -121,6 +122,7 @@ export type ServerStandIn = ReturnType<typeof serverStandIn>;
 export function serverStandIn(routes: StandInRoutes = {}) {
     let agentVersion: string | null = null;
     const received: RunnerUpFrame[] = [];
+    const hellos: RunnerUpFrame[] = [];
     const waiters: { resolve(frame: RunnerUpFrame): void; type: string }[] = [];
     const requests: StandInRequest[] = [];
     const attested: unknown[] = [];
@@ -171,6 +173,7 @@ export function serverStandIn(routes: StandInRoutes = {}) {
                 const frame = runnerUpFrameSchema.parse(JSON.parse(String(data)));
                 if (frame.type === 'runner-hello' && frame.token === runnerToken) {
                     runner = socket;
+                    hellos.push(frame);
                     socket.send(JSON.stringify({ type: 'runner-hello-accepted' }));
                     return;
                 }
@@ -216,6 +219,7 @@ export function serverStandIn(routes: StandInRoutes = {}) {
             }
             return new Promise<RunnerUpFrame>((resolve) => waiters.push({ resolve, type }));
         },
+        hellos,
         received,
         requests,
         send,
@@ -265,25 +269,6 @@ function startCommand() {
         totalPending: 0,
         type: 'start',
         warmDrainItemIds: [],
-    };
-}
-
-function chatMessage(id: string, sequence: number) {
-    return {
-        attachments: [],
-        author: { id: 'usr_operator', kind: 'user', label: 'Operator', metadata: {} },
-        body_kind: 'text',
-        chat_id: 'chat_messages',
-        content: `body-${id}`,
-        created_at: '2026-11-19T12:00:00.000Z',
-        deleted_at: null,
-        delivery_id: null,
-        id,
-        metadata: {},
-        nonce: null,
-        role: 'user',
-        sender: { description: null, handle: 'operator', type: 'human' },
-        sequence,
     };
 }
 

@@ -150,6 +150,9 @@ test('the outcome says what the turn did in words, most telling first', () => {
     expect(formatTurnOutcome({ ...settled(), failureKind: 'timeout', status: 'failed' })).toBe(
         'Timed out'
     );
+    expect(formatTurnOutcome({ ...settled(), failureKind: 'update', status: 'failed' })).toBe(
+        'Cut off by a Haus update'
+    );
     expect(formatTurnOutcome({ ...settled(), failureKind: 'mystery', status: 'failed' })).toBe(
         'Ended before any action'
     );

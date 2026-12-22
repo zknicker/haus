@@ -89,11 +89,12 @@ export function startRunnerSocket(
                         await ingestRunnerFrame(ingest, rawString);
                         return;
                     }
-                    if (!acceptsHello(settings.runnerToken, rawString)) {
+                    const hello = acceptedHello(settings.runnerToken, rawString);
+                    if (!hello) {
                         socket.close(4403, 'Runner token was rejected.');
                         return;
                     }
-                    link.attach(attachment);
+                    link.attach(attachment, hello);
                     attachment.send({ type: 'runner-hello-accepted' });
                     invocations.runnerAttached();
                     await modelConnections.runnerAttached();
@@ -127,12 +128,9 @@ export function startRunnerSocket(
     };
 }
 
-function acceptsHello(token: string | undefined, raw: string) {
-    if (!token) {
-        return false;
-    }
-    const hello = parseHello(raw);
-    return hello !== null && timingSafeEqual(digest(hello.token), digest(token));
+function acceptedHello(token: string | undefined, raw: string) {
+    const hello = token ? parseHello(raw) : null;
+    return hello && token && timingSafeEqual(digest(hello.token), digest(token)) ? hello : null;
 }
 
 function parseHello(raw: string) {

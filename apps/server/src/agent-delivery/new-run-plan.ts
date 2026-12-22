@@ -19,15 +19,20 @@ import { readUnreadElsewhere } from './unread-elsewhere.ts';
 export async function planNewRun(
     tx: HausDatabase,
     state: store.AgentDeliveryRow,
-    config: ConfiguredAgent
+    config: ConfiguredAgent,
+    heldSources: readonly string[]
 ) {
     const { agentId } = state;
-    const { candidates, lead: preferred, mayLead } = await readDrainCandidates(tx, agentId);
+    const {
+        candidates,
+        lead: preferred,
+        mayLead,
+    } = await readDrainCandidates(tx, agentId, heldSources);
     if (!preferred) {
         return null;
     }
     const chainTurns = await restartIdleAgentChain(tx, agentId, state.agentChainTurns);
-    const drain = { agentId, candidates, chainTurns, lead: preferred };
+    const drain = { agentId, candidates, chainTurns, heldSources, lead: preferred };
     const admitted = await admitQueuedAgentDrain(tx, drain, drainRowsFor);
     if (!(admitted && mayLead(admitted.lead))) {
         return null;

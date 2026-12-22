@@ -137,7 +137,11 @@ export async function claimRunItems(
     };
 }
 
-export async function readDrainCandidates(tx: HausDatabase, agentId: string) {
+export async function readDrainCandidates(
+    tx: HausDatabase,
+    agentId: string,
+    heldSources: readonly string[] = []
+) {
     await retireSpentGreeting(tx, agentId);
     const unnoticed = await store.listUnnoticedQueuedItems(tx, agentId, maxDrainRows);
     const concreteRows = await store.listQueuedConcreteItems(tx, agentId, maxDrainRows);
@@ -146,7 +150,7 @@ export async function readDrainCandidates(tx: HausDatabase, agentId: string) {
     ];
     const greetingWaits = queued.some(isGreetingRow);
     const mayLead = (row: Pick<store.InboxItemRow, 'source'>) =>
-        !(greetingWaits && waitsForGreeting(row.source));
+        !(heldSources.includes(row.source) || (greetingWaits && waitsForGreeting(row.source)));
     const hasHuman = queued.some((row) => row.source === 'human');
     const candidates = queued.filter(
         (row) => mayLead(row) && !(hasHuman && row.dedupeKey.startsWith(idlePickupPrefix))

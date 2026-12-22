@@ -70,17 +70,23 @@ export function admitAgentDrain<Row extends AuthoredWork>(
 
 export async function admitQueuedAgentDrain(
     tx: HausDatabase,
-    drain: { agentId: string; candidates: InboxItemRow[]; chainTurns: number; lead: InboxItemRow },
+    drain: {
+        agentId: string;
+        candidates: InboxItemRow[];
+        chainTurns: number;
+        heldSources: readonly string[];
+        lead: InboxItemRow;
+    },
     select: (rows: InboxItemRow[], lead: InboxItemRow) => InboxItemRow[]
 ) {
-    const { agentId, candidates, chainTurns } = drain;
+    const { agentId, candidates, chainTurns, heldSources } = drain;
     const admitted = admitAgentDrain(candidates, drain.lead, chainTurns, (lead) =>
         select(candidates, lead)
     );
     if (admitted || chainTurns < maxAgentChainTurns) {
         return admitted;
     }
-    const resetting = await findOldestQueuedChainResetItem(tx, agentId);
+    const resetting = await findOldestQueuedChainResetItem(tx, agentId, heldSources);
     if (!resetting || candidates.some((row) => row.id === resetting.id)) {
         return null;
     }
@@ -151,7 +157,11 @@ function isPureAutomationDrain(rows: AuthoredWork[]) {
     return rows.length > 0 && rows.every(isAutomationAuthored);
 }
 
-async function findOldestQueuedChainResetItem(tx: HausDatabase, agentId: string) {
+async function findOldestQueuedChainResetItem(
+    tx: HausDatabase,
+    agentId: string,
+    heldSources: readonly string[] = []
+) {
     const [row] = await tx
         .select(inboxItemColumns)
         .from(agentInboxTable)
@@ -159,7 +169,7 @@ async function findOldestQueuedChainResetItem(tx: HausDatabase, agentId: string)
             and(
                 queuedFor(agentId),
                 notLike(agentInboxTable.source, 'agent:%'),
-                notInArray(agentInboxTable.source, [...automationInboxSources]),
+                notInArray(agentInboxTable.source, [...automationInboxSources, ...heldSources]),
                 sql`case when ${agentInboxTable.source} in ('issue_assignment', 'issue_event')
                     then (${agentInboxTable.content}::jsonb ->> 'byAgent') = 'false'
                     else true end`,

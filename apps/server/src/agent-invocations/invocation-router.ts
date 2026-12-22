@@ -29,6 +29,7 @@ import {
 import { createInvocationWindows } from './invocation-window.ts';
 import {
     announceDesktopActivity,
+    announceStarted,
     dropUnstarted,
     type OpenInvocation,
     stopDesktopCommands,
@@ -49,7 +50,7 @@ interface RouterInput {
     clock: InvocationClock;
     computers: Pick<ComputerConnections, 'hasAttachment' | 'isOnline' | 'send'>;
     db: HausDatabase;
-    runner: Pick<RunnerLink, 'send'>;
+    runner: Pick<RunnerLink, 'send' | 'understands'>;
 }
 
 export async function openInvocationRouter(
@@ -65,7 +66,7 @@ function routeInvocations(input: RouterInput) {
     const byDispatch = new Map<string, string>();
     const undelivered = new Map<string, InvocationResultFrame>();
     const fenceEpochs = createFenceEpochs();
-    const answering = new Set<string>();
+    const settling = new Map<string, Promise<boolean>>();
     const desktopLeases = createDesktopLeases(clock);
     const stopSettleWatch = onAgentLifecycle((event) => {
         if (event.phase !== 'settled') {
@@ -117,27 +118,19 @@ function routeInvocations(input: RouterInput) {
 
     const windows = createInvocationWindows({ clock, computers, expire, open });
 
-    function announceStarted(invocation: OpenInvocation) {
-        input.runner.send({
-            ...invocation.key,
-            agentId: invocation.command.agentId,
-            type: 'invocation-started',
-        });
-    }
-
     const request = createInvocationRequests({
-        announceStarted,
         answer,
         appOrigin,
-        awaitStart: windows.awaitStart,
         byDispatch,
         computers,
         db,
         desktopLeases,
         fenceEpochs,
         forget,
-        isAnswering: (invocationId) => answering.has(invocationId),
         open,
+        openWindow: windows.open,
+        runner: input.runner,
+        settling,
     });
 
     function cancel(key: DispatchKey) {
@@ -151,11 +144,15 @@ function routeInvocations(input: RouterInput) {
     }
 
     async function settle(computerId: string, result: InvokeResult, local?: OpenInvocation) {
-        answering.add(result.invocationId);
+        const settled = settleResult(computerId, result, local);
+        const answered = settled.catch(() => false);
+        settling.set(result.invocationId, answered);
         try {
-            await settleResult(computerId, result, local);
+            await settled;
         } finally {
-            answering.delete(result.invocationId);
+            if (settling.get(result.invocationId) === answered) {
+                settling.delete(result.invocationId);
+            }
         }
     }
 
@@ -172,22 +169,24 @@ function routeInvocations(input: RouterInput) {
                 type: 'invoke-result-ack',
             });
         }
-        if (settlement.kind === 'finished') {
-            forget(result.invocationId);
-            if (result.repoClone && clonedBy(invocation, result.repoClone.repository)) {
-                await recordRepoClone(db, computerId, result.repoClone);
-            }
-            answer(
-                await machineResultAnswer(db, {
-                    appOrigin,
-                    fenced: invocation?.fenced === true,
-                    homeComputerId: invocation ? invocation.homeComputerId : undefined,
-                    record: settlement.record,
-                    result,
-                    stopped: invocation?.stopped === true,
-                })
-            );
+        if (settlement.kind !== 'finished') {
+            return false;
         }
+        forget(result.invocationId);
+        if (result.repoClone && clonedBy(invocation, result.repoClone.repository)) {
+            await recordRepoClone(db, computerId, result.repoClone);
+        }
+        answer(
+            await machineResultAnswer(db, {
+                appOrigin,
+                fenced: invocation?.fenced === true,
+                homeComputerId: invocation ? invocation.homeComputerId : undefined,
+                record: settlement.record,
+                result,
+                stopped: invocation?.stopped === true,
+            })
+        );
+        return true;
     }
 
     async function settleUnsent(invocationId: string, invocation: OpenInvocation) {
@@ -256,7 +255,7 @@ function routeInvocations(input: RouterInput) {
                 const invocation = open.get(invocationId);
                 if (invocation?.computerId === computerId && !invocation.started) {
                     windows.start(invocationId, invocation);
-                    announceStarted(invocation);
+                    announceStarted(input.runner, invocation);
                 }
                 return true;
             }

@@ -66,6 +66,7 @@ export const failureReasons: Readonly<Record<string, string>> = {
     'session-resume': 'Session could not resume',
     timeout: 'Timed out',
     transport: 'Connection lost',
+    update: 'Cut off by a Haus update',
 };
 
 export const pauseReasons: Readonly<Record<string, string>> = {

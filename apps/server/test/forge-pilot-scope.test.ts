@@ -87,7 +87,12 @@ test('a human message leads a retried pickup without a busy pickup notice', asyn
 
 test('idle delivery waits for the matching Agent runner during deployment', async () => {
     await forgeIssue(connection, board, 'Inspect CLI', 'low');
-    const runner = { agentVersion: '0.0.1', isOnline: () => true, send: () => true };
+    const runner = {
+        agentVersion: '0.0.1',
+        isOnline: () => true,
+        send: () => true,
+        understands: () => true,
+    };
     const delivery = new AgentDelivery(connection.db, new FakeTransport(), undefined, runner);
     await delivery.sweep();
     expect(await issueInboxRows(connection.db, forgePilotAgentId)).toHaveLength(0);

@@ -21,6 +21,7 @@ import { AgentLoopRoute, type LoopFrame } from './loop-host.ts';
 import { planNewRun } from './new-run-plan.ts';
 import { isBackedOff } from './retry-policy.ts';
 import * as store from './store.ts';
+import { withholdContinuation } from './withheld-continuation.ts';
 
 export interface DeliveryTransport {
     isOnline(computerId: string): boolean;
@@ -76,6 +77,10 @@ const planDispatchFrame: PlanDispatchFrame = async (tx, route, transport, agentI
         return null;
     }
     await markCursorSubsumedSeen(tx, { agentId, serverId: state.serverId });
+    const held = await withholdContinuation(tx, state, route.heldSources());
+    if (held) {
+        return planAfterYield(held, await planDispatchFrame(tx, route, transport, agentId));
+    }
     if (state.activeRunId && state.activeRunComputerId) {
         return await planActiveRun(
             tx,
@@ -97,7 +102,7 @@ const planDispatchFrame: PlanDispatchFrame = async (tx, route, transport, agentI
     if (options?.idlePickup) {
         await enqueueIdlePickup(tx, agentId);
     }
-    return await planNewRun(tx, state, config);
+    return await planNewRun(tx, state, config, route.heldSources());
 };
 
 async function planActiveRun(
@@ -161,7 +166,7 @@ async function planActiveRun(
             serverId: state.serverId,
         } satisfies DispatchPlan | null;
     }
-    const yielded = await yieldMemoryTidy(tx, state);
+    const yielded = await yieldMemoryTidy(tx, state, route.heldSources());
     if (yielded) {
         return planAfterYield(yielded, await planDispatchFrame(tx, route, transport, agentId));
     }

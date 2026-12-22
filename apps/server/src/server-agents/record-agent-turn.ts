@@ -7,7 +7,8 @@ import { agentRunTriggersTable, agentsTable, agentTurnsTable } from '../postgres
 export async function recordAgentTurnSummary(
     db: HausDatabase,
     computerId: string,
-    summary: AgentTurnSummary
+    summary: AgentTurnSummary,
+    { settles = true }: { settles?: boolean } = {}
 ) {
     const [agent] = await db
         .select({ serverId: agentsTable.serverId })
@@ -19,21 +20,21 @@ export async function recordAgentTurnSummary(
     }
 
     const outcome = turnOutcome(summary);
-    await db
-        .insert(agentTurnsTable)
-        .values({
-            ...outcome,
-            agentId: summary.agentId,
-            computerId,
-            id: createOpaqueId('atn'),
-            runId: summary.runId,
-            serverId: agent.serverId,
-            startedAt: new Date(summary.startedAt),
-        })
-        .onConflictDoUpdate({
-            set: { ...outcome, reportedAt: new Date() },
-            target: [agentTurnsTable.serverId, agentTurnsTable.agentId, agentTurnsTable.runId],
-        });
+    const turn = db.insert(agentTurnsTable).values({
+        ...outcome,
+        agentId: summary.agentId,
+        computerId,
+        id: createOpaqueId('atn'),
+        runId: summary.runId,
+        serverId: agent.serverId,
+        startedAt: new Date(summary.startedAt),
+    });
+    await (settles
+        ? turn.onConflictDoUpdate({
+              set: { ...outcome, reportedAt: new Date() },
+              target: [agentTurnsTable.serverId, agentTurnsTable.agentId, agentTurnsTable.runId],
+          })
+        : turn.onConflictDoNothing());
 }
 
 function turnOutcome(summary: AgentTurnSummary) {

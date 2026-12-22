@@ -13,7 +13,7 @@ import { manualClock } from './manual-clock.ts';
 import { connectedRunner } from './model-connections/connection-test-host.ts';
 import { xaiKey } from './model-connections/connection-turns.fixture.ts';
 import { fauxProviderAs } from './pi/pi-faux-run.ts';
-import { drainCleanups } from './runner-test-server.ts';
+import { drainCleanups, runnerToken } from './runner-test-server.ts';
 import { readAgentSession } from './turn/session-file.ts';
 
 afterEach(drainCleanups);
@@ -113,16 +113,23 @@ describe('replacing a runner', () => {
             return await started.server.frame('invocation-request');
         });
         await runner.server.frame('runner-draining');
+        expect(runner.server.hellos).toEqual([hello]);
 
         runner.server.disconnect();
         await runner.server.frame('runner-inventory');
         expect(await runner.server.frame('runner-draining')).toEqual({ type: 'runner-draining' });
+        expect(runner.server.hellos).toEqual([hello, { ...hello, draining: true as const }]);
 
         runner.server.answer({ outcome: 'failed', ...firstCall });
         await drained();
     });
 });
 
+const hello = {
+    token: runnerToken,
+    type: 'runner-hello' as const,
+    understands: ['invocation-started', 'turn-cut'],
+};
 const firstCall = { runId: 'run_1', seq: 0, toolCallId: 'call_1' };
 
 type StartedRunner = Awaited<ReturnType<typeof connectedRunner>>;

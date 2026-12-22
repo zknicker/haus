@@ -578,7 +578,8 @@ ended the Agent's turn partway. Recipient: the Agent whose turn it was. Identity
 `turn-cut:<runId>`, so one cut queues one item. It is a chatless attention that leads its own
 concrete run (`AgentStartCommand.turnCut`, `{ cause: 'restart' | 'update' }`) on the same session. It
 never spends the automation chain or waits at the ceiling, because it finishes a turn already
-admitted. A person's Stop retires it. The text is
+admitted. It stays queued while the attached runner does not understand `turn-cut`, and other items
+lead past it. A person's Stop or a session rotation retires it. The text is
 `packages/agent-prompt/src/inbox-turn-cut-format.ts`.
 
 ### Memory tidies
@@ -618,6 +619,7 @@ from the Agent's own `memory_tidy` rows.
 | Contract | Guard |
 | --- | --- |
 | A turn cut by a restart or update continues once, and never after a person's Stop | `apps/server/test/turn-cut-delivery.test.ts` |
+| A queued continuation waits for a runner that understands it, and is retired with its session | `apps/server/test/turn-cut-older-runner.test.ts`, `turn-cut-new-session.test.ts` |
 | Failures and replies notify the direct starter once per turn, batched up to 50 | `apps/server/test/crew-finish-delivery.test.ts`, `apps/server/test/task-children.test.ts` |
 | A Project's Captain does not hear an unaddressed message in a Task of its Project | `apps/server/test/agent-hearing.test.ts` |
 | The Captain chat reaches its Captain on a cold start and no other Captain | `apps/server/test/captain-chat.test.ts` |

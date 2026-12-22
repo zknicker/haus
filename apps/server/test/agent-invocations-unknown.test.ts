@@ -1,4 +1,10 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { type InvocationResultFrame, invocationRequestFrameSchema } from '@haus/api';
+import { createDesktopLeases } from '../src/agent-invocations/desktop-lease.ts';
+import { createFenceEpochs } from '../src/agent-invocations/fence-epochs.ts';
+import { createInvocationRequests } from '../src/agent-invocations/invocation-request.ts';
+import { connectHausDatabase } from '../src/postgres/connection.ts';
+import { RunnerLink } from '../src/runner/runner-link.ts';
 import {
     connectComputer,
     type InvocationHarness,
@@ -205,4 +211,40 @@ test('a Computer that reconnects after the window that began at send gets no inv
     ).toMatchObject({ invocationId: invoke.invocationId, outcome: 'unknown' });
     second.close();
     await second.closed;
+});
+
+test('a runner that asks again while a late result is being recorded hears the answer once', async () => {
+    const [record] = (await setup.harness.sql`
+        select id from agent_invocations where tool_call_id = 'toolu_late_return'
+    `) as { id: string }[];
+    const connection = await connectHausDatabase(setup.harness.databaseUrl);
+    const askWhileSettling = async (settleAnswers: boolean) => {
+        const late = Promise.withResolvers<boolean>();
+        const answers: InvocationResultFrame[] = [];
+        const asked = createInvocationRequests({
+            answer: (frame) => answers.push(frame),
+            appOrigin: setup.harness.url.origin,
+            byDispatch: new Map(),
+            computers: { isOnline: () => false, send: () => false },
+            db: connection.db,
+            desktopLeases: createDesktopLeases(timers.clock),
+            fenceEpochs: createFenceEpochs(),
+            forget: () => undefined,
+            open: new Map(),
+            openWindow: () => ({ cancel: () => undefined }),
+            runner: new RunnerLink(),
+            settling: new Map([[record?.id ?? '', late.promise]]),
+        })(
+            invocationRequestFrameSchema.parse(
+                invocationRequest(setup.agentId, 'run_late_return', 'toolu_late_return')
+            )
+        );
+        late.resolve(settleAnswers);
+        await asked;
+        return answers.map((frame) => frame.outcome);
+    };
+
+    expect(await askWhileSettling(false)).toEqual(['unknown']);
+    expect(await askWhileSettling(true)).toEqual([]);
+    await connection.close();
 });

@@ -160,6 +160,7 @@ async function settleRunRecords(tx: HausDatabase, { serverId, state, summary }: 
         await store.clearActiveRun(tx, summary.agentId);
         return { activity, chatId, configuration, claimEvents };
     }
+    const cause = turnCutCause(summary);
     // WARNING: requeueing a failed run that produced model-visible output re-triggers that output.
     if (summary.outputProduced) {
         await advanceSeenForRun(tx, {
@@ -176,6 +177,12 @@ async function settleRunRecords(tx: HausDatabase, { serverId, state, summary }: 
             runId: summary.runId,
             serverId,
         });
+        if (cause) {
+            await store.clearInboxNotices(tx, {
+                agentId: summary.agentId,
+                runId: summary.runId,
+            });
+        }
     } else {
         await store.requeueInboxItemsForRun(tx, {
             agentId: summary.agentId,
@@ -205,7 +212,6 @@ async function settleRunRecords(tx: HausDatabase, { serverId, state, summary }: 
     if (await settleMemoryTidyFailure(tx, runScope)) {
         return { activity, chatId, configuration, claimEvents, memoryTidyFailed: true };
     }
-    const cause = turnCutCause(summary);
     if (cause !== 'update') {
         await failureHold.recordTurnFailure(tx, runScope, state, {
             failureCode: summary.failureCode,

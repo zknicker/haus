@@ -9,7 +9,6 @@ import {
     computerInventorySchema,
     computerSecretsResultSchema,
     computerSystemEventReportSchema,
-    computerUpdateProgressFrameSchema,
     hausAgentReportFrameSchema,
     hostSkillFileResultSchema,
     reminderScriptResultSchema,
@@ -34,8 +33,9 @@ import type { ComputerConnections } from './connections.ts';
 import { ingestAgentRunFrame } from './ingest-agent-run-frame.ts';
 import { ingestBackgroundWorkFrame } from './ingest-background-work.ts';
 import { ingestExecutionJournalUpload } from './ingest-execution-journal.ts';
+import { ingestUpdateProgress } from './ingest-update-progress.ts';
 import { recordComputerInventory, recordInvalidComputerInventory } from './record-inventory.ts';
-import { recordComputerManagementEvents, reportComputerUpdateProgress } from './service.ts';
+import { recordComputerManagementEvents } from './service.ts';
 
 const reportSchema = z
     .object({
@@ -64,13 +64,7 @@ export async function ingestReport(
         return;
     }
 
-    const update = computerUpdateProgressFrameSchema.safeParse(frame);
-    if (update.success) {
-        const recorded = await reportComputerUpdateProgress(db, computerId, update.data.update);
-        if (recorded) {
-            connections.setUpdatePhase(computerId, update.data.update.phase);
-            computerUpdatedTopic.announce({ computerId, serverId });
-        }
+    if (await ingestUpdateProgress(db, connections, { computerId, frame, serverId })) {
         return;
     }
     if (!ordinary) {

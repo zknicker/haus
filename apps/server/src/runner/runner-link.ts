@@ -1,4 +1,10 @@
-import type { RunnerDownFrame, RunnerInventoryFrame, RunnerRuntimeSettingsFrame } from '@haus/api';
+import type {
+    RunnerDownFrame,
+    RunnerFeature,
+    RunnerHello,
+    RunnerInventoryFrame,
+    RunnerRuntimeSettingsFrame,
+} from '@haus/api';
 import { DispatchedTurnTraces } from './dispatched-turn-traces.ts';
 
 export interface RunnerAttachment {
@@ -14,6 +20,7 @@ export class RunnerLink {
     private draining: RunnerAttachment | null = null;
     private reportedInventory: RunnerInventoryFrame | null = null;
     private settingsSends: Promise<void> = Promise.resolve();
+    private understood: ReadonlySet<string> = new Set();
 
     get agentVersion() {
         return this.attached?.agentVersion ?? null;
@@ -23,9 +30,11 @@ export class RunnerLink {
         return this.reportedInventory;
     }
 
-    attach(attachment: RunnerAttachment) {
+    attach(attachment: RunnerAttachment, hello: Pick<RunnerHello, 'draining' | 'understands'>) {
         const replaced = this.attached;
         this.attached = attachment;
+        this.draining = hello.draining ? attachment : null;
+        this.understood = new Set(hello.understands);
         replaced?.close(4409, 'A newer runner attached.');
     }
 
@@ -42,6 +51,10 @@ export class RunnerLink {
 
     isDraining() {
         return this.attached !== null && this.draining === this.attached;
+    }
+
+    understands(feature: RunnerFeature) {
+        return this.understood.has(feature);
     }
 
     isAttached(attachment: RunnerAttachment) {

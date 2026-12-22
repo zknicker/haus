@@ -1,14 +1,10 @@
-import {
-    type Agent,
-    type AgentCommand,
-    type ConnectionChipKind,
-    reasoningChangeResetsSession,
-} from '@haus/api';
+import type { Agent, AgentCommand, ConnectionChipKind } from '@haus/api';
 import { and, eq, sql } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentMessageDraftsTable, agentsTable } from '../postgres/schema.ts';
 import type { DeliveryTransport } from './delivery.ts';
 import { type AgentDispatchConfig, readAgentDispatchConfig } from './dispatch-config.ts';
+import { changesConfiguration, changesSession, type RunConfiguration } from './session-change.ts';
 import { recordSessionRotation } from './session-rotation.ts';
 
 export interface DeferredConfiguration {
@@ -26,29 +22,14 @@ export function sendDeferredConfiguration(
 
 export async function rotateDeferredConfiguration(
     db: HausDatabase,
-    input: {
-        activeRunModelId: string | null;
-        activeRunReasoningEffort: Agent['desiredReasoningEffort'] | null;
-        activeRunRuntimeId: string | null;
-        agentId: string;
-        serverId: string;
-    }
+    input: RunConfiguration & { agentId: string; serverId: string }
 ) {
     const config = await readAgentDispatchConfig(db, input.agentId);
-    if (
-        !isConfigured(config) ||
-        (config.desiredModelId === input.activeRunModelId &&
-            config.desiredRuntimeId === input.activeRunRuntimeId &&
-            config.desiredReasoningEffort === input.activeRunReasoningEffort)
-    ) {
+    if (!(isConfigured(config) && changesConfiguration(config, input))) {
         return null;
     }
 
-    if (
-        config.desiredModelId === input.activeRunModelId &&
-        config.desiredRuntimeId === input.activeRunRuntimeId &&
-        !reasoningChangeResetsSession(config.desiredRuntimeId)
-    ) {
+    if (!changesSession(config, input)) {
         return { agentId: input.agentId, config } satisfies DeferredConfiguration | null;
     }
 

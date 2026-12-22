@@ -298,7 +298,11 @@ jobs:
             echo "No Agent runner to drain."
             exit 0
           fi
-          echo "HAUS_RUNNER_REPLACED=true" >>"${GITHUB_ENV}"
+          drained="$(docker inspect --format '{{.Id}}' haus-runner)"
+          {
+            echo "HAUS_RUNNER_DRAINED_CONTAINER=${drained}"
+            echo "HAUS_RUNNER_UNPROVEN=true"
+          } >>"${GITHUB_ENV}"
           docker stop -t 360 haus-runner
 
       - name: Apply database migrations
@@ -366,7 +370,7 @@ jobs:
         if: env.HAUS_RUNNER_SOURCE != ''
         run: |
           set -euo pipefail
-          echo "HAUS_RUNNER_REPLACED=true" >>"${GITHUB_ENV}"
+          echo "HAUS_RUNNER_UNPROVEN=true" >>"${GITHUB_ENV}"
           HAUS_RUNNER_IMAGE_TAG="${HAUS_SOURCE_REVISION}" bunx varlock@1.16.1 run -- \
             docker compose -f "${HAUS_RUNNER_SOURCE}/apps/server/compose.yml" -p haus \
               --profile runner up -d --no-build --force-recreate --wait haus-runner
@@ -380,10 +384,11 @@ jobs:
           set -euo pipefail
           docker exec -u haus-runner haus-runner \
             /app/apps/runner/container/prove-network-deny.sh
+          echo "HAUS_RUNNER_UNPROVEN=false" >>"${GITHUB_ENV}"
 
       # Keeps the running image and the one before it, the rollback target, so
       # the host disk does not fill. A removal that fails only warns: the new
-      # runner is already proven, and a failed step here would roll it back.
+      # runner is already proven, and nothing after its proof rolls it back.
       - name: Prune old runner images
         if: env.HAUS_RUNNER_SOURCE != ''
         run: |
@@ -411,28 +416,46 @@ jobs:
             "${HAUS_SOURCE_REVISION}" \
             "${HAUS_PREVIOUS_RELEASE}"
 
-      # A runner that fails to start or fails its deny proof never keeps
-      # running, and a deploy that stops after the drain never leaves Agents
-      # without one. The previous runner image comes back when there was one; the
-      # Server stays on the new release, which does not depend on the runner
-      # while Agents run on Computers. The haus_runner_data volume is kept.
+      # A deploy that stops between the drain and the new runner's proof brings
+      # the old runner back. While the drained container is still there it only
+      # starts again, which needs neither 1Password nor a build. Once it is
+      # replaced, the new container stops and the previous image takes over.
+      # The Server stays on the new release and sends an older runner only what
+      # it says it understands. A started container keeps its healthy marker, so
+      # the deny proof is asked until the entrypoint has installed its rules, and
+      # a runner that never passes it stops. The haus_runner_data volume is kept.
       - name: Roll the Agent runner back
-        if: (failure() || cancelled()) && env.HAUS_RUNNER_REPLACED == 'true'
+        if: (failure() || cancelled()) && env.HAUS_RUNNER_UNPROVEN == 'true'
         env:
           VARLOCK_ENV: production
           DEPLOY_AGENT_PRODUCTION_OP_TOKEN: ${{ secrets.GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN }}
         run: |
           set -euo pipefail
-          if docker inspect haus-runner >/dev/null 2>&1; then
-            docker rm -f haus-runner
+          current="$(docker inspect --format '{{.Id}}' haus-runner 2>/dev/null || true)"
+          if [[ -n "${current}" && "${current}" == "${HAUS_RUNNER_DRAINED_CONTAINER:-}" ]]; then
+            docker stop -t 60 haus-runner
+            docker start haus-runner
+          else
+            if [[ -n "${current}" ]]; then
+              docker stop -t 10 haus-runner
+            fi
+            previous_tag="${HAUS_RUNNER_PREVIOUS_IMAGE#haus-runner:}"
+            if [[ -z "${HAUS_RUNNER_PREVIOUS_IMAGE}" || "${previous_tag}" == "${HAUS_RUNNER_PREVIOUS_IMAGE}" ]]; then
+              echo "No previous runner image to restore; the runner stays stopped." >&2
+              exit 0
+            fi
+            HAUS_RUNNER_IMAGE_TAG="${previous_tag}" bunx varlock@1.16.1 run -- \
+              docker compose -f apps/server/compose.yml -p haus --profile runner \
+                up -d --no-build --force-recreate --wait haus-runner
           fi
-          previous_tag="${HAUS_RUNNER_PREVIOUS_IMAGE#haus-runner:}"
-          if [[ -z "${HAUS_RUNNER_PREVIOUS_IMAGE}" || "${previous_tag}" == "${HAUS_RUNNER_PREVIOUS_IMAGE}" ]]; then
-            echo "No previous runner image to restore; the runner stays stopped." >&2
-            exit 0
-          fi
-          HAUS_RUNNER_IMAGE_TAG="${previous_tag}" bunx varlock@1.16.1 run -- \
-            docker compose -f apps/server/compose.yml -p haus --profile runner \
-              up -d --no-build --wait haus-runner
-          docker exec -u haus-runner haus-runner \
-            /app/apps/runner/container/prove-network-deny.sh
+          attempt=1
+          until docker exec -u haus-runner haus-runner \
+            /app/apps/runner/container/prove-network-deny.sh; do
+            if [ "${attempt}" -ge 5 ]; then
+              echo "The restored runner failed its network deny proof; stopping it." >&2
+              docker stop -t 10 haus-runner
+              exit 1
+            fi
+            sleep 3
+            attempt=$((attempt + 1))
+          done

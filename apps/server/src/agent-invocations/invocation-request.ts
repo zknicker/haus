@@ -1,6 +1,13 @@
-import { dispatchIdOf, type InvocationRequestFrame, type InvocationResultFrame } from '@haus/api';
+import {
+    dispatchIdOf,
+    type InvocationRequestFrame,
+    type InvocationResultFrame,
+    invocationGraceMs,
+    invocationQueueBoundMs,
+} from '@haus/api';
 import type { ComputerConnections } from '../computers/connections.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
+import type { RunnerLink } from '../runner/runner-link.ts';
 import type { DesktopLeases } from './desktop-lease.ts';
 import type { createFenceEpochs } from './fence-epochs.ts';
 import { offlineAnswer, settledAnswer } from './invocation-answers.ts';
@@ -9,37 +16,59 @@ import { clampTimeoutMs, invokeCommand, noticeAnswer } from './invocation-frames
 import { decideInvocation } from './invocation-gate.ts';
 import { bindRunnerUpload } from './invocation-payloads.ts';
 import { gateSend } from './invocation-send-gate.ts';
-import { readAgentMachine, recordInvocation, recordSendFailure } from './invocation-store.ts';
-import { announceDesktopActivity, type OpenInvocation } from './open-invocations.ts';
+import {
+    type InvocationRecord,
+    readAgentMachine,
+    recordInvocation,
+    recordSendFailure,
+} from './invocation-store.ts';
+import type { createInvocationWindows } from './invocation-window.ts';
+import {
+    announceDesktopActivity,
+    announceStarted,
+    type OpenInvocation,
+} from './open-invocations.ts';
 
 export function createInvocationRequests(deps: {
-    announceStarted(invocation: OpenInvocation): void;
     answer(frame: InvocationResultFrame): void;
     appOrigin: string;
-    awaitStart(invocationId: string): { cancel(): void };
     byDispatch: Map<string, string>;
     computers: Pick<ComputerConnections, 'isOnline' | 'send'>;
     db: HausDatabase;
     desktopLeases: DesktopLeases;
     fenceEpochs: ReturnType<typeof createFenceEpochs>;
     forget(invocationId: string): void;
-    isAnswering(invocationId: string): boolean;
     open: Map<string, OpenInvocation>;
+    openWindow: ReturnType<typeof createInvocationWindows>['open'];
+    runner: Pick<RunnerLink, 'send' | 'understands'>;
+    settling: ReadonlyMap<string, Promise<boolean>>;
 }) {
     const {
-        announceStarted,
         answer,
         appOrigin,
-        awaitStart,
         byDispatch,
         computers,
         db,
         desktopLeases,
         fenceEpochs,
         forget,
-        isAnswering,
         open,
+        openWindow,
+        runner,
+        settling,
     } = deps;
+
+    async function answerAgain(record: InvocationRecord) {
+        const current = open.get(record.id);
+        if (current?.started) {
+            announceStarted(runner, current);
+        }
+        const ended = record.state === 'finished' || record.state === 'unknown';
+        if (ended && !(await settling.get(record.id))) {
+            answer(await settledAnswer(db, { appOrigin, record }));
+        }
+    }
+
     return async function request(frame: InvocationRequestFrame) {
         const agent = await readAgentMachine(db, frame.agentId);
         if (!agent) {
@@ -68,16 +97,7 @@ export function createInvocationRequests(deps: {
             verdict: decision.verdict,
         });
         if (!created) {
-            const current = open.get(record.id);
-            if (current?.started) {
-                announceStarted(current);
-            }
-            if (
-                !isAnswering(record.id) &&
-                (record.state === 'finished' || record.state === 'unknown')
-            ) {
-                answer(await settledAnswer(db, { appOrigin, record }));
-            }
+            await answerAgain(record);
             return;
         }
         if (frame.operation.kind === 'file-write' && frame.operation.bytes.kind === 'attachment') {
@@ -111,10 +131,13 @@ export function createInvocationRequests(deps: {
             }
             return;
         }
+        const followsStart = runner.understands('invocation-started');
+        const startBoundMs = followsStart ? invocationQueueBoundMs : timeoutMs + invocationGraceMs;
         const command = invokeCommand(frame, {
             invocationId: record.id,
             operation: gated.operation,
             requestedAt,
+            startBoundMs,
             timeoutMs,
         });
         const invocation: OpenInvocation = {
@@ -123,13 +146,14 @@ export function createInvocationRequests(deps: {
             command,
             computerId,
             fenced: false,
+            followsStart,
             homeComputerId: agent.computerId,
             key: { runId: frame.runId, seq: frame.seq, toolCallId: frame.toolCallId },
             runSettled: false,
             serverId: agent.serverId,
             started: false,
             stopped: false,
-            window: awaitStart(record.id),
+            window: openWindow(record.id, { followsStart, startBoundMs }),
         };
         open.set(record.id, invocation);
         byDispatch.set(dispatchIdOf(frame), record.id);

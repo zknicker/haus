@@ -229,7 +229,14 @@ A deploy does not kill the Agent turns it lands on. The step `Drain the Agent ru
 
 With no turn running the step takes seconds. Agents answer nothing between the drain and the start
 of the new runner: the rest of the drain plus migrations, activation, and the health proofs. A
-deploy that fails or is cancelled after the drain brings the previous runner back in its last step.
+deploy that fails or is cancelled after the drain brings the previous runner back in its last step:
+
+- **The drained container is still there.** The step starts it again with `docker start`, which needs
+  neither 1Password nor an image build.
+- **It was already replaced.** The step stops the new container and recreates the previous image.
+
+The Server may be the new release by then. It sends an older runner only what that runner says it
+understands ([runner hello](../../specs/runtime-drivers.md#the-runner)).
 
 The three limits belong together: `drainLimitMs`, `cutSettleMs`, and `linkCloseMs` in
 `apps/runner/src/drain-runner.ts`, `stop_grace_period` in `apps/server/compose.yml`, and the
@@ -280,10 +287,10 @@ Every deploy then proves the deny from inside the container, and fails if any ch
 docker exec -u haus-runner haus-runner /app/apps/runner/container/prove-network-deny.sh
 ```
 
-It prints one line per check and exits non-zero on any failure. When any step after the drain fails
-or the run is cancelled, the workflow's last step removes the new container and, when the previous
-one ran a `haus-runner:<sha>` image, brings that image back and proves it again. The Server stays on
-the new release, and the `haus_runner_data` volume is kept. Its first check is that the Server
+It prints one line per check and exits non-zero on any failure. When the deploy stops between the
+drain and this proof, the workflow's last step [brings the old runner back](#draining-the-runner)
+and proves it the same way. A restored runner that never passes is stopped. The Server stays on
+the new release, and the `haus_runner_data` volume is kept. The proof's first check is that the Server
 endpoint answers, which also proves the container reaches the Server at all. Development hosts
 without Docker cannot run it.
 

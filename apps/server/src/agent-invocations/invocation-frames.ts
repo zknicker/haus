@@ -7,7 +7,6 @@ import {
     type InvokeCommand,
     type InvokeResult,
     invocationOutcomeNotices,
-    invocationQueueBoundMs,
     invocationTimeoutMs,
 } from '@haus/api';
 import type { InvocationRecord } from './invocation-store.ts';
@@ -24,13 +23,14 @@ export function invokeCommand(
         invocationId: string;
         operation: InvocationOperation;
         requestedAt: Date;
+        startBoundMs: number;
         timeoutMs: number;
     }
 ) {
     const command: InvokeCommand = {
         agentId: frame.agentId,
         invocationId: input.invocationId,
-        notAfter: new Date(input.requestedAt.getTime() + invocationQueueBoundMs).toISOString(),
+        notAfter: new Date(input.requestedAt.getTime() + input.startBoundMs).toISOString(),
         operation: input.operation,
         runId: frame.runId,
         sessionGeneration: frame.sessionGeneration,

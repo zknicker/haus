@@ -71,11 +71,11 @@ test('a deploy builds the runner from the release tree before activation and rol
     expect(names.indexOf('Prove local Server health')).toBeLessThan(
         names.indexOf('Start the Agent runner')
     );
-    expect(start).toContain('HAUS_RUNNER_REPLACED=true');
+    expect(start).toContain('HAUS_RUNNER_UNPROVEN=true');
     expect(start).toContain('--no-build --force-recreate --wait haus-runner');
     const proof = named('Prove the runner reaches only the Server')?.run ?? '';
     expect(proof).toContain('docker exec -u haus-runner haus-runner');
-    expect(proof).toContain('/app/apps/runner/container/prove-network-deny.sh');
+    expect(proof).toMatch(/prove-network-deny\.sh\n\s*echo "HAUS_RUNNER_UNPROVEN=false"/u);
     const prune = named('Prune old runner images')?.run ?? '';
     expect(names.indexOf('Prove the runner reaches only the Server')).toBeLessThan(
         names.indexOf('Prune old runner images')
@@ -84,9 +84,7 @@ test('a deploy builds the runner from the release tree before activation and rol
     expect(prune).toContain('docker image rm');
     expect(prune).toContain('::warning::');
     expect(names.at(-1)).toBe('Roll the Agent runner back');
-    expect(rollback?.if).toBe("(failure() || cancelled()) && env.HAUS_RUNNER_REPLACED == 'true'");
-    expect(rollback?.run).toContain('docker rm -f haus-runner');
-    expect(rollback?.run).toMatch(/HAUS_RUNNER_IMAGE_TAG="\$\{previous_tag\}"/u);
+    expect(rollback?.if).toBe("(failure() || cancelled()) && env.HAUS_RUNNER_UNPROVEN == 'true'");
 });
 
 test('a deploy drains the runner while its Server and schema are still the old ones, within a bound', () => {
@@ -102,7 +100,9 @@ test('a deploy drains the runner while its Server and schema are still the old o
     );
     expect(drain?.if).toBe("env.HAUS_RUNNER_SOURCE != ''");
     expect(drain?.['timeout-minutes']).toBe(8);
-    expect(drain?.run).toMatch(/HAUS_RUNNER_REPLACED=true[\s\S]*docker stop -t 360 haus-runner/u);
+    expect(drain?.run).toMatch(
+        /HAUS_RUNNER_DRAINED_CONTAINER=[\s\S]*HAUS_RUNNER_UNPROVEN=true[\s\S]*docker stop -t 360 haus-runner/u
+    );
 });
 
 test('a proven deploy prunes old Server releases last, keeping the rollback target, without failing', () => {

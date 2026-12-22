@@ -4,10 +4,12 @@ import {
     type InvocationStartedFrame,
     type ModelSignInProvider,
     type RunnerDownFrame,
+    type RunnerHello,
     type RunnerInventoryFrame,
     type RunnerStartFrame,
     type RunnerUpFrame,
     runnerDownFrameSchema,
+    runnerFeatures,
     runnerSocketPath,
 } from '@haus/api';
 import type { RunnerConfig } from './config.ts';
@@ -185,7 +187,7 @@ export function openServerLink(input: {
         const current = new WebSocket(`${url}?agentVersion=${hausAgentVersion}`);
         socket = current;
         current.addEventListener('open', () => {
-            current.send(JSON.stringify({ token: input.config.runnerToken, type: 'runner-hello' }));
+            current.send(JSON.stringify(hello(input.config.runnerToken, isDraining)));
         });
         current.addEventListener('message', (event) => {
             const parsed = runnerDownFrameSchema.safeParse(parseJson(String(event.data)));
@@ -268,6 +270,15 @@ export function openServerLink(input: {
         link,
         ready: ready.promise,
     };
+}
+
+function hello(token: string, isDraining: boolean) {
+    return {
+        ...(isDraining ? { draining: true } : {}),
+        token,
+        type: 'runner-hello',
+        understands: [...runnerFeatures],
+    } satisfies RunnerHello;
 }
 
 const inventory: RunnerInventoryFrame = {

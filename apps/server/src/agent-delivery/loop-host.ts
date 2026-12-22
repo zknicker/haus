@@ -1,4 +1,4 @@
-import type { AgentCommand, RunnerDownFrame, RunnerStartFrame } from '@haus/api';
+import type { AgentCommand, RunnerDownFrame, RunnerFeature, RunnerStartFrame } from '@haus/api';
 import { eq } from 'drizzle-orm';
 import { mintServerRunCredential } from '../computers/runner-credentials.ts';
 import { resolveModelConnection } from '../model-connections/agent-model-connection.ts';
@@ -7,6 +7,7 @@ import { agentsTable } from '../postgres/schema.ts';
 import type { DeliveryTransport, DispatchPlan } from './delivery.ts';
 import { awaitsCutover } from './runner-cutover.ts';
 import { readDeliveryState } from './store.ts';
+import { turnCutSource } from './turn-cut.ts';
 
 export interface AgentLoopHost {
     kind: 'runner';
@@ -18,11 +19,16 @@ export interface RunnerWire {
     isDraining?(): boolean;
     isOnline(): boolean;
     send(frame: RunnerDownFrame): boolean;
+    understands(feature: RunnerFeature): boolean;
 }
 
 export type LoopFrame = AgentCommand | RunnerStartFrame;
 
-export const offlineRunner: RunnerWire = { isOnline: () => false, send: () => false };
+export const offlineRunner: RunnerWire = {
+    isOnline: () => false,
+    send: () => false,
+    understands: () => false,
+};
 
 export class AgentLoopRoute {
     constructor(
@@ -45,6 +51,10 @@ export class AgentLoopRoute {
 
     isDraining() {
         return this.runner.isDraining?.() ?? false;
+    }
+
+    heldSources() {
+        return this.runner.understands('turn-cut') ? [] : [turnCutSource];
     }
 
     async canStart(tx: HausDatabase, agentId: string) {

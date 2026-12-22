@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import type { AgentLifecycleEvent } from '@haus/api';
+import { type AgentLifecycleEvent, runnerFeatures } from '@haus/api';
 import { onAgentLifecycle } from '../src/agent-delivery/lifecycle.ts';
 import { createHomedAgent } from './agent-home.fixture.ts';
 import { openCaptainChat } from './captain-chat.fixture.ts';
@@ -151,6 +151,24 @@ test('a reattaching runner gets its unacknowledged start again with a fresh cred
     expect(resent.runCredential).not.toBe(start.runCredential);
     expect(resent.reasoningEffort).toBe('high');
     expect((await agentSend(resent, 'runner_reply_after_reattach')).status).toBe(200);
+});
+
+test('a runner already being replaced gets no new run when it attaches again', async () => {
+    await owner.trpc.agent.stop.mutate({ agentId, serverId });
+    runner.close();
+    await runner.closed;
+    await owner.trpc.agent.start.mutate({ agentId, serverId });
+
+    const leaving = connectRunner(harness, testRunnerToken, {
+        draining: true,
+        understands: [...runnerFeatures],
+    });
+    await leaving.next(frameOfType('runner-hello-accepted'));
+    await reportRunnerModels(harness, { attached: leaving });
+    expect(leaving.frames.filter(frameOfType('runner-start'))).toEqual([]);
+
+    runner = connectRunner(harness, testRunnerToken);
+    expect(startOf(await runner.next(frameOfType('runner-start')))).toMatchObject({ agentId });
 });
 
 function startOf(frame: RunnerFrame) {

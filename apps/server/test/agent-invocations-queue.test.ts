@@ -104,15 +104,42 @@ test('a runner that asks again learns the command already runs', async () => {
     ).toEqual(['invocation-started', 'invocation-started', 'invocation-result']);
 });
 
+test('a runner from before started frames keeps one window from the request and hears only answers', async () => {
+    runner.close();
+    await runner.closed;
+    runner = connectRunner(setup.harness, testRunnerToken, {});
+    await runner.next(frameOfType('runner-hello-accepted'));
+
+    const answered = await acceptedCommand('older');
+    const invoke = computer.frames.find(frameOfType('invoke', { invocationId: answered }));
+    expect(Date.parse(String(invoke?.notAfter)) - Date.now()).toBeLessThanOrEqual(35_000);
+    computer.send({ invocationId: answered, type: 'invoke-started' });
+    finish(answered);
+    expect(await answer('older')).toMatchObject({ outcome: 'completed' });
+
+    const waiting = await acceptedCommand('older_waiting');
+    expect(timers.live()).toEqual([35_000]);
+    timers.advance(20_000);
+    computer.send({ invocationId: waiting, type: 'invoke-started' });
+    await barrier('older_started');
+    timers.advance(15_000);
+    expect(await answer('older_waiting')).toMatchObject({ outcome: 'unknown' });
+    expect(runner.frames.filter((frame) => frame.type === 'invocation-started')).toEqual([]);
+});
+
 async function acceptedCommand(name: string) {
     runner.send(request(name));
     const invoke = await computer.next(frameOfType('invoke', { runId: `run_${name}` }));
     const invocationId = String(invoke.invocationId);
     computer.send({ invocationId, type: 'invoke-accepted' });
-    const barrier = `inv_barrier_${name}`;
-    finish(barrier);
-    await computer.next(frameOfType('invoke-result-ack', { invocationId: barrier }));
+    await barrier(name);
     return invocationId;
+}
+
+async function barrier(name: string) {
+    const invocationId = `inv_barrier_${name}`;
+    finish(invocationId);
+    await computer.next(frameOfType('invoke-result-ack', { invocationId }));
 }
 
 function request(name: string) {

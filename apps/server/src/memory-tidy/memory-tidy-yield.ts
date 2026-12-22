@@ -8,7 +8,16 @@ import * as store from '../agent-delivery/store.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { memoryTidySource } from './memory-tidy-queue.ts';
 
-export async function yieldMemoryTidy(tx: HausDatabase, state: store.AgentDeliveryRow) {
+export type YieldedRun = Awaited<ReturnType<typeof endActiveRun>> & {
+    agentId: string;
+    serverId: string;
+};
+
+export async function yieldMemoryTidy(
+    tx: HausDatabase,
+    state: store.AgentDeliveryRow,
+    heldSources: readonly string[]
+) {
     const { activeRunComputerId, activeRunId, agentId } = state;
     if (!(activeRunId && activeRunComputerId)) {
         return null;
@@ -17,7 +26,7 @@ export async function yieldMemoryTidy(tx: HausDatabase, state: store.AgentDelive
     if (!runRows.some((row) => row.source === memoryTidySource)) {
         return null;
     }
-    const drain = await readDrainCandidates(tx, agentId);
+    const drain = await readDrainCandidates(tx, agentId, heldSources);
     const candidates = drain.candidates.filter((row) => row.source !== memoryTidySource);
     const { lead, mayLead } = drain;
     if (!lead || lead.source === memoryTidySource) {
@@ -25,7 +34,7 @@ export async function yieldMemoryTidy(tx: HausDatabase, state: store.AgentDelive
     }
     const admitted = await admitQueuedAgentDrain(
         tx,
-        { agentId, candidates, chainTurns: state.agentChainTurns, lead },
+        { agentId, candidates, chainTurns: state.agentChainTurns, heldSources, lead },
         drainRowsFor
     );
     if (!admitted || admitted.lead.source === memoryTidySource || !mayLead(admitted.lead)) {
@@ -37,13 +46,10 @@ export async function yieldMemoryTidy(tx: HausDatabase, state: store.AgentDelive
         { ...state, activeRunComputerId, activeRunId },
         'interrupted'
     );
-    return { ...ended, agentId, serverId: state.serverId };
+    return { ...ended, agentId, serverId: state.serverId } satisfies YieldedRun | null;
 }
 
-export function planAfterYield(
-    yielded: NonNullable<Awaited<ReturnType<typeof yieldMemoryTidy>>>,
-    next: DispatchPlan | null
-) {
+export function planAfterYield(yielded: YieldedRun, next: DispatchPlan | null) {
     const stopped = {
         activities: yielded.activity ? [yielded.activity] : [],
         computerId: yielded.computerId,

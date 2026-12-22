@@ -2,6 +2,7 @@ import type { AgentSessionRotation, AgentSessionRotationReason } from '@haus/api
 import { and, desc, eq, lt } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentSessionRotationsTable, agentsTable } from '../postgres/schema.ts';
+import { retireTurnContinuation } from './turn-cut.ts';
 
 export async function recordSessionRotation(
     db: HausDatabase,
@@ -13,6 +14,7 @@ export async function recordSessionRotation(
     }
 ) {
     const rotatedAt = new Date();
+    await retireTurnContinuation(db, input.agentId);
     await db
         .insert(agentSessionRotationsTable)
         .values({

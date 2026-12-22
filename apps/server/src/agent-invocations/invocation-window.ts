@@ -33,15 +33,23 @@ export function createInvocationWindows(input: {
         }, invocationAcceptBoundMs);
     }
 
-    function start(invocationId: string, invocation: OpenInvocation) {
-        invocation.window.cancel();
-        invocation.accepted = true;
-        invocation.started = true;
-        invocation.window = clock.schedule(
-            () => end(invocationId),
-            invocation.command.timeoutMs + invocationGraceMs
-        );
+    function fixed(invocationId: string, boundMs: number) {
+        return clock.schedule(() => end(invocationId), boundMs);
     }
 
-    return { awaitStart, start };
+    function start(invocationId: string, invocation: OpenInvocation) {
+        invocation.accepted = true;
+        invocation.started = true;
+        if (!invocation.followsStart) {
+            return;
+        }
+        invocation.window.cancel();
+        invocation.window = fixed(invocationId, invocation.command.timeoutMs + invocationGraceMs);
+    }
+
+    return {
+        open: (invocationId: string, call: { followsStart: boolean; startBoundMs: number }) =>
+            call.followsStart ? awaitStart(invocationId) : fixed(invocationId, call.startBoundMs),
+        start,
+    };
 }

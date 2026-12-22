@@ -1,6 +1,7 @@
 import type { DispatchKey, InvokeCommand, InvokeResult } from '@haus/api';
 import type { ComputerConnections } from '../computers/connections.ts';
 import { desktopActivityTopic } from '../realtime/topics.ts';
+import type { RunnerLink } from '../runner/runner-link.ts';
 
 export interface OpenInvocation {
     accepted: boolean;
@@ -8,6 +9,7 @@ export interface OpenInvocation {
     command: InvokeCommand;
     computerId: string;
     fenced: boolean;
+    followsStart: boolean;
     homeComputerId: string | null;
     key: DispatchKey;
     runSettled: boolean;
@@ -28,6 +30,19 @@ export function announceDesktopActivity(invocation: OpenInvocation) {
         desktopActivityTopic.announce({
             computerId: invocation.computerId,
             serverId: invocation.serverId,
+        });
+    }
+}
+
+export function announceStarted(
+    runner: Pick<RunnerLink, 'send' | 'understands'>,
+    invocation: OpenInvocation
+) {
+    if (runner.understands('invocation-started')) {
+        runner.send({
+            ...invocation.key,
+            agentId: invocation.command.agentId,
+            type: 'invocation-started',
         });
     }
 }

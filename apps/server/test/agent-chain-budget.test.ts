@@ -43,6 +43,9 @@ class Wire implements RunnerWire {
         }
         return true;
     }
+    understands() {
+        return true;
+    }
 }
 
 const computerTransport: DeliveryTransport = { isOnline: () => true, send: () => true };

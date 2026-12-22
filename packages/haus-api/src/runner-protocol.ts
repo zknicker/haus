@@ -36,9 +36,26 @@ import { runnerTurnSpanFrameSchema } from './runner-turn-span.ts';
 
 export const runnerSocketPath = '/runner/attachment';
 
-export const runnerHelloSchema = z
-    .object({ token: z.string().min(32).max(512), type: z.literal('runner-hello') })
-    .strict();
+/**
+ * What a runner says it understands beyond the frames every runner reads. A deploy can bring an
+ * older runner back against a newer Server, which then sends that runner nothing it did not name:
+ * `turn-cut` is a start that continues a cut turn, and `invocation-started` a call whose timeout
+ * counts from its start.
+ */
+export const runnerFeatures = ['invocation-started', 'turn-cut'] as const;
+
+export type RunnerFeature = (typeof runnerFeatures)[number];
+
+/** Unknown fields are ignored, so a newer runner still attaches to this Server. */
+export const runnerHelloSchema = z.object({
+    /** The runner is already being replaced: it finishes the runs it holds and takes no new ones. */
+    draining: z.literal(true).optional(),
+    token: z.string().min(32).max(512),
+    type: z.literal('runner-hello'),
+    understands: z.array(z.string().min(1).max(64)).max(50).default([]),
+});
+
+export type RunnerHello = z.infer<typeof runnerHelloSchema>;
 
 export const runnerHelloAcceptedSchema = z
     .object({ type: z.literal('runner-hello-accepted') })
