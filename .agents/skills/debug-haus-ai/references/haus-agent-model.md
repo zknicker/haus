@@ -1,33 +1,25 @@
 # Haus Agent Model
 
-This is a bootstrap, not a substitute for current repository docs and source. If it disagrees with
-them, investigate the discrepancy and update the stale material.
+If this disagrees with the code, trust the code and fix this file.
 
-## Product Nouns And Ownership
-
-- **Chat**: durable conversation and routing surface. Channels, DMs, and Threads are Chats.
-- **Agent session**: one Agent's continuous global execution context across every Chat it joins.
-- **Turn**: one execution inside that global session.
-- **Haus Server**: canonical Chats, messages, participants, pending delivery, cursors,
-  reads, events, and Agent-presence routing.
-- **Computer**: execution-runtime discovery, Agent session processes, local inbox projection,
-  delivery notices, and the prompt/input surface.
-- **Execution trace**: evidence about a turn, not the canonical product conversation.
-
-Haus inherits Raft's session model. A Chat is never an Agent session boundary. Per-Chat sessions
-would erase continuity and violate the current architecture.
+- **Session**: one Agent's continuous context across every chat. A chat is never a session boundary.
+- **Turn**: one execution inside that session.
+- **Server**: owns messages, pending delivery, cursors, reads and routing.
+- **Runner**: runs the turn beside the Server and builds what the model reads.
+- **Computer**: runs the turn's tools. It holds no inbox and calls no model.
+- **Journal**: evidence about a turn, not the conversation.
 
 ## Core Invariants
 
 1. One Agent has one persistent session and runs at most one turn at a time across all Chats.
 2. A pulled envelope carries its exact target, message identity, timestamp, sender, and body.
-3. When an Agent chooses to handle a notice, the turn must ground itself in those pulled envelopes
-   even though prior cross-Chat state remains in session context.
+3. A turn answers the envelopes it was given or pulled, even though earlier work from other chats is
+   still in its context.
 4. Content-free notices are wake signals, not user requests and not message bodies.
 5. An identity already made model-visible by delivery or an explicit read must not re-enter later as
    stale current work.
-6. Delivery, model visibility, and freshness are distinct states. The seen ledger is the authority
-   for what has reached the model; transport delivery alone is insufficient.
+6. Delivered, seen by the model and fresh are three different states. `agent_inbox` state `seen` and
+   the cursors record what reached the model; a delivered frame alone does not.
 7. A pull may batch pending targets, but each target stays independently addressable.
 8. Agents speak through the Haus CLI. A floating execution turn anchors to the Agent
    session, not an arbitrary Chat.
@@ -56,13 +48,13 @@ presented exactly once as the current request. A deterministic test proves input
 ordering; a separate behavioral eval may prove the turn acts on B rather than volunteering A's task
 status.
 
-### Busy wake followed by deferred pull
+### Busy notice, then a new turn
 
-While the Agent is busy, pending messages generate only content-free notices at a safe tool
-boundary. If the turn ends first, the notice stays durable and starts the next turn. Idle wakes are
-notice-only too: canonical bodies remain Computer-local until the Agent pulls them. A notice
-advances no cursor and cannot become a phantom request. Record the resumed Harness inputs too:
-cleaning a persisted notice is insufficient if the live runtime already accepted it.
+While an Agent is busy, waiting messages show up only as a notice without bodies, at a safe tool
+boundary. A notice moves no cursor and is not a request. If the turn ends first, the messages start the
+next one. That run is `concrete` (bodies in its input) or `notice` (`new-run-plan.ts`), and a `notice`
+run can still pull waiting bodies into its opening (`composed-drain.ts`). So record the input the model
+really got: cleaning up a stored notice is not enough if the live session already has it.
 
 ### Multi-target batch
 
