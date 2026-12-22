@@ -4934,12 +4934,12 @@
      */
     [data-shell-variant="band"]
         .app-shell
-        [data-slot="sidebar-content"]
+        :is([data-slot="sidebar-content"]:not(.settings-rail), .settings-rail-lead)
         > [data-slot="sidebar-group"]:first-child
         [data-slot="sidebar-menu-item"]:first-child,
     [data-shell-variant="band"]
         .app-shell
-        [data-slot="sidebar-content"]
+        :is([data-slot="sidebar-content"]:not(.settings-rail), .settings-rail-lead)
         > [data-slot="sidebar-group"]:first-child
         > :is([data-slot="sidebar-group-label"], .search-field):first-child {
         margin-block-start: calc(var(--spacing-compact) * 3);
@@ -4947,7 +4947,7 @@
 
     [data-shell-variant="band"]
         .app-shell
-        [data-slot="sidebar-content"]
+        :is([data-slot="sidebar-content"]:not(.settings-rail), .settings-rail-lead)
         > [data-slot="sidebar-group"]:first-child:has(> [data-slot="sidebar-group-label"])
         [data-slot="sidebar-menu-item"]:first-child {
         margin-block-start: 0;
@@ -5519,6 +5519,32 @@
         .list-view__title {
             flex-shrink: 0;
             max-width: 100%;
+        }
+    }
+
+    /*
+     * Renaming in place never moves a row or a tile: the name keeps its space,
+     * hidden, and the field lies over it at the height of the row's ⋮ button
+     * (the stock 37px field made its 38px row grow).
+     */
+    .artifact-rename {
+        position: relative;
+        display: flex;
+        width: 100%;
+        min-width: 0;
+        align-items: center;
+
+        > :not(.input) {
+            visibility: hidden;
+        }
+
+        > .input {
+            position: absolute;
+            inset-inline: 0;
+            top: 50%;
+            height: calc(var(--spacing) * 8);
+            padding-block: 0;
+            translate: 0 -50%;
         }
     }
 
@@ -6641,11 +6667,6 @@
     }
 
     /* An empty description is a placeholder, so it reads muted, not as the rail's loudest line. */
-    .button.task-description-add {
-        --button-fg: var(--muted);
-        font-weight: 400;
-    }
-
     .task-rail-section .disclosure__heading .button {
         --button-fg: var(--muted);
     }

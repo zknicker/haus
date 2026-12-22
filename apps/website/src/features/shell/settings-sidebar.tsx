@@ -32,20 +32,25 @@ export function SettingsSidebar({
     const exitSettings = useSettingsExit(slug, backRoute);
     return (
         <SettingsRailRouter>
-            <ShellSidebarPageContent className="settings-rail" sourceTabId={railTabId}>
+            <div
+                className="settings-rail settings-rail-lead flex shrink-0 flex-col gap-1 px-3 pb-2"
+                data-source-tab-id={railTabId ?? undefined}
+            >
                 <SidebarBackToChatRow onBack={exitSettings} route={backRoute} />
                 <SettingsSearch
                     firstRoute={firstRoute(groups, slug)}
                     onChange={setQuery}
                     query={query}
                 />
+            </div>
+            <ShellSidebarPageContent className="settings-rail pt-3" sourceTabId={railTabId}>
                 {groups.map((group) => (
                     <Sidebar.Group key={group.id}>
                         <Sidebar.GroupLabel>{group.label}</Sidebar.GroupLabel>
                         <Sidebar.Menu aria-label={group.label}>
                             {group.matches.map(({ item, row }) => (
                                 <Sidebar.MenuItem
-                                    className="scroll-my-12"
+                                    className="scroll-my-8"
                                     href={serverSettingsSectionRoute(slug, item.id)}
                                     id={item.id}
                                     isCurrent={item.id === currentSection}

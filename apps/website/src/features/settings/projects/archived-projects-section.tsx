@@ -1,8 +1,10 @@
 import type { Project } from '@haus/api';
 import { ItemCard, ItemCardGroup } from '@heroui-pro/react';
-import { Button, Separator } from '@heroui/react';
+import { Separator } from '@heroui/react';
+import { ArchiveRestoreIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { ChannelIconBox } from '../../../components/chats/channel-icon-box.tsx';
+import { IconAction } from '../../../components/ui/icon-action.tsx';
 import { useArchivedChats } from '../../../hooks/servers/use-archived-chats.ts';
 import { useChannelArchived } from '../../../hooks/servers/use-channel-lifecycle.ts';
 import { SettingsRowError } from '../layout/settings-text.tsx';
@@ -62,13 +64,12 @@ export function ArchivedProjectsSection({
                                 </ItemCard.Content>
                                 {canRestore ? (
                                     <ItemCard.Action>
-                                        <Button
+                                        <IconAction
+                                            icon={ArchiveRestoreIcon}
+                                            label="Restore"
                                             onPress={() => void restore(project.chatId)}
-                                            size="sm"
-                                            variant="secondary"
-                                        >
-                                            Restore
-                                        </Button>
+                                            spokenLabel={`Restore #${project.name}`}
+                                        />
                                     </ItemCard.Action>
                                 ) : null}
                             </ItemCard>

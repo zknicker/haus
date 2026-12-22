@@ -1,6 +1,8 @@
 import { ItemCard, ItemCardGroup } from '@heroui-pro/react';
 import { Button, Separator } from '@heroui/react';
+import { Add01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { Fragment } from 'react';
+import { IconAction } from '../../../components/ui/icon-action.tsx';
 import { LoadingMark } from '../../../components/ui/loading-mark.tsx';
 import { SettingsEmptyRow } from '../layout/settings-empty.tsx';
 import { SettingsFact } from '../layout/settings-text.tsx';
@@ -90,14 +92,13 @@ function ReachableRow({ onAdd, row }: { onAdd: (repository: string) => void; row
                 {row.isAdded ? (
                     <SettingsFact>Added</SettingsFact>
                 ) : (
-                    <Button
-                        aria-label={`Add ${row.repository}`}
+                    <IconAction
+                        icon={Add01Icon}
+                        label="Add"
                         onPress={() => onAdd(row.repository)}
-                        size="sm"
+                        spokenLabel={`Add ${row.repository}`}
                         variant="secondary"
-                    >
-                        Add
-                    </Button>
+                    />
                 )}
             </ItemCard.Action>
         </ItemCard>

@@ -237,7 +237,7 @@
      * offset in `default-theme.css`.
      */
     .app-shell
-        [data-slot='sidebar-content']
+        [data-slot='sidebar-content']:not(.settings-rail)
         > [data-slot='sidebar-group']:first-child
         [data-slot='sidebar-menu-item']:first-child {
         margin-block-start: calc(
@@ -247,7 +247,7 @@
 
     /* The Settings rail's rows are shorter (`default-theme.css`), so its lead row centres on that. */
     .app-shell
-        .settings-rail
+        .settings-rail-lead
         > [data-slot='sidebar-group']:first-child
         [data-slot='sidebar-menu-item']:first-child {
         margin-block-start: calc(

@@ -1,8 +1,8 @@
 import { ItemCardGroup, ListView } from '@heroui-pro/react';
-import { Button } from '@heroui/react';
-import { ArchiveIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { ArchiveIcon, ArchiveRestoreIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { useNavigate } from 'react-router-dom';
 import { ChannelIconBox } from '../../../components/chats/channel-icon-box.tsx';
+import { IconAction } from '../../../components/ui/icon-action.tsx';
 import { useArchivedChats } from '../../../hooks/servers/use-archived-chats.ts';
 import { useChannelArchived } from '../../../hooks/servers/use-channel-lifecycle.ts';
 import type { ServerSummary } from '../../../lib/haus-server.tsx';
@@ -46,41 +46,42 @@ export function ArchivedChatsPage({
                             </span>
                         </ItemCardGroup.Title>
                     </ItemCardGroup.Header>
-                    <ListView
-                        aria-label="Archived chats"
-                        items={items}
-                        onAction={(key) => navigate(serverChatRoute(server.slug, String(key)))}
-                        variant="secondary"
-                    >
-                        {(chat) => (
-                            <ListView.Item id={chat.id} textValue={chat.name ?? 'channel'}>
-                                <ListView.ItemContent>
-                                    <ChannelIconBox
-                                        color={chat.color}
-                                        icon={chat.icon}
-                                        size="topbar"
-                                    />
-                                    <div className="flex min-w-0 flex-col">
-                                        <ListView.Title>#{chat.name}</ListView.Title>
-                                        <ListView.Description>
-                                            Archived {formatArchivedAt(chat.archivedAt)}
-                                        </ListView.Description>
-                                    </div>
-                                </ListView.ItemContent>
-                                {canManage ? (
-                                    <ListView.ItemAction>
-                                        <Button
-                                            onPress={() => void setArchived(chat, false)}
-                                            size="sm"
-                                            variant="secondary"
-                                        >
-                                            Restore
-                                        </Button>
-                                    </ListView.ItemAction>
-                                ) : null}
-                            </ListView.Item>
-                        )}
-                    </ListView>
+                    <ItemCardGroup className="overflow-hidden">
+                        <ListView
+                            aria-label="Archived chats"
+                            items={items}
+                            onAction={(key) => navigate(serverChatRoute(server.slug, String(key)))}
+                            variant="secondary"
+                        >
+                            {(chat) => (
+                                <ListView.Item id={chat.id} textValue={chat.name ?? 'channel'}>
+                                    <ListView.ItemContent>
+                                        <ChannelIconBox
+                                            color={chat.color}
+                                            icon={chat.icon}
+                                            size="topbar"
+                                        />
+                                        <div className="flex min-w-0 flex-col">
+                                            <ListView.Title>#{chat.name}</ListView.Title>
+                                            <ListView.Description>
+                                                Archived {formatArchivedAt(chat.archivedAt)}
+                                            </ListView.Description>
+                                        </div>
+                                    </ListView.ItemContent>
+                                    {canManage ? (
+                                        <ListView.ItemAction>
+                                            <IconAction
+                                                icon={ArchiveRestoreIcon}
+                                                label="Restore"
+                                                onPress={() => void setArchived(chat, false)}
+                                                spokenLabel={`Restore #${chat.name}`}
+                                            />
+                                        </ListView.ItemAction>
+                                    ) : null}
+                                </ListView.Item>
+                            )}
+                        </ListView>
+                    </ItemCardGroup>
                 </ItemCardGroup>
             )}
             {chats.error || error ? (

@@ -1,31 +1,22 @@
-import { Button, type ButtonProps, Tooltip } from '@heroui/react';
+import type { ButtonProps } from '@heroui/react';
 import { Add01Icon } from '@hugeicons-pro/core-stroke-rounded';
-import { Icon } from './icon.tsx';
+import { IconAction } from './icon-action.tsx';
 
 export function AddButton({
-    isDisabled,
-    isPending,
     label,
-    onPress,
     target,
+    ...press
 }: Pick<ButtonProps, 'isDisabled' | 'isPending' | 'onPress'> & {
     label: string;
     target?: string;
 }) {
     return (
-        <Tooltip delay={0}>
-            <Button
-                aria-label={target ? `${label} to ${target}` : label}
-                isDisabled={isDisabled}
-                isIconOnly
-                isPending={isPending}
-                onPress={onPress}
-                size="sm"
-                variant="secondary"
-            >
-                <Icon aria-hidden="true" icon={Add01Icon} size={16} />
-            </Button>
-            <Tooltip.Content>{label}</Tooltip.Content>
-        </Tooltip>
+        <IconAction
+            {...press}
+            icon={Add01Icon}
+            label={label}
+            spokenLabel={target ? `${label} to ${target}` : label}
+            variant="secondary"
+        />
     );
 }
