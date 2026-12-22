@@ -7,6 +7,17 @@ import {
 } from '@earendil-works/pi-durable';
 import { estimateTokens, type HarnessContext } from '../turn/context-snapshot.ts';
 
+const maxReserveTokens = 40_960;
+
+export function piCompactionSettings(model: { readonly contextWindow: number }) {
+    const reserveTokens = Math.min(
+        maxReserveTokens,
+        Math.max(DEFAULT_COMPACTION_POLICY.reserveTokens, Math.floor(model.contextWindow * 0.15))
+    );
+    const settings: CompactionSettings = { reserveTokens };
+    return settings;
+}
+
 export function piHarnessContext(input: {
     model: { readonly contextWindow: number };
     policy: CompactionPolicy;

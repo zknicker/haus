@@ -14,7 +14,7 @@ import type {
     RuntimeLaunch,
 } from '../turn/runtime-driver.ts';
 import { WarmPool, warmIdleMs } from '../turn/warm-pool.ts';
-import { piCompactionPolicy, piHarnessContext } from './pi-context.ts';
+import { piCompactionPolicy, piCompactionSettings, piHarnessContext } from './pi-context.ts';
 import {
     type PiConnectionModels,
     PiModelUnavailableError,
@@ -111,7 +111,11 @@ export function createPiHarness(options: {
                     toolset.search === 'grounded' ? groundedSearch(opened.models, model) : null
                 );
                 await handle.root.configure(
-                    { model: ref, thinkingLevel: thinkingLevelOf(launch.reasoningEffort, model) },
+                    {
+                        compaction: piCompactionSettings(model),
+                        model: ref,
+                        thinkingLevel: thinkingLevelOf(launch.reasoningEffort, model),
+                    },
                     BACKGROUND_CONTEXT
                 );
                 const agent = await handle.root.agent(BACKGROUND_CONTEXT);

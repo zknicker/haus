@@ -6,7 +6,7 @@ import {
     type HarnessSettings,
 } from '@earendil-works/pi-durable';
 import { drainCleanups, live, startedRun } from '../runner-test-server.ts';
-import { piCompactionPolicy, piHarnessContext } from './pi-context.ts';
+import { piCompactionPolicy, piCompactionSettings, piHarnessContext } from './pi-context.ts';
 import { agentDir, collect, fauxHarness, launch } from './pi-faux-run.ts';
 import { piSettings } from './pi-session.ts';
 
@@ -28,7 +28,7 @@ test('a Pi session reports its model window, where Pi compacts, and its tool sch
     }
     expect(context.compactAtTokens).toBe(
         context.contextWindow -
-            DEFAULT_COMPACTION_POLICY.reserveTokens -
+            Math.floor(context.contextWindow * 0.15) -
             DEFAULT_COMPACTION_POLICY.backgroundTokens
     );
     expect(context.toolTokens).toBeGreaterThan(500);
@@ -45,6 +45,17 @@ function compactAt(settings: HarnessSettings, conversation?: CompactionSettings)
         tools: [],
     }).compactAtTokens;
 }
+
+test('the reserve grows with the window, so a long summary has room to finish', () => {
+    const reserve = (contextWindow: number) =>
+        piCompactionSettings({ contextWindow }).reserveTokens;
+    expect([32_000, 128_000, 272_000, 1_000_000].map(reserve)).toEqual([
+        DEFAULT_COMPACTION_POLICY.reserveTokens,
+        19_200,
+        40_800,
+        40_960,
+    ]);
+});
 
 test('the runner settings resolve to the Pi default policy', () => {
     expect(piCompactionPolicy(piSettings, ref, undefined)).toEqual(DEFAULT_COMPACTION_POLICY);
