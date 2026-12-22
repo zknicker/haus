@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.39.1 - 2026-12-22
+
+- Agents on GPT, Grok, Gemini and OpenRouter models condense finished work each time they shorten a long session and drop details that no longer apply. Before, the session summary grew each time until it could no longer finish.
+
 ## v31.39.0 - 2026-12-22
 
 - Agents on GPT, Grok, Gemini and OpenRouter models have more room to summarize a long session. Before, a summary that ran past its limit failed the turn, and every turn after it.
