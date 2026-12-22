@@ -1,24 +1,8 @@
 import { toast } from '@heroui/react';
-import * as React from 'react';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 
 export function useGithubStartInstall(serverId: string, connectionId: string) {
-    const utils = hausTrpc.useUtils();
     const mutation = hausTrpc.github.startInstall.useMutation();
-    const [awaitingReturn, setAwaitingReturn] = React.useState(false);
-
-    React.useEffect(() => {
-        if (!awaitingReturn) {
-            return;
-        }
-        const refresh = () => {
-            setAwaitingReturn(false);
-            void utils.github.installations.invalidate({ connectionId, serverId });
-            void utils.github.installCandidates.invalidate({ connectionId, serverId });
-        };
-        window.addEventListener('focus', refresh);
-        return () => window.removeEventListener('focus', refresh);
-    }, [awaitingReturn, connectionId, serverId, utils]);
 
     return {
         isPending: mutation.isPending,
@@ -34,7 +18,6 @@ export function useGithubStartInstall(serverId: string, connectionId: string) {
                 } else {
                     window.open(url, '_blank', 'noopener,noreferrer');
                 }
-                setAwaitingReturn(true);
             } catch (error) {
                 popup?.close();
                 toast.danger('Could not start the install', {

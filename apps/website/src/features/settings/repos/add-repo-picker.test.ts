@@ -1,97 +1,62 @@
 import { expect, test } from 'bun:test';
-import type { RepoReachable } from '@haus/api';
-import { type AddRepoStep, addRepoPicker, addRepoStep, reachableQuery } from './add-repo-picker.ts';
+import { addRepoPicker, addRepoRowLimit } from './add-repo-picker.ts';
 
-const reachable: RepoReachable = {
-    repos: [
-        { onServer: true, private: false, repository: 'acme/site' },
-        { onServer: false, private: true, repository: 'acme/widgets' },
-    ],
+const reachable = {
+    repositories: ['acme/api', 'acme/site', 'acme/widgets'],
     status: 'ready',
-    truncated: false,
-};
-const picking: AddRepoStep = { kind: 'picking' };
+} as const;
 
-function picker(input: Partial<Parameters<typeof addRepoPicker>[0]>) {
+function pick(input: Partial<Parameters<typeof addRepoPicker>[0]> = {}) {
     return addRepoPicker({
+        added: new Set(),
         error: null,
-        isPlaceholderData: false,
-        owner: 'acme',
         query: '',
-        reachable: undefined,
-        step: picking,
+        reachable: { ...reachable, repositories: [...reachable.repositories] },
         ...input,
     });
 }
 
-test('adding moves one repo through adding to added or failed', () => {
-    const adding = addRepoStep(picking, { repository: 'acme/widgets', type: 'add' });
-    expect(adding).toEqual({ kind: 'adding', repository: 'acme/widgets' });
-    expect(addRepoStep(adding, { repository: 'acme/other', type: 'add' })).toBe(adding);
-    expect(addRepoStep(adding, { type: 'succeeded' })).toEqual({
-        kind: 'added',
-        repository: 'acme/widgets',
-    });
-    const failed = addRepoStep(adding, { message: 'No access', type: 'failed' });
-    expect(failed).toEqual({ kind: 'failed', message: 'No access', repository: 'acme/widgets' });
-    expect(addRepoStep(failed, { type: 'succeeded' })).toBe(failed);
-    expect(addRepoStep(failed, { repository: 'acme/widgets', type: 'add' })).toEqual(adding);
+function rows(input: Partial<Parameters<typeof addRepoPicker>[0]>) {
+    const picker = pick(input);
+    return picker.kind === 'results' ? picker.rows : [];
+}
+
+test('each row is named without its owner and says whether the Server has it', () => {
+    expect(rows({ added: new Set(['acme/site']) })).toEqual([
+        { isAdded: false, name: 'api', repository: 'acme/api' },
+        { isAdded: true, name: 'site', repository: 'acme/site' },
+        { isAdded: false, name: 'widgets', repository: 'acme/widgets' },
+    ]);
 });
 
-test('the picker is blank before its first answer, then lists results marked by state', () => {
-    expect(picker({})).toEqual({ kind: 'idle' });
-    expect(picker({ reachable })).toEqual({
-        kind: 'results',
-        rows: [
-            { message: null, name: 'site', repository: 'acme/site', status: 'on-server' },
-            { message: null, name: 'widgets', repository: 'acme/widgets', status: 'addable' },
-        ],
-        truncated: false,
-    });
-    const failed = picker({
-        reachable,
-        step: { kind: 'failed', message: 'No access', repository: 'acme/widgets' },
-    });
-    expect(failed.kind === 'results' ? failed.rows[1] : null).toEqual({
-        message: 'No access',
-        name: 'widgets',
-        repository: 'acme/widgets',
-        status: 'failed',
-    });
-    const added = picker({ reachable, step: { kind: 'added', repository: 'acme/widgets' } });
-    expect(added.kind === 'results' ? added.rows[1]?.status : null).toBe('added');
+test('typing searches names, and a typed slash searches the whole name', () => {
+    const names = (query: string) => rows({ query }).map((row) => row.name);
+
+    expect(names(' SI ')).toEqual(['site']);
+    expect(names('acme')).toEqual([]);
+    expect(names('acme/w')).toEqual(['widgets']);
+    expect(pick({ query: 'nothing' })).toEqual({ kind: 'empty', query: 'nothing' });
 });
 
-test('a new query keeps the last rows while it searches, and an empty answer names the query', () => {
-    expect(picker({ isPlaceholderData: true, query: 'wid', reachable }).kind).toBe('searching');
+test('a long list stops at a limit and says to search', () => {
+    const repositories = Array.from({ length: addRepoRowLimit + 1 }, (_, at) => `acme/r${at}`);
+    expect(pick({ reachable: { repositories, status: 'ready' } })).toMatchObject({
+        truncated: true,
+    });
+    expect(rows({ reachable: { repositories, status: 'ready' } })).toHaveLength(addRepoRowLimit);
     expect(
-        picker({ query: ' nope ', reachable: { repos: [], status: 'ready', truncated: false } })
-    ).toEqual({ kind: 'empty', query: 'nope' });
+        pick({ reachable: { repositories: repositories.slice(1), status: 'ready' } })
+    ).toMatchObject({ truncated: false });
 });
 
-test('the picker lists only the section’s account, and asks GitHub for it until a search', () => {
-    const mixed: RepoReachable = {
-        repos: [
-            { onServer: false, private: false, repository: 'Acme/api' },
-            { onServer: false, private: false, repository: 'notacme/web' },
-            { onServer: false, private: false, repository: 'zed/acme' },
-        ],
-        status: 'ready',
-        truncated: false,
-    };
-    const scoped = picker({ reachable: mixed });
-    expect(scoped.kind === 'results' ? scoped.rows.map((row) => row.name) : null).toEqual(['api']);
-    expect(reachableQuery('acme', '  ')).toBe('acme/');
-    expect(reachableQuery('acme', ' wid ')).toBe('wid');
-});
+test('an unanswered read loads, a refused one says why, and the last answer outlives an error', () => {
+    const error = { message: 'Offline' };
 
-test('GitHub states block the picker, and a failed read is an error', () => {
-    expect(picker({ reachable: { status: 'no-installation' } })).toEqual({
+    expect(pick({ reachable: undefined })).toEqual({ kind: 'loading' });
+    expect(pick({ error, reachable: undefined })).toEqual({ kind: 'error', message: 'Offline' });
+    expect(pick({ error }).kind).toBe('results');
+    expect(pick({ reachable: { status: 'no-installation' } })).toEqual({
         kind: 'blocked',
         reason: 'no-installation',
-    });
-    expect(picker({ error: { message: 'Forbidden' } })).toEqual({
-        kind: 'error',
-        message: 'Forbidden',
     });
 });

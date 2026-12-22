@@ -1,5 +1,11 @@
 import { expect, test } from 'bun:test';
-import type { GithubInstallation, McpConnection, RepoList } from '@haus/api';
+import type {
+    GithubInstallation,
+    GithubInstallCandidate,
+    McpConnection,
+    RepoAccess,
+    RepoList,
+} from '@haus/api';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createTRPCQueryUtils } from '@trpc/react-query';
 import { observable } from '@trpc/server/observable';
@@ -46,9 +52,13 @@ const acme = {
     status: 'active',
     updatedAt: '2026-11-30T00:00:00.000Z',
 } satisfies GithubInstallation;
+const punchpress = {
+    account: { id: 8, login: 'punchpress', type: 'Organization' },
+    githubInstallationId: 60,
+    repositorySelection: 'all',
+} satisfies GithubInstallCandidate;
 const list = {
     canManage: true,
-    github: { connectionId: connection.id, hasLiveInstallation: true, status: 'connected' },
     repos: [
         {
             devices: [
@@ -57,41 +67,82 @@ const list = {
                     computerName: 'MacBook Pro',
                     kind: 'linked',
                     path: '/Users/ada/code/widgets',
-                    state: 'missing',
                 },
             ],
+            repository: 'acme/widgets',
+        },
+        { devices: [], repository: 'acme/site' },
+        { devices: [], repository: 'scenic/app' },
+    ],
+} satisfies RepoList;
+const access = {
+    repos: [
+        {
             githubAccess: { installation: null, status: 'app-needs-access' },
             repository: 'acme/widgets',
         },
-        { devices: [], githubAccess: { status: 'ready' }, repository: 'acme/site' },
+        { githubAccess: { status: 'ready' }, repository: 'acme/site' },
         {
-            devices: [],
             githubAccess: { installation: null, status: 'app-needs-access' },
             repository: 'scenic/app',
         },
     ],
-} satisfies RepoList;
+} satisfies RepoAccess;
 
-test('repos sit under their account by name alone, with one chip for the one that needs access', () => {
-    const html = render({ canManage: true, installations: [acme], list });
+test('the page lists every repo from what the Server knows, before GitHub answers', () => {
+    const waiting = render({});
+    const answered = render({ access });
 
-    expect(html).toContain('>acme<');
-    expect(html).toContain('>widgets<');
-    expect(html).toContain('>site<');
-    expect(html).not.toContain('>acme/site<');
-    expect(html.match(/chip--warning/gu)).toHaveLength(1);
-    expect(html).toContain('No access');
-    expect(html).not.toContain('MacBook Pro');
-    expect(html).not.toContain('Cloned when needed');
-    expect(html).not.toContain('nstallation');
-    expect(html).toContain('aria-label="acme actions"');
-    expect(html.indexOf('aria-label="acme actions"')).toBeLessThan(
-        html.indexOf('aria-label="Add repository to acme"')
-    );
+    for (const name of ['widgets', 'site', 'app']) {
+        expect(waiting).toContain(`>${name}<`);
+        expect(answered).toContain(`>${name}<`);
+    }
+    expect(waiting).not.toContain('No access');
+    expect(answered.match(/No access/gu)).toHaveLength(1);
+    expect(answered).not.toContain('MacBook Pro');
+});
+
+test('every add is a + icon that names what it adds, and the organization one sits by the page title', () => {
+    const html = render({});
+
+    expect(html).not.toContain('>Add organization<');
+    expect(html).not.toContain('>Add repository<');
+    expect(html.match(/aria-label="Add organization"/gu)).toHaveLength(1);
+    expect(html.indexOf('aria-label="Add organization"')).toBeLessThan(html.indexOf('>Account<'));
+    expect(html).toContain('aria-label="Add repository to acme"');
+    expect(html).toContain('aria-label="Remove acme/site from Haus"');
+});
+
+test('an organization that is installed but not linked shows its Link icon on the page', () => {
+    const html = render({ candidates: [punchpress] });
+
+    expect(html).toContain('aria-label="Link punchpress"');
+    expect(html).not.toContain('>Link punchpress<');
+    expect(html).toContain('>All repositories<');
+    expect(html).not.toContain('aria-label="Add repository to punchpress"');
+    expect(html.indexOf('aria-label="Link punchpress"')).toBeGreaterThan(html.indexOf('>acme<'));
+});
+
+test('the signed-in account shows once, holding its own repos', () => {
+    const html = render({
+        installations: [
+            {
+                ...acme,
+                account: { id: 1, login: 'zknicker', type: 'User' },
+                githubInstallationId: 1,
+                id: 'ghi_zknicker',
+            },
+        ],
+        list: { ...list, repos: [{ devices: [], repository: 'zknicker/haus' }] },
+    });
+
+    expect(html.match(/>zknicker</gu)).toHaveLength(1);
+    expect(html).toContain('>haus<');
+    expect(html).toContain('aria-label="Add repository to zknicker"');
 });
 
 test('a repo whose account has no installation lands in its own section that states it once', () => {
-    const html = render({ canManage: true, installations: [acme], list });
+    const html = render({ access });
 
     expect(html).toContain('>scenic<');
     expect(html.match(/isn’t installed on this account/gu)).toHaveLength(1);
@@ -100,55 +151,46 @@ test('a repo whose account has no installation lands in its own section that sta
 });
 
 test('an account with no repos added shows an empty row inside its card', () => {
-    const html = render({ canManage: true, installations: [acme], list: { ...list, repos: [] } });
+    const html = render({ list: { ...list, repos: [] } });
 
     expect(html).toContain('No repositories added yet.');
     expect(html).toContain('class="item-card');
 });
 
-test('members read the repos; Owners and Admins add, link and remove', () => {
+test('members read the repos; only Owners and Admins add, link and remove', () => {
     const member = render({
+        candidates: [punchpress],
         canManage: false,
-        installations: [acme],
         list: { ...list, canManage: false },
     });
-    expect(member).toContain('>site<');
-    expect(member).not.toContain('Add repository');
-    expect(member).not.toContain('Add organization');
-    expect(member).not.toContain('acme/site actions');
-    expect(member).not.toContain('acme actions');
 
-    const admin = render({ canManage: true, installations: [acme], list });
-    expect(admin).toContain('aria-label="Add organization"');
-    expect(admin).toContain('aria-label="acme/site actions"');
+    expect(member).toContain('>site<');
+    for (const action of ['Add repository', 'Add organization', 'Link ', 'Remove ', 'actions']) {
+        expect(member).not.toContain(action);
+    }
 });
 
-test('a GitHub outage is one compact line with Recheck', () => {
+test('a GitHub outage is one compact line with Recheck, below the repos it can’t move', () => {
     const html = render({
-        canManage: true,
-        installations: [acme],
-        list: {
-            ...list,
+        access: {
             repos: [
-                {
-                    devices: [],
-                    githubAccess: { status: 'github-unavailable' },
-                    repository: 'acme/site',
-                },
+                { githubAccess: { status: 'github-unavailable' }, repository: 'acme/site' },
+                { githubAccess: { status: 'github-unavailable' }, repository: 'acme/widgets' },
             ],
         },
     });
 
     expect(html.match(/class="alert /gu)).toHaveLength(1);
-    expect(html).toContain('GitHub didn’t answer.');
-    expect(html).not.toContain('alert__description');
     expect(html).toContain('>Recheck<');
+    expect(html.indexOf('GitHub didn’t answer.')).toBeGreaterThan(html.indexOf('>site<'));
 });
 
 function render(input: {
-    canManage: boolean;
-    installations: readonly GithubInstallation[];
-    list: RepoList;
+    access?: RepoAccess;
+    candidates?: GithubInstallCandidate[];
+    canManage?: boolean;
+    installations?: GithubInstallation[];
+    list?: RepoList;
 }) {
     const queryClient = new QueryClient({
         defaultOptions: { queries: { retry: false, staleTime: Number.POSITIVE_INFINITY } },
@@ -157,16 +199,19 @@ function render(input: {
         links: [() => () => observable(() => () => undefined)],
     });
     const utils = createTRPCQueryUtils({ client, queryClient });
+    const scope = { connectionId: connection.id, serverId };
     utils.mcp.list.setData({ serverId }, [connection]);
-    utils.github.installations.setData({ connectionId: connection.id, serverId }, [
-        ...input.installations,
-    ]);
-    utils.repo.list.setData({ serverId }, input.list);
+    utils.github.installations.setData(scope, input.installations ?? [acme]);
+    utils.github.installCandidates.setData(scope, input.candidates ?? []);
+    utils.repo.list.setData({ serverId }, input.list ?? list);
+    if (input.access) {
+        utils.repo.access.setData({ serverId }, input.access);
+    }
     return renderToStaticMarkup(
         <QueryClientProvider client={queryClient}>
             <hausTrpc.Provider client={client} queryClient={queryClient}>
                 <MemoryRouter>
-                    <GithubSettings canManage={input.canManage} serverId={serverId} />
+                    <GithubSettings canManage={input.canManage ?? true} serverId={serverId} />
                 </MemoryRouter>
             </hausTrpc.Provider>
         </QueryClientProvider>

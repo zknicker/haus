@@ -132,8 +132,12 @@ warns that `installation_id` can be spoofed).
    one installation at most once a minute and never concurrently.
 2. **Bind an existing installation.** `github.installCandidates` lists unbound installations from
    `GET /user/installations` that pass the owner check; `github.bindInstallation` (Owner or Admin)
-   reruns the check and binds. This is the development path and the recovery path after a lost
-   state.
+   reruns the check and binds. This is the development path, the path after an install started on
+   GitHub itself, and the recovery path after a lost state.
+
+Every bind, unbind and change to a bound installation publishes `mcp.onUpdated`, so the App that
+started an install shows it as soon as the browser finishes. An install that binds nothing sends no
+event; the App rereads the candidates when its window regains focus.
 
 An installation already bound to another Haus Server, or to another GitHub connection on this
 one, answers `CONFLICT github_installation_already_bound` without naming that Server.
@@ -301,23 +305,26 @@ Agents. That was a one-time migration; an ordinary re-sign-in keeps grants
 ## App UI
 
 Haus → GitHub never says "installation"; an installation is an **organization** (Claude's and
-Capy's word, covering personal accounts too). The Account section's header carries an icon-only
-**+** (**Add organization**) for Owners and Admins: it starts an install on GitHub, and when
-owner-checked candidates exist it is a menu of **Link …** for each and **Install on another
-account**. Below it, one section per bound installation, titled by its account login after an
+Capy's word, covering personal accounts too). The Account section's header carries **Add
+organization** for Owners and Admins, which always starts an install on GitHub. Its card leads with
+the signed-in account and holds that account's own repos, so the account shows once. Below it, one
+section per organization in install order, titled by its account login after an
 organization mark, with the count of repos added from it: the header has a `···` menu with
-**Manage access on GitHub** and **Unlink**, then a **+** (**Add repository**, a picker scoped to
+**Manage access on GitHub** and **Unlink**, then **Add repository** (a picker scoped to
 that account) at the trailing edge; a suspended installation, or one missing a
-Trigger permission, says so once under the title. Removed installations show no section. Unlink's
-confirmation names dependent Triggers. iOS has no connection UI and gets none. Trigger UI is in
-[GitHub Triggers](github-triggers.md#app-ui).
+Trigger permission, says so once under the title. An owner-checked candidate is a section too, in
+the same place it holds once linked, with **Link …** as its one action. Link, Unlink, Add and Remove
+show at once and go back with the reason in a toast when the Server refuses. Removed installations
+show no section. Unlink's confirmation names dependent Triggers. iOS has no connection UI and gets
+none. Trigger UI is in [GitHub Triggers](github-triggers.md#app-ui).
 
 ### Repo access
 
-`repo.list` answers, for each repo on the Server's list
-([ADR 0060](../docs/adr/0060-repos-belong-to-the-server-and-agents-work-in-worktrees.md)), the
-Devices that hold a folder for it and whether the App reaches it, decided the way a push is
-([Git on a Computer](#git-on-a-computer)):
+`repo.list` answers the Server's list
+([ADR 0060](../docs/adr/0060-repos-belong-to-the-server-and-agents-work-in-worktrees.md)) and the
+Devices that hold a folder for each repo, from the database alone. `repo.access` answers whether the
+App reaches each one, decided the way a push is ([Git on a Computer](#git-on-a-computer)); the page
+renders from the first and adds the second without moving a row:
 
 | Status | When |
 | --- | --- |
@@ -329,20 +336,19 @@ Devices that hold a folder for it and whether the App reaches it, decided the wa
 `accessible_repository_ids` is not used here: it holds the connection user's reach by GitHub
 id, and a Server repo is only an `owner/name`. A minted token is cached like the git credential's,
 so `ready` can lag a revoked selection by up to an hour; `app-needs-access` is never cached, so
-Recheck after granting answers at once. `repo.list` also carries the Server's GitHub facts
-(`not-connected`, or `connected` with whether any installation is live).
+Recheck after granting answers at once.
 `repo.add` adds a repo by name only when the owner's installation token reads it (`GET /repos/{owner}/{name}`), so an all-repositories installation still refuses a typo, and `repo.reachable` lists
-what the App's live installations reach (`GET /installation/repositories` with each installation's token, not the connected person's view) for the Add repository picker
+what the App reaches on one account (`GET /installation/repositories` with that installation's token, not the connected person's view) for the Add repository picker
 ([Projects API](../docs/api/projects.md#repos-and-repo-folders)).
 
 **Haus → GitHub** is the one settings home for access and the Server's list
 ([ADR 0064](../docs/adr/0064-repos-are-added-by-name-and-cloned-when-needed.md), amended): every
 member reads it, and the old Repositories route redirects there. Repos sit in their owner's
-organization section, each row the repo name alone with a `···` menu (Remove from Haus); the only
+organization section, each row the repo name alone with a **Remove from Haus** button; the only
 row status is a **No access** chip on an `app-needs-access` repo under a live, unsuspended
 installation. Repos whose owner has no live installation get a last section per owner that states
 it once under the title, with **Install**. A GitHub outage is one compact alert with
-Recheck. Where a repo lives belongs to the Device: a Device's Repositories section holds its Repos
+Recheck, below the sections. Where a repo lives belongs to the Device: a Device's Repositories section holds its Repos
 folder and one row per folder, `owner/name` over the path from `~`, with a **Missing** chip as the
 only state. Captains → Git links to Haus → GitHub.
 

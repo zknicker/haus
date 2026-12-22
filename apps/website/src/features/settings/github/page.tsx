@@ -1,24 +1,25 @@
-import type { GithubInstallation, McpConnection } from '@haus/api';
+import type { McpConnection } from '@haus/api';
 import { ItemCard, ItemCardGroup } from '@heroui-pro/react';
 import { Alert, Button } from '@heroui/react';
 import { useState } from 'react';
-import { useGithubInstallations } from '../../../hooks/github/use-github-installations.ts';
-import { useRepos } from '../../../hooks/repos/use-repos.ts';
+import { useGithubBindInstallation } from '../../../hooks/github/use-github-bind-installation.ts';
 import { useConnections } from '../../../hooks/servers/use-connections.ts';
 import { SettingsEmptyRow } from '../layout/settings-empty.tsx';
 import { SettingsPageColumn } from '../layout/settings-page-column.tsx';
 import { SettingsPageHeader } from '../layout/settings-page-header.tsx';
 import { ConnectionSection } from '../mcp/connection-section.tsx';
-import { useConnectionSignIn } from '../mcp/use-connection-sign-in.ts';
-import { AddRepoDialog } from '../repos/add-repo-dialog.tsx';
-import { RepoRemoveDialog } from '../repos/repo-remove-dialog.tsx';
-import { GithubAddOrganization } from './github-add-organization.tsx';
+import { type ConnectionSignIn, useConnectionSignIn } from '../mcp/use-connection-sign-in.ts';
 import { GithubConnectionSection } from './github-connection-section.tsx';
-import { githubConnection, githubConnectionState } from './github-connection-state.ts';
+import {
+    type GithubConnectionState,
+    githubConnection,
+    githubConnectionState,
+} from './github-connection-state.ts';
+import { type GithubDialogTargets, GithubDialogs, noDialogTargets } from './github-dialogs.tsx';
+import { AddOrganizationButton, type GithubOrgActions } from './github-install-actions.tsx';
 import { GithubOrgSectionView } from './github-org-section.tsx';
-import { githubReposState } from './github-org-sections.ts';
 import { GithubSetupNotice } from './github-setup-notice.tsx';
-import { GithubUnlinkDialog } from './github-unlink-dialog.tsx';
+import { useGithubRepos } from './use-github-repos.ts';
 
 export function GithubSettings({ canManage, serverId }: { canManage: boolean; serverId: string }) {
     const connections = useConnections(serverId);
@@ -33,98 +34,89 @@ export function GithubSettings({ canManage, serverId }: { canManage: boolean; se
         connections: connections.data,
         error: connections.error,
     });
-    const signedIn = state.kind === 'connected' ? state.connection : null;
 
     return (
         <SettingsPageColumn>
-            <SettingsPageHeader title="GitHub" />
-            <GithubSetupNotice />
-            <GithubConnectionSection
+            <SettingsPageHeader
                 action={
-                    canManage && signedIn ? (
-                        <GithubAddOrganization connectionId={signedIn.id} serverId={serverId} />
+                    canManage && state.kind === 'connected' ? (
+                        <AddOrganizationButton
+                            connectionId={state.connection.id}
+                            serverId={serverId}
+                        />
                     ) : null
                 }
-                canManage={canManage}
-                onRetry={() => void connections.refetch()}
-                serverId={serverId}
-                signIn={signIn}
-                state={state}
+                title="GitHub"
             />
-            {connections.data ? (
-                <GithubRepos connection={connection} serverId={serverId} signedIn={signedIn} />
-            ) : null}
+            <GithubSetupNotice />
+            {state.kind === 'loading' ? null : (
+                <GithubRepos
+                    canManage={canManage}
+                    connection={connection}
+                    onRetry={() => void connections.refetch()}
+                    serverId={serverId}
+                    signIn={signIn}
+                    state={state}
+                />
+            )}
         </SettingsPageColumn>
     );
 }
 
-function GithubRepos({
-    connection,
-    serverId,
-    signedIn,
-}: {
-    connection: McpConnection | null;
-    serverId: string;
-    signedIn: McpConnection | null;
-}) {
-    const repos = useRepos(serverId);
-    const installations = useGithubInstallations(serverId, connection?.id ?? null);
-    const state = githubReposState({
-        error: repos.error ?? installations.error,
-        installations: connection ? installations.data : [],
-        list: repos.data,
-    });
-    const [adding, setAdding] = useState<string | null>(null);
-    const [removing, setRemoving] = useState<string | null>(null);
-    const [unlinking, setUnlinking] = useState<GithubInstallation | null>(null);
+const nothingRead = { account: null, sections: [], unavailable: false };
 
-    if (state.kind === 'loading') {
+function GithubRepos({
+    canManage,
+    connection,
+    onRetry,
+    serverId,
+    signIn,
+    state,
+}: {
+    canManage: boolean;
+    connection: McpConnection | null;
+    onRetry: () => void;
+    serverId: string;
+    signIn: ConnectionSignIn;
+    state: Exclude<GithubConnectionState, { kind: 'loading' }>;
+}) {
+    const github = useGithubRepos({ canManage, connection, serverId });
+    const connectionId = connection?.id ?? null;
+    const { bind } = useGithubBindInstallation(serverId, connectionId ?? '');
+    const [targets, setTargets] = useState<GithubDialogTargets>(noDialogTargets);
+    const actions: GithubOrgActions = {
+        addRepository: (adding) => setTargets({ ...noDialogTargets, adding }),
+        link: async (candidate) => {
+            const { login } = candidate.account;
+            if (!(await bind(candidate)).saved) {
+                setTargets((current) => (current.adding === login ? noDialogTargets : current));
+            }
+        },
+        removeRepository: (removing) => setTargets({ ...noDialogTargets, removing }),
+        unlink: (unlinking) => setTargets({ ...noDialogTargets, unlinking }),
+    };
+    const repos = state.kind === 'error' ? null : github.state;
+    if (repos?.kind === 'loading') {
         return null;
     }
-    if (state.kind === 'error') {
-        return (
-            <ItemCardGroup>
-                <ItemCard>
-                    <ItemCard.Content>
-                        <ItemCard.Title>Repositories unavailable</ItemCard.Title>
-                        <ItemCard.Description>{state.message}</ItemCard.Description>
-                    </ItemCard.Content>
-                    <ItemCard.Action>
-                        <Button
-                            onPress={() => {
-                                void repos.refetch();
-                                void installations.refetch();
-                            }}
-                            size="sm"
-                            variant="secondary"
-                        >
-                            Try again
-                        </Button>
-                    </ItemCard.Action>
-                </ItemCard>
-            </ItemCardGroup>
-        );
-    }
+    const { account, sections, unavailable } = repos?.kind === 'ready' ? repos : nothingRead;
+    const shown = account ? [account, ...sections] : sections;
 
     return (
         <>
-            {state.unavailable ? (
-                <Alert status="default">
-                    <Alert.Indicator />
-                    <Alert.Content>
-                        <Alert.Title>GitHub didn’t answer.</Alert.Title>
-                    </Alert.Content>
-                    <Button
-                        isPending={repos.isFetching}
-                        onPress={() => void repos.refetch()}
-                        size="sm"
-                        variant="ghost"
-                    >
-                        Recheck
-                    </Button>
-                </Alert>
+            <GithubConnectionSection
+                actions={actions}
+                canManage={canManage}
+                onRetry={onRetry}
+                section={account}
+                serverId={serverId}
+                signIn={signIn}
+                state={state}
+            />
+            {repos?.kind === 'error' ? (
+                <ReposUnavailable message={repos.message} onRetry={github.retry} />
             ) : null}
-            {state.sections.length === 0 && signedIn ? (
+            {repos?.kind === 'ready' && state.kind === 'connected' && shown.length === 0 ? (
                 <ConnectionSection title="Repositories">
                     <ItemCardGroup>
                         <SettingsEmptyRow>
@@ -133,34 +125,66 @@ function GithubRepos({
                     </ItemCardGroup>
                 </ConnectionSection>
             ) : null}
-            {state.sections.map((section) => (
+            {sections.map((section) => (
                 <GithubOrgSectionView
-                    actions={{
-                        addRepository: setAdding,
-                        removeRepository: setRemoving,
-                        unlink: setUnlinking,
-                    }}
-                    canManage={state.canManage}
-                    connectionId={signedIn?.id ?? null}
-                    key={`${section.kind}:${section.owner}`}
+                    actions={actions}
+                    canManage={canManage}
+                    connectionId={state.kind === 'connected' ? connectionId : null}
+                    key={section.owner.toLowerCase()}
                     section={section}
                     serverId={serverId}
                 />
             ))}
-            <AddRepoDialog onClose={() => setAdding(null)} owner={adding} serverId={serverId} />
-            <RepoRemoveDialog
-                onClose={() => setRemoving(null)}
-                repository={removing}
-                serverId={serverId}
-            />
-            {connection ? (
-                <GithubUnlinkDialog
-                    connectionId={connection.id}
-                    installation={unlinking}
-                    onClose={() => setUnlinking(null)}
+            {unavailable ? (
+                <GithubOutage isRechecking={github.isRechecking} onRecheck={github.recheck} />
+            ) : null}
+            {canManage ? (
+                <GithubDialogs
+                    connectionId={connectionId}
+                    onClose={() => setTargets(noDialogTargets)}
+                    sections={shown}
                     serverId={serverId}
+                    targets={targets}
                 />
             ) : null}
         </>
+    );
+}
+
+function GithubOutage({
+    isRechecking,
+    onRecheck,
+}: {
+    isRechecking: boolean;
+    onRecheck: () => void;
+}) {
+    return (
+        <Alert status="default">
+            <Alert.Indicator />
+            <Alert.Content>
+                <Alert.Title>GitHub didn’t answer.</Alert.Title>
+            </Alert.Content>
+            <Button isPending={isRechecking} onPress={onRecheck} size="sm" variant="ghost">
+                Recheck
+            </Button>
+        </Alert>
+    );
+}
+
+function ReposUnavailable({ message, onRetry }: { message: string; onRetry: () => void }) {
+    return (
+        <ItemCardGroup>
+            <ItemCard>
+                <ItemCard.Content>
+                    <ItemCard.Title>Repositories unavailable</ItemCard.Title>
+                    <ItemCard.Description>{message}</ItemCard.Description>
+                </ItemCard.Content>
+                <ItemCard.Action>
+                    <Button onPress={onRetry} size="sm" variant="secondary">
+                        Try again
+                    </Button>
+                </ItemCard.Action>
+            </ItemCard>
+        </ItemCardGroup>
     );
 }

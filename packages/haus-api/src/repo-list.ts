@@ -1,12 +1,7 @@
 import * as z from 'zod';
 import { idSchema } from './chat-contract-primitives.ts';
 import { githubAccountSchema } from './github.ts';
-import {
-    repoFolderKindSchema,
-    repoFolderPathSchema,
-    repoFolderStateSchema,
-    repoNameSchema,
-} from './repos.ts';
+import { repoFolderKindSchema, repoFolderPathSchema, repoNameSchema } from './repos.ts';
 
 /**
  * Whether the Server's Haus GitHub App can reach a repo, so Haus can clone it
@@ -39,29 +34,11 @@ export type RepoGithubAccess = z.infer<typeof repoGithubAccessSchema>;
 export type RepoGithubAccessStatus = RepoGithubAccess['status'];
 
 /**
- * The Server-wide GitHub facts the Repositories banner derives from:
- * `not-connected` when the Server has no Haus GitHub App or no GitHub
- * connection, else the connection and whether any of its installations is
- * live (active, not suspended or removed).
- */
-export const serverGithubSchema = z.discriminatedUnion('status', [
-    z.object({ status: z.literal('not-connected') }).strict(),
-    z
-        .object({
-            connectionId: idSchema,
-            hasLiveInstallation: z.boolean(),
-            status: z.literal('connected'),
-        })
-        .strict(),
-]);
-export type ServerGithub = z.infer<typeof serverGithubSchema>;
-
-/**
- * `repo.list`: every repo on the Server's list (ADR 0064), the App's access to
- * it, and the Devices that hold a folder for it. A folder's `state` is what its
- * online Device answered, or null when the Device is offline or did not
- * answer. `canManage` is whether the viewer is an Owner or Admin, who add and
- * remove repos and manage GitHub.
+ * `repo.list`: every repo on the Server's list (ADR 0064) and the Devices that
+ * hold a folder for it, from the Server's own records alone. `repo.access`
+ * asks GitHub about each repo, and `computer.repoFolderStates` asks a Device
+ * about its folders. `canManage` is whether the viewer is an Owner or Admin,
+ * who add and remove repos and manage GitHub.
  */
 export const repoListInputSchema = z.object({ serverId: idSchema }).strict();
 export const repoListDeviceSchema = z
@@ -70,14 +47,12 @@ export const repoListDeviceSchema = z
         computerName: z.string().trim().min(1).max(100).nullable(),
         kind: repoFolderKindSchema,
         path: repoFolderPathSchema,
-        state: repoFolderStateSchema.nullable(),
     })
     .strict();
 export type RepoListDevice = z.infer<typeof repoListDeviceSchema>;
 export const repoListEntrySchema = z
     .object({
         devices: z.array(repoListDeviceSchema).max(100),
-        githubAccess: repoGithubAccessSchema,
         repository: repoNameSchema,
     })
     .strict();
@@ -85,11 +60,25 @@ export type RepoListEntry = z.infer<typeof repoListEntrySchema>;
 export const repoListSchema = z
     .object({
         canManage: z.boolean(),
-        github: serverGithubSchema,
         repos: z.array(repoListEntrySchema).max(1000),
     })
     .strict();
 export type RepoList = z.infer<typeof repoListSchema>;
+
+/** `repo.access`: whether the App reaches each repo on the Server's list, as GitHub answers it. */
+export const repoAccessInputSchema = z.object({ serverId: idSchema }).strict();
+export const repoAccessSchema = z
+    .object({
+        repos: z
+            .array(
+                z
+                    .object({ githubAccess: repoGithubAccessSchema, repository: repoNameSchema })
+                    .strict()
+            )
+            .max(1000),
+    })
+    .strict();
+export type RepoAccess = z.infer<typeof repoAccessSchema>;
 
 /**
  * `repo.add`: an Owner or Admin adds a repo by name, with no Device involved.
@@ -115,26 +104,16 @@ export const repoRemoveResultSchema = z
     .strict();
 
 /**
- * `repo.reachable`: the repos the Server's App reaches across its live
- * installations, for the Add repository picker, filtered by `query` on
- * `owner/name`. Each says whether it is already on the Server. `truncated`
- * when more matched than the list holds. Owners and Admins only.
+ * `repo.reachable`: the repos the Server's App reaches through its live
+ * installation on one GitHub account, for the Add repository picker. GitHub is
+ * the only source, so what is already on the Server comes from `repo.list`.
+ * Owners and Admins only.
  */
 export const repoReachableInputSchema = z
-    .object({ query: z.string().trim().min(1).max(200).optional(), serverId: idSchema })
+    .object({ owner: z.string().trim().toLowerCase().min(1).max(100), serverId: idSchema })
     .strict();
-export const repoReachableEntrySchema = z
-    .object({ onServer: z.boolean(), private: z.boolean(), repository: repoNameSchema })
-    .strict();
-export type RepoReachableEntry = z.infer<typeof repoReachableEntrySchema>;
 export const repoReachableSchema = z.discriminatedUnion('status', [
-    z
-        .object({
-            repos: z.array(repoReachableEntrySchema).max(500),
-            status: z.literal('ready'),
-            truncated: z.boolean(),
-        })
-        .strict(),
+    z.object({ repositories: z.array(repoNameSchema), status: z.literal('ready') }).strict(),
     z.object({ status: z.literal('github-not-connected') }).strict(),
     z.object({ status: z.literal('no-installation') }).strict(),
     z.object({ status: z.literal('github-unavailable') }).strict(),

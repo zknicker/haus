@@ -1,8 +1,10 @@
+import { isDeepStrictEqual } from 'node:util';
 import type { GithubRepository } from '@haus/api';
 import { and, eq } from 'drizzle-orm';
 import * as z from 'zod';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { githubInstallationsTable } from '../postgres/schema.ts';
+import { mcpUpdatedTopic } from '../realtime/topics.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import {
     GithubApiError,
@@ -113,11 +115,11 @@ export async function refreshGithubRepositoryAccess(
 
 async function storeAccess(
     dependencies: GithubAccessDependencies,
-    row: { id: string; serverId: string },
+    row: typeof githubInstallationsTable.$inferSelect,
     access: { accessibleRepositoryIds?: number[]; accessSyncedAt: Date | null }
 ) {
     const now = dependencies.clock.now();
-    return await dependencies.db.transaction(async (tx) => {
+    const entered = await dependencies.db.transaction(async (tx) => {
         await lockServerRow(tx, row.serverId);
         const [updated] = await tx
             .update(githubInstallationsTable)
@@ -133,6 +135,14 @@ async function storeAccess(
             ? await syncGithubTriggerProblems(tx, { installation: updated, now })
             : [];
     });
+    const { accessibleRepositoryIds = row.accessibleRepositoryIds, accessSyncedAt } = access;
+    if (
+        (row.accessSyncedAt === null) !== (accessSyncedAt === null) ||
+        !isDeepStrictEqual(row.accessibleRepositoryIds, accessibleRepositoryIds)
+    ) {
+        mcpUpdatedTopic.announce({ serverId: row.serverId });
+    }
+    return entered;
 }
 
 export async function readGithubPickerRepositories(

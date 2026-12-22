@@ -1,12 +1,16 @@
 import { InlineSelect } from '@heroui-pro/react';
-import { Label, ListBox } from '@heroui/react';
-import { GitBranchIcon, SourceCodeSquareIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { Label, ListBox, Separator } from '@heroui/react';
+import { Add01Icon, GitBranchIcon, SourceCodeSquareIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/ui/icon.tsx';
 import { useRepoBranches } from '../../hooks/repos/use-repo-branches.ts';
 import { useRepos } from '../../hooks/repos/use-repos.ts';
+import { useServerContext } from '../servers/server-context.ts';
+import { serverSettingsSectionRoute } from '../servers/server-routes.ts';
 import type { HomeRepoChoice } from './home-repo-memory.ts';
 
 const noRepo = 'no-repo';
+const addRepository = 'add-repository';
 
 export function HomeRepoPickers({
     choice,
@@ -17,12 +21,18 @@ export function HomeRepoPickers({
     onChange: (choice: HomeRepoChoice) => void;
     serverId: string;
 }) {
-    const repos = (useRepos(serverId).data?.repos ?? []).map((entry) => entry.repository);
+    const list = useRepos(serverId).data;
+    const { server } = useServerContext();
+    const navigate = useNavigate();
     return (
         <>
             <InlineSelect
                 aria-label="Repository"
                 onChange={(next) => {
+                    if (next === addRepository) {
+                        navigate(serverSettingsSectionRoute(server.slug, 'github'));
+                        return;
+                    }
                     const repo = next === null || next === noRepo ? null : String(next);
                     if (repo !== choice.repo) {
                         onChange({ ref: null, repo });
@@ -40,18 +50,42 @@ export function HomeRepoPickers({
                     <InlineSelect.Value>{() => choice.repo ?? 'No repo'}</InlineSelect.Value>
                     <InlineSelect.Indicator />
                 </InlineSelect.Trigger>
-                <InlineSelect.Popover className="w-64" placement="bottom start">
+                <InlineSelect.Popover className="w-max max-w-112 min-w-64" placement="bottom start">
                     <ListBox>
-                        <ListBox.Item id={noRepo} textValue="No repo">
-                            <Label>No repo</Label>
-                            <ListBox.ItemIndicator />
-                        </ListBox.Item>
-                        {repos.map((repo) => (
-                            <ListBox.Item id={repo} key={repo} textValue={repo}>
-                                <Label>{repo}</Label>
+                        <ListBox.Section>
+                            <ListBox.Item id={noRepo} textValue="No repo">
+                                <Label>No repo</Label>
                                 <ListBox.ItemIndicator />
                             </ListBox.Item>
-                        ))}
+                            {list?.repos.map(({ repository }) => (
+                                <ListBox.Item
+                                    id={repository}
+                                    key={repository}
+                                    textValue={repository}
+                                >
+                                    <Label className="truncate" title={repository}>
+                                        {repository}
+                                    </Label>
+                                    <ListBox.ItemIndicator />
+                                </ListBox.Item>
+                            ))}
+                        </ListBox.Section>
+                        {list?.canManage ? (
+                            <>
+                                <Separator />
+                                <ListBox.Section>
+                                    <ListBox.Item id={addRepository} textValue="Add repository">
+                                        <Icon
+                                            aria-hidden="true"
+                                            className="text-muted"
+                                            icon={Add01Icon}
+                                            size={16}
+                                        />
+                                        <Label>Add repository</Label>
+                                    </ListBox.Item>
+                                </ListBox.Section>
+                            </>
+                        ) : null}
                     </ListBox>
                 </InlineSelect.Popover>
             </InlineSelect>

@@ -1,7 +1,9 @@
+import { isDeepStrictEqual } from 'node:util';
 import type { GithubInstallationStatus } from '@haus/api';
 import { and, eq, ne } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { githubInstallationsTable } from '../postgres/schema.ts';
+import { mcpUpdatedTopic } from '../realtime/topics.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import type { GithubAppJwtSigner } from './app-auth.ts';
 import { GithubApiError, type GithubApiTransport } from './github-api.ts';
@@ -77,6 +79,7 @@ async function markRemoved(dependencies: GithubReconcileDependencies, live: Inst
             serverId: live.serverId,
         });
     });
+    mcpUpdatedTopic.announce({ serverId: live.serverId });
     return {
         entered,
         installationRowId: live.id,
@@ -93,19 +96,17 @@ async function applyFacts(
     status: GithubInstallationStatus
 ) {
     const now = dependencies.clock.now();
+    const shown = {
+        accountLogin: facts.account.login,
+        permissions: facts.permissions,
+        repositorySelection: facts.repositorySelection,
+        status,
+    };
     const entered = await dependencies.db.transaction(async (tx) => {
         await lockServerRow(tx, live.serverId);
         const [row] = await tx
             .update(githubInstallationsTable)
-            .set({
-                accountLogin: facts.account.login,
-                events: facts.events,
-                permissions: facts.permissions,
-                repositorySelection: facts.repositorySelection,
-                status,
-                syncedAt: now,
-                updatedAt: now,
-            })
+            .set({ ...shown, events: facts.events, syncedAt: now, updatedAt: now })
             .where(
                 and(
                     eq(githubInstallationsTable.serverId, live.serverId),
@@ -116,6 +117,15 @@ async function applyFacts(
             .returning();
         return row ? await syncGithubTriggerProblems(tx, { installation: row, now }) : [];
     });
+    const before = {
+        accountLogin: live.accountLogin,
+        permissions: live.permissions,
+        repositorySelection: live.repositorySelection,
+        status: live.status,
+    };
+    if (!isDeepStrictEqual(before, shown)) {
+        mcpUpdatedTopic.announce({ serverId: live.serverId });
+    }
     return {
         entered,
         installationRowId: live.id,

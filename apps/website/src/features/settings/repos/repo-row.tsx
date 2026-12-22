@@ -1,6 +1,6 @@
 import { ItemCard } from '@heroui-pro/react';
-import { Button, Dropdown, Label } from '@heroui/react';
-import { MoreHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { Button, Tooltip } from '@heroui/react';
+import { Delete02Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../../components/ui/icon.tsx';
 import type { GithubOrgRepo } from '../github/github-org-sections.ts';
 import { SettingsStatusChip, SettingsStatusTitle } from '../layout/settings-row-title.tsx';
@@ -29,28 +29,18 @@ export function RepoRow({
             </ItemCard.Content>
             {canManage ? (
                 <ItemCard.Action>
-                    <Dropdown>
+                    <Tooltip delay={0}>
                         <Button
-                            aria-label={`${repo.repository} actions`}
+                            aria-label={`Remove ${repo.repository} from Haus`}
                             isIconOnly
+                            onPress={onRemove}
                             size="sm"
                             variant="ghost"
                         >
-                            <Icon aria-hidden="true" icon={MoreHorizontalIcon} size={16} />
+                            <Icon aria-hidden="true" icon={Delete02Icon} size={16} />
                         </Button>
-                        <Dropdown.Popover placement="bottom end">
-                            <Dropdown.Menu>
-                                <Dropdown.Item
-                                    id="remove"
-                                    onAction={onRemove}
-                                    textValue="Remove from Haus"
-                                    variant="danger"
-                                >
-                                    <Label>Remove from Haus</Label>
-                                </Dropdown.Item>
-                            </Dropdown.Menu>
-                        </Dropdown.Popover>
-                    </Dropdown>
+                        <Tooltip.Content>Remove from Haus</Tooltip.Content>
+                    </Tooltip>
                 </ItemCard.Action>
             ) : null}
         </ItemCard>

@@ -16,8 +16,8 @@ export function GithubUnlinkDialog({
     onClose: () => void;
     serverId: string;
 }) {
-    const triggers = useInstallationTriggers(serverId, installation !== null);
-    const unbind = useGithubUnbindInstallation(serverId, connectionId);
+    const triggers = useInstallationTriggers(serverId);
+    const { unbind } = useGithubUnbindInstallation(serverId, connectionId);
     const held = useRef(installation);
     if (installation) {
         held.current = installation;
@@ -47,20 +47,16 @@ export function GithubUnlinkDialog({
                             {triggers.data ? githubUnlinkBody(dependents) : null}
                         </AlertDialog.Body>
                         <AlertDialog.Footer>
-                            <Button isDisabled={unbind.isPending} slot="close" variant="secondary">
+                            <Button slot="close" variant="secondary">
                                 Cancel
                             </Button>
                             <Button
                                 isDisabled={!triggers.data}
-                                isPending={unbind.isPending}
                                 onPress={() => {
-                                    if (!installation) {
-                                        return;
+                                    if (installation) {
+                                        void unbind(installation);
+                                        onClose();
                                     }
-                                    void unbind
-                                        .unbind(installation.id)
-                                        .then(onClose)
-                                        .catch(() => undefined);
                                 }}
                                 variant="danger"
                             >

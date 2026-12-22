@@ -6,7 +6,7 @@ read_when:
   - changing a Device's Repos folder, linked checkouts, the Link checkouts scan, or Change folder
   - changing what `haus repo checkout` or a Task's opening checkout does when the Device has no folder for the repo
   - changing the `repo-checkout` invocation's source, the clone it reports, or the `repo-folder-request` operations
-  - changing where GitHub lives in Settings, the Repositories banner, or which GitHub facts `repo.list` carries
+  - changing where GitHub lives in Settings, the Repositories banner, or what `repo.list` and `repo.access` each carry
   - changing `haus-computer repo` (`add`, `list`, `remove`, `scan`, `folder`)
 ---
 
@@ -22,6 +22,9 @@ Amended 2026-11-30: the Server's list has no page of its own. Haus → GitHub sh
 per organization the App is installed on, and the Repositories route redirects there
 ([GitHub App connection](../../specs/github-app-connection.md#repo-access)). Where a repo lives
 stays on each Device's page.
+
+Amended 2026-12-22: `repo.list` answers from the database alone. What GitHub says is `repo.access`,
+and what a Device's folders hold is `computer.repoFolderStates`, so no list waits on either.
 
 ## Context
 

@@ -2,7 +2,6 @@ import { AlertDialog, Button } from '@heroui/react';
 import { useRef } from 'react';
 import { useRepoRemove } from '../../../hooks/repos/use-repo-remove.ts';
 import { SettingsDialogSubject } from '../layout/settings-dialog-subject.tsx';
-import { SettingsRowError } from '../layout/settings-text.tsx';
 
 export function RepoRemoveDialog({
     onClose,
@@ -13,23 +12,19 @@ export function RepoRemoveDialog({
     repository: string | null;
     serverId: string;
 }) {
-    const remove = useRepoRemove(serverId);
+    const { remove } = useRepoRemove(serverId);
     const held = useRef(repository);
     if (repository) {
         held.current = repository;
     }
     const shown = repository ?? held.current ?? '';
-    const close = () => {
-        remove.reset();
-        onClose();
-    };
 
     return (
         <AlertDialog
             isOpen={repository !== null}
             onOpenChange={(open) => {
-                if (!(open || remove.isPending)) {
-                    close();
+                if (!open) {
+                    onClose();
                 }
             }}
         >
@@ -44,20 +39,16 @@ export function RepoRemoveDialog({
                             <SettingsDialogSubject name={shown} />
                             Captains and Tasks can no longer check it out. Its folders stay on each
                             device.
-                            <SettingsRowError>{remove.error?.message}</SettingsRowError>
                         </AlertDialog.Body>
                         <AlertDialog.Footer>
-                            <Button isDisabled={remove.isPending} slot="close" variant="secondary">
+                            <Button slot="close" variant="secondary">
                                 Cancel
                             </Button>
                             <Button
-                                isPending={remove.isPending}
                                 onPress={() => {
                                     if (repository) {
-                                        remove.mutate(
-                                            { repository, serverId },
-                                            { onSuccess: close }
-                                        );
+                                        void remove(repository);
+                                        onClose();
                                     }
                                 }}
                                 variant="danger"

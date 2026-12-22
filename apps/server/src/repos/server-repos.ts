@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm';
+import { readAppRepositoryReach } from '../github/app-repositories.ts';
 import type { GithubApp } from '../github/github-app.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { repoFoldersTable, reposTable } from '../postgres/schema.ts';
@@ -8,7 +9,7 @@ import { RepoFolderRefusalError } from './repo-errors.ts';
 import { requireRepoManager } from './repo-folder-access.ts';
 import { isRepoOnServer } from './repo-folder-read.ts';
 import { upsertRepo } from './repo-folder-write.ts';
-import { readRepoGithubAccess } from './repo-github-access.ts';
+import { readGithubConnectionId, readLiveInstallations } from './repo-installations.ts';
 
 interface RepoInput {
     repository: string;
@@ -26,18 +27,23 @@ export async function addServerRepo(
     if (await isRepoOnServer(db, input)) {
         return { added: false, repository };
     }
-    const github = await readRepoGithubAccess(db, app, serverId);
-    if (github.connectionId === null || app === null) {
+    if (!(app && (await readGithubConnectionId(db, serverId)))) {
         throw refused(
             `GitHub is not connected to this Server. Connect it under Haus → GitHub, then add ${repository}.`
         );
     }
-    if (!github.hasLiveInstallation) {
+    const installations = await readLiveInstallations(db, serverId);
+    if (![...installations.values()].some(({ status }) => status === 'active')) {
         throw refused(
             `The Haus GitHub App is not installed on any GitHub account. Install it under Haus → GitHub, then add ${repository}.`
         );
     }
-    const reach = await github.reach(repository);
+    const [owner = ''] = repository.split('/');
+    const installation = installations.get(owner);
+    const reach =
+        installation?.status === 'active'
+            ? await readAppRepositoryReach(app, installation.installationId, repository)
+            : 'unreachable';
     if (reach === 'unavailable') {
         throw refused(
             `GitHub did not answer whether the Haus GitHub App reaches ${repository}. Try again shortly.`

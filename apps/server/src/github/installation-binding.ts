@@ -4,6 +4,7 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { violatesConstraint } from '../postgres/constraint-violation.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 import { githubInstallationsTable } from '../postgres/schema.ts';
+import { mcpUpdatedTopic } from '../realtime/topics.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { GithubApiError } from './github-api.ts';
 import type { GithubApp } from './github-app.ts';
@@ -69,7 +70,11 @@ export async function bindGithubInstallation(
         );
     }
     try {
-        return await db.transaction((tx) => storeBinding(tx, dependencies, input, facts, proof));
+        const bound = await db.transaction((tx) =>
+            storeBinding(tx, dependencies, input, facts, proof)
+        );
+        mcpUpdatedTopic.announce({ serverId: input.serverId });
+        return bound;
     } catch (cause) {
         if (violatesConstraint(cause, 'github_installations_live_installation_key')) {
             throw boundElsewhere();

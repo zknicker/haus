@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { mcpUpdatedTopic } from '../src/realtime/topics.ts';
 import {
     type GithubFixture,
     insertGithubConnection,
@@ -6,7 +7,9 @@ import {
     userId,
 } from './github.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
+import { captureTopic, settleRealtime } from './realtime-capture.ts';
 
+const updates = captureTopic(mcpUpdatedTopic);
 let fixture: GithubFixture;
 let member: HausClient;
 let outsider: HausClient;
@@ -74,6 +77,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+    updates.stop();
     member?.close();
     outsider?.close();
     await fixture?.close();
@@ -131,7 +135,11 @@ test('setup binds once from Server-held state, and a replay or spoof binds nothi
     const { url } = await start();
     expect(url).toStartWith('https://github.com/apps/haus-test/installations/new?state=');
     const state = new URL(url).searchParams.get('state') ?? '';
+    await settleRealtime();
+    const before = updates.events.length;
     const bound = await setup(`installation_id=4001&setup_action=install&state=${state}`);
+    await settleRealtime();
+    expect(updates.events.slice(before)).toEqual([{ serverId: fixture.serverId }]);
     expect(bound.status).toBe(302);
     expect(bound.headers.get('location')).toBe(
         `${fixture.harness.appOrigin}/s/${fixture.slug}/settings/github?github_setup=bound`
@@ -154,6 +162,8 @@ test('setup binds once from Server-held state, and a replay or spoof binds nothi
     const spoofState = new URL((await start()).url).searchParams.get('state') ?? '';
     const spoofed = await setup(`installation_id=4003&setup_action=install&state=${spoofState}`);
     expect(spoofed.headers.get('location')).toEndWith('?github_setup=github_owner_required');
+    await settleRealtime();
+    expect(updates.events).toHaveLength(before + 1);
     expect(
         await fixture.harness.sql`select installation_id from github_installations order by 1`
     ).toEqual([{ installation_id: '4001' }]);

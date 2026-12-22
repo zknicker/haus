@@ -1,47 +1,49 @@
 import { ItemCard, ItemCardGroup } from '@heroui-pro/react';
-import { Button, Dropdown, Label } from '@heroui/react';
-import { MoreHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
-import { type ReactNode, useState } from 'react';
-import { EntityAvatar } from '../../../components/ui/entity-avatar.tsx';
-import { Icon } from '../../../components/ui/icon.tsx';
-import { useProjects } from '../../../hooks/projects/use-projects.ts';
-import { useConnectionDisconnect } from '../../../hooks/servers/use-connection-disconnect.ts';
+import { Button, Separator } from '@heroui/react';
 import { useConnectionPresetAdd } from '../../../hooks/servers/use-connection-preset-add.ts';
 import { SettingsRowError } from '../layout/settings-text.tsx';
 import { ConnectionSection } from '../mcp/connection-section.tsx';
 import { ConnectionTrustDialog, toConnectionView } from '../mcp/connection-view.tsx';
-import { ConnectionDestructiveDialog } from '../mcp/mcp-connection-actions.tsx';
 import type { ConnectionSignIn } from '../mcp/use-connection-sign-in.ts';
+import { GithubAccountRow } from './github-account-row.tsx';
 import { type GithubConnectionState, githubConnectionRow } from './github-connection-state.ts';
+import type { GithubOrgActions } from './github-install-actions.tsx';
+import { type GithubOrgSection, githubOrgIssueText } from './github-org-sections.ts';
+import { GithubRepoRows } from './github-repo-rows.tsx';
 
 export function GithubConnectionSection({
-    action,
+    actions,
     canManage,
     onRetry,
+    section,
     serverId,
     signIn,
     state,
 }: {
-    action: ReactNode;
+    actions: GithubOrgActions;
     canManage: boolean;
     onRetry: () => void;
+    section: GithubOrgSection | null;
     serverId: string;
     signIn: ConnectionSignIn;
-    state: GithubConnectionState;
+    state: Exclude<GithubConnectionState, { kind: 'loading' }>;
 }) {
-    if (state.kind === 'loading') {
-        return null;
-    }
     const row = githubConnectionRow(state);
     return (
-        <ConnectionSection action={action} title="Account">
+        <ConnectionSection
+            description={section ? githubOrgIssueText(section.install, true) : null}
+            title="Account"
+        >
             <ItemCardGroup>
                 {state.kind === 'connected' ? (
-                    <ConnectedRow
+                    <GithubAccountRow
+                        actions={actions}
                         canManage={canManage}
+                        connection={state.connection}
+                        section={section}
                         serverId={serverId}
                         signIn={signIn}
-                        state={state}
+                        title={row.title}
                     />
                 ) : (
                     <ItemCard>
@@ -62,6 +64,16 @@ export function GithubConnectionSection({
                         ) : null}
                     </ItemCard>
                 )}
+                {section ? (
+                    <>
+                        <Separator />
+                        <GithubRepoRows
+                            canManage={canManage}
+                            onRemove={actions.removeRepository}
+                            section={section}
+                        />
+                    </>
+                ) : null}
             </ItemCardGroup>
             <ConnectionTrustDialog
                 onClose={signIn.dismissTrust}
@@ -125,80 +137,5 @@ function SetupButton({
         >
             Sign in
         </Button>
-    );
-}
-
-function ConnectedRow({
-    canManage,
-    serverId,
-    signIn,
-    state,
-}: {
-    canManage: boolean;
-    serverId: string;
-    signIn: ConnectionSignIn;
-    state: Extract<GithubConnectionState, { kind: 'connected' }>;
-}) {
-    const projects = useProjects(serverId);
-    const disconnect = useConnectionDisconnect(serverId);
-    const [confirming, setConfirming] = useState(false);
-    const view = toConnectionView(state.connection, projects.data ?? []);
-    const row = githubConnectionRow(state);
-
-    return (
-        <>
-            <ItemCard>
-                <EntityAvatar name={row.title} size="sm" />
-                <ItemCard.Content>
-                    <ItemCard.Title title={row.title}>{row.title}</ItemCard.Title>
-                    <SettingsRowError>
-                        {disconnect.error?.message ?? signIn.retryMessage}
-                    </SettingsRowError>
-                </ItemCard.Content>
-                {canManage ? (
-                    <ItemCard.Action>
-                        <Dropdown>
-                            <Button
-                                aria-label="GitHub account actions"
-                                isIconOnly
-                                isPending={disconnect.isPending || signIn.starting}
-                                size="sm"
-                                variant="ghost"
-                            >
-                                <Icon aria-hidden="true" icon={MoreHorizontalIcon} size={16} />
-                            </Button>
-                            <Dropdown.Popover placement="bottom end">
-                                <Dropdown.Menu>
-                                    <Dropdown.Item
-                                        id="reconnect"
-                                        onAction={() => signIn.begin(view)}
-                                        textValue="Sign in again"
-                                    >
-                                        <Label>Sign in again</Label>
-                                    </Dropdown.Item>
-                                    <Dropdown.Item
-                                        id="disconnect"
-                                        onAction={() => setConfirming(true)}
-                                        textValue="Disconnect GitHub"
-                                        variant="danger"
-                                    >
-                                        <Label>Disconnect GitHub</Label>
-                                    </Dropdown.Item>
-                                </Dropdown.Menu>
-                            </Dropdown.Popover>
-                        </Dropdown>
-                    </ItemCard.Action>
-                ) : null}
-            </ItemCard>
-            <ConnectionDestructiveDialog
-                action={confirming ? 'disconnect' : null}
-                connection={view}
-                onConfirm={() => {
-                    disconnect.mutate({ connectionId: state.connection.id, serverId });
-                    setConfirming(false);
-                }}
-                onOpenChange={(open) => setConfirming(open)}
-            />
-        </>
     );
 }

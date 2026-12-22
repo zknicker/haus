@@ -1,94 +1,102 @@
 import { ItemCard, ItemCardGroup } from '@heroui-pro/react';
 import { Button, Separator } from '@heroui/react';
 import { Fragment } from 'react';
+import { LoadingMark } from '../../../components/ui/loading-mark.tsx';
 import { SettingsEmptyRow } from '../layout/settings-empty.tsx';
-import { SettingsFact, SettingsRowError } from '../layout/settings-text.tsx';
+import { SettingsFact } from '../layout/settings-text.tsx';
 import { type AddRepoPicker, type AddRepoRow, blockedPickerText } from './add-repo-picker.ts';
 
-export function AddRepoResults({
-    onAdd,
-    onRetry,
-    picker,
-}: {
+interface AddRepoResultsProps {
     onAdd: (repository: string) => void;
     onRetry: () => void;
     picker: AddRepoPicker;
+}
+
+export function AddRepoResults(props: AddRepoResultsProps) {
+    return (
+        <div className="h-[calc((var(--spacing)*6+var(--button-height-sm))*6+var(--hairline-width,1px)*5)]">
+            {props.picker.kind === 'loading' ? (
+                <div className="grid h-full place-items-center">
+                    <LoadingMark aria-hidden />
+                </div>
+            ) : (
+                <ItemCardGroup className="max-h-full snap-y snap-mandatory overflow-y-auto">
+                    <AddRepoRows {...props} picker={props.picker} />
+                </ItemCardGroup>
+            )}
+        </div>
+    );
+}
+
+function AddRepoRows({
+    onAdd,
+    onRetry,
+    picker,
+}: Omit<AddRepoResultsProps, 'picker'> & {
+    picker: Exclude<AddRepoPicker, { kind: 'loading' }>;
 }) {
     switch (picker.kind) {
-        case 'idle':
-            return null;
         case 'error':
             return (
-                <ItemCardGroup>
-                    <ItemCard>
-                        <ItemCard.Content>
-                            <ItemCard.Title>Repositories unavailable</ItemCard.Title>
-                            <ItemCard.Description>{picker.message}</ItemCard.Description>
-                        </ItemCard.Content>
-                        <ItemCard.Action>
-                            <Button onPress={onRetry} size="sm" variant="secondary">
-                                Try again
-                            </Button>
-                        </ItemCard.Action>
-                    </ItemCard>
-                </ItemCardGroup>
+                <ItemCard>
+                    <ItemCard.Content>
+                        <ItemCard.Title>Repositories unavailable</ItemCard.Title>
+                        <ItemCard.Description>{picker.message}</ItemCard.Description>
+                    </ItemCard.Content>
+                    <ItemCard.Action>
+                        <Button onPress={onRetry} size="sm" variant="secondary">
+                            Try again
+                        </Button>
+                    </ItemCard.Action>
+                </ItemCard>
             );
         case 'blocked':
-            return (
-                <ItemCardGroup>
-                    <SettingsEmptyRow>{blockedPickerText[picker.reason]}</SettingsEmptyRow>
-                </ItemCardGroup>
-            );
+            return <SettingsEmptyRow>{blockedPickerText[picker.reason]}</SettingsEmptyRow>;
         case 'empty':
             return (
-                <ItemCardGroup>
-                    <SettingsEmptyRow>
-                        {picker.query
-                            ? `No repositories match “${picker.query}”.`
-                            : 'The Haus GitHub App reaches no repositories yet.'}
-                    </SettingsEmptyRow>
-                </ItemCardGroup>
+                <SettingsEmptyRow>
+                    {picker.query
+                        ? `No repositories match “${picker.query}”.`
+                        : 'The Haus GitHub App reaches no repositories yet.'}
+                </SettingsEmptyRow>
             );
-        case 'searching':
         case 'results':
             return (
-                <ItemCardGroup aria-busy={picker.kind === 'searching'}>
+                <>
                     {picker.rows.map((row, index) => (
                         <Fragment key={row.repository}>
                             {index > 0 ? <Separator /> : null}
                             <ReachableRow onAdd={onAdd} row={row} />
                         </Fragment>
                     ))}
-                    {picker.kind === 'results' && picker.truncated ? (
+                    {picker.truncated ? (
                         <>
                             <Separator />
                             <SettingsEmptyRow>Search to see more repositories.</SettingsEmptyRow>
                         </>
                     ) : null}
-                </ItemCardGroup>
+                </>
             );
     }
 }
 
 function ReachableRow({ onAdd, row }: { onAdd: (repository: string) => void; row: AddRepoRow }) {
     return (
-        <ItemCard>
+        <ItemCard className="snap-start">
             <ItemCard.Content>
                 <ItemCard.Title>{row.name}</ItemCard.Title>
-                <SettingsRowError>{row.message}</SettingsRowError>
             </ItemCard.Content>
-            <ItemCard.Action>
-                {row.status === 'on-server' || row.status === 'added' ? (
+            <ItemCard.Action className="flex min-h-(--button-height-sm) items-center">
+                {row.isAdded ? (
                     <SettingsFact>Added</SettingsFact>
                 ) : (
                     <Button
                         aria-label={`Add ${row.repository}`}
-                        isPending={row.status === 'adding'}
                         onPress={() => onAdd(row.repository)}
                         size="sm"
                         variant="secondary"
                     >
-                        {row.status === 'failed' ? 'Try again' : 'Add'}
+                        Add
                     </Button>
                 )}
             </ItemCard.Action>

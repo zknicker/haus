@@ -1,11 +1,12 @@
 import { expect, test } from 'bun:test';
 import {
+    repoAccessSchema,
     repoAddInputSchema,
     repoBranchesSchema,
     repoGithubAccessSchema,
     repoListSchema,
+    repoReachableInputSchema,
     repoReachableSchema,
-    serverGithubSchema,
 } from './repo-list.ts';
 
 const installation = {
@@ -27,27 +28,9 @@ test('App access is one of four states, and only app-needs-access names an insta
     expect(repoGithubAccessSchema.safeParse({ status: 'unknown' }).success).toBe(false);
 });
 
-test('Server GitHub names a connection only when connected', () => {
-    expect(serverGithubSchema.parse({ status: 'not-connected' })).toEqual({
-        status: 'not-connected',
-    });
-    const connected = {
-        connectionId: 'mcp_github',
-        hasLiveInstallation: false,
-        status: 'connected',
-    } as const;
-    expect(serverGithubSchema.parse(connected)).toEqual(connected);
-    expect(
-        serverGithubSchema.safeParse({ connectionId: 'mcp_github', status: 'not-connected' })
-            .success
-    ).toBe(false);
-    expect(serverGithubSchema.safeParse({ status: 'connected' }).success).toBe(false);
-});
-
-test('a listed repo carries the Devices that hold it, each with a folder kind and state', () => {
+test('a listed repo carries the Devices that hold it and nothing GitHub or a Device must answer', () => {
     const list = repoListSchema.parse({
         canManage: true,
-        github: { status: 'not-connected' },
         repos: [
             {
                 devices: [
@@ -56,20 +39,17 @@ test('a listed repo carries the Devices that hold it, each with a folder kind an
                         computerName: 'Studio',
                         kind: 'linked',
                         path: '/Users/ada/src/widgets',
-                        state: 'present',
                     },
                     {
                         computerId: 'cmp_mini',
                         computerName: null,
                         kind: 'haus-clone',
                         path: '/srv/repos/acme/widgets',
-                        state: null,
                     },
                 ],
-                githubAccess: { status: 'github-not-connected' },
                 repository: 'Acme/Widgets',
             },
-            { devices: [], githubAccess: { status: 'ready' }, repository: 'acme/gears' },
+            { devices: [], repository: 'acme/gears' },
         ],
     });
 
@@ -87,6 +67,17 @@ test('a listed repo carries the Devices that hold it, each with a folder kind an
             repos: [{ ...list.repos[0], devices: [{ ...device, kind: 'worker' }] }],
         }).success
     ).toBe(false);
+    expect(
+        repoListSchema.safeParse({
+            ...list,
+            repos: [{ ...list.repos[0], devices: [{ ...device, state: 'present' }] }],
+        }).success
+    ).toBe(false);
+    expect(
+        repoAccessSchema.parse({
+            repos: [{ githubAccess: { status: 'ready' }, repository: 'Acme/Widgets' }],
+        }).repos
+    ).toEqual([{ githubAccess: { status: 'ready' }, repository: 'acme/widgets' }]);
 });
 
 test('a repo is added by name alone', () => {
@@ -104,11 +95,8 @@ test('a repo is added by name alone', () => {
 });
 
 test('the picker lists reachable repos only when GitHub is ready', () => {
-    const ready = {
-        repos: [{ onServer: true, private: false, repository: 'acme/widgets' }],
-        status: 'ready' as const,
-        truncated: false,
-    };
+    const ready = { repositories: ['acme/widgets'], status: 'ready' as const };
+    expect(repoReachableInputSchema.parse({ owner: 'Acme', serverId: 'srv_1' }).owner).toBe('acme');
     expect(repoReachableSchema.parse(ready)).toEqual(ready);
     expect(repoReachableSchema.parse({ status: 'no-installation' })).toEqual({
         status: 'no-installation',

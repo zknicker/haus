@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { type RepoFolderAnswer, repoListSchema } from '@haus/api';
+import { repoAccessSchema, repoListSchema } from '@haus/api';
 import { hashComputerSecret } from '../src/computers/service.ts';
 import { connectComputer, type FrameClient } from './agent-invocations.fixture.ts';
 import { type GithubFixture, startGithubFixture } from './github.fixture.ts';
@@ -14,7 +14,6 @@ const computerId = 'cmp_repoliststudio00';
 let fixture: GithubFixture;
 let computer: FrameClient;
 let member: HausClient;
-const answered = new Set<unknown>();
 
 beforeAll(async () => {
     fixture = await startGithubFixture('repo_list');
@@ -62,92 +61,80 @@ afterAll(async () => {
     await fixture?.close();
 });
 
-test('repo.list carries the Server GitHub facts, the App access per repo, and each Device folder by kind', async () => {
-    const listing = fixture.owner.trpc.repo.list.query({ serverId: fixture.serverId });
-    await answerNext({
-        kind: 'check',
-        states: [
-            { path: '/Users/ada/.haus/repos/ada/notes', state: 'present' },
-            { path: '/Users/ada/src/acme/widgets', state: 'missing' },
-        ],
-    });
-    const listed = await listing;
+test('repo.list answers from the Server alone: no Device and no GitHub is asked', async () => {
+    const asked = { frames: computer.frames.length, github: fixture.fake.requests.length };
+    const listed = await fixture.owner.trpc.repo.list.query({ serverId: fixture.serverId });
 
     expect(repoListSchema.parse(listed)).toEqual(listed);
     expect(listed.canManage).toBe(true);
-    expect(listed.github).toEqual({
-        connectionId: fixture.connectionId,
-        hasLiveInstallation: true,
-        status: 'connected',
-    });
-    const acme = {
-        account: { id: 77, login: 'Acme', type: 'Organization' },
-        githubInstallationId: selected,
-    };
     expect(listed.repos).toEqual([
+        { devices: [], repository: 'acme/hidden' },
         {
-            devices: [],
-            githubAccess: { installation: acme, status: 'app-needs-access' },
-            repository: 'acme/hidden',
-        },
-        {
-            devices: [
-                device(computerId, 'Studio', 'linked', '/Users/ada/src/acme/widgets', 'missing'),
-            ],
-            githubAccess: { status: 'ready' },
+            devices: [device(computerId, 'Studio', 'linked', '/Users/ada/src/acme/widgets')],
             repository: 'acme/widgets',
         },
         {
             devices: [
-                device(
-                    computerId,
-                    'Studio',
-                    'haus-clone',
-                    '/Users/ada/.haus/repos/ada/notes',
-                    'present'
-                ),
-                device(offlineId, 'Mac mini', 'linked', '/Users/ada/notes', null),
+                device(computerId, 'Studio', 'haus-clone', '/Users/ada/.haus/repos/ada/notes'),
+                device(offlineId, 'Mac mini', 'linked', '/Users/ada/notes'),
             ],
-            githubAccess: { status: 'ready' },
             repository: 'ada/notes',
         },
+        { devices: [], repository: 'stranger/tools' },
+    ]);
+    const asMember = await member.trpc.repo.list.query({ serverId: fixture.serverId });
+    expect(asMember.canManage).toBe(false);
+    expect(
+        computer.frames.slice(asked.frames).filter((frame) => frame.type === 'repo-folder-request')
+    ).toEqual([]);
+    expect(fixture.fake.requests.slice(asked.github)).toEqual([]);
+});
+
+test('repo.access says what GitHub answers about each repo', async () => {
+    const access = await member.trpc.repo.access.query({ serverId: fixture.serverId });
+    const acme = {
+        account: { id: 77, login: 'Acme', type: 'Organization' },
+        githubInstallationId: selected,
+    };
+
+    expect(repoAccessSchema.parse(access)).toEqual(access);
+    expect(access.repos).toEqual([
         {
-            devices: [],
+            githubAccess: { installation: acme, status: 'app-needs-access' },
+            repository: 'acme/hidden',
+        },
+        { githubAccess: { status: 'ready' }, repository: 'acme/widgets' },
+        { githubAccess: { status: 'ready' }, repository: 'ada/notes' },
+        {
             githubAccess: { installation: null, status: 'app-needs-access' },
             repository: 'stranger/tools',
         },
     ]);
-    const asMember = member.trpc.repo.list.query({ serverId: fixture.serverId });
-    await answerNext({ kind: 'check', states: [] });
-    expect((await asMember).canManage).toBe(false);
 });
 
-test("repo.reachable lists what the App's live installations reach, not the connected person's view, marking the ones already added", async () => {
+test("repo.reachable lists what the App's live installation reaches on one account, not the connected person's view", async () => {
     fixture.fake.users.set('ghu_owner', { id: 9001, login: 'ada' });
     fixture.fake.repositories.set(`ghu_owner:${selected}`, [
         { full_name: 'Acme/widgets', id: 1, private: true },
     ]);
     fixture.fake.repositories.set(`ghu_owner:${everything}`, []);
+    const reachable = (owner: string, client = fixture.owner) =>
+        client.trpc.repo.reachable.query({ owner, serverId: fixture.serverId });
 
-    expect(await fixture.owner.trpc.repo.reachable.query({ serverId: fixture.serverId })).toEqual({
-        repos: [
-            { onServer: false, private: false, repository: 'acme/gizmos' },
-            { onServer: true, private: true, repository: 'acme/widgets' },
-            { onServer: false, private: true, repository: 'ada/journal' },
-            { onServer: true, private: true, repository: 'ada/notes' },
-        ],
+    expect(await reachable('Acme')).toEqual({
+        repositories: ['acme/gizmos', 'acme/widgets'],
         status: 'ready',
-        truncated: false,
     });
-    expect(
-        await fixture.owner.trpc.repo.reachable.query({ query: 'GIZ', serverId: fixture.serverId })
-    ).toMatchObject({ repos: [{ repository: 'acme/gizmos' }] });
+    expect(await reachable('ada')).toEqual({
+        repositories: ['ada/journal', 'ada/notes'],
+        status: 'ready',
+    });
+    expect(await reachable('stranger')).toEqual({ status: 'no-installation' });
     fixture.fake.repositoryStatus.set(everything, 503);
-    expect(await fixture.owner.trpc.repo.reachable.query({ serverId: fixture.serverId })).toEqual({
-        status: 'github-unavailable',
-    });
+    expect(await reachable('ada')).toEqual({ status: 'github-unavailable' });
+    expect(await reachable('acme')).toMatchObject({ status: 'ready' });
     fixture.fake.repositoryStatus.delete(everything);
-    await expect(member.trpc.repo.reachable.query({ serverId: fixture.serverId })).rejects.toThrow(
+    await expect(reachable('acme', member)).rejects.toThrow(
         "Only an Owner or Admin adds or removes this Server's repos."
     );
 });
@@ -209,16 +196,13 @@ test('repo.remove drops the repo and every Device folder record without asking a
     ).toEqual([]);
 });
 
-test('without a GitHub connection, repo.list says so, repo.add refuses and repo.reachable is not connected', async () => {
+test('without a GitHub connection, repo.access says so, repo.add refuses and repo.reachable is not connected', async () => {
     await fixture.harness
         .sql`update mcp_connections set preset = null where id = ${fixture.connectionId}`;
     try {
-        const listing = fixture.owner.trpc.repo.list.query({ serverId: fixture.serverId });
-        await answerNext({ kind: 'check', states: [] });
-        const listed = await listing;
+        const access = await fixture.owner.trpc.repo.access.query({ serverId: fixture.serverId });
 
-        expect(listed.github).toEqual({ status: 'not-connected' });
-        expect(new Set(listed.repos.map((repo) => repo.githubAccess.status))).toEqual(
+        expect(new Set(access.repos.map((repo) => repo.githubAccess.status))).toEqual(
             new Set(['github-not-connected'])
         );
         await expect(
@@ -228,7 +212,10 @@ test('without a GitHub connection, repo.list says so, repo.add refuses and repo.
             })
         ).rejects.toThrow('GitHub is not connected to this Server. Connect it under Haus → GitHub');
         expect(
-            await fixture.owner.trpc.repo.reachable.query({ serverId: fixture.serverId })
+            await fixture.owner.trpc.repo.reachable.query({
+                owner: 'acme',
+                serverId: fixture.serverId,
+            })
         ).toEqual({
             status: 'github-not-connected',
         });
@@ -238,17 +225,8 @@ test('without a GitHub connection, repo.list says so, repo.add refuses and repo.
     }
 });
 
-function device(id: string, name: string, kind: string, path: string, state: string | null) {
-    return { computerId: id, computerName: name, kind, path, state };
-}
-
-async function answerNext(answer: RepoFolderAnswer) {
-    const request = await computer.next(
-        (frame) => frame.type === 'repo-folder-request' && !answered.has(frame.requestId)
-    );
-    answered.add(request.requestId);
-    computer.send({ answer, requestId: request.requestId, type: 'repo-folder-result' });
-    return request;
+function device(id: string, name: string, kind: string, path: string) {
+    return { computerId: id, computerName: name, kind, path };
 }
 
 async function repos() {

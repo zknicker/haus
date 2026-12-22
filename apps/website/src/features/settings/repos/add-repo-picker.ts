@@ -1,96 +1,59 @@
-import type { RepoReachable, RepoReachableEntry } from '@haus/api';
-
-export type AddRepoStep =
-    | { kind: 'picking' }
-    | { kind: 'adding'; repository: string }
-    | { kind: 'added'; repository: string }
-    | { kind: 'failed'; message: string; repository: string };
-
-export type AddRepoEvent =
-    | { repository: string; type: 'add' }
-    | { type: 'succeeded' }
-    | { message: string; type: 'failed' };
-
-export function addRepoStep(step: AddRepoStep, event: AddRepoEvent) {
-    let next = step;
-    if (event.type === 'add' && step.kind !== 'adding') {
-        next = { kind: 'adding', repository: event.repository };
-    }
-    if (event.type === 'succeeded' && step.kind === 'adding') {
-        next = { kind: 'added', repository: step.repository };
-    }
-    if (event.type === 'failed' && step.kind === 'adding') {
-        next = { kind: 'failed', message: event.message, repository: step.repository };
-    }
-    return next;
-}
-
-export type AddRepoRowStatus = 'addable' | 'added' | 'adding' | 'failed' | 'on-server';
+import type { RepoReachable } from '@haus/api';
 
 export interface AddRepoRow {
-    message: string | null;
+    isAdded: boolean;
     name: string;
     repository: string;
-    status: AddRepoRowStatus;
 }
 
 export type AddRepoPicker =
-    | { kind: 'idle' }
-    | { kind: 'searching'; rows: readonly AddRepoRow[] }
+    | { kind: 'loading' }
     | { kind: 'results'; rows: readonly AddRepoRow[]; truncated: boolean }
     | { kind: 'empty'; query: string }
     | { kind: 'blocked'; reason: Exclude<RepoReachable['status'], 'ready'> }
     | { kind: 'error'; message: string };
 
+export const addRepoRowLimit = 100;
+
 export function addRepoPicker(input: {
+    added: ReadonlySet<string>;
     error: { message: string } | null;
-    isPlaceholderData: boolean;
-    owner: string;
     query: string;
     reachable: RepoReachable | undefined;
-    step: AddRepoStep;
 }) {
     const { reachable } = input;
     let picker: AddRepoPicker = input.error
         ? { kind: 'error', message: input.error.message }
-        : { kind: 'idle' };
+        : { kind: 'loading' };
     if (reachable && reachable.status !== 'ready') {
         picker = { kind: 'blocked', reason: reachable.status };
     }
     if (reachable?.status === 'ready') {
-        const prefix = `${input.owner.toLowerCase()}/`;
-        const rows = reachable.repos
-            .filter((entry) => entry.repository.toLowerCase().startsWith(prefix))
-            .map((entry) => addRepoRow(entry, input.step, prefix.length));
         const query = input.query.trim();
-        if (input.isPlaceholderData) {
-            picker = { kind: 'searching', rows };
-        } else if (rows.length === 0) {
-            picker = { kind: 'empty', query };
-        } else {
-            picker = { kind: 'results', rows, truncated: reachable.truncated };
-        }
+        const found = reachable.repositories.filter((repository) => matches(repository, query));
+        picker =
+            found.length === 0
+                ? { kind: 'empty', query }
+                : {
+                      kind: 'results',
+                      rows: found.slice(0, addRepoRowLimit).map((repository) => ({
+                          isAdded: input.added.has(repository),
+                          name: repoName(repository),
+                          repository,
+                      })),
+                      truncated: found.length > addRepoRowLimit,
+                  };
     }
     return picker;
 }
 
-export function reachableQuery(owner: string, query: string) {
-    const trimmed = query.trim();
-    return trimmed.length > 0 ? trimmed : `${owner}/`;
+function matches(repository: string, query: string) {
+    const searched = query.includes('/') ? repository : repoName(repository);
+    return searched.toLowerCase().includes(query.toLowerCase());
 }
 
-function addRepoRow(entry: RepoReachableEntry, step: AddRepoStep, ownerLength: number) {
-    const own = step.kind !== 'picking' && step.repository === entry.repository ? step : null;
-    let status: AddRepoRowStatus = entry.onServer ? 'on-server' : 'addable';
-    if (own) {
-        status = own.kind;
-    }
-    return {
-        message: own?.kind === 'failed' ? own.message : null,
-        name: entry.repository.slice(ownerLength),
-        repository: entry.repository,
-        status,
-    } satisfies AddRepoRow;
+function repoName(repository: string) {
+    return repository.slice(repository.indexOf('/') + 1);
 }
 
 export const blockedPickerText = {

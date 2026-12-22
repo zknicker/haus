@@ -270,7 +270,8 @@ where the outcome is `bound`, `requested` (a member asked an owner; nothing boun
 reason. Missing, expired, or replayed state answers a `400` page and binds nothing. An update
 redirect (`setup_action=update`, no state) only prompts reconciliation of a bound installation.
 Install state is Server memory, like MCP OAuth state; a restart forgets it, and
-`github.installCandidates` recovers.
+`github.installCandidates` recovers. Binding, unbinding and any change GitHub reports to a bound
+installation publish `mcp.onUpdated`, so an open App shows an install finished in another browser.
 
 Server-side GitHub reads use the connection's user token (`mcp_secrets`) and refresh it once on a
 401 (`apps/server/src/github/user-token.ts`); a rejected refresh is `github_sign_in_required`.

@@ -1,6 +1,7 @@
 import { and, eq, ne } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { githubInstallationsTable } from '../postgres/schema.ts';
+import { mcpUpdatedTopic } from '../realtime/topics.ts';
 import { requireAdmin } from '../server-mcp/connection-access.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import type { HausUser } from '../users/haus-user.ts';
@@ -61,7 +62,7 @@ export async function unbindGithubInstallation(
     input: { installationId: string; now: Date; serverId: string }
 ) {
     await requireAdmin(db, member, input.serverId, 'remove a GitHub installation');
-    return await db.transaction(async (tx) => {
+    const entered = await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
         const [row] = await tx
             .select({ status: githubInstallationsTable.status })
@@ -86,4 +87,6 @@ export async function unbindGithubInstallation(
             serverId: input.serverId,
         });
     });
+    mcpUpdatedTopic.announce({ serverId: input.serverId });
+    return entered;
 }

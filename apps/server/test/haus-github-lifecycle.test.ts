@@ -3,6 +3,7 @@ import { retireStaleRequeuedItems } from '../src/agent-delivery/retire-stale-req
 import { reconcileGithubInstallation } from '../src/github/installation-reconcile.ts';
 import { sweepGithubInstallations } from '../src/github/installation-sweep.ts';
 import { refreshGithubRepositoryAccess } from '../src/github/repository-access.ts';
+import { mcpUpdatedTopic } from '../src/realtime/topics.ts';
 import {
     type GithubFixture,
     insertGithubTrigger,
@@ -10,7 +11,9 @@ import {
     startGithubFixture,
     triggerState,
 } from './github.fixture.ts';
+import { captureTopic, settleRealtime } from './realtime-capture.ts';
 
+const updates = captureTopic(mcpUpdatedTopic);
 let fixture: GithubFixture;
 let acmeRowId: string;
 let betaRowId: string;
@@ -52,6 +55,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+    updates.stop();
     await fixture?.close();
 });
 
@@ -77,6 +81,33 @@ test('rate limits and outages change nothing', async () => {
         version: 1,
     });
     expect(await reconcile(424_242)).toEqual({ kind: 'unbound' });
+});
+
+test('the App hears about an installation only when what it shows changed', async () => {
+    const announced = async (change: () => Promise<unknown>) => {
+        await settleRealtime();
+        const before = updates.events.length;
+        await change();
+        await settleRealtime();
+        return updates.events.slice(before);
+    };
+    const change = { serverId: fixture.serverId };
+    const beta = fixture.fake.installations.get(5002)!;
+    const repositories = fixture.fake.repositories.get('ghu_owner:5002')!;
+
+    expect(await announced(() => reconcile(5002))).toEqual([]);
+    fixture.fake.installations.set(5002, { ...beta, suspended_at: '2026-10-11T12:00:00Z' });
+    expect(await announced(() => reconcile(5002))).toEqual([change]);
+    expect(await announced(() => reconcile(5002))).toEqual([]);
+    fixture.fake.installations.set(5002, beta);
+    expect(await announced(() => reconcile(5002))).toEqual([change]);
+    fixture.fake.repositories.set('ghu_owner:5002', [
+        ...repositories,
+        { full_name: 'beta/new', id: 8003, private: true },
+    ]);
+    expect(await announced(() => reconcile(5002))).toEqual([change]);
+    fixture.fake.repositories.set('ghu_owner:5002', repositories);
+    expect(await announced(() => reconcile(5002))).toEqual([change]);
 });
 
 test('suspension degrades its Triggers once and lifting it clears them', async () => {
