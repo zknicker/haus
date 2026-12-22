@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { agentBrowserIdentity, runPreamble } from '../browser/agent-command.ts';
+import { agentBrowserSession, runPreamble } from '../browser/agent-command.ts';
 import { SystemCdpProber } from '../browser/cdp-probe.ts';
 import { getBrowserService } from '../browser/service.ts';
 import { readTabList } from '../browser/tab-plan.ts';
@@ -53,17 +53,17 @@ export async function agentPage(root: string, agentId: string, signal: AbortSign
     if (!service || service.root !== root || !executable) {
         throw new Error('No browser');
     }
-    const identity = agentBrowserIdentity(root, agentId);
+    const session = agentBrowserSession(root, agentId);
     return service.commandQueue.run(async () => {
         signal.throwIfAborted();
-        const label = service.ownedTabs.get(identity.session)?.at(-1);
+        const label = service.ownedTabs.get(session)?.at(-1);
         if (!label) {
             throw new Error('No owned tab');
         }
         const { port, webSocketDebuggerUrl } = await new SystemCdpProber().attachment(
             service.contract.userDataDir
         );
-        const args = ['--session', identity.session, '--cdp', webSocketDebuggerUrl];
+        const args = ['--session', session, '--cdp', webSocketDebuggerUrl];
         const run = (command: string[]) =>
             runPreamble(executable, [...args, ...command], undefined, signal);
         const listing = () => run(['--json', 'tab', 'list']).then(readTabList);
@@ -106,7 +106,7 @@ export async function agentPage(root: string, agentId: string, signal: AbortSign
                         origin,
                         valid: () =>
                             getBrowserService() === service &&
-                            service.ownedTabs.get(identity.session)?.at(-1) === label,
+                            service.ownedTabs.get(session)?.at(-1) === label,
                     };
                 }
             }

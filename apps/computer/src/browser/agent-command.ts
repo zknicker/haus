@@ -14,17 +14,9 @@ export interface AgentBrowserCommand {
     signal: AbortSignal;
 }
 
-export interface AgentBrowserIdentity {
-    readonly label: string;
-    readonly session: string;
-}
-
-export function agentBrowserIdentity(browserRoot: string, agentId: string) {
+export function agentBrowserSession(browserRoot: string, agentId: string) {
     const hash = createHash('sha256').update(`${browserRoot}:${agentId}`).digest('hex');
-    return {
-        label: `haus-${hash.slice(0, 8)}`,
-        session: `haus-${hash.slice(0, 20)}`,
-    } satisfies AgentBrowserIdentity;
+    return `haus-${hash.slice(0, 20)}`;
 }
 
 export async function runAgentBrowserCommand<Result extends { outcome: string; exitCode?: number }>(
@@ -38,7 +30,7 @@ export async function runAgentBrowserCommand<Result extends { outcome: string; e
             'Browser is disabled or unavailable. Configure it in this Computer’s settings.'
         );
     }
-    const identity = agentBrowserIdentity(command.browserRoot, command.agentId);
+    const session = agentBrowserSession(command.browserRoot, command.agentId);
     return await service.commandQueue.run(async () => {
         command.signal.throwIfAborted();
         if (
@@ -56,18 +48,18 @@ export async function runAgentBrowserCommand<Result extends { outcome: string; e
         const { webSocketDebuggerUrl } = await new SystemCdpProber().attachment(
             service.contract.userDataDir
         );
-        const baseArgs = ['--session', identity.session, '--cdp', webSocketDebuggerUrl];
-        const owned = service.ownedTabs.get(identity.session) ?? [];
+        const baseArgs = ['--session', session, '--cdp', webSocketDebuggerUrl];
+        const owned = service.ownedTabs.get(session) ?? [];
         const prepare = (args: readonly string[]) =>
             runPreamble(executable, [...baseArgs, ...args], command.cwd, command.signal);
         const inspect =
             owned.length &&
             !(command.args[0] === 'tab' && ['new', 'list'].includes(command.args[1] ?? 'list'));
         const live = inspect ? readTabList(await prepare(['--json', 'tab', 'list'])) : [];
-        const plan = planBrowserInvocation(command.args, identity, owned, live);
+        const plan = planBrowserInvocation(command.args, owned, live);
         if (plan.preambleArgs) {
             await prepare(plan.preambleArgs);
-            service.ownedTabs.set(identity.session, plan.nextTabs);
+            service.ownedTabs.set(session, plan.nextTabs);
         }
         const result = await run({
             args: [...baseArgs, ...plan.runArgs],
@@ -76,7 +68,7 @@ export async function runAgentBrowserCommand<Result extends { outcome: string; e
             signal: command.signal,
         });
         if (result.outcome === 'completed' && !result.exitCode) {
-            service.ownedTabs.set(identity.session, plan.nextTabs);
+            service.ownedTabs.set(session, plan.nextTabs);
         }
         return result;
     });
@@ -87,12 +79,12 @@ export async function closeAgentBrowserSession(input: { agentId: string; browser
     if (!service || service.root !== input.browserRoot) {
         return;
     }
-    const identity = agentBrowserIdentity(input.browserRoot, input.agentId);
+    const session = agentBrowserSession(input.browserRoot, input.agentId);
 
     try {
         await service.commandQueue.run(async () => {
-            const labels = service.ownedTabs.get(identity.session);
-            service.ownedTabs.delete(identity.session);
+            const labels = service.ownedTabs.get(session);
+            service.ownedTabs.delete(session);
             if (!labels?.length) {
                 return;
             }
@@ -114,7 +106,7 @@ export async function closeAgentBrowserSession(input: { agentId: string; browser
                     [
                         executable,
                         '--session',
-                        identity.session,
+                        session,
                         '--cdp',
                         webSocketDebuggerUrl,
                         'tab',

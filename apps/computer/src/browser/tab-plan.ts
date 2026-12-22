@@ -63,7 +63,6 @@ export function validateBrowserCommand(args: readonly string[]) {
 
 export function planBrowserInvocation(
     args: readonly string[],
-    identity: { label: string },
     tabs: readonly string[],
     live: readonly z.infer<typeof tabSchema>[]
 ) {
@@ -91,19 +90,17 @@ export function planBrowserInvocation(
             : direct(['tab', target], [...others, target]);
     }
     if (verb === 'tab' || (!current && simpleOpen(args))) {
-        const { label, rest } = newTab(args.slice(verb === 'tab' ? 2 : 1), identity.label, tabs);
+        const { label, rest } = newTab(args.slice(verb === 'tab' ? 2 : 1), tabs);
         return direct(['tab', 'new', '--label', label, ...rest], [...tabs, label]);
     }
     if (verb === 'batch') {
         validateBatch(args);
     }
-    return {
-        nextTabs: current ? tabs : [identity.label],
-        preambleArgs: current
-            ? selectTab(current, live, args)
-            : ['tab', 'new', '--label', identity.label],
-        runArgs: args,
-    } satisfies PlannedBrowserInvocation;
+    if (current) {
+        return { ...direct(args), preambleArgs: selectTab(current, live, args) };
+    }
+    const label = freshLabel();
+    return { ...direct(args, [label]), preambleArgs: ['tab', 'new', '--label', label] };
 }
 
 function validateBatch(args: readonly string[]) {
@@ -119,14 +116,14 @@ function validateBatch(args: readonly string[]) {
     }
 }
 
-function newTab(rest: string[], initial: string, tabs: readonly string[]) {
+function freshLabel() {
+    return 'haus-' + crypto.randomUUID().slice(0, 12);
+}
+
+function newTab(rest: string[], tabs: readonly string[]) {
     const labelAt = rest.findIndex((arg) => arg === '--label' || arg.startsWith('--label='));
     const option = rest[labelAt];
-    const label =
-        option === '--label'
-            ? rest[labelAt + 1]
-            : (option?.slice(8) ??
-              (tabs.length ? 'haus-' + crypto.randomUUID().slice(0, 8) : initial));
+    const label = option === '--label' ? rest[labelAt + 1] : (option?.slice(8) ?? freshLabel());
     if (
         !label ||
         !/^[a-zA-Z0-9_-]+$/u.test(label) ||
