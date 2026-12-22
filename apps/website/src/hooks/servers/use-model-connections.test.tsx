@@ -104,9 +104,10 @@ test('a default picked for one provider never drops the one picked for another',
         )
     );
     const answers = [Promise.withResolvers(), Promise.withResolvers(), Promise.withResolvers()];
+    const waiting = answers.values();
     const { harness, hook, mounted } = await mountCallHook(
         () => useModelConnectionEdits(serverId),
-        () => answers[harness.calls.length - 1]?.promise,
+        () => waiting.next().value?.promise,
         (queryClient) =>
             queryClient.setQueryData(listKey, { connections: plans, runnerModels: null })
     );

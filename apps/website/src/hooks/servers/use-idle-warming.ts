@@ -37,7 +37,7 @@ export function useIdleWarming({
             next.dispose();
             idle.current = null;
         };
-    }, [canOperate, isOwner, serverId]);
+    }, []);
 
     React.useEffect(() => {
         if (!(chats && tasks)) {
