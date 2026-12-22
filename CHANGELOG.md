@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.39.0 - 2026-12-22
+
+- Agents on GPT, Grok, Gemini and OpenRouter models have more room to summarize a long session. Before, a summary that ran past its limit failed the turn, and every turn after it.
+- Activity shows “Compacting context…” while an Agent shortens its session, and running turns show the Agent’s current step instead of always “Starting…”.
+- A turn that fails because the session no longer fits the model now says “Context too long” instead of “Invalid input”.
+
 ## v31.38.0 - 2026-12-22
 
 - Haus for Mac lets Server Owners connect multiple 1Password vaults to a Computer and choose browser autofill, command-line secrets, or both for each vault. Existing vaults keep command-line access only.
