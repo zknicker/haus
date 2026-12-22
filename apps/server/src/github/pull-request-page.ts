@@ -5,7 +5,7 @@ import { pullRequestReadingsTable, taskPullRequestsTable, tasksTable } from '../
 import { requireServerMembership } from '../servers/server-access.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import type { GithubApp } from './github-app.ts';
-import { openPullRequestAccess } from './pull-request-access.ts';
+import { openPullRequestRead } from './pull-request-access.ts';
 import { pullRequestMergeability } from './pull-request-mergeability.ts';
 import { readGithubPullRequestPage } from './pull-request-page-github.ts';
 import {
@@ -24,7 +24,7 @@ export async function readPullRequestPage(
     key: PullRequestKeyInput
 ) {
     await requireServerMembership(db, member, key.serverId);
-    const access = app ? await openPullRequestAccess(db, app, key) : null;
+    const access = app ? await openPullRequestRead(db, app, key) : null;
     if (!access) {
         return { kind: 'unavailable', reason: 'no-access' } satisfies PullRequestPageResult;
     }
@@ -43,17 +43,20 @@ export async function readPullRequestPage(
             bodyHtml: pull.body_html ?? '',
             checks: pageChecks(read),
             comments: pageComments(read),
+            commentsTruncated: read.commentsTruncated,
             commits: pull.commits,
             createdAt: isoDate(pull.created_at),
             files: read.files.map(pageFile),
-            filesTruncated: read.files.length < pull.changed_files,
+            filesTruncated:
+                !read.missing.includes('files') && read.files.length < pull.changed_files,
             headRef: pull.head.ref,
             mergeability: pullRequestMergeability({
                 checks: reading.checks,
+                methods: access.canMerge ? read.mergeMethods : [],
                 pull,
-                repository: read.repository,
-                reviewDecision: read.threads.reviewDecision,
+                reviewDecision: read.reviewDecision,
             }),
+            missing: read.missing,
             previewUrl: await readPreviewUrl(db, key, pull.head.sha),
             reading,
             tasks: await readLinkedTasks(db, key),

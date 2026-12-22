@@ -6,7 +6,7 @@ import { requireServerMembership } from '../servers/server-access.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { GithubApiError, githubRequest } from './github-api.ts';
 import type { GithubApp } from './github-app.ts';
-import { openPullRequestAccess } from './pull-request-access.ts';
+import { openPullRequestMerge } from './pull-request-access.ts';
 
 export async function mergePullRequest(
     { app, db }: { app: GithubApp | null; db: HausDatabase },
@@ -14,7 +14,7 @@ export async function mergePullRequest(
     input: PullRequestMergeInput
 ) {
     await requireServerMembership(db, member, input.serverId);
-    const access = app ? await openPullRequestAccess(db, app, input) : null;
+    const access = app ? await openPullRequestMerge(db, app, input) : null;
     if (!access) {
         return refused('Haus cannot reach this repository on GitHub.');
     }
@@ -33,6 +33,9 @@ export async function mergePullRequest(
         if (!(cause instanceof GithubApiError) || cause.failure === 'retryable') {
             throw cause;
         }
+        if (cause.status === 409) {
+            return { kind: 'head-moved' } satisfies PullRequestMergeResult;
+        }
         return refused(mergeRefusal(cause));
     }
     await requestReading(db, input);
@@ -40,9 +43,6 @@ export async function mergePullRequest(
 }
 
 export function mergeRefusal({ detail, status }: Pick<GithubApiError, 'detail' | 'status'>) {
-    if (status === 409) {
-        return 'The branch changed since you opened this page. Check it again, then merge.';
-    }
     if (detail && /workflow/iu.test(detail) && status === 403) {
         return 'It changes a GitHub Actions workflow, and Haus is not allowed to do that. Merge it on GitHub.';
     }

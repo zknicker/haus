@@ -160,7 +160,9 @@ test('merging updates the page, the stored reading, and the Task that owns it', 
     try {
         expect(await merge()).toEqual({ kind: 'merged' });
         expect(pull.mergedWith).toBe('squash');
-        await updates.next((event) => event.taskId === task.id);
+        expect(await updates.next((event) => event.taskId === task.id)).toMatchObject({
+            pullRequest: { number: 1423, repository: 'acme/api' },
+        });
         expect(
             await harness.sql`select state, refresh_requested_at from pull_request_readings`
         ).toEqual([{ refresh_requested_at: null, state: 'merged' }]);
@@ -170,13 +172,65 @@ test('merging updates the page, the stored reading, and the Task that owns it', 
     }
 });
 
-test('a head that moved since the page was read is refused', async () => {
+test('a head that moved since the page was read is never merged, and says it moved', async () => {
     pull.headSha = 'b'.repeat(40);
-    expect(await merge()).toEqual({
-        kind: 'refused',
-        reason: 'The branch changed since you opened this page. Check it again, then merge.',
-    });
+    expect(await merge()).toEqual({ kind: 'head-moved' });
     expect(pull.mergedWith).toBeNull();
+});
+
+test('reading holds a read-only token for the one repository, and merging another', async () => {
+    const { mergeability } = await readPage();
+    expect(mergeability).toEqual({ methods: ['squash', 'rebase'], state: 'ready' });
+    expect(pull.scopes.length).toBeGreaterThan(0);
+    for (const { permissions, repositories } of pull.scopes) {
+        expect(repositories).toEqual(['api']);
+        expect(new Set(Object.values(permissions))).toEqual(new Set(['read']));
+    }
+    pull.scopes = [];
+    expect(await merge()).toEqual({ kind: 'merged' });
+    expect(pull.scopes.find(({ method }) => method === 'PUT')).toMatchObject({
+        permissions: { contents: 'write' },
+        repositories: ['api'],
+    });
+});
+
+test('a public repository outside the installation stays unavailable', async () => {
+    expect(await read('acme/public')).toEqual({ kind: 'unavailable', reason: 'no-access' });
+});
+
+test('a part GitHub refuses is missing on its own, and unread checks are not called passing', async () => {
+    pull.failing = ['/check-runs', '/files'];
+    const page = await readPage();
+    expect(page).toMatchObject({
+        files: [],
+        filesTruncated: false,
+        mergeability: { state: 'ready' },
+        missing: ['checks', 'files'],
+        reading: { checks: 'unknown' },
+    });
+    expect(page.checks.map((check) => check.name)).toEqual(['deploy']);
+    expect(page.comments).toHaveLength(5);
+    pull.failing = ['/graphql'];
+    expect(await readPage()).toMatchObject({
+        mergeability: { methods: ['merge', 'squash', 'rebase'], state: 'ready' },
+        missing: [],
+    });
+});
+
+test('a long conversation keeps its newest comments and says there are more', async () => {
+    expect((await readPage()).commentsTruncated).toBe(false);
+    pull.moreCommentPages = 1;
+    pull.accepts = [];
+    const whole = await readPage();
+    expect(whole.commentsTruncated).toBe(false);
+    expect(plainComments(whole)).toEqual(['comment-40', 'comment-41']);
+    const requests = pull.accepts.length;
+    pull.moreCommentPages = 8;
+    pull.accepts = [];
+    const long = await readPage();
+    expect(long.commentsTruncated).toBe(true);
+    expect(plainComments(long)).toEqual(['comment-47', 'comment-48']);
+    expect(pull.accepts.length).toBe(requests + 1);
 });
 
 test('a rule GitHub enforces at merge time comes back in its own words', async () => {
@@ -193,6 +247,10 @@ function key(repository = 'acme/api') {
 
 function read(repository?: string) {
     return world.owner.trpc.pullRequest.get.query(key(repository));
+}
+
+function plainComments({ comments }: Awaited<ReturnType<typeof readPage>>) {
+    return comments.map(({ id }) => id).filter((id) => id.startsWith('comment-'));
 }
 
 async function readPage() {

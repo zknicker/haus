@@ -3,13 +3,13 @@ import type {
     PullRequestMergeMethod,
     PullRequestReading,
 } from '@haus/api';
-import type { PagePull, PageRepository, PageThreads } from './pull-request-page-schemas.ts';
+import type { PagePull, PageReviewDecision } from './pull-request-page-schemas.ts';
 
 export function pullRequestMergeability(input: {
     checks: PullRequestReading['checks'];
+    methods: PullRequestMergeMethod[];
     pull: PagePull;
-    repository: PageRepository;
-    reviewDecision: PageThreads['reviewDecision'];
+    reviewDecision: PageReviewDecision;
 }) {
     const { pull } = input;
     if (pull.state === 'closed') {
@@ -30,7 +30,7 @@ export function pullRequestMergeability(input: {
     if (pull.mergeable_state === 'blocked') {
         return blocked(blockedReason(input));
     }
-    const methods = mergeMethods(input.repository);
+    const { methods } = input;
     return methods.length > 0
         ? ({ methods, state: 'ready' } satisfies PullRequestMergeability)
         : blocked('Haus is not allowed to merge in this repository.');
@@ -41,7 +41,7 @@ function blockedReason({
     reviewDecision,
 }: {
     checks: PullRequestReading['checks'];
-    reviewDecision: PageThreads['reviewDecision'];
+    reviewDecision: PageReviewDecision;
 }) {
     if (reviewDecision === 'CHANGES_REQUESTED') {
         return 'A reviewer asked for changes.';
@@ -55,15 +55,6 @@ function blockedReason({
     return reviewDecision === 'REVIEW_REQUIRED'
         ? 'It needs an approving review.'
         : 'The rules of this repository block it.';
-}
-
-function mergeMethods(repository: PageRepository) {
-    const allowed: [PullRequestMergeMethod, boolean | undefined][] = [
-        ['merge', repository.allow_merge_commit],
-        ['squash', repository.allow_squash_merge],
-        ['rebase', repository.allow_rebase_merge],
-    ];
-    return allowed.filter(([, isAllowed]) => isAllowed).map(([method]) => method);
 }
 
 function blocked(reason: string) {

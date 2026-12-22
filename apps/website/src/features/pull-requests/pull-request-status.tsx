@@ -1,17 +1,17 @@
 import type { PullRequestPage } from '@haus/api';
 import { Alert, Button, toast } from '@heroui/react';
 import * as React from 'react';
-import { usePullRequest } from '../../hooks/pull-requests/use-pull-request.ts';
 import { openExternalLink } from '../../lib/open-external-link.ts';
-import { useServerContext } from '../servers/server-context.ts';
 import { MergePullRequestButton } from './merge-pull-request-button.tsx';
 import { conflictsMessage, pullRequestStrip } from './pull-request-model.ts';
 import { type OwningTask, SendToTaskButton } from './send-to-task-button.tsx';
 
 export function PullRequestStatus({
+    onCheckAgain,
     page,
     task,
 }: {
+    onCheckAgain: () => Promise<unknown>;
     page: PullRequestPage;
     task: OwningTask | null;
 }) {
@@ -24,7 +24,9 @@ export function PullRequestStatus({
                 <Alert.Title>{strip.title}</Alert.Title>
                 {strip.detail ? <Alert.Description>{strip.detail}</Alert.Description> : null}
             </Alert.Content>
-            {mergeability.state === 'checking' ? <CheckAgainButton reading={reading} /> : null}
+            {mergeability.state === 'checking' ? (
+                <CheckAgainButton onCheckAgain={onCheckAgain} />
+            ) : null}
             {mergeability.state === 'conflicts' && task ? (
                 <SendToTaskButton
                     key={reading.headSha}
@@ -33,24 +35,16 @@ export function PullRequestStatus({
                 />
             ) : null}
             {previewUrl ? <OpenPreviewButton url={previewUrl} /> : null}
-            {mergeability.state === 'ready' ? (
-                <MergePullRequestButton methods={mergeability.methods} page={page} />
-            ) : null}
+            <MergePullRequestButton page={page} />
         </Alert>
     );
 }
 
-function CheckAgainButton({ reading }: Pick<PullRequestPage, 'reading'>) {
-    const { server } = useServerContext();
+function CheckAgainButton({ onCheckAgain }: { onCheckAgain: () => Promise<unknown> }) {
     const [isPending, setIsPending] = React.useState(false);
-    const { refetch } = usePullRequest({
-        number: reading.number,
-        repository: reading.repository,
-        serverId: server.id,
-    });
     const checkAgain = () => {
         setIsPending(true);
-        void refetch().finally(() => setIsPending(false));
+        void onCheckAgain().finally(() => setIsPending(false));
     };
     return (
         <Button isPending={isPending} onPress={checkAgain} size="sm" variant="ghost">

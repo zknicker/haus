@@ -7,11 +7,7 @@ const personSchema = z
     .transform((person) => person ?? null);
 const htmlSchema = z.string().nullish();
 
-export const pageRepositorySchema = z.object({
-    allow_merge_commit: z.boolean().optional(),
-    allow_rebase_merge: z.boolean().optional(),
-    allow_squash_merge: z.boolean().optional(),
-});
+export const pageRepositorySchema = z.object({ full_name: z.string().min(1) });
 
 export const pagePullSchema = pullRequestSchema.extend({
     base: z.object({ ref: z.string().min(1) }),
@@ -95,9 +91,10 @@ export const pageIssueCommentsSchema = z.array(
     })
 );
 
-export const pageThreadsSchema = z.object({
+export const pageRulesSchema = z.object({
     data: z.object({
         repository: z.object({
+            mergeCommitAllowed: z.boolean(),
             pullRequest: z.object({
                 reviewDecision: z
                     .enum(['APPROVED', 'CHANGES_REQUESTED', 'REVIEW_REQUIRED'])
@@ -113,11 +110,12 @@ export const pageThreadsSchema = z.object({
                     ),
                 }),
             }),
+            rebaseMergeAllowed: z.boolean(),
+            squashMergeAllowed: z.boolean(),
         }),
     }),
 });
 
-export type PageRepository = z.infer<typeof pageRepositorySchema>;
 export type PagePull = z.infer<typeof pagePullSchema>;
 export type PageFile = z.infer<typeof pageFilesSchema>[number];
 export type PageCheckRun = z.infer<typeof pageCheckRunsSchema>['check_runs'][number];
@@ -125,5 +123,7 @@ export type PageStatus = z.infer<typeof pageStatusSchema>['statuses'][number];
 export type PageReview = z.infer<typeof pageReviewsSchema>[number];
 export type PageLineComment = z.infer<typeof pageLineCommentsSchema>[number];
 export type PageIssueComment = z.infer<typeof pageIssueCommentsSchema>[number];
-export type PageThreads = z.infer<typeof pageThreadsSchema>['data']['repository']['pullRequest'];
+export type PageReviewDecision = z.infer<
+    typeof pageRulesSchema
+>['data']['repository']['pullRequest']['reviewDecision'];
 export type PagePerson = z.infer<typeof personSchema>;

@@ -120,6 +120,7 @@ test('a changed reading announces the Task it is attached to', async () => {
         await markAndRefresh();
         expect(await updates.next((event) => event.taskId === crew.taskId)).toMatchObject({
             chatId: crew.chatId,
+            pullRequest: { number: 1423, repository: 'acme/api' },
             serverId: world.serverId,
         });
     } finally {

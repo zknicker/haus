@@ -37,10 +37,27 @@ export function createScopedInstallationTokens(app: GithubApp, now: () => number
             mintInstallationToken(app, input.installationId, input.scope),
         now
     );
+    const keyOf = (installationId: number, scope: InstallationTokenScope) =>
+        JSON.stringify([installationId, scope]);
     return {
+        forget: (installationId: number, scope: InstallationTokenScope) =>
+            cache.forget(keyOf(installationId, scope)),
         read: (installationId: number, scope: InstallationTokenScope) =>
-            cache.read(JSON.stringify([installationId, scope]), { installationId, scope }),
+            cache.read(keyOf(installationId, scope), { installationId, scope }),
     };
+}
+
+type ScopedTokens = ReturnType<typeof createScopedInstallationTokens>;
+const scopedTokens = new WeakMap<GithubApp, ScopedTokens>();
+
+export function scopedTokensOf(app: GithubApp) {
+    const held = scopedTokens.get(app);
+    if (held) {
+        return held;
+    }
+    const created = createScopedInstallationTokens(app);
+    scopedTokens.set(app, created);
+    return created;
 }
 
 export async function mintInstallationToken(

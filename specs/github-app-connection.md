@@ -183,7 +183,7 @@ deletion leaves Triggers `agent_access_revoked` at their next match.
 | User refresh (`ghr_`) | 6 months | `mcp_secrets` | refresh; expiry means **Sign in required** |
 | App JWT (RS256) | ≤ 10 minutes | memory | installation reads, delivery API, minting |
 | Installation (`ghs_`) | 1 hour | memory | Agent tool calls on a bound installation |
-| Scoped installation (`ghs_`) | 1 hour | Server memory; git's pipe on the Computer | Agent git for one repo ([Git on a Computer](#git-on-a-computer)) |
+| Scoped installation (`ghs_`) | 1 hour | Server memory; git's pipe on the Computer | Agent git for one repo ([Git on a Computer](#git-on-a-computer)); reading one pull request page, read-only, and merging it ([Pull requests API](../docs/api/pull-requests.md)) |
 
 `apps/server/src/github/app-auth.ts` signs the JWT (`iat` 60 s back, `exp` 9 minutes).
 

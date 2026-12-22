@@ -138,28 +138,35 @@ describe('Task stream hooks', () => {
         ]);
     });
 
-    test('task.onUpdated refreshes the pull request pages that Task owns', async () => {
-        const harness = createRealtimeHarness();
-        const [task] = testPullRequestPage().tasks;
-        const seed = (number: number, taskId: string) => {
-            const input = { number, repository: 'acme/api', serverId };
-            const page = testPullRequestPage({ tasks: [{ ...task!, id: taskId }] });
-            harness.queryClient.setQueryData(
-                getQueryKey(hausTrpc.pullRequest.get, input, 'query'),
-                { kind: 'page', page }
-            );
-            return read('pullRequest.get', input);
+    test('task.onUpdated rereads a pull request page only when that pull request changed', async () => {
+        const seededHarness = () => {
+            const harness = createRealtimeHarness();
+            for (const number of [42, 43]) {
+                harness.queryClient.setQueryData(
+                    getQueryKey(
+                        hausTrpc.pullRequest.get,
+                        { number, repository: 'acme/api', serverId },
+                        'query'
+                    ),
+                    { kind: 'page', page: testPullRequestPage() }
+                );
+            }
+            return harness;
         };
-        const owned = seed(42, 'tsk_12');
-        const other = seed(43, 'tsk_13');
-        const { onEvent } = await drive(
-            'task.onUpdated',
-            () => useTaskUpdatedStream(serverId),
-            event,
-            harness
-        );
-        expect(onEvent).toContainEqual(owned);
-        expect(onEvent).not.toContainEqual(other);
+        const pagesRead = async (payload: unknown) => {
+            const { onEvent } = await drive(
+                'task.onUpdated',
+                () => useTaskUpdatedStream(serverId),
+                payload,
+                seededHarness()
+            );
+            return onEvent.filter(({ path }) => path === 'pullRequest.get');
+        };
+        expect(await pagesRead(event)).toEqual([]);
+        const pullRequest = { number: 42, repository: 'acme/api' };
+        expect(await pagesRead({ ...event, pullRequest })).toEqual([
+            read('pullRequest.get', { ...pullRequest, serverId }),
+        ]);
     });
 
     test('task.onFollowUpdated refreshes that Task, the Task lists and the unread rows', async () => {

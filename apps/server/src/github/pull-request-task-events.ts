@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { taskPullRequestsTable, tasksTable } from '../postgres/schema.ts';
-import { prepareTaskUpdatedEvent } from '../tasks/task-events.ts';
+import { prepareTaskPullRequestEvent } from '../tasks/task-events.ts';
 
 export async function prepareLinkedTaskEvents(
     db: Pick<HausDatabase, 'select'>,
@@ -29,5 +29,5 @@ export async function prepareLinkedTaskEvents(
                 eq(taskPullRequestsTable.number, reading.number)
             )
         );
-    return tasks.map(prepareTaskUpdatedEvent);
+    return tasks.map((task) => prepareTaskPullRequestEvent(task, reading));
 }

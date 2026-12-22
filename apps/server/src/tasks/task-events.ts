@@ -1,3 +1,4 @@
+import type { TaskUpdatedEvent } from '@haus/api';
 import { taskCreatedTopic, taskUpdatedTopic } from '../realtime/topics.ts';
 
 interface TaskEventSubject {
@@ -13,6 +14,13 @@ export function prepareTaskCreatedEvent(task: TaskEventSubject) {
 
 export function prepareTaskUpdatedEvent(task: TaskEventSubject) {
     return taskUpdatedTopic.prepare(toEvent(task));
+}
+
+export function prepareTaskPullRequestEvent(
+    task: TaskEventSubject,
+    { number, repository }: NonNullable<TaskUpdatedEvent['pullRequest']>
+) {
+    return taskUpdatedTopic.prepare({ ...toEvent(task), pullRequest: { number, repository } });
 }
 
 function toEvent(task: TaskEventSubject) {

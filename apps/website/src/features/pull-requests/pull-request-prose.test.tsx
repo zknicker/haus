@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
+import { ImageLightboxDownload } from '../../components/chats/image-lightbox.tsx';
 import { renderWithTrpc } from '../../test-support/trpc-test-provider.tsx';
 import { PullRequestProse } from './pull-request-prose.tsx';
 
@@ -43,6 +45,49 @@ test('scripts, handlers, frames and script links never reach the page', () => {
     expect(markup).not.toContain('<style');
     expect(markup).not.toContain('<a ');
     expect(markup).toContain('run');
+});
+
+test('media loads only from absolute https addresses, and never through a srcset', () => {
+    const markup = render(
+        [
+            '<img src="/api/me" alt="same origin">',
+            '<img src="//evil.test/a.png" alt="protocol relative">',
+            '<img src="https:evil/b.png" alt="scheme relative">',
+            '<img src="http://evil.test/c.png" alt="plain http">',
+            '<picture><source srcset="https://evil.test/d.png"><source srcset="data:image/svg+xml,evil">',
+            `<img src="${picture}?jwt=two" srcset="https://evil.test/e.png 2x" alt="kept"></picture>`,
+            '<video src="//evil.test/f.mp4"></video>',
+            '<video src="https://evil.test/g.mp4"></video>',
+        ].join('')
+    );
+
+    expect(markup).not.toContain('evil');
+    expect(markup).not.toContain('/api/me');
+    expect(markup).not.toMatch(/srcset|<source|<picture/iu);
+    expect(markup).toContain('alt="same origin"');
+    expect(markup).toContain(`src="${picture}?jwt=two"`);
+});
+
+test('pictures never tell their host where they were opened', () => {
+    const markup = render(
+        `<img src="${picture}" alt="alone"><a href="${picture}"><img src="${picture}" alt="linked"></a>`
+    );
+
+    expect(markup.match(/<img /g)).toHaveLength(2);
+    expect(markup.match(/<img [^>]*referrerPolicy="no-referrer"/giu)).toHaveLength(2);
+});
+
+test('downloading a picture leaves Haus where it is', () => {
+    const markup = renderToStaticMarkup(
+        <ImageLightboxDownload
+            dataUrl={picture}
+            download={{ filename: 'Before', kind: 'link' }}
+            filename="Before"
+        />
+    );
+
+    expect(markup).toContain('target="_blank"');
+    expect(markup).toContain('rel="noopener noreferrer"');
 });
 
 test('a recording plays in place', () => {

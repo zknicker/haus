@@ -58,6 +58,7 @@ export function ImageLightbox({
             setIntrinsicSize({ height: image.naturalHeight, width: image.naturalWidth });
         };
         image.addEventListener('load', updateIntrinsicSize);
+        image.referrerPolicy = 'no-referrer';
         image.src = dataUrl;
         return () => image.removeEventListener('load', updateIntrinsicSize);
     }, [dataUrl]);
@@ -115,6 +116,7 @@ export function ImageLightbox({
                                                 : 'max-w-none'
                                         )}
                                         height={isFitZoom ? undefined : scaledHeight}
+                                        referrerPolicy="no-referrer"
                                         src={dataUrl}
                                         width={isFitZoom ? undefined : scaledWidth}
                                     />
@@ -141,7 +143,7 @@ export function ImageLightbox({
     );
 }
 
-function ImageLightboxDownload({
+export function ImageLightboxDownload({
     dataUrl,
     download,
     filename,
@@ -159,6 +161,8 @@ function ImageLightboxDownload({
             className={imageViewerActionButtonClassName}
             download={download.filename}
             href={dataUrl}
+            rel="noopener noreferrer"
+            target="_blank"
         >
             {content}
         </a>

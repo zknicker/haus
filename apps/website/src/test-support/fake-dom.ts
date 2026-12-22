@@ -8,6 +8,7 @@ export function installFakeDom() {
     scope.IS_REACT_ACT_ENVIRONMENT = true;
     scope.HTMLElement = FakeElement;
     scope.HTMLIFrameElement = class {};
+    scope.SVGElement = class {};
     scope.localStorage = memoryStorage();
     return (() => {
         for (const key of keys) {
@@ -27,6 +28,7 @@ const keys = [
     'IS_REACT_ACT_ENVIRONMENT',
     'HTMLElement',
     'HTMLIFrameElement',
+    'SVGElement',
     'localStorage',
 ];
 

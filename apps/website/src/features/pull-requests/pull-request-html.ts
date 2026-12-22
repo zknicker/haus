@@ -5,10 +5,23 @@ import { defaultRehypePlugins } from 'streamdown';
 type RehypePlugins = NonNullable<React.ComponentProps<typeof Markdown>['rehypePlugins']>;
 
 export function pullRequestHtmlPlugins(html: string) {
-    const insertHtml = () => (tree: { children: unknown[] }) => {
+    const insertHtml = () => (tree: HtmlNode) => {
         tree.children = [{ type: 'raw', value: html }];
     };
-    return [insertHtml, defaultRehypePlugins.raw, sanitizeWithVideo] as RehypePlugins;
+    return [
+        insertHtml,
+        defaultRehypePlugins.raw,
+        sanitizeWithVideo,
+        () => dropUnsafeMedia,
+    ] as RehypePlugins;
+}
+
+interface HtmlNode {
+    children?: HtmlNode[];
+    properties?: Record<string, unknown>;
+    tagName?: string;
+    type: string;
+    value?: string;
 }
 
 interface SanitizeSchema {
@@ -17,12 +30,37 @@ interface SanitizeSchema {
 }
 
 const [sanitize, schema] = defaultRehypePlugins.sanitize as [unknown, SanitizeSchema];
+const themedPictures = new Set(['picture', 'source']);
 
 const sanitizeWithVideo = [
     sanitize,
     {
         ...schema,
         attributes: { ...schema.attributes, video: ['src'] },
-        tagNames: [...schema.tagNames, 'video'],
+        tagNames: [...schema.tagNames.filter((name) => !themedPictures.has(name)), 'video'],
     },
 ];
+
+const allowedMedia: Record<string, (url: URL) => boolean> = {
+    img: () => true,
+    video: ({ hostname }) =>
+        hostname === 'github.com' || hostname.endsWith('.githubusercontent.com'),
+};
+
+function dropUnsafeMedia(node: HtmlNode) {
+    const isAllowed = allowedMedia[node.tagName ?? ''];
+    if (isAllowed && node.properties) {
+        const { src, ...withoutSource } = node.properties;
+        const url = absoluteHttps(src);
+        if (!(url && isAllowed(url))) {
+            node.properties = withoutSource;
+        }
+    }
+    for (const child of node.children ?? []) {
+        dropUnsafeMedia(child);
+    }
+}
+
+function absoluteHttps(src: unknown) {
+    return typeof src === 'string' && /^https:\/\//iu.test(src) ? URL.parse(src) : null;
+}

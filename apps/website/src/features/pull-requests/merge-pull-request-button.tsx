@@ -1,90 +1,45 @@
 import type { PullRequestMergeMethod, PullRequestPage } from '@haus/api';
 import { Alert, AlertDialog, Button, Radio, RadioGroup } from '@heroui/react';
-import * as React from 'react';
-import { useMergePullRequest } from '../../hooks/pull-requests/use-merge-pull-request.ts';
 import { useServerContext } from '../servers/server-context.ts';
 import { mergeMethodLabels } from './pull-request-model.ts';
+import { useMergeDialog } from './use-merge-dialog.ts';
 
-export function MergePullRequestButton({
-    methods,
-    page,
-}: {
-    methods: readonly PullRequestMergeMethod[];
-    page: PullRequestPage;
-}) {
+export function MergePullRequestButton({ page }: { page: PullRequestPage }) {
     const { server } = useServerContext();
-    const merge = useMergePullRequest();
-    const [open, setOpen] = React.useState(false);
-    const [chosen, setChosen] = React.useState<PullRequestMergeMethod | null>(null);
-    const { headSha, number, repository } = page.reading;
-    const method = methods.find((candidate) => candidate === chosen) ?? methods[0];
-    const unanswered = merge.isError ? 'GitHub did not answer. Try again.' : null;
-    const failure = merge.data?.kind === 'refused' ? merge.data.reason : unanswered;
-
-    if (!(headSha && method)) {
-        return null;
-    }
+    const dialog = useMergeDialog(page, server.id);
+    const { failure, isPending, method, methods } = dialog;
     return (
         <>
-            <Button
-                onPress={() => {
-                    merge.reset();
-                    setOpen(true);
-                }}
-                size="sm"
-            >
-                Merge
-            </Button>
-            <AlertDialog isOpen={open} onOpenChange={setOpen}>
-                <AlertDialog.Backdrop isDismissable={!merge.isPending}>
+            {dialog.canMerge ? (
+                <Button onPress={() => dialog.setIsOpen(true)} size="sm">
+                    Merge
+                </Button>
+            ) : null}
+            <AlertDialog isOpen={dialog.isOpen} onOpenChange={dialog.setIsOpen}>
+                <AlertDialog.Backdrop isDismissable={!isPending}>
                     <AlertDialog.Container size="sm">
                         <AlertDialog.Dialog>
                             <AlertDialog.Header>
                                 <AlertDialog.Heading>
-                                    Merge #{number} into {page.baseRef}?
+                                    Merge #{page.reading.number} into {page.baseRef}?
                                 </AlertDialog.Heading>
                             </AlertDialog.Header>
                             <AlertDialog.Body className="flex flex-col gap-4">
-                                {methods.length > 1 ? (
+                                {method && methods.length > 1 ? (
                                     <MergeMethods
                                         method={method}
                                         methods={methods}
-                                        onChange={setChosen}
+                                        onChange={dialog.choose}
                                     />
-                                ) : (
-                                    mergeMethodLabels[method]
-                                )}
+                                ) : null}
+                                {method && methods.length === 1 ? mergeMethodLabels[method] : null}
                                 {failure ? <MergeFailure reason={failure} /> : null}
                             </AlertDialog.Body>
                             <AlertDialog.Footer>
-                                <Button
-                                    isDisabled={merge.isPending}
-                                    slot="close"
-                                    variant="secondary"
-                                >
+                                <Button isDisabled={isPending} slot="close" variant="secondary">
                                     Cancel
                                 </Button>
-                                <Button
-                                    isPending={merge.isPending}
-                                    onPress={() =>
-                                        merge.mutate(
-                                            {
-                                                headSha,
-                                                method,
-                                                number,
-                                                repository,
-                                                serverId: server.id,
-                                            },
-                                            {
-                                                onSuccess: (result) => {
-                                                    if (result.kind === 'merged') {
-                                                        setOpen(false);
-                                                    }
-                                                },
-                                            }
-                                        )
-                                    }
-                                >
+                                <Button isPending={isPending} onPress={dialog.confirm}>
                                     Merge
                                 </Button>
                             </AlertDialog.Footer>

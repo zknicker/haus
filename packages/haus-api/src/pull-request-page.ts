@@ -67,6 +67,8 @@ export const pullRequestMergeabilitySchema = z.discriminatedUnion('state', [
     z.object({ state: z.literal('settled') }).strict(),
 ]);
 
+export const pullRequestPagePartSchema = z.enum(['checks', 'comments', 'files']);
+
 export const pullRequestPageSchema = z
     .object({
         author: pullRequestPersonSchema.nullable(),
@@ -74,12 +76,14 @@ export const pullRequestPageSchema = z
         bodyHtml: z.string(),
         checks: z.array(pullRequestCheckSchema),
         comments: z.array(pullRequestCommentSchema),
+        commentsTruncated: z.boolean(),
         commits: z.number().int().nonnegative(),
         createdAt: timestampSchema,
         files: z.array(pullRequestFileSchema),
         filesTruncated: z.boolean(),
         headRef: z.string().min(1),
         mergeability: pullRequestMergeabilitySchema,
+        missing: z.array(pullRequestPagePartSchema),
         previewUrl: z.url().nullable(),
         reading: pullRequestReadingSchema,
         tasks: z.array(
@@ -112,6 +116,7 @@ export const pullRequestMergeInputSchema = pullRequestKeyInputSchema
 
 export const pullRequestMergeResultSchema = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('merged') }).strict(),
+    z.object({ kind: z.literal('head-moved') }).strict(),
     z.object({ kind: z.literal('refused'), reason: z.string().min(1) }).strict(),
 ]);
 
@@ -119,6 +124,7 @@ export type PullRequestKeyInput = z.infer<typeof pullRequestKeyInputSchema>;
 export type PullRequestMergeInput = z.infer<typeof pullRequestMergeInputSchema>;
 export type PullRequestPerson = z.infer<typeof pullRequestPersonSchema>;
 export type PullRequestPage = z.infer<typeof pullRequestPageSchema>;
+export type PullRequestPagePart = z.infer<typeof pullRequestPagePartSchema>;
 export type PullRequestPageResult = z.infer<typeof pullRequestPageResultSchema>;
 export type PullRequestCheck = z.infer<typeof pullRequestCheckSchema>;
 export type PullRequestComment = z.infer<typeof pullRequestCommentSchema>;

@@ -20,11 +20,6 @@ const pull: PagePull = {
     title: 'Fix',
     user: null,
 };
-const everyMethod = {
-    allow_merge_commit: true,
-    allow_rebase_merge: true,
-    allow_squash_merge: true,
-};
 
 function mergeability(
     change: Partial<PagePull>,
@@ -32,21 +27,21 @@ function mergeability(
 ) {
     return pullRequestMergeability({
         checks: 'passing',
+        methods: ['merge', 'squash', 'rebase'],
         pull: { ...pull, ...change },
-        repository: everyMethod,
         reviewDecision: null,
         ...rest,
     });
 }
 
 describe('pullRequestMergeability', () => {
-    test('a clean pull request offers what the repository allows, in GitHub order', () => {
+    test('a clean pull request offers the methods Haus may use, and is blocked without any', () => {
         expect(mergeability({})).toEqual({
             methods: ['merge', 'squash', 'rebase'],
             state: 'ready',
         });
         expect(mergeability({ mergeable_state: 'has_hooks' }).state).toBe('ready');
-        expect(mergeability({}, { repository: {} })).toEqual({
+        expect(mergeability({}, { methods: [] })).toEqual({
             reason: 'Haus is not allowed to merge in this repository.',
             state: 'blocked',
         });

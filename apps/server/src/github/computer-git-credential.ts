@@ -127,7 +127,7 @@ async function serverAgent(db: Reader, serverId: string, agentId: string) {
     return agent?.id ?? null;
 }
 
-async function liveInstallation(db: Reader, serverId: string, owner: string) {
+export async function liveInstallation(db: Reader, serverId: string, owner: string) {
     const [installation] = await db
         .select({
             installationId: githubInstallationsTable.installationId,

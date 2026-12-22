@@ -10,6 +10,7 @@ import {
 import { Icon } from '../../components/ui/icon.tsx';
 import { openExternalLink } from '../../lib/open-external-link.ts';
 import { IssueSection } from '../issues/issue-sections.tsx';
+import { MissingPartNote } from './missing-part-note.tsx';
 import { failingCheckMessage, quietChecksLabel } from './pull-request-model.ts';
 import { QuietGroup } from './quiet-group.tsx';
 import { type OwningTask, SendToTaskButton } from './send-to-task-button.tsx';
@@ -23,16 +24,22 @@ const checkMarks = {
 
 export function PullRequestChecks({
     checks,
+    isMissing,
     task,
     url,
-}: Pick<PullRequestPage, 'checks'> & { task: OwningTask | null; url: string }) {
-    if (checks.length === 0) {
+}: Pick<PullRequestPage, 'checks'> & {
+    isMissing: boolean;
+    task: OwningTask | null;
+    url: string;
+}) {
+    if (checks.length === 0 && !isMissing) {
         return null;
     }
     const loud = checks.filter(({ state }) => state === 'failing' || state === 'pending');
     const quiet = checks.filter((check) => !loud.includes(check));
     return (
         <IssueSection title="Checks">
+            {isMissing ? <MissingPartNote /> : null}
             {loud.length > 0 ? <CheckList checks={loud} task={task} url={url} /> : null}
             {quiet.length > 0 ? (
                 <QuietGroup label={quietChecksLabel(quiet)}>

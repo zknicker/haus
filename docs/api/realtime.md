@@ -37,7 +37,7 @@ ids and small facts, never rows.
 | `decision.onChanged` (Chat viewers, and always the addressee) | `useDecisionChangedStream` | Invalidate the Decision Message's entity; for the addressee, `decision.listOpen` |
 | `taskLabel.onUpdated` | `useTaskLabelStream` | Abort the Server's in-flight tail reads, then refetch its transcript lists and entities carrying the label; invalidate `taskLabel.list`, `claim.list` |
 | `task.onCreated` | `useTaskCreatedStream` | `task.list`, `task.listActive`, and the origin Channel's loaded pages so the new preview shows |
-| `task.onUpdated` | `useTaskUpdatedStream` | The Task's reads, `task.list`, `task.listActive`, and every cached `pullRequest.get` page that Task holds |
+| `task.onUpdated` | `useTaskUpdatedStream` | The Task's reads, `task.list`, `task.listActive`, and, when the event names a `pullRequest`, that one's `pullRequest.get` |
 | `task.onFollowUpdated` (follower only) | `useTaskFollowStream` | The Task's reads (its `followed` and unread) |
 | `imageGeneration.onUpdated` | `useImageGenerationStream` | One event per linking Message in a live Chat. Invalidate that Message's entity |
 | `reminder.onUpdated` (Owner/Admin) | `useReminderStream` | Invalidate the owner Agent's `reminder.list`, `reminder.history`, and the reminder's `reminder.runs` |

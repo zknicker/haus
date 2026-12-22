@@ -3,6 +3,7 @@ import { Card } from '@heroui/react';
 import { RelativeTime } from '../../components/time/relative-time.tsx';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { IssueSection } from '../issues/issue-sections.tsx';
+import { MissingPartNote } from './missing-part-note.tsx';
 import { commentMessage, commentPlace } from './pull-request-model.ts';
 import { PullRequestProse } from './pull-request-prose.tsx';
 import { QuietGroup } from './quiet-group.tsx';
@@ -17,15 +18,26 @@ const verdicts = {
 
 export function PullRequestComments({
     comments,
+    commentsTruncated,
+    isMissing,
     task,
-}: Pick<PullRequestPage, 'comments'> & { task: OwningTask | null }) {
-    if (comments.length === 0) {
+}: Pick<PullRequestPage, 'comments' | 'commentsTruncated'> & {
+    isMissing: boolean;
+    task: OwningTask | null;
+}) {
+    if (comments.length === 0 && !isMissing) {
         return null;
     }
     const open = comments.filter((comment) => !comment.resolved);
     const resolved = comments.filter((comment) => comment.resolved);
     return (
         <IssueSection title="Comments">
+            {isMissing ? <MissingPartNote /> : null}
+            {commentsTruncated ? (
+                <p className="text-muted text-sm">
+                    Only the newest {comments.length} comments are listed here.
+                </p>
+            ) : null}
             {open.length > 0 ? <CommentList comments={open} task={task} /> : null}
             {resolved.length > 0 ? (
                 <QuietGroup label={`${resolved.length} resolved`}>

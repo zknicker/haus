@@ -198,7 +198,9 @@ export const taskCreatedEventSchema = z
     })
     .strict();
 
-export const taskUpdatedEventSchema = taskCreatedEventSchema;
+export const taskUpdatedEventSchema = taskCreatedEventSchema.extend({
+    pullRequest: pullRequestReadingSchema.pick({ number: true, repository: true }).optional(),
+});
 
 /**
  * `task.onFollowUpdated`: the subscriber followed or unfollowed a Task. Reader

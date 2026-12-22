@@ -4,6 +4,7 @@ import * as React from 'react';
 import { type DiffHunk, parseDiffHunks } from '../../components/diff/diff-hunks.ts';
 import { DiffHunks, DiffStatBadge } from '../../components/diff/diff-view.tsx';
 import { IssueSection } from '../issues/issue-sections.tsx';
+import { MissingPartNote } from './missing-part-note.tsx';
 
 const statusLabels = {
     added: 'New',
@@ -15,7 +16,15 @@ const statusLabels = {
 export function PullRequestFiles({
     files,
     filesTruncated,
-}: Pick<PullRequestPage, 'files' | 'filesTruncated'>) {
+    isMissing,
+}: Pick<PullRequestPage, 'files' | 'filesTruncated'> & { isMissing: boolean }) {
+    if (isMissing) {
+        return (
+            <IssueSection title="Files">
+                <MissingPartNote />
+            </IssueSection>
+        );
+    }
     if (files.length === 0) {
         return null;
     }

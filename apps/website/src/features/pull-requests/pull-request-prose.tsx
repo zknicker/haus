@@ -5,7 +5,7 @@ import { WideTable } from '../mentions/reference-link.tsx';
 import { pullRequestHtmlPlugins } from './pull-request-html.ts';
 import { PullRequestLink } from './pull-request-link.tsx';
 
-const components = { a: ProseLink, table: WideTable, video: ProseVideo };
+const components = { a: ProseLink, img: ProseImage, table: WideTable, video: ProseVideo };
 
 export const PullRequestProse = React.memo(function PullRequestProse({ html }: { html: string }) {
     const plugins = React.useMemo(() => pullRequestHtmlPlugins(html), [html]);
@@ -29,6 +29,10 @@ function ProseLink({ children, href, node }: React.ComponentProps<'a'> & ExtraPr
     return <PullRequestLink url={href}>{children}</PullRequestLink>;
 }
 
+function ProseImage({ alt = '', node: _node, ...image }: React.ComponentProps<'img'> & ExtraProps) {
+    return <img {...image} alt={alt} referrerPolicy="no-referrer" />;
+}
+
 function ProseVideo({ src }: React.ComponentProps<'video'>) {
     return (
         <video className="max-w-full rounded-lg" controls preload="metadata" src={src}>
@@ -48,7 +52,13 @@ function Picture({ alt, src, width }: { alt: string; src: string; width: number 
                 onClick={() => setOpen(true)}
                 type="button"
             >
-                <img alt={alt} className="h-auto max-w-full rounded-lg" src={src} width={width} />
+                <img
+                    alt={alt}
+                    className="h-auto max-w-full rounded-lg"
+                    referrerPolicy="no-referrer"
+                    src={src}
+                    width={width}
+                />
             </button>
             {open ? (
                 <ImageLightbox

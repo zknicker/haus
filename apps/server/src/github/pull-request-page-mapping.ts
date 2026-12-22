@@ -34,7 +34,7 @@ export function pageReading(
     return {
         additions: pull.additions,
         changedFiles: pull.changed_files,
-        checks: rollupChecks(read.checkRuns, read.statuses),
+        checks: checksRollup(read),
         deletions: pull.deletions,
         headSha: pull.head.sha,
         number: source.number,
@@ -59,7 +59,7 @@ export function pageChecks({ checkRuns, statuses }: GithubPullRequestPage) {
 
 export function pageComments(read: GithubPullRequestPage) {
     const resolved = new Set(
-        read.threads.reviewThreads.nodes
+        read.reviewThreads
             .filter((thread) => thread.isResolved)
             .map((thread) => thread.comments.nodes[0]?.databaseId)
     );
@@ -112,6 +112,11 @@ export function isoDate(value: string) {
 export function webUrl(value: string | null | undefined) {
     const url = value ? URL.parse(value) : null;
     return url?.protocol === 'https:' || url?.protocol === 'http:' ? url.href : null;
+}
+
+function checksRollup({ checkRuns, missing, statuses }: GithubPullRequestPage) {
+    const known = rollupChecks(checkRuns, statuses);
+    return missing.includes('checks') && known !== 'failing' ? 'unknown' : known;
 }
 
 const wholeComment = { kind: 'comment', line: null, path: null, resolved: false } as const;

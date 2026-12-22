@@ -6,7 +6,7 @@ import type { GithubApp } from '../github/github-app.ts';
 import { attachPullRequestToTask } from '../github/task-pull-request-attach.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { publishRealtime } from '../realtime/topic.ts';
-import { prepareTaskUpdatedEvent } from '../tasks/task-events.ts';
+import { prepareTaskPullRequestEvent } from '../tasks/task-events.ts';
 import { findTaskByRef } from '../tasks/task-list.ts';
 import { agentTaskWrite } from './task-route-shell.ts';
 import { toAgentTaskRows } from './task-view.ts';
@@ -41,7 +41,7 @@ export function registerAgentPullRequestAttachRoute(
                 { app: options.githubApp, db },
                 { serverId: runner.serverId, taskId: task.id, url: input.url }
             );
-            publishRealtime([prepareTaskUpdatedEvent(task)]);
+            publishRealtime([prepareTaskPullRequestEvent(task, attached)]);
             const [row] = await toAgentTaskRows(db, runner.serverId, [task]);
             if (!row) {
                 throw new Error(`Task ${task.shortId} did not shape into a row.`);

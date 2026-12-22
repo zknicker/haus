@@ -6,7 +6,6 @@ import {
     type TargetedReadCoalescer,
     useTargetedReadCoalescer,
 } from '../../lib/targeted-read-coalescer.ts';
-import { taskPullRequestKeys } from '../pull-requests/pull-request-cache.ts';
 import { refreshTaskReads } from './task-reads.ts';
 import { useSubscriptionRestart } from './use-subscription-restart.ts';
 
@@ -36,10 +35,15 @@ export function useTaskUpdatedStream(serverId: string | undefined) {
 export function applyTaskUpdate(
     coalescer: TargetedReadCoalescer,
     queryClient: QueryClient,
-    { serverId, taskId }: TaskUpdatedEvent
+    { pullRequest, serverId, taskId }: TaskUpdatedEvent
 ) {
     refreshTaskReads(coalescer, queryClient, { serverId, taskId });
-    for (const queryKey of taskPullRequestKeys(queryClient, { serverId, taskId })) {
+    if (pullRequest) {
+        const queryKey = getQueryKey(
+            hausTrpc.pullRequest.get,
+            { ...pullRequest, serverId },
+            'query'
+        );
         coalescer.invalidate({ exact: true, queryKey });
     }
     invalidateServerReads(coalescer, serverId);

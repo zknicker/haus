@@ -69,7 +69,7 @@ export function PullRequestPage({ number, repository }: PullRequestSource) {
             </PullRequestMissing>
         );
     }
-    return <PullRequestContent page={data.page} />;
+    return <PullRequestContent onCheckAgain={refetch} page={data.page} />;
 }
 
 export function PullRequestBandControls(source: PullRequestSource) {
@@ -86,17 +86,37 @@ export function PullRequestBandControls(source: PullRequestSource) {
     );
 }
 
-function PullRequestContent({ page }: { page: PullRequest }) {
+function PullRequestContent({
+    onCheckAgain,
+    page,
+}: {
+    onCheckAgain: () => Promise<unknown>;
+    page: PullRequest;
+}) {
     const task = owningTask(page.tasks);
     return (
         <div className="min-h-0 flex-1 overflow-y-auto">
             <PageColumn className="max-w-4xl">
                 <PullRequestHeader page={page} />
-                <PullRequestStatus page={page} task={task} />
+                <PullRequestStatus onCheckAgain={onCheckAgain} page={page} task={task} />
                 {page.bodyHtml ? <PullRequestProse html={page.bodyHtml} /> : null}
-                <PullRequestChecks checks={page.checks} task={task} url={page.reading.url} />
-                <PullRequestComments comments={page.comments} task={task} />
-                <PullRequestFiles files={page.files} filesTruncated={page.filesTruncated} />
+                <PullRequestChecks
+                    checks={page.checks}
+                    isMissing={page.missing.includes('checks')}
+                    task={task}
+                    url={page.reading.url}
+                />
+                <PullRequestComments
+                    comments={page.comments}
+                    commentsTruncated={page.commentsTruncated}
+                    isMissing={page.missing.includes('comments')}
+                    task={task}
+                />
+                <PullRequestFiles
+                    files={page.files}
+                    filesTruncated={page.filesTruncated}
+                    isMissing={page.missing.includes('files')}
+                />
             </PageColumn>
         </div>
     );

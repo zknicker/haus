@@ -5,56 +5,118 @@ export const signedImage =
 export interface GithubPagePull {
     accepts: string[];
     draft: boolean;
+    failing: string[];
     headSha: string;
     hidden: 'pull' | 'repository' | null;
     mergeable: boolean | null;
     mergeableState: string;
     mergedWith: string | null;
     methods: Record<string, boolean>;
+    moreCommentPages: number;
     refusal: { message: string; status: number } | null;
+    scopes: (TokenScope & { method: string })[];
+}
+
+interface TokenScope {
+    permissions: Record<string, string>;
+    repositories: string[];
 }
 
 export function openGithubPull() {
     return {
         accepts: [],
         draft: false,
+        failing: [],
         headSha: pageHeadSha,
         hidden: null,
         mergeable: true,
         mergeableState: 'unstable',
         mergedWith: null,
-        methods: { allow_merge_commit: false, allow_rebase_merge: true, allow_squash_merge: true },
+        methods: { mergeCommitAllowed: false, rebaseMergeAllowed: true, squashMergeAllowed: true },
+        moreCommentPages: 0,
         refusal: null,
+        scopes: [],
     } satisfies GithubPagePull as GithubPagePull;
 }
 
 export async function answerPullRequestPage(pull: GithubPagePull, request: Request) {
-    const { pathname } = new URL(request.url);
+    const { pathname, searchParams } = new URL(request.url);
     if (pathname.endsWith('/access_tokens')) {
-        return Response.json({
-            expires_at: new Date(Date.now() + 3_600_000).toISOString(),
-            token: 'ghs_page',
-        });
+        return answerToken(await request.text());
+    }
+    const scope = scopeOf(request);
+    pull.scopes.push({ ...scope, method: request.method });
+    if (pull.failing.some((path) => pathname.endsWith(path))) {
+        return Response.json(
+            { message: 'Resource not accessible by integration' },
+            { status: 403 }
+        );
     }
     if (pathname === '/graphql') {
-        return Response.json(reviewThreads);
+        return Response.json({ data: { repository: { ...pull.methods, ...reviewState } } });
     }
     if (request.method === 'PUT') {
-        return answerMerge(pull, (await request.json()) as { merge_method: string; sha: string });
+        return scope.permissions.contents === 'write'
+            ? answerMerge(pull, (await request.json()) as { merge_method: string; sha: string })
+            : Response.json({ message: 'Resource not accessible by integration' }, { status: 403 });
     }
     pull.accepts.push(request.headers.get('accept') ?? '');
+    if (pathname === '/repos/acme/api/issues/1423/comments') {
+        return answerIssueComments(pull, Number(searchParams.get('page') ?? 1));
+    }
     const answers: Record<string, unknown> = {
         [`/repos/acme/api/commits/${pull.headSha}/check-runs`]: { check_runs: checkRuns },
         [`/repos/acme/api/commits/${pull.headSha}/status`]: { statuses },
-        '/repos/acme/api/issues/1423/comments': issueComments,
         '/repos/acme/api/pulls/1423/comments': lineComments,
         '/repos/acme/api/pulls/1423/files': files,
         '/repos/acme/api/pulls/1423/reviews': reviews,
-        ...(pull.hidden === 'pull' ? {} : { '/repos/acme/api/pulls/1423': pullJson(pull) }),
-        ...(pull.hidden === 'repository' ? {} : { '/repos/acme/api': pull.methods }),
+        ...(pull.hidden ? {} : { '/repos/acme/api/pulls/1423': pullJson(pull) }),
+        ...(pull.hidden === 'repository'
+            ? {}
+            : { '/repos/acme/api': { full_name: 'acme/api', ...pull.methods } }),
+        '/repos/acme/public': { full_name: 'acme/public' },
+        '/repos/acme/public/pulls/1423': pullJson(pull),
     };
     const answer = answers[pathname];
     return answer ? Response.json(answer) : notFound();
+}
+
+function answerToken(body: string) {
+    const everything = { permissions: { contents: 'write' }, repositories: [] };
+    const scope: TokenScope = { ...everything, ...(body ? JSON.parse(body) : {}) };
+    if (scope.repositories.some((name) => name !== 'api')) {
+        return Response.json(
+            {
+                message:
+                    'There is at least one repository that does not exist or is not accessible',
+            },
+            { status: 422 }
+        );
+    }
+    return Response.json({
+        expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+        token: Buffer.from(JSON.stringify(scope)).toString('base64url'),
+    });
+}
+
+function scopeOf(request: Request) {
+    const token = request.headers.get('authorization')?.replace('Bearer ', '') ?? '';
+    return JSON.parse(Buffer.from(token, 'base64url').toString()) as TokenScope;
+}
+
+function answerIssueComments(pull: GithubPagePull, page: number) {
+    const last = pull.moreCommentPages + 1;
+    const address = 'https://api.github.com/repos/acme/api/issues/1423/comments?per_page=100';
+    return Response.json(
+        issueComments.map((comment) => ({ ...comment, id: comment.id + page - 1 })),
+        page < last
+            ? {
+                  headers: {
+                      link: `<${address}&page=${page + 1}>; rel="next", <${address}&page=${last}>; rel="last"`,
+                  },
+              }
+            : {}
+    );
 }
 
 function answerMerge(pull: GithubPagePull, body: { merge_method: string; sha: string }) {
@@ -162,18 +224,14 @@ const issueComments = [
     },
 ];
 
-const reviewThreads = {
-    data: {
-        repository: {
-            pullRequest: {
-                reviewDecision: 'CHANGES_REQUESTED',
-                reviewThreads: {
-                    nodes: [
-                        { comments: { nodes: [{ databaseId: 30 }] }, isResolved: true },
-                        { comments: { nodes: [{ databaseId: 32 }] }, isResolved: false },
-                    ],
-                },
-            },
+const reviewState = {
+    pullRequest: {
+        reviewDecision: 'CHANGES_REQUESTED',
+        reviewThreads: {
+            nodes: [
+                { comments: { nodes: [{ databaseId: 30 }] }, isResolved: true },
+                { comments: { nodes: [{ databaseId: 32 }] }, isResolved: false },
+            ],
         },
     },
 };

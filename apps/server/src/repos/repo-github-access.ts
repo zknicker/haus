@@ -3,7 +3,7 @@ import { and, asc, eq, ne } from 'drizzle-orm';
 import { readAppRepositoryReach } from '../github/app-repositories.ts';
 import { GithubApiError } from '../github/github-api.ts';
 import type { GithubApp } from '../github/github-app.ts';
-import { createScopedInstallationTokens } from '../github/installation-tokens.ts';
+import { scopedTokensOf } from '../github/installation-tokens.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { githubInstallationsTable, mcpConnectionsTable } from '../postgres/schema.ts';
 
@@ -51,7 +51,7 @@ export async function readRepoGithubAccess(db: Reader, app: GithubApp | null, se
 }
 
 async function installationAccess(
-    tokens: ScopedTokens,
+    tokens: ReturnType<typeof scopedTokensOf>,
     installation: Installation | null,
     name: string
 ) {
@@ -132,17 +132,4 @@ async function readLiveInstallations(db: Reader, serverId: string) {
         }
     }
     return byOwner;
-}
-
-type ScopedTokens = ReturnType<typeof createScopedInstallationTokens>;
-const scopedTokens = new WeakMap<GithubApp, ScopedTokens>();
-
-function scopedTokensOf(app: GithubApp) {
-    const held = scopedTokens.get(app);
-    if (held) {
-        return held;
-    }
-    const created = createScopedInstallationTokens(app);
-    scopedTokens.set(app, created);
-    return created;
 }

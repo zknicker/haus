@@ -92,6 +92,25 @@ test('a pull request Haus cannot reach says so, with one way to GitHub', () => {
     expect(markup.match(/Open on GitHub/g)).toHaveLength(1);
 });
 
+test('parts GitHub did not send say so instead of looking empty', () => {
+    const markup = render({
+        kind: 'page',
+        page: testPullRequestPage({ missing: ['checks', 'comments', 'files'] }),
+    });
+
+    expect(markup.match(/GitHub did not send all of these\./g)).toHaveLength(3);
+    expect(markup).toContain('Settings page');
+});
+
+test('a long conversation says it shows only its newest comments', () => {
+    const page = testPullRequestPage({ comments: [testPullRequestComment()] });
+
+    expect(render({ kind: 'page', page })).not.toContain('Only the newest');
+    expect(render({ kind: 'page', page: { ...page, commentsTruncated: true } })).toMatch(
+        /Only the newest (<!-- -->)?1(<!-- -->)? comments are listed here\./
+    );
+});
+
 test('a pull request Haus can read keeps its way to GitHub in the band', () => {
     const markup = render(
         { kind: 'page', page: testPullRequestPage() },

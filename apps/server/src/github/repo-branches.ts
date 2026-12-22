@@ -7,7 +7,7 @@ import { requireServerMembership } from '../servers/server-access.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { GithubApiError, githubNextPage, githubRequest } from './github-api.ts';
 import type { GithubApp } from './github-app.ts';
-import { createScopedInstallationTokens } from './installation-tokens.ts';
+import { scopedTokensOf } from './installation-tokens.ts';
 
 const branchLimit = 500;
 const unavailable = { status: 'unavailable' } satisfies RepoBranches;
@@ -95,16 +95,3 @@ async function readActiveInstallation(
 
 const repoSchema = z.object({ default_branch: z.string().min(1).max(255) });
 const branchesSchema = z.array(z.object({ name: z.string().min(1).max(255) }));
-
-type ScopedTokens = ReturnType<typeof createScopedInstallationTokens>;
-const scopedTokens = new WeakMap<GithubApp, ScopedTokens>();
-
-function scopedTokensOf(app: GithubApp) {
-    const held = scopedTokens.get(app);
-    if (held) {
-        return held;
-    }
-    const created = createScopedInstallationTokens(app);
-    scopedTokens.set(app, created);
-    return created;
-}
