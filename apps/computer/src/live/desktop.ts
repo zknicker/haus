@@ -79,7 +79,7 @@ async function openEngine(host: ScreenHost, engine: string) {
     try {
         const args = await relayArguments(dir, token, port);
         host.signal.throwIfAborted();
-        const child = Bun.spawn([engine, ...args], {
+        const child = Bun.spawn(['/usr/bin/caffeinate', '-du', engine, ...args], {
             stdin: 'ignore',
             stdout: 'ignore',
             stderr: 'ignore',

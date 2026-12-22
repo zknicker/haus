@@ -30,12 +30,12 @@ install fails, run `npx --yes screen-relay@0.2.0 install` as that user to see th
    Computer is a LaunchAgent and runs only while its user is logged in, so after a reboot without
    auto-login every command is refused "nobody is logged in".
 5. **Never sleep.** System Settings → Energy: prevent automatic sleeping and turn off "Put hard
-   disks to sleep". Haus holds the display awake only while an act command runs and wakes a
-   sleeping display first, but it can't wake a Mac that is asleep. There is no Keep awake setting.
-6. **Choose a lock policy.** A locked screen refuses every command, look or act, with "the screen is
-   locked; ask @you to unlock it". If Captains should work unattended, set "Require password after
-   screen saver begins or display is turned off" to a long delay or Never, and keep the screen saver
-   off. Fast user switching to another account also refuses until you switch back.
+   disks to sleep". Haus keeps the display awake during full-screen Live and while an act command
+   runs. It can wake a display on a running Mac. It can’t wake a sleeping Mac.
+6. **Choose a lock policy.** macOS can report a dimmed display as locked even when it won’t
+   ask for a password on wake. Haus wakes the display and checks the console again. If it stays
+   locked, unlock it locally or through Screen Sharing. Fast user switching to another account
+   also blocks access until you switch back.
 
 Stop Agent Input on the Device page works from any machine, because Stop goes through the Server.
 
