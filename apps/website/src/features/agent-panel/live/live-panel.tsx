@@ -1,13 +1,16 @@
 import type { LiveSurface } from '@haus/api';
-import { Button } from '@heroui/react';
-import { Cancel01Icon, ComputerIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { Button, Toolbar, Tooltip } from '@heroui/react';
+import { ArrowExpandIcon, ArrowShrinkIcon, ComputerIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { Icon } from '../../../components/ui/icon.tsx';
+import { LoadingMark } from '../../../components/ui/loading-mark.tsx';
+import { TooltipGroup, TooltipGroupContent } from '../../../components/ui/tooltip-group.tsx';
 import { useComputers } from '../../../hooks/servers/use-computers.ts';
 import { cn } from '../../../lib/utils.ts';
 import { liveScreenReady } from '../../computers/computer-use-model.ts';
 import { LiveSetupDialog } from '../../computers/live-setup-dialog.tsx';
 import type { LiveTarget } from './live-state.ts';
+import { CloseButton, ControlFooter, ScreenStatus } from './live-viewer-controls.tsx';
 import { screenInput } from './screen-input.ts';
 import { useLiveScreen } from './use-live-screen.ts';
 
@@ -46,8 +49,8 @@ export function LivePanel({ target, onClose }: { target: LiveTarget; onClose: ()
                 </div>
                 <p className="text-sm">
                     {ready
-                        ? 'The entire display will be visible, including other apps and notifications.'
-                        : 'Finish setting up Live on this Mac to see other apps and sign-in windows.'}
+                        ? 'You’ll see all open apps and notifications.'
+                        : 'Set up screen access to see other apps on this Mac.'}
                 </p>
                 <div className="flex flex-wrap gap-2">
                     <Button
@@ -73,36 +76,6 @@ export function LivePanel({ target, onClose }: { target: LiveTarget; onClose: ()
             onSetup={() => setSetup(true)}
             onSwitch={() => setSurface(surface === 'browser' ? null : 'browser')}
         />
-    );
-}
-
-function CloseButton({ onClose }: { onClose: () => void }) {
-    return (
-        <Button aria-label="Close live view" isIconOnly onPress={onClose} size="sm" variant="ghost">
-            <Icon aria-hidden="true" icon={Cancel01Icon} size={16} />
-        </Button>
-    );
-}
-
-function screenStatus(control: boolean, ready: boolean, surface: LiveSurface, error: string) {
-    if (control) {
-        return 'You have control · Agent input paused';
-    }
-    if (ready) {
-        return surface === 'browser' ? 'Live · Browser tab' : 'Live · Entire screen';
-    }
-    return error ? 'Live view unavailable' : 'Connecting…';
-}
-function ControlFooter({ canSwitch, onSwitch }: { canSwitch: boolean; onSwitch: () => void }) {
-    return (
-        <>
-            {canSwitch ? (
-                <Button size="sm" variant="ghost" onPress={onSwitch}>
-                    View entire screen
-                </Button>
-            ) : null}
-            <span className="text-muted text-sm">Shift + Esc to give back control</span>
-        </>
     );
 }
 
@@ -161,45 +134,41 @@ function Viewer({
                 large ? 'fixed inset-0' : 'relative'
             )}
         >
-            <div className="flex flex-wrap items-center gap-2">
-                <Icon aria-hidden="true" icon={ComputerIcon} size={16} />
+            <div className="flex items-center gap-2">
+                <Icon icon={ComputerIcon} size={16} className="text-muted" />
                 <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{target.name}</h2>
                 {control ? (
                     <Button onPress={giveBack} size="sm">
                         Give back to Agent
                     </Button>
                 ) : (
-                    <>
-                        {ready ? (
-                            <Button
-                                size="sm"
-                                variant="ghost"
-                                onPress={() => setExpanded(!expanded)}
-                            >
-                                {expanded ? 'Show in panel' : 'Expand'}
-                            </Button>
-                        ) : null}
-                        <CloseButton onClose={onClose} />
-                    </>
+                    <TooltipGroup placement="bottom">
+                        <Toolbar aria-label="Live view controls">
+                            {ready ? (
+                                <Tooltip>
+                                    <Button
+                                        aria-label={expanded ? 'Show in panel' : 'Expand'}
+                                        size="sm"
+                                        variant="ghost"
+                                        isIconOnly
+                                        onPress={() => setExpanded(!expanded)}
+                                    >
+                                        <Icon
+                                            icon={expanded ? ArrowShrinkIcon : ArrowExpandIcon}
+                                            size={16}
+                                        />
+                                    </Button>
+                                    <TooltipGroupContent>
+                                        {expanded ? 'Show in panel' : 'Expand'}
+                                    </TooltipGroupContent>
+                                </Tooltip>
+                            ) : null}
+                            <CloseButton onClose={onClose} />
+                        </Toolbar>
+                    </TooltipGroup>
                 )}
             </div>
-            <div className="text-muted flex flex-wrap items-center gap-2 text-sm" role="status">
-                {ready ? (
-                    <span
-                        className={
-                            control
-                                ? 'bg-accent size-1.5 rounded-full'
-                                : 'bg-success size-1.5 rounded-full'
-                        }
-                    />
-                ) : null}
-                {screenStatus(control, ready, surface, error)}
-            </div>
-            {origin ? (
-                <span className="text-sm break-all select-text" dir="ltr">
-                    {origin}
-                </span>
-            ) : null}
+            <ScreenStatus control={control} ready={ready} origin={origin} surface={surface} />
             <div
                 className={cn(
                     'bg-surface relative min-h-0 overflow-hidden rounded-lg',
@@ -225,7 +194,14 @@ function Viewer({
                 ) : null}
                 {!ready ? (
                     <div className="bg-surface absolute inset-0 grid place-content-center overflow-auto p-3 text-sm break-words">
-                        {error || 'Waiting for the screen…'}
+                        {error ? (
+                            <p role="alert">{error}</p>
+                        ) : (
+                            <div className="text-muted flex items-center gap-2" role="status">
+                                <LoadingMark aria-hidden />
+                                Connecting…
+                            </div>
+                        )}
                     </div>
                 ) : null}
             </div>
@@ -246,7 +222,7 @@ function Viewer({
                             </Button>
                         ) : null}
                         {error ? (
-                            <div className="flex gap-2">
+                            <div className="ms-auto flex gap-2">
                                 <Button onPress={onSetup} size="sm" variant="ghost">
                                     Check setup
                                 </Button>
@@ -256,6 +232,7 @@ function Viewer({
                             </div>
                         ) : (
                             <Button
+                                className="ms-auto"
                                 isDisabled={!ready}
                                 onPress={() => send({ kind: 'take' })}
                                 size="sm"

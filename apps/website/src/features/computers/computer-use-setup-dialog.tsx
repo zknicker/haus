@@ -6,6 +6,7 @@ import { writeClipboardText } from '../../lib/clipboard.ts';
 import type { ComputerUsePermission } from './computer-use-model.ts';
 
 export function ComputerUseSetupDialog({
+    recheck,
     appPath,
     deviceName,
     onClose,
@@ -14,6 +15,7 @@ export function ComputerUseSetupDialog({
     permission,
     wrongMac,
 }: {
+    recheck?: React.ReactNode;
     appPath: string;
     deviceName: string;
     onClose: () => void;
@@ -41,6 +43,7 @@ export function ComputerUseSetupDialog({
         >
             <Modal.Container size="sm">
                 <Modal.Dialog>
+                    <Modal.CloseTrigger />
                     <Modal.Header>
                         <Modal.Heading>
                             {permission.id === 'accessibility'
@@ -73,17 +76,14 @@ export function ComputerUseSetupDialog({
                         </div>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button slot="close" variant="ghost">
-                            Close
-                        </Button>
                         <Button
                             onPress={async () => setCopied(await copyPath(appPath))}
-                            variant={onSettings ? 'secondary' : 'primary'}
+                            variant="secondary"
                         >
                             <Icon icon={Copy01Icon} size={16} />
                             {copied ? 'Copied' : 'Copy path'}
                         </Button>
-                        {onSettings ? <Button onPress={onSettings}>Open Settings</Button> : null}
+                        {onSettings ? <Button onPress={onSettings}>Open Settings</Button> : recheck}
                     </Modal.Footer>
                 </Modal.Dialog>
             </Modal.Container>
