@@ -1239,57 +1239,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/agent/skills/create": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create an agent-authored skill. */
-        post: operations["createAgentSkill"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/agent/skills/patch": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Replace an owned skill's SKILL.md. */
-        post: operations["patchAgentSkill"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/agent/skills/write-file": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Write an owned skill support file. */
-        post: operations["writeAgentSkillFile"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/events": {
         parameters: {
             query?: never;
@@ -2207,8 +2156,6 @@ export interface components {
         AgentSkillId: string;
         AgentSkillSummary: {
             description: string;
-            editable: boolean;
-            enabledForYou: boolean;
             id: components["schemas"]["AgentSkillId"];
             name: string;
         };
@@ -2218,8 +2165,6 @@ export interface components {
         AgentSkillViewResponse: {
             content: string;
             description: string;
-            editable: boolean;
-            enabledForYou: boolean;
             hash: string;
             id: components["schemas"]["AgentSkillId"];
             name: string;
@@ -2227,34 +2172,6 @@ export interface components {
                 hash: string;
                 path: string;
             }[];
-        };
-        AgentSkillCreateRequest: {
-            content: string;
-            description: string;
-            name: string;
-        };
-        AgentSkillCreateResponse: {
-            skill: components["schemas"]["AgentSkillSummary"];
-        };
-        AgentSkillPatchRequest: {
-            content: string;
-            expectedHash: string;
-            skillId: components["schemas"]["AgentSkillId"];
-        };
-        AgentSkillWriteFileRequest: {
-            content: string;
-            expectedHash: string | null;
-            filePath: string;
-            skillId: components["schemas"]["AgentSkillId"];
-        };
-        AgentSkillChange: {
-            afterHash: string;
-            beforeHash: string | null;
-            path: string;
-            skillId: components["schemas"]["AgentSkillId"];
-        };
-        AgentSkillChangeResponse: {
-            change: components["schemas"]["AgentSkillChange"];
         };
         Id: string;
         ChatId: string;
@@ -4793,81 +4710,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentSkillViewResponse"];
-                };
-            };
-            default: components["responses"]["AgentError"];
-        };
-    };
-    createAgentSkill: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AgentSkillCreateRequest"];
-            };
-        };
-        responses: {
-            /** @description Created skill. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentSkillCreateResponse"];
-                };
-            };
-            default: components["responses"]["AgentError"];
-        };
-    };
-    patchAgentSkill: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AgentSkillPatchRequest"];
-            };
-        };
-        responses: {
-            /** @description Skill file change. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentSkillChangeResponse"];
-                };
-            };
-            default: components["responses"]["AgentError"];
-        };
-    };
-    writeAgentSkillFile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AgentSkillWriteFileRequest"];
-            };
-        };
-        responses: {
-            /** @description Skill file change. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentSkillChangeResponse"];
                 };
             };
             default: components["responses"]["AgentError"];

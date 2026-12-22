@@ -1706,66 +1706,6 @@ paths:
                 $ref: '#/components/schemas/AgentSkillViewResponse'
         default:
           $ref: '#/components/responses/AgentError'
-  /api/agent/skills/create:
-    post:
-      operationId: createAgentSkill
-      tags: [Agent CLI]
-      summary: Create an agent-authored skill.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AgentSkillCreateRequest'
-      responses:
-        '200':
-          description: Created skill.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AgentSkillCreateResponse'
-        default:
-          $ref: '#/components/responses/AgentError'
-  /api/agent/skills/patch:
-    post:
-      operationId: patchAgentSkill
-      tags: [Agent CLI]
-      summary: Replace an owned skill's SKILL.md.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AgentSkillPatchRequest'
-      responses:
-        '200':
-          description: Skill file change.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AgentSkillChangeResponse'
-        default:
-          $ref: '#/components/responses/AgentError'
-  /api/agent/skills/write-file:
-    post:
-      operationId: writeAgentSkillFile
-      tags: [Agent CLI]
-      summary: Write an owned skill support file.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AgentSkillWriteFileRequest'
-      responses:
-        '200':
-          description: Skill file change.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AgentSkillChangeResponse'
-        default:
-          $ref: '#/components/responses/AgentError'
   /api/events:
     get:
       operationId: listEvents
@@ -3436,11 +3376,9 @@ components:
     AgentSkillSummary:
       type: object
       additionalProperties: false
-      required: [description, editable, enabledForYou, id, name]
+      required: [description, id, name]
       properties:
         description: { type: string }
-        editable: { type: boolean }
-        enabledForYou: { type: boolean }
         id:
           $ref: '#/components/schemas/AgentSkillId'
         name: { type: string }
@@ -3456,12 +3394,10 @@ components:
     AgentSkillViewResponse:
       type: object
       additionalProperties: false
-      required: [content, description, editable, enabledForYou, hash, id, name, supportFiles]
+      required: [content, description, hash, id, name, supportFiles]
       properties:
         content: { type: string }
         description: { type: string }
-        editable: { type: boolean }
-        enabledForYou: { type: boolean }
         hash: { type: string }
         id:
           $ref: '#/components/schemas/AgentSkillId'
@@ -3475,57 +3411,6 @@ components:
             properties:
               hash: { type: string }
               path: { type: string }
-    AgentSkillCreateRequest:
-      type: object
-      additionalProperties: false
-      required: [content, description, name]
-      properties:
-        content: { type: string, minLength: 1 }
-        description: { type: string, minLength: 1 }
-        name: { type: string, minLength: 1 }
-    AgentSkillCreateResponse:
-      type: object
-      additionalProperties: false
-      required: [skill]
-      properties:
-        skill:
-          $ref: '#/components/schemas/AgentSkillSummary'
-    AgentSkillPatchRequest:
-      type: object
-      additionalProperties: false
-      required: [content, expectedHash, skillId]
-      properties:
-        content: { type: string, minLength: 1 }
-        expectedHash: { type: string, minLength: 1 }
-        skillId:
-          $ref: '#/components/schemas/AgentSkillId'
-    AgentSkillWriteFileRequest:
-      type: object
-      additionalProperties: false
-      required: [content, expectedHash, filePath, skillId]
-      properties:
-        content: { type: string }
-        expectedHash: { type: [string, 'null'], minLength: 1 }
-        filePath: { type: string, minLength: 1 }
-        skillId:
-          $ref: '#/components/schemas/AgentSkillId'
-    AgentSkillChange:
-      type: object
-      additionalProperties: false
-      required: [afterHash, beforeHash, path, skillId]
-      properties:
-        afterHash: { type: string }
-        beforeHash: { type: [string, 'null'] }
-        path: { type: string }
-        skillId:
-          $ref: '#/components/schemas/AgentSkillId'
-    AgentSkillChangeResponse:
-      type: object
-      additionalProperties: false
-      required: [change]
-      properties:
-        change:
-          $ref: '#/components/schemas/AgentSkillChange'
     Id:
       type: string
       minLength: 1

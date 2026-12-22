@@ -593,7 +593,7 @@ _Avoid_: Runtime plugin, harness setting, bundled feature
 
 **Agent skill library**:
 The canonical, writable `skills/` directory owned by one Agent inside one Computer attachment.
-The Agent may create, edit, or delete its skills through `haus skill`; a human may explicitly
+The Agent creates, edits, or deletes its skills as files in its `drive/` folder; a human may explicitly
 import a selected bundle from the physical machine into this directory while the Computer is
 online. Its contents are the exact skill set exposed to every executor the Agent uses. Changing
 the Agent's runtime or model never changes, copies, converts, or filters this library. The Computer
