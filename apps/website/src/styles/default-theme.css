@@ -344,6 +344,18 @@
     --side-pane: transparent;
 }
 
+/*
+ * Menus and popovers sit one step above the theme's cards, tables and dialogs.
+ * A hover card carries `.dark` inside either theme and sets its own ground.
+ */
+[data-theme="dark"],
+.dark:not(.hover-card__content) {
+    --overlay: color-mix(in oklab, var(--surface) 88%, var(--foreground));
+    --overlay-fill: color-mix(in oklab, var(--foreground) 8%, transparent);
+    --overlay-fill-hover: color-mix(in oklab, var(--foreground) 12%, transparent);
+    --overlay-muted: color-mix(in oklab, var(--muted) 78%, var(--foreground));
+}
+
 [data-theme="dark"],
 .dark {
     --task-working: #ebba42;
@@ -366,12 +378,6 @@
     --reaction-puff: rgba(120, 122, 134, 0.45);
     --reaction-speck: rgba(170, 172, 184, 0.7);
     --reaction-diecut: #0a0a0b;
-
-    /* Menus and popovers sit one step above the theme's cards, tables and dialogs. */
-    --overlay: color-mix(in oklab, var(--surface) 88%, var(--foreground));
-    --overlay-fill: color-mix(in oklab, var(--foreground) 8%, transparent);
-    --overlay-fill-hover: color-mix(in oklab, var(--foreground) 12%, transparent);
-    --overlay-muted: color-mix(in oklab, var(--muted) 78%, var(--foreground));
 
     /* Lifted off the near-black page (12%) and its popovers (30%) so the
        tooltip still separates; HeroUI's dark overlay shadow adds the rim. */

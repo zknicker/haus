@@ -15,6 +15,7 @@ export const channelHashGlyph: IconSvgElement = HashtagIcon;
 
 let catalog: ChannelIconCatalog | null = null;
 let loading: Promise<ChannelIconCatalog> | null = null;
+let failed = false;
 const listeners = new Set<() => void>();
 
 export function loadChannelIconCatalog() {
@@ -34,6 +35,10 @@ export function loadChannelIconCatalog() {
         })
         .catch((error: unknown) => {
             loading = null;
+            failed = true;
+            for (const listener of listeners) {
+                listener();
+            }
             throw error;
         });
 
@@ -54,8 +59,20 @@ export function useChannelIconCatalog(enabled = true) {
 
 export function useChannelIconGlyph(name: string | null | undefined) {
     const loaded = useChannelIconCatalog(Boolean(name));
+    const isMissing = React.useSyncExternalStore(subscribe, hasFailed, hasFailed);
 
-    return (name ? loaded?.byName.get(name)?.glyph : null) ?? channelHashGlyph;
+    return channelIconGlyph(loaded, name, isMissing);
+}
+
+export function channelIconGlyph(
+    loaded: ChannelIconCatalog | null,
+    name: string | null | undefined,
+    isMissing: boolean
+) {
+    if (!name || isMissing) {
+        return channelHashGlyph;
+    }
+    return loaded ? (loaded.byName.get(name)?.glyph ?? channelHashGlyph) : null;
 }
 
 export function filterChannelIcons(entries: readonly ChannelIconEntry[], query: string) {
@@ -82,4 +99,8 @@ function subscribe(listener: () => void) {
 
 function getCatalog() {
     return catalog;
+}
+
+function hasFailed() {
+    return failed && catalog === null;
 }

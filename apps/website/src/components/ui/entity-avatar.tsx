@@ -1,6 +1,8 @@
 import { Avatar } from '@heroui/react';
 import * as React from 'react';
 
+const slowImageMs = 600;
+
 export type EntityAvatarSize = 'lg' | 'md' | 'sm';
 
 export interface EntityAvatarProps {
@@ -36,7 +38,9 @@ export const EntityAvatar = React.memo(function EntityAvatar({
             }
         >
             {src ? <EntityAvatarImage name={name} src={src} /> : null}
-            <Avatar.Fallback>{getEntityInitials(name)}</Avatar.Fallback>
+            <Avatar.Fallback delayMs={src ? slowImageMs : undefined}>
+                {getEntityInitials(name)}
+            </Avatar.Fallback>
         </Avatar>
     );
 });

@@ -50,12 +50,14 @@ export function ChannelIconBox({
             )}
             style={{ ...boxStyle, ...getChannelColorStyle(color) }}
         >
-            <Icon
-                className={cn('shrink-0', iconClassName)}
-                icon={glyph}
-                size={variant.iconSize}
-                style={{ height: variant.iconSize, width: variant.iconSize }}
-            />
+            {glyph ? (
+                <Icon
+                    className={cn('shrink-0', iconClassName)}
+                    icon={glyph}
+                    size={variant.iconSize}
+                    style={{ height: variant.iconSize, width: variant.iconSize }}
+                />
+            ) : null}
         </span>
     );
 }

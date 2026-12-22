@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 const themeCss = readFileSync(join(import.meta.dir, 'default-theme.css'), 'utf8');
 const themes = join(import.meta.dir, 'themes');
-const darkBlock = blockAfter('[data-theme="dark"],\n.dark {');
+const darkBlock = blockAfter('[data-theme="dark"],\n.dark:not(.hover-card__content) {');
 
 test('dark menus take their ground from the card, one step up', () => {
     expect(darkBlock).toContain(

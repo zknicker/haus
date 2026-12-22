@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import type { IconSvgElement } from '@hugeicons/react';
-import { type ChannelIconEntry, filterChannelIcons } from './channel-icon-catalog.ts';
+import {
+    type ChannelIconEntry,
+    channelHashGlyph,
+    channelIconGlyph,
+    filterChannelIcons,
+} from './channel-icon-catalog.ts';
 
 const glyph = [] as unknown as IconSvgElement;
 
@@ -15,6 +20,17 @@ const entries: ChannelIconEntry[] = [
     },
     { glyph, group: 'Food', keywords: ['coffee', 'cup'], label: 'Coffee Cup', name: 'CoffeeIcon' },
 ];
+
+test('a chosen icon is blank until it loads, and # stands only for none or a missing one', () => {
+    const rocket = [] as unknown as IconSvgElement;
+    const entry = { ...entries[0], glyph: rocket } as ChannelIconEntry;
+    const loaded = { byName: new Map([[entry.name, entry]]), entries: [entry], groups: [] };
+    expect(channelIconGlyph(null, 'RocketIcon', false)).toBeNull();
+    expect(channelIconGlyph(loaded, 'RocketIcon', false)).toBe(rocket);
+    expect(channelIconGlyph(null, null, false)).toBe(channelHashGlyph);
+    expect(channelIconGlyph(null, 'RocketIcon', true)).toBe(channelHashGlyph);
+    expect(channelIconGlyph(loaded, 'GoneIcon', false)).toBe(channelHashGlyph);
+});
 
 describe('filterChannelIcons', () => {
     test('keeps every icon for an empty query', () => {

@@ -158,9 +158,7 @@ test('previews Channels with activity beside the title and overlapping member av
     expect(markup).toContain('haus-hover-card__faces');
     expect(markup).toContain('Project members');
     expect(markup).toContain('-space-x-2');
-    expect(markup).toContain('ZK');
-    expect(markup).toContain('BL');
-    expect(markup).toContain('TI');
+    expect(markup.match(/class="avatar /gu)).toHaveLength(3);
     expect(markup).not.toContain('chip');
     expect(markup).not.toContain('· Channel');
     expect(markup).not.toContain('3 members');
