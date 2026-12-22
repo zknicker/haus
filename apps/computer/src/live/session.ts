@@ -1,7 +1,7 @@
 import { liveCommandSchema, type LiveCommand, type LiveEvent, type LiveResult } from '@haus/api';
 import { startBrowser } from './browser.ts';
 import { screenControl } from './control.ts';
-import { startDesktop, installRelay } from './desktop.ts';
+import { startDesktop, DesktopSetupError } from './desktop.ts';
 import type { ScreenSource, ScreenHost } from './source.ts';
 
 type Open = Extract<LiveCommand['action'], { kind: 'open' }>;
@@ -119,8 +119,8 @@ function openScreen(id: string, open: Open, context: Attach) {
             source = ready;
         })
         .catch((error: unknown) => {
-            if (error instanceof Error && error.message === installRelay) {
-                fail(installRelay);
+            if (error instanceof DesktopSetupError) {
+                fail(error.message);
                 return;
             }
             fail(

@@ -4,7 +4,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import type { LiveInput } from '@haus/api';
+import type { LiveInput, ScreenRefusal } from '@haus/api';
 import {
     encodeAck,
     encodeInput,
@@ -19,7 +19,13 @@ import { prepareScreen } from '../desktop/desktop-preflight.ts';
 import { liveSetup, relayEnginePath } from './setup.ts';
 import type { ScreenHost, ScreenSource } from './source.ts';
 
-export const installRelay = 'Finish setting up Live on this Mac to view the entire screen.';
+export class DesktopSetupError extends Error {}
+
+const screenMessages: Record<ScreenRefusal, string> = {
+    locked: 'This Mac is locked. Unlock it on the Mac or through Screen Sharing, then try again.',
+    'no-session': 'Sign in on this Mac, then try again.',
+    'switched-out': 'Switch to the Mac user running Haus Computer, then try again.',
+};
 function localPort() {
     return new Promise<number>((resolve, reject) => {
         const socket = createServer();
@@ -119,10 +125,16 @@ function connectEngine(target: ReturnType<typeof socketTarget>, host: ScreenHost
 
 export async function startDesktop(host: ScreenHost) {
     if (liveSetup.status() !== 'installed') {
-        throw new Error(installRelay);
+        throw new DesktopSetupError(
+            'Finish setting up Live on this Mac to view the entire screen.'
+        );
     }
-    if (process.platform !== 'darwin' || (await prepareScreen(host.signal))) {
-        throw new Error('The Mac needs an unlocked display.');
+    if (process.platform !== 'darwin') {
+        throw new DesktopSetupError('Entire screen requires a Mac.');
+    }
+    const refusal = await prepareScreen(host.signal);
+    if (refusal) {
+        throw new DesktopSetupError(screenMessages[refusal]);
     }
     const socket = await openEngine(host, relayEnginePath());
     let generation = 0;
