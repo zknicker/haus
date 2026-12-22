@@ -1,9 +1,9 @@
 import type { PullRequestReading } from '@haus/api';
 import { ListView } from '@heroui-pro/react';
-import { toast } from '@heroui/react';
 import { GitPullRequestIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../../components/ui/icon.tsx';
-import { openExternalLink } from '../../../lib/open-external-link.ts';
+import { opensPlace } from '../../../hooks/desktop-tabs/tab-open-gesture.ts';
+import { useOpenPullRequest } from '../../pull-requests/use-open-pull-request.ts';
 import { pullRequestCheckLabels, pullRequestStateChip } from './task-work-model.ts';
 
 const stateTones = {
@@ -13,6 +13,7 @@ const stateTones = {
 } as const;
 
 export function PullRequestRows({ readings }: { readings: readonly PullRequestReading[] }) {
+    const openPullRequest = useOpenPullRequest();
     return (
         <ListView
             aria-label="Pull requests"
@@ -22,6 +23,7 @@ export function PullRequestRows({ readings }: { readings: readonly PullRequestRe
         >
             {(reading) => (
                 <ListView.Item
+                    {...opensPlace}
                     id={reading.url}
                     textValue={`${reading.repository}#${reading.number}`}
                 >
@@ -55,8 +57,4 @@ export function PullRequestRows({ readings }: { readings: readonly PullRequestRe
 
 function repositoryName(reading: Pick<PullRequestReading, 'repository'>) {
     return reading.repository.split('/').at(-1) ?? reading.repository;
-}
-
-function openPullRequest(url: string) {
-    openExternalLink(url).catch(() => toast.danger('Could not open the pull request'));
 }

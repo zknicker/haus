@@ -280,6 +280,10 @@ On desktop, the Settings → Preferences → **Open links in your browser** swit
 clicked in the App (messages, chips, Haus pages) to the default browser instead of a Haus tab; links inside a web page
 stay in Haus either way, and a link the system refuses opens as a tab.
 
+GitHub links clicked in the App never open a web tab, because the built-in browser is signed out of
+GitHub. A pull request opens its [page](pull-requests.md), a place like an Issue or a Task, and every
+other GitHub link opens in the default browser.
+
 ## Desktop ownership
 
 The App owns tabs, panes, and history (`hooks/desktop-tabs/`); Electron owns only live web pages

@@ -235,7 +235,8 @@ skip, no remind, and no Undo.
 
 ## Pull requests
 
-- **Read-only.** Haus never acts on a pull request.
+- **Read-only on iPhone.** Merging is on the desktop and web
+  [pull request page](../docs/features/pull-requests.md).
 - **The list** groups readings as Ready, Waiting on checks, and Draft.
 - **The detail** shows:
   - the Captain whose crew opened it, and when Haus last read it

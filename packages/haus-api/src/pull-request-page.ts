@@ -86,6 +86,7 @@ export const pullRequestPageSchema = z
             z
                 .object({
                     archived: z.boolean(),
+                    chatId: idSchema.nullable(),
                     id: idSchema,
                     shortId: taskShortIdSchema,
                     title: taskTitleSchema,
@@ -114,6 +115,9 @@ export const pullRequestMergeResultSchema = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('refused'), reason: z.string().min(1) }).strict(),
 ]);
 
+export type PullRequestKeyInput = z.infer<typeof pullRequestKeyInputSchema>;
+export type PullRequestMergeInput = z.infer<typeof pullRequestMergeInputSchema>;
+export type PullRequestPerson = z.infer<typeof pullRequestPersonSchema>;
 export type PullRequestPage = z.infer<typeof pullRequestPageSchema>;
 export type PullRequestPageResult = z.infer<typeof pullRequestPageResultSchema>;
 export type PullRequestCheck = z.infer<typeof pullRequestCheckSchema>;

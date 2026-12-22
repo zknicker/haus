@@ -62,6 +62,27 @@ describe('external link handlers', () => {
             'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility',
         ]);
     });
+    test('GitHub links leave for the system browser, where the person is signed in', () => {
+        const browser = [];
+        const external = [];
+        const webContents = createWebContents();
+        registerExternalLinkHandlers(
+            { webContents },
+            {
+                appUrl: 'https://haus.chat',
+                openBrowser: (url) => browser.push(url),
+                openExternal: (url) => external.push(url),
+            }
+        );
+        webContents.openHandler({ url: 'https://github.com/acme/api/issues/4' });
+        webContents.navigate(createNavigationEvent(), 'https://gist.github.com/acme/1');
+        webContents.openHandler({ url: 'https://notgithub.com/acme' });
+        expect(external).toEqual([
+            'https://github.com/acme/api/issues/4',
+            'https://gist.github.com/acme/1',
+        ]);
+        expect(browser).toEqual(['https://notgithub.com/acme']);
+    });
     test('opens new-window links in the desktop browser and denies Haus windows', () => {
         const opened = [];
         const webContents = createWebContents();

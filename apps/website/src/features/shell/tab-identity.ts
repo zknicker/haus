@@ -1,9 +1,9 @@
-import { type Agent, type Chat, isTaskShortId } from '@haus/api';
+import type { Agent, Chat } from '@haus/api';
 import type { TabLocation } from '../../hooks/desktop-tabs/desktop-tabs-model.ts';
 import type { BrowserTab } from '../../lib/desktop-browser.ts';
-import { parseArtifactPageKey } from '../../routes/app/desktop-page-paths.ts';
-import { type AppSection, resolveActiveSection } from '../../routes/app/server-route-state.ts';
+import type { AppSection } from '../../routes/app/server-route-state.ts';
 import { settingsPageLabel } from '../settings/layout/navigation.ts';
+import { parseTabPath } from './tab-path.ts';
 
 export interface TabIdentity {
     label: string;
@@ -17,7 +17,15 @@ export type TabMark =
     | { kind: 'favicon'; loading: boolean; url: string | null }
     | {
           kind: 'glyph';
-          glyph: 'artifact' | 'files' | 'home' | 'inbox' | 'newTab' | 'task' | AppSection;
+          glyph:
+              | 'artifact'
+              | 'files'
+              | 'home'
+              | 'inbox'
+              | 'newTab'
+              | 'pullRequest'
+              | 'task'
+              | AppSection;
       }
     | { kind: 'none' };
 
@@ -36,6 +44,7 @@ export type TabPage =
     | { kind: 'inbox' }
     | { code: string; kind: 'issue' }
     | { kind: 'newTab' }
+    | { kind: 'pullRequest'; name: string; repository: string }
     | { kind: 'section'; section: AppSection }
     | { kind: 'settings'; page: string }
     | { kind: 'task'; shortId: string };
@@ -54,68 +63,6 @@ export function parseTabPage(location: TabLocation) {
     }
     return parseTabPath(location.path);
 }
-
-function parseTabPath(path: string) {
-    const [pathname = '', search = ''] = path.split('?');
-    const segments = pathname.split('/').map(decodeSegment);
-    const slug = segments[2] ?? '';
-    const [section = '', first = '', second = ''] = segments.slice(3);
-    if (section === '' && segments.length <= 4) {
-        return { kind: 'home' } satisfies TabPage;
-    }
-    if (section === 'inbox') {
-        return { kind: 'inbox' } satisfies TabPage;
-    }
-    const idPage = first && Object.hasOwn(idPages, section) ? idPages[section as IdSection] : null;
-    if (idPage && first) {
-        return idPage(first);
-    }
-    return parseSectionPage({ first, pathname, search, second, section, slug });
-}
-
-function parseSectionPage({
-    first,
-    pathname,
-    search,
-    second,
-    section,
-    slug,
-}: {
-    first: string;
-    pathname: string;
-    search: string;
-    second: string;
-    section: string;
-    slug: string;
-}) {
-    switch (section) {
-        case 'artifacts':
-            return (
-                first
-                    ? artifactPage(first, new URLSearchParams(search))
-                    : sectionPage(pathname, slug)
-            ) satisfies TabPage;
-        case 'issues':
-            return (
-                first && !second ? { code: first, kind: 'issue' } : sectionPage(pathname, slug)
-            ) satisfies TabPage;
-        case 'tasks':
-            return tasksPage(first, second) ?? sectionPage(pathname, slug);
-        case 'settings':
-            return { kind: 'settings', page: first } satisfies TabPage;
-        default:
-            return sectionPage(pathname, slug);
-    }
-}
-
-const idPages = {
-    agents: (agentId: string) => ({ agentId, kind: 'agent' }),
-    chats: (chatId: string) => ({ chatId, kind: 'chat' }),
-    captain: (agentId: string) => ({ agentId, kind: 'captain' }),
-    files: (chatId: string) => ({ chatId, kind: 'files' }),
-} as const satisfies Record<string, (id: string) => TabPage>;
-
-type IdSection = keyof typeof idPages;
 
 export interface TabIdentityRecords {
     agents: readonly Pick<Agent, 'avatarUrl' | 'displayName' | 'id'>[] | null;
@@ -161,6 +108,12 @@ export function resolveTabIdentity(page: TabPage, records: TabIdentityRecords) {
                 label: page.code,
                 mark: { kind: 'glyph', glyph: 'issues' },
                 place: null,
+            } satisfies TabIdentity;
+        case 'pullRequest':
+            return {
+                label: page.name,
+                mark: { kind: 'glyph', glyph: 'pullRequest' },
+                place: page.repository,
             } satisfies TabIdentity;
         case 'task':
             return {
@@ -261,34 +214,6 @@ function findAgent(records: TabIdentityRecords, agentId: string) {
 
 function avatar(agent: Pick<Agent, 'avatarUrl' | 'displayName'>) {
     return { kind: 'avatar', name: agent.displayName, src: agent.avatarUrl } satisfies TabMark;
-}
-
-function artifactPage(key: string, search: URLSearchParams) {
-    return {
-        kind: 'artifact',
-        shared: parseArtifactPageKey(key)
-            ? null
-            : { artifactId: key, revisionId: search.get('revision') },
-        title: search.get('title'),
-    } satisfies TabPage;
-}
-
-function tasksPage(shortId: string, rest: string) {
-    return (
-        shortId && !rest && isTaskShortId(shortId) ? { kind: 'task', shortId } : null
-    ) satisfies TabPage | null;
-}
-
-function sectionPage(pathname: string, slug: string) {
-    return { kind: 'section', section: resolveActiveSection(pathname, slug) } satisfies TabPage;
-}
-
-function decodeSegment(segment: string) {
-    try {
-        return decodeURIComponent(segment);
-    } catch {
-        return segment;
-    }
 }
 
 function agentIdentity(records: TabIdentityRecords, agentId: string, place: string | null) {

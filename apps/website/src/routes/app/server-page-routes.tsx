@@ -21,6 +21,10 @@ export function serverPageRoutes({ desktop }: { desktop: boolean }) {
         { path: 'issues/:code', Component: serverRouteComponent('IssuePageRoute') },
         { path: 'tasks', Component: serverRouteComponent('TasksPageRoute') },
         { path: 'tasks/:shortId', Component: serverRouteComponent('TaskPageRoute') },
+        {
+            path: 'pulls/:owner/:repo/:number',
+            Component: serverRouteComponent('PullRequestPageRoute'),
+        },
         { path: 'activity', Component: serverRouteComponent('ActivityPage') },
         { path: 'artifacts/:artifactKey?', Component: serverRouteComponent('SharedArtifactsPage') },
         { path: 'agents/:agentId', element: <AgentHomeRedirect /> },

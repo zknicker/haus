@@ -20,6 +20,7 @@ proxy.
 | MCP connections | [Connections](connections.md) |
 | Inbound Triggers | [Triggers](triggers.md) |
 | Tasks and Task keys | [Tasks](tasks.md) |
+| Pull requests | [Pull requests](pull-requests.md) |
 | Computer use allowed switch | [Computer use](computer-use.md) |
 | Agent manual | [Manual](manual.md) |
 | Agent skills | [Skills](skills.md) |

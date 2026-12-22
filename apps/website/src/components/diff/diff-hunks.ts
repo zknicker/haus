@@ -1,4 +1,4 @@
-import { structuredPatch } from 'diff';
+import { parsePatch, type StructuredPatchHunk, structuredPatch } from 'diff';
 
 export interface DiffLine {
     kind: 'add' | 'context' | 'del';
@@ -21,32 +21,11 @@ export function buildDiffHunks(beforeText: string, afterText: string, contextLin
     const patch = structuredPatch('before', 'after', beforeText, afterText, undefined, undefined, {
         context: contextLines,
     });
+    return patch.hunks.map(diffHunk);
+}
 
-    return patch.hunks.map((hunk) => {
-        let oldLine = hunk.oldStart;
-        let newLine = hunk.newStart;
-        const lines: DiffLine[] = [];
-
-        for (const raw of hunk.lines) {
-            const marker = raw[0];
-            const text = raw.slice(1);
-            if (marker === '\\') {
-                continue;
-            }
-            if (marker === '+') {
-                lines.push({ kind: 'add', newLine: newLine++, oldLine: null, text });
-            } else if (marker === '-') {
-                lines.push({ kind: 'del', newLine: null, oldLine: oldLine++, text });
-            } else {
-                lines.push({ kind: 'context', newLine: newLine++, oldLine: oldLine++, text });
-            }
-        }
-
-        return {
-            header: `@@ -${hunk.oldStart},${hunk.oldLines} +${hunk.newStart},${hunk.newLines} @@`,
-            lines,
-        };
-    });
+export function parseDiffHunks(patch: string) {
+    return parsePatch(patch).flatMap((file) => file.hunks.map(diffHunk));
 }
 
 export function countDiffStats(hunks: DiffHunk[]) {
@@ -62,4 +41,30 @@ export function countDiffStats(hunks: DiffHunk[]) {
         }
     }
     return { additions, deletions } satisfies DiffStats;
+}
+
+function diffHunk(hunk: StructuredPatchHunk) {
+    let oldLine = hunk.oldStart;
+    let newLine = hunk.newStart;
+    const lines: DiffLine[] = [];
+
+    for (const raw of hunk.lines) {
+        const marker = raw[0];
+        const text = raw.slice(1);
+        if (marker === '\\') {
+            continue;
+        }
+        if (marker === '+') {
+            lines.push({ kind: 'add', newLine: newLine++, oldLine: null, text });
+        } else if (marker === '-') {
+            lines.push({ kind: 'del', newLine: null, oldLine: oldLine++, text });
+        } else {
+            lines.push({ kind: 'context', newLine: newLine++, oldLine: oldLine++, text });
+        }
+    }
+
+    return {
+        header: `@@ -${hunk.oldStart},${hunk.oldLines} +${hunk.newStart},${hunk.newLines} @@`,
+        lines,
+    } satisfies DiffHunk;
 }

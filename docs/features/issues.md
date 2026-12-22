@@ -55,7 +55,8 @@ A Task may also link to Issues it does not own. Completing the Task leaves those
 The main column shows the code and age, title, description, linked Tasks and pull requests,
 sub-issues and activity. Status, priority, assignee, due date and labels sit alongside it on
 wide pages and wrap under the title in smaller panes and the drawer. Each edits with
-`issue.update` under the Issue's version. The band carries Subscribe and the Issue menu.
+`issue.update` under the Issue's version. The band carries Subscribe and the Issue menu. A pull
+request row opens its [page](pull-requests.md).
 
 Activity shows the conversation with changes in context. Select Comments to read just the
 discussion. Type a Captain’s `@handle` in a new comment to include them from any Project.

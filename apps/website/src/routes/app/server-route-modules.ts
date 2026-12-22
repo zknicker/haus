@@ -35,6 +35,9 @@ export const serverRouteModules = {
     inbox: cachedRouteModule(() => import('../../features/decisions/decisions-inbox.tsx')),
     issue: cachedRouteModule(() => import('../../features/issues/issue-page.tsx')),
     issues: cachedRouteModule(() => import('../../features/issues/issues-page.tsx')),
+    pullRequest: cachedRouteModule(
+        () => import('../../features/pull-requests/pull-request-page.tsx')
+    ),
     settingsSection: cachedRouteModule(() => import('./settings-route.tsx')),
     task: cachedRouteModule(() => import('../../features/tasks/task-page.tsx')),
     tasks: cachedRouteModule(() => import('../../features/tasks/tasks-page.tsx')),
@@ -51,7 +54,7 @@ const routeModulesBySection: Record<
     issues: [serverRouteModules.issues, serverRouteModules.issue],
     search: [],
     settings: [serverRouteModules.settingsSection],
-    tasks: [serverRouteModules.tasks, serverRouteModules.task],
+    tasks: [serverRouteModules.tasks, serverRouteModules.task, serverRouteModules.pullRequest],
 };
 
 export function preloadServerSection(section: AppSection) {

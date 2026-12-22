@@ -46,7 +46,7 @@ export function resolveActiveSection(pathname: string, slug: string) {
     if (suffix.startsWith('/issues')) {
         return 'issues' satisfies AppSection;
     }
-    if (suffix.startsWith('/tasks')) {
+    if (suffix.startsWith('/tasks') || suffix.startsWith('/pulls/')) {
         return 'tasks' satisfies AppSection;
     }
     if (suffix.startsWith('/activity')) {

@@ -19,6 +19,7 @@ test('page keys ignore drill-down but separate pages', () => {
     expect(tabPageKey(app('/s/acme/inbox'))).toBe('inbox');
     expect(tabPageKey(app('/s/acme/tasks'))).toBe('tasks');
     expect(tabPageKey(app('/s/acme/tasks/SEC-12'))).toBe('tasks/SEC-12');
+    expect(tabPageKey(app('/s/acme/pulls/acme/api/12'))).toBe('pulls/acme/api/12');
 });
 
 test('a page push to another page is Open; drill-down and redirects stay in the tab', () => {

@@ -51,6 +51,14 @@ export function issueRoute(slug: string, code: string) {
     return `${issuesRoute(slug)}/${encodeURIComponent(code)}`;
 }
 
+export function pullRequestRoute(
+    slug: string,
+    { number, repository }: { number: number; repository: string }
+) {
+    const [owner = '', repo = ''] = repository.split('/');
+    return `${serverRoute(slug)}/pulls/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${number}`;
+}
+
 export function usageRoute(
     slug: string,
     filters: { agentId?: string; computerId?: string; runtimeId?: string } = {}

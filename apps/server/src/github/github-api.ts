@@ -1,3 +1,5 @@
+import * as z from 'zod';
+
 const githubApiBaseUrl = 'https://api.github.com';
 const githubApiVersion = '2022-11-28';
 
@@ -7,6 +9,7 @@ export type GithubCredential =
     | { kind: 'installation' | 'user'; token: string };
 
 export interface GithubRequest {
+    accept?: string;
     body?: Record<string, unknown>;
     credential: GithubCredential;
     method?: 'DELETE' | 'GET' | 'PATCH' | 'POST' | 'PUT';
@@ -33,7 +36,8 @@ export class GithubApiError extends Error {
     constructor(
         readonly failure: GithubApiFailure,
         readonly status: number | null,
-        message: string
+        message: string,
+        readonly detail: string | null = null
     ) {
         super(message);
         this.name = 'GithubApiError';
@@ -49,7 +53,7 @@ export async function githubRequest(request: GithubRequest, transport: GithubApi
     const url = githubUrl(request, transport.baseUrl ?? githubApiBaseUrl);
     const authorization = authorizationOf(request.credential);
     const headers: Record<string, string> = {
-        accept: 'application/vnd.github+json',
+        accept: request.accept ?? 'application/vnd.github+json',
         ...(authorization ? { authorization } : {}),
         ...(request.body ? { 'content-type': 'application/json' } : {}),
         'x-github-api-version': githubApiVersion,
@@ -68,7 +72,8 @@ export async function githubRequest(request: GithubRequest, transport: GithubApi
         throw new GithubApiError(
             classifyGithubFailure(response),
             response.status,
-            `GitHub answered ${response.status} for ${request.method ?? 'GET'} ${url.pathname}.`
+            `GitHub answered ${response.status} for ${request.method ?? 'GET'} ${url.pathname}.`,
+            await refusalDetail(response)
         );
     }
     const text = await response.text();
@@ -104,6 +109,16 @@ function authorizationOf(credential: GithubCredential) {
             return `Bearer ${credential.jwt}`;
         default:
             return `Bearer ${credential.token}`;
+    }
+}
+
+const refusalSchema = z.object({ message: z.string().trim().min(1) });
+
+async function refusalDetail(response: Response) {
+    try {
+        return refusalSchema.safeParse(await response.json()).data?.message ?? null;
+    } catch {
+        return null;
     }
 }
 

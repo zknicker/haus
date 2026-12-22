@@ -106,8 +106,11 @@ export function tabPageKey(location: TabLocation) {
         return 'newTab';
     }
     const pathname = location.path.split(/[?#]/u)[0] ?? '';
-    const [, , , section = '', id] = pathname.split('/');
-    return idSections.has(section) && id ? `${section}/${id}` : section;
+    const [, , , section = '', ...ids] = pathname.split('/');
+    if (section === 'pulls') {
+        return [section, ...ids].join('/');
+    }
+    return idSections.has(section) && ids[0] ? `${section}/${ids[0]}` : section;
 }
 
 export function opensBeside(location: TabLocation) {

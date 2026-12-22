@@ -61,7 +61,7 @@ export async function readAppRepositoryReach(
 type InstallationTokens = ReturnType<typeof createInstallationTokens>;
 const tokens = new WeakMap<GithubApp, InstallationTokens>();
 
-function tokensOf(app: GithubApp) {
+export function tokensOf(app: GithubApp) {
     const held = tokens.get(app);
     if (held) {
         return held;

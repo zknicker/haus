@@ -16,6 +16,7 @@ const coalesceMs = 5000;
 const rowsPerPass = 25;
 
 type ReadingRow = typeof pullRequestReadingsTable.$inferSelect;
+type ReadingKey = Pick<ReadingRow, 'number' | 'repository' | 'serverId'>;
 type InstallationTokens = ReturnType<typeof createInstallationTokens>;
 
 export interface PullRequestRefreshDependencies {
@@ -40,7 +41,12 @@ export function startPullRequestRefresher(
 
 export async function refreshPullRequestReadings(
     dependencies: PullRequestRefreshDependencies,
-    options: { closing?: AbortSignal; now?: Date; tokens?: InstallationTokens } = {}
+    options: {
+        closing?: AbortSignal;
+        now?: Date;
+        only?: ReadingKey;
+        tokens?: InstallationTokens;
+    } = {}
 ) {
     const { db } = dependencies;
     const now = options.now ?? new Date();
@@ -51,10 +57,12 @@ export async function refreshPullRequestReadings(
         .where(
             and(
                 isNotNull(pullRequestReadingsTable.refreshRequestedAt),
-                lte(
-                    pullRequestReadingsTable.refreshRequestedAt,
-                    new Date(now.getTime() - coalesceMs)
-                )
+                options.only
+                    ? rowKey(options.only)
+                    : lte(
+                          pullRequestReadingsTable.refreshRequestedAt,
+                          new Date(now.getTime() - coalesceMs)
+                      )
             )
         )
         .orderBy(asc(pullRequestReadingsTable.refreshRequestedAt))
@@ -152,7 +160,7 @@ async function clearMark(db: Pick<HausDatabase, 'update'>, row: ReadingRow) {
         );
 }
 
-function rowKey(row: ReadingRow) {
+function rowKey(row: ReadingKey) {
     return and(
         eq(pullRequestReadingsTable.serverId, row.serverId),
         eq(pullRequestReadingsTable.repository, row.repository),

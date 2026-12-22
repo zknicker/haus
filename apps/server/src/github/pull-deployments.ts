@@ -59,7 +59,13 @@ export async function recordDeployment(tx: HausDatabase, serverId: string, paylo
                 ([, entry]) => entry.sha === row.head || entry.sha === row.merge
             )
         );
-        const next = { sha, id, failed: state === 'failure' || state === 'error' };
+        const url = state === 'success' ? text(status, 'environment_url') : null;
+        const next = {
+            sha,
+            id,
+            failed: state === 'failure' || state === 'error',
+            ...(url ? { url } : {}),
+        };
         await tx
             .update(readings)
             .set({ deployments: { ...current, [environment]: next } })

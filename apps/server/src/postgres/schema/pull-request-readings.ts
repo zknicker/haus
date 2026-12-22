@@ -21,7 +21,7 @@ export const pullRequestReadingsTable = pgTable(
         checks: text('checks').notNull().default('unknown').$type<PullRequestReading['checks']>(),
         deletions: integer('deletions').notNull(),
         deployments: bunJsonb('deployments')
-            .$type<Record<string, { sha: string; id: number; failed: boolean }>>()
+            .$type<Record<string, { sha: string; id: number; failed: boolean; url?: string }>>()
             .notNull()
             .default({}),
         headSha: text('head_sha'),

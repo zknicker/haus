@@ -8,6 +8,8 @@ const refetchIntervalAllowlist: Record<string, string> = {
         'Amazon product retry, only while the preview is open after bounded retries gave up',
     'features/updates/use-haus-update.ts':
         'Desktop release check every 10 min; releases are published outside Haus Server',
+    'hooks/pull-requests/use-pull-request.ts':
+        'pull request mergeability, every 2 s and at most 5 times while GitHub works it out; GitHub sends no event when it finishes',
     'hooks/updates/use-website-update.ts':
         'website build check every 60 s; deployments have no durable event',
 };

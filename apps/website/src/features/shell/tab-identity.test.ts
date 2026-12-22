@@ -111,6 +111,14 @@ test('a shared artifact tab shows its file title once the record loads', () => {
     expect(resolveTabIdentity(workspace, records).label).toBe('Workspace');
 });
 
+test('a pull request tab shows its repository name and number', () => {
+    expect(resolveTabIdentity(parseTabPage(app('/s/acme/pulls/acme/api/1423')), records)).toEqual({
+        label: 'api#1423',
+        mark: { glyph: 'pullRequest', kind: 'glyph' },
+        place: 'acme/api',
+    });
+});
+
 test('a Task tab shows its title, with the short id standing in until it loads', () => {
     const task = parseTabPage(app('/s/acme/tasks/k3mq7xta'));
     expect(task).toEqual({ kind: 'task', shortId: 'k3mq7xta' });

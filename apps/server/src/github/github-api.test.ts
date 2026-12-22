@@ -52,6 +52,27 @@ describe('githubRequest', () => {
         expect(await failureOf(401)).toBe('refused');
     });
 
+    test('a refusal carries what GitHub said, and asks for the media type it was given', async () => {
+        const { calls, fetcher } = answering(405, { message: 'Pull Request is not mergeable' });
+        const error = await githubRequest(
+            {
+                accept: 'application/vnd.github.full+json',
+                credential: { kind: 'installation', token: 'ghs' },
+                method: 'PUT',
+                path: '/repos/acme/api/pulls/1/merge',
+            },
+            { fetch: fetcher }
+        ).catch((cause: unknown) => cause);
+        expect(error).toMatchObject({
+            detail: 'Pull Request is not mergeable',
+            failure: 'refused',
+            status: 405,
+        });
+        expect(calls[0]?.init?.headers).toMatchObject({
+            accept: 'application/vnd.github.full+json',
+        });
+    });
+
     test('a network error is retryable', async () => {
         const error = await githubRequest(
             { credential: { jwt: 'jwt', kind: 'app' }, path: '/app' },

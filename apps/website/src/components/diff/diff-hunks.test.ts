@@ -1,5 +1,33 @@
 import { describe, expect, test } from 'bun:test';
-import { buildDiffHunks, countDiffStats } from './diff-hunks.ts';
+import { buildDiffHunks, countDiffStats, parseDiffHunks } from './diff-hunks.ts';
+
+describe('parseDiffHunks', () => {
+    test('reads a GitHub file patch, which has no file header', () => {
+        const patch = [
+            '@@ -1,2 +1,2 @@ export function start() {',
+            ' const port = 1;',
+            '--- old',
+            '+new',
+            '\\ No newline at end of file',
+            '@@ -10 +10,2 @@',
+            ' end',
+            '+more',
+        ].join('\n');
+        const hunks = parseDiffHunks(patch);
+        expect(hunks.map((hunk) => hunk.header)).toEqual(['@@ -1,2 +1,2 @@', '@@ -10,1 +10,2 @@']);
+        expect(hunks[0]?.lines).toEqual([
+            { kind: 'context', newLine: 1, oldLine: 1, text: 'const port = 1;' },
+            { kind: 'del', newLine: null, oldLine: 2, text: '-- old' },
+            { kind: 'add', newLine: 2, oldLine: null, text: 'new' },
+        ]);
+        expect(hunks[1]?.lines.at(-1)).toEqual({
+            kind: 'add',
+            newLine: 11,
+            oldLine: null,
+            text: 'more',
+        });
+    });
+});
 
 describe('buildDiffHunks', () => {
     test('maps modified text into add/del/context lines with line numbers', () => {

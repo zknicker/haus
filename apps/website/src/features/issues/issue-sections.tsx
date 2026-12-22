@@ -1,11 +1,16 @@
 import type { Issue, IssueDetail } from '@haus/api';
 import { ListView } from '@heroui-pro/react';
+import { GitPullRequestIcon } from '@hugeicons-pro/core-stroke-rounded';
 import type * as React from 'react';
+import { Icon } from '../../components/ui/icon.tsx';
+import { opensPlace } from '../../hooks/desktop-tabs/tab-open-gesture.ts';
 import { useTasksById } from '../../hooks/tasks/use-tasks-by-id.ts';
+import { useOpenPullRequest } from '../pull-requests/use-open-pull-request.ts';
 import { TaskActivityChip } from '../tasks/task-activity.tsx';
 import { TaskStarterMark, useTaskStarters } from '../tasks/task-list-badges.tsx';
 import { taskProgress } from '../tasks/task-progress.ts';
 import { useOpenTask } from '../tasks/use-open-task.ts';
+import { pullRequestStateChip } from '../tasks/work/task-work-model.ts';
 import { IssueAssigneeMark } from './issue-facts.tsx';
 import { IssueStateMark } from './issue-glyphs.tsx';
 import { useOpenIssue } from './use-open-issue.ts';
@@ -78,19 +83,46 @@ export function IssueLinkedTasks({ issue }: { issue: Issue }) {
 }
 
 export function IssuePullRequests({ pullRequests }: Pick<IssueDetail, 'pullRequests'>) {
+    const openPullRequest = useOpenPullRequest();
     if (pullRequests.length === 0) {
         return null;
     }
     return (
         <IssueSection title="Pull requests">
-            <ul className="issue-section__plain">
-                {pullRequests.map((pr) => (
-                    <li className="text-sm" key={`${pr.repository}#${pr.number}`}>
-                        {pr.repository}#{pr.number}
-                        {pr.state ? <span className="text-muted"> · {pr.state}</span> : null}
-                    </li>
+            <ListView
+                aria-label="Pull requests"
+                className="task-list"
+                onAction={(key) => openPullRequest(String(key))}
+                variant="secondary"
+            >
+                {pullRequests.map((pull) => (
+                    <ListView.Item
+                        {...opensPlace}
+                        id={`https://github.com/${pull.repository}/pull/${pull.number}`}
+                        key={`${pull.repository}#${pull.number}`}
+                        textValue={`${pull.repository}#${pull.number}`}
+                    >
+                        <ListView.ItemContent>
+                            <Icon
+                                aria-hidden="true"
+                                className="text-muted"
+                                icon={GitPullRequestIcon}
+                                size={16}
+                            />
+                            <ListView.Title className="min-w-0">
+                                {pull.repository}#{pull.number}
+                            </ListView.Title>
+                        </ListView.ItemContent>
+                        <ListView.ItemAction>
+                            {pull.state ? (
+                                <span className="text-muted text-xs">
+                                    {pullRequestStateChip[pull.state].label}
+                                </span>
+                            ) : null}
+                        </ListView.ItemAction>
+                    </ListView.Item>
                 ))}
-            </ul>
+            </ListView>
         </IssueSection>
     );
 }

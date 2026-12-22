@@ -2,6 +2,7 @@ import { pullRequestNumber } from '@haus/api';
 import * as React from 'react';
 import { MarkdownLink } from '../chats/chat-inline-markdown-link.tsx';
 import { useSharedArtifactTarget } from '../chats/shared-artifact-scope.tsx';
+import { PullRequestLink } from '../pull-requests/pull-request-link.tsx';
 import { connectionChipLink } from './connection-chip-views.tsx';
 import { IssueReference } from './issue-reference.tsx';
 import type { Mention, ReferenceActivation } from './mention-types.ts';
@@ -88,19 +89,20 @@ function ReferenceLink({
     const pullRequest = getPullRequestReference(href);
 
     if (pullRequest) {
-        return (
-            <a
-                aria-label={`Open pull request ${pullRequest.label}`}
-                className="reference-chip-trigger inline-flex max-w-full align-middle no-underline"
-                href={pullRequest.href}
-                rel="noreferrer"
-                target="_blank"
-            >
-                <ReferenceChip
-                    id={pullRequest.href}
-                    kind="pull-request"
-                    label={pullRequest.label}
-                />
+        const chip = (
+            <ReferenceChip id={pullRequest.href} kind="pull-request" label={pullRequest.label} />
+        );
+        const trigger = {
+            'aria-label': `Open pull request ${pullRequest.label}`,
+            className: 'reference-chip-trigger inline-flex max-w-full align-middle no-underline',
+        };
+        return serverId ? (
+            <PullRequestLink {...trigger} url={pullRequest.href}>
+                {chip}
+            </PullRequestLink>
+        ) : (
+            <a {...trigger} href={pullRequest.href} rel="noreferrer" target="_blank">
+                {chip}
             </a>
         );
     }

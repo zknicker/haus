@@ -7,10 +7,12 @@ const externalBrowserProtocols = new Set([
     'x-apple.systempreferences:',
 ]);
 
+const githubHosts = new Set(['gist.github.com', 'github.com', 'www.github.com']);
+
 function registerExternalLinkHandlers(window, options) {
     const { appUrl, openBrowser, openExternal } = options;
     const openLink = (url) => {
-        if (openBrowser && ['http:', 'https:'].includes(parseUrl(url)?.protocol)) {
+        if (openBrowser && opensInBrowserTab(url)) {
             try {
                 openBrowser(url);
             } catch {
@@ -40,6 +42,13 @@ function registerExternalLinkHandlers(window, options) {
             openLink(url);
         }
     });
+}
+
+function opensInBrowserTab(value) {
+    const url = parseUrl(value);
+    return Boolean(
+        url && ['http:', 'https:'].includes(url.protocol) && !githubHosts.has(url.hostname)
+    );
 }
 
 function isExternalBrowserUrl(value) {

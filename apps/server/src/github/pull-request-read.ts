@@ -20,7 +20,7 @@ export interface GithubPullRequestFacts {
     title: string;
 }
 
-const pullRequestSchema = z.object({
+export const pullRequestSchema = z.object({
     additions: z.number().int().nonnegative(),
     changed_files: z.number().int().nonnegative(),
     closed_at: z.string().nullable(),
@@ -40,7 +40,7 @@ const checkRunsSchema = z.object({
 });
 const commitStatusSchema = z.object({ statuses: z.array(z.object({ state: z.string() })) });
 
-const failingConclusions = new Set([
+export const failingConclusions = new Set([
     'action_required',
     'cancelled',
     'failure',
@@ -134,7 +134,7 @@ async function readReviews(
     return reviews;
 }
 
-function pullRequestState(pull: z.infer<typeof pullRequestSchema>) {
+export function pullRequestState(pull: z.infer<typeof pullRequestSchema>) {
     if (pull.merged_at) {
         return 'merged' satisfies PullRequestState;
     }
@@ -144,12 +144,12 @@ function pullRequestState(pull: z.infer<typeof pullRequestSchema>) {
     return (pull.draft ? 'draft' : 'open') satisfies PullRequestState;
 }
 
-function settledAt(pull: z.infer<typeof pullRequestSchema>) {
+export function settledAt(pull: z.infer<typeof pullRequestSchema>) {
     const at = pull.merged_at ?? pull.closed_at;
     return (at ? new Date(at) : null) satisfies Date | null;
 }
 
-function readBody<T>(schema: z.ZodType<T>, body: unknown) {
+export function readBody<T>(schema: z.ZodType<T>, body: unknown) {
     const parsed = schema.safeParse(body);
     if (!parsed.success) {
         throw new GithubApiError('refused', null, 'GitHub sent an unreadable pull request.');

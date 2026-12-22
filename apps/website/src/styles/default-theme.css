@@ -5939,12 +5939,6 @@
         font-variant-numeric: tabular-nums;
     }
 
-    .issue-section__plain {
-        display: flex;
-        flex-direction: column;
-        gap: calc(var(--spacing) * 1);
-    }
-
     .issue-discussion {
         border-top: 1px solid var(--separator);
         padding-block-start: calc(var(--spacing) * 5);

@@ -1,6 +1,7 @@
 import {
     File01Icon,
     Folder01Icon,
+    GitPullRequestIcon,
     Globe02Icon,
     Home01Icon,
     InboxIcon,
@@ -82,6 +83,8 @@ function glyphIcon(glyph: Extract<TabMark, { kind: 'glyph' }>['glyph']) {
             return InboxIcon;
         case 'newTab':
             return Globe02Icon;
+        case 'pullRequest':
+            return GitPullRequestIcon;
         case 'task':
             return Task01Icon;
         default:

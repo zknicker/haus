@@ -247,7 +247,8 @@ while RankWrangler is connected (see Connection chips).
   paragraph visible, so link syntax can never hide text. Any other custom-scheme link, such as
   a `worker://` link from before Tasks, renders as its plain label text.
 - Ordinary web links use the same chip shell with the site's favicon and a
-  globe fallback. Activating one opens the original URL. Agent and chat chips
+  globe fallback. Activating one opens the original URL. A GitHub pull request chip opens
+  its [page](pull-requests.md). Agent and chat chips
   are interactive: they open the referenced Agent's profile or channel.
 - The native iPhone app renders every chip kind above — Agent, human, Channel,
   Skill, app, plugin, file, directory, pull request, and web link — as runs of

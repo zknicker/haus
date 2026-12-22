@@ -131,6 +131,24 @@ test('deployment status follows the exact head and newer recovery wins per envir
     });
 });
 
+test('a deployment keeps its address only while it is up', async () => {
+    await refresh();
+    const send = (id: number, state: string) =>
+        ingest('deployment_status', {
+            ...checkSuitePayload(),
+            deployment: { environment: 'preview', sha: headSha },
+            deployment_status: { environment_url: 'https://preview.example.com', id, state },
+        });
+    await send(1, 'success');
+    expect((await reading())?.deployments).toEqual({
+        preview: { failed: false, id: 1, sha: headSha, url: 'https://preview.example.com' },
+    });
+    await send(2, 'inactive');
+    expect((await reading())?.deployments).toEqual({
+        preview: { failed: false, id: 2, sha: headSha },
+    });
+});
+
 test('a webhook for a pull request Haus never read marks nothing', async () => {
     await refresh();
     await ingest('check_suite', {

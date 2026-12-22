@@ -97,7 +97,7 @@ notes are not silently rebound after a rename.
 | `app` | `app://computer-use/<encoded-app-id>` | `capability-reference` | Preserve the link with the selected app label. Computer Use resolves the app when tools are invoked. |
 | `file` | absolute file path | `path-reference` | Preserve the path. Do not attach file contents automatically. |
 | `directory` | absolute directory path | `path-reference` | Preserve the path. Do not recursively attach contents automatically. |
-| `pull-request` | `pr://github/<owner>/<repo>/<number>` | `visual reference` | Visual reference to a GitHub pull request, also recognized from a pasted `https://github.com/<owner>/<repo>/pull/<n>` link. Owner, repository, and number come from the target; v1 stores no GitHub state. No notification or wake behavior. |
+| `pull-request` | `pr://github/<owner>/<repo>/<number>` | `visual reference` | Visual reference to a GitHub pull request, also recognized from a pasted `https://github.com/<owner>/<repo>/pull/<n>` link. Owner, repository, and number come from the target; v1 stores no GitHub state. A `github.com` link opens the [pull request page](../docs/features/pull-requests.md). No notification or wake behavior. |
 
 Images can still travel through attachment/image-input paths, but image
 attachments are not part of this typed-link contract.
