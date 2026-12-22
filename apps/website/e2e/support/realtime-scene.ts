@@ -35,7 +35,7 @@ export async function createRealtimeScene(page: Page, slug: string) {
         title: 'Rebuild the search index',
     });
     const task = await client.task.get.query({ serverId: server.id, shortId: started.shortId });
-    const work = { chatId: product.id, taskId: task.id, taskShortId: started.shortId };
+    const work = { chatId: product.id, taskId: task.id };
 
     await openDesktopWindow(page, `/s/${slug}`);
     await openChannel(page, 'product');
@@ -119,9 +119,7 @@ export async function expectConverged(
             timeout: 15_000,
         }
     );
-    await tabs(page)
-        .getByRole('button', { name: new RegExp(scene.work.taskShortId, 'u') })
-        .click();
+    await tabs(page).getByRole('button', { exact: true, name: expected.taskTitle }).click();
     await expect(
         page.getByText(expected.taskTitle, { exact: true }).filter({ visible: true }).first()
     ).toBeVisible({ timeout: 15_000 });
