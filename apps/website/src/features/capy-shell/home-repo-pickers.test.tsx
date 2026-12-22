@@ -5,7 +5,7 @@ import { observable } from '@trpc/server/observable';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { hausTrpc } from '../../lib/haus-server.tsx';
-import { HomeRepoPickers } from './home-repo-pickers.tsx';
+import { HomeRepoPickers, repoLabel } from './home-repo-pickers.tsx';
 
 const serverId = 'srv_1';
 
@@ -16,6 +16,12 @@ test('people who may add a repository find it in the list, after the repositorie
 
 test('members choose from the repositories alone', () => {
     expect(render(false)).toEqual(['No repo', 'acme/web']);
+});
+
+test('the picked repository shows its owner only when two share a name', () => {
+    const repos = [{ repository: 'acme/web' }, { repository: 'acme/api' }];
+    expect(repoLabel('acme/web', repos)).toBe('web');
+    expect(repoLabel('acme/web', [...repos, { repository: 'octo/web' }])).toBe('acme/web');
 });
 
 function render(canManage: boolean) {

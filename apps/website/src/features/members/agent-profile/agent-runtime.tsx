@@ -31,8 +31,9 @@ export function AgentRuntime({
 }) {
     const [open, setOpen] = React.useState(false);
     const modelConnections = useModelConnections(serverId).data;
-    const catalog = modelConnections?.runnerModels ?? [];
-    const execution = resolveRuntimeConfig(agent, catalog);
+    const catalog = modelConnections?.runnerModels;
+    const execution = resolveRuntimeConfig(agent, catalog ?? []);
+    const isMissing = Boolean(catalog) && !execution.model;
 
     return (
         <>
@@ -48,7 +49,7 @@ export function AgentRuntime({
             >
                 <ExecutionRow
                     label="Model"
-                    problem={execution.model ? undefined : 'Not installed'}
+                    problem={isMissing ? 'Not installed' : undefined}
                     value={execution.modelLabel}
                 />
                 <Separator />

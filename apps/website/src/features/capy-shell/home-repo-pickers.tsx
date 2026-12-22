@@ -47,7 +47,9 @@ export function HomeRepoPickers({
                         icon={SourceCodeSquareIcon}
                         size={15}
                     />
-                    <InlineSelect.Value>{() => choice.repo ?? 'No repo'}</InlineSelect.Value>
+                    <InlineSelect.Value>
+                        {() => repoLabel(choice.repo, list?.repos ?? []) ?? 'No repo'}
+                    </InlineSelect.Value>
                     <InlineSelect.Indicator />
                 </InlineSelect.Trigger>
                 <InlineSelect.Popover className="w-max max-w-112 min-w-64" placement="bottom start">
@@ -99,6 +101,12 @@ export function HomeRepoPickers({
             ) : null}
         </div>
     );
+}
+
+export function repoLabel(repo: string | null, repos: readonly { repository: string }[]) {
+    const name = repo?.split('/').at(-1);
+    const shared = repos.filter(({ repository }) => repository.endsWith(`/${name}`)).length > 1;
+    return shared ? repo : name;
 }
 
 function HomeBranchPicker({
