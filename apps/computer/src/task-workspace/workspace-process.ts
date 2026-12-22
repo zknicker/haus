@@ -6,7 +6,12 @@ import { holdWorktree } from '../repos/live-worktrees.ts';
 import { touchWorktree } from '../repos/worktree-marker.ts';
 import { createOutputRing } from './output-ring.ts';
 import { worktreePortBase } from './port-blocks.ts';
-import { endProcessTree, processTree, type TrackedProcess } from './process-tree.ts';
+import {
+    endProcessTree,
+    processTree,
+    type RootProcess,
+    type TrackedProcess,
+} from './process-tree.ts';
 import type { RunOwner, RunRecords } from './run-records.ts';
 import {
     type PersonShell,
@@ -20,6 +25,7 @@ export interface WorkspaceHost {
     live: { ends: Set<() => Promise<void>>; stopping: boolean };
     person: PersonShell;
     records: RunRecords;
+    refreshMs: number;
     serverId: string;
     stopGraceMs: number;
 }
@@ -56,14 +62,37 @@ export async function startWorkspaceProcess(host: WorkspaceHost, start: Workspac
     const record = host.records.open({ ...start.owner, agentId, id, repository, startedAt });
     const output = createOutputRing();
     const heard = new Set<(text: string) => void>();
-    const { child, release } = spawnHeld(start, env);
-    const group = child.pid ?? null;
+    const { child, release, root } = spawnHeld(start, env);
     let tree: TrackedProcess[] = [];
     let ending: Promise<void> | null = null;
+    let refreshing: Promise<TrackedProcess[]> | null = null;
     const endTree = () => {
-        ending ??= endProcessTree({ group, known: tree }, host.stopGraceMs);
+        ending ??= endProcessTree({ known: tree, root }, host.stopGraceMs);
         return ending;
     };
+    const refresh = () => {
+        if (ending !== null) {
+            return Promise.resolve(tree);
+        }
+        refreshing ??= processTree({ known: tree, root })
+            .then(async (found) => {
+                tree = found;
+                await record.save(found);
+                return found;
+            })
+            .finally(() => {
+                refreshing = null;
+            });
+        return refreshing;
+    };
+    const refreshes = setInterval(() => {
+        refresh().catch((cause: unknown) => {
+            console.error(
+                `The processes of workspace command ${id} were not read: ${cause instanceof Error ? cause.message : cause}`
+            );
+        });
+    }, host.refreshMs);
+    refreshes.unref();
     for (const pipe of [child.stdout, child.stderr]) {
         pipe?.setEncoding('utf8').on('data', (text: string) => {
             output.append(text);
@@ -81,6 +110,7 @@ export async function startWorkspaceProcess(host: WorkspaceHost, start: Workspac
             }
         )
         .then(async (code) => {
+            clearInterval(refreshes);
             await endTree()
                 .then(() => touchWorktree(path))
                 .catch((cause: unknown) => {
@@ -100,13 +130,6 @@ export async function startWorkspaceProcess(host: WorkspaceHost, start: Workspac
         await exited;
     };
     host.live.ends.add(end);
-    const refresh = async () => {
-        if (ending === null) {
-            tree = await processTree({ group, known: tree });
-            await record.save(tree);
-        }
-        return tree;
-    };
     await refresh();
     return {
         end,
@@ -124,13 +147,21 @@ export async function startWorkspaceProcess(host: WorkspaceHost, start: Workspac
 function spawnHeld(start: WorkspaceStart, env: Record<string, string>) {
     const release = holdWorktree(start.target.path);
     try {
+        const startedMs = Date.now();
         const child = spawn('/bin/bash', ['-c', start.command], {
             cwd: start.target.path,
             detached: true,
             env,
             stdio: [start.owner.kind === 'run' ? 'pipe' : 'ignore', 'pipe', 'pipe'],
         });
-        return { child, release };
+        const root: RootProcess | null =
+            child.pid === undefined ? null : { endedMs: null, pid: child.pid, startedMs };
+        child.once('exit', () => {
+            if (root !== null) {
+                root.endedMs = Date.now();
+            }
+        });
+        return { child, release, root };
     } catch (cause) {
         release();
         throw cause;

@@ -26,8 +26,8 @@ Haus reads three files at the root of the worktree and has no format of its own.
 | `.claude/launch.json`, comments allowed | none | each `configurations[]` `name`, `runtimeExecutable`, `runtimeArgs` and `port` |
 
 Setup comes from the first file that has one. The run commands of all three are listed, and the same
-command line appears once. A file Haus cannot read is skipped, and the workspace says which file and
-why. The files are read again on every request, so an edit in the worktree shows at once.
+command line appears once. A file Haus cannot read, or with a command over 4,000 characters, is
+skipped, and the workspace says which file and why. The files are read again on every request, so an edit in the worktree shows at once.
 
 ## Setup
 
@@ -50,22 +50,23 @@ Haus adds:
 - `HAUS_WORKSPACE_PATH` and `CONDUCTOR_WORKSPACE_PATH`: the worktree
 
 Stopping a run ends everything it started, including processes that moved to a group of their own.
-Haus asks first and forces what is left after 5 seconds. Output is kept in memory, newest last, up to
+Haus asks first and forces what is left after 5 seconds. It lists what a live command has started every
+20 seconds, and ends a process only if its start time still matches. Output is kept in memory, newest last, up to
 100,000 characters.
 
 Runs end when Haus Computer stops, restarts or updates. They are then listed as exited with no exit
-code, and anything a crash left running is ended at the next start. Archiving the Task ends its runs.
-If the Mac was offline at the time, they end when it reconnects. A worktree with a live run or setup is
-never swept.
+code, and anything a crash left running is ended at the next start. Archiving the Task ends its setup
+and runs, and its runs leave the list. If the Mac was offline at the time, that happens when it
+reconnects. A worktree with a live run or setup is never swept.
 
 ### Ports
 
-Each worktree gets ten ports in a row between 13000 and 18999, written in its marker, so a Task keeps
-them. Haus skips a block that another worktree on the Mac holds or that something is listening on.
+Each worktree gets ten ports in a row between 13000 and 18999, written beside its marker, so a Task
+keeps them. Haus skips a block that another worktree on the Mac holds or that something is listening on.
 
 Some repos pin a port, so Haus looks at what a run's processes really listen on. Its address is
 `http://localhost:<port>` for the assigned port if it is open, then for one that answers with a page.
-Haus stops looking once the answer settles.
+Haus stops looking once the answer settles, or after 3 minutes. Reading the workspace looks again.
 
 When a run exits because its port is taken, the run names the port and what holds it: another Task,
 or a process.
@@ -89,7 +90,7 @@ Server.
 | Run, stop, set up | Anyone who may message the Task, since they could ask its agent to |
 | Open the folder | Only the person who attached that Mac |
 
-An archived Task starts nothing until a message restores it.
+An archived Task starts nothing until a message restores it. A Task with no chat refuses all of these.
 
 ## API
 
@@ -110,6 +111,6 @@ An archived Task starts nothing until a message restores it.
 - `offline` and `outdated` are states of `get`. `outdated` also covers a Mac that is installing an
   update. The other calls refuse with a sentence a person can read.
 - `onChanged` fires when setup or a run changes state, a port appears, or the Task's turn settles. It
-  does not fire for new output lines or for the Mac going on or offline; `computer.onUpdated` covers
+  reaches people who can open the Task's chat. It does not fire for new output lines or for the Mac going on or offline; `computer.onUpdated` covers
   the second.
 - `ready` can have no checkouts yet: the Task has a repo and its first turn has not checked it out.

@@ -202,6 +202,7 @@ export function createWorkspaceRuns(host: WorkspaceHost) {
                     ((await readSessionGeneration(path)) ?? 0) > through;
                 if (!newer) {
                     await end(entry);
+                    entries.delete(entry.run.id);
                 }
             }
         },
@@ -219,7 +220,7 @@ export function createWorkspaceRuns(host: WorkspaceHost) {
                 .slice(0, maxListed);
         },
         liveAgents: () =>
-            new Set([...entries.values()].filter(({ live }) => live).map(({ agentId }) => agentId)),
+            [...entries.values()].filter(({ live }) => live).map(({ agentId }) => agentId),
         output: (agentId: string, runId: string) => entryOf(agentId, runId).output(),
         start,
         stop: (agentId: string, runId: string) => end(entryOf(agentId, runId)),

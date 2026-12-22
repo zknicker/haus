@@ -2,12 +2,11 @@ import { existsSync, realpathSync } from 'node:fs';
 import { readFile, stat, utimes, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, resolve } from 'node:path';
 import * as z from 'zod';
-import { hasCode, readJsonFile } from '../durable-json.ts';
+import { hasCode, readJsonFile, writeDurableJson } from '../durable-json.ts';
 import { gitOutput, RepoCheckoutError } from './git.ts';
 
 const markerSchema = z.object({
     branch: z.string().min(1),
-    portBase: z.number().int().min(1024).max(65_526).optional(),
     ref: z.string().min(1).nullable(),
 });
 export type WorktreeMarker = z.infer<typeof markerSchema>;
@@ -17,20 +16,12 @@ const generationFile = 'haus-session-generation';
 
 export async function readMarker(path: string) {
     const dirs = await worktreeGitDirs(path);
-    return dirs === null ? null : await readMarkerIn(dirs.admin);
-}
-
-export async function readMarkerIn(admin: string) {
-    const raw = await readJsonFile(join(admin, markerFile)).catch(() => null);
+    if (dirs === null) {
+        return null;
+    }
+    const raw = await readJsonFile(join(dirs.admin, markerFile)).catch(() => null);
     const parsed = markerSchema.safeParse(raw);
     return parsed.success ? parsed.data : null;
-}
-
-export async function recordPortBase(admin: string, marker: WorktreeMarker, portBase: number) {
-    const file = join(admin, markerFile);
-    const { atime, mtime } = await stat(file);
-    await writeFile(file, `${JSON.stringify({ ...marker, portBase } satisfies WorktreeMarker)}\n`);
-    await utimes(file, atime, mtime);
 }
 
 export async function writeMarker(path: string, marker: WorktreeMarker) {
@@ -38,7 +29,7 @@ export async function writeMarker(path: string, marker: WorktreeMarker) {
     if (dirs === null) {
         throw new RepoCheckoutError(`${path} is not a git worktree.`);
     }
-    await writeFile(join(dirs.admin, markerFile), `${JSON.stringify(marker)}\n`);
+    await writeDurableJson(join(dirs.admin, markerFile), marker);
 }
 
 export async function touchWorktree(path: string, at = new Date()) {

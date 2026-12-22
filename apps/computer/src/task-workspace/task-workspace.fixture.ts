@@ -42,7 +42,9 @@ export function registerWorkspaceFixture() {
         const person = { home, shell: '/bin/bash' };
         const scope = { dataRoot: fixture.dataRoot, serverId: 'srv_1' };
 
-        const start = (limits: { setupTimeoutMs?: number; stopGraceMs?: number } = {}) => {
+        const start = (
+            limits: { refreshMs?: number; setupTimeoutMs?: number; stopGraceMs?: number } = {}
+        ) => {
             const waiting = new Set<() => void>();
             const announced: string[] = [];
             const workspaces = createTaskWorkspaces({

@@ -55,15 +55,27 @@ export function handleTaskWorkspaceRequest(
     const { operation, requestId } = parsed.data;
     void input
         .track(
-            input.workspaces.answer(operation).then((answer) =>
-                input.send(
-                    taskWorkspaceResultSchema.parse({
-                        answer,
-                        requestId,
-                        type: 'task-workspace-result',
-                    } satisfies TaskWorkspaceResult)
-                )
-            )
+            input.workspaces.answer(operation).then((answer) => {
+                const result = taskWorkspaceResultSchema.safeParse({
+                    answer,
+                    requestId,
+                    type: 'task-workspace-result',
+                } satisfies TaskWorkspaceResult);
+                if (result.success) {
+                    return input.send(result.data);
+                }
+                console.error(
+                    `Task workspace request ${requestId} had an answer Haus cannot send: ${result.error.message}`
+                );
+                return input.send({
+                    answer: {
+                        error: 'Haus Computer could not read this workspace. Its log says why.',
+                        kind: 'failed',
+                    },
+                    requestId,
+                    type: 'task-workspace-result',
+                } satisfies TaskWorkspaceResult);
+            })
         )
         .catch((cause: unknown) => {
             console.error(

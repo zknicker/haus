@@ -7,7 +7,7 @@ import { readDeclaredCommands } from './declared-commands.ts';
 import { createFileSearch } from './file-search.ts';
 import { installedApps, openFolder } from './installed-apps.ts';
 import { endProcessTree } from './process-tree.ts';
-import { createRunRecords } from './run-records.ts';
+import { createRunRecords, type RunRecord } from './run-records.ts';
 import { createWorkspaceRuns } from './runs.ts';
 import { createWorkspaceSetups } from './setups.ts';
 import { type PersonShell, thisPersonShell } from './shell-environment.ts';
@@ -17,11 +17,13 @@ export interface TaskWorkspacesInput {
     changed: (agentId: string) => void;
     dataRoot: string;
     person?: PersonShell;
+    refreshMs?: number;
     serverId: string;
     setupTimeoutMs?: number;
     stopGraceMs?: number;
 }
 
+const refreshMs = 20_000;
 const setupTimeoutMs = 15 * 60_000;
 const stopGraceMs = 5000;
 
@@ -36,6 +38,7 @@ export function createTaskWorkspaces(input: TaskWorkspacesInput) {
         live,
         person,
         records,
+        refreshMs: input.refreshMs ?? refreshMs,
         serverId,
         setupTimeoutMs: input.setupTimeoutMs ?? setupTimeoutMs,
         stopGraceMs: input.stopGraceMs ?? stopGraceMs,
@@ -50,13 +53,19 @@ export function createTaskWorkspaces(input: TaskWorkspacesInput) {
     });
 
     async function recoverLost() {
-        for (const record of await records.left()) {
-            await endProcessTree({ group: null, known: record.tree }, host.stopGraceMs);
-            if (record.kind === 'run') {
-                runs.adopt(record);
-            }
-            await records.forget(record.id);
+        const ended = await Promise.allSettled((await records.left()).map(endLost));
+        const failures = ended.flatMap((end) => (end.status === 'rejected' ? [end.reason] : []));
+        if (failures.length > 0) {
+            throw new AggregateError(failures, failures.map(String).join('; '));
         }
+    }
+
+    async function endLost(record: RunRecord) {
+        await endProcessTree({ known: record.tree, root: null }, host.stopGraceMs);
+        if (record.kind === 'run') {
+            runs.adopt(record);
+        }
+        await records.forget(record.id);
     }
 
     async function perform(operation: TaskWorkspaceOperation) {
@@ -125,7 +134,7 @@ export function createTaskWorkspaces(input: TaskWorkspacesInput) {
 
     return {
         announceLive: () => {
-            for (const agentId of runs.liveAgents()) {
+            for (const agentId of new Set([...runs.liveAgents(), ...setups.liveAgents()])) {
                 input.changed(agentId);
             }
         },

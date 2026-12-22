@@ -1,8 +1,13 @@
 import { expect, test } from 'bun:test';
-import { appendFile, mkdir, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, open, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { git } from '../repos/repo.fixture.ts';
-import { lastUseMs, touchWorktree } from '../repos/worktree-marker.ts';
+import {
+    lastUseMs,
+    touchWorktree,
+    worktreeGitDirs,
+    writeMarker,
+} from '../repos/worktree-marker.ts';
 import { rankPaths } from './file-search.ts';
 import { installedApps } from './installed-apps.ts';
 import { createOutputRing } from './output-ring.ts';
@@ -62,6 +67,35 @@ test('each worktree keeps its own ten ports', async () => {
     expect(alpha).toBeGreaterThanOrEqual(13_000);
     expect(Math.abs((alpha ?? 0) - (beta ?? 0))).toBeGreaterThanOrEqual(10);
     expect(await base('agt_alpha')).toBe(alpha);
+});
+
+test('a worktree keeps its ports when its marker is written again while they are in use', async () => {
+    const fixture = await workspaceWith({});
+    const { branch, path } = await fixture.checkout();
+    const mac = fixture.start();
+    const base = async () => (await mac.read()).checkouts[0]?.portBase;
+    const claimed = await base();
+    const server = Bun.serve({ fetch: () => new Response(null), port: claimed });
+    try {
+        await writeMarker(path, { branch, ref: 'main' });
+        expect(await base()).toBe(claimed);
+    } finally {
+        await server.stop(true);
+    }
+});
+
+test('a reader that opened the marker before it changed still reads all of it', async () => {
+    const fixture = await workspaceWith({});
+    const { branch, path } = await fixture.checkout();
+    const reader = await open(
+        join((await worktreeGitDirs(path))?.admin ?? '', 'haus-worktree.json')
+    );
+    try {
+        await writeMarker(path, { branch, ref: 'main' });
+        expect(JSON.parse(await reader.readFile('utf8'))).toEqual({ branch, ref: null });
+    } finally {
+        await reader.close();
+    }
 });
 
 test('files finds tracked and new files, best matches first, and leaves out ignored ones', async () => {

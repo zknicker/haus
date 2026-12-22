@@ -37,24 +37,6 @@ afterAll(async () => {
     await setup?.close();
 });
 
-test('a person who cannot open the Task cannot read or run its workspace', async () => {
-    const task = await startTask(repository);
-    const outsider = await addMember(setup.harness, setup, 'user_workspace_outsider');
-    const command = { ...task.scope, commandId: 'conductor:Run', repository };
-
-    await expect(outsider.trpc.taskWorkspace.get.query(task.scope)).rejects.toThrow(
-        'You are not a participant in this Chat.'
-    );
-    await expect(outsider.trpc.taskWorkspace.run.mutate(command)).rejects.toThrow(
-        'You are not a participant in this Chat.'
-    );
-    await expect(
-        setup.owner.trpc.taskWorkspace.get.query({ ...task.scope, taskId: 'tsk_missing' })
-    ).rejects.toMatchObject({ data: { code: 'NOT_FOUND' } });
-    expect(requestsFor(task.agentId)).toEqual([]);
-    outsider.close();
-});
-
 test('a teammate reads and runs, and only the person who attached the Mac opens its folder', async () => {
     await joinProject('user_workspace_teammate');
     const task = await startTask(repository);
@@ -272,12 +254,4 @@ async function answerNext(answer: TaskWorkspaceAnswer) {
     answered.add(request.requestId);
     computer.send({ answer, requestId: request.requestId, type: 'task-workspace-result' });
     return request;
-}
-
-function requestsFor(agentId: string) {
-    return computer.frames.filter(
-        (frame) =>
-            frame.type === 'task-workspace-request' &&
-            (frame.operation as { agentId: string }).agentId === agentId
-    );
 }

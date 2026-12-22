@@ -3,6 +3,8 @@ import { requireChatAccess, requireChatWriteAccess } from '../chats/chat-access.
 import { computerNameSql } from '../computers/computer-name.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { computersTable, tasksTable } from '../postgres/schema.ts';
+import { canSeeChat } from '../realtime/chat-visibility.ts';
+import type { RealtimeAccess } from '../realtime/subscription.ts';
 import { memberTaskActor, requireTaskActor } from '../tasks/task-actor.ts';
 import { TaskNotFoundError } from '../tasks/task-errors.ts';
 import type { HausUser } from '../users/haus-user.ts';
@@ -45,19 +47,23 @@ export async function readWorkspaceAccess(
     if (!task) {
         throw new TaskNotFoundError();
     }
-    const chat = task.chatId
-        ? await requireChatAccess(db, member, { chatId: task.chatId, serverId: input.serverId })
-        : null;
+    if (task.chatId === null) {
+        throw new TaskWorkspaceRefusalError(
+            'denied',
+            'This Task has no chat, so its workspace cannot be opened.'
+        );
+    }
+    const chat = await requireChatAccess(db, member, {
+        chatId: task.chatId,
+        serverId: input.serverId,
+    });
     return {
         agentId: task.agentId,
         archived: task.archivedAt !== null,
         canOpen: task.attachedByUserId === actor.userId,
         canRun:
-            chat !== null &&
-            task.archivedAt === null &&
-            chat.archivedAt === null &&
-            chat.parentArchivedAt === null,
-        chatId: task.chatId,
+            task.archivedAt === null && chat.archivedAt === null && chat.parentArchivedAt === null,
+        chatId: chat.id,
         computerId: task.computerId,
         computerName: task.computerName ?? 'This Computer',
         repository: task.repository,
@@ -68,18 +74,28 @@ export async function readWorkspaceAccess(
 
 export type WorkspaceAccess = Awaited<ReturnType<typeof readWorkspaceAccess>>;
 
+export async function canSeeWorkspace(
+    access: RealtimeAccess,
+    { serverId, taskId }: WorkspaceScope
+) {
+    const [task] = await access.db
+        .select({ chatId: tasksTable.chatId })
+        .from(tasksTable)
+        .where(and(eq(tasksTable.serverId, serverId), eq(tasksTable.id, taskId)))
+        .limit(1);
+    return task?.chatId ? await canSeeChat(access, { chatId: task.chatId, serverId }) : false;
+}
+
 export async function requireWorkspaceWriter(
     db: Reader,
     member: HausUser | null,
     input: WorkspaceScope
 ) {
     const access = await readWorkspaceAccess(db, member, input);
-    if (access.chatId) {
-        await requireChatWriteAccess(db, member, {
-            chatId: access.chatId,
-            serverId: input.serverId,
-        });
-    }
+    await requireChatWriteAccess(db, member, {
+        chatId: access.chatId,
+        serverId: input.serverId,
+    });
     return access;
 }
 

@@ -137,6 +137,23 @@ describe('the commands a repo declares', () => {
         });
     });
 
+    test('a command line too long to show is a problem, not a broken workspace', async () => {
+        const runtimeArgs = ['run', 'x'.repeat(4000)];
+        const root = await repoWith({
+            [launchFile]: JSON.stringify({
+                configurations: [{ name: 'web', runtimeArgs, runtimeExecutable: 'bun' }],
+            }),
+        });
+
+        expect(await readDeclaredCommands(root)).toEqual({
+            commands: [],
+            problems: [
+                `Haus skipped ${launchFile}: configurations.0.runtimeArgs has a value it cannot use.`,
+            ],
+            setup: null,
+        });
+    });
+
     test('a repo that declares nothing has no commands, setup or problems', async () => {
         expect(await readDeclaredCommands(await repoWith({}))).toEqual({
             commands: [],

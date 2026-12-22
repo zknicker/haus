@@ -237,11 +237,7 @@ async function resetAgentWorktree(
             cwd: input.path,
             signal: input.signal,
         });
-        await writeMarker(input.path, {
-            ...(await readMarker(input.path)),
-            branch: input.branch,
-            ref: input.ref,
-        });
+        await writeMarker(input.path, { branch: input.branch, ref: input.ref });
         return { from };
     });
 }

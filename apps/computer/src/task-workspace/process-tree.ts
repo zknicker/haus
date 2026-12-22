@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { killProcessTree, signalProcess } from '../invocations/pi/shell.ts';
+import { signalProcess } from '../invocations/pi/shell.ts';
 import { isProcessGroupAlive } from '../runtime/process-group-liveness.ts';
 
 export const trackedProcessSchema = z.object({
@@ -9,9 +9,15 @@ export const trackedProcessSchema = z.object({
 });
 export type TrackedProcess = z.infer<typeof trackedProcessSchema>;
 
+export interface RootProcess {
+    endedMs: number | null;
+    pid: number;
+    startedMs: number;
+}
+
 export interface TreeSeed {
-    group: number | null;
     known: readonly TrackedProcess[];
+    root: RootProcess | null;
 }
 
 interface ListedProcess extends TrackedProcess {
@@ -21,18 +27,18 @@ interface ListedProcess extends TrackedProcess {
 const livenessPollMs = 50;
 const startToleranceMs = 2000;
 
-export async function processTree(seed: TreeSeed) {
+export async function processTree({ known, root }: TreeSeed) {
     const all = await listProcesses();
     const own = all.find(({ pid }) => pid === process.pid)?.group;
     const listed = all.filter(({ group }) => group !== own && group > 1);
     const members = new Set<number>();
-    const groups = new Set<number>(seed.group === null ? [] : [seed.group]);
+    const groups = new Set<number>(root !== null && leadsItsGroup(root, listed) ? [root.pid] : []);
     const join = ({ group, pid }: ListedProcess) => {
         members.add(pid);
         groups.add(group);
     };
     for (const entry of listed) {
-        if (seed.known.some((earlier) => isSame(earlier, entry))) {
+        if (known.some((earlier) => isSame(earlier, entry))) {
             join(entry);
         }
     }
@@ -61,9 +67,16 @@ export async function endProcessTree(seed: TreeSeed, graceMs: number) {
     while (groups.some(isProcessGroupAlive) && Date.now() < deadline) {
         await Bun.sleep(livenessPollMs);
     }
-    for (const group of groupsOf(await processTree({ group: null, known: tree }))) {
-        killProcessTree(group);
+    for (const group of groupsOf(await processTree({ known: tree, root: null }))) {
+        killProcessGroup(group);
     }
+}
+
+export function killProcessGroup(group: number) {
+    if (process.platform === 'darwin') {
+        signalProcess(-group, 'SIGSTOP');
+    }
+    signalProcess(-group, 'SIGKILL');
 }
 
 function groupsOf(tree: readonly TrackedProcess[]) {
@@ -72,7 +85,7 @@ function groupsOf(tree: readonly TrackedProcess[]) {
 
 async function listProcesses() {
     const child = Bun.spawn(['/bin/ps', '-Ao', 'pid=,ppid=,pgid=,lstart='], {
-        env: { LC_ALL: 'C' },
+        env: { LC_ALL: 'C', TZ: 'UTC' },
         stderr: 'ignore',
         stdin: 'ignore',
         stdout: 'pipe',
@@ -86,7 +99,7 @@ async function listProcesses() {
                       group: Number(group),
                       parent: Number(parent),
                       pid: Number(pid),
-                      startedMs: Date.parse(started),
+                      startedMs: Date.parse(`${started} UTC`),
                   } satisfies ListedProcess,
               ]
             : [];
@@ -95,8 +108,26 @@ async function listProcesses() {
 
 const processLine = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(.+?)\s*$/u;
 
-function isSame(earlier: TrackedProcess, now: TrackedProcess) {
-    return (
-        earlier.pid === now.pid && Math.abs(earlier.startedMs - now.startedMs) <= startToleranceMs
+function leadsItsGroup(root: RootProcess, listed: readonly ListedProcess[]) {
+    const reused = listed.some(
+        ({ pid, startedMs }) => pid === root.pid && !startedTogether(startedMs, root.startedMs)
     );
+    const lastStartMs = root.endedMs ?? Number.POSITIVE_INFINITY;
+    return (
+        !reused &&
+        listed.some(
+            ({ group, startedMs }) =>
+                group === root.pid &&
+                startedMs >= root.startedMs - startToleranceMs &&
+                startedMs <= lastStartMs
+        )
+    );
+}
+
+function isSame(earlier: TrackedProcess, now: TrackedProcess) {
+    return earlier.pid === now.pid && startedTogether(earlier.startedMs, now.startedMs);
+}
+
+function startedTogether(one: number, other: number) {
+    return Math.abs(one - other) <= startToleranceMs;
 }

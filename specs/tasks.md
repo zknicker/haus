@@ -512,7 +512,7 @@ directories or worktrees it still holds with their generation (today's `agent-he
 Server answers with the newest reset for each. Until that report is built, archive and unarchive
 leave the agent's `session_reset_kind` at `full`, so the first run of the newer generation
 deletes whatever an offline runner still held. A Computer that reconnects names each Agent with a
-live workspace run, and the Server repeats `task-archive` for an archived one. Archive also holds the
+live setup or workspace run, and the Server repeats `task-archive` for an archived one. Archive also holds the
 agent's delivery and drops its queued chat work, so a restored Task starts no turn until a message
 reaches it. Archive is not deletion; the chat and its history stay readable.
 

@@ -92,6 +92,44 @@ test('a setup that never ends is stopped at its time limit', async () => {
     );
 });
 
+test('a setup whose record cannot be written still ends, and says how', async () => {
+    const fixture = await workspaceWith({
+        'conductor.json': JSON.stringify({
+            scripts: {
+                setup: 'cd "$(git rev-parse --git-dir)"; until [ -f haus-setup.json ]; do sleep 0.05; done; rm haus-setup.json; mkdir haus-setup.json',
+            },
+        }),
+    });
+    await fixture.checkout();
+    const mac = fixture.start();
+    await mac.answer({ agentId: 'agt_alpha', kind: 'setup', repository });
+    const { checkouts } = await mac.until(
+        ({ checkouts: [checkout] }) => checkout?.setup.state !== 'running'
+    );
+
+    expect(checkouts[0]?.setup).toEqual({ endedAt: expect.any(String), state: 'done' });
+});
+
+test('a reconnect names a Task whose setup is running, so a missed archive still ends it', async () => {
+    const fixture = await workspaceWith({
+        'conductor.json': JSON.stringify({ scripts: { setup: 'sleep 600' } }),
+    });
+    await fixture.checkout();
+    const mac = fixture.start();
+    const named = () => {
+        mac.announced.splice(0);
+        mac.workspaces.announceLive();
+        return mac.announced.splice(0);
+    };
+    await mac.answer({ agentId: 'agt_alpha', kind: 'setup', repository });
+    const whileRunning = named();
+    await mac.workspaces.stopAgent('agt_alpha', 1);
+
+    expect(whileRunning).toEqual(['agt_alpha']);
+    expect(named()).toEqual([]);
+    expect((await mac.read()).checkouts[0]?.setup.state).toBe('failed');
+});
+
 test('setup runs again by hand, and a Captain checkout does not run it', async () => {
     const fixture = await workspaceWith({
         'conductor.json': JSON.stringify({ scripts: { setup: 'touch ready' } }),

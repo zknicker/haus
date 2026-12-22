@@ -120,6 +120,17 @@
                 "timer": 0
             }
         },
+        "apps/computer/src/task-workspace/workspace-process.ts": {
+            "disposition": "finite-cleanup",
+            "reason": "Each setup or run owns one unreferenced interval that relists its processes, cleared when the command exits; Task stop and daemon shutdown end every live command and await it.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 0,
+                "manualPromise": 0,
+                "timer": 1
+            }
+        },
         "apps/server/src/agent-invocations/invocation-router.ts": {
             "disposition": "finite-cleanup",
             "reason": "A result marks its invocation as answering only while it is recorded and releases the mark in lexical finally.",

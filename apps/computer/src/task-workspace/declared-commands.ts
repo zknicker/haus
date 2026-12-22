@@ -36,18 +36,24 @@ const codexSchema = z.object({
     setup_script: script.optional(),
 });
 
-const launchSchema = z.object({
-    configurations: z
-        .array(
-            z.object({
-                name,
-                port: z.number().int().min(1).max(65_535).optional(),
-                runtimeArgs: z.array(z.string()).optional(),
-                runtimeExecutable: z.string().trim().min(1).optional(),
-            })
-        )
-        .optional(),
-});
+const configurationSchema = z
+    .object({
+        name,
+        port: z.number().int().min(1).max(65_535).optional(),
+        runtimeArgs: z.array(z.string()).optional(),
+        runtimeExecutable: z.string().trim().min(1).optional(),
+    })
+    .transform(({ runtimeArgs, runtimeExecutable, ...configuration }) => ({
+        ...configuration,
+        command: runtimeExecutable
+            ? [runtimeExecutable, ...(runtimeArgs ?? [])].map(shellWord).join(' ')
+            : null,
+    }))
+    .refine(({ command }) => command === null || script.safeParse(command).success, {
+        path: ['runtimeArgs'],
+    });
+
+const launchSchema = z.object({ configurations: z.array(configurationSchema).optional() });
 
 const sources: Source[] = [
     {
@@ -84,19 +90,17 @@ const sources: Source[] = [
         read: (text: string) => {
             const { configurations } = launchSchema.parse(Bun.JSONC.parse(text));
             return {
-                commands: (configurations ?? []).flatMap((entry) =>
-                    entry.runtimeExecutable
-                        ? [
+                commands: (configurations ?? []).flatMap(({ command, name: called, port }) =>
+                    command === null
+                        ? []
+                        : [
                               {
-                                  command: [entry.runtimeExecutable, ...(entry.runtimeArgs ?? [])]
-                                      .map(shellWord)
-                                      .join(' '),
-                                  name: entry.name,
-                                  port: entry.port ?? null,
+                                  command,
+                                  name: called,
+                                  port: port ?? null,
                                   source: 'claude-launch' as const,
                               },
                           ]
-                        : []
                 ),
                 setup: null,
             } satisfies Declaration;

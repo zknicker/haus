@@ -162,7 +162,7 @@ describe('a run in a Task worktree', () => {
         expect(existsSync(path)).toBe(false);
     });
 
-    test('ends when its Task is archived, unless a restored session checked out again', async () => {
+    test('ends and leaves the list when its Task is archived, unless a restored session checked out again', async () => {
         const fixture = await workspaceWith({
             'conductor.json': JSON.stringify({ scripts: { run: 'bun web.ts' } }),
             'web.ts': webServer,
@@ -182,7 +182,7 @@ describe('a run in a Task worktree', () => {
 
         expect(heard()).toEqual([]);
         expect(spared.state).toBe('running');
-        expect((await mac.read()).runs).toMatchObject([{ id, state: 'exited' }]);
+        expect((await mac.read()).runs).toEqual([]);
     });
 });
 

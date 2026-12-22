@@ -1,23 +1,32 @@
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import * as z from 'zod';
+import { readJsonFile, writeDurableJson } from '../durable-json.ts';
 import { withPidLock } from '../pid-lock.ts';
 import { worktreesRoot } from '../repos/layout.ts';
 import { directories } from '../repos/repo-clones.ts';
-import { linkedAdminDir, readMarkerIn, recordPortBase } from '../repos/worktree-marker.ts';
+import { linkedAdminDir } from '../repos/worktree-marker.ts';
 import { listWorktrees } from '../repos/worktree.ts';
 import { listeningPorts } from './listening-ports.ts';
 
 const firstPort = 13_000;
 const blockSize = 10;
 const blockCount = 600;
+const portsFile = 'haus-ports.json';
+const portsSchema = z.object({ portBase: z.number().int().min(1024).max(65_526) });
 
 export async function worktreePortBase(dataRoot: string, worktree: string) {
-    const recorded = await readRecorded(worktree);
-    return recorded.marker.portBase ?? (await claimPortBase(dataRoot, worktree));
+    const admin = await linkedAdminDir(worktree);
+    if (admin === null || !existsSync(admin)) {
+        throw new Error('This folder is no longer a Haus worktree. Check the repo out again.');
+    }
+    return (await readPortBase(admin)) ?? (await claimPortBase({ admin, dataRoot, worktree }));
 }
 
-async function claimPortBase(dataRoot: string, worktree: string) {
+async function claimPortBase(claim: { admin: string; dataRoot: string; worktree: string }) {
+    const { admin, dataRoot, worktree } = claim;
     await mkdir(dataRoot, { recursive: true });
     return await withPidLock(
         join(dataRoot, 'workspace-ports.lock'),
@@ -27,24 +36,22 @@ async function claimPortBase(dataRoot: string, worktree: string) {
             timeoutMs: 15_000,
         },
         async () => {
-            const { admin, marker } = await readRecorded(worktree);
-            if (marker.portBase !== undefined) {
-                return marker.portBase;
+            const claimed = await readPortBase(admin);
+            if (claimed !== null) {
+                return claimed;
             }
             const portBase = freeBlock(worktree, await heldBlocks(dataRoot));
-            await recordPortBase(admin, marker, portBase);
+            await writeDurableJson(join(admin, portsFile), { portBase });
             return portBase;
         }
     );
 }
 
-async function readRecorded(worktree: string) {
-    const admin = await linkedAdminDir(worktree);
-    const marker = admin === null ? null : await readMarkerIn(admin);
-    if (admin === null || marker === null) {
-        throw new Error('This folder is no longer a Haus worktree. Check the repo out again.');
-    }
-    return { admin, marker };
+async function readPortBase(admin: string) {
+    const parsed = portsSchema.safeParse(
+        await readJsonFile(join(admin, portsFile)).catch(() => null)
+    );
+    return parsed.success ? parsed.data.portBase : null;
 }
 
 async function heldBlocks(dataRoot: string) {
@@ -52,9 +59,9 @@ async function heldBlocks(dataRoot: string) {
     for (const serverId of await directories(join(dataRoot, 'servers'))) {
         for (const { path } of await listWorktrees(worktreesRoot(dataRoot, serverId))) {
             const admin = await linkedAdminDir(path);
-            const marker = admin === null ? null : await readMarkerIn(admin);
-            if (marker?.portBase !== undefined) {
-                held.add(blockOf(marker.portBase));
+            const portBase = admin === null ? null : await readPortBase(admin);
+            if (portBase !== null) {
+                held.add(blockOf(portBase));
             }
         }
     }

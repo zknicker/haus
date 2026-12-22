@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { type WorkspaceSetup, workspaceSetupSchema } from '@haus/api';
 import { readJsonFile, writeDurableJson } from '../durable-json.ts';
@@ -26,6 +27,7 @@ const tailChars = 6000;
 
 export function createWorkspaceSetups(host: WorkspaceHost & { setupTimeoutMs: number }) {
     const live = new Map<string, LiveSetup>();
+    const unkept = new Map<string, SetupEnd>();
 
     function start(target: WorkspaceTarget, setup: DeclaredSetup) {
         return serialized(`workspace-setup:${target.path}`, async () => {
@@ -38,6 +40,7 @@ export function createWorkspaceSetups(host: WorkspaceHost & { setupTimeoutMs: nu
                 owner: { commandId: 'setup', kind: 'setup', name: 'Setup' },
                 target,
             });
+            unkept.delete(target.path);
             await keep(target.path, { startedAt: process.startedAt, state: 'running' });
             const started = watchSetup(target, process);
             live.set(target.path, started);
@@ -75,7 +78,9 @@ export function createWorkspaceSetups(host: WorkspaceHost & { setupTimeoutMs: nu
                           state: 'failed',
                           tail: [tail, endedBy].filter(Boolean).join('\n'),
                       };
-            await keep(target.path, outcome);
+            if (!(await keep(target.path, outcome))) {
+                unkept.set(target.path, outcome);
+            }
             live.delete(target.path);
             host.changed(target.agentId);
             return outcome;
@@ -103,6 +108,7 @@ export function createWorkspaceSetups(host: WorkspaceHost & { setupTimeoutMs: nu
                 })
             ),
         live: (path: string) => live.get(path) ?? null,
+        liveAgents: () => [...live.values()].map(({ target }) => target.agentId),
         start,
         state: async (path: string, declared: DeclaredSetup | null) => {
             const running = live.get(path);
@@ -112,7 +118,7 @@ export function createWorkspaceSetups(host: WorkspaceHost & { setupTimeoutMs: nu
                     state: 'running',
                 } satisfies WorkspaceSetup;
             }
-            const kept = await readKept(path);
+            const kept = unkept.get(path) ?? (await readKept(path));
             if (kept?.state === 'running') {
                 return {
                     endedAt: kept.startedAt,
@@ -135,9 +141,17 @@ export function createWorkspaceSetups(host: WorkspaceHost & { setupTimeoutMs: nu
 export type WorkspaceSetups = ReturnType<typeof createWorkspaceSetups>;
 
 async function keep(path: string, setup: WorkspaceSetup) {
-    const admin = await linkedAdminDir(path);
-    if (admin !== null) {
-        await writeDurableJson(join(admin, setupFile), setup);
+    try {
+        const admin = await linkedAdminDir(path);
+        if (admin !== null && existsSync(admin)) {
+            await writeDurableJson(join(admin, setupFile), setup);
+        }
+        return true;
+    } catch (cause) {
+        console.error(
+            `The setup record of ${path} was not kept: ${cause instanceof Error ? cause.message : cause}`
+        );
+        return false;
     }
 }
 

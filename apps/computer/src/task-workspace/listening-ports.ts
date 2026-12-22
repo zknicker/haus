@@ -1,8 +1,8 @@
+const maxProbes = 20;
 const probeTimeoutMs = 1500;
 const lsofPath = '/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/bin:/opt/homebrew/bin';
 
 export interface Listener {
-    host: string;
     pid: number;
     port: number;
 }
@@ -40,9 +40,13 @@ export async function appListener(
         }
         return port === declared ? 10 : port;
     };
-    for (const listener of [...listeners].sort((a, b) => rank(a) - rank(b))) {
-        if (await answersHtml(listener)) {
-            return listener.port;
+    const probes = [...listeners]
+        .sort((a, b) => rank(a) - rank(b))
+        .slice(0, maxProbes)
+        .map(({ port }) => ({ answers: answersHtml(port), port }));
+    for (const { answers, port } of probes) {
+        if (await answers) {
+            return port;
         }
     }
     return null;
@@ -50,10 +54,9 @@ export async function appListener(
 
 const tcp = ['-nP', '-iTCP', '-sTCP:LISTEN', '-F', 'pn'];
 
-async function answersHtml({ host, port }: Listener) {
-    const address = host === '*' || host === '0.0.0.0' ? '127.0.0.1' : host;
+async function answersHtml(port: number) {
     try {
-        const response = await fetch(`http://${address}:${port}/`, {
+        const response = await fetch(`http://localhost:${port}/`, {
             headers: { accept: 'text/html' },
             redirect: 'manual',
             signal: AbortSignal.timeout(probeTimeoutMs),
@@ -73,9 +76,9 @@ function listenersIn(text: string) {
         if (line.startsWith('p')) {
             pid = Number(line.slice(1));
         }
-        const [, host, port] = /^n(.+):(\d+)$/u.exec(line) ?? [];
-        if (host && port && !found.has(Number(port))) {
-            found.set(Number(port), { host, pid, port: Number(port) });
+        const port = Number(/^n.+:(\d+)$/u.exec(line)?.[1]);
+        if (port > 0 && !found.has(port)) {
+            found.set(port, { pid, port });
         }
     }
     return [...found.values()];

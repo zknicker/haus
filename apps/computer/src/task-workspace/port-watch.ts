@@ -62,9 +62,8 @@ export function createPortWatch(look: () => Promise<'found' | 'waiting'>) {
     schedule(firstLookMs);
     return {
         hear: (text: string) => {
-            if (finds < 2 && portHint.test(text)) {
-                const soonest = lookedAt + betweenHintsMs - Date.now();
-                schedule(settled() ? slowestLookMs : Math.max(hintLookMs, soonest));
+            if (!settled() && portHint.test(text)) {
+                schedule(Math.max(hintLookMs, lookedAt + betweenHintsMs - Date.now()));
             }
         },
         lookNow,
