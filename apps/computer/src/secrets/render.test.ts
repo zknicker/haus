@@ -165,7 +165,7 @@ describe('renderSecretsSchema', () => {
 
 describe('renderSecretsWrapper', () => {
     const wrapper = renderSecretsWrapper({
-        accounts: ['srv_1'],
+        account: 'srv_1',
         bindings: secretBindings(vaultId, [apiKey]),
         keychainPath: "/Users/o'neil/Library/Keychains/login.keychain-db",
         schemaDir: '/data/servers/srv_1/secrets/schema',
@@ -193,7 +193,7 @@ describe('renderSecretsWrapper', () => {
             await writeFile(
                 script,
                 renderSecretsWrapper({
-                    accounts: ['srv_1'],
+                    account: 'srv_1',
                     bindings: [],
                     keychainPath: join(dir, 'login.keychain-db'),
                     schemaDir: dir,

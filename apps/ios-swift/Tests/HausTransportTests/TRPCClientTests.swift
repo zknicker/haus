@@ -17,7 +17,7 @@ final class TRPCClientTests: XCTestCase {
             XCTAssertEqual(request.url?.path, "/trpc/server.list")
             XCTAssertEqual(request.value(forHTTPHeaderField: "content-type"), "application/json")
             XCTAssertEqual(request.value(forHTTPHeaderField: "x-haus-product-version"), "1.2.3")
-            XCTAssertEqual(request.value(forHTTPHeaderField: "x-haus-app-protocol-version"), "14")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "x-haus-app-protocol-version"), "15")
             XCTAssertEqual(request.value(forHTTPHeaderField: "authorization"), "Bearer haus_access_test")
             let body = try XCTUnwrap(request.httpBody ?? request.httpBodyStream.flatMap(readBody))
             XCTAssertEqual(

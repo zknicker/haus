@@ -177,7 +177,7 @@ describe('createServiceAccount', () => {
             token,
         });
         expect(result.serviceAccountName).toMatch(
-            /^Haus Computer Zachs MacBook Pro \d{4}-\d{2}-\d{2} Agents [a-f0-9]{8}$/
+            /^Haus Computer Zachs MacBook Pro \d{4}-\d{2}-\d{2}$/
         );
         expect(calls.map((args) => args[0])).toEqual([
             'item',
@@ -197,36 +197,19 @@ describe('createServiceAccount', () => {
         ]);
     });
 
-    test('a browser vault skips command field discovery and gets a distinct grant', async () => {
-        const calls = [];
-        const grant = () =>
-            createServiceAccount(
-                (args) => {
-                    calls.push(args[0]);
-                    return Promise.resolve(args[0] === 'vault' ? JSON.stringify([agents]) : token);
-                },
-                { ...request, use: 'browser' }
-            );
-        const first = await grant();
-        const second = await grant();
-        expect(calls).toEqual(['vault', 'service-account', 'vault', 'service-account']);
-        expect(first.items).toEqual([]);
-        expect(first.serviceAccountName).not.toBe(second.serviceAccountName);
+    test('refuses an ambiguous vault name before granting access', async () => {
+        const other = { ...agents, id: 'zzzzzzzzzzzzzzzzzzzzzzzzz6' };
+        const result = await createServiceAccount(async ([command]) => {
+            if (command === 'item') {
+                return '[]';
+            }
+            if (command === 'vault') {
+                return JSON.stringify([agents, other]);
+            }
+            throw new Error('unexpected operation');
+        }, request);
+        expect(result).toMatchObject({ reason: 'invalid-request', status: 'unavailable' });
     });
-
-    test('a renamed vault cannot redirect a grant to another vault with the old name', async () => {
-        const calls = [];
-        const result = await createServiceAccount(
-            (args) => {
-                calls.push(args[0]);
-                return Promise.resolve(JSON.stringify([{ ...agents, id: 'newvault123' }]));
-            },
-            { ...request, use: 'browser' }
-        );
-        expect(result).toMatchObject({ reason: 'invalid-request' });
-        expect(calls).toEqual(['vault']);
-    });
-
     test('a failed item listing creates no service account', async () => {
         const calls = [];
         const result = await createServiceAccount((received) => {
@@ -253,15 +236,12 @@ describe('createServiceAccount', () => {
 
     test('never returns non-token output', async () => {
         expect(
-            await createServiceAccount(
-                (args) =>
-                    Promise.resolve(
-                        args[0] === 'service-account'
-                            ? 'Service account created'
-                            : JSON.stringify([agents])
-                    ),
-                request
-            )
+            await createServiceAccount(async ([command]) => {
+                if (command === 'vault') {
+                    return JSON.stringify([agents]);
+                }
+                return command === 'item' ? '[]' : 'Service account created';
+            }, request)
         ).toMatchObject({ reason: 'unexpected-output', status: 'unavailable' });
     });
 });

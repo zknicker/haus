@@ -23,7 +23,7 @@ final class TRPCAttachmentTests: XCTestCase {
             XCTAssertEqual(request.value(forHTTPHeaderField: "accept"), "application/json")
             XCTAssertEqual(request.value(forHTTPHeaderField: "content-length"), String(bytes.count))
             XCTAssertEqual(request.value(forHTTPHeaderField: "x-haus-product-version"), "1.2.3")
-            XCTAssertEqual(request.value(forHTTPHeaderField: "x-haus-app-protocol-version"), "14")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "x-haus-app-protocol-version"), "15")
             XCTAssertEqual(request.value(forHTTPHeaderField: "authorization"), "Bearer haus_access_test")
             let body = try XCTUnwrap(request.httpBody ?? request.httpBodyStream.flatMap(readBody))
             XCTAssertEqual(body, bytes)
@@ -69,7 +69,7 @@ final class TRPCAttachmentTests: XCTestCase {
             XCTAssertEqual(request.httpMethod, "GET")
             XCTAssertEqual(request.url?.path, "/attachments/srv_123/att_123")
             XCTAssertEqual(request.value(forHTTPHeaderField: "x-haus-product-version"), "1.2.3")
-            XCTAssertEqual(request.value(forHTTPHeaderField: "x-haus-app-protocol-version"), "14")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "x-haus-app-protocol-version"), "15")
             XCTAssertEqual(request.value(forHTTPHeaderField: "authorization"), "Bearer haus_access_test")
             return response(headers: ["Content-Type": "text/plain"], data: bytes)
         }

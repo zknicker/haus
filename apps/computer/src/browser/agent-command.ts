@@ -1,10 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { StreamedCommand } from '../invocations/stream-process.ts';
 import { runtimeSearchPath } from '../runtime-discovery.ts';
-import { browserVaults } from '../secrets/login-items.ts';
 import { SystemCdpProber } from './cdp-probe.ts';
-import { fillLogin } from './fill-login.ts';
-import { browserLogin } from './logins.ts';
 import { getBrowserService } from './service.ts';
 import { planBrowserInvocation, validateBrowserCommand, readTabList } from './tab-plan.ts';
 const closeTabTimeoutMs = 5_000;
@@ -32,19 +29,9 @@ export function agentBrowserIdentity(browserRoot: string, agentId: string) {
 
 export async function runAgentBrowserCommand<Result extends { outcome: string; exitCode?: number }>(
     command: AgentBrowserCommand,
-    run: (process: StreamedCommand) => Promise<Result>,
-    complete: (message: string) => Result
+    run: (process: StreamedCommand) => Promise<Result>
 ) {
     validateBrowserCommand(command.args);
-    const [verb, site] = command.args;
-    if (verb === 'logins' && site) {
-        return complete(
-            await browserLogin(
-                command.args,
-                await browserVaults(command.browserRoot, command.signal)
-            )
-        );
-    }
     const service = getBrowserService();
     if (!service || service.root !== command.browserRoot) {
         throw new Error(
@@ -66,7 +53,7 @@ export async function runAgentBrowserCommand<Result extends { outcome: string; e
         if (!executable) {
             throw new Error('Install agent-browser on this Computer to use Browser commands.');
         }
-        const { webSocketDebuggerUrl, port } = await new SystemCdpProber().attachment(
+        const { webSocketDebuggerUrl } = await new SystemCdpProber().attachment(
             service.contract.userDataDir
         );
         const baseArgs = ['--session', identity.session, '--cdp', webSocketDebuggerUrl];
@@ -81,34 +68,6 @@ export async function runAgentBrowserCommand<Result extends { outcome: string; e
         if (plan.preambleArgs) {
             await prepare(plan.preambleArgs);
             service.ownedTabs.set(identity.session, plan.nextTabs);
-        }
-        if (verb === 'logins' || verb === 'autofill') {
-            const selected = readTabList(await prepare(['--json', 'tab', 'list'])).find(
-                (tab) => tab.active && tab.label === plan.nextTabs.at(-1)
-            );
-            if (!selected?.url) {
-                throw new Error('Open the sign-in page in this Agent’s tab first.');
-            }
-            const vaults = await browserVaults(command.browserRoot, command.signal);
-            return complete(
-                await browserLogin(command.args, vaults, {
-                    url: selected.url,
-                    fill: async (origin, login) => {
-                        const active = readTabList(await prepare(['--json', 'tab', 'list'])).find(
-                            (tab) => tab.active
-                        );
-                        if (
-                            getBrowserService() !== service ||
-                            active?.label !== selected.label ||
-                            active?.tabId !== selected.tabId ||
-                            active?.url !== selected.url
-                        ) {
-                            throw new Error('The browser connection changed.');
-                        }
-                        return fillLogin({ signal: command.signal, prepare, port, origin, login });
-                    },
-                })
-            );
         }
         const result = await run({
             args: [...baseArgs, ...plan.runArgs],
@@ -176,7 +135,7 @@ export async function closeAgentBrowserSession(input: { agentId: string; browser
     }
 }
 
-async function runPreamble(
+export async function runPreamble(
     executable: string,
     args: readonly string[],
     cwd: string | undefined,

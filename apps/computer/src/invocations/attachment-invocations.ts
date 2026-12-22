@@ -4,6 +4,7 @@ import { sendAgentHeld } from '../agent-held.ts';
 import { closeAgentBrowserSession } from '../browser/agent-command.ts';
 import { agentDesktopToolsRoot } from '../desktop/agent-desktop-binary.ts';
 import { driveSyncFrames } from '../drive/drive-sync-frames.ts';
+import { screenControl } from '../live/control.ts';
 import { removeArchivedWorktrees } from '../repos/agent-worktrees.ts';
 import { bashRunner } from './bash.ts';
 import { createBrowserRunner } from './browser.ts';
@@ -132,8 +133,18 @@ export function attachmentInvocations(
             }),
         runners: {
             bash: bashRunner,
-            browser: createBrowserRunner({ browserRoot: join(serverRoot, 'browser') }),
-            desktop: createDesktopRunner({ toolsRoot: agentDesktopToolsRoot(dataRoot) }),
+            browser: screenControl.wrap(
+                'browser',
+                attachment.serverId,
+                (frame) => daemonWork.send(frame),
+                createBrowserRunner({ browserRoot: join(serverRoot, 'browser') })
+            ),
+            desktop: screenControl.wrap(
+                'desktop',
+                attachment.serverId,
+                (frame) => daemonWork.send(frame),
+                createDesktopRunner({ toolsRoot: agentDesktopToolsRoot(dataRoot) })
+            ),
             edit: editRunner,
             'file-read': fileReadRunner,
             'file-write': fileWriteRunner,

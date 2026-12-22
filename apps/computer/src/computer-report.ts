@@ -64,7 +64,7 @@ export async function sendEffectiveComputerReport({
             defaultReposFolder: reposRoot(dataRoot, serverId),
             importableSkills: await listImportableSkills(),
             name: computerName,
-            onePassword: await readSecretsStatus({
+            secrets: await readSecretsStatus({
                 dataRoot,
                 keychain: loginKeychain(),
                 serverId,

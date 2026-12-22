@@ -22,22 +22,17 @@ const items = [
     { field: 'credential' as const, id: 'item0000000000000000000001', title: 'Dummy API Key' },
 ];
 const connected: ComputerSecretsStatus = {
+    account: 'my.1password.com',
+    connected: true,
+    connectedAt: '2026-10-13T12:00:00.000Z',
+    issue: null,
+    items: [{ envName: 'DUMMY_API_KEY', title: 'Dummy API Key' }],
+    itemsRefreshedAt: '2026-10-13T12:00:00.000Z',
     provider: '1password',
-    vaults: [
-        {
-            account: 'my.1password.com',
-            use: 'both',
-            connectedAt: '2026-10-13T12:00:00.000Z',
-            issue: null,
-            items: [{ envName: 'DUMMY_API_KEY', title: 'Dummy API Key' }],
-            itemsRefreshedAt: '2026-10-13T12:00:00.000Z',
-            serviceAccountName: 'Haus Computer Mac 2026-10-13',
-            vault,
-        },
-    ],
+    serviceAccountName: 'Haus Computer Mac 2026-10-13',
+    vault,
 };
 const connectInput = {
-    use: 'both' as const,
     account: 'my.1password.com',
     computerId,
     items,
@@ -108,7 +103,7 @@ test('the Owner relays the token and item list to the Computer in one frame', as
         owner.trpc.computerSecrets.connect.mutate({ ...connectInput, serverId })
     ).resolves.toEqual(connected);
     expect(await frame).toMatchObject({
-        operation: { items, kind: 'connect', use: 'both', token, vault },
+        operation: { items, kind: 'connect', token, vault },
         type: 'computer-secrets-request',
     });
 });
@@ -118,25 +113,13 @@ test('refresh relays a new item list without a token', async () => {
     await owner.trpc.computerSecrets.refreshItems.mutate({
         computerId,
         items,
-        use: 'commands',
         secondaryFields: [],
         serverId,
         vaultId: vault.id,
     });
     const sent = await frame;
-    expect(sent).toMatchObject({
-        operation: { kind: 'refresh-items', use: 'commands', vaultId: vault.id },
-    });
+    expect(sent).toMatchObject({ operation: { kind: 'refresh-items', vaultId: vault.id } });
     expect(JSON.stringify(sent)).not.toContain('ops_');
-});
-
-test('disconnect targets one vault and never sends a token', async () => {
-    const frame = answerNextSecretsRequest(socket, { provider: '1password', vaults: [] });
-    await owner.trpc.computerSecrets.disconnect.mutate({ computerId, serverId, vaultId: vault.id });
-    expect(((await frame) as { operation: unknown }).operation).toEqual({
-        kind: 'disconnect',
-        vaultId: vault.id,
-    });
 });
 
 test('an Admin cannot connect, refresh, or disconnect a Computer vault', async () => {
@@ -149,17 +132,7 @@ test('an Admin cannot connect, refresh, or disconnect a Computer vault', async (
         member.trpc.computerSecrets.connect.mutate({ ...connectInput, serverId })
     ).rejects.toThrow(/Only the Server Owner/);
     await expect(
-        member.trpc.computerSecrets.disconnect.mutate({ computerId, serverId, vaultId: vault.id })
-    ).rejects.toThrow(/Only the Server Owner/);
-    await expect(
-        member.trpc.computerSecrets.refreshItems.mutate({
-            computerId,
-            serverId,
-            items: [],
-            secondaryFields: [],
-            use: 'browser',
-            vaultId: vault.id,
-        })
+        member.trpc.computerSecrets.disconnect.mutate({ computerId, serverId })
     ).rejects.toThrow(/Only the Server Owner/);
     socket.removeEventListener('message', listener);
     expect(relayed).toBe(false);

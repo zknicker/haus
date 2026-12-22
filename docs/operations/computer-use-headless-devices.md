@@ -10,6 +10,11 @@ read_when:
 Computer use drives a real macOS login session. A Mac mini in a closet needs that session to
 exist, be awake, and be unlocked.
 
+To stream the entire display in Live, run `npx --yes screen-relay@0.2.0 install` once as the
+Mac user running Haus Computer. It builds the native engine on that Mac. Allow Screen Recording
+and Accessibility for the capturing process when macOS prompts. Browser tab viewing uses the
+configured Chrome connection and needs no Screen Relay install.
+
 1. **Turn on Screen Sharing.** System Settings → General → Sharing → Screen Sharing. macOS blocks
    synthetic clicks on permission switches, so the one-time grant needs a person, and Screen
    Sharing is how you reach the Mac's screen from elsewhere.

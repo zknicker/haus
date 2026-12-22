@@ -1,0 +1,155 @@
+import type { LiveInput } from '@haus/api';
+import * as z from 'zod';
+import { agentPage } from './page.ts';
+import { coordinate, type ScreenHost, type ScreenSource } from './source.ts';
+
+const frame = z.object({
+    sessionId: z.number(),
+    data: z.string(),
+    metadata: z.object({ deviceWidth: z.number(), deviceHeight: z.number() }),
+});
+const navigation = z.object({
+    frame: z.object({ url: z.string(), parentId: z.string().optional() }),
+});
+const message = z.object({
+    method: z.string().optional(),
+    params: z.unknown().optional(),
+    error: z.unknown().optional(),
+});
+type Dispatch = (method: string, params?: Record<string, unknown>) => void;
+
+export async function startBrowser(host: ScreenHost, root: string, agentId: string) {
+    const page = await agentPage(root, agentId, host.signal);
+    const { socket } = page;
+    let { origin } = page;
+    let height = 0;
+    let id = 1;
+    let width = 0;
+    const dispatch: Dispatch = (method, params = {}) =>
+        socket.send(JSON.stringify({ id: ++id, method, params }));
+    const fail = () =>
+        host.fail('The browser tab changed or closed. Reopen Live to follow the Agent.');
+    socket.onclose = fail;
+    socket.onerror = fail;
+    socket.onmessage = (event) => {
+        if (host.signal.aborted) {
+            return;
+        }
+        if (!page.valid()) {
+            fail();
+            return;
+        }
+        const result = message.safeParse(JSON.parse(String(event.data)));
+        if (!result.success || result.data.error) {
+            fail();
+            return;
+        }
+        const { method, params } = result.data;
+        if (method === 'Page.frameNavigated') {
+            const next = navigation.safeParse(params);
+            if (next.success && !next.data.frame.parentId) {
+                const url = URL.parse(next.data.frame.url);
+                if (!url || !['http:', 'https:'].includes(url.protocol)) {
+                    fail();
+                    return;
+                }
+                origin = url.origin;
+            }
+        }
+        if (method !== 'Page.screencastFrame') {
+            return;
+        }
+        const next = frame.safeParse(params);
+        if (!next.success) {
+            fail();
+            return;
+        }
+        const { metadata, data, sessionId } = next.data;
+        width = Math.round(metadata.deviceWidth);
+        height = Math.round(metadata.deviceHeight);
+        if (width && height) {
+            host.frame({ kind: 'frame', format: 'jpeg', data, width, height, origin });
+        }
+        dispatch('Page.screencastFrameAck', { sessionId });
+    };
+    dispatch('Page.enable');
+    dispatch('Page.startScreencast', {
+        format: 'jpeg',
+        quality: 65,
+        maxWidth: 1600,
+        maxHeight: 1200,
+    });
+    const pressed = new Map<string, LiveInput>();
+    return {
+        valid: () => page.valid() && socket.readyState === 1,
+        input(event) {
+            if (event.kind === 'release') {
+                for (const release of pressed.values()) {
+                    browserInput(release, width, height, dispatch);
+                }
+                pressed.clear();
+                return;
+            }
+            if (event.kind === 'key') {
+                if (event.down) {
+                    pressed.set(event.code, { ...event, down: false, modifiers: 0 });
+                } else {
+                    pressed.delete(event.code);
+                }
+            }
+            if (event.kind === 'pointer' && event.phase !== 'move') {
+                if (event.phase === 'down') {
+                    pressed.set(String(event.button), { ...event, phase: 'up', buttons: 0 });
+                } else {
+                    pressed.delete(String(event.button));
+                }
+            }
+            browserInput(event, width, height, dispatch);
+        },
+    } satisfies ScreenSource;
+}
+
+export function browserInput(event: LiveInput, width: number, height: number, dispatch: Dispatch) {
+    if (event.kind === 'release' || !width || !height) {
+        return;
+    }
+    if (event.kind === 'text') {
+        dispatch('Input.insertText', { text: event.text });
+        return;
+    }
+    if (event.kind === 'key') {
+        const { code, key, keyCode, modifiers, down } = event;
+        const text =
+            key === 'Enter' ? '\r' : key.length === 1 && !(modifiers & 6) ? key : undefined;
+        dispatch('Input.dispatchKeyEvent', {
+            type: down ? 'keyDown' : 'keyUp',
+            code,
+            key,
+            modifiers,
+            windowsVirtualKeyCode: keyCode,
+            ...(down && text ? { text } : {}),
+        });
+        return;
+    }
+    const x = coordinate(event.x, width);
+    const y = coordinate(event.y, height);
+    if (event.kind === 'wheel') {
+        dispatch('Input.dispatchMouseEvent', {
+            type: 'mouseWheel',
+            x,
+            y,
+            deltaX: event.dx,
+            deltaY: event.dy,
+        });
+        return;
+    }
+    const types = { down: 'mousePressed', move: 'mouseMoved', up: 'mouseReleased' } as const;
+    dispatch('Input.dispatchMouseEvent', {
+        type: types[event.phase],
+        x,
+        y,
+        buttons: event.buttons,
+        button: event.phase === 'move' ? 'none' : ['left', 'middle', 'right'][event.button],
+        clickCount: event.phase === 'move' ? 0 : 1,
+    });
+}

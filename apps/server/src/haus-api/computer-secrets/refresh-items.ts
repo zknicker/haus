@@ -1,6 +1,5 @@
 import {
     computerSecretsStatusSchema,
-    vaultUseSchema,
     onePasswordIdSchema,
     onePasswordItemListSchema,
     onePasswordSecondaryFieldListSchema,
@@ -13,7 +12,6 @@ export const refreshComputerSecretItemsProcedure = memberProcedure
         computerSecretsTargetSchema
             .extend({
                 items: onePasswordItemListSchema,
-                use: vaultUseSchema.optional(),
                 secondaryFields: onePasswordSecondaryFieldListSchema,
                 vaultId: onePasswordIdSchema,
             })
@@ -26,6 +24,5 @@ export const refreshComputerSecretItemsProcedure = memberProcedure
             kind: 'refresh-items',
             secondaryFields: input.secondaryFields,
             vaultId: input.vaultId,
-            use: input.use,
         })
     );

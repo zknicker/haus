@@ -1310,6 +1310,13 @@
       "when": 1797921511615,
       "tag": "0187_compacting-activity",
       "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "7",
+      "when": 1797972672178,
+      "tag": "0188_retire-browser-vaults",
+      "breakpoints": true
     }
   ]
 }

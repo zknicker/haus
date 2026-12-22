@@ -3,8 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ComputerSecretsOperation, ComputerSecretsStatus, OnePasswordItem } from '@haus/api';
-import type { SecretsKeychain } from './keychain.ts';
-import { browserVaults } from './login-items.ts';
+import { KeychainLockedError, type SecretsKeychain } from './keychain.ts';
 import { secretsVarlockBin } from './runtime.ts';
 import {
     connectSecrets,
@@ -26,13 +25,12 @@ const connect: Extract<ComputerSecretsOperation, { kind: 'connect' }> = {
     account: 'my.1password.com',
     items: [apiKey],
     kind: 'connect',
-    use: 'commands',
     secondaryFields: [],
     serviceAccountName: 'Haus Computer Mac mini 2026-10-13',
     token,
     vault,
 };
-const notConnected: ComputerSecretsStatus = { vaults: [], provider: '1password' };
+const notConnected: ComputerSecretsStatus = { connected: false, provider: '1password' };
 
 let dataRoot: string;
 let stored: Map<string, string>;
@@ -62,7 +60,12 @@ function host(overrides: Partial<SecretsHost> = {}) {
             }
             return stored.has(account) ? 'present' : 'missing';
         },
-        read: async (account) => stored.get(account) ?? null,
+        read: async (account) => {
+            if (locked) {
+                throw new KeychainLockedError();
+            }
+            return stored.get(account) ?? null;
+        },
         write: async (account, value) => {
             stored.set(account, value);
         },
@@ -80,6 +83,64 @@ function host(overrides: Partial<SecretsHost> = {}) {
     } satisfies SecretsHost;
 }
 
+test('a browser-only grant never becomes a command secret on downgrade', async () => {
+    const paths = secretsPaths(dataRoot, 'srv_1');
+    await connectSecrets(host(), connect);
+    const old = JSON.parse(await readFile(paths.state, 'utf8'));
+    const current = join(paths.root, 'current');
+    await mkdir(current);
+    const { items: _, ...info } = old;
+    await writeFile(
+        join(current, 'state.json'),
+        JSON.stringify([{ ...info, legacyKey: true, use: 'browser', bindings: [] }])
+    );
+    expect(await readSecretsStatus(host())).toEqual(notConnected);
+    expect(stored.size).toBe(0);
+    expect(await Bun.file(paths.wrapper).exists()).toBe(false);
+});
+
+test('only the existing command vault is restored with its matching token', async () => {
+    const paths = secretsPaths(dataRoot, 'srv_1');
+    const current = join(paths.root, 'current');
+    await mkdir(current, { recursive: true });
+    const now = new Date().toISOString();
+    const info = {
+        account: connect.account,
+        serviceAccountName: connect.serviceAccountName,
+        connectedAt: now,
+        itemsRefreshedAt: now,
+        legacyKey: false,
+    };
+    const binding = {
+        envName: 'DUMMY_API_KEY',
+        title: apiKey.title,
+        reference: 'op://' + vault.id + '/' + apiKey.id + '/credential',
+    };
+    const web = { id: 'webvault001', name: 'Web' };
+    await writeFile(
+        join(current, 'state.json'),
+        JSON.stringify([
+            { ...info, vault: web, use: 'browser', bindings: [] },
+            { ...info, vault, use: 'both', bindings: [binding] },
+        ])
+    );
+    stored.set('srv_1_' + web.id, 'web');
+    stored.set('srv_1_' + vault.id, token);
+    locked = true;
+    expect(await readSecretsStatus(host())).toMatchObject({
+        connected: true,
+        vault,
+        issue: 'keychain-locked',
+    });
+    expect(stored.size).toBe(2);
+    locked = false;
+    expect(await readSecretsStatus(host())).toMatchObject({ connected: true, vault });
+    expect(stored).toEqual(new Map([['srv_1', token]]));
+    expect(await readFile(join(paths.schemaDir, '.env.schema'), 'utf8')).toContain(
+        binding.reference
+    );
+});
+
 describe('Computer Secrets store', () => {
     test('reports not connected before any connect', async () => {
         expect(await readSecretsStatus(host())).toEqual(notConnected);
@@ -87,15 +148,15 @@ describe('Computer Secrets store', () => {
 
     test('connect keeps the token in the keychain only and reports names', async () => {
         const status = await connectSecrets(host(), connect);
-        expect(status.vaults[0]).toMatchObject({
+        expect(status).toMatchObject({
             account: 'my.1password.com',
-            use: 'commands',
+            connected: true,
             issue: null,
             items: [{ envName: 'DUMMY_API_KEY', title: 'Dummy API Key' }],
             serviceAccountName: 'Haus Computer Mac mini 2026-10-13',
             vault,
         });
-        expect(stored.get('srv_1_' + vault.id)).toBe(token);
+        expect(stored.get('srv_1')).toBe(token);
 
         const paths = secretsPaths(dataRoot, 'srv_1');
         for (const file of [paths.state, paths.wrapper, join(paths.schemaDir, '.env.schema')]) {
@@ -120,30 +181,21 @@ describe('Computer Secrets store', () => {
         await rm(join(secretsPaths(dataRoot, 'srv_1').root, 'node_modules'), {
             recursive: true,
         });
-        expect((await readSecretsStatus(host())).vaults[0]).toMatchObject({
-            use: 'commands',
+        expect(await readSecretsStatus(host())).toMatchObject({
+            connected: true,
             issue: 'runtime-missing',
         });
-    });
-
-    test('a missing token requires a new connection', async () => {
-        await connectSecrets(host(), connect);
-        stored.clear();
-        expect((await readSecretsStatus(host())).vaults[0]?.issue).toBe('token-missing');
     });
 
     test('flags a locked Keychain until it unlocks again', async () => {
         await connectSecrets(host(), connect);
         locked = true;
-        expect((await readSecretsStatus(host())).vaults[0]).toMatchObject({
-            use: 'commands',
+        expect(await readSecretsStatus(host())).toMatchObject({
+            connected: true,
             issue: 'keychain-locked',
         });
         locked = false;
-        expect((await readSecretsStatus(host())).vaults[0]).toMatchObject({
-            use: 'commands',
-            issue: null,
-        });
+        expect(await readSecretsStatus(host())).toMatchObject({ connected: true, issue: null });
     });
 
     test('secondary fields report an extra env name and schema entry', async () => {
@@ -151,7 +203,7 @@ describe('Computer Secrets store', () => {
             ...connect,
             secondaryFields: [{ fieldId: 'username', itemId: apiKey.id, label: 'username' }],
         });
-        expect(status.vaults[0]).toMatchObject({
+        expect(status).toMatchObject({
             items: [
                 { envName: 'DUMMY_API_KEY', title: 'Dummy API Key' },
                 { envName: 'DUMMY_API_KEY_USERNAME', title: 'Dummy API Key' },
@@ -174,8 +226,8 @@ describe('Computer Secrets store', () => {
             secondaryFields: [],
             vaultId: vault.id,
         });
-        expect(status.vaults[0]).toMatchObject({
-            use: 'commands',
+        expect(status).toMatchObject({
+            connected: true,
             items: [
                 { envName: 'DUMMY_API_KEY', title: 'Dummy API Key' },
                 { envName: 'NPM', title: 'npm' },
@@ -183,7 +235,7 @@ describe('Computer Secrets store', () => {
             serviceAccountName: connect.serviceAccountName,
         });
         expect(installs).toBe(2);
-        expect(stored.get('srv_1_' + vault.id)).toBe(token);
+        expect(stored.get('srv_1')).toBe(token);
         const schema = await readFile(
             join(secretsPaths(dataRoot, 'srv_1').schemaDir, '.env.schema'),
             'utf8'
@@ -202,95 +254,13 @@ describe('Computer Secrets store', () => {
         await connectSecrets(host(), connect);
         await expect(
             refreshSecretItems(host(), { ...refresh, vaultId: 'othervault0000000000000001' })
-        ).rejects.toThrow('not connected');
+        ).rejects.toThrow('not the one connected');
     });
 
     test('disconnect forgets the token and the generated files', async () => {
         await connectSecrets(host(), connect);
-        expect(await disconnectSecrets(host(), vault.id)).toEqual(notConnected);
+        expect(await disconnectSecrets(host())).toEqual(notConnected);
         expect(stored.size).toBe(0);
         await expect(stat(secretsPaths(dataRoot, 'srv_1').root)).rejects.toThrow();
     });
-});
-
-const web = { id: 'vault0002', name: 'Logins' };
-const browserRoot = () => join(dataRoot, 'servers', 'srv_1', 'browser');
-const browserEntries = () =>
-    browserVaults(browserRoot(), new AbortController().signal, host().keychain);
-const listKeys = async () => {
-    const child = Bun.spawn([secretsPaths(dataRoot, 'srv_1').wrapper, '--list'], {
-        stdout: 'pipe',
-    });
-    const result = await new Response(child.stdout).text();
-    expect(await child.exited).toBe(0);
-    return result;
-};
-test('editing one vault does not leak browser-only fields or disturb another grant', async () => {
-    await connectSecrets(host(), connect);
-    const fields = [{ ...apiKey, title: 'Shop' }];
-    const both = await connectSecrets(host(), {
-        ...connect,
-        items: fields,
-        vault: web,
-        use: 'browser',
-    });
-    expect(both.vaults).toHaveLength(2);
-    expect(both.vaults[1]?.items).toEqual([]);
-    expect(await listKeys()).toBe('DUMMY_API_KEY\n');
-    const [source] = await browserEntries();
-    expect(source).toBeDefined();
-    const refresh = {
-        items: fields,
-        secondaryFields: [],
-        kind: 'refresh-items' as const,
-        vaultId: web.id,
-    };
-    await refreshSecretItems(host(), { ...refresh, use: 'both' });
-    expect(await listKeys()).toBe('DUMMY_API_KEY\nSHOP\n');
-    expect(await browserEntries()).toHaveLength(1);
-    await refreshSecretItems(host(), { ...refresh, use: 'commands' });
-    expect(await browserEntries()).toHaveLength(0);
-    await expect(source?.get('x')).rejects.toThrow('access changed');
-    await disconnectSecrets(host(), vault.id);
-    expect(stored.size).toBe(1);
-    expect(await listKeys()).toBe('SHOP\n');
-});
-
-test('duplicate vaults and conflicting names cannot overwrite an existing connection', async () => {
-    await connectSecrets(host(), connect);
-    await expect(connectSecrets(host(), connect)).rejects.toThrow('already connected');
-    await expect(connectSecrets(host(), { ...connect, vault: web })).rejects.toThrow('Two vaults');
-    expect(stored.size).toBe(1);
-    expect(await listKeys()).toBe('DUMMY_API_KEY\n');
-});
-
-test('upgrading a single-vault Computer preserves the old token and command names', async () => {
-    const paths = secretsPaths(dataRoot, 'srv_1');
-    const now = new Date().toISOString();
-    stored.set('srv_1', token);
-    await mkdir(join(paths.root, 'schema'), { recursive: true });
-    await writeFile(
-        join(paths.root, 'state.json'),
-        JSON.stringify({
-            account: connect.account,
-            vault,
-            serviceAccountName: connect.serviceAccountName,
-            connectedAt: now,
-            itemsRefreshedAt: now,
-            items: [{ envName: 'OLD_KEY', title: 'Old key' }],
-        })
-    );
-    await writeFile(
-        join(paths.root, 'schema', '.env.schema'),
-        `OLD_KEY=op("op://${vault.id}/${apiKey.id}/credential")\n`
-    );
-    expect(await browserEntries()).toHaveLength(0);
-    await connectSecrets(host(), { ...connect, vault: web, use: 'browser' });
-    expect(await listKeys()).toBe('OLD_KEY\n');
-    expect(await browserEntries()).toHaveLength(1);
-    await disconnectSecrets(host(), web.id);
-    expect(stored.get('srv_1')).toBe(token);
-    expect(await listKeys()).toBe('OLD_KEY\n');
-    await disconnectSecrets(host(), vault.id);
-    expect(stored.size).toBe(0);
 });

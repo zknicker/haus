@@ -63,25 +63,7 @@ test('a stale denial on an offline Mac waits for reconnection', () => {
     expect(html).not.toContain('View steps');
 });
 
-test('Device tools name each vault with its access and reserve changes for the Owner', () => {
-    const base = {
-        computerUseEnabled: false,
-        screenRecording: 'granted' as const,
-        showVaults: true,
-    };
-    const html = renderDevice({ ...base, owner: true });
-    expect(html).toContain('Infrastructure');
-    expect(html).toContain('Command-line secrets');
-    expect(html).toContain('Browser autofill');
-    expect(html).toContain('Actions for Subscriptions');
-    expect(renderDevice(base)).not.toContain('Actions for Subscriptions');
-    expect(renderDevice({ ...base, owner: true, offline: true })).not.toContain(
-        'Actions for Subscriptions'
-    );
-});
 function renderDevice(input: {
-    owner?: boolean;
-    showVaults?: boolean;
     local?: boolean;
     offline?: boolean;
     accessibility?: 'denied' | 'granted';
@@ -100,9 +82,6 @@ function renderDevice(input: {
         links: [() => () => observable(() => () => undefined)],
     });
     const utils = createTRPCQueryUtils({ client, queryClient });
-    utils.server.list.setData(undefined, [
-        { id: serverId, role: input.owner ? 'owner' : 'admin' },
-    ] as never);
     utils.computer.list.setData({ serverId }, [
         {
             agentAccessScope: 'private',
@@ -119,25 +98,6 @@ function renderDevice(input: {
             name: 'Studio Mac',
             operatingSystem: 'darwin',
             reportedInventory: {
-                onePassword: input.showVaults
-                    ? {
-                          provider: '1password',
-                          vaults: [
-                              {
-                                  vault: { id: 'a', name: 'Infrastructure' },
-                                  use: 'commands',
-                                  items: [],
-                                  issue: null,
-                              },
-                              {
-                                  vault: { id: 'b', name: 'Subscriptions' },
-                                  use: 'browser',
-                                  items: [],
-                                  issue: null,
-                              },
-                          ],
-                      }
-                    : undefined,
                 computerUse: {
                     accessibility: input.accessibility ?? 'granted',
                     installed: true,

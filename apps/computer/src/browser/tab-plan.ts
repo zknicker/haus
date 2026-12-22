@@ -1,6 +1,9 @@
 import * as z from 'zod';
 const blockedCommands = new Set([
     'auth',
+    'autofill',
+    'logins',
+    'stream',
     'close',
     'cloud',
     'config',
@@ -109,11 +112,8 @@ function validateBatch(args: readonly string[]) {
             continue;
         }
         const words = line.trim().split(/\s+/u);
-        if (
-            !/^[a-z]+$/u.test(words[0] ?? '') ||
-            ['tab', 'batch', 'logins', 'autofill'].includes(words[0] ?? '')
-        ) {
-            throw new Error('Run tab commands separately. Run logins and autofill separately too.');
+        if (!/^[a-z]+$/u.test(words[0] ?? '') || ['tab', 'batch'].includes(words[0] ?? '')) {
+            throw new Error('Run tab commands separately.');
         }
         validateBrowserCommand(words);
     }

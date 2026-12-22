@@ -1,0 +1,57 @@
+import type { LiveActivity } from '@haus/api';
+import * as React from 'react';
+export interface LiveTarget {
+    serverId: string;
+    agentId: string;
+    computerId: string;
+    name: string;
+    surface: LiveActivity['surface'];
+    desktop: boolean;
+    phase: LiveActivity['phase'];
+}
+interface Panel {
+    target: LiveTarget;
+    key: string;
+    opened: boolean;
+}
+const panels = new Map<string, Panel>();
+const listeners = new Set<() => void>();
+function subscribe(notify: () => void) {
+    listeners.add(notify);
+    return () => {
+        listeners.delete(notify);
+    };
+}
+function emit() {
+    for (const notify of listeners) {
+        notify();
+    }
+}
+export function setLiveTarget(key: string, target: LiveTarget | null) {
+    const previous = panels.get(key);
+    if (target) {
+        const keep =
+            previous?.target.computerId === target.computerId &&
+            previous.target.agentId === target.agentId &&
+            previous.target.serverId === target.serverId;
+        panels.set(key, { target, key, opened: keep && previous.opened });
+    } else if (!panels.delete(key)) {
+        return;
+    }
+    emit();
+}
+export function setLiveOpen(key: string, opened: boolean) {
+    const previous = panels.get(key);
+    if (!previous || previous.opened === opened) {
+        return;
+    }
+    panels.set(key, { ...previous, opened });
+    emit();
+}
+export function useLivePanel(key: string) {
+    return React.useSyncExternalStore(
+        subscribe,
+        () => panels.get(key),
+        () => undefined
+    );
+}

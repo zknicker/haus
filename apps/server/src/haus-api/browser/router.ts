@@ -10,8 +10,9 @@ import {
     browserSaveInputSchema,
     browserSettingsOutputSchema,
 } from './contracts.ts';
-
+import { onLive } from './on-live.ts';
 export const browserRouter = createRouter({
+    onLive,
     get: memberProcedure
         .input(browserGetInputSchema)
         .output(browserSettingsOutputSchema)

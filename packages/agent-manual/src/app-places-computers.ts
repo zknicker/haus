@@ -56,8 +56,8 @@ export const computerAppPlaces: readonly AppPlace[] = [
     },
     {
         area: 'connections-and-computers',
-        task: 'Refresh command-line secrets',
-        path: ['Settings', 'Devices', '(your device)', 'Tools', '(vault menu)', 'Refresh items'],
+        task: 'Pick up items newly added to that vault',
+        path: ['Settings', 'Devices', '(your device)', 'Tools', 'Refresh items'],
         who: 'owner',
         note: 'Desktop App only.',
         anchors: [settingsEntry(), computers(), secrets(), label(secretsRow, 'Refresh items')],

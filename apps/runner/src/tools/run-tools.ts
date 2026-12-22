@@ -151,6 +151,9 @@ export function createRunTools(input: {
             return invocationToolOutcome(
                 await invocations.invoke(toolCallId, parsed.data, {
                     computer: browser.computer,
+                    ...(browser.args[0] === 'handoff'
+                        ? { requestedTimeoutMs: invocationTimeoutMs.max }
+                        : {}),
                     signal,
                 })
             );
@@ -166,6 +169,9 @@ export function createRunTools(input: {
             return invocationToolOutcome(
                 await invocations.invoke(toolCallId, parsed.data, {
                     computer: desktop.computer,
+                    ...(desktop.args[0] === 'handoff'
+                        ? { requestedTimeoutMs: invocationTimeoutMs.max }
+                        : {}),
                     signal,
                 })
             );

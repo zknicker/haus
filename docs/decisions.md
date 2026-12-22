@@ -85,7 +85,7 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
 
 ## Computers and repos
 
-- **None of these is a sandbox:** the per-Agent `HOME`, browser tab labels, login origin checks,
+- **None of these is a sandbox:** the per-Agent `HOME`, browser tab labels,
   Computer Secrets, or the Computer use switch. An Agent runs as the machine's user. Never present or
   rely on them as isolation.
 - **So only the person who attached a Computer can widen its access or turn on Computer use.** Admins

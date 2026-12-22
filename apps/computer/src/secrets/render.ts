@@ -54,48 +54,28 @@ export function envNameForTitle(title: string) {
         .replaceAll(/^_+|_+$/g, '')
         .slice(0, 100);
     const name = /^[0-9]/.test(base) ? `_${base}` : base || 'SECRET';
-    return reservedNames.has(name) ||
-        name.startsWith('HAUS_OP_TOKEN_') ||
-        name.startsWith('VARLOCK_')
-        ? `OP_${name}`
-        : name;
+    return reservedNames.has(name) || name.startsWith('VARLOCK_') ? `OP_${name}` : name;
 }
 
-function tokenName(index: number) {
-    return index === 0 ? 'HAUS_OP_TOKEN' : `HAUS_OP_TOKEN_${index}`;
-}
-
-export function renderSecretsSchema(
-    bindings: readonly SecretBinding[],
-    extra: readonly (readonly SecretBinding[])[] = []
-) {
+export function renderSecretsSchema(bindings: readonly SecretBinding[]) {
     return [
         '# Managed by Haus Computer. Regenerated on connect and refresh; edits are overwritten.',
         `# @plugin(${secretsRuntimePlugin})`,
-        ...(extra.length
-            ? [bindings, ...extra].map(
-                  (_, i) => `# @initOp(id=v${i}, token=$${tokenName(i)}, allowAppAuth=false)`
-              )
-            : ['# @initOp(token=$HAUS_OP_TOKEN, allowAppAuth=false)']),
+        '# @initOp(token=$HAUS_OP_TOKEN, allowAppAuth=false)',
         '# @defaultSensitive=true',
         '# @defaultRequired=false',
         '# ---',
         '',
-        ...[bindings, ...extra].flatMap((group, i) => [
-            '# @type=opServiceAccountToken @sensitive @internal',
-            `${tokenName(i)}=`,
-            '',
-            ...group.map(
-                (binding) =>
-                    `${binding.envName}=op(${extra.length ? `v${i}, ` : ''}"${binding.reference}")`
-            ),
-            '',
-        ]),
+        '# @type=opServiceAccountToken @sensitive @internal',
+        'HAUS_OP_TOKEN=',
+        '',
+        ...bindings.map((binding) => `${binding.envName}=op("${binding.reference}")`),
+        '',
     ].join('\n');
 }
 
 export function renderSecretsWrapper(input: {
-    accounts: readonly string[];
+    account: string;
     bindings: readonly SecretBinding[];
     keychainPath: string;
     schemaDir: string;
@@ -112,21 +92,16 @@ export function renderSecretsWrapper(input: {
         names ? `    printf '%s\\n' ${names}` : '    :',
         '    exit 0',
         'fi',
-        ...(input.accounts.length
-            ? []
-            : ['echo "No vault allows command-line secrets on this Computer." >&2', 'exit 78']),
-        ...input.accounts.flatMap((account, i) => [
-            `token=$(${shellQuote(input.securityPath ?? securityPath)} find-generic-password -s ${shellQuote(input.service)} -a ${shellQuote(account)} -w ${shellQuote(input.keychainPath)} 2>/dev/null)`,
-            'code=$?',
-            `if [ "$code" -eq ${keychainItemNotFoundExitCode} ]; then`,
-            `    echo "haus-secrets: this Computer has no 1Password connection. Ask the Server Owner to connect one in Computer settings." >&2`,
-            '    exit 78',
-            'elif [ "$code" -ne 0 ]; then',
-            `    echo "haus-secrets: this Computer's Keychain is locked, so the 1Password token cannot be read. Someone must log in on the Computer to unlock it." >&2`,
-            '    exit 78',
-            'fi',
-            `export ${tokenName(i)}="$token" VARLOCK_TELEMETRY_DISABLED=1`,
-        ]),
+        `token=$(${shellQuote(input.securityPath ?? securityPath)} find-generic-password -s ${shellQuote(input.service)} -a ${shellQuote(input.account)} -w ${shellQuote(input.keychainPath)} 2>/dev/null)`,
+        'code=$?',
+        `if [ "$code" -eq ${keychainItemNotFoundExitCode} ]; then`,
+        `    echo "haus-secrets: this Computer has no 1Password connection. Ask the Server Owner to connect one in Computer settings." >&2`,
+        '    exit 78',
+        'elif [ "$code" -ne 0 ]; then',
+        `    echo "haus-secrets: this Computer's Keychain is locked, so the 1Password token cannot be read. Someone must log in on the Computer to unlock it." >&2`,
+        '    exit 78',
+        'fi',
+        'export HAUS_OP_TOKEN="$token" VARLOCK_TELEMETRY_DISABLED=1',
         'unset code token __VARLOCK_ENV',
         `exec ${shellQuote(input.varlockPath)} run --path ${shellQuote(`${input.schemaDir}/`)} --inject vars "$@"`,
         '',
