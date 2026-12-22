@@ -88,7 +88,8 @@ function GithubRepos({
         addRepository: (adding) => setTargets({ ...noDialogTargets, adding }),
         link: async (candidate) => {
             const { login } = candidate.account;
-            if (!(await bind(candidate)).saved) {
+            const outcome = await bind(candidate);
+            if (!(outcome.saved && outcome.answer.installation.status === 'active')) {
                 setTargets((current) => (current.adding === login ? noDialogTargets : current));
             }
         },

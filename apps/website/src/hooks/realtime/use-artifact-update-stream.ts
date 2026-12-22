@@ -77,6 +77,7 @@ function invalidateListings(coalescer: TargetedReadCoalescer, serverId: string) 
     coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.artifact.list, { serverId }) });
     coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.artifact.creators, { serverId }) });
     coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.artifact.byPath, { serverId }) });
+    coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.artifact.listDeleted, { serverId }) });
 }
 
 function invalidateFiles(

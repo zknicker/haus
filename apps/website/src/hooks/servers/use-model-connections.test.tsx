@@ -57,7 +57,7 @@ describe('model connection edits', () => {
             runnerModels: null,
         });
         await harness.act(() => hook().rename('mcn_team', 'Team plan'));
-        await harness.act(() => hook().makeDefault('mcn_team'));
+        await harness.act(() => hook().makeDefault(testConnection({ id: 'mcn_team' })));
         await harness.act(() => hook().setWebSearch('mcn_team', false));
         await harness.act(() => hook().setEnabled('mcn_team', false));
         await harness.act(() => hook().remove('mcn_team'));
@@ -84,12 +84,59 @@ describe('row edits', () => {
                 return testConnection({ id: 'mcn_team' });
             }
         );
-        await harness.act(() => hook().makeDefault('mcn_team'));
+        await harness.act(() => hook().makeDefault(testConnection({ id: 'mcn_team' })));
         expect(hook().error?.message).toBe('Haus could not reorder the connections.');
         await harness.act(() => hook().setWebSearch('mcn_team', true));
         expect(hook().error).toBeUndefined();
         await mounted.unmount();
     });
+});
+
+test('a default picked for one provider never drops the one picked for another', async () => {
+    const plans = (['claude', 'gemini'] as const).flatMap((provider) =>
+        ['first', 'second'].map((name) =>
+            testConnection({
+                id: `mcn_${provider}_${name}`,
+                isDefault: name === 'first',
+                label: `${provider} ${name}`,
+                provider,
+            })
+        )
+    );
+    const answers = [Promise.withResolvers(), Promise.withResolvers(), Promise.withResolvers()];
+    const { harness, hook, mounted } = await mountCallHook(
+        () => useModelConnectionEdits(serverId),
+        () => answers[harness.calls.length - 1]?.promise,
+        (queryClient) =>
+            queryClient.setQueryData(listKey, { connections: plans, runnerModels: null })
+    );
+    const pick = (id: string) => {
+        const connection = plans.find((plan) => plan.id === id);
+        if (connection) {
+            void hook().makeDefault(connection);
+        }
+    };
+    const defaults = () =>
+        harness.queryClient
+            .getQueryData<ModelConnectionsRead>(listKey)
+            ?.connections.flatMap(({ id, isDefault }) => (isDefault ? [id] : []))
+            .sort();
+    await harness.act(async () => {
+        void hook().setWebSearch('mcn_gemini_first', false);
+        pick('mcn_claude_second');
+        pick('mcn_gemini_second');
+    });
+    expect(defaults()).toEqual(['mcn_claude_second', 'mcn_gemini_second']);
+    for (const answer of answers) {
+        await harness.act(async () => answer.resolve(null));
+    }
+    expect(harness.calls.map(({ input, path }) => ({ input, path })).slice(1)).toEqual(
+        ['mcn_claude_second', 'mcn_gemini_second'].map((connectionId) => ({
+            input: { connectionId, serverId },
+            path: 'modelConnections.makeDefault',
+        }))
+    );
+    await mounted.unmount();
 });
 
 describe('web search', () => {

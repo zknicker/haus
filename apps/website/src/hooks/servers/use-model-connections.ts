@@ -55,9 +55,9 @@ export function useModelConnectionEdits(serverId: string) {
 
     return {
         error,
-        makeDefault: (connectionId: string) =>
+        makeDefault: ({ id: connectionId, provider }: Pick<ModelConnection, 'id' | 'provider'>) =>
             save(
-                'default',
+                `default:${provider}`,
                 () => modelConnections.makeDefault.mutate({ connectionId, serverId }),
                 (connections) => firstOfItsProvider(connections, connectionId)
             ),

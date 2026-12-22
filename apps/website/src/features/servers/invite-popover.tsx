@@ -51,7 +51,9 @@ export function InvitePopover({ serverId }: { serverId: string }) {
                             className="flex flex-col gap-3"
                             onSubmit={(event) => {
                                 event.preventDefault();
-                                create.mutate({ email, serverId });
+                                if (!create.isPending) {
+                                    create.mutate({ email, serverId });
+                                }
                             }}
                         >
                             <TextField

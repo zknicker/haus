@@ -27,7 +27,7 @@ export function useConnectionTableActions({
         now,
         onAction: (connection, action) => {
             const run: Record<ConnectionAction, () => void> = {
-                'make-default': () => edits.makeDefault(connection.id),
+                'make-default': () => edits.makeDefault(connection),
                 reconnect: () =>
                     setDialog({ provider: connection.provider, replacing: connection }),
                 remove: () => setRemoving(connection),

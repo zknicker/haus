@@ -1,4 +1,4 @@
-import type { Chat } from '@haus/api';
+import type { Agent, Chat } from '@haus/api';
 import { AlertDialog, Button, Label } from '@heroui/react';
 import * as React from 'react';
 import { useAgents } from '../../hooks/members/use-agents.ts';
@@ -29,8 +29,10 @@ export function ProjectRehomeDialog({
     const [error, setError] = React.useState<string | null>(null);
     const [target, setTarget] = React.useState<string | null>(null);
     const { captains } = projectCaptains(projects.data ?? [], agents.data ?? [], chat.id);
+    const [asked, setAsked] = React.useState<readonly Agent[]>();
+    const named = asked ?? captains;
     const names = new Intl.ListFormat(undefined, { type: 'conjunction' }).format(
-        captains.map((agent) => agent.displayName)
+        named.map((agent) => agent.displayName)
     );
 
     const confirm = () =>
@@ -39,6 +41,7 @@ export function ProjectRehomeDialog({
                 return;
             }
             setError(null);
+            setAsked(named);
             try {
                 for (const agent of captains) {
                     await savedOrThrow(moveHome(agent.id, target));
@@ -86,7 +89,7 @@ export function ProjectRehomeDialog({
                             Cancel
                         </Button>
                         <Button
-                            isDisabled={!target || captains.length === 0}
+                            isDisabled={!target || named.length === 0}
                             isPending={pending}
                             onPress={confirm}
                             variant={action === 'delete' ? 'danger' : 'primary'}

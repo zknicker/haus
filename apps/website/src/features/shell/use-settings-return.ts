@@ -6,9 +6,9 @@ export function useSettingsReturn(slug: string, fallback: string) {
     const location = useLocation();
     const outside =
         resolveActiveSection(location.pathname, slug) === 'settings' ? null : createPath(location);
-    const [route, setRoute] = React.useState(outside);
-    if (outside && outside !== route) {
-        setRoute(outside);
+    const [last, setLast] = React.useState({ route: outside, slug });
+    if (last.slug !== slug || (outside && outside !== last.route)) {
+        setLast({ route: outside, slug });
     }
-    return route ?? fallback;
+    return last.route ?? fallback;
 }

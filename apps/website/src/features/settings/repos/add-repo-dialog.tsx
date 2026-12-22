@@ -48,6 +48,7 @@ export function AddRepoDialog({
                     </Modal.Header>
                     <Modal.Body>
                         <AddRepoPicker
+                            key={shown}
                             isLinked={isLinked}
                             onAdd={(repository) => void add(repository)}
                             owner={shown}

@@ -16,11 +16,13 @@ type WarmTask = TaskToPreload & { createdAt: string; id: string };
 export function useIdleWarming({
     canOperate,
     chats,
+    isOwner,
     serverId,
     tasks,
 }: {
     canOperate: boolean;
     chats: readonly Chat[] | undefined;
+    isOwner: boolean;
     serverId: string;
     tasks: readonly WarmTask[] | undefined;
 }) {
@@ -35,13 +37,13 @@ export function useIdleWarming({
             next.dispose();
             idle.current = null;
         };
-    }, []);
+    }, [canOperate, isOwner, serverId]);
 
     React.useEffect(() => {
         if (!(chats && tasks)) {
             return;
         }
-        const context = { canOperate, queryClient, serverId, utils };
+        const context = { canOperate, isOwner, queryClient, serverId, utils };
         const reads = [
             ...mainPageReads(context),
             ...chatsToWarm(chats, recentCount).map(({ id: chatId, peerAgentId }) => ({
@@ -67,8 +69,8 @@ export function useIdleWarming({
                 read: () => preloadTaskReads({ queryClient, serverId, task, utils }),
             })),
         ];
-        idle.current?.enqueue(reads.map(({ key, read }) => ({ key: `${serverId}:${key}`, read })));
-    }, [canOperate, chats, queryClient, serverId, tasks, utils]);
+        idle.current?.enqueue(reads);
+    }, [canOperate, chats, isOwner, queryClient, serverId, tasks, utils]);
 }
 
 export function chatsToWarm(chats: readonly Chat[], count: number) {

@@ -14,6 +14,7 @@ import { preloadSettledTurnJournal } from '../members/use-settled-turn-journal.t
 
 export interface PageReadsContext {
     canOperate: boolean;
+    isOwner: boolean;
     queryClient: QueryClient;
     serverId: string;
     utils: ReturnType<typeof hausTrpc.useUtils>;
@@ -95,7 +96,7 @@ function newestIssues(issues: readonly IssueListItem[]) {
         .slice(0, recentIssueCount);
 }
 
-export function settingsPageReads({ canOperate, serverId, utils }: PageReadsContext) {
+export function settingsPageReads({ canOperate, isOwner, serverId, utils }: PageReadsContext) {
     const input = { serverId };
     return [
         { key: 'server.settings', read: () => utils.server.settings.prefetch(input, policy) },
@@ -119,6 +120,10 @@ export function settingsPageReads({ canOperate, serverId, utils }: PageReadsCont
                       key: 'modelConnections.list',
                       read: () => utils.modelConnections.list.prefetch(input, policy),
                   },
+              ]
+            : []),
+        ...(isOwner
+            ? [
                   {
                       key: 'imageGenerationSettings.get',
                       read: () => utils.imageGenerationSettings.get.prefetch(input, policy),

@@ -17,11 +17,21 @@ export function ArchivedProjectsSection({
     serverId: string;
 }) {
     const chats = useArchivedChats(serverId).data;
-    const { error, setArchived } = useChannelArchived();
-    const [restored, setRestored] = React.useState<string>();
+    const { setArchived } = useChannelArchived();
+    const [failures, setFailures] = React.useState<Record<string, string | undefined>>({});
     if (projects.length === 0) {
         return null;
     }
+
+    const restore = async (chatId: string) => {
+        const show = (message: string | undefined) =>
+            setFailures((current) => ({ ...current, [chatId]: message }));
+        show(undefined);
+        const outcome = await setArchived({ id: chatId, serverId }, false);
+        if (!outcome.saved) {
+            show(outcome.error?.message);
+        }
+    };
 
     return (
         <ItemCardGroup variant="transparent">
@@ -48,20 +58,12 @@ export function ArchivedProjectsSection({
                                     <ItemCard.Description>
                                         Archived {formatArchivedAt(chat?.archivedAt ?? null)}
                                     </ItemCard.Description>
-                                    {restored === project.chatId ? (
-                                        <SettingsRowError>{error?.message}</SettingsRowError>
-                                    ) : null}
+                                    <SettingsRowError>{failures[project.chatId]}</SettingsRowError>
                                 </ItemCard.Content>
                                 {canRestore ? (
                                     <ItemCard.Action>
                                         <Button
-                                            onPress={() => {
-                                                setRestored(project.chatId);
-                                                void setArchived(
-                                                    { id: project.chatId, serverId },
-                                                    false
-                                                );
-                                            }}
+                                            onPress={() => void restore(project.chatId)}
                                             size="sm"
                                             variant="secondary"
                                         >

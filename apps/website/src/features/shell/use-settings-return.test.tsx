@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import * as React from 'react';
-import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { createMemoryRouter, RouterProvider, useLocation } from 'react-router-dom';
 import { installFakeDom } from '../../test-support/fake-dom.ts';
 import { useSettingsReturn } from './use-settings-return.ts';
 
@@ -35,12 +35,17 @@ test('Settings opened directly goes back to the fallback', async () => {
     expect(await returnAfter('/s/one/settings/usage', [])).toBe(fallback);
 });
 
+test("Settings of another Server never goes back to the first Server's page", async () => {
+    expect(await returnAfter('/s/one/issues', ['/s/two/settings/usage'])).toBe(fallback);
+});
+
 async function returnAfter(first: string, visits: string[]) {
     const { act } = React;
     const { createRoot } = await import('react-dom/client');
     let route = '';
     function Shell() {
-        route = useSettingsReturn('one', fallback);
+        const [, , slug = ''] = useLocation().pathname.split('/');
+        route = useSettingsReturn(slug, fallback);
         return null;
     }
     const router = createMemoryRouter([{ element: <Shell />, path: '*' }], {
