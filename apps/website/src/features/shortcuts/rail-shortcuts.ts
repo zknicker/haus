@@ -15,15 +15,21 @@ export function railChord(section: RailSection) {
     return { key: digit, modifiers: ['command', 'option'] } satisfies KeyChord;
 }
 
-export function railShortcut(
-    event: Pick<KeyboardEvent, 'altKey' | 'code' | 'ctrlKey' | 'metaKey' | 'shiftKey'>,
-    isMac: boolean
-) {
-    const command = isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
-    if (!(command && event.altKey) || event.shiftKey) {
+export type ShortcutPress = Pick<
+    KeyboardEvent,
+    'altKey' | 'code' | 'ctrlKey' | 'metaKey' | 'shiftKey'
+>;
+
+export function railShortcut(event: ShortcutPress, isMac: boolean) {
+    if (!hasOptionCommand(event, isMac)) {
         return null;
     }
     return railSections.find((entry) => event.code === `Digit${entry.digit}`)?.id ?? null;
+}
+
+export function hasOptionCommand(event: ShortcutPress, isMac: boolean) {
+    const command = isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+    return command && event.altKey && !event.shiftKey;
 }
 
 export function railShortcutText(section: RailSection, isMac: boolean) {

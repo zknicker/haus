@@ -4,13 +4,9 @@ import { GitBranchIcon, SourceCodeSquareIcon } from '@hugeicons-pro/core-stroke-
 import { Icon } from '../../components/ui/icon.tsx';
 import { useRepoBranches } from '../../hooks/repos/use-repo-branches.ts';
 import { useRepos } from '../../hooks/repos/use-repos.ts';
+import type { HomeRepoChoice } from './home-repo-memory.ts';
 
 const noRepo = 'no-repo';
-
-export interface HomeRepoChoice {
-    ref: string | null;
-    repo: string | null;
-}
 
 export function HomeRepoPickers({
     choice,

@@ -66,7 +66,7 @@ section hides. Rows are one line: glyph, title, then muted right columns ending 
 | --- | --- | --- |
 | Alert | The Captain's runtime, model-connection, or wake-pause issue (`AgentRuntimeIssue`). | Same. |
 | Blocked | Open Issues this Captain created that are assigned to a person (`issue.list` by creator), then claims assigned to the Captain with no reply (dropped claims, ••• → Release). | Same. Tasks never appear here (ADR 0066). |
-| Crew | Unfinished Tasks this Captain created (`task.list`, filtered by `createdBy`). A glyph for the Task's activity (Working, Waiting, Failed, Idle, drawn with the status disc), the title, then age. A Task linked from an Issue (`issue.taskIds`) reads "GEN-12 · title". No priority or key. | Active Tasks by `created_by_agent_id`, with the model when the record carries it. |
+| Crew | Unfinished Tasks this Captain created (`task.list`, filtered by `createdBy`). A glyph for the Task's activity (Working, Waiting, Failed, Idle, drawn with the status disc), the title, then its pull request and age. The pull request reads "Open +38 −12" from `pullStatuses`, which holds only open and draft ones and failed deployments; with several, the one that needs someone shows. A Task linked from an Issue (`issue.taskIds`) reads "GEN-12 · title". No priority or key. | Active Tasks by `created_by_agent_id`, with the model when the record carries it. |
 | Setup | Runs on, Model, and All settings with counts (reminders, skills). | Same. |
 | Drive | AGENTS.md, WORKER.md and MEMORY.md with their age, and All files. | Same. |
 
@@ -111,6 +111,7 @@ Sections in order; an empty one hides.
 | Details | Started by (the origin message's author and place, "Zach · #product", with a chevron; the row opens the message in its chat; with no origin, the creator's name alone), Status (the activity, or Archived), Machine (with its health when not healthy), and model, each plain text in one value column. |
 | Reminders | Pending one-time reminders on the Task: "Orbit checks back at 7:35". |
 | Archive or Restore | `task.archive` / `task.unarchive`. Restore starts no turn. |
+| Context | The Task agent's latest snapshot (`agent.context`), drawn by the Agent hover card's `ContextUsagePanel`; `agent.onContextUpdated` refreshes it. Hidden before the first settled turn. It is last because it loads after the Task, so nothing above it moves. |
 
 The panel's open state is saved per Task like a Captain's, and it opens on the first visit.
 

@@ -5,7 +5,8 @@ read_when:
   - changing how a Task transcript collapses its agent's work between messages, or the Task composer's Stop button
   - changing how a Task opens as a tab beside its Captain chat
   - changing the Channel's Task previews under an origin message
-  - changing the sidebar's Task rows or the Tasks page and its filter
+  - changing the sidebar's Task rows or order, or the Tasks page, its groups and its filter
+  - changing how the command menu finds Tasks, or the Task shortcuts
   - changing how a person follows, unfollows, or sees a Task as unread
   - archiving or unarchiving a Task in the App
 ---
@@ -33,6 +34,12 @@ Open one to see its brief and steer just that worker.
 Long assignments preview the opening paragraph or, for a long block of text, its first sentence.
 **Full brief** expands the original Markdown in place. Use **Back to parent task** to return to the handoff, including after a reload. The breadcrumb
 and **Started by** in the Task panel also open the parent.
+
+Home takes pasted, dropped and picked images and files, and the Task's first message carries
+them. A file alone is enough; the Task is then titled after it. Home remembers the repo and
+branch you last picked for each Project on this device, and keeps an unsent prompt while you look
+at other pages ([Home](capy-shell.md)). When a Task you start there finishes or fails a turn, you
+are [notified](notifications.md).
 
 The parent receives results and failures. Stop halts work throughout the branch. Archive
 closes the branch. Restoring the parent leaves its children archived until individually resumed.
@@ -107,8 +114,9 @@ Waiting, Idle, or Failed, or Archived) is the panel's Details → Status, not a 
 
 The panel's Overview lists the linked Issue (code, title, state), the Task's pull requests with
 their state and checks, its Details (status, Machine and model, as plain text in one value column), any reminder an Agent set on it
-("checks back at 7:35"), and Archive or Restore. It opens
-the first time, toggles from its header or with ⌘., and remembers its state per Task.
+("checks back at 7:35"), Archive or Restore, and how full its agent's context is: the total
+against the point where it compacts, then what fills it. Context shows once the agent has finished
+a turn. The panel opens the first time, toggles from its header or with ⌘., and remembers its state per Task.
 
 A Task from before Tasks were places has no conversation and reads as history. An address that no
 longer resolves says **Task not found**.
@@ -123,7 +131,7 @@ shows its status, Machine and model. The selected Task tab's ••• menu (wit
 close button sit at the row's end. Closing the last Task tab returns to the plain Captain chat.
 The open tabs are remembered per Captain on this device, and a tab closes itself once its Task is
 archived or gone. A link to a Captain chat message switches back to the Captain tab. Each Crew row
-shows its Task's activity. Command-, Shift- or middle-click, and every other surface, still open
+shows its Task's activity, and its open or draft pull request with the lines added and removed. Command-, Shift- or middle-click, and every other surface, still open
 the Task page.
 
 ## Sidebar
@@ -132,7 +140,7 @@ The sidebar lists active Tasks. Archive removes a Task immediately. Preferences 
 lets each reader hide idle Tasks locally after 1, 3 (default), 7, 14 or 30 days, or never.
 The App checks hourly and on updates. Unread messages, open Decisions for that reader,
 and known open or draft pull requests keep an idle Task visible. Hidden Tasks remain available through
-Find tasks and reappear on activity. Hiding leaves the session, reminders and Issues alone. Titles start at the left edge. Active subtasks appear under their parent, expanded
+Find tasks and reappear on activity. Hiding leaves the session, reminders and Issues alone. Tasks [ready to review](#finding-a-task) come first, then the newest. Titles start at the left edge. Active subtasks appear under their parent, expanded
 by default. If the parent is archived, its active children move to the top level.
 Use the cyan route button to fold or expand a branch. A folded branch shows the unread total
 across the parent and its hidden descendants. With no unread messages it shows a working
@@ -144,10 +152,31 @@ any title for the same menu ([Capy shell](capy-shell.md)).
 
 ## Finding a Task
 
-Use **Find tasks** in the command menu. The view picker beside Filter switches between active,
-followed and archived conversations.
+The command menu (⌘K) finds Tasks by title. Before you type it lists five active Tasks, the ones
+you follow first and then the most recently active. Typing matches every word of a title in any
+order, and adds archived Tasks in their own group under the active ones. Each row shows the
+activity mark and how long ago the Task was last active or archived.
+
+**Find tasks** in the same menu opens the Tasks page. The view picker beside Filter switches
+between active, followed and archived conversations.
 Select a row to open the chat or its Issue code to open the linked outcome. Failed checks,
 deployment failures and pending reviews appear with the relevant work. Decisions go to Inbox.
+
+Active Tasks group as **Needs attention**, **Ready to review**, **Working**, **Waiting** and
+**Idle**. A Task is ready to review when its agent has stopped working and it has an open pull
+request that is not a draft. A failed run, failing checks, requested changes or a failed
+deployment put it under Needs attention instead. Haus works this out from the pull request each
+time; nothing on the Task records it.
+
+### Shortcuts
+
+| Keys | Does |
+| --- | --- |
+| ⌥⌘N | New task: opens Home with its prompt focused |
+| ⌥⌘↓, ⌥⌘↑ | Next or previous Task, in the order the sidebar shows them, wrapping at the ends |
+
+They are Ctrl+Alt off the Mac, work while you type, and are listed in Settings → Shortcuts. A
+folded branch counts as one row. ⌘N stays New window.
 
 ## Following and unread
 

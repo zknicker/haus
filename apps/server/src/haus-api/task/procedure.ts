@@ -1,4 +1,5 @@
 import { TRPCError } from '@trpc/server';
+import { AttachmentAssociationError } from '../../attachments/message-attachments.ts';
 import { ChatArchivedError, ChatNotFoundError } from '../../chats/chat-access.ts';
 import { ChatLaneRefusalError } from '../../chats/chat-lane-errors.ts';
 import { publishRealtime } from '../../realtime/topic.ts';
@@ -55,7 +56,7 @@ function toTaskError(cause: unknown) {
     if (cause instanceof TaskConflictError) {
         return new TRPCError({ cause, code: 'CONFLICT', message: cause.message });
     }
-    if (cause instanceof TaskInvariantError) {
+    if (cause instanceof TaskInvariantError || cause instanceof AttachmentAssociationError) {
         return new TRPCError({ cause, code: 'BAD_REQUEST', message: cause.message });
     }
     if (cause instanceof TaskProjectArchivedError) {

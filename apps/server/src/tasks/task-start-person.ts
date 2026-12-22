@@ -11,6 +11,7 @@ import { TaskInvariantError } from './task-errors.ts';
 import { requireStartOrigin } from './task-origin.ts';
 import { requireFilingProject } from './task-project.ts';
 import { chooseTaskSession } from './task-session-choice.ts';
+import { moveStartAttachments, requireStartAttachments } from './task-start-attachments.ts';
 import { insertStartedTask, readStartedByRequest, requireServerRepo } from './task-start-record.ts';
 import { startedResult } from './task-start.ts';
 import { autoTaskTitle } from './task-title.ts';
@@ -55,6 +56,11 @@ export async function startPersonTask(
         const repo = input.repo
             ? await requireServerRepo(tx, serverId, { name: input.repo, ref: input.ref ?? null })
             : null;
+        const attachments = await requireStartAttachments(tx, member, {
+            attachmentIds: input.attachmentIds,
+            projectId: project.projectId,
+            serverId,
+        });
         const record = await insertStartedTask(tx, {
             captainId: null,
             origin,
@@ -64,14 +70,16 @@ export async function startPersonTask(
             serverId,
             session,
             starter,
-            title: input.title ?? autoTaskTitle(input.prompt),
+            title: input.title ?? autoTaskTitle(input.prompt || (attachments[0]?.filename ?? '')),
             titleCustom: input.title !== undefined,
         });
+        const attachmentIds = attachments.map((attachment) => attachment.id);
+        await moveStartAttachments(tx, { attachmentIds, chatId: record.chatId, serverId });
         const prompt = await sendChatMessage(
             tx,
             member,
             {
-                attachmentIds: [],
+                attachmentIds,
                 chatId: record.chatId,
                 content: input.prompt,
                 delivery: 'steer',

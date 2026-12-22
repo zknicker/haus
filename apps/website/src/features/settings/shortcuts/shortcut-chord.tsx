@@ -42,7 +42,7 @@ export function chordLabel(chord: KeyChord, isMac: boolean) {
 
 const modifierOrder: readonly ShortcutModifier[] = ['ctrl', 'option', 'shift', 'command'];
 
-const arrowKeys = ['left', 'right'] as const;
+const arrowKeys = ['left', 'right', 'up', 'down'] as const;
 
 const macModifierNames: Record<ShortcutModifier, string> = {
     command: 'Command',
@@ -65,6 +65,8 @@ const keyNames: Record<string, string> = {
 };
 
 const spokenKeys: Record<string, string> = {
+    down: 'Down Arrow',
     left: 'Left Arrow',
     right: 'Right Arrow',
+    up: 'Up Arrow',
 };

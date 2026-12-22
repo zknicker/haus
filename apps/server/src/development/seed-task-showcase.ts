@@ -13,6 +13,7 @@ import {
 import { lockServerRow } from '../servers/server-lock.ts';
 import { type SeededDemoTask, seedDemoTasks } from './seed-demo-tasks.ts';
 import { findInboxSeedContext, type InboxSeedContext } from './seed-inbox-context.ts';
+import { seedShowcaseContext } from './seed-task-showcase-context.ts';
 import {
     attachShowcaseImage,
     ensureShowcaseImageBytes,
@@ -59,6 +60,17 @@ export async function seedDevelopmentTaskShowcase(
         const live = seeded.get(liveTask.title);
         if (live?.agentId && live.chatId) {
             await armShowcaseLiveRun(tx, showcaseAgent(context, liveTask, live), now);
+        }
+        for (const spec of showcaseTasks) {
+            const task = seeded.get(spec.title);
+            if (spec.conversationTokens && task) {
+                await seedShowcaseContext(
+                    tx,
+                    showcaseAgent(context, spec, task),
+                    spec.conversationTokens,
+                    now
+                );
+            }
         }
         return seeded;
     });

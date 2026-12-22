@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'bun:test';
-import type { MessageCreatedEvent } from '@haus/api';
+import type { MessageCreatedEvent, TaskTurnSettledEvent } from '@haus/api';
 import { createMessageNotifier, type NotificationApi } from './message-notifier.ts';
 
 interface Shown {
@@ -66,11 +66,30 @@ function messageEvent(
 
 const dm = (sequence: number) => messageEvent(sequence, 'cht_dm', { conversationKind: 'dm' });
 
+function turnEvent(runId: string, facts: Partial<TaskTurnSettledEvent> = {}) {
+    return {
+        chatId: 'cht_task',
+        messageIds: ['message_4', 'message_3'],
+        originMessageId: null,
+        outcome: 'finished',
+        runId,
+        sequence: 4,
+        serverId: 'server_one',
+        starterUserId: 'usr_ada',
+        taskId: 'tsk_login',
+        ...facts,
+    } satisfies TaskTurnSettledEvent;
+}
+
 function notifier() {
     return createMessageNotifier({
         describe: async (event, reason) => {
             described.push(event.messageId);
             return { body: `body ${event.messageId}`, path: `/open/${reason}`, title: 'Orbit' };
+        },
+        describeTaskTurn: async (event, reason) => {
+            described.push(event.runId);
+            return { body: reason, path: `/task/${event.taskId}`, title: 'Fix login' };
         },
         isBackground: () => background,
         isEnabled: () => enabled,
@@ -165,6 +184,52 @@ test('a message its Chat has been read through never notifies', async () => {
     expect(shown).toHaveLength(1);
 });
 
+test('a Task I started notifies once for each turn that finishes or fails', async () => {
+    const subject = notifier();
+    await subject.taskTurnSettled(turnEvent('run_1'));
+    await subject.taskTurnSettled(turnEvent('run_1'));
+    await subject.taskTurnSettled(
+        turnEvent('run_2', { messageIds: [], outcome: 'failed', sequence: 0 })
+    );
+    await subject.taskTurnSettled(turnEvent('run_3', { messageIds: ['m'], starterUserId: 'bo' }));
+    expect(shown.map((item) => [item.title, item.options])).toEqual([
+        ['Fix login', { body: 'task-finished', tag: 'cht_task' }],
+        ['Fix login', { body: 'task-failed', tag: 'cht_task' }],
+    ]);
+    shown[0]?.onclick?.(new Event('click'));
+    expect(opened).toEqual(['/task/tsk_login']);
+});
+
+test('a turn whose message already notified me stays quiet, in either order', async () => {
+    const mention = (sequence: number) =>
+        messageEvent(sequence, 'cht_task', { mentionedUserIds: ['usr_ada'] });
+    const messageFirst = notifier();
+    await messageFirst.messageCreated(mention(3));
+    await messageFirst.taskTurnSettled(turnEvent('run_1'));
+    expect(described).toEqual(['message_3']);
+    const turnFirst = notifier();
+    await turnFirst.taskTurnSettled(turnEvent('run_1'));
+    await turnFirst.messageCreated(mention(4));
+    expect(described).toEqual(['message_3', 'run_1']);
+});
+
+test('a finished turn I have read stays quiet; a failed one still notifies', async () => {
+    const subject = notifier();
+    subject.chatRead({ chatId: 'cht_task', sequence: 4 });
+    await subject.taskTurnSettled(turnEvent('run_1'));
+    await subject.taskTurnSettled(turnEvent('run_2', { outcome: 'failed' }));
+    expect(described).toEqual(['run_2']);
+});
+
+test('a turn that settles while Haus is in view never notifies later', async () => {
+    const subject = notifier();
+    background = false;
+    await subject.taskTurnSettled(turnEvent('run_1'));
+    background = true;
+    await subject.taskTurnSettled(turnEvent('run_1'));
+    expect(shown).toEqual([]);
+});
+
 test('a read arriving while the message text is fetched cancels its notification', async () => {
     let release: () => void = () => {};
     const gate = new Promise<void>((resolve) => {
@@ -175,6 +240,7 @@ test('a read arriving while the message text is fetched cancels its notification
             await gate;
             return { body: 'body', path: '/open', title: 'Orbit' };
         },
+        describeTaskTurn: async () => null,
         isBackground: () => true,
         isEnabled: () => true,
         isSubscribed: () => false,

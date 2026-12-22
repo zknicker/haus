@@ -164,7 +164,9 @@ export type TaskDetail = z.infer<typeof taskDetailSchema>;
 
 const taskPullStatusSchema = pullRequestReadingSchema
     .pick({
+        additions: true,
         checks: true,
+        deletions: true,
         number: true,
         repository: true,
         review: true,
@@ -211,6 +213,27 @@ export const taskFollowUpdatedEventSchema = z
     })
     .strict();
 
+export const taskTurnMessagesMax = 50;
+
+/**
+ * `task.onTurnSettled`: a turn of a Task a person started finished or failed. That person only.
+ * Carries the facts `taskTurnNotificationReason` reads, with the turn's messages newest first.
+ */
+export const taskTurnSettledEventSchema = z
+    .object({
+        chatId: idSchema,
+        messageIds: z.array(idSchema).max(taskTurnMessagesMax),
+        originMessageId: idSchema.nullable(),
+        outcome: z.enum(['finished', 'failed']),
+        runId: idSchema,
+        sequence: z.number().int().nonnegative(),
+        serverId: idSchema,
+        starterUserId: idSchema,
+        taskId: idSchema,
+    })
+    .strict();
+
 export type TaskCreatedEvent = z.infer<typeof taskCreatedEventSchema>;
+export type TaskTurnSettledEvent = z.infer<typeof taskTurnSettledEventSchema>;
 export type TaskUpdatedEvent = z.infer<typeof taskUpdatedEventSchema>;
 export type TaskFollowUpdatedEvent = z.infer<typeof taskFollowUpdatedEventSchema>;

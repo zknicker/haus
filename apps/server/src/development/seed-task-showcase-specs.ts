@@ -13,6 +13,7 @@ import {
 
 export interface ShowcaseTask {
     readonly captain: 'blippy' | 'tiny';
+    readonly conversationTokens?: number;
     readonly delivery?: 'failed' | 'live' | 'stopped';
     readonly entries: readonly ShowcaseEntry[];
     readonly model: string;
@@ -49,6 +50,7 @@ export const liveTask: ShowcaseTask = {
 
 export const finishedTask: ShowcaseTask = {
     captain: 'blippy',
+    conversationTokens: 182_000,
     entries: [
         {
             content: 'I want to triage the Inbox without touching the mouse. What would that take?',

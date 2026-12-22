@@ -49,6 +49,7 @@ export function installTranscriptBrowserStubs() {
     const elementStubs: Record<string, unknown> = {
         children: [],
         clientHeight: 0,
+        closest: () => null,
         getBoundingClientRect: () => ({
             bottom: 0,
             height: 0,

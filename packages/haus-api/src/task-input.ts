@@ -117,16 +117,19 @@ export type TaskReasoningEffort = z.infer<typeof taskReasoningEffortSchema>;
  * The Machine defaults to the Project's default Machine, and the title to a summary of the
  * prompt. With `origin`, that Channel message becomes its origin. `repo`, one of the Server's
  * repos, is checked out before the first turn, on `ref` or else its default branch.
- * `reasoningEffort` defaults to the model's own default. Answers with
- * `taskMutationResultSchema`; the same `requestId` answers the same Task.
+ * `reasoningEffort` defaults to the model's own default. `attachmentIds` are the person's own
+ * uploads to the Project's chat; they move to the Task with its first message, whose prompt may
+ * then be empty. Answers with `taskMutationResultSchema`; the same `requestId` answers the same
+ * Task.
  */
 export const taskStartInputSchema = z
     .object({
+        attachmentIds: z.array(idSchema).optional(),
         computerId: idSchema.optional(),
         model: taskModelSchema,
         origin: z.object({ chatId: idSchema, messageId: idSchema }).strict().optional(),
         projectId: idSchema,
-        prompt: taskBriefSchema,
+        prompt: z.string().trim().max(TASK_BRIEF_MAX_CHARS),
         reasoningEffort: taskReasoningEffortSchema.optional(),
         ref: taskStartRefSchema.optional(),
         repo: repoNameSchema.optional(),
@@ -135,6 +138,14 @@ export const taskStartInputSchema = z
         title: taskTitleSchema.optional(),
     })
     .strict()
+    .refine((input) => input.prompt.length > 0 || (input.attachmentIds?.length ?? 0) > 0, {
+        message: 'A Task needs a prompt or an attachment.',
+        path: ['prompt'],
+    })
+    .refine((input) => new Set(input.attachmentIds).size === (input.attachmentIds?.length ?? 0), {
+        message: 'Attachment ids must be unique.',
+        path: ['attachmentIds'],
+    })
     .refine((input) => input.ref === undefined || input.repo !== undefined, {
         message: 'Name the repo of the `ref` with `repo`.',
         path: ['repo'],

@@ -1,4 +1,5 @@
-import type { Chat, Task } from '@haus/api';
+import type { Chat, TaskListItem } from '@haus/api';
+import { isReadyToReview } from '../tasks/task-progress.ts';
 
 export interface OpenTaskSlot {
     rails?: readonly boolean[];
@@ -30,7 +31,7 @@ export type CapySidebarSection =
 export interface CapySidebarSources {
     agentIds: readonly string[];
     chats: readonly Chat[];
-    openTasks: readonly Task[];
+    openTasks: readonly TaskListItem[];
 }
 
 export function buildCapySidebar(sources: CapySidebarSources) {
@@ -82,16 +83,17 @@ export function agentDmChatIds(chats: readonly Chat[]) {
     return byAgent;
 }
 
-export function sortedOpenTaskSlots(tasks: readonly Task[]) {
+export function sortedOpenTaskSlots(tasks: readonly TaskListItem[]) {
     const ordered = tasks
         .filter((task) => task.archivedAt === null)
         .sort(
             (a, b) =>
+                Number(isReadyToReview(b)) - Number(isReadyToReview(a)) ||
                 Date.parse(b.createdAt) - Date.parse(a.createdAt) ||
                 a.shortId.localeCompare(b.shortId)
         );
     const active = new Set(ordered.map((task) => task.id));
-    const groups = new Map<string | null, Task[]>();
+    const groups = new Map<string | null, TaskListItem[]>();
     for (const task of ordered) {
         const parent = task.parentTask?.id;
         const key = parent && active.has(parent) ? parent : null;

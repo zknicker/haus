@@ -23,18 +23,24 @@ import {
     driveRoute,
     inboxRoute,
     issuesRoute,
+    serverRoute,
     tasksRoute,
 } from '../servers/server-routes.ts';
 import { ShortcutChord } from '../settings/shortcuts/shortcut-chord.tsx';
 import { shellRailItemClassName } from '../shell/shell-rail.tsx';
 import { type RailSection, railChord } from '../shortcuts/rail-shortcuts.ts';
-import { useRailShortcut } from './use-rail-shortcut.ts';
+import { requestHomePromptFocus } from './home-prompt-focus.ts';
+import { useRailShortcut, useTaskShortcut } from './use-window-shortcut.ts';
 
 export function CapyRailSections({ serverId, slug }: { serverId: string; slug: string }) {
     const navigate = useSidebarNavigate();
     useRailShortcut('tasks', () => {
         preloadServerSection('tasks');
         navigate(tasksRoute(slug));
+    });
+    useTaskShortcut('new-task', () => {
+        navigate(serverRoute(slug));
+        requestHomePromptFocus();
     });
     const { pathname } = useLocation();
     const current = (route: string) => pathname === route || pathname.startsWith(route + '/');

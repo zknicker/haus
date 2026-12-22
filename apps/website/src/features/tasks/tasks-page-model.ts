@@ -62,7 +62,7 @@ export function tasksForView(tasks: readonly Task[], view: TaskView) {
     return orderTasksForPage(view === 'mine' ? tasks.filter((task) => task.followed) : tasks);
 }
 
-export const taskGroupOrder = ['attention', 'working', 'waiting', 'idle'] as const;
+export const taskGroupOrder = ['attention', 'ready', 'working', 'waiting', 'idle'] as const;
 
 export type TaskGroupId = (typeof taskGroupOrder)[number] | 'archived';
 
@@ -70,6 +70,7 @@ export const taskGroupLabels: Record<TaskGroupId, string> = {
     archived: 'Archived',
     attention: 'Needs attention',
     idle: 'Idle',
+    ready: 'Ready to review',
     waiting: 'Waiting',
     working: 'Working',
 };

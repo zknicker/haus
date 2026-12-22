@@ -7,6 +7,7 @@ import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
 import { ComputerDiskNotices } from '../computers/computer-disk-notices.tsx';
 import { HomeBackground } from '../home-background/home-background.tsx';
+import { composerDropSurfaceProps } from '../servers/chat/composer-file-drop.ts';
 import { readLastChatId } from '../servers/server-choice.ts';
 import { PageBand } from '../shell/page-band.tsx';
 import { orderSidebarIds, storedSidebarOrder } from '../shell/sidebar-order.ts';
@@ -62,7 +63,10 @@ export function CapyHomePage({
                 <PageBand.Trail current="Home" />
             </PageBand>
             <HomeBackground />
-            <div className="relative isolate flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-6 pb-[8vh]">
+            <div
+                {...composerDropSurfaceProps}
+                className="relative isolate flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-6 pb-[8vh]"
+            >
                 <div className="relative flex w-full max-w-xl flex-col gap-4">
                     <ComputerDiskNotices />
                     {state.kind === 'ready' ? (

@@ -6,7 +6,7 @@ import {
     shouldSubmitChatComposerKey,
 } from '../chats/chat-composer-keyboard.ts';
 import { isCommandMenuKey } from '../shell/command-menu-key.ts';
-import { railShortcut } from './rail-shortcuts.ts';
+import { railShortcut, type ShortcutPress } from './rail-shortcuts.ts';
 import {
     type KeyChord,
     type ShortcutContext,
@@ -14,6 +14,7 @@ import {
     shortcutRegistry,
     matchingShortcuts,
 } from './shortcut-registry.ts';
+import { taskShortcut } from './task-shortcuts.ts';
 
 interface MenuItem {
     accelerator?: string;
@@ -47,6 +48,7 @@ const handlersByContext: Record<ShortcutContext, (chord: KeyChord) => (string | 
         commandMenuId(chord),
         agentPanelId(chord),
         railId(chord),
+        taskShortcut(shortcutPress(chord), true),
         menuChords.get(chordId(chord)) ?? null,
         pageId(chord),
     ],
@@ -66,6 +68,16 @@ test('every listed chord runs its own command, and nothing else, where it applie
                 where,
                 answers: [shortcut.id],
             });
+        }
+    }
+});
+
+test('no two shortcuts that can meet share a chord', () => {
+    const owners = new Map<string, string>();
+    for (const shortcut of shortcutRegistry.filter((entry) => entry.context !== 'Composer')) {
+        for (const chord of shortcut.chords.flatMap(expandRange).map(chordId)) {
+            expect({ chord, owner: owners.get(chord) }).toEqual({ chord, owner: undefined });
+            owners.set(chord, shortcut.id);
         }
     }
 });
@@ -194,18 +206,19 @@ function agentPanelId(chord: KeyChord) {
 }
 
 function railId(chord: KeyChord) {
-    const input = pageInput(chord);
-    const section = railShortcut(
-        {
-            altKey: input.alt,
-            code: input.code,
-            ctrlKey: input.control,
-            metaKey: input.meta,
-            shiftKey: input.shift,
-        },
-        true
-    );
+    const section = railShortcut(shortcutPress(chord), true);
     return section ? `rail-${section}` : null;
+}
+
+function shortcutPress(chord: KeyChord) {
+    const input = pageInput(chord);
+    return {
+        altKey: input.alt,
+        code: input.code,
+        ctrlKey: input.control,
+        metaKey: input.meta,
+        shiftKey: input.shift,
+    } satisfies ShortcutPress;
 }
 
 function pageInput(chord: KeyChord) {
@@ -264,22 +277,20 @@ function chordId(chord: KeyChord) {
 const namedKeys: Record<string, string> = {
     enter: 'Enter',
     escape: 'Escape',
+    tab: 'Tab',
+    down: 'ArrowDown',
+    up: 'ArrowUp',
     left: 'ArrowLeft',
     right: 'ArrowRight',
-    tab: 'Tab',
 };
 
 const keyCodes: Record<string, string> = {
+    ...namedKeys,
     ',': 'Comma',
     '.': 'Period',
     '-': 'Minus',
     '=': 'Equal',
     '[': 'BracketLeft',
     ']': 'BracketRight',
-    enter: 'Enter',
-    escape: 'Escape',
-    left: 'ArrowLeft',
-    right: 'ArrowRight',
-    tab: 'Tab',
     ...Object.fromEntries('0123456789'.split('').map((digit) => [digit, `Digit${digit}`])),
 };

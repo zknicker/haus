@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { getQueryKey } from '@trpc/react-query';
+import { testPullRequestPage } from '../../features/pull-requests/pull-request.fixture.ts';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import {
     createRealtimeHarness,
@@ -130,10 +131,35 @@ describe('Task stream hooks', () => {
         );
         expect(onRecovery).toEqual([
             read('task.get', { serverId }),
+            read('pullRequest.get', { serverId }),
             read('task.list', { serverId }),
             read('task.listActive', { serverId }),
             read('chat.unreadPreviews', { serverId }),
         ]);
+    });
+
+    test('task.onUpdated refreshes the pull request pages that Task owns', async () => {
+        const harness = createRealtimeHarness();
+        const [task] = testPullRequestPage().tasks;
+        const seed = (number: number, taskId: string) => {
+            const input = { number, repository: 'acme/api', serverId };
+            const page = testPullRequestPage({ tasks: [{ ...task!, id: taskId }] });
+            harness.queryClient.setQueryData(
+                getQueryKey(hausTrpc.pullRequest.get, input, 'query'),
+                { kind: 'page', page }
+            );
+            return read('pullRequest.get', input);
+        };
+        const owned = seed(42, 'tsk_12');
+        const other = seed(43, 'tsk_13');
+        const { onEvent } = await drive(
+            'task.onUpdated',
+            () => useTaskUpdatedStream(serverId),
+            event,
+            harness
+        );
+        expect(onEvent).toContainEqual(owned);
+        expect(onEvent).not.toContainEqual(other);
     });
 
     test('task.onFollowUpdated refreshes that Task, the Task lists and the unread rows', async () => {

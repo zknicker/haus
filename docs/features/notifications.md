@@ -1,7 +1,7 @@
 ---
 summary: Who a new message notifies and how — the one notification rule, desktop and web notifications, macOS background behavior, and iPhone pushes, badges and Focus.
 read_when:
-  - changing who a new message notifies on desktop, web, or iPhone
+  - changing who a new message or a settled Task turn notifies on desktop, web, or iPhone
   - changing notification text, grouping, permission, or the Test notification row
   - changing the iPhone push, its badge, or its Focus behavior
 ---
@@ -17,6 +17,13 @@ their message. `messageNotificationReason` in
 carries; the Server and the App both call it. Reading a Chat clears its unread state but never
 stops the next notification; only a message already read is not notified.
 
+A Task started from Home or a Project has no origin message, so nothing its agent posts there is a
+reply to anyone. The person who started it is notified on desktop and web when a turn finishes with
+at least one message, or fails, whether or not it posted. `taskTurnNotificationReason` in the same
+file is that rule, over the facts `task.onTurnSettled` carries. The Server sends the event to that
+person only, and stays silent when they stopped the turn, when it finished without posting, and
+when a retry of the same work fails again. New work that fails notifies again.
+
 - **Desktop (Electron) and web** apply the rule to the `message.created` events their Chat event
   stream delivers, and use the platform `Notification` API while the window is hidden or
   unfocused. Only a message that passes is read for its text. The title names the author, plus
@@ -27,6 +34,10 @@ stops the next notification; only a message already read is not notified.
   catch-up replay refreshes caches without notifying, so messages that arrived while the App was
   asleep or offline show as unread in the sidebar. A message whose Chat has since been read through it
   never notifies.
+- A Task turn's notification is titled with the Task and carries its last message as one line, or
+  "Run failed"; clicking it opens the Task. A turn notifies once: if one of its messages already
+  notified, for example by mentioning you, the turn adds nothing, and a finished turn you have read
+  stays quiet.
 - With several tabs open on the same Server, one tab (elected through a Web Lock) notifies, so
   each message notifies once per browser. The Electron app and a browser each notify separately.
 - Permission is requested only from the notifications toggle in Settings → Notifications, never on
@@ -36,7 +47,8 @@ stops the next notification; only a message already read is not notified.
   Archived Tasks keep their read state and stay out of the sidebar and Dock count.
 - **macOS** keeps the app running when its last window closes: closing hides the window, and
   Cmd+Q or the menu's Quit quits. Notifications therefore keep arriving with no window open.
-- **iPhone** gets an APNs alert, even while Haus is closed, for every message the rule names: one
+- **iPhone** gets an APNs alert, even while Haus is closed, for every message the message rule
+  names, and none yet for a settled Task turn: one
   push per human per message, to each device they registered, if they can still see the Chat. A
   push waits about 4 seconds and is skipped if the human has read the message by then anywhere —
   typically a focused App window that has the conversation open. The

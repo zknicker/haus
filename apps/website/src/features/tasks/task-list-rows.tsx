@@ -1,8 +1,10 @@
 import type { Task } from '@haus/api';
 import { ListView } from '@heroui-pro/react';
 import { Disclosure } from '@heroui/react';
+import { GitPullRequestIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { useRelativeNow } from '../../components/time/relative-time.tsx';
+import { Icon } from '../../components/ui/icon.tsx';
 import { useServerContext } from '../servers/server-context.ts';
 import { TaskActivityGlyph, TaskActivityMark } from './task-activity-glyph.tsx';
 import { TaskActivityChip } from './task-activity.tsx';
@@ -18,6 +20,7 @@ import { TaskStateDisc } from './task-state-disc.tsx';
 import {
     groupTasks,
     type TaskGroup,
+    type TaskGroupId,
     type TaskView,
     taskAge,
     taskGroupLabels,
@@ -80,11 +83,7 @@ function TaskGroupSection({
         >
             <Disclosure.Heading>
                 <Disclosure.Trigger>
-                    {group.id === 'archived' ? (
-                        <TaskStateDisc state="archived" />
-                    ) : group.id === 'attention' ? null : (
-                        <TaskActivityMark activity={group.id} />
-                    )}
+                    <TaskGroupMark group={group.id} />
                     {label}
                     <span className="task-list__group-count">{group.tasks.length}</span>
                     <Disclosure.Indicator />
@@ -115,6 +114,26 @@ function TaskGroupSection({
             </Disclosure.Content>
         </Disclosure>
     );
+}
+
+function TaskGroupMark({ group }: { group: TaskGroupId }) {
+    switch (group) {
+        case 'archived':
+            return <TaskStateDisc state="archived" />;
+        case 'attention':
+            return null;
+        case 'ready':
+            return (
+                <Icon
+                    aria-hidden="true"
+                    className="text-accent"
+                    icon={GitPullRequestIcon}
+                    size={16}
+                />
+            );
+        default:
+            return <TaskActivityMark activity={group} />;
+    }
 }
 
 function TaskListRow({

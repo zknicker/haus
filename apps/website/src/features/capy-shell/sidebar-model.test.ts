@@ -162,6 +162,29 @@ test('open Tasks sort newest first, whoever they mention', () => {
     ).toEqual({ unreadCount: 2 });
 });
 
+test('open Tasks ready to review lead the list, and subtasks stay under their parent', () => {
+    const pull = {
+        additions: 12,
+        checks: 'passing',
+        deletions: 3,
+        number: 7,
+        repository: 'haus/web',
+        review: 'none',
+        state: 'open',
+    } as const;
+    const newest = task('t1', 'ord00001', '2026-12-04');
+    const ready = { ...task('t2', 'ord00002', '2026-12-02'), pullStatuses: [pull] };
+    const parent = task('t3', 'ord00003', '2026-12-01');
+    const readyChild = {
+        ...task('t4', 'ord00004', '2026-12-03'),
+        parentTask: { id: 't3', originSequence: null, shortId: 'ord00003', title: 'Parent' },
+        pullStatuses: [pull],
+    };
+    expect(
+        sortedOpenTaskSlots([newest, ready, parent, readyChild]).map((slot) => slot.taskId)
+    ).toEqual(['t2', 't1', 't3', 't4']);
+});
+
 test('an active Task row carries its title, activity and unread count', () => {
     expect(
         openTaskRow({

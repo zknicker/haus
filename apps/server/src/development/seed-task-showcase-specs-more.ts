@@ -172,6 +172,7 @@ const { notes, page } = developmentShowcaseFiles;
 
 export const artifactTask: ShowcaseTask = {
     captain: 'tiny',
+    conversationTokens: 46_000,
     entries: [
         {
             end: { seconds: 240, status: 'completed' },

@@ -1,16 +1,10 @@
 import type { TaskListItem } from '@haus/api';
 
-export function taskProgress(task: Pick<TaskListItem, 'activity' | 'pullStatuses'>) {
-    const live = (task.pullStatuses ?? []).filter(
-        (pr) => pr.deploymentFailed || pr.state === 'open' || pr.state === 'draft'
-    );
-    const problem =
-        live.find((pr) => pr.deploymentFailed) ??
-        live.find((pr) => pr.checks === 'failing' || pr.review === 'changes-requested');
-    const pending = live.find(
-        (pr) => pr.state === 'open' && (pr.review === 'none' || pr.checks === 'pending')
-    );
-    const pull = problem ?? pending ?? live.find((pr) => pr.state === 'open') ?? live[0];
+type TaskFacts = Pick<TaskListItem, 'activity' | 'pullStatuses'>;
+type TaskPull = NonNullable<TaskListItem['pullStatuses']>[number];
+
+export function taskProgress(task: TaskFacts) {
+    const pull = taskPullRequest(task);
     const detail = [
         task.activity === 'failed' ? 'Run failed' : null,
         task.activity === 'waiting' ? 'Computer offline' : null,
@@ -18,33 +12,68 @@ export function taskProgress(task: Pick<TaskListItem, 'activity' | 'pullStatuses
     ]
         .filter(Boolean)
         .join(' · ');
-    if (task.activity === 'failed' || problem) {
+    if (task.activity === 'failed' || livePulls(task).some(needsAttention)) {
         return { group: 'attention', detail } as const;
     }
-    if (task.activity === 'idle' && pending) {
-        return { group: 'waiting', detail } as const;
+    if (isReadyToReview(task)) {
+        return { group: 'ready', detail } as const;
     }
     return { group: task.activity, detail } as const;
 }
 
-function pullLabel(pr: NonNullable<TaskListItem['pullStatuses']>[number]) {
-    if (pr.deploymentFailed) {
+export function isReadyToReview(task: TaskFacts) {
+    const pulls = livePulls(task);
+    return (
+        task.activity === 'idle' &&
+        pulls.some((pull) => pull.state === 'open') &&
+        !pulls.some(needsAttention)
+    );
+}
+
+export function taskPullRequest(task: Pick<TaskListItem, 'pullStatuses'>) {
+    const pulls = livePulls(task);
+    return (
+        pulls.find((pull) => pull.deploymentFailed) ??
+        pulls.find(needsAttention) ??
+        pulls.find(
+            (pull) => pull.state === 'open' && (pull.review === 'none' || pull.checks === 'pending')
+        ) ??
+        pulls.find((pull) => pull.state === 'open') ??
+        pulls[0] ??
+        null
+    );
+}
+
+function livePulls(task: Pick<TaskListItem, 'pullStatuses'>) {
+    return (task.pullStatuses ?? []).filter(
+        (pull) => pull.deploymentFailed || pull.state === 'open' || pull.state === 'draft'
+    );
+}
+
+function needsAttention(pull: TaskPull) {
+    return (
+        pull.deploymentFailed || pull.checks === 'failing' || pull.review === 'changes-requested'
+    );
+}
+
+function pullLabel(pull: TaskPull) {
+    if (pull.deploymentFailed) {
         return 'Deployment failed';
     }
-    if (pr.checks === 'failing') {
+    if (pull.checks === 'failing') {
         return 'Checks failed';
     }
-    if (pr.review === 'changes-requested') {
+    if (pull.review === 'changes-requested') {
         return 'Changes requested';
     }
-    if (pr.state === 'draft') {
+    if (pull.state === 'draft') {
         return 'Draft';
     }
-    if (pr.checks === 'pending') {
+    if (pull.checks === 'pending') {
         return 'Checks running';
     }
-    if (pr.review === 'approved') {
+    if (pull.review === 'approved') {
         return 'Approved';
     }
-    return pr.review === 'none' ? 'Awaiting review' : 'Open';
+    return pull.review === 'none' ? 'Awaiting review' : 'Open';
 }

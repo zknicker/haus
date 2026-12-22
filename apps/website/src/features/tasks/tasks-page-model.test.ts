@@ -91,6 +91,11 @@ test('active views group by activity in a fixed order and drop empty groups', ()
         { activity: 'idle', id: 'c' },
         { activity: 'working', id: 'd' },
         { activity: 'idle', id: 'e' },
+        {
+            activity: 'idle',
+            id: 'f',
+            pullStatuses: [{ checks: 'passing', review: 'none', state: 'open' }],
+        },
     ] as unknown as Task[];
     const groups = groupTasks(tasks, 'all').map((group) => [
         group.id,
@@ -98,6 +103,7 @@ test('active views group by activity in a fixed order and drop empty groups', ()
     ]);
     expect(groups).toEqual([
         ['attention', ['b']],
+        ['ready', ['f']],
         ['working', ['d']],
         ['idle', ['a', 'c', 'e']],
     ]);

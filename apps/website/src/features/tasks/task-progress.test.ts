@@ -1,9 +1,12 @@
 import { expect, test } from 'bun:test';
+import type { TaskListItem } from '@haus/api';
 import { keepInSidebar } from '../../hooks/tasks/sidebar-idle.ts';
-import { taskProgress } from './task-progress.ts';
+import { isReadyToReview, taskProgress, taskPullRequest } from './task-progress.ts';
 
 const pr = {
+    additions: 40,
     checks: 'passing',
+    deletions: 6,
     number: 12,
     repository: 'demo/app',
     review: 'none',
@@ -16,9 +19,49 @@ const idle = {
     lastActivityAt: null,
 } as const;
 
-test('review waits, but a second failing PR needs attention', () => {
+test('a settled Task with an open pull request is ready to review, whatever its review says', () => {
+    for (const open of [
+        pr,
+        { ...pr, checks: 'pending' },
+        { ...pr, checks: 'none' },
+        { ...pr, review: 'approved' },
+    ] as const) {
+        expect(isReadyToReview({ ...idle, pullStatuses: [open] })).toBe(true);
+        expect(taskProgress({ ...idle, pullStatuses: [open] }).group).toBe('ready');
+    }
+    expect(
+        isReadyToReview({ ...idle, pullStatuses: [{ ...pr, number: 11, state: 'draft' }, pr] })
+    ).toBe(true);
+});
+
+test('a running, waiting or failed Task, and one with no reviewable pull request, is not ready', () => {
+    for (const activity of ['working', 'waiting', 'failed'] as const) {
+        expect(isReadyToReview({ activity, pullStatuses: [pr] })).toBe(false);
+    }
+    expect(taskProgress({ activity: 'failed', pullStatuses: [pr] }).group).toBe('attention');
+    expect(taskProgress({ activity: 'working', pullStatuses: [pr] }).group).toBe('working');
+    for (const pullStatuses of [
+        [],
+        [{ ...pr, state: 'draft' }],
+        [{ ...pr, state: 'merged' }],
+        [{ ...pr, checks: 'failing' }],
+        [{ ...pr, review: 'changes-requested' }],
+        [pr, { ...pr, deploymentFailed: true, state: 'merged' }],
+    ] satisfies TaskListItem['pullStatuses'][]) {
+        expect(isReadyToReview({ ...idle, pullStatuses })).toBe(false);
+    }
+});
+
+test('the row names the pull request that needs someone first', () => {
+    const failing = { ...pr, checks: 'failing', number: 13 } as const;
+    expect(taskPullRequest({ pullStatuses: [pr, failing] })?.number).toBe(13);
+    expect(taskPullRequest({ pullStatuses: [{ ...pr, number: 11, state: 'draft' }, pr] })).toBe(pr);
+    expect(taskPullRequest({})).toBeNull();
+});
+
+test('an open review is ready, but a second failing PR needs attention', () => {
     expect(taskProgress({ ...idle, pullStatuses: [pr] })).toEqual({
-        group: 'waiting',
+        group: 'ready',
         detail: 'PR #12 · Awaiting review',
     });
     expect(

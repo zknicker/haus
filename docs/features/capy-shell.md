@@ -19,7 +19,8 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
   (`/s/<slug>/artifacts`). All four are real links: a modified or middle click opens a tab, hover warms
   the route, and the open one is the current page, wearing the sidebar row's fill. The direct keyboard shortcuts still reach each view:
   ⌥⌘1 Inbox, ⌥⌘2 Work, ⌥⌘3 Find tasks, ⌥⌘4 Drive, ⌥⌘5 Activity (Ctrl+Alt
-  off the Mac; `features/shortcuts/rail-shortcuts.ts`). ⌘1–9 stay with desktop tabs. On the
+  off the Mac; `features/shortcuts/rail-shortcuts.ts`). ⌥⌘N starts a [new Task](tasks.md#shortcuts).
+  ⌘1–9 stay with desktop tabs. On the
   desktop they work while the App has focus, not while a web page in a tab does. The sections sit
   at the rail's vertical center; at the bottom is your avatar menu (Settings, ⌘, on the desktop;
   Sign out; the version). The rail is always
@@ -70,7 +71,8 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
     Project, and never a choice in Home's Project picker.
   - A Project row shows its mark and name. Unread Projects have a semibold name and a count.
     Projects reorder by drag or from the keyboard, as Captains do (`sidebar-projects.tsx`).
-  - Active Tasks visible under the local idle preference sort newest first within each level. [Subtasks](tasks.md#sidebar) start
+  - Active Tasks visible under the local idle preference sort ready to review first, then newest
+    first, within each level. [Subtasks](tasks.md#sidebar) start
     expanded under their parent. The cyan route button folds or expands the branch.
   - The last column shows the unread message count for each conversation, up to `99+`.
     The full count stays available to assistive technology. Working Captains and Tasks
@@ -108,9 +110,12 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
   when it supports it. There is no Fast mode or favorites. The repo picker offers "No repo" and the
   Server's repos (`repo.list`); with a repo picked a branch picker follows, listing its default
   branch first and its other branches (`repo.branches`), and reads "Default branch" disabled
-  when GitHub cannot list them. Nothing here is remembered between visits. The Project
-  chip and the pickers row start their marks on the placeholder's text edge. There is no
-  attachment action or mic. The Project chip lists only real
+  when GitHub cannot list them. The picked repo and branch are remembered per Project on this
+  device (`home-repo-memory.ts`); a repo that left the list reads "No repo", and a branch that is
+  gone reads as the default branch. Paste, drop on the page, or **Add attachments** puts images and
+  files on the prompt, as in every composer, and an attachment alone can start a Task. The unsent
+  prompt and its files stay while you visit other pages. The Project
+  chip and the pickers row start their marks on the placeholder's text edge. There is no mic. The Project chip lists only real
   Projects (`project.list`), and the Machine defaults to that Project's default Machine. Behind the composer sits the
   theme's Home background, a built-in pattern or an uploaded image picked in Settings >
   Appearance > Background (see [Appearance](appearance.md#home-backgrounds)); the content area

@@ -102,6 +102,8 @@ ids and the new version; React Query owns the reads.
 | `project.onUpdated` | `projectUpdatedEventSchema` (`project.ts`) | `serverId`, `projectId` (the channel's Chat id); one per `project.create` and per `project.update` that changed a setting | Every member | No App consumer yet; the Project query J4 adds owns it. `chat.onLifecycle` still refreshes the chat list |
 | `task.onUpdated` | `taskUpdatedEventSchema` (`task.ts`) | `serverId`, `chatId`, `taskId`, `version`; also one per Task a new Message references, at the same version | Every member | Refresh the Task's reads; **invalidate** `task.list`, `task.listActive` |
 | `task.onFollowUpdated` | `taskFollowUpdatedEventSchema` (`task.ts`) | `serverId`, `taskId`, `chatId`, `followed` | The follower only | Refresh the Task's reads (its `followed` and unread) |
+| `task.onTurnSettled` | `taskTurnSettledEventSchema` (`task.ts`) | `serverId`, `taskId`, `chatId`, `runId`, `outcome` (`finished` or `failed`), `messageIds` (the turn's, newest first), `sequence` (the newest's), `originMessageId`, `starterUserId`; only for a turn `taskTurnNotificationReason` names, and only the first failure of one piece of work | The person who started the Task only | Notify; no read changes |
+| `taskWorkspace.onChanged` | `taskWorkspaceChangedEventSchema` (`task-workspace.ts`) | `serverId`, `taskId`; setup or a run changed state, a port appeared, or the Task's turn settled | Every member | No App consumer yet; it owns `taskWorkspace.get` for the Task |
 | `issue.onCreated` | `issueCreatedEventSchema` (`issue.ts`) | `serverId`, `issueId`, `projectId`, `version` | Every member | **Invalidate** `issue.list` (the Captain panel's Issues, Blocked, and Crew codes) |
 | `issue.onUpdated` | `issueUpdatedEventSchema` (`issue.ts`) | `serverId`, `issueId`, `projectId`, `version`; also one per parent whose sub-issues changed | Every member | **Invalidate** `issue.list` (a state, assignee, title or Task link change can move an Issue between lists) and that Issue's `issue.get` (the Captain panel's Issue drill-in) |
 | `issue.onCommented` | `issueCommentedEventSchema` (`issue.ts`) | `serverId`, `issueId`, `commentId` | Every member | No App consumer until step 6 |
@@ -196,7 +198,7 @@ One typed in-process topic per event type, under `apps/server/src/realtime/`:
   payload) and never throws to the mutation caller: a committed write always returns its receipt.
   A lost notification heals through read recovery. A mutation inside a transaction collects
   prepared events and publishes them when the transaction resolves; a rollback publishes nothing.
-- Reader-only events (`chat.onRead`, `task.onFollowUpdated`) publish with an `audienceUserId`
+- Reader-only events (`chat.onRead`, `task.onFollowUpdated`, `task.onTurnSettled`) publish with an `audienceUserId`
   envelope field that never reaches the wire.
 - Topics are in-process (`EventEmitter`), like today's hubs. Multi-process fan-out is out of
   scope.
@@ -277,7 +279,7 @@ receives no realtime traffic.
   | Group | Streams | Count |
   | --- | --- | --- |
   | Every accessible Server | `server.onUpdated`, `member.onUpdated` | 2 × accessible Servers |
-  | Active Server, every role | `agent`, `computer`, `mcp`, `artifact` `.onUpdated`; `modelConnections`, `project`, `repo` `.onUpdated`; `agent.onContextUpdated`; `chat.onMessageCreated`, `chat.onMessageReactionUpdated`, `chat.onRead`, `chat.onLifecycle`, `claim.onChanged`, `taskLabel.onUpdated`, `imageGeneration.onUpdated`, `task.onCreated`, `task.onUpdated`, `task.onFollowUpdated`; `issue.onCreated`, `issue.onUpdated`, `issue.onCommented`, `issue.onSubscriptionUpdated`; `decision.onChanged` | 23 |
+  | Active Server, every role | `agent`, `computer`, `mcp`, `artifact` `.onUpdated`; `modelConnections`, `project`, `repo` `.onUpdated`; `agent.onContextUpdated`; `chat.onMessageCreated`, `chat.onMessageReactionUpdated`, `chat.onRead`, `chat.onLifecycle`, `claim.onChanged`, `taskLabel.onUpdated`, `imageGeneration.onUpdated`, `task.onCreated`, `task.onUpdated`, `task.onFollowUpdated`, `task.onTurnSettled`; `issue.onCreated`, `issue.onUpdated`, `issue.onCommented`, `issue.onSubscriptionUpdated`; `decision.onChanged` | 24 |
   | Active Server, Owner/Admin only | `reminder.onUpdated`, `invitation.onUpdated` | 2 |
   | Active Server, kept Server-rooted | `agent.onLifecycle`, `agent.onActivity` (one mount each per window; the slice hoists duplicates) | 2 |
   | Per mounted Chat view (shown or kept, at most 5 kept) | `chat.onEngagement`, `chat.onThought`, `chat.onComposition` | 3 × mounted Chat views |
@@ -290,7 +292,7 @@ receives no realtime traffic.
 
   A unit test mounts the shell with three Servers, one shown and one kept Chat view, as a member
   and as an Admin (`features/servers/realtime-budget.test.tsx`), and asserts the exact stream
-  count (6 + 23 + 2 + 6 = 37 as a member; 39 as an Admin), that the hidden kept view holds zero active `chat.message` observers, and that a
+  count (6 + 24 + 2 + 6 = 38 as a member; 40 as an Admin), that the hidden kept view holds zero active `chat.message` observers, and that a
   reconnect's starts reconcile owned reads through the coalescer only (no `chat.message`, no
   direct reads beyond the volatile projections).
 
@@ -300,7 +302,7 @@ Each stream has one hook under `apps/website/src/hooks/realtime/` (or beside its
 that owns its subscription and its exact cache response: `useMessageCreatedStream`,
 `useMessageReactionStream`, `useChatReadStream`, `useChatLifecycleStream`,
 `useClaimChangeStream`, `useTaskLabelStream`, `useTaskCreatedStream`, `useTaskUpdatedStream`,
-`useTaskFollowStream`, `useImageGenerationStream`,
+`useTaskFollowStream`, `useTaskTurnSettledStream`, `useImageGenerationStream`,
 `useReminderStream`, `useAgentUpdateStream`, `useComputerUpdateStream`, `useMcpUpdateStream`,
 `useServerUpdateStream`, `useMemberUpdateStream`, `useInvitationUpdateStream`,
 `useArtifactUpdateStream`.
@@ -309,7 +311,8 @@ Desktop and web message notifications consume `chat.onMessageCreated` and `chat.
 the same single subscriptions: those hooks take an optional `onEvent` callback that
 `MessageNotifications` supplies. Notifications fire on live events only, never on recovery reads.
 A Task message notifies through the same stream under the same rule; `taskOriginAuthorUserId`
-lets it notify the author of the Task's origin Message without a mention.
+lets it notify the author of the Task's origin Message without a mention. A Task with no origin
+Message notifies the person who started it through `task.onTurnSettled` instead.
 
 ### Normalized transcript cache
 

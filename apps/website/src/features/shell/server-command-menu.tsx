@@ -12,8 +12,9 @@ import { useColorThemeDefinition } from '../../hooks/shell/use-color-theme.ts';
 import { useCustomThemes } from '../../hooks/shell/use-custom-themes.ts';
 import type { ServerSummary } from '../../lib/haus-server.tsx';
 import { setShowClaimsInChat, useShowClaimsInChat } from '../claims/show-claims-in-chat.ts';
-import { serverChatMessageRoute, serverSearchRoute } from '../servers/server-routes.ts';
+import { serverChatMessageRoute, serverSearchRoute, taskRoute } from '../servers/server-routes.ts';
 import { CommandMenuMessageResults } from './command-menu-messages.tsx';
+import { CommandMenuTasks } from './command-menu-tasks.tsx';
 import { type AgentAvatarLookup, CommandMenuShell } from './command-menu.tsx';
 
 export function CommandMenu({ server }: { server: ServerSummary }) {
@@ -76,6 +77,10 @@ export function CommandMenu({ server }: { server: ServerSummary }) {
 
     return (
         <CommandMenuShell commandGroups={commandGroups} lookupAgentAvatarUrl={lookupAgentAvatarUrl}>
+            <CommandMenuTasks
+                onOpenTask={(task) => navigate(taskRoute(server.slug, task.shortId))}
+                serverId={server.id}
+            />
             <CommandMenuMessageResults
                 onOpenResult={(result) =>
                     navigate(serverChatMessageRoute(server.slug, result.chatId, result.id))

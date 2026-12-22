@@ -1,6 +1,8 @@
 import type { TaskReasoningEffort, TaskStartInput } from '@haus/api';
+import type { ComposerAttachment } from '../servers/chat/chat-draft-attachments.ts';
 
 export interface HomeAsk {
+    attachments: readonly ComposerAttachment[];
     computerId: null | string;
     model: string;
     projectChatId: string;
@@ -11,16 +13,13 @@ export interface HomeAsk {
     text: string;
 }
 
-export function planHomeTask(ask: HomeAsk) {
-    const prompt = ask.text.trim();
-    if (prompt.length === 0) {
-        return null;
-    }
+export function planHomeTask(ask: HomeAsk, attachmentIds: string[]) {
     return {
+        ...(attachmentIds.length > 0 ? { attachmentIds } : {}),
         ...(ask.computerId ? { computerId: ask.computerId } : {}),
         model: ask.model,
         projectId: ask.projectChatId,
-        prompt,
+        prompt: ask.text.trim(),
         ...(ask.reasoningEffort ? { reasoningEffort: ask.reasoningEffort } : {}),
         ...(ask.repo ? { repo: ask.repo.name } : {}),
         ...(ask.repo?.ref ? { ref: ask.repo.ref } : {}),

@@ -10,6 +10,7 @@ import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { showCaptainTaskTab } from '../../captain-tabs/captain-tabs-store.ts';
 import { taskRoute } from '../../servers/server-routes.ts';
 import { TaskActivityGlyph } from '../../tasks/task-activity-glyph.tsx';
+import { taskPullRequest } from '../../tasks/task-progress.ts';
 import { taskAge } from '../../tasks/tasks-page-model.ts';
 import {
     CaptainListGroup,
@@ -18,6 +19,7 @@ import {
     useCaptainListCollapse,
 } from '../captain-list.tsx';
 import { crewRowTitle, issueCodeByTask } from './captain-model.ts';
+import { CrewPullRequest } from './crew-pull-request.tsx';
 
 export function CaptainCrew({ agent, server }: { agent: Agent; server: ServerDetail }) {
     const navigate = useNavigate();
@@ -54,18 +56,22 @@ export function CaptainCrew({ agent, server }: { agent: Agent; server: ServerDet
                     }
                 }}
             >
-                {crew.map((task) => (
-                    <CaptainListRow
-                        age={taskAge(task, now)}
-                        glyph={<TaskActivityGlyph task={task} />}
-                        id={task.id}
-                        key={task.id}
-                        lead={codes.get(task.id)}
-                        opensPlace
-                        textValue={crewRowTitle(task.title, codes.get(task.id))}
-                        title={task.title}
-                    />
-                ))}
+                {crew.map((task) => {
+                    const pull = taskPullRequest(task);
+                    return (
+                        <CaptainListRow
+                            age={taskAge(task, now)}
+                            glyph={<TaskActivityGlyph task={task} />}
+                            id={task.id}
+                            key={task.id}
+                            lead={codes.get(task.id)}
+                            note={pull ? <CrewPullRequest pull={pull} /> : null}
+                            opensPlace
+                            textValue={crewRowTitle(task.title, codes.get(task.id))}
+                            title={task.title}
+                        />
+                    );
+                })}
             </CaptainListRows>
         </CaptainListGroup>
     );

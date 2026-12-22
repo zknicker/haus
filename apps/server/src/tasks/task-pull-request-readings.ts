@@ -45,7 +45,9 @@ export async function withTaskPullStatuses(
         .select({
             taskId: links.taskId,
             status: {
+                additions: readings.additions,
                 checks: readings.checks,
+                deletions: readings.deletions,
                 deploymentFailed,
                 number: readings.number,
                 repository: readings.repository,

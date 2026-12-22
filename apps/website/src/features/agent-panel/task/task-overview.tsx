@@ -4,6 +4,7 @@ import { PullRequestRows } from '../../tasks/work/pull-request-rows.tsx';
 import { pendingTaskReminders, reminderLine } from '../../tasks/work/task-work-model.ts';
 import { CaptainListGroup, useCaptainListCollapse } from '../captain-list.tsx';
 import { TaskArchiveAction } from './task-archive-action.tsx';
+import { TaskContext } from './task-context.tsx';
 import { TaskFacts } from './task-facts.tsx';
 import { TaskLinkedIssues } from './task-linked-issues.tsx';
 
@@ -15,6 +16,7 @@ export function TaskOverview({ server, task }: { server: ServerDetail; task: Tas
             <TaskFacts server={server} task={task} />
             <TaskReminders task={task} />
             <TaskArchiveAction task={task} />
+            <TaskContext agentId={task.agentId} serverId={server.id} />
         </div>
     );
 }

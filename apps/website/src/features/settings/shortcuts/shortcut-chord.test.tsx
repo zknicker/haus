@@ -11,6 +11,9 @@ describe('shortcut chords', () => {
         expect(chordLabel({ key: 'left', modifiers: ['command', 'option'] }, true)).toBe(
             'Option Command Left Arrow'
         );
+        expect(chordLabel({ key: 'up', modifiers: ['command', 'option'] }, true)).toBe(
+            'Option Command Up Arrow'
+        );
         expect(chordLabel({ key: 'enter', modifiers: [] }, true)).toBe('Return');
     });
 

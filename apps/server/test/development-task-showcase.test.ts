@@ -113,6 +113,21 @@ test('pull requests show every state across the Tasks', async () => {
     expect(images.map((row) => row.filename)).toEqual(['sample-avatar.png']);
 });
 
+test('one Task is ready to review with its change size, and settled Tasks show their context', async () => {
+    const active = await owner.trpc.task.listActive.query({ serverId });
+    const ready = active.find((task) => task.title === titles.artifacts);
+    expect(ready?.activity).toBe('idle');
+    expect(ready?.pullStatuses).toMatchObject([
+        { additions: 38, checks: 'passing', deletions: 12, number: 524, state: 'open' },
+    ]);
+    for (const title of [titles.finished, titles.artifacts]) {
+        const agentId = (await showcaseTask(title)).agentId ?? '';
+        const { snapshot } = await owner.trpc.agent.context.query({ agentId, serverId });
+        expect(snapshot?.sections.map((section) => section.id)).toContain('conversation');
+        expect(snapshot?.usedTokens).toBeLessThan(snapshot?.compactAtTokens ?? 0);
+    }
+});
+
 test('the showcase wakes no Agent and seeding again adds nothing', async () => {
     const tasks = await Promise.all(Object.values(titles).map(showcaseTask));
     const agentIds = tasks.map((task) => task.agentId ?? '');

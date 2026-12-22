@@ -1,4 +1,4 @@
-import type { Task } from '@haus/api';
+import type { TaskListItem } from '@haus/api';
 import * as React from 'react';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
@@ -9,7 +9,7 @@ export function crewTaskListInput(serverId: string) {
 
 export function useCaptainCrew(serverId: string, agentId: string) {
     const select = React.useCallback(
-        (tasks: Task[]) =>
+        (tasks: TaskListItem[]) =>
             tasks
                 .filter(
                     (task) =>

@@ -3,6 +3,9 @@ import {
     type MessageCreatedEvent,
     type MessageNotificationReason,
     messageNotificationReason,
+    type TaskTurnNotificationReason,
+    type TaskTurnSettledEvent,
+    taskTurnNotificationReason,
 } from '@haus/api';
 
 export interface NotificationApi {
@@ -24,6 +27,10 @@ export interface MessageNotifierOptions {
         event: MessageCreatedEvent,
         reason: MessageNotificationReason
     ) => Promise<MessageNotificationText | null>;
+    describeTaskTurn: (
+        event: TaskTurnSettledEvent,
+        reason: TaskTurnNotificationReason
+    ) => Promise<MessageNotificationText | null>;
     isBackground: () => boolean;
     isEnabled: () => boolean;
     isSubscribed: (chatId: string) => boolean;
@@ -32,21 +39,28 @@ export interface MessageNotifierOptions {
     viewerUserId: () => string | undefined;
 }
 
-const rememberedMessages = 500;
+const rememberedIds = 500;
 
 export function createMessageNotifier(options: MessageNotifierOptions) {
     const seen = new Set<string>();
+    const announced = new Set<string>();
     const readThrough = new Map<string, number>();
-    const isRead = (event: MessageCreatedEvent) =>
+    const isRead = (event: { chatId: string; sequence: number }) =>
         (readThrough.get(event.chatId) ?? 0) >= event.sequence;
 
-    const notifyReason = (event: MessageCreatedEvent) => {
-        if (seen.has(event.messageId)) {
+    const firstSight = (id: string) => {
+        const first = !seen.has(id);
+        remember(seen, id);
+        return first;
+    };
+    const notifiableViewer = () => (canNotify(options) ? (options.viewerUserId() ?? null) : null);
+
+    const messageReason = (event: MessageCreatedEvent) => {
+        const viewerUserId = notifiableViewer();
+        if (!firstSight(event.messageId) || announced.has(event.messageId)) {
             return null;
         }
-        remember(seen, event.messageId);
-        const viewerUserId = options.viewerUserId();
-        if (isRead(event) || !viewerUserId || !canNotify(options)) {
+        if (isRead(event) || !viewerUserId) {
             return null;
         }
         return messageNotificationReason(event, viewerUserId, {
@@ -54,15 +68,42 @@ export function createMessageNotifier(options: MessageNotifierOptions) {
         });
     };
 
+    const taskTurnReason = (event: TaskTurnSettledEvent) => {
+        const viewerUserId = notifiableViewer();
+        if (!firstSight(event.runId) || event.messageIds.some((id) => announced.has(id))) {
+            return null;
+        }
+        if (isFinishedAndRead(event) || !viewerUserId) {
+            return null;
+        }
+        return taskTurnNotificationReason(event, viewerUserId);
+    };
+    const isFinishedAndRead = (event: TaskTurnSettledEvent) =>
+        event.outcome === 'finished' && isRead(event);
+
     return {
         async messageCreated(event: MessageCreatedEvent) {
-            const reason = notifyReason(event);
+            const reason = messageReason(event);
             if (!reason) {
                 return;
             }
+            remember(announced, event.messageId);
             const text = await options.describe(event, reason);
             if (text && !isRead(event)) {
-                notify(options, event, text);
+                notify(options, event.chatId, text);
+            }
+        },
+        async taskTurnSettled(event: TaskTurnSettledEvent) {
+            const reason = taskTurnReason(event);
+            if (!reason) {
+                return;
+            }
+            for (const messageId of event.messageIds) {
+                remember(announced, messageId);
+            }
+            const text = await options.describeTaskTurn(event, reason);
+            if (text && !isFinishedAndRead(event)) {
+                notify(options, event.chatId, text);
             }
         },
         chatRead(event: Pick<ChatReadEvent, 'chatId' | 'sequence'>) {
@@ -74,10 +115,10 @@ export function createMessageNotifier(options: MessageNotifierOptions) {
     };
 }
 
-function remember(seen: Set<string>, messageId: string) {
-    seen.add(messageId);
-    if (seen.size > rememberedMessages) {
-        seen.delete(seen.values().next().value as string);
+function remember(ids: Set<string>, id: string) {
+    ids.add(id);
+    if (ids.size > rememberedIds) {
+        ids.delete(ids.values().next().value as string);
     }
 }
 
@@ -90,16 +131,12 @@ function canNotify(options: MessageNotifierOptions) {
     );
 }
 
-function notify(
-    options: MessageNotifierOptions,
-    event: MessageCreatedEvent,
-    text: MessageNotificationText
-) {
+function notify(options: MessageNotifierOptions, chatId: string, text: MessageNotificationText) {
     const Api = options.notificationApi;
     if (!Api) {
         return;
     }
-    const notification = new Api(text.title, { body: text.body, tag: event.chatId });
+    const notification = new Api(text.title, { body: text.body, tag: chatId });
     notification.onclick = (clicked) => {
         clicked.preventDefault();
         notification.close();

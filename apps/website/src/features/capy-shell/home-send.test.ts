@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { homeSendErrorMessage, homeSendFailedMessage, planHomeTask } from './home-send.ts';
 
 const ask = {
+    attachments: [],
     computerId: 'cmp_mini',
     model: 'claude-opus-5-5',
     projectChatId: 'cht_eng',
@@ -13,14 +14,20 @@ const ask = {
 
 test('a Home ask carries its repo, base branch and reasoning effort', () => {
     expect(
-        planHomeTask({
-            ...ask,
-            reasoningEffort: 'high',
-            repo: { name: 'haus/web', ref: 'release/31' },
-            text: 'Fix it',
-        })
+        planHomeTask(
+            {
+                ...ask,
+                reasoningEffort: 'high',
+                repo: { name: 'haus/web', ref: 'release/31' },
+                text: 'Fix it',
+            },
+            []
+        )
     ).toMatchObject({ reasoningEffort: 'high', ref: 'release/31', repo: 'haus/web' });
-    const onDefault = planHomeTask({ ...ask, repo: { name: 'haus/web', ref: null }, text: 'Go' });
+    const onDefault = planHomeTask(
+        { ...ask, repo: { name: 'haus/web', ref: null }, text: 'Go' },
+        []
+    );
     expect(onDefault).toMatchObject({ repo: 'haus/web' });
     expect(onDefault).not.toHaveProperty('ref');
     expect(onDefault).not.toHaveProperty('reasoningEffort');
@@ -28,7 +35,7 @@ test('a Home ask carries its repo, base branch and reasoning effort', () => {
 
 test('a Home ask starts a Task in its Project with the prompt as its first message', () => {
     expect(
-        planHomeTask({ ...ask, text: ' Fix composer fonts \nThey fall back to Arial. ' })
+        planHomeTask({ ...ask, text: ' Fix composer fonts \nThey fall back to Arial. ' }, [])
     ).toEqual({
         computerId: 'cmp_mini',
         model: 'claude-opus-5-5',
@@ -39,11 +46,17 @@ test('a Home ask starts a Task in its Project with the prompt as its first messa
     });
 });
 
-test('with no Machine picked the Project default applies, and an empty ask plans nothing', () => {
-    expect(planHomeTask({ ...ask, computerId: null, text: 'Ship it' })).not.toHaveProperty(
+test('with no Machine picked the Project default applies', () => {
+    expect(planHomeTask({ ...ask, computerId: null, text: 'Ship it' }, [])).not.toHaveProperty(
         'computerId'
     );
-    expect(planHomeTask({ ...ask, text: ' \n ' })).toBeNull();
+});
+
+test('a Home ask with only an image carries it and an empty prompt', () => {
+    expect(planHomeTask({ ...ask, text: ' \n ' }, ['att_mock'])).toMatchObject({
+        attachmentIds: ['att_mock'],
+        prompt: '',
+    });
 });
 
 test('a failed start shows a Server refusal as written and anything else as one short line', () => {

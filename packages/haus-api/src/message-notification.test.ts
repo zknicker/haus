@@ -3,6 +3,8 @@ import {
     type MessageNotificationFacts,
     messageNotificationCandidates,
     messageNotificationReason,
+    type TaskTurnNotificationFacts,
+    taskTurnNotificationReason,
 } from './message-notification.ts';
 
 const channel: MessageNotificationFacts = {
@@ -77,6 +79,33 @@ test('a human is never notified about their own message', () => {
     expect(messageNotificationReason(own, 'usr_ada')).toBeNull();
     expect(messageNotificationReason({ ...own, conversationKind: 'dm' }, 'usr_ada')).toBeNull();
     expect(messageNotificationCandidates(own)).toEqual([]);
+});
+
+const turn: TaskTurnNotificationFacts = {
+    messageIds: ['msg_1'],
+    originMessageId: null,
+    outcome: 'finished',
+    starterUserId: 'usr_ada',
+};
+
+test('a settled Task turn notifies only the person who started the Task', () => {
+    expect(taskTurnNotificationReason(turn, 'usr_ada')).toBe('task-finished');
+    expect(taskTurnNotificationReason(turn, 'usr_bo')).toBeNull();
+    expect(taskTurnNotificationReason({ ...turn, starterUserId: null }, 'usr_ada')).toBeNull();
+});
+
+test('a finished turn needs a message, and a failed one notifies without any', () => {
+    const silent = { ...turn, messageIds: [] };
+    expect(taskTurnNotificationReason(silent, 'usr_ada')).toBeNull();
+    expect(taskTurnNotificationReason({ ...silent, outcome: 'failed' }, 'usr_ada')).toBe(
+        'task-failed'
+    );
+});
+
+test('a Task started from a Message leaves its turns to the message rule', () => {
+    const fromMessage = { ...turn, originMessageId: 'msg_origin' };
+    expect(taskTurnNotificationReason(fromMessage, 'usr_ada')).toBeNull();
+    expect(taskTurnNotificationReason({ ...fromMessage, outcome: 'failed' }, 'usr_ada')).toBeNull();
 });
 
 test('candidates are the named humans the rule notifies, once each', () => {

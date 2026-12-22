@@ -5,6 +5,7 @@ import { tasksTable } from '../postgres/schema.ts';
 import { publishRealtime } from '../realtime/topic.ts';
 import type { ServerPostCommitWork } from '../server-post-commit-work.ts';
 import { prepareTaskUpdatedEvent } from './task-events.ts';
+import { prepareTaskTurnSettledEvent } from './task-turn-settled.ts';
 
 export function installTaskActivityEvents(
     db: Pick<HausDatabase, 'select'>,
@@ -26,7 +27,9 @@ export function installTaskActivityEvents(
                 .select({
                     chatId: tasksTable.chatId,
                     id: tasksTable.id,
+                    originMessageId: tasksTable.originMessageId,
                     serverId: tasksTable.serverId,
+                    starterUserId: tasksTable.createdByUserId,
                     version: tasksTable.version,
                 })
                 .from(tasksTable)
@@ -37,8 +40,12 @@ export function installTaskActivityEvents(
                     )
                 )
                 .limit(1);
-            if (task) {
-                publishRealtime([prepareTaskUpdatedEvent(task)]);
+            if (!task) {
+                return;
+            }
+            publishRealtime(prepareTaskUpdatedEvent(task));
+            if (event.phase === 'settled') {
+                publishRealtime(await prepareTaskTurnSettledEvent(db, task, event));
             }
         });
     });
