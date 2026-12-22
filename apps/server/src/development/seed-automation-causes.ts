@@ -12,6 +12,7 @@ import {
     triggerFiresTable,
     triggersTable,
 } from '../postgres/schema.ts';
+import { nextReminderFireAt, parseReminderRepeat } from '../reminders/cadence.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { findInboxSeedContext } from './seed-inbox-context.ts';
 import { appendSeedMessages, type SeedMessage } from './seed-inbox-messages.ts';
@@ -213,12 +214,14 @@ async function seedReminderFire(
     const fireId = createOpaqueId('rmf');
     const { firedAt, ...reminder } = input;
     const createdAt = new Date(firedAt.getTime() - 20 * minuteMs);
+    const repeat = input.repeat ? parseReminderRepeat(input.repeat) : null;
+    const timezone = 'America/New_York';
     await tx.insert(remindersTable).values({
         ...reminder,
         createdAt,
-        fireAt: input.status === 'scheduled' ? new Date(Date.now() + 7 * 86_400_000) : firedAt,
+        fireAt: repeat ? new Date(nextReminderFireAt(repeat, Date.now(), timezone)) : firedAt,
         id,
-        timezone: 'America/New_York',
+        timezone,
         updatedAt: firedAt,
     });
     await tx.insert(reminderFiresTable).values({
