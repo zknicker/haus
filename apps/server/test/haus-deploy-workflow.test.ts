@@ -88,3 +88,22 @@ test('a deploy builds the runner from the release tree before activation and rol
     expect(rollback?.run).toContain('docker rm -f haus-runner');
     expect(rollback?.run).toMatch(/HAUS_RUNNER_IMAGE_TAG="\$\{previous_tag\}"/u);
 });
+
+test('a proven deploy prunes old Server releases last, keeping the rollback target, without failing', () => {
+    const workflow = parse(readFileSync(workflowPath, 'utf8')) as {
+        jobs: { deploy: { steps: (Step & { 'continue-on-error'?: boolean; if?: string })[] } };
+    };
+    const steps = workflow.jobs.deploy.steps;
+    const names = steps.map((step) => step.name ?? '');
+    const prune = steps.find((step) => step.name === 'Prune old Server releases');
+
+    expect(names.indexOf('Record the rollback release')).toBe(
+        names.indexOf('Activate migrated release') - 1
+    );
+    expect(names.indexOf('Prune old Server releases')).toBeGreaterThan(
+        names.indexOf('Prune old runner images')
+    );
+    expect(prune?.if).toBeUndefined();
+    expect(prune?.['continue-on-error']).toBe(true);
+    expect(prune?.run).toContain('HAUS_PREVIOUS_RELEASE');
+});

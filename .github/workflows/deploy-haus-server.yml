@@ -309,6 +309,17 @@ jobs:
             exit 1
           fi
 
+      # The release `current` points to before activation is the rollback
+      # target, so release pruning after a proven deploy keeps it.
+      - name: Record the rollback release
+        run: |
+          set -euo pipefail
+          previous_release=""
+          if previous_target="$(/usr/bin/readlink "${HAUS_DEPLOY_ROOT}/current")"; then
+            previous_release="$(/usr/bin/basename "${previous_target}")"
+          fi
+          echo "HAUS_PREVIOUS_RELEASE=${previous_release}" >>"${GITHUB_ENV}"
+
       - name: Activate migrated release
         run: |
           /usr/bin/sudo -n /usr/local/libexec/haus/activate-haus-server \
@@ -371,6 +382,18 @@ jobs:
                 echo "::warning::Could not remove runner image ${image}."
               fi
             done
+
+      # Keeps the five newest release directories plus the active release and
+      # its rollback target, so the host disk does not fill. Runs last and only
+      # after a proven deploy; the script logs failures as warnings and never
+      # fails the job, and continue-on-error keeps any surprise from doing so.
+      - name: Prune old Server releases
+        continue-on-error: true
+        run: |
+          bun scripts/prune-haus-server-releases.ts \
+            "${HAUS_DEPLOY_ROOT}" \
+            "${HAUS_SOURCE_REVISION}" \
+            "${HAUS_PREVIOUS_RELEASE}"
 
       # A runner that fails to start or fails its deny proof never keeps
       # running. The previous runner image comes back when there was one; the

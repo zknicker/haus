@@ -80,6 +80,9 @@ The self-hosted `Deploy Haus Server` workflow:
 11. verifies public `/healthz`, the hosted Haus App shell, and the App's exact product version
 12. rolls back to the exact previous SHA on failure; a failed first activation
     boots out the label it introduced before removing `current`
+13. after every check passes, prunes `releases/` to the five newest full-SHA release
+    directories plus the active release and the one `current` pointed to before
+    activation; see [Release retention](#release-retention)
 
 `productVersion` is the website version, `serverVersion` is the independently
 versioned Server artifact, and `sourceRevision` is the full immutable tag
@@ -714,7 +717,8 @@ reverse a database migration. After migration 0102, the old artifact cannot
 serve the restored schema until the recovery procedure above has run. For a
 schema-compatible release, a manual rollback selects an already installed
 published version in the Actions workflow and uses `activate`; it never
-rebuilds. If a wider cutover fails, stop Tunnel ingress or restore its
+rebuilds. `activate` needs the release still installed; an older one comes back with a
+`deploy` run of its published version, which downloads and reinstalls it. If a wider cutover fails, stop Tunnel ingress or restore its
 previously recorded route without changing application state.
 Stop the database with `docker compose -p haus down` without `--volumes`;
 preserve `haus_postgres_data`. Never roll back PostgreSQL
@@ -727,3 +731,20 @@ bootout failure leaves `current` on the failed release for diagnosis and
 requires operator intervention. If the label was already loaded, failure also
 leaves `current` intact because the helper did not introduce that label. Neither
 path claims rollback or creates a missing-`current` restart loop.
+
+### Release retention
+
+Each release directory is about 0.7 GB, so the last deploy step,
+`scripts/prune-haus-server-releases.ts`, keeps `retainedReleaseCount` (5) of the
+newest release directories by install time and removes the rest. It always keeps
+the release just activated, the release `current` points to, and the one
+`current` pointed to before activation (the rollback target), even when they are
+older than the newest five. It considers only real directories named by a full
+lowercase SHA directly under `releases/`; symlinks, files, in-progress
+`.<sha>.*` install directories, and anything outside `releases/` are left alone.
+It runs as the unprivileged deployer, not the root activation helper.
+
+Pruning never fails a deploy. It logs each removal, reports a removal error as a
+workflow warning and continues, and stops without removing anything when `current`
+or the recorded rollback target is not a full-SHA release. A failed deploy never
+reaches the step, so a failed activation keeps every release.
