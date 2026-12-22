@@ -91,9 +91,6 @@ describe('Haus OpenAPI contract', () => {
             '/api/agent/messages/react',
             '/api/agent/skills',
             '/api/agent/skills/{id}',
-            '/api/agent/skills/create',
-            '/api/agent/skills/patch',
-            '/api/agent/skills/write-file',
             '/api/events',
             '/api/events/ws',
         ]);
@@ -247,8 +244,6 @@ describe('Haus OpenAPI contract', () => {
             validate('AgentSkillViewResponse', {
                 content: '# Audit\n',
                 description: 'Audit',
-                editable: true,
-                enabledForYou: true,
                 hash: 'abc123',
                 id: 'audit',
                 name: 'audit',

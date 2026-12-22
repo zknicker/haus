@@ -78,17 +78,27 @@ To share an image you generated, see images. For feedback anchored to a file or 
     {
         body: `# Skills
 
-Skills are reusable procedures in your own Agent library. \`haus skill list\` lists them; \`haus skill view <skillId>\` prints SKILL.md, its hash, and support files with their hashes.
+Skills are reusable procedures in your own library. Each one is a folder in your Drive area, \`drive/agents/<your handle>/skills/<skillId>/\`, holding \`SKILL.md\` and any support files it points to. The folder's name is the skill's id. \`haus skill list\` lists them; \`haus skill view <skillId>\` prints \`SKILL.md\` and names the support files.
 
-Edit with hash checking so you never overwrite a newer version. \`haus skill patch <skillId> --hash <hash>\` replaces SKILL.md from stdin. \`haus skill write-file <skillId> --file-path <path> [--hash <hash>]\` writes a support file under references/, templates/, scripts/, or assets/; omit \`--hash\` only when creating the file. \`haus skill create --name <name> --description <text>\` creates a new skill from SKILL.md on stdin; prefer patching an existing skill. \`haus skill delete <skillId>\` cannot be undone.
+You write skills with ordinary file commands: add a folder, edit its files in place, or remove it. \`SKILL.md\` opens with that id as its name (letters, digits, \`-\` and \`_\`) and a one-line description:
 
-Content always comes from stdin through a quoted heredoc (\`<<'HAUSMSG'\` … \`HAUSMSG\`). Every change takes effect on your next turn, not this one.
+\`\`\`markdown
+---
+name: release-checks
+description: Verify a release before it ships.
+---
+\`\`\`
+
+Your prompt lists each skill by those two lines alone, so the description is what tells you later that a skill fits the work. Improving a skill you have keeps one procedure in one place.
+
+Haus sends your changes when your turn ends, so \`haus skill\` and your skill list show them from your next turn. Drive keeps every revision and handles conflicts (see drive).
 
 An Owner or Admin adds a skill from a Computer to your library at Captain panel → All settings → Skills → Add Skills.`,
         id: 'skill',
         kind: 'overview',
-        related: ['app'],
-        summary: 'List, read, create, and hash-checked edits to skills in your library.',
+        related: ['app', 'drive'],
+        summary:
+            'Where your skills live, reading them with haus skill, and writing them as files in your drive/ folder.',
         title: 'Skills',
     },
     {

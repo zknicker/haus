@@ -42,7 +42,7 @@ test('MEMORY.md is an index of one-line pointers, and notes hold one subject eac
 
 test('routes what people say to the file or record where it is true (ADR 0054 decisions 7 and 10)', () => {
     expect(prompt).toContain(
-        'Put what people tell you where it is true: a rule someone sets for you ("from now on...") in `AGENTS.md` beside `MEMORY.md`, a rule for every Task you start in `WORKER.md` there, a procedure in a skill (`haus skill create`), a preference you notice in passing in `MEMORY.md`, a lesson in the note for its subject, and a change to the work on its Issue.'
+        'Put what people tell you where it is true: a rule someone sets for you ("from now on...") in `AGENTS.md` beside `MEMORY.md`, a rule for every Task you start in `WORKER.md` there, a procedure in a skill (`skills/<name>/SKILL.md` there), a preference you notice in passing in `MEMORY.md`, a lesson in the note for its subject, and a change to the work on its Issue.'
     );
     expect(prompt).toContain('Manual topic `rules` covers both rule files.');
     expect(prompt).toContain(
