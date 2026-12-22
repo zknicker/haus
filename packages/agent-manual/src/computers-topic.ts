@@ -1,6 +1,6 @@
 import type { ManualNavigationTopic } from './types.ts';
 
-/** Targeting a machine tool call at a Computer other than the Agent's Machine (ADR 0057 decision 4, amended 2026-11-23). */
+/** Targeting a machine tool call at a Computer other than the Agent's Machine. */
 export const computersTopic: ManualNavigationTopic = {
     aliases: ['home computer', 'machine', 'other computer', 'computer target'],
     id: 'computers',

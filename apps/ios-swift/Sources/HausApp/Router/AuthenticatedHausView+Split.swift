@@ -4,7 +4,7 @@ import HausUI
 import SwiftUI
 
 /// Each tab at compact width as its stack, and at regular width as its list
-/// column beside the selection (specs/ios-app.md, iPhone Duo). A Task opened
+/// column beside the selection. A Task opened
 /// from its card sits beside its conversation, and the list steps aside.
 extension AuthenticatedHausView {
     func adaptiveStack<Root: View>(_ tab: HausTab, @ViewBuilder root: () -> Root) -> some View {

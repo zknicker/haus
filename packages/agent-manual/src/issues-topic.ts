@@ -1,6 +1,6 @@
 import type { ManualNavigationTopic } from './types.ts';
 
-/** Issues are the backlog, and a Captain works from the ones assigned to it (ADR 0062). */
+/** Issues are the backlog, and a Captain works from the ones assigned to it. */
 export const issuesTopic: ManualNavigationTopic = {
     aliases: [
         'backlog',

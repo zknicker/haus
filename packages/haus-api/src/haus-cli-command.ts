@@ -8,7 +8,7 @@
  * the structured proxy already reports its message checks, the Server its
  * sends, and claim or profile updates are not work at all. It never becomes a
  * thought either; any other command may, only as a scrubbed description
- * (`thought-action.ts`, ADR 0036). A compound command (`haus … && curl …`) is
+ * (`thought-action.ts`). A compound command (`haus … && curl …`) is
  * real work and stays a command.
  */
 export function isHausCliCommand(input: unknown) {

@@ -1,7 +1,7 @@
 import HausModels
 import SwiftUI
 
-/// The Task beside its conversation (specs/ios-app.md, Task mode): a 48 pt
+/// The Task beside its conversation: a 48 pt
 /// band with Close, then its title and Details, then a flat Activity | Files
 /// strip. It has no composer; the conversation's
 /// composer steers it. Its controls stay in the pane, since the detail

@@ -54,7 +54,7 @@ test('inline reply guidance is discoverable and separates attention from ownersh
     ).toContain('replies');
 });
 
-test('another Project is reached by Issue, and a description is written for its callers (ADR 0067)', () => {
+test('another Project is reached by Issue, and a description is written for its callers', () => {
     const body = getManualTopic('agent')?.body ?? '';
     expect(body).toContain(
         'reach a Captain of your Project by @mention in its channel, and one of another Project with an Issue on its board'

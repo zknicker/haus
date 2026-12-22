@@ -43,7 +43,7 @@ extension HausStore {
     static let liveChatEventWindow = Duration.milliseconds(80)
 
     /// Below this time in the background, a return with healthy streams skips
-    /// the full snapshot: the focus stale window of specs/realtime-events.md.
+    /// the full snapshot: the focus stale window.
     static let quickReturnInterval: TimeInterval = 180
 
     /// Reads every snapshot projection concurrently.

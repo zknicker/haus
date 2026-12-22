@@ -2,8 +2,8 @@ import Testing
 @testable import HausAppModel
 
 /// Folding the Duo to its outer display and opening it again, with a Task
-/// beside its conversation (specs/ios-app.md, Closing the Duo and Pose
-/// changes). The router never rewrites a stack; the layout alone changes.
+/// beside its conversation.
+/// The router never rewrites a stack; the layout alone changes.
 @MainActor
 @Suite("Router fold and unfold")
 struct HausRouterFoldTests {

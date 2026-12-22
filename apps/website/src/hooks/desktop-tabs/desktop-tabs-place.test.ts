@@ -5,7 +5,7 @@ import { app, describeTabs, run, split, start, web } from './desktop-tabs.fixtur
 const go = (page: string) => ({ kind: 'goTo', location: app(page) }) as const;
 const settings = (page = 'settings') => ({ kind: 'openSettings', location: app(page) }) as const;
 
-describe('Go: sidebar rows and the command menu (ADR 0039)', () => {
+describe('Go: sidebar rows and the command menu', () => {
     test('navigates the left pane’s selected tab in place; Back undoes it', () => {
         const state = run(start(), go('chats/a'));
         expect(describeTabs(state).primary).toBe('chats/a*');

@@ -18,7 +18,7 @@ test('rules guidance describes each file, who reads it, and when', () => {
     expect(body).not.toMatch(/from now on|picks the file|goes in your/iu);
 });
 
-test('memory guidance keeps MEMORY.md an index and notes one subject each (ADR 0065)', () => {
+test('memory guidance keeps MEMORY.md an index and notes one subject each', () => {
     expect(body).toContain('`MEMORY.md` is an index.');
     expect(body).toContain('up to 16,000 characters of it and warns past 12,000');
     expect(body).toContain('one line per note saying when to read it');

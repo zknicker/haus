@@ -103,7 +103,7 @@ public struct AgentSummary: Codable, Identifiable, Sendable, Equatable {
     public let desiredReasoningEffort: AgentReasoningEffort?
     public let desiredRuntimeID: String
     public let displayName: String
-    /// The Captain's one shared chat (ADR 0062).
+    /// The Captain's one shared chat.
     public let captainChatID: String?
     public let effectiveModelID: String?
     public let effectiveReasoningEffort: AgentReasoningEffort?

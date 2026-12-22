@@ -3,7 +3,7 @@ import HausModels
 import HausUI
 import SwiftUI
 
-/// The Task beside its conversation (specs/ios-app.md, Task mode): its pane,
+/// The Task beside its conversation: its pane,
 /// and the More menu its conversation's bar shows for it.
 extension AuthenticatedHausView {
     func taskPane(_ taskID: String, tab: HausTab) -> some View {

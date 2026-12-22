@@ -3,7 +3,7 @@ import { idSchema } from './chat-contract-primitives.ts';
 import { type IssueActor, issueActorSchema, sameIssueActor } from './issue.ts';
 
 /**
- * Who an Issue assignment notifies (specs/issues.md#assignee-and-wakes): only a person, and only
+ * Who an Issue assignment notifies: only a person, and only
  * about work someone else handed them. An agent hears through its inbox, and assigning yourself
  * tells you nothing new.
  */

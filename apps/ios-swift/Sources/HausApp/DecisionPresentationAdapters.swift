@@ -3,8 +3,7 @@ import HausAppModel
 import HausModels
 import HausUI
 
-/// Decisions as the Inbox, the chat card, and the answer reply draw them
-/// (ADR 0066).
+/// Decisions as the Inbox, the chat card, and the answer reply draw them.
 extension HausStore {
     /// The open Decisions, oldest first; nil until `decision.listOpen` lands.
     var decisionPresentations: [DecisionPresentation]? {

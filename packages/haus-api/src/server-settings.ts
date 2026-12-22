@@ -10,7 +10,7 @@ export const serverSettingsSchema = z
     .object({
         /**
          * Compact a parked Claude Code session shortly before its one-hour prompt cache expires,
-         * as Claude Code does on its own (specs/runtime-drivers.md "Idle compaction"). Off by
+         * as Claude Code does on its own. Off by
          * default: a launch gate.
          */
         idleCompaction: z.boolean(),

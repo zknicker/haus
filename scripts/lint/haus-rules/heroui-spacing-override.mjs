@@ -23,7 +23,7 @@ export const herouiSpacingOverride = {
         ],
         messages: {
             cancelledSpacing:
-                'className cancels a HeroUI component’s own spacing. Compose with the component instead; see docs/internals/react.md.',
+                'className cancels a HeroUI component’s own spacing. Compose with the component instead; see .design/guidelines.md.',
             staleAllowance:
                 'This file is allowlisted for haus/heroui-spacing-override but no longer overrides HeroUI spacing; remove its entry.',
         },

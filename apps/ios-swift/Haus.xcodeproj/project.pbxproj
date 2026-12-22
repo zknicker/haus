@@ -900,7 +900,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "#!/bin/bash\n\n# Debug builds only: the demo Server's seeded avatars, for the widget fixture\n# (`HAUS_WIDGET_FIXTURE=1`, see specs/ios-widgets.md). Release bundles carry none.\n\nset -euo pipefail\n\nif [[ \"${CONFIGURATION}\" != \"Debug\" ]]; then\n    exit 0\nfi\n\nsource_dir=\"${SRCROOT}/../server/src/development/seed-avatars\"\ndestination=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/WidgetFixtureAvatars\"\nmkdir -p \"${destination}\"\nfor file in blippy.png tiny.png; do\n    cp \"${source_dir}/${file}\" \"${destination}/${file}\"\ndone\n";
+			shellScript = "#!/bin/bash\n\n# Debug builds only: the demo Server's seeded avatars, for the widget fixture\n# (`HAUS_WIDGET_FIXTURE=1`). Release bundles carry none.\n\nset -euo pipefail\n\nif [[ \"${CONFIGURATION}\" != \"Debug\" ]]; then\n    exit 0\nfi\n\nsource_dir=\"${SRCROOT}/../server/src/development/seed-avatars\"\ndestination=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/WidgetFixtureAvatars\"\nmkdir -p \"${destination}\"\nfor file in blippy.png tiny.png; do\n    cp \"${source_dir}/${file}\" \"${destination}/${file}\"\ndone\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

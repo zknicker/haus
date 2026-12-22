@@ -101,7 +101,7 @@ test('an Agent outside #ops reads a filed Task there, but cannot set a reminder 
     });
 });
 
-test('an Agent outside #ops reads #ops and its Tasks but posts in neither (ADR 0067)', async () => {
+test('an Agent outside #ops reads #ops and its Tasks but posts in neither', async () => {
     const opsy = await fixture.mintRunner('run_open_access_opsy', opsAgentId, opsId);
     const orbit = await fixture.mintRunner('run_open_access_orbit');
     const elsewhere = await humanSend(fixture.channelId, 'The ops dashboard is down');

@@ -3,7 +3,7 @@ import { formatRulesBlock, type RulesChange } from './rules-block.ts';
 
 export type RuleFile = RulesChange;
 
-/** The rule layers a main session receives, by Drive path (ADR 0054 decision 7). */
+/** The rule layers a main session receives, by Drive path. */
 export function ruleLayerPaths(agent: { handle: string; projectKey: string | null }) {
     return [
         'haus/AGENTS.md',

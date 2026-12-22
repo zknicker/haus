@@ -252,7 +252,7 @@ export const githubTriggerRepositoriesSchema = z.discriminatedUnion('scope', [
 ]);
 export type GithubTriggerRepositories = z.infer<typeof githubTriggerRepositoriesSchema>;
 
-/** Why an armed `github` Trigger is not firing (specs/github-triggers.md#failure-modes). */
+/** Why an armed `github` Trigger is not firing. */
 export const githubTriggerProblemSchema = z.enum([
     'installation_removed',
     'installation_suspended',

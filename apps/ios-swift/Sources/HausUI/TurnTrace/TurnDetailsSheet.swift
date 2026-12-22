@@ -15,7 +15,7 @@ public struct TurnDetailsFocus: Identifiable, Hashable, Sendable {
     public var id: Self { self }
 }
 
-/// Turn details (`specs/ios-app.md`, "Live work and turn details"): each Captain's live run with
+/// Turn details: each Captain's live run with
 /// its ticking clock and steps, then its settled turns. Owners and Admins also see journal steps
 /// and outlines, read only while the sheet is open.
 struct TurnDetailsSheet: View {

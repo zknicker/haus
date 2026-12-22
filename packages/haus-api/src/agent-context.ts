@@ -5,7 +5,7 @@ const timestampSchema = z.iso.datetime({ offset: true });
 const tokenCountSchema = z.number().int().nonnegative();
 
 /**
- * What fills an Agent's one global session (specs/sessions.md "Context"), in the order the App
+ * What fills an Agent's one global session, in the order the App
  * lists it: the composed system prompt, the tool schemas, the skill listing, the rules and memory
  * the runner delivered, and everything the conversation added.
  */

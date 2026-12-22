@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The Duo's fold in a view's own coordinates, as iOS 27.1 reserves it
-/// (`ReservedRegion.Kind.division`, specs/ios-app.md, Half-open). Half open
+/// (`ReservedRegion.Kind.division`). Half open
 /// like a book it runs top to bottom; half open on a surface it runs across.
 /// The region is reported fully open too, inactive, so a layout can already
 /// sit where the fold is and nothing moves when the Duo half opens.

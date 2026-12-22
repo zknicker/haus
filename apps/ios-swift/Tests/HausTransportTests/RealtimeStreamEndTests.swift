@@ -3,8 +3,7 @@ import HausModels
 import XCTest
 @testable import HausTransport
 
-/// How a subscription's end maps onto the refusal classes
-/// (specs/realtime-events.md, "Refusal classes").
+/// How a subscription's end maps onto the refusal classes.
 final class RealtimeStreamEndTests: XCTestCase {
     override func tearDown() {
         StubURLProtocol.requestHandler = nil

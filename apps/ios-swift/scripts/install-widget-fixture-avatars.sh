@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Debug builds only: the demo Server's seeded avatars, for the widget fixture
-# (`HAUS_WIDGET_FIXTURE=1`, see specs/ios-widgets.md). Release bundles carry none.
+# (`HAUS_WIDGET_FIXTURE=1`). Release bundles carry none.
 
 set -euo pipefail
 

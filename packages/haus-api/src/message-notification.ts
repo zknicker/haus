@@ -1,5 +1,5 @@
 /**
- * Who a new message notifies (ADR 0038). One rule, owned here so iPhone push
+ * Who a new message notifies. One rule, owned here so iPhone push
  * on the Server and desktop/web notifications in the App read the same facts
  * the same way and cannot drift.
  *

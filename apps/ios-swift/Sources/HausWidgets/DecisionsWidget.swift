@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-/// The Decisions that wait on the person, oldest first (specs/ios-widgets.md).
+/// The Decisions that wait on the person, oldest first.
 struct DecisionsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: DecisionsSnapshot.kind, provider: DecisionsTimeline()) { entry in

@@ -16,10 +16,8 @@ export const computerNoModelCalls = {
             },
         ],
         messages: {
-            modelSdk:
-                'Computer makes no model calls. Model SDKs belong to the runner; see specs/runtime-drivers.md.',
-            modelHost:
-                'Computer makes no model calls. A model API host belongs to the runner; see specs/runtime-drivers.md.',
+            modelSdk: 'Computer makes no model calls. Model SDKs belong to the runner.',
+            modelHost: 'Computer makes no model calls. A model API host belongs to the runner.',
             staleAllowance:
                 'This file is allowlisted for haus/computer-no-model-calls but no longer calls a model; remove its entry.',
         },

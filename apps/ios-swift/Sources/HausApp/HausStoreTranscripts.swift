@@ -10,8 +10,8 @@ struct EntityLoad {
     let task: Task<Void, Never>
 }
 
-/// The targeted reads that keep the normalized transcript cache converging
-/// (specs/realtime-events.md, iPhone impact): tail reads for new messages,
+/// The targeted reads that keep the normalized transcript cache converging:
+/// tail reads for new messages,
 /// per-message refreshes for changed annotations, and bulk reloads of loaded
 /// pages for recovery. Every read is the Server's truth, so a duplicate, late,
 /// or reordered event costs at most one empty read.

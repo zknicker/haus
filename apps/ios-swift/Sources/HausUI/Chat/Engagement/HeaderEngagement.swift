@@ -8,7 +8,7 @@ public enum HeaderEngagementStyle: Sendable, Equatable {
     case subtitle
 }
 
-/// Live work in the Chat header (ADR 0035, 0036; `specs/ios-app.md`): the dots and glass thought
+/// Live work in the Chat header: the dots and glass thought
 /// pill centered under the identity. It is an overlay on the header, never a transcript row, so
 /// it comes and goes without moving the transcript.
 ///

@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
 /**
- * How the runner hosts one agent's session (ADR 0062, specs/runtime-drivers.md#session-kinds).
+ * How the runner hosts one agent's session.
  * The Server names it per run, so the runner never learns product nouns: which Drive files are
  * the session's rules, whether it has a memory file, how long its warm process parks, and whether
  * a parked process may idle-compact.

@@ -178,7 +178,7 @@ export function conversationsSql(runner: ResolvedRunner) {
           and ${visibleChatSql(runner)}
           and (
               -- Reading a Task is open, but this list follows hearing: no Task is
-              -- heard ambiently, so only the agent's own Task and the Tasks it follows (ADR 0062).
+              -- heard ambiently, so only the agent's own Task and the Tasks it follows.
               chats.kind <> 'task'
               or exists (
                   select 1 from tasks own_task

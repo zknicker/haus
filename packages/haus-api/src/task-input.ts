@@ -113,7 +113,7 @@ export const taskReasoningEffortSchema = agentReasoningEffortSchema.exclude(['de
 export type TaskReasoningEffort = z.infer<typeof taskReasoningEffortSchema>;
 
 /**
- * `task.start`: a person starts a Task in a Project (ADR 0062). The prompt is its first message.
+ * `task.start`: a person starts a Task in a Project. The prompt is its first message.
  * The Machine defaults to the Project's default Machine, and the title to a summary of the
  * prompt. With `origin`, that Channel message becomes its origin. `repo`, one of the Server's
  * repos, is checked out before the first turn, on `ref` or else its default branch.

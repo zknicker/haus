@@ -3,7 +3,7 @@ import Foundation
 public enum ChatKind: String, Codable, Sendable {
     case channel
     case dm
-    /// A Captain's one shared chat (ADR 0062); `peerAgentID` names its Captain.
+    /// A Captain's one shared chat; `peerAgentID` names its Captain.
     case captain
     case unknown
 
@@ -144,7 +144,7 @@ public struct ChatMessage: Codable, Identifiable, Sendable, Equatable {
     public let sessionGeneration: Int?
     public let claim: MessageClaim?
     /// The Tasks this Message references, in content order, resolved when it
-    /// was written (ADR 0051). Each draws a chip over its `text`.
+    /// was written. Each draws a chip over its `text`.
     public var taskLinks: [TaskLink] = []
 
     enum CodingKeys: String, CodingKey {

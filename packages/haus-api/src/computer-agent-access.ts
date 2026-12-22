@@ -2,7 +2,7 @@ import * as z from 'zod';
 import { idSchema } from './chat-contract-primitives.ts';
 
 /**
- * A Device's **Access** (ADR 0057 decision 4, amended 2026-11-29): which agents
+ * A Device's **Access**: which agents
  * may run tools there. `private`, the default, allows only agents whose Machine
  * it is: Captains homed there and Tasks whose Machine it is. `shared` allows
  * every Captain on the Server too, through the per-call `computer` target. A

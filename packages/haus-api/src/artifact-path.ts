@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
 /**
- * Canonical shared-artifact drive paths (specs/artifact-drive.md). One module owns the rules so
+ * Canonical shared-artifact drive paths. One module owns the rules so
  * API validation, Server, CLI, and App agree on what a path is and when two paths collide.
  */
 export const artifactPathMaxLength = 1024;

@@ -2,7 +2,7 @@ import Foundation
 import HausAppModel
 import HausModels
 
-/// Switching Servers (specs/ios-app.md, Server lifecycle): stop the old
+/// Switching Servers: stop the old
 /// Server's streams and reads, persist the choice, paint the new Server's
 /// snapshot, then load it live. The router calls this; it resets its own
 /// stacks.

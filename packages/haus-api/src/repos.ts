@@ -3,7 +3,7 @@ import { idSchema } from './chat-contract-primitives.ts';
 import { taskShortIdSchema } from './task-short-id.ts';
 
 /**
- * A repo on the Server's list (ADR 0060): a GitHub `owner/name`, lower-cased at
+ * A repo on the Server's list: a GitHub `owner/name`, lower-cased at
  * the boundary so the same repo never lists twice.
  */
 export const repoNameSchema = z
@@ -32,7 +32,7 @@ export const repoFolderAdderSchema = z
     .strict();
 
 /**
- * How a folder came to be (ADR 0064): `linked` is a person's own checkout,
+ * How a folder came to be: `linked` is a person's own checkout,
  * linked by the Device's attacher; `haus-clone` is a clone Haus made in the
  * Device's Repos folder when a checkout needed the repo.
  */
@@ -80,7 +80,7 @@ export const repoCheckoutFoundSchema = z
 export type RepoCheckoutFound = z.infer<typeof repoCheckoutFoundSchema>;
 
 /**
- * Where a `repo-checkout` gets its repo on the Computer (ADR 0064): `folder` is
+ * Where a `repo-checkout` gets its repo on the Computer: `folder` is
  * the Computer's folder for it; `clone` has the Computer clone it as the Haus
  * GitHub App into `<reposFolder>/<owner>/<name>`, or reuse a clone already
  * there, with a null `reposFolder` naming the Computer's default.
@@ -120,8 +120,7 @@ export type AgentRepoList = z.infer<typeof agentRepoListSchema>;
 /**
  * Whose session a `repo-checkout` is for, which names its branch. The Server's
  * gate sets it, like `source`: a Captain works on `haus/<agent-id>/<name>`, a
- * Task on `haus/<short-id>-<slug>` with the slug of its title at first checkout
- * (ADR 0062).
+ * Task on `haus/<short-id>-<slug>` with the slug of its title at first checkout.
  */
 export const repoCheckoutSessionSchema = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('captain') }).strict(),
@@ -136,7 +135,7 @@ export const repoCheckoutSessionSchema = z.discriminatedUnion('kind', [
 export type RepoCheckoutSession = z.infer<typeof repoCheckoutSessionSchema>;
 
 /**
- * `haus repo checkout` (ADR 0060): the runner never sends `source` or
+ * `haus repo checkout`: the runner never sends `source` or
  * `session`; the Server's gate sets them, and refuses a repo that is not on the
  * Server's list.
  */

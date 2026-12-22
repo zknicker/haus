@@ -1,7 +1,7 @@
 import Foundation
 import HausModels
 
-/// The Server lifecycle of specs/ios-app.md: which Server is active, what a
+/// The Server lifecycle: which Server is active, what a
 /// cold launch paints, and what a switch, a membership loss, or a sign-out
 /// clears. It owns everything this device keeps per Server: the persisted
 /// choice, the launch snapshots, the list column, and the composer drafts.

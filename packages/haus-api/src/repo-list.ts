@@ -10,8 +10,7 @@ import {
 
 /**
  * Whether the Server's Haus GitHub App can reach a repo, so Haus can clone it
- * and a Captain can push to it and open pull requests
- * (specs/github-app-connection.md#git-on-a-computer):
+ * and a Captain can push to it and open pull requests:
  * - `ready`: a live installation on the owner reaches the repo;
  * - `app-needs-access`: the owner has no live installation (`installation`
  *   null), or the installation is suspended or does not select the repo;
@@ -57,7 +56,7 @@ export const serverGithubSchema = z.discriminatedUnion('status', [
 export type ServerGithub = z.infer<typeof serverGithubSchema>;
 
 /**
- * `repo.list`: every repo on the Server's list (ADR 0064), the App's access to
+ * `repo.list`: every repo on the Server's list, the App's access to
  * it, and the Devices that hold a folder for it. A folder's `state` is what its
  * online Device answered, or null when the Device is offline or did not
  * answer. `canManage` is whether the viewer is an Owner or Admin, who add and

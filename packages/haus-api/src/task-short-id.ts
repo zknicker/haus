@@ -2,7 +2,7 @@ import * as z from 'zod';
 import { idSchema } from './chat-contract-primitives.ts';
 
 /**
- * A Task's short id (ADR 0062 decision 2): 8 lowercase Crockford base32
+ * A Task's short id: 8 lowercase Crockford base32
  * characters, its own column, unique per Server. It names the Task in the CLI,
  * URLs, branches and commit trailers.
  */

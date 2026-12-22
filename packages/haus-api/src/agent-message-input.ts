@@ -16,7 +16,7 @@ export const agentSendInputSchema = z
         continueAnyway: z.boolean().default(false),
         /**
          * `--done`: this message completes the Agent's reply in its Chat, so
-         * engagement there ends now instead of at turn end (ADR 0035).
+         * engagement there ends now instead of at turn end.
          */
         done: z.boolean().default(false),
         nonce: z.string().trim().min(1).max(128),

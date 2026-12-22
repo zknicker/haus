@@ -52,7 +52,7 @@ export function captainSetting(id: string) {
     return { kind: 'captain-setting', id } satisfies AppPlaceAnchor;
 }
 
-/** The Captain panel beside a Captain's chat (specs/agent-panel.md). */
+/** The Captain panel beside a Captain's chat. */
 export function captainPanel() {
     return [
         label('features/agent-panel/agent-panel.tsx', 'Captain panel'),

@@ -85,7 +85,7 @@ export const agentStartCommandSchema = z
         drainItemIds: drainItemIdsSchema,
         /** Present only on a process exit run: one background process that ended. */
         processExit: processExitAttentionSchema.optional(),
-        /** This run carries the new Agent's one-time `#all` greeting (ADR 0028). */
+        /** This run carries the new Agent's one-time `#all` greeting. */
         greets: z.literal(true).optional(),
         homeTimezone: z.string().trim().min(1).max(128).optional(),
         inbox: z.array(agentInboxItemSchema).max(100).default([]),
@@ -95,7 +95,7 @@ export const agentStartCommandSchema = z
         issueEvents: agentIssueEventsSchema.optional(),
         /** Bodies are projected only for typed system attention or crash replay. */
         inboxDelivery: z.enum(['concrete', 'notice']),
-        /** Present only on a memory tidy run, which opens its own throwaway session (ADR 0065). */
+        /** Present only on a memory tidy run, which opens its own throwaway session. */
         memoryTidy: memoryTidyAttentionSchema.optional(),
         modelId: z.string().trim().min(1).max(128),
         runId: idSchema,

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The Task the conversation's composer sends to while the Task sits beside
-/// it (specs/ios-app.md, One composer).
+/// it.
 public struct ComposerTaskChip: Hashable, Sendable {
     public let title: String
     public let disc: TaskDiscState

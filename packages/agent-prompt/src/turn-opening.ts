@@ -41,7 +41,7 @@ export const subagentWakeTurnLine =
  * records a cancelled tool call as the user declining it, so without it the Agent tells the
  * requester its work was refused. `Start.` is reserved for a cold session with nothing pending;
  * a later generation's cold start also gets the reset line. The greeting (Raft db5e399's
- * `buildAllChannelAgenticGreetingInstruction`, ADR 0028) shows on every run the Server attached
+ * `buildAllChannelAgenticGreetingInstruction`) shows on every run the Server attached
  * it to, warm or cold, because the Server consumes it with that run.
  */
 export function composeTurnContent(session: TurnSessionFacts, opening: TurnOpening) {

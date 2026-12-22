@@ -1,6 +1,6 @@
 /**
- * The checkout Haus runs for a Task's `--repo` before its session's first turn (ADR 0060,
- * specs/tasks.md#worktrees-commits-and-pull-requests), as that turn's opening lines.
+ * The checkout Haus runs for a Task's `--repo` before its session's first turn,
+ * as that turn's opening lines.
  */
 export function composeTaskCheckout(input: {
     failed: boolean;

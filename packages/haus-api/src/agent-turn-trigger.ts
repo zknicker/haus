@@ -38,7 +38,7 @@ export type AgentTurnTriggerPreview = z.infer<typeof agentTurnTriggerPreviewSche
  *   (`issue_event`); no Chat. Issues are visible to every member, so it carries the Issue's
  *   code and title for the row title. Items of one kind coalesce into one run: this is the
  *   one that led it, and `more` counts the others.
- * - `memory_tidy`: the Agent tidied its own memory in a throwaway session (ADR 0065); no Chat.
+ * - `memory_tidy`: the Agent tidied its own memory in a throwaway session; no Chat.
  *   `summary` is the pass's one-line account of what changed, null until it settles.
  * - `private`: the turn has a recorded trigger in a Chat the reader cannot see.
  */

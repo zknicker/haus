@@ -1,7 +1,7 @@
 import type { ManualNavigationTopic } from './types.ts';
 
 /**
- * Crew Tasks (ADR 0053, ADR 0062).
+ * Crew Tasks.
  * The managed prompt says what a Task is; these topics carry the commands and edge cases.
  */
 export const workTopics: readonly ManualNavigationTopic[] = [

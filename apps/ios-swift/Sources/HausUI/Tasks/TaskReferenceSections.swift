@@ -42,7 +42,7 @@ struct TaskMentionsSection: View {
 }
 
 /// **Reminders**: the Reminders whose description names the Task. A Reminder
-/// stays anchored on a message, and the Task only points at it (ADR 0051).
+/// stays anchored on a message, and the Task only points at it.
 struct TaskRemindersSection: View {
     let reminders: [TaskReminderRef]
     let conversationLabel: @MainActor @Sendable (String) -> String

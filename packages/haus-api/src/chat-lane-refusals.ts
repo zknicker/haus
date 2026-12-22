@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
 /**
- * Refusals for a Project's channel and Tasks, which belong to its home Captains (ADR 0067).
+ * Refusals for a Project's channel and Tasks, which belong to its home Captains.
  * The App reads the code from a refused `chat.send` under `data.chatLane`; the Agent API sends
  * it as an `AgentApiError` `code`.
  *

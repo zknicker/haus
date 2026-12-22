@@ -875,7 +875,7 @@ export interface paths {
         put?: never;
         /**
          * Start a crew Task from an Issue or a brief.
-         * @description A Captain starts a Task, a fresh agent session with its own chat, in its home Project (ADR 0062). The Task gets a short id, a Machine and a model, and its first turn is queued. An Issue in another Project is refused with `TASK_PROJECT_NOT_HOME`, and one someone else holds with `ISSUE_TAKEN`. An active Task can start a child with a brief in its own chat. It inherits the Project, Machine and declared checkout. Two levels and four open children per parent are supported. Only Captains can pass an Issue or choose a Machine.
+         * @description A Captain starts a Task, a fresh agent session with its own chat, in its home Project. The Task gets a short id, a Machine and a model, and its first turn is queued. An Issue in another Project is refused with `TASK_PROJECT_NOT_HOME`, and one someone else holds with `ISSUE_TAKEN`. An active Task can start a child with a brief in its own chat. It inherits the Project, Machine and declared checkout. Two levels and four open children per parent are supported. Only Captains can pass an Issue or choose a Machine.
          */
         post: operations["startAgentTask"];
         delete?: never;
@@ -1724,7 +1724,7 @@ export interface components {
             updatedAt: string;
             version: number;
         };
-        /** @description One AND group, ORed with other groups. Event names may repeat. Name patterns accept *, **, and ?; branch @default follows the repository default branch. Exclusions override includes inside the group. Each event takes its own actions and filters; see specs/github-triggers.md#events. */
+        /** @description One AND group, ORed with other groups. Event names may repeat. Name patterns accept *, **, and ?; branch @default follows the repository default branch. Exclusions override includes inside the group. Each event takes its own actions and filters. */
         GithubTriggerEvent: {
             /** @enum {string} */
             event: "workflow_run" | "workflow_job" | "check_suite" | "check_run" | "deployment_status" | "pull_request" | "pull_request_review" | "push" | "issues" | "release";
@@ -1991,7 +1991,7 @@ export interface components {
             sendDraft: true;
             target: string;
         };
-        /** @description A Captain starts crew in its home Project (ADR 0062). A todo or in-progress Issue can start the Task alone. A brief posts as the starter's first message and starts the turn instead. A parked backlog Issue needs a brief to start work. */
+        /** @description A Captain starts crew in its home Project. A todo or in-progress Issue can start the Task alone. A brief posts as the starter's first message and starts the turn instead. A parked backlog Issue needs a brief to start work. */
         AgentTaskStartBriefRequest: {
             brief?: string;
             /** @constant */
@@ -2018,7 +2018,7 @@ export interface components {
         } | {
             issue: string;
         });
-        /** @description An agent posts in a Task's chat as itself and wakes the Task (ADR 0062). It spends the automation chain. */
+        /** @description An agent posts in a Task's chat as itself and wakes the Task. It spends the automation chain. */
         AgentTaskSendRequest: {
             body: string;
             /**

@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// How a transcript lays out its rows, chosen by the place it shows
-/// (`specs/ios-app.md`, "Places and transcripts").
+/// How a transcript lays out its rows, chosen by the place it shows.
 public struct TranscriptStyle: Hashable, Sendable {
     enum Layout: Hashable, Sendable {
         /// Messaging rows: Captains at the start edge with an avatar and a

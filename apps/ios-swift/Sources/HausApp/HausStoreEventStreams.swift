@@ -3,8 +3,7 @@ import HausModels
 import HausTransport
 import OSLog
 
-/// Starting, stopping, and restarting the Server's focused live streams
-/// (specs/realtime-events.md, iPhone impact).
+/// Starting, stopping, and restarting the Server's focused live streams.
 ///
 /// Each subscription is its own task. The transport reconnects transport
 /// failures inside a stream and reports each attempt; an error it will not

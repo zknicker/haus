@@ -1,7 +1,7 @@
 import Foundation
 
 /// An Agent engaging one Chat: its active run has read a human message there
-/// and not answered it yet (ADR 0035). Volatile — derived on the Server,
+/// and not answered it yet. Volatile — derived on the Server,
 /// announced live, recovered through `chat.engagements`, never replayed.
 public struct ChatEngagement: Codable, Sendable, Equatable, Hashable {
     public let agentID: String
@@ -154,7 +154,7 @@ extension [ChatEngagement] {
     }
 }
 
-/// A volatile Agent thought announced to one Chat (ADR 0036). Never persisted.
+/// A volatile Agent thought announced to one Chat. Never persisted.
 public struct AgentThoughtEvent: Decodable, Sendable, Equatable {
     public let agentID: String
     public let at: Date

@@ -7,7 +7,7 @@ export const DRIVE_WRITE_MAX_BYTES = 50 * 1024 * 1024;
 
 /**
  * `POST /api/agent/drive/write` (`haus drive write`): a Task writes one deliverable under its own
- * folders (specs/tasks.md#drive). It lands as a new revision attributed to the Task, replacing
+ * folders. It lands as a new revision attributed to the Task, replacing
  * whatever revision is current. `requestId` makes a retry land once.
  */
 export const agentDriveWriteInputSchema = z

@@ -1,6 +1,6 @@
 import Foundation
 
-/// One of Drive's three areas (`specs/artifact-drive.md`): the team's
+/// One of Drive's three areas: the team's
 /// `haus/`, a Project's `projects/<key>/`, or a Captain's `agents/<handle>/`.
 public enum DriveArea: Hashable, Sendable, Comparable {
     case haus

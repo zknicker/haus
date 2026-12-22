@@ -1,6 +1,6 @@
 import * as z from 'zod';
 
-/** How much of a Task's chat a fresh session of it rereads (specs/tasks.md#archive). */
+/** How much of a Task's chat a fresh session of it rereads. */
 export const TASK_REPLAY_MESSAGES = 50;
 export const TASK_REPLAY_MAX_CHARS = 24_000;
 

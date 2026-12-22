@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Which bars the shell draws (specs/ios-app.md, iPhone Duo). Wherever the
+/// Which bars the shell draws. Wherever the
 /// system lays bars out vertically, or the width is regular, Haus uses the
 /// system's tab bar and toolbars. Haus's own bottom chrome and floating Chat
 /// header stay on compact displays with horizontal bars: regular iPhones.

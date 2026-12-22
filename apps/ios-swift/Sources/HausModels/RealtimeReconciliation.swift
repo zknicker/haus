@@ -1,6 +1,6 @@
 import Foundation
 
-/// Start-anchored recovery (specs/realtime-events.md, iPhone impact).
+/// Start-anchored recovery.
 ///
 /// Nothing replays, so a read that finished before a stream subscribed can
 /// miss a commit whose event fired before the subscription existed. Every

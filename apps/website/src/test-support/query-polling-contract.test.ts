@@ -186,7 +186,7 @@ function expectOnlyAllowlisted(found: SourceFile[], allowlist: object, what: str
             `New code ${what}:`,
             ...offenders.map((path) => `  ${path}`),
             'An idle App must stay silent. Replace the poll or broad refetch with a Server event',
-            '(docs/api/realtime.md) or an exact-key invalidation. If no event can exist, add an',
+            'or an exact-key invalidation. If no event can exist, add an',
             'allowlist entry in apps/website/src/lib/query-polling-contract.test.ts with its reason.',
         ].join('\n')
     ).toEqual([]);

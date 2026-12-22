@@ -3,7 +3,7 @@ import HausModels
 import HausUI
 import WidgetKit
 
-/// The Decisions widget's snapshot (specs/ios-widgets.md). The app writes the
+/// The Decisions widget's snapshot. The app writes the
 /// viewer's open Decisions and the askers' faces to the App Group whenever
 /// the open Decisions, the Captains, or the members change, and when it
 /// leaves the foreground; the widget only reads it and never reaches the

@@ -16,7 +16,7 @@ enum ContractFixtures {
         try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? NSDictionary)
     }
 
-    /// A Task as `taskSchema` writes it (ADR 0062).
+    /// A Task as `taskSchema` writes it.
     static let task = """
     {"activity":"working","agentId":"agt_task_12","archivedAt":null,"captainId":"agent_1",
      "chatId":"chat_task_12","computerId":"cmp_1","createdAt":"2026-11-20T10:00:00.000Z",

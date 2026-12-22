@@ -2,7 +2,7 @@ import * as z from 'zod';
 import { idSchema } from './chat-contract-primitives.ts';
 
 /**
- * Focused realtime streams (specs/realtime-events.md). Every Server-rooted
+ * Focused realtime streams. Every Server-rooted
  * stream takes only the Server id; each event type has its own subscription
  * and its own App hook. Events are live notifications carrying ids and small
  * facts: nothing replays, and React Query reads own state and recovery.
@@ -61,7 +61,7 @@ export const computerUpdatedEventSchema = z
     })
     .strict();
 
-/** `computer.onDesktopActivity`: a Device's open `desktop` commands changed (specs/computer-use.md). */
+/** `computer.onDesktopActivity`: a Device's open `desktop` commands changed. */
 export const desktopActivityEventSchema = z
     .object({ computerId: idSchema, serverId: idSchema })
     .strict();

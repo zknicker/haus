@@ -39,10 +39,10 @@ export const agentSchema = z
         avatarUrl: z.string().nullable(),
         /**
          * Background sub-agents running past the turn that started them; the Agent itself may be
-         * idle. Zero while its Computer is offline (specs/agent-activity.md).
+         * idle. Zero while its Computer is offline.
          */
         backgroundSubagents: z.number().int().nonnegative().default(0),
-        /** The Captain's one shared chat (ADR 0062). */
+        /** The Captain's one shared chat. */
         captainChatId: idSchema.nullable(),
         color: agentColorSchema.nullable().default(null),
         computerId: idSchema,
@@ -55,7 +55,7 @@ export const agentSchema = z
         createdAt: timestampSchema,
         createdByAgentId: z.string().nullable(),
         createdByUserId: z.string().nullable(),
-        /** The Machine a Captain's crew runs on; null falls back to the Project default (ADR 0062). */
+        /** The Machine a Captain's crew runs on; null falls back to the Project default. */
         crewComputerId: idSchema.nullable(),
         /** The model a Captain's crew runs; null falls back to the Captain's own. */
         crewModel: z.string().nullable(),
