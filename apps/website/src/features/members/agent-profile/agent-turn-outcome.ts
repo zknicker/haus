@@ -23,8 +23,10 @@ export function formatTurnOutcome(turn: AgentActivityTurn) {
         actions.push({ ...outcomeAction('sending_message', turn.messageCount), suffix: '' });
     }
     const parts = [
-        ...(turn.kind === 'settled' && turn.status === 'failed' && turn.failureKind
-            ? [failureReasons[turn.failureKind]].filter((reason) => reason !== undefined)
+        ...(turn.kind === 'settled' && turn.status !== 'completed' && turn.failureKind
+            ? [(turn.status === 'failed' ? failureReasons : pauseReasons)[turn.failureKind]].filter(
+                  (reason) => reason !== undefined
+              )
             : []),
         ...actions.map((action, index) => {
             if (action.isRepeat) {
@@ -60,9 +62,15 @@ export const failureReasons: Readonly<Record<string, string>> = {
     configuration: 'Configuration error',
     input: 'Context too long',
     'rate-limit': 'Rate limited',
+    restart: 'Cut off by a Haus restart',
     'session-resume': 'Session could not resume',
     timeout: 'Timed out',
     transport: 'Connection lost',
+};
+
+export const pauseReasons: Readonly<Record<string, string>> = {
+    restart: 'Paused by a Haus restart',
+    update: 'Paused by a Haus update',
 };
 
 const outcomeOrder: readonly AgentTurnOperationCategory[] = [

@@ -1,5 +1,5 @@
 import type { InvocationRefusal, InvocationRequestFrame, InvokeResult } from '@haus/api';
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 import { agentInvocationsTable, agentsTable } from '../postgres/schema.ts';
@@ -228,6 +228,19 @@ export async function recordUnknown(db: HausDatabase, invocationId: string) {
         )
         .returning();
     return record ?? null;
+}
+
+export async function readUnknownSince(db: HausDatabase, computerId: string, since: Date) {
+    return await db
+        .select({ id: agentInvocationsTable.id })
+        .from(agentInvocationsTable)
+        .where(
+            and(
+                eq(agentInvocationsTable.computerId, computerId),
+                eq(agentInvocationsTable.state, 'unknown'),
+                gte(agentInvocationsTable.requestedAt, since)
+            )
+        );
 }
 
 export async function recordOpenInvocationsUnknown(db: HausDatabase) {

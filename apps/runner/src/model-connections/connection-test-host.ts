@@ -59,6 +59,7 @@ export async function connectedRunner(
         log: () => undefined,
         release: pi.release,
     });
+    await turnHost.recover(await ledger.recover());
     const opened = openServerLink({
         book,
         config: { runnerToken, serverUrl: server.url },
@@ -70,7 +71,7 @@ export async function connectedRunner(
     });
     attached = opened;
     const close = async () => {
-        opened.close();
+        void opened.close();
         await pi.close();
     };
     cleanups.push(close);
@@ -81,7 +82,9 @@ export async function connectedRunner(
         close,
         dataDir,
         journal,
+        link: opened,
         server,
+        turns: turnHost.turns,
         unread(type: RunnerUpFrame['type']) {
             return server.received.filter((frame) => frame.type === type);
         },

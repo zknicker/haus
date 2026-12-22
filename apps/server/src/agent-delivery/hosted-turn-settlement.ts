@@ -16,6 +16,7 @@ import { type DeliveryTransport, planDispatch } from './dispatch-plan.ts';
 import { publishAgentLifecycle } from './lifecycle.ts';
 import { type AgentLoopHost, AgentLoopRoute } from './loop-host.ts';
 import * as store from './store.ts';
+import { judgeTurnCut } from './turn-cut.ts';
 import { recoverSessionResume, settleRun } from './turn-settlement.ts';
 
 interface HostedTurnSettlement {
@@ -29,9 +30,10 @@ interface HostedTurnSettlement {
 export async function settleHostedTurn(
     deps: HostedTurnSettlement,
     host: AgentLoopHost,
-    summary: AgentTurnSummary
+    reported: AgentTurnSummary
 ) {
     const { db, route, transport } = deps;
+    const summary = await judgeTurnCut(db, reported);
     const recordingComputerId =
         host.machineId ?? (await readAgentDispatchConfig(db, summary.agentId))?.computerId;
     if (recordingComputerId) {

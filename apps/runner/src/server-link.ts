@@ -1,6 +1,7 @@
 import type { Provider } from '@earendil-works/pi-ai';
 import {
     hausAgentVersion,
+    type InvocationStartedFrame,
     type ModelSignInProvider,
     type RunnerDownFrame,
     type RunnerInventoryFrame,
@@ -24,6 +25,7 @@ import { openTurnTrace } from './turn/turn-trace.ts';
 const backoffMs = [500, 1000, 2000, 5000, 10_000, 30_000];
 const queuedFramesMax = 1000;
 const telemetryBacklogMax = 1024 * 1024;
+const draining: RunnerUpFrame = { type: 'runner-draining' };
 
 export function openServerLink(input: {
     book: ConnectionBook;
@@ -44,11 +46,10 @@ export function openServerLink(input: {
     let accepted = false;
     let attempt = 0;
     let closed = false;
+    let isDraining = false;
     let retry: ReturnType<typeof setTimeout> | null = null;
-    let markReady: () => void = () => undefined;
-    const ready = new Promise<void>((resolve) => {
-        markReady = resolve;
-    });
+    const ready = Promise.withResolvers<void>();
+    const disconnected = Promise.withResolvers<void>();
 
     const link: RunnerLink = {
         send(frame) {
@@ -72,6 +73,8 @@ export function openServerLink(input: {
     const resetAgent = (agentId: string, reset: AgentReset) =>
         void input.turnHost.resetAgent(agentId, reset).catch(report('reset'));
 
+    const markStarted = (frame: InvocationStartedFrame) => runs.get(frame.runId)?.started(frame);
+
     const handle = (frame: RunnerDownFrame) => {
         switch (frame.type) {
             case 'runner-hello-accepted':
@@ -83,6 +86,8 @@ export function openServerLink(input: {
             case 'stop':
                 runs.get(frame.runId)?.cancelOpen();
                 return void input.turnHost.stop(frame.agentId, frame.runId).catch(report('stop'));
+            case 'invocation-started':
+                return markStarted(frame);
             case 'invocation-result':
                 if (!runs.get(frame.runId)?.receive(frame)) {
                     log(
@@ -126,6 +131,10 @@ export function openServerLink(input: {
     }: RunnerStartFrame) => {
         if (runs.has(start.runId)) {
             link.send({ agentId: start.agentId, runId: start.runId, type: 'ack' });
+            return;
+        }
+        if (isDraining) {
+            log(`Runner left run ${start.runId} for the runner that replaces it.`);
             return;
         }
         const trace = openTurnTrace(start.traceContext);
@@ -192,8 +201,14 @@ export function openServerLink(input: {
                 accepted = true;
                 attempt = 0;
                 current.send(JSON.stringify(inventory));
+                if (isDraining) {
+                    current.send(JSON.stringify(draining));
+                }
                 for (const frame of queued.splice(0)) {
                     current.send(JSON.stringify(frame));
+                }
+                for (const toolset of runs.values()) {
+                    toolset.requestOpenAgain();
                 }
                 input.journal?.connected((frame) => {
                     if (socket !== current || !accepted) {
@@ -203,7 +218,7 @@ export function openServerLink(input: {
                     return true;
                 });
                 void input.book.resend(link);
-                markReady();
+                ready.resolve();
                 return;
             }
             handle(parsed.data);
@@ -215,7 +230,9 @@ export function openServerLink(input: {
             socket = null;
             accepted = false;
             input.journal?.disconnected();
-            if (!closed) {
+            if (closed) {
+                disconnected.resolve();
+            } else {
                 const delay = delays[Math.min(attempt, delays.length - 1)] ?? 30_000;
                 attempt += 1;
                 retry = setTimeout(connect, delay);
@@ -225,15 +242,31 @@ export function openServerLink(input: {
 
     connect();
     return {
+        cancelOpen() {
+            for (const toolset of runs.values()) {
+                toolset.cancelOpen();
+            }
+        },
         close() {
             closed = true;
             if (retry) {
                 clearTimeout(retry);
             }
-            socket?.close();
+            if (socket) {
+                socket.close();
+            } else {
+                disconnected.resolve();
+            }
+            return disconnected.promise;
+        },
+        drain() {
+            isDraining = true;
+            if (accepted) {
+                link.send(draining);
+            }
         },
         link,
-        ready,
+        ready: ready.promise,
     };
 }
 

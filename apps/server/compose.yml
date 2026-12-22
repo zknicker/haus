@@ -48,6 +48,8 @@ services:
     profiles:
       - runner
     restart: unless-stopped
+    # Longer than the runner's own drain, so a stop never kills a turn mid-drain.
+    stop_grace_period: 360s
     volumes:
       - runner_data:/data
 

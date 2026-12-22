@@ -7,16 +7,19 @@ export const agentTurnFailureKindSchema = z.enum([
     'configuration',
     'input',
     'rate-limit',
+    'restart',
     'session-resume',
     'timeout',
     'transport',
     'unknown',
+    'update',
 ]);
 
 /**
  * The stable cause of a failed turn. `failureKind` picks the retry category;
  * the code names the specific failure so Server policy and App copy never
- * dispatch on error text.
+ * dispatch on error text. `restart` is a runner that stopped without warning,
+ * and `update` one a deploy replaced; the Server continues those turns.
  */
 export const agentTurnFailureCodeSchema = z.enum([
     'authentication-required',
@@ -30,6 +33,7 @@ export const agentTurnFailureCodeSchema = z.enum([
     'rate-limited',
     'runner-crashed',
     'runner-credential-failed',
+    'runner-replaced',
     'runtime-not-installed',
     'session-resume-rejected',
     'start-rejected',

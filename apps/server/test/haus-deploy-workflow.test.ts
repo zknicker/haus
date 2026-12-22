@@ -84,9 +84,25 @@ test('a deploy builds the runner from the release tree before activation and rol
     expect(prune).toContain('docker image rm');
     expect(prune).toContain('::warning::');
     expect(names.at(-1)).toBe('Roll the Agent runner back');
-    expect(rollback?.if).toBe("failure() && env.HAUS_RUNNER_REPLACED == 'true'");
+    expect(rollback?.if).toBe("(failure() || cancelled()) && env.HAUS_RUNNER_REPLACED == 'true'");
     expect(rollback?.run).toContain('docker rm -f haus-runner');
     expect(rollback?.run).toMatch(/HAUS_RUNNER_IMAGE_TAG="\$\{previous_tag\}"/u);
+});
+
+test('a deploy drains the runner while its Server and schema are still the old ones, within a bound', () => {
+    const workflow = parse(readFileSync(workflowPath, 'utf8')) as {
+        jobs: { deploy: { steps: (Step & { if?: string; 'timeout-minutes'?: number })[] } };
+    };
+    const steps = workflow.jobs.deploy.steps;
+    const names = steps.map((step) => step.name ?? '');
+    const drain = steps.find((step) => step.name === 'Drain the Agent runner');
+
+    expect(names.indexOf('Drain the Agent runner')).toBe(
+        names.indexOf('Apply database migrations') - 1
+    );
+    expect(drain?.if).toBe("env.HAUS_RUNNER_SOURCE != ''");
+    expect(drain?.['timeout-minutes']).toBe(8);
+    expect(drain?.run).toMatch(/HAUS_RUNNER_REPLACED=true[\s\S]*docker stop -t 360 haus-runner/u);
 });
 
 test('a proven deploy prunes old Server releases last, keeping the rollback target, without failing', () => {

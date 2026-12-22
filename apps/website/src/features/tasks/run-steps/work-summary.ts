@@ -18,6 +18,7 @@ export interface WorkSummary {
     readonly durationLabel: string | null;
     readonly failure: RunFailure | null;
     readonly liveLabel: string | null;
+    readonly pause?: string;
     readonly phase: RunStepsPhase;
     readonly thinkingMs: number;
     readonly workCount: number;
@@ -78,7 +79,9 @@ export function describeWork(summary: WorkSummary) {
         return line;
     }
     const duration = summary.durationLabel;
-    const [timed, untimed] = settledLeads[summary.phase];
+    const [timed, untimed] = summary.pause
+        ? [`${summary.pause} after`, summary.pause]
+        : settledLeads[summary.phase];
     const line: WorkLine = { counts, duration, lead: duration ? timed : untimed };
     return line;
 }

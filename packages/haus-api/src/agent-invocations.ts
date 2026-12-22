@@ -57,8 +57,14 @@ export type InvocationOperationKind = z.infer<typeof invocationOperationKindSche
 
 export const invocationTimeoutMs = { default: 120_000, max: 600_000 } as const;
 
-/** Past its timeout plus this grace, the runner and the Server both settle an invocation `unknown`. */
+/** Past its timeout plus this grace, counted from its start, the Server settles an invocation `unknown`. */
 export const invocationGraceMs = 30_000;
+
+/** An `invoke` its Computer has not accepted in this time, or a waiting one whose Computer is gone, is `unknown`. */
+export const invocationAcceptBoundMs = 60_000;
+
+/** The longest an accepted invocation waits for its turn: three of the longest commands ahead of it. */
+export const invocationQueueBoundMs = 3 * invocationTimeoutMs.max;
 
 /** The runner waits this much past the Server's window, so the Server decides `unknown` first. */
 export const invocationRunnerMarginMs = 5000;
@@ -260,6 +266,12 @@ export const invokeAcceptedSchema = z
     .object({ invocationId: idSchema, type: z.literal('invoke-accepted') })
     .strict();
 export type InvokeAccepted = z.infer<typeof invokeAcceptedSchema>;
+
+/** The operation left its queue and runs now, so its timeout counts from here. */
+export const invokeStartedSchema = z
+    .object({ invocationId: idSchema, type: z.literal('invoke-started') })
+    .strict();
+export type InvokeStarted = z.infer<typeof invokeStartedSchema>;
 
 export const invokeResultSchema = z
     .object({

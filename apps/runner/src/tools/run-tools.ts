@@ -11,8 +11,9 @@ import type { DispatchLedger } from '../dispatch/ledger.ts';
 import { runHausCommand } from '../haus/haus-cli.ts';
 import { routeBashCommand } from '../haus/haus-command.ts';
 import { startHausProxy } from '../haus/haus-proxy.ts';
-import { createInvocationClient, invocationToolOutcome } from '../invocations/invocation-client.ts';
+import { createInvocationClient } from '../invocations/invocation-client.ts';
 import type { InvocationClock } from '../invocations/invocation-clock.ts';
+import { invocationToolOutcome } from '../invocations/invocation-text.ts';
 import type { RunAuthority, RunnerLink, RunTools, ToolOutcome } from '../run-context.ts';
 import { editorCommandOf, refusedInput } from './editor-command.ts';
 import { runExecute } from './execute-tool.ts';
@@ -245,6 +246,8 @@ export function createRunTools(input: {
     return {
         cancelOpen: invocations.cancelOpen,
         receive: invocations.receive,
+        requestOpenAgain: invocations.requestOpenAgain,
+        started: invocations.started,
         tools,
     };
 }

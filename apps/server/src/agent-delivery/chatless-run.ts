@@ -18,6 +18,7 @@ import type { DispatchPlan } from './delivery.ts';
 import { type AgentDispatchConfig, startPromptFacts } from './dispatch-config.ts';
 import { startRun } from './run-start.ts';
 import * as store from './store.ts';
+import { decodeTurnCut } from './turn-cut.ts';
 
 type ChatlessFrameConfig = Pick<
     AgentDispatchConfig,
@@ -128,6 +129,7 @@ type ChatlessAttention = Pick<
     | 'memoryTidy'
     | 'processExit'
     | 'subagentWake'
+    | 'turnCut'
 >;
 
 type ChatlessSource = (typeof chatlessInboxSources)[number];
@@ -145,6 +147,7 @@ const chatlessAttentions: Record<
     subagent: ([row]) => ({
         subagentWake: { createdAt: row.createdAt.toISOString(), id: row.dedupeKey },
     }),
+    turn_cut: ([row]) => ({ turnCut: decodeTurnCut(row.content) }),
     issue_assignment: (rows) => ({
         issueAssignments: rows
             .map((row) => decodeIssueAssignment(row.content))

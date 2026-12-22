@@ -41,8 +41,8 @@ test('an invocation unknown past the grace is never sent again, and its late res
 
     first.close();
     await first.closed;
-    expect(timers.live()).toEqual([35_000]);
-    timers.advance(35_000);
+    expect(timers.live()).toEqual([60_000]);
+    timers.advance(60_000);
 
     expect(
         await runner.next(frameOfType('invocation-result', { toolCallId: 'toolu_lost' }))
@@ -59,6 +59,9 @@ test('an invocation unknown past the grace is never sent again, and its late res
     });
 
     const second = await connectComputer(setup.harness, setup.computerCredential);
+    expect(second.frames.filter((frame) => frame.type === 'invoke-cancel')).toEqual([
+        { dropIfNotStarted: true, invocationId, type: 'invoke-cancel' },
+    ]);
     second.send({ invocationId, type: 'invoke-accepted' });
     second.send({
         exitCode: 0,
@@ -112,6 +115,16 @@ test('a connected Computer that answers past the window leaves the invocation un
     const invoke = await computer.next(frameOfType('invoke', { runId: 'run_slow' }));
     const invocationId = String(invoke.invocationId);
     computer.send({ invocationId, type: 'invoke-accepted' });
+    computer.send({ invocationId, type: 'invoke-started' });
+    expect(
+        await runner.next(frameOfType('invocation-started', { toolCallId: 'toolu_slow' }))
+    ).toEqual({
+        agentId: setup.agentId,
+        runId: 'run_slow',
+        seq: 0,
+        toolCallId: 'toolu_slow',
+        type: 'invocation-started',
+    });
 
     expect(timers.live()).toEqual([35_000]);
     timers.advance(35_000);
@@ -151,11 +164,12 @@ test('a connected Computer that answers past the window leaves the invocation un
     await runner.next(
         (frame) =>
             frame.type === 'invocation-result' &&
-            runner.frames.filter((seen) => seen.toolCallId === 'toolu_slow').length === 2
+            runner.frames.filter(frameOfType('invocation-result', { toolCallId: 'toolu_slow' }))
+                .length === 2
     );
     expect(
         runner.frames
-            .filter((frame) => frame.toolCallId === 'toolu_slow')
+            .filter(frameOfType('invocation-result', { toolCallId: 'toolu_slow' }))
             .map((frame) => frame.outcome)
     ).toEqual(['unknown', 'unknown']);
     expect(
@@ -177,7 +191,7 @@ test('a Computer that reconnects after the window that began at send gets no inv
         timeoutMs: 5000,
     });
     const invoke = await first.next(frameOfType('invoke', { runId: 'run_late_return' }));
-    timers.advance(30_000);
+    timers.advance(55_000);
     first.close();
     await first.closed;
     timers.advance(5000);

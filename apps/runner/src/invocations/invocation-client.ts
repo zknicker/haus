@@ -3,16 +3,17 @@ import {
     type DispatchKey,
     dispatchIdOf,
     type InvocationOperation,
-    type InvocationOutcome,
-    type InvocationOutput,
+    type InvocationRequestFrame,
     type InvocationResultFrame,
+    type InvocationStartedFrame,
     invocationGraceMs,
     invocationOutcomeNotices,
+    invocationQueueBoundMs,
     invocationRunnerMarginMs,
     invocationTimeoutMs,
 } from '@haus/api';
 import type { RunDispatches } from '../dispatch/dispatch-id.ts';
-import type { RunAuthority, RunnerLink, ToolOutcome, ToolResultContent } from '../run-context.ts';
+import type { RunAuthority, RunnerLink } from '../run-context.ts';
 import type { InvocationClock } from './invocation-clock.ts';
 import { fileWriteBytes, inlineInvocationPayload } from './invocation-payload.ts';
 
@@ -32,9 +33,14 @@ export interface InvokeOptions {
 
 interface OpenInvocation {
     answered: boolean;
+    deadline: { cancel(): void };
+    expire(): void;
+    halted: boolean;
     readonly key: DispatchKey;
     readonly reading: AbortController;
+    readonly request: InvocationRequestFrame;
     settle(frame: InvocationResultFrame): void;
+    readonly timeoutMs: number;
 }
 
 export function createInvocationClient(input: {
@@ -46,12 +52,20 @@ export function createInvocationClient(input: {
     sessionGeneration: number;
 }) {
     const open = new Map<string, OpenInvocation>();
+    const awaitResult = (pending: OpenInvocation) => {
+        pending.deadline.cancel();
+        pending.deadline = schedule(pending, pending.timeoutMs + invocationGraceMs);
+    };
     const halt = (pending: OpenInvocation) => {
+        pending.halted = true;
         if (!pending.answered) {
+            awaitResult(pending);
             input.link.send({ ...pending.key, agentId: input.agentId, type: 'invocation-cancel' });
         }
         pending.reading.abort();
     };
+    const schedule = (pending: OpenInvocation, delayMs: number) =>
+        input.clock.schedule(() => pending.expire(), delayMs + invocationRunnerMarginMs);
     const unknown = (key: DispatchKey) => {
         const frame: InvocationResultFrame = {
             ...key,
@@ -96,8 +110,26 @@ export function createInvocationClient(input: {
         const frame = await new Promise<InvocationResultFrame>((resolve) => {
             const pending: OpenInvocation = {
                 answered: false,
+                deadline: { cancel: () => undefined },
+                expire: () => {
+                    pending.reading.abort();
+                    if (!pending.answered) {
+                        open.delete(id);
+                        resolve(unknown(key));
+                    }
+                },
+                halted: false,
                 key,
                 reading: new AbortController(),
+                request: {
+                    ...key,
+                    agentId: input.agentId,
+                    ...(options.computer === undefined ? {} : { computer: options.computer }),
+                    operation,
+                    sessionGeneration: input.sessionGeneration,
+                    timeoutMs,
+                    type: 'invocation-request',
+                },
                 settle: (answer) => {
                     pending.answered = true;
                     void inlineInvocationPayload(
@@ -105,33 +137,17 @@ export function createInvocationClient(input: {
                         answer,
                         pending.reading.signal
                     ).then((read) => {
-                        deadline.cancel();
+                        pending.deadline.cancel();
                         open.delete(id);
                         resolve(read);
                     });
                 },
+                timeoutMs,
             };
-            const deadline = input.clock.schedule(
-                () => {
-                    pending.reading.abort();
-                    if (!pending.answered) {
-                        open.delete(id);
-                        resolve(unknown(key));
-                    }
-                },
-                timeoutMs + invocationGraceMs + invocationRunnerMarginMs
-            );
+            pending.deadline = schedule(pending, invocationQueueBoundMs);
             open.set(id, pending);
             options.signal.addEventListener('abort', onAbort, { once: true });
-            input.link.send({
-                ...key,
-                agentId: input.agentId,
-                ...(options.computer === undefined ? {} : { computer: options.computer }),
-                operation,
-                sessionGeneration: input.sessionGeneration,
-                timeoutMs,
-                type: 'invocation-request',
-            });
+            input.link.send(pending.request);
         });
         options.signal.removeEventListener('abort', onAbort);
         await input.dispatches.finish(key, frame.outcome);
@@ -166,75 +182,25 @@ export function createInvocationClient(input: {
             pending.settle(frame);
             return true;
         },
+        started(frame: InvocationStartedFrame) {
+            const pending = open.get(dispatchIdOf(frame));
+            if (pending && !pending.answered) {
+                awaitResult(pending);
+            }
+        },
         cancelOpen() {
             for (const pending of open.values()) {
                 halt(pending);
             }
         },
+        requestOpenAgain() {
+            for (const pending of open.values()) {
+                if (!(pending.answered || pending.halted)) {
+                    input.link.send(pending.request);
+                }
+            }
+        },
     };
-}
-
-export function invocationToolOutcome(answer: InvocationAnswer) {
-    const { frame } = answer;
-    const image = imageOf(frame.output);
-    const text = invocationText(answer);
-    const textPart: ToolResultContent = { text, type: 'text' };
-    return {
-        content: image ? [image, ...(text.length > 0 ? [textPart] : [])] : [textPart],
-        invocation: frame.outcome,
-        isError: !(frame.outcome === 'completed' && (frame.exitCode ?? 0) === 0),
-    } satisfies ToolOutcome;
-}
-
-export function invocationText(answer: InvocationAnswer) {
-    const { frame } = answer;
-    const output = imageOf(frame.output) ? '' : invocationOutputText(frame.output);
-    return [
-        ...outcomeLines(frame.outcome, output, frame.exitCode, answer.timeoutMs),
-        ...(frame.logPath ? [`Full output: ${frame.logPath}`] : []),
-        ...(answer.timeoutNote ? [answer.timeoutNote] : []),
-    ].join('\n');
-}
-
-export function invocationOutputText(output: InvocationOutput) {
-    switch (output.kind) {
-        case 'text':
-            return output.text;
-        case 'inline':
-            return `The machine returned ${Buffer.from(output.base64, 'base64').byteLength} bytes of ${output.mediaType}.`;
-        case 'attachment':
-            return `The result arrived as attachment ${output.attachmentId} (${output.mediaType}, ${output.sizeBytes} bytes).`;
-        default:
-            return output satisfies never;
-    }
-}
-
-function outcomeLines(
-    outcome: InvocationOutcome,
-    output: string,
-    exitCode: number | undefined,
-    timeoutMs: number
-) {
-    const body = output.length > 0 ? [output] : [];
-    switch (outcome) {
-        case 'completed':
-            return (exitCode ?? 0) === 0 ? body : [...body, `Exit code: ${exitCode}`];
-        case 'failed':
-            return body.length > 0 ? body : ['The machine refused the operation.'];
-        case 'timed-out':
-            return [
-                ...body,
-                `Timed out after ${timeoutMs / 1000} s; the process group was killed.`,
-            ];
-        case 'cancelled':
-            return [...body, 'Cancelled before it finished.'];
-        case 'offline':
-            return body.length > 0 ? body : [invocationOutcomeNotices.offline];
-        case 'unknown':
-            return [invocationOutcomeNotices.unknown];
-        default:
-            return outcome satisfies never;
-    }
 }
 
 async function prepareOperation(
@@ -278,10 +244,4 @@ function clampTimeout(requestedMs: number | undefined) {
         };
     }
     return { timeoutMs: Math.max(1, Math.round(requestedMs)), timeoutNote: null };
-}
-
-function imageOf(output: InvocationOutput) {
-    return output.kind === 'inline' && output.mediaType.startsWith('image/')
-        ? ({ data: output.base64, mimeType: output.mediaType, type: 'image' } as const)
-        : null;
 }

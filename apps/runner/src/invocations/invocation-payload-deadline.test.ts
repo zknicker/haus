@@ -28,6 +28,7 @@ describe('a payload download stays under its invocation', () => {
 
         const pending = run.tools.bash('toolu_1', { command: 'cat big.bin', timeout: 300 }, live());
         await server.frame('invocation-request');
+        server.invocationStarted({ runId: 'run_1', seq: 0, toolCallId: 'toolu_1' });
         server.answer({
             exitCode: 0,
             outcome: 'completed',

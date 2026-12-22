@@ -19,6 +19,7 @@ import * as failureHold from './failure-hold.ts';
 import { recordSessionRotation } from './session-rotation.ts';
 import * as store from './store.ts';
 import { attachSummaryVisibility } from './summary-visibility.ts';
+import { queueTurnContinuation, turnCutCause } from './turn-cut.ts';
 
 interface SettlingRun {
     serverId: string;
@@ -204,10 +205,16 @@ async function settleRunRecords(tx: HausDatabase, { serverId, state, summary }: 
     if (await settleMemoryTidyFailure(tx, runScope)) {
         return { activity, chatId, configuration, claimEvents, memoryTidyFailed: true };
     }
-    await failureHold.recordTurnFailure(tx, runScope, state, {
-        failureCode: summary.failureCode,
-        failureFingerprint: summary.failureFingerprint,
-        failureKind: summary.failureKind,
-    });
+    const cause = turnCutCause(summary);
+    if (cause !== 'update') {
+        await failureHold.recordTurnFailure(tx, runScope, state, {
+            failureCode: summary.failureCode,
+            failureFingerprint: summary.failureFingerprint,
+            failureKind: summary.failureKind,
+        });
+    }
+    if (cause && summary.status === 'interrupted' && summary.outputProduced) {
+        await queueTurnContinuation(tx, runScope, cause);
+    }
     return { activity, chatId, configuration, claimEvents };
 }

@@ -1,4 +1,4 @@
-import { invocationOutcomeNotices } from '@haus/api';
+import { type InvokeResult, invocationOutcomeNotices } from '@haus/api';
 import type * as z from 'zod';
 import { finishedRecord, type Ledger } from './ledger.ts';
 
@@ -27,6 +27,21 @@ export async function recoverLedger(ledger: Ledger) {
         )
     );
     return new Map(records.map((record) => [record.invocationId, record.agentId]));
+}
+
+export async function resendUnconfirmed(ledger: Ledger, send: (result: InvokeResult) => boolean) {
+    const records = await ledger.list();
+    const unconfirmed = records
+        .flatMap((record) =>
+            record.state === 'finished' && record.confirmedAt === undefined ? [record] : []
+        )
+        .sort((a, b) => a.acceptedAt.localeCompare(b.acceptedAt));
+    for (const record of unconfirmed) {
+        if (!send(record.result)) {
+            break;
+        }
+    }
+    return await ledger.prune(Date.now(), records);
 }
 
 export function withParsed<Command>(

@@ -205,11 +205,11 @@ only the initiating Server records the initiating User; other Servers receive
 no cross-Server identity or slug.
 
 An update drains execution before restart. Download and signature verification
-may proceed while turns run. Once staged, the Computer stops admitting new
-turns, reports `waiting-for-agents`, lets active turns finish, then restarts.
-Messages and wakes remain queued for delivery after reconnect. There is no
-hidden deadline that force-kills a turn; an Owner or Admin must explicitly stop
-a stuck Agent before the update can continue.
+may proceed while Agents work. Once staged, the Computer reports
+`waiting-for-agents` and gives background processes, then running commands, up
+to ten minutes each to finish before it restarts. Turns run in the Haus runner
+and are not stopped; a command still unfinished ends `unknown`. Messages and
+wakes remain queued for delivery after reconnect.
 
 The attachment socket begins with a small, stable Computer bootstrap protocol.
 It authenticates the Computer and carries only installed binary version,

@@ -38,6 +38,7 @@ export class PiTurn {
     private aborting = false;
     private failed = false;
     private finished = false;
+    isSubmitted = false;
 
     private constructor(private readonly deps: PiTurnDeps) {}
 
@@ -99,6 +100,7 @@ export class PiTurn {
         signal.addEventListener('abort', this.onAbort, { once: true });
         try {
             await root.submit({ content: prompt, type: 'input', whenBusy: 'reject' }, context);
+            this.isSubmitted = true;
         } catch (error) {
             this.fail({ error, type: 'error' });
             this.finish();

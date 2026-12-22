@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { invocationGraceMs, invocationOutcomeNotices } from '@haus/api';
+import { invocationGraceMs, invocationOutcomeNotices, invocationRunnerMarginMs } from '@haus/api';
 import { manualClock } from '../manual-clock.ts';
 import { drainCleanups, live, startedRun } from '../runner-test-server.ts';
 
@@ -18,6 +18,9 @@ describe('the Server decides unknown while the runner socket is up', () => {
             live()
         );
         await server.frame('invocation-request');
+        const armed = timers.nextTimer();
+        server.invocationStarted({ runId: 'run_1', seq: 0, toolCallId: 'toolu_1' });
+        await armed;
         timers.advance(timeoutMs + invocationGraceMs);
         server.answer({
             outcome: 'unknown',
@@ -44,6 +47,9 @@ describe('the Server decides unknown while the runner socket is up', () => {
             live()
         );
         await server.frame('invocation-request');
+        const armed = timers.nextTimer();
+        server.invocationStarted({ runId: 'run_1', seq: 0, toolCallId: 'toolu_1' });
+        await armed;
         timers.advance(timeoutMs + invocationGraceMs);
         server.answer({
             exitCode: 0,
@@ -59,5 +65,50 @@ describe('the Server decides unknown while the runner socket is up', () => {
             invocation: 'completed',
             isError: false,
         });
+    });
+
+    test('a queue wait past the timeout leaves the command its whole window from the start', async () => {
+        const timers = manualClock();
+        const { run, server } = await startedRun({}, { invocationClock: timers.clock });
+
+        const pending = run.tools.bash(
+            'toolu_1',
+            { command: 'make build', timeout: timeoutMs },
+            live()
+        );
+        await server.frame('invocation-request');
+        timers.advance(600_000);
+        const armed = timers.nextTimer();
+        server.invocationStarted({ runId: 'run_1', seq: 0, toolCallId: 'toolu_1' });
+        await armed;
+        timers.advance(timeoutMs + invocationGraceMs);
+        server.answer({
+            exitCode: 0,
+            outcome: 'completed',
+            output: { kind: 'text', text: 'built in 1 s' },
+            runId: 'run_1',
+            seq: 0,
+            toolCallId: 'toolu_1',
+        });
+
+        expect(await pending).toMatchObject({ invocation: 'completed' });
+    });
+
+    test('a started command nobody answers resolves unknown past its window and the margin', async () => {
+        const timers = manualClock();
+        const { run, server } = await startedRun({}, { invocationClock: timers.clock });
+
+        const pending = run.tools.bash(
+            'toolu_1',
+            { command: 'make build', timeout: timeoutMs },
+            live()
+        );
+        await server.frame('invocation-request');
+        const armed = timers.nextTimer();
+        server.invocationStarted({ runId: 'run_1', seq: 0, toolCallId: 'toolu_1' });
+        await armed;
+        timers.advance(timeoutMs + invocationGraceMs + invocationRunnerMarginMs);
+
+        expect(await pending).toMatchObject({ invocation: 'unknown' });
     });
 });

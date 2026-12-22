@@ -78,6 +78,7 @@ const codeSentences: Record<AgentTurnFailureCode, (runtime: string) => string> =
     'rate-limited': () => 'The provider kept hitting its rate limit.',
     'runner-crashed': () => 'The run was cut off by a restart.',
     'runner-credential-failed': () => "The device couldn't hand the Captain its credentials.",
+    'runner-replaced': () => 'The run was cut off by a Haus update.',
     'runtime-not-installed': () => "The model isn't set up on this device.",
     'session-resume-rejected': () => "The Captain's session couldn't be resumed.",
     'start-rejected': () => 'The run was refused at start.',
@@ -89,10 +90,12 @@ const kindSentences: Record<FailureKind, (runtime: string) => string> = {
     configuration: () => "The Captain's model settings aren't valid.",
     input: () => "The model couldn't accept the Captain's input.",
     'rate-limit': () => 'The provider kept hitting its rate limit.',
+    restart: () => 'The run was cut off by a restart.',
     'session-resume': () => "The Captain's session couldn't be resumed.",
     timeout: () => 'The run stalled.',
     transport: () => 'The provider was unreachable.',
     unknown: () => 'Something went wrong running the Captain.',
+    update: () => 'The run was cut off by a Haus update.',
 };
 
 function runtimeLabel(runtimeId: string) {

@@ -2,7 +2,7 @@ import type { AgentExecutionOutline } from '@haus/api';
 import * as React from 'react';
 import type { TaskRun } from '../../../hooks/tasks/task-runs.ts';
 import { useTaskRunSteps } from '../../../hooks/tasks/use-task-run-steps.ts';
-import { failureReasons } from '../../members/agent-profile/agent-turn-outcome.ts';
+import { failureReasons, pauseReasons } from '../../members/agent-profile/agent-turn-outcome.ts';
 import { TurnTraceScopeProvider } from '../../turn-trace/turn-trace-scope.tsx';
 import { FailedRunAlert } from './run-failure-alert.tsx';
 import { RunSteps } from './run-steps.tsx';
@@ -98,9 +98,14 @@ function useStretchWork(input: {
         serverId: input.serverId,
         span,
     });
-    const summary = settled
+    const work = settled
         ? summarizeOutline(outline, span, phase, view?.failure?.reason ?? kindReason)
         : view;
+    const pause =
+        phase === 'interrupted' && run.status === 'interrupted' && run.failureKind
+            ? pauseReasons[run.failureKind]
+            : undefined;
+    const summary = work && pause ? { ...work, pause } : work;
     const showsWork =
         summary !== null &&
         !isQuietWork(summary) &&

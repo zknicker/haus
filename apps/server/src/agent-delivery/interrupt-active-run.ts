@@ -6,6 +6,7 @@ import { lockServerRow } from '../servers/server-lock.ts';
 import { rotateDeferredConfiguration } from './deferred-configuration.ts';
 import * as store from './store.ts';
 import { retireQueuedSubagentWakes } from './subagent-wake-request.ts';
+import { retireTurnContinuation } from './turn-cut.ts';
 
 export async function interruptActiveRun(
     db: HausDatabase,
@@ -19,14 +20,18 @@ export async function interruptActiveRun(
             await store.setStopped(tx, { ...input, stopped: true });
             await retireQueuedSubagentWakes(tx, input.agentId);
         }
-        if (!(state?.activeRunId && state.activeRunComputerId)) {
-            return null;
+        const ended =
+            state?.activeRunId && state.activeRunComputerId
+                ? await endActiveRun(tx, input, {
+                      ...state,
+                      activeRunComputerId: state.activeRunComputerId,
+                      activeRunId: state.activeRunId,
+                  })
+                : null;
+        if (options.stop) {
+            await retireTurnContinuation(tx, input.agentId);
         }
-        return await endActiveRun(tx, input, {
-            ...state,
-            activeRunComputerId: state.activeRunComputerId,
-            activeRunId: state.activeRunId,
-        });
+        return ended;
     });
 }
 

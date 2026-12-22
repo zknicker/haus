@@ -37,7 +37,7 @@ _Avoid_: Server UI, website, Electron-only App
 
 **Pull request reading**:
 The Server's evidence of one pull request a Task holds, kept live
-from GitHub. Haus never acts on a pull request through it.
+from GitHub. A person merges from the pull request's page, never through its reading.
 _Avoid_: Pull request record, PR state
 
 **Computer**:
@@ -106,12 +106,12 @@ _Avoid_: App release, Server deployment, release channel, npm package
 An operator-triggered upgrade of the installed Haus Computer service. The service reports its
 current version and update state to every attached Server. Owners and Admins initiate updates from
 Haus App's Computer settings; the Server sends a typed update command to the online Computer, which
-downloads and verifies the signed standalone release, drains active turns, atomically replaces the
-executable, restarts, and reconnects. Updates never install automatically during ordinary startup.
-Because the resident service is shared, any attached Server's Owner or Admin may trigger the
-update and every attachment observes its byte progress, phase, disconnect, and reconnect. Other
-Servers receive no initiating Server or User identity. A stuck Agent must be explicitly stopped;
-updates never force-interrupt a turn. `haus-computer upgrade` is the local recovery path, and
+downloads and verifies the signed standalone release, waits up to ten minutes for running
+commands, atomically replaces the executable, restarts, and reconnects. Updates never install
+automatically during ordinary startup. Because the resident service is shared, any attached
+Server's Owner or Admin may trigger the update and every attachment observes its byte progress,
+phase, disconnect, and reconnect. Other Servers receive no initiating Server or User identity. An
+update never stops a turn. `haus-computer upgrade` is the local recovery path, and
 `haus-computer upgrade --rollback` restores the one previous verified executable. Haus
 publishes one production Computer release stream; there are no release channels or pinned tracks,
 and every normal update targets the latest release.

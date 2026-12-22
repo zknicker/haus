@@ -66,7 +66,8 @@ The self-hosted `Deploy Haus Server` workflow:
    also delivering the explicit native Bun startup flags, retrying a transient
    1Password failure up to three times because
    resolving is idempotent
-8. runs the candidate's migration program under `varlock run`, with the
+8. [drains the Agent runner](#draining-the-runner), then runs the candidate's migration program
+   under `varlock run`, with the
    migration credential resolved from 1Password, and records the exact
    successful migrations in the job summary
 9. asks the narrow root-owned activation helper to switch `current`, bootstrap
@@ -203,12 +204,39 @@ The Agent runner is the second Haus container, in the same Compose project `haus
 bring-up above never builds or starts it. Before migrations, the workflow exports the release's own
 tree with `git archive` (its deploy tooling stays at the workflow revision) and builds
 `apps/runner/Dockerfile` from it as `haus-runner:<release sha>`. A release that predates the runner
-skips every runner step. After the Server proves its local and public health, the workflow
-recreates the container from that image under `varlock run` like the database. By hand:
+skips every runner step. Before migrations it [drains the old runner](#draining-the-runner). After
+the Server proves its local and public health, the workflow recreates the container from that image
+under `varlock run` like the database. By hand, which drains the same way before it recreates:
 
 ```bash
 bunx varlock@1.16.1 run -- docker compose -f apps/server/compose.yml -p haus --profile runner up -d --build --force-recreate --wait haus-runner
 ```
+
+### Draining the runner
+
+A deploy does not kill the Agent turns it lands on. The step `Drain the Agent runner` runs
+`docker stop -t 360 haus-runner` while the old Server and schema are still live:
+
+1. The runner tells the Server it is draining. New messages and other wakes stay queued.
+2. Turns in progress get up to five minutes to finish.
+3. A turn still running then is cut. It is recorded as interrupted by an update, and the Agent
+   continues it on the same session once the new runner is up. A command it had open is `unknown`,
+   never run again. The rules are in
+   [Drain](../../specs/runtime-drivers.md#drain) and
+   [Continuing a cut turn](../../specs/runtime-drivers.md#continuing-a-cut-turn).
+4. Docker kills a runner that has not exited after 360 seconds, so a hung runner cannot hold the
+   deploy. The step itself ends at 8 minutes and the job at 40.
+
+With no turn running the step takes seconds. Agents answer nothing between the drain and the start
+of the new runner: the rest of the drain plus migrations, activation, and the health proofs. A
+deploy that fails or is cancelled after the drain brings the previous runner back in its last step.
+
+The three limits belong together: `drainLimitMs`, `cutSettleMs`, and `linkCloseMs` in
+`apps/runner/src/drain-runner.ts`, `stop_grace_period` in `apps/server/compose.yml`, and the
+`docker stop` timeout in the workflow. `apps/runner/src/drain-limits.test.ts` fails when they
+disagree.
+
+### Container limits and image
 
 The service has a 4 GB memory limit with no swap, sized for the runner's six live Claude
 processes (`HAUS_RUNNER_MAX_CLAUDE`, [capacity](../../specs/runtime-drivers.md#capacity)), so a
@@ -217,6 +245,8 @@ spike kills the runner, not PostgreSQL. The Colima VM needs that 4 GB plus Postg
 
 The image tag comes from `HAUS_RUNNER_IMAGE_TAG` and defaults to `local` for a hand build. After a proven start the workflow removes every other `haus-runner:<sha>` image except the
 previous one, which stays as the rollback target.
+
+### Token and network
 
 The token comes from the `Agent Runner - Haus` Production item. Model logins are not in the
 container's environment: the runner reads them from the Server's connections (Settings → Models).
@@ -250,10 +280,10 @@ Every deploy then proves the deny from inside the container, and fails if any ch
 docker exec -u haus-runner haus-runner /app/apps/runner/container/prove-network-deny.sh
 ```
 
-It prints one line per check and exits non-zero on any failure. When the start or the proof
-fails, the workflow's last step removes the new container and, when the previous one ran a
-`haus-runner:<sha>` image, brings that image back and proves it again. The Server stays on the new
-release, and the `haus_runner_data` volume is kept. Its first check is that the Server
+It prints one line per check and exits non-zero on any failure. When any step after the drain fails
+or the run is cancelled, the workflow's last step removes the new container and, when the previous
+one ran a `haus-runner:<sha>` image, brings that image back and proves it again. The Server stays on
+the new release, and the `haus_runner_data` volume is kept. Its first check is that the Server
 endpoint answers, which also proves the container reaches the Server at all. Development hosts
 without Docker cannot run it.
 

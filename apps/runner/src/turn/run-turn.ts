@@ -13,7 +13,6 @@ import {
     composeTurnPrompt,
     crossesMemoryWarning,
     planMemoryDelivery,
-    sessionAfterTurn,
 } from './instructions.ts';
 import { ackManagedSkillNotice, type ManagedSkillNotice } from './managed-skill-notice.ts';
 import { observeTurn } from './observe-turn.ts';
@@ -22,12 +21,13 @@ import { readHarnessContext, reportContext } from './report-context.ts';
 import { createRunActivity } from './run-activity.ts';
 import type { runRecords } from './run-records.ts';
 import { harnessFor, type RuntimeDriverFactory, type RuntimeTurn } from './runtime-driver.ts';
-import { readAgentSession, resolveTurnSession, writeAgentSession } from './session-file.ts';
+import { readAgentSession, resolveTurnSession } from './session-file.ts';
 import { composeTaskOpening } from './task-opening.ts';
 import type { RuntimeTokenUsage } from './turn-event.ts';
-import { TurnStalledError } from './turn-failure.ts';
+import { type RunnerReplacedError, TurnStalledError } from './turn-failure.ts';
 import { composeTurnInput, sessionKindOf } from './turn-input.ts';
 import { openTurnNotices } from './turn-notices.ts';
+import { turnSession } from './turn-session.ts';
 import { type TurnFacts, turnFacts } from './turn-summary.ts';
 import type { TurnTimings } from './turn-timings.ts';
 import { unknownToolCalls } from './unknown-tool-calls.ts';
@@ -38,7 +38,12 @@ export type RunTurnResult = TurnFacts &
     (
         | {
               readonly failure: null;
-              readonly status: 'completed' | 'interrupted';
+              readonly status: 'completed';
+              readonly tokenUsage: RuntimeTokenUsage | null;
+          }
+        | {
+              readonly failure: RunnerReplacedError | null;
+              readonly status: 'interrupted';
               readonly tokenUsage: RuntimeTokenUsage | null;
           }
         | {
@@ -123,18 +128,14 @@ export async function runTurn(input: RunTurnInput) {
         isResume: live.isResume,
         receipts: session.deliveredRuleDigests,
     });
-    const record = async (outcome: 'completed' | 'failed' | 'interrupted', compacted: boolean) => {
-        const recorded = sessionAfterTurn({
-            memory,
-            nativeSessionId: live.sessionId,
-            outcome,
-            rules,
-            session,
-            turn: { bootstrapFingerprint, compacted },
-        });
-        await writeAgentSession(input.agentDir, recorded);
-        return recorded;
-    };
+    const { keep, record } = turnSession({
+        agentDir: input.agentDir,
+        bootstrapFingerprint,
+        live,
+        memory,
+        rules,
+        session,
+    });
     if (input.signal.aborted) {
         await live.detach();
         await record('interrupted', false);
@@ -150,7 +151,8 @@ export async function runTurn(input: RunTurnInput) {
         start,
         {
             isColdStart: !live.isResume,
-            resumesInterruptedTurn: live.isResume && session.interruptedTurn,
+            resumesInterruptedTurn:
+                live.isResume && session.interruptedTurn && start.turnCut === undefined,
             sessionGeneration: session.generation,
             sessionKind: sessionKindOf(context.policy),
         },
@@ -177,6 +179,7 @@ export async function runTurn(input: RunTurnInput) {
         await live.destroy();
         throw error;
     }
+    await record('interrupted', false);
     await unknown.clear();
     const notices = openTurnNotices({
         onDelivered: (receipt) =>
@@ -203,7 +206,7 @@ export async function runTurn(input: RunTurnInput) {
         send: (frame) => input.link.send(frame),
     });
     const observation = await observeTurn(
-        input.timings.observe(input.journal.journaled(turn.events)),
+        input.timings.observe(input.journal.journaled(keep(turn.events))),
         {
             activity: input.activity,
             gate: notices.gate,
@@ -220,6 +223,7 @@ export async function runTurn(input: RunTurnInput) {
     if (!settled || observation.failure) {
         input.activity.finish('thinking', 'failed');
         await live.destroy();
+        await record(input.signal.aborted ? 'interrupted' : 'failed', observation.compacted);
         const failed: RunTurnResult = {
             failure: observation.failure ?? new TurnStalledError(),
             status: 'failed',

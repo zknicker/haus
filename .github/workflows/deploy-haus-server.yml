@@ -57,7 +57,7 @@ jobs:
     environment:
       name: production
       url: https://haus.chat
-    timeout-minutes: 30
+    timeout-minutes: 40
     permissions:
       contents: read
     env:
@@ -285,6 +285,22 @@ jobs:
             attempt=$((attempt + 1))
           done
 
+      # Running turns finish against the Server and schema they started on. The
+      # runner takes no new runs, cuts what outlasts its drain limit and exits;
+      # Docker kills it when the grace ends, so this step cannot hang. Queued
+      # work and cut turns go to the runner started below.
+      - name: Drain the Agent runner
+        if: env.HAUS_RUNNER_SOURCE != ''
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          if ! docker inspect haus-runner >/dev/null 2>&1; then
+            echo "No Agent runner to drain."
+            exit 0
+          fi
+          echo "HAUS_RUNNER_REPLACED=true" >>"${GITHUB_ENV}"
+          docker stop -t 360 haus-runner
+
       - name: Apply database migrations
         env:
           VARLOCK_ENV: production
@@ -396,11 +412,12 @@ jobs:
             "${HAUS_PREVIOUS_RELEASE}"
 
       # A runner that fails to start or fails its deny proof never keeps
-      # running. The previous runner image comes back when there was one; the
+      # running, and a deploy that stops after the drain never leaves Agents
+      # without one. The previous runner image comes back when there was one; the
       # Server stays on the new release, which does not depend on the runner
       # while Agents run on Computers. The haus_runner_data volume is kept.
       - name: Roll the Agent runner back
-        if: failure() && env.HAUS_RUNNER_REPLACED == 'true'
+        if: (failure() || cancelled()) && env.HAUS_RUNNER_REPLACED == 'true'
         env:
           VARLOCK_ENV: production
           DEPLOY_AGENT_PRODUCTION_OP_TOKEN: ${{ secrets.GH_DEPLOY_AGENT_PRODUCTION_OP_TOKEN }}

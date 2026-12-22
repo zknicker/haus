@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Provider } from '@earendil-works/pi-ai';
 import {
+    type AgentTurnCutAttention,
+    type DispatchKey,
     type InvocationOutcome,
     type InvocationOutput,
     type ModelSignInProvider,
@@ -66,7 +68,7 @@ export async function attachRunner(
         turnHost: host.turnHost,
     });
     cleanups.push(async () => {
-        link.close();
+        void link.close();
         await rm(dataDir, { force: true, recursive: true });
     });
     whileConnecting?.(link.link);
@@ -187,14 +189,13 @@ export function serverStandIn(routes: StandInRoutes = {}) {
         get agentVersion() {
             return agentVersion;
         },
-        answer(result: {
-            exitCode?: number;
-            outcome: InvocationOutcome;
-            output?: InvocationOutput;
-            runId: string;
-            seq: number;
-            toolCallId: string;
-        }) {
+        answer(
+            result: DispatchKey & {
+                exitCode?: number;
+                outcome: InvocationOutcome;
+                output?: InvocationOutput;
+            }
+        ) {
             send({
                 agentId: 'agt_1',
                 output: { kind: 'text', text: '' },
@@ -218,15 +219,18 @@ export function serverStandIn(routes: StandInRoutes = {}) {
         received,
         requests,
         send,
+        invocationStarted: (key: DispatchKey) =>
+            send({ agentId: 'agt_1', type: 'invocation-started', ...key }),
         start(
             frame: {
                 modelConnectionId?: string | null;
                 modelId?: string;
                 reasoningEffort?: string;
                 runId?: string;
+                turnCut?: AgentTurnCutAttention;
             } = {}
         ) {
-            const { modelConnectionId = null, modelId, reasoningEffort, runId } = frame;
+            const { modelConnectionId = null, modelId, reasoningEffort, runId, turnCut } = frame;
             send({
                 modelConnectionId,
                 ...(reasoningEffort ? { reasoningEffort } : {}),
@@ -237,6 +241,7 @@ export function serverStandIn(routes: StandInRoutes = {}) {
                     ...startCommand(),
                     ...(modelId ? { modelId } : {}),
                     ...(runId ? { runId } : {}),
+                    ...(turnCut ? { chatId: null, inboxDelivery: 'concrete', turnCut } : {}),
                 },
                 type: 'runner-start',
             });

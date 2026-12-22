@@ -11,6 +11,7 @@ export interface RunnerAttachment {
 export class RunnerLink {
     readonly dispatchedTraces = new DispatchedTurnTraces();
     private attached: RunnerAttachment | null = null;
+    private draining: RunnerAttachment | null = null;
     private reportedInventory: RunnerInventoryFrame | null = null;
     private settingsSends: Promise<void> = Promise.resolve();
 
@@ -31,7 +32,16 @@ export class RunnerLink {
     detach(attachment: RunnerAttachment) {
         if (this.attached === attachment) {
             this.attached = null;
+            this.draining = null;
         }
+    }
+
+    drain() {
+        this.draining = this.attached;
+    }
+
+    isDraining() {
+        return this.attached !== null && this.draining === this.attached;
     }
 
     isAttached(attachment: RunnerAttachment) {

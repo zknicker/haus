@@ -7,7 +7,8 @@ import {
 } from '@haus/agent-prompt';
 import type { EditorCommand } from '@haus/api';
 import { DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES, formatSize, truncateHead } from '@haus/api/truncate';
-import { type InvocationAnswer, invocationToolOutcome } from '../invocations/invocation-client.ts';
+import type { InvocationAnswer } from '../invocations/invocation-client.ts';
+import { invocationToolOutcome } from '../invocations/invocation-text.ts';
 import type { ToolOutcome, ToolResultContent } from '../run-context.ts';
 import { type PageLook, type PdfPages, readPdf } from './pdf-pages.ts';
 

@@ -222,11 +222,13 @@ deployment workflow also keeps its manual entry point for recovery: `deploy` dow
 installs, and activates a published artifact; `activate` verifies and switches to an already
 installed release.
 
-The selected `server` target publishes a deployable artifact, then calls the reusable `Deploy
-Haus Server` workflow with the exact version and source identity. The production Environment
-isolates deployment credentials and permits only `main`; it has no required reviewers because the
-reviewed release PR is the human gate. The Release workflow cannot finalize until deployment
-finishes successfully.
+The selected `server` target publishes a deployable artifact, then calls the reusable `Deploy Haus
+Server` workflow with the exact version and source identity. The production Environment isolates
+deployment credentials and permits only `main`; it has no required reviewers because the reviewed
+release PR is the human gate. A deploy waits up to six minutes for Agent turns in progress before it
+migrates, and a turn it has to cut continues by itself ([Draining the
+runner](haus-server-deploy.md#draining-the-runner)), so a release needs no quiet window. The Release
+workflow cannot finalize until deployment finishes successfully.
 
 Read [Haus Server deployment](haus-server-deploy.md) for artifact verification, migrations,
 activation, health checks, and rollback. A release is production-ready only after the protected

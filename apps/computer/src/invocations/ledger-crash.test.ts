@@ -31,7 +31,10 @@ describe('a crash after accepting', () => {
 
         const crashed = await runHost([frame]);
         expect(crashed.signalCode).toBe('SIGKILL');
-        expect(crashed.frames).toEqual([{ invocationId: 'inv-1', type: 'invoke-accepted' }]);
+        expect(crashed.frames).toEqual([
+            { invocationId: 'inv-1', type: 'invoke-accepted' },
+            { invocationId: 'inv-1', type: 'invoke-started' },
+        ]);
 
         const restarted = await runHost([frame]);
         expect(restarted.signalCode).toBeNull();

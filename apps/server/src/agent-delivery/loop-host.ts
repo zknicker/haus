@@ -15,6 +15,7 @@ export interface AgentLoopHost {
 
 export interface RunnerWire {
     readonly agentVersion?: string | null;
+    isDraining?(): boolean;
     isOnline(): boolean;
     send(frame: RunnerDownFrame): boolean;
 }
@@ -40,6 +41,10 @@ export class AgentLoopRoute {
 
     isOnline(_host: AgentLoopHost) {
         return this.runner.isOnline();
+    }
+
+    isDraining() {
+        return this.runner.isDraining?.() ?? false;
     }
 
     async canStart(tx: HausDatabase, agentId: string) {

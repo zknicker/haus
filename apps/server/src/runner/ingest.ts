@@ -43,6 +43,7 @@ type LoopReport = Exclude<
             | 'runner-connection-capacity'
             | 'runner-connection-credential'
             | 'runner-connection-status'
+            | 'runner-draining'
             | 'runner-hello'
             | 'runner-inventory'
             | 'runner-sign-in-code'
@@ -59,6 +60,9 @@ export async function ingestRunnerFrame(ingest: RunnerIngest, raw: string) {
     }
     switch (frame.type) {
         case 'runner-hello':
+            return;
+        case 'runner-draining':
+            ingest.link.drain();
             return;
         case 'invocation-cancel':
             ingest.invocations.cancel(frame);

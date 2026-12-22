@@ -4,6 +4,7 @@ import {
     type InvocationOutput,
     type InvokeAccepted,
     type InvokeResult,
+    type InvokeStarted,
     invocationInlineBytesMax,
     type MachineInvocationOutcome,
     type ProcessExitFrame,
@@ -27,6 +28,7 @@ export interface OperationContext {
     logPath: string;
     payloads: InvocationPayloads;
     processes: ProcessRegistry;
+    releaseSlot: () => void;
     runId: string;
     sessionGeneration: number;
     signal: AbortSignal;
@@ -58,7 +60,8 @@ export interface InvocationHandlerInput {
     releaseBrowser?: (agentId: string) => Promise<void>;
     releaseWorktrees?: (agentId: string, generation: number) => Promise<readonly string[]>;
     runners: OperationRunners;
-    send: (frame: InvokeAccepted | InvokeResult | ProcessExitFrame) => boolean;
+    send: (frame: InvokeAccepted | InvokeResult | InvokeStarted | ProcessExitFrame) => boolean;
+    stopRuns?: (agentId: string, through?: number) => Promise<void>;
 }
 
 export interface InvocationHandler {

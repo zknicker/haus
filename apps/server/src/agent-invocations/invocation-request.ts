@@ -13,27 +13,31 @@ import { readAgentMachine, recordInvocation, recordSendFailure } from './invocat
 import { announceDesktopActivity, type OpenInvocation } from './open-invocations.ts';
 
 export function createInvocationRequests(deps: {
+    announceStarted(invocation: OpenInvocation): void;
     answer(frame: InvocationResultFrame): void;
     appOrigin: string;
-    armGrace(invocationId: string, timeoutMs: number): { cancel(): void };
+    awaitStart(invocationId: string): { cancel(): void };
     byDispatch: Map<string, string>;
     computers: Pick<ComputerConnections, 'isOnline' | 'send'>;
     db: HausDatabase;
     desktopLeases: DesktopLeases;
     fenceEpochs: ReturnType<typeof createFenceEpochs>;
     forget(invocationId: string): void;
+    isAnswering(invocationId: string): boolean;
     open: Map<string, OpenInvocation>;
 }) {
     const {
+        announceStarted,
         answer,
         appOrigin,
-        armGrace,
+        awaitStart,
         byDispatch,
         computers,
         db,
         desktopLeases,
         fenceEpochs,
         forget,
+        isAnswering,
         open,
     } = deps;
     return async function request(frame: InvocationRequestFrame) {
@@ -64,7 +68,14 @@ export function createInvocationRequests(deps: {
             verdict: decision.verdict,
         });
         if (!created) {
-            if (record.state === 'finished' || record.state === 'unknown') {
+            const current = open.get(record.id);
+            if (current?.started) {
+                announceStarted(current);
+            }
+            if (
+                !isAnswering(record.id) &&
+                (record.state === 'finished' || record.state === 'unknown')
+            ) {
                 answer(await settledAnswer(db, { appOrigin, record }));
             }
             return;
@@ -112,12 +123,13 @@ export function createInvocationRequests(deps: {
             command,
             computerId,
             fenced: false,
-            grace: armGrace(record.id, timeoutMs),
             homeComputerId: agent.computerId,
             key: { runId: frame.runId, seq: frame.seq, toolCallId: frame.toolCallId },
             runSettled: false,
             serverId: agent.serverId,
+            started: false,
             stopped: false,
+            window: awaitStart(record.id),
         };
         open.set(record.id, invocation);
         byDispatch.set(dispatchIdOf(frame), record.id);

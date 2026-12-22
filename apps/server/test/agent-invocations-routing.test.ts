@@ -46,7 +46,7 @@ test('an invocation is sent with its clamped timeout, answered, acknowledged, an
     expect(invoke).toEqual({
         agentId: setup.agentId,
         invocationId,
-        notAfter: new Date(requestedAt.getTime() + 630_000).toISOString(),
+        notAfter: new Date(requestedAt.getTime() + 1_800_000).toISOString(),
         operation: { command: 'ls drive', kind: 'bash' },
         runId: 'run_happy',
         sessionGeneration: 1,
@@ -146,7 +146,7 @@ test('a reconnecting Computer gets every unacknowledged invoke again, and a canc
     const resend = await computer.next(frameOfType('invoke', { runId: 'run_resend' }));
     const settled = await computer.next(frameOfType('invoke', { runId: 'run_settled' }));
     computer.send({ invocationId: settled.invocationId, type: 'invoke-accepted' });
-    expect(timers.live()).toEqual([150_000, 150_000]);
+    expect(timers.live()).toEqual([60_000, 60_000]);
 
     computer.close();
     await computer.closed;
@@ -166,5 +166,5 @@ test('a reconnecting Computer gets every unacknowledged invoke again, and a canc
         invocationId: settled.invocationId,
         type: 'invoke-cancel',
     });
-    expect(timers.live()).toEqual([150_000, 150_000]);
+    expect(timers.live()).toEqual([60_000, 60_000]);
 });

@@ -1,5 +1,5 @@
 import { verify } from 'node:crypto';
-import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { computerReleasePublicKey, computerVersion } from './build-identity.ts';
 import {
@@ -14,7 +14,8 @@ import {
     installComputerApp,
     rollbackComputerApp,
 } from './update-install.ts';
-import { tryAcquirePidLock, withUpdateLock } from './update-locks.ts';
+import { tryAcquirePidLock } from './update-locks.ts';
+import { liveWorkWaitMs, waitForLiveWork } from './update-wait.ts';
 
 export const productionComputerManifestUrl = 'https://releases.haus.chat/computer/latest.json';
 
@@ -103,6 +104,7 @@ export async function runSignedUpdate(input: {
     dataRoot: string;
     currentVersion?: string;
     install?: (artifactPath: string) => Promise<void>;
+    liveWorkWaitMs?: number;
     onProgress?: (progress: ComputerUpdateProgress) => void;
     publicKey?: string;
     release: SignedComputerRelease;
@@ -156,10 +158,38 @@ export async function runSignedUpdate(input: {
         });
         try {
             failedPhase = 'waiting-for-agents';
-            await closeTurnAdmission(dataRoot, targetVersion, publish);
-            await waitForActiveRuns(dataRoot, targetVersion, publish);
+            const limitMs = input.liveWorkWaitMs ?? liveWorkWaitMs;
+            await waitForLiveWork({
+                dataRoot,
+                kind: 'process',
+                limitMs,
+                report: (activeAgentCount) =>
+                    publish(
+                        progress(
+                            'waiting-for-agents',
+                            targetVersion,
+                            waitingDetail(activeAgentCount),
+                            { activeAgentCount }
+                        )
+                    ),
+            });
             failedPhase = 'installing';
-            await publish(progress('installing', targetVersion, 'Installing update.'));
+            await waitForLiveWork({
+                dataRoot,
+                kind: 'command',
+                limitMs,
+                report: (activeAgentCount) =>
+                    publish(
+                        progress(
+                            'installing',
+                            targetVersion,
+                            activeAgentCount === 0
+                                ? 'Installing update.'
+                                : waitingDetail(activeAgentCount),
+                            { activeAgentCount }
+                        )
+                    ),
+            });
             await (input.install ?? installComputerApp)(artifactPath);
         } finally {
             await rm(dirname(artifactPath), { force: true, recursive: true });
@@ -202,70 +232,10 @@ export async function rollbackComputer(input: {
     await input.restart();
 }
 
-export async function admitActiveRun(dataRoot: string, runId: string) {
-    return await withUpdateLock(dataRoot, async () => {
-        const { phase } = await readUpdateProgress(dataRoot);
-        if (['waiting-for-agents', 'installing', 'restarting'].includes(phase)) {
-            return null;
-        }
-        const root = activeRunsRoot(dataRoot);
-        await mkdir(root, { mode: 0o700, recursive: true });
-        const marker = join(root, runId);
-        await writeFile(marker, `${process.pid}\n`, { mode: 0o600 });
-        return async () => await rm(marker, { force: true });
-    });
-}
-
-async function waitForActiveRuns(
-    dataRoot: string,
-    targetVersion: string,
-    publish: (next: ComputerUpdateProgress) => Promise<void>
-) {
-    for (;;) {
-        const active = await readdir(activeRunsRoot(dataRoot)).catch(() => []);
-        const alive = await Promise.all(
-            active.map(async (runId) => {
-                const marker = join(activeRunsRoot(dataRoot), runId);
-                try {
-                    const pid = Number.parseInt(await readFile(marker, 'utf8'), 10);
-                    process.kill(pid, 0);
-                    return true;
-                } catch {
-                    await rm(marker, { force: true });
-                    return false;
-                }
-            })
-        );
-        const activeAgentCount = alive.filter(Boolean).length;
-        await publish(
-            progress(
-                'waiting-for-agents',
-                targetVersion,
-                activeAgentCount === 1
-                    ? 'Waiting for 1 active Agent.'
-                    : `Waiting for ${activeAgentCount} active Agents.`,
-                { activeAgentCount }
-            )
-        );
-        if (activeAgentCount === 0) {
-            return;
-        }
-        await Bun.sleep(250);
-    }
-}
-
-async function closeTurnAdmission(
-    dataRoot: string,
-    targetVersion: string,
-    publish: (next: ComputerUpdateProgress) => Promise<void>
-) {
-    await withUpdateLock(dataRoot, async () => {
-        await publish(
-            progress('waiting-for-agents', targetVersion, 'Waiting for active Agents to finish.', {
-                activeAgentCount: 0,
-            })
-        );
-    });
+function waitingDetail(activeAgentCount: number) {
+    return activeAgentCount === 1
+        ? 'Waiting for 1 active Agent.'
+        : `Waiting for ${activeAgentCount} active Agents.`;
 }
 
 function requiredPublicKey() {
@@ -277,10 +247,6 @@ function requiredPublicKey() {
 
 function progressPath(dataRoot: string) {
     return join(dataRoot, 'update.json');
-}
-
-function activeRunsRoot(dataRoot: string) {
-    return join(dataRoot, 'update-active-runs');
 }
 
 export function isNewerVersion(candidate: string, installed: string) {

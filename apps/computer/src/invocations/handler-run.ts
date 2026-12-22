@@ -19,12 +19,13 @@ export async function executeInvocation(
         logPath: string;
         payloads: InvocationPayloads;
         processes: ProcessRegistry;
+        releaseSlot: () => void;
         runners: OperationRunners;
         start: () => boolean;
     }
 ) {
     const { operation } = command;
-    const timer = setTimeout(() => input.controller.abort('timeout'), command.timeoutMs);
+    let timer: ReturnType<typeof setTimeout> | undefined;
     let result: OperationResult;
     try {
         const { cwd, env } = await invocationEnvironment(
@@ -36,6 +37,7 @@ export async function executeInvocation(
             if (!input.start()) {
                 return notStartedResult;
             }
+            timer = setTimeout(() => input.controller.abort('timeout'), command.timeoutMs);
             const ran = await runOperation(input.runners, operation, {
                 agentId: command.agentId,
                 cwd,
@@ -44,6 +46,7 @@ export async function executeInvocation(
                 logPath: input.logPath,
                 payloads: input.payloads,
                 processes: input.processes,
+                releaseSlot: input.releaseSlot,
                 runId: command.runId,
                 sessionGeneration: command.sessionGeneration,
                 signal: input.controller.signal,

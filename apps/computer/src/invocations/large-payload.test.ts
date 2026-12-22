@@ -7,6 +7,7 @@ import {
     type InvocationOperation,
     type InvokeAccepted,
     type InvokeResult,
+    type InvokeStarted,
     type ProcessExitFrame,
     invocationFrameMaxBytes,
 } from '@haus/api';
@@ -261,7 +262,7 @@ async function invoke(operation: InvocationOperation) {
 }
 
 async function startHandler() {
-    const sent: (InvokeAccepted | InvokeResult | ProcessExitFrame)[] = [];
+    const sent: (InvokeAccepted | InvokeResult | InvokeStarted | ProcessExitFrame)[] = [];
     const agentsRoot = join(root, 'servers', 'server-1', 'agents');
     const handler = await createInvocationHandler({
         agentsRoot,

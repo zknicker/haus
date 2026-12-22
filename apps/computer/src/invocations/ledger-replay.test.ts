@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { handlerInput } from './handler-host.test-support.ts';
 import { createInvocationHandler } from './handler.ts';
 
+const started = { invocationId: 'inv-1', type: 'invoke-started' };
+
 let root: string;
 let agentsRoot: string;
 let counter: string;
@@ -30,8 +32,8 @@ test('a resent invoke answers the stored result and runs the command once', asyn
     handler.receive(frame);
     await handler.settled();
 
-    const answer = [{ invocationId: 'inv-1', type: 'invoke-accepted' }, completedResult()];
-    expect(frames).toEqual([...answer, ...answer]);
+    const accepted = { invocationId: 'inv-1', type: 'invoke-accepted' };
+    expect(frames).toEqual([accepted, started, completedResult(), accepted, completedResult()]);
     expect(await readFile(counter, 'utf8')).toBe('ran\n');
 });
 
@@ -47,6 +49,7 @@ test('two copies of an invoke that arrive together run the command once', async 
     expect(frames).toEqual([
         { invocationId: 'inv-1', type: 'invoke-accepted' },
         { invocationId: 'inv-1', type: 'invoke-accepted' },
+        started,
         completedResult(),
     ]);
     expect(await readFile(counter, 'utf8')).toBe('ran\n');
@@ -61,6 +64,7 @@ test('connected resends an unconfirmed result and not an acknowledged one', asyn
     await handler.connected();
     expect(frames).toEqual([
         { invocationId: 'inv-1', type: 'invoke-accepted' },
+        started,
         completedResult(),
         completedResult(),
     ]);
@@ -71,7 +75,7 @@ test('connected resends an unconfirmed result and not an acknowledged one', asyn
     const restarted: unknown[] = [];
     await (await createInvocationHandler(handlerInput(agentsRoot, restarted))).connected();
 
-    expect(frames).toHaveLength(3);
+    expect(frames).toHaveLength(4);
     expect(restarted).toEqual([]);
     expect(await readFile(counter, 'utf8')).toBe('ran\n');
 });

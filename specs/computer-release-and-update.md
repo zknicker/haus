@@ -206,11 +206,18 @@ The UI uses these user-visible phases:
 | `requested` | Appears immediately after the click as **Download requested**; controls cannot submit a duplicate request. |
 | `downloading` | Shows **Downloading Haus Computer X.Y.Z** and a large determinate progress bar based on downloaded and total bytes. |
 | `verifying` | Shows signature and integrity verification with an indeterminate progress bar. Turns continue. |
-| `waiting-for-agents` | Shows which active Agent count is still draining. New turns wait; active turns are never killed by a hidden timeout. |
-| `installing` | Shows **Installing update** with an indeterminate progress bar. Durable Computer data is untouched. |
+| `waiting-for-agents` | Shows how many Agents have a background process on this Computer. Turns and commands continue. The wait ends when the processes do, or after ten minutes. |
+| `installing` | Shows **Installing update** with an indeterminate progress bar. The Server sends no new command, and commands already accepted get up to ten minutes to finish before the bundle is replaced. Durable Computer data is untouched. |
 | `restarting` | Shows **Restarting Haus Computer** with a prominent back-and-forth indeterminate bar until the new bootstrap handshake arrives. |
 | `complete` | Shows the installed version and restored connection. Queued work resumes. |
 | `failed` | Names the failed stage in plain language, preserves the last trustworthy progress, and presents the exact local recovery command. |
+
+The updater reads live work from what each running attachment daemon already keeps on disk: ledger
+records still `accepted` and background process records with no exit
+(`apps/computer/src/live-agent-work.ts`). A daemon that is not running holds nothing. Ten minutes
+(`liveWorkWaitMs`) is the longest command timeout, so a command that was already running always
+finishes. Work queued behind it past that ends `unknown`, and a background process that never ends,
+such as a dev server, ends `lost`; the Agent hears of both.
 
 Once an attachment daemon begins the update restart drain, shutdown is terminal. The new
 executable is already installed by then, so a drain or service restart error is logged as a
@@ -334,7 +341,8 @@ Release evidence proves:
 - initial installation and reinstall preserve the Computer data root
 - the one-time 1.0.0 transition reuses existing attachments and Agent workspaces without an npm
   compatibility release
-- active turns continue during download, drain before replacement, and are never force-killed
+- commands and background processes continue during download and get up to ten minutes to finish
+  before replacement
 - all Server attachment daemons reconnect after update
 - explicit rollback restores the one previous verified executable
 - two attached Servers observe the same progress without cross-Server initiator identity

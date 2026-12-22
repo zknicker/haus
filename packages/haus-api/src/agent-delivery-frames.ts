@@ -30,6 +30,16 @@ export const agentSubagentWakeAttentionSchema = z
 export type AgentSubagentWakeAttention = z.infer<typeof agentSubagentWakeAttentionSchema>;
 
 /**
+ * What ended the turn this run continues: a deploy replaced the runner at the drain limit
+ * (`update`), or the runner stopped without warning (`restart`).
+ */
+export const agentTurnCutAttentionSchema = z
+    .object({ cause: z.enum(['restart', 'update']) })
+    .strict();
+
+export type AgentTurnCutAttention = z.infer<typeof agentTurnCutAttentionSchema>;
+
+/**
  * Computer→Server: how many background sub-agents (`subagents`) and background tasks of any
  * kind, shells included (`tasks`), each listed Agent runs right now, past the turn that started
  * them. Sent for one Agent when either count changes, and for every Agent the Computer hosts on
@@ -72,7 +82,7 @@ export const agentStartCommandSchema = z
         agentSignatureEmoji: z.string().min(1).max(64).nullable().default(null),
         /**
          * The run's Chat; null only for a chatless run: a sub-agent wake, Drive conflict,
-         * process exit, memory tidy, or batch of Issue items.
+         * process exit, memory tidy, cut turn, or batch of Issue items.
          */
         chatId: idSchema.nullable(),
         /** Chips the Server's connections add to chat; the prompt teaches the ones an Agent must write. */
@@ -105,6 +115,8 @@ export const agentStartCommandSchema = z
         subagentWake: agentSubagentWakeAttentionSchema.optional(),
         totalPending: z.number().int().nonnegative(),
         traceContext: traceCarrierSchema.optional(),
+        /** Present only on a run that continues a turn Haus cut. */
+        turnCut: agentTurnCutAttentionSchema.optional(),
         type: z.literal('start'),
         /** Queued work in chats no row of this frame represents. Counts advance nothing. */
         unreadElsewhere: z.array(unreadElsewhereSchema).max(50).default([]),
@@ -122,6 +134,7 @@ export const agentStartCommandSchema = z
                 frame.memoryTidy,
                 frame.processExit,
                 frame.subagentWake,
+                frame.turnCut,
             ].filter((attention) => attention !== undefined).length;
             if (attentions === 0) {
                 return frame.chatId !== null;
@@ -137,7 +150,7 @@ export const agentStartCommandSchema = z
         },
         {
             message:
-                'Only a sub-agent wake, Drive conflict, process exit, memory tidy, Issue item or crew finish run is chatless, and it carries nothing but its attention.',
+                'Only a sub-agent wake, Drive conflict, process exit, memory tidy, cut turn, Issue item or crew finish run is chatless, and it carries nothing but its attention.',
             path: ['chatId'],
         }
     );

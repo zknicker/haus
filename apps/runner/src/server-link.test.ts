@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { hausAgentVersion, invocationGraceMs, invocationRunnerMarginMs } from '@haus/api';
+import { hausAgentVersion, invocationQueueBoundMs, invocationRunnerMarginMs } from '@haus/api';
 import { openDispatchLedger } from './dispatch/ledger.ts';
 import { manualClock } from './manual-clock.ts';
 import { runnerModelCatalog } from './model-catalog.ts';
@@ -9,6 +9,7 @@ import {
     live,
     runCredential,
     serverStandIn,
+    startedRun,
 } from './runner-test-server.ts';
 
 afterEach(drainCleanups);
@@ -146,7 +147,29 @@ describe('runner server link', () => {
         expect(runner.host.starts).toEqual(['run_1']);
     });
 
-    test('an invocation the Server never answers resolves unknown at its timeout plus the grace and margin', async () => {
+    test('an open invocation asks again after a reconnect, and a cancelled one does not', async () => {
+        const { run, server } = await startedRun();
+        const stopped = new AbortController();
+        const pending = run.tools.bash('toolu_1', { command: 'make build' }, live());
+        const request = await server.frame('invocation-request');
+        const cancelled = run.tools.bash('toolu_2', { command: 'make test' }, stopped.signal);
+        await server.frame('invocation-request');
+        stopped.abort();
+        await server.frame('invocation-cancel');
+
+        server.disconnect();
+        await server.frame('runner-inventory');
+        expect(await server.frame('invocation-request')).toEqual(request);
+        for (const toolCallId of ['toolu_1', 'toolu_2']) {
+            server.answer({ outcome: 'unknown', runId: 'run_1', seq: 0, toolCallId });
+        }
+
+        expect(await pending).toMatchObject({ invocation: 'unknown' });
+        expect(await cancelled).toMatchObject({ invocation: 'unknown' });
+        expect(server.received.filter((frame) => frame.type === 'invocation-request')).toEqual([]);
+    });
+
+    test('an invocation the Server never answers resolves unknown at the queue bound plus the margin', async () => {
         const timers = manualClock();
         const server = serverStandIn();
         const runner = await attachRunner(server, { invocationClock: timers.clock });
@@ -157,7 +180,7 @@ describe('runner server link', () => {
         const pending = run.tools.bash('toolu_1', { command: 'make build', timeout: 1 }, live());
 
         expect(await server.frame('invocation-request')).toMatchObject({ timeoutMs: 1 });
-        timers.advance(1 + invocationGraceMs + invocationRunnerMarginMs);
+        timers.advance(invocationQueueBoundMs + invocationRunnerMarginMs);
         expect(await pending).toEqual({
             content: [
                 {

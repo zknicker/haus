@@ -39,7 +39,7 @@ describe('runner crash recovery', () => {
         });
         expect(await server.frame('turn')).toMatchObject({
             failureCode: 'runner-crashed',
-            failureKind: 'unknown',
+            failureKind: 'restart',
             messageCount: 0,
             outputProduced: true,
             runId: 'run_1',

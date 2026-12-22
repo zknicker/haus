@@ -615,6 +615,9 @@ execution traces remain Computer-local. A failed summary may also carry
 `turn-stalled`) that Server policy and App copy use instead of error text, and
 `failureFingerprint`, a 16-hex hash the Computer computes from the normalized raw
 error so the Server can tell the same failure repeating without receiving it.
+An `interrupted` summary with `runner-replaced` or `runner-crashed` is a turn a Haus update or
+restart cut; the Server continues it once
+([Continuing a cut turn](../../specs/runtime-drivers.md#continuing-a-cut-turn)).
 
 Wire schemas live in `packages/haus-api`; Server handlers live in `apps/server/src/agent-api/`
 and `apps/server/src/haus-api/agent/`; Computer proxy and launch behavior live in

@@ -571,6 +571,16 @@ chain and waits at the ceiling. A process killed by archive or by its own sessio
 and the Server acknowledges an exit from a session generation older than the agent's current one
 without queueing it.
 
+### Turn cuts
+
+`turn_cut` ([runtime-drivers.md](runtime-drivers.md#continuing-a-cut-turn)): a Haus update or restart
+ended the Agent's turn partway. Recipient: the Agent whose turn it was. Identity
+`turn-cut:<runId>`, so one cut queues one item. It is a chatless attention that leads its own
+concrete run (`AgentStartCommand.turnCut`, `{ cause: 'restart' | 'update' }`) on the same session. It
+never spends the automation chain or waits at the ceiling, because it finishes a turn already
+admitted. A person's Stop retires it. The text is
+`packages/agent-prompt/src/inbox-turn-cut-format.ts`.
+
 ### Memory tidies
 
 `memory_tidy` ([ADR 0065](../docs/adr/0065-memory-is-an-index-and-a-tidy-pass-keeps-it-one.md)):
@@ -607,6 +617,7 @@ from the Agent's own `memory_tidy` rows.
 
 | Contract | Guard |
 | --- | --- |
+| A turn cut by a restart or update continues once, and never after a person's Stop | `apps/server/test/turn-cut-delivery.test.ts` |
 | Failures and replies notify the direct starter once per turn, batched up to 50 | `apps/server/test/crew-finish-delivery.test.ts`, `apps/server/test/task-children.test.ts` |
 | A Project's Captain does not hear an unaddressed message in a Task of its Project | `apps/server/test/agent-hearing.test.ts` |
 | The Captain chat reaches its Captain on a cold start and no other Captain | `apps/server/test/captain-chat.test.ts` |

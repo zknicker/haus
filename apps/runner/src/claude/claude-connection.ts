@@ -50,6 +50,7 @@ export class ClaudeConnection implements IdleCompactable {
     readonly ended: Promise<void>;
     initTools: readonly string[] = [];
     owner: IdleCompactionOwner | null = null;
+    reported = false;
     sessionId: string;
 
     private constructor(
@@ -219,6 +220,7 @@ export class ClaudeConnection implements IdleCompactable {
         }
         if (parsed.sessionId) {
             this.sessionId = parsed.sessionId;
+            this.reported = true;
         }
         if (parsed.message.kind === 'system' && parsed.message.message.tools) {
             this.initTools = parsed.message.message.tools;

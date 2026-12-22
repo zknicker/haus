@@ -221,6 +221,9 @@ function claudeSession(deps: {
             return connection.initTools;
         },
         isResume: deps.isResume,
+        get isStored() {
+            return deps.isResume || connection.reported;
+        },
         get sessionId() {
             return connection.sessionId;
         },

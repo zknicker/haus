@@ -25,6 +25,7 @@ import { createRunActivity } from './run-activity.ts';
 import { crashedRunSummary, skipReplacedRun, thrownRunResult } from './run-endings.ts';
 import { runRecords } from './run-records.ts';
 import { type NoticeSink, type RunTurnInput, type RunTurnResult, runTurn } from './run-turn.ts';
+import { cutTurnResult, runningTurns } from './running-turns.ts';
 import type { RuntimeDriverFactory } from './runtime-driver.ts';
 import { SessionFailureError } from './turn-failure.ts';
 import { startTurnTimings } from './turn-timings.ts';
@@ -85,6 +86,7 @@ export function createTurnHostWith(input: {
 }) {
     const status = createConnectionStatus(input.link, input.book);
     const active = new Map<string, ActiveRun>();
+    const turns = runningTurns(active);
     const gate = idleCompactionGate();
     const { busy, enqueue } = agentQueues();
     const paths = (agentId: string) => {
@@ -104,6 +106,9 @@ export function createTurnHostWith(input: {
     });
 
     const execute = async (run: RunStart, restartEpoch: number) => {
+        if (turns.wereCut) {
+            return;
+        }
         const current: ActiveRun = {
             controller: new AbortController(),
             generation: run.start.sessionGeneration,
@@ -195,7 +200,17 @@ export function createTurnHostWith(input: {
             result = thrownRunResult(error, current.controller.signal);
         }
         await finishTurn(
-            { activity, connection, journal, records, result, run, startedAt, store, timings },
+            {
+                activity,
+                connection,
+                journal,
+                records,
+                result: cutTurnResult(result, current.controller.signal),
+                run,
+                startedAt,
+                store,
+                timings,
+            },
             {
                 ...(input.capacity ? { capacity: input.capacity } : {}),
                 journals,
@@ -270,7 +285,7 @@ export function createTurnHostWith(input: {
         start(run) {
             gate.started(run.start.agentId, run.serverId);
             const restartEpoch = sessions.restartEpoch(run.start.agentId);
-            return enqueue(run.start.agentId, () => execute(run, restartEpoch));
+            return turns.track(enqueue(run.start.agentId, () => execute(run, restartEpoch)));
         },
         stop(agentId, runId) {
             const run = active.get(agentId);
@@ -280,5 +295,5 @@ export function createTurnHostWith(input: {
             return Promise.resolve();
         },
     };
-    return { ...host, recover };
+    return { ...host, recover, turns };
 }

@@ -16,6 +16,7 @@ export const concreteInboxSources = [
     'drive_conflict',
     'process_exit',
     'memory_tidy',
+    'turn_cut',
 ] as const;
 
 export function isConcreteInboxSource(source: string) {

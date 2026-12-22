@@ -1,11 +1,16 @@
-import type { InvocationResultFrame } from '@haus/api';
+import { type InvocationResultFrame, invocationQueueBoundMs } from '@haus/api';
 import { readAgentsBarredFrom } from '../computer-access/agent-access.ts';
 import type { ComputerConnections } from '../computers/connections.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { settledAnswer } from './invocation-answers.ts';
 import { gateInvocation } from './invocation-gate.ts';
-import { recordSentRefusal } from './invocation-store.ts';
-import { type FenceTarget, markFenced, type OpenInvocation } from './open-invocations.ts';
+import { readUnknownSince, recordSentRefusal } from './invocation-store.ts';
+import {
+    dropUnstarted,
+    type FenceTarget,
+    markFenced,
+    type OpenInvocation,
+} from './open-invocations.ts';
 
 interface ReattachInput {
     answer(frame: InvocationResultFrame): void;
@@ -37,7 +42,11 @@ export function reattachInvocations(input: ReattachInput) {
         return fenced.length;
     }
 
-    async function fenceHeld(computerId: string) {
+    async function attaching(computerId: string) {
+        const since = new Date(Date.now() - invocationQueueBoundMs);
+        for (const { id } of await readUnknownSince(db, computerId, since)) {
+            dropUnstarted(computers, computerId, id);
+        }
         for (const agent of await readAgentsBarredFrom(db, computerId)) {
             fence({ ...agent, computerId });
         }
@@ -89,5 +98,5 @@ export function reattachInvocations(input: ReattachInput) {
         }
     }
 
-    return { fence, fenceHeld, reattach };
+    return { attaching, fence, reattach };
 }

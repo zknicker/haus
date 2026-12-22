@@ -48,6 +48,7 @@ export interface RuntimeSession {
     destroy(): Promise<void>;
     detach(): Promise<string>;
     readonly isResume: boolean;
+    readonly isStored: boolean;
     readonly sessionId: string;
     startTurn(options: { prompt: string; signal: AbortSignal }): Promise<RuntimeTurn>;
     steer(text: string): Promise<SteerResult>;

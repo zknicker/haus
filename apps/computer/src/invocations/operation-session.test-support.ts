@@ -6,6 +6,7 @@ export function operationSession(agentsRoot = join(tmpdir(), 'haus-operation-ses
     return {
         processes: createProcessRegistry({ agentsRoot, limit: 2, send: () => true }),
         runId: 'run_test',
+        releaseSlot: () => undefined,
         sessionGeneration: 1,
     };
 }

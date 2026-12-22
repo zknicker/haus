@@ -44,7 +44,7 @@ export function turnSummary(input: {
         tokenUsage: result.tokenUsage,
         type: 'turn',
         visibleMessages: input.visibleMessages,
-        ...(result.status === 'failed' ? turnFailureFields(result.failure) : {}),
+        ...(result.status === 'failed' || result.failure ? turnFailureFields(result.failure) : {}),
     };
     return summary;
 }

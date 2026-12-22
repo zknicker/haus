@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { AgentExecutionOutline } from '@haus/api';
+import { pauseReasons } from '../../members/agent-profile/agent-turn-outcome.ts';
 import { buildRunStepsView } from './run-steps-model.ts';
 import { at, journal, tool } from './run-steps.fixture.ts';
 import { describeWork, readWorkText, summarizeOutline } from './work-summary.ts';
@@ -48,6 +49,10 @@ test('a stopped stretch says how long it ran before the counts', () => {
         phase: 'interrupted',
     });
     assert.equal(readWorkText(describeWork(view)), 'Stopped after 12s · read 1 file');
+    assert.equal(
+        readWorkText(describeWork({ ...view, pause: pauseReasons.update })),
+        'Paused by a Haus update after 12s · read 1 file'
+    );
 });
 
 test('a live fold names the command running now and counts only the finished one', () => {

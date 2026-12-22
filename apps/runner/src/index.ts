@@ -1,6 +1,8 @@
 #!/usr/bin/env bun
 import { parseRunnerConfig, type RunnerConfig } from './config.ts';
 import { type DispatchLedger, openDispatchLedger } from './dispatch/ledger.ts';
+import { drainRunner } from './drain-runner.ts';
+import { systemInvocationClock } from './invocations/invocation-clock.ts';
 import { createJournalUploads, type JournalUploads } from './journal/journal-uploads.ts';
 import { type ConnectionBook, createConnectionBook } from './model-connections/connection-book.ts';
 import { createCapacityReader } from './model-connections/connection-capacity.ts';
@@ -16,31 +18,42 @@ if (process.argv[2] === '__mcp-executor') {
     await (await import('@haus/mcp-executor/worker')).runMcpExecutorWorker();
 } else {
     const config = parseRunnerConfig(process.env);
+    const log = (line: string) => process.stderr.write(`${line}\n`);
     const ledger = openDispatchLedger(config.dataDir);
     const book = createConnectionBook();
     const link: RunnerLink = { send: (frame) => attached?.link.send(frame) };
     const capacity = createCapacityReader({
         book,
         link,
-        log: (line) => process.stderr.write(`${line}\n`),
+        log,
     });
     setInterval(() => void capacity.sweep(), capacitySweepMs).unref();
     const journal = createJournalUploads({
         dataDir: config.dataDir,
         environment: process.env,
-        log: (line) => process.stderr.write(`${line}\n`),
+        log,
         runnerToken: config.runnerToken,
     });
     const turnHost = createTurnHost({ book, capacity, config, journal, ledger, link });
     const shutdown = async (signal: NodeJS.Signals) => {
-        process.stderr.write(
-            `Runner received ${signal}; closing warm sessions and the Server link.\n`
-        );
-        attached?.close();
+        log(`Runner received ${signal}; closing warm sessions and the Server link.`);
+        void attached?.close();
         await turnHost.close();
         process.exit(0);
     };
-    process.once('SIGTERM', shutdown);
+    let isDraining = false;
+    process.on('SIGTERM', async () => {
+        if (attached && !isDraining) {
+            isDraining = true;
+            await drainRunner({
+                clock: systemInvocationClock,
+                link: attached,
+                log,
+                turns: turnHost.turns,
+            });
+        }
+        await shutdown('SIGTERM');
+    });
     process.once('SIGINT', shutdown);
     await startRunner({ book, config, journal, ledger, turnHost });
 }

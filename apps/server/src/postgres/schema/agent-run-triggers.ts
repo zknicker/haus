@@ -40,7 +40,7 @@ export const agentRunTriggersTable = pgTable(
         }).onDelete('cascade'),
         check(
             'agent_run_triggers_chat',
-            sql`(${table.chatId} is null) = (${table.source} in ('subagent', 'drive_conflict', 'process_exit', 'issue_assignment', 'issue_event', 'crew_finish', 'memory_tidy'))`
+            sql`(${table.chatId} is null) = (${table.source} in ('subagent', 'drive_conflict', 'process_exit', 'issue_assignment', 'issue_event', 'crew_finish', 'memory_tidy', 'turn_cut'))`
         ),
     ]
 );

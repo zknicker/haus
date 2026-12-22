@@ -72,6 +72,9 @@ const planDispatchFrame: PlanDispatchFrame = async (tx, route, transport, agentI
     if (!(await route.canStart(tx, agentId))) {
         return null;
     }
+    if (route.isDraining() && !(state.activeRunId && state.acceptedAt)) {
+        return null;
+    }
     await markCursorSubsumedSeen(tx, { agentId, serverId: state.serverId });
     if (state.activeRunId && state.activeRunComputerId) {
         return await planActiveRun(

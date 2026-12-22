@@ -14,7 +14,7 @@ import {
 } from '@haus/api';
 import { holdDriveFolder } from '../drive/turn-sync.ts';
 import { createKeyedQueue } from '../keyed-queue.ts';
-import { isRecord, recoverLedger, withParsed } from './handler-recovery.ts';
+import { isRecord, recoverLedger, resendUnconfirmed, withParsed } from './handler-recovery.ts';
 import { cancelledBeforeStart, executeInvocation, failedBeforeStart } from './handler-run.ts';
 import { type AcceptedRecord, createLedger, finishedRecord } from './ledger.ts';
 import { createOfflineHold } from './offline-hold.ts';
@@ -154,9 +154,13 @@ export async function createInvocationHandler(input: InvocationHandlerInput) {
                       logPath: ledger.logPath(command.agentId, id),
                       payloads: input.payloadsFor(id),
                       processes,
+                      releaseSlot: release,
                       runners: input.runners,
                       start: () => {
                           entry.started = startable();
+                          if (entry.started) {
+                              input.send({ invocationId: id, type: 'invoke-started' });
+                          }
                           return entry.started;
                       },
                   })
@@ -189,6 +193,7 @@ export async function createInvocationHandler(input: InvocationHandlerInput) {
             ending: before === undefined ? 'revoked' : 'archived',
         });
         await Promise.all([...keys].map((key) => queue.settled(key)));
+        await input.stopRuns?.(agentId, before);
     }
 
     async function archive(command: SessionArchiveCommand) {
@@ -235,19 +240,12 @@ export async function createInvocationHandler(input: InvocationHandlerInput) {
     return {
         connected: async () => {
             offline.release();
-            const records = await ledger.list();
-            const unconfirmed = records
-                .flatMap((record) =>
-                    record.state === 'finished' && record.confirmedAt === undefined ? [record] : []
-                )
-                .sort((a, b) => a.acceptedAt.localeCompare(b.acceptedAt));
-            for (const record of unconfirmed) {
-                if (!input.send(record.result)) {
-                    break;
+            for (const [invocationId, entry] of active) {
+                if (entry.started) {
+                    input.send({ invocationId, type: 'invoke-started' });
                 }
             }
-            const pruned = await ledger.prune(Date.now(), records);
-            for (const invocationId of pruned) {
+            for (const invocationId of await resendUnconfirmed(ledger, input.send)) {
                 agentByInvocation.delete(invocationId);
             }
             await processes.resend();

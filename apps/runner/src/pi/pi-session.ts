@@ -116,6 +116,7 @@ export function piSession(deps: {
 }) {
     const { handle } = deps;
     let turn: PiTurn | null = null;
+    let stored = deps.isResume;
     let released = false;
     const idle = async () => {
         await turn?.settle();
@@ -142,6 +143,9 @@ export function piSession(deps: {
             return handle.sessionId;
         },
         isResume: deps.isResume,
+        get isStored() {
+            return stored;
+        },
         sessionId: handle.sessionId,
         async startTurn({ prompt, signal }) {
             if (released) {
@@ -162,6 +166,7 @@ export function piSession(deps: {
                 prompt
             );
             turn = next;
+            stored ||= next.isSubmitted;
             return {
                 events: next.events,
                 settle: () => next.settle(),

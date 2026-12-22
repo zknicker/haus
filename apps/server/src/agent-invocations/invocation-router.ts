@@ -3,9 +3,9 @@ import {
     dispatchIdOf,
     type InvocationResultFrame,
     type InvokeResult,
-    invocationGraceMs,
     invokeAcceptedSchema,
     invokeResultSchema,
+    invokeStartedSchema,
 } from '@haus/api';
 import { onAgentLifecycle } from '../agent-delivery/lifecycle.ts';
 import type { ComputerConnections } from '../computers/connections.ts';
@@ -26,6 +26,7 @@ import {
     recordSentRefusal,
     recordUnknown,
 } from './invocation-store.ts';
+import { createInvocationWindows } from './invocation-window.ts';
 import {
     announceDesktopActivity,
     dropUnstarted,
@@ -46,7 +47,7 @@ interface SessionArchiveTarget {
 interface RouterInput {
     appOrigin: string;
     clock: InvocationClock;
-    computers: Pick<ComputerConnections, 'isOnline' | 'send'>;
+    computers: Pick<ComputerConnections, 'hasAttachment' | 'isOnline' | 'send'>;
     db: HausDatabase;
     runner: Pick<RunnerLink, 'send'>;
 }
@@ -64,6 +65,7 @@ function routeInvocations(input: RouterInput) {
     const byDispatch = new Map<string, string>();
     const undelivered = new Map<string, InvocationResultFrame>();
     const fenceEpochs = createFenceEpochs();
+    const answering = new Set<string>();
     const desktopLeases = createDesktopLeases(clock);
     const stopSettleWatch = onAgentLifecycle((event) => {
         if (event.phase !== 'settled') {
@@ -85,7 +87,7 @@ function routeInvocations(input: RouterInput) {
 
     function forget(invocationId: string) {
         const invocation = open.get(invocationId);
-        invocation?.grace.cancel();
+        invocation?.window.cancel();
         open.delete(invocationId);
         if (invocation) {
             byDispatch.delete(dispatchIdOf(invocation.key));
@@ -99,18 +101,12 @@ function routeInvocations(input: RouterInput) {
         }
     }
 
-    function armGrace(invocationId: string, timeoutMs: number) {
-        return clock.schedule(() => {
-            void expire(invocationId).catch((error: unknown) =>
-                console.error('[haus] invocation grace failed', error)
-            );
-        }, timeoutMs + invocationGraceMs);
-    }
-
     async function expire(invocationId: string) {
         const invocation = open.get(invocationId);
         forget(invocationId);
-        dropUnstarted(computers, invocationId, invocation);
+        if (invocation) {
+            dropUnstarted(computers, invocation.computerId, invocationId);
+        }
         const record = await recordUnknown(db, invocationId);
         if (record && invocation) {
             answer(
@@ -119,16 +115,28 @@ function routeInvocations(input: RouterInput) {
         }
     }
 
+    const windows = createInvocationWindows({ clock, computers, expire, open });
+
+    function announceStarted(invocation: OpenInvocation) {
+        input.runner.send({
+            ...invocation.key,
+            agentId: invocation.command.agentId,
+            type: 'invocation-started',
+        });
+    }
+
     const request = createInvocationRequests({
+        announceStarted,
         answer,
         appOrigin,
-        armGrace,
+        awaitStart: windows.awaitStart,
         byDispatch,
         computers,
         db,
         desktopLeases,
         fenceEpochs,
         forget,
+        isAnswering: (invocationId) => answering.has(invocationId),
         open,
     });
 
@@ -143,6 +151,19 @@ function routeInvocations(input: RouterInput) {
     }
 
     async function settle(computerId: string, result: InvokeResult, local?: OpenInvocation) {
+        answering.add(result.invocationId);
+        try {
+            await settleResult(computerId, result, local);
+        } finally {
+            answering.delete(result.invocationId);
+        }
+    }
+
+    async function settleResult(
+        computerId: string,
+        result: InvokeResult,
+        local: OpenInvocation | undefined
+    ) {
         const invocation = local ?? open.get(result.invocationId);
         const settlement = await recordResult(db, computerId, result);
         if (!local) {
@@ -181,7 +202,7 @@ function routeInvocations(input: RouterInput) {
         }
     }
 
-    const { fence, fenceHeld, reattach } = reattachInvocations({
+    const { attaching, fence, reattach } = reattachInvocations({
         answer,
         appOrigin,
         computers,
@@ -205,7 +226,7 @@ function routeInvocations(input: RouterInput) {
                 console.error('[haus] invocation reattach failed', error)
             );
         },
-        computerAttaching: fenceHeld,
+        computerAttaching: attaching,
         fenceAgent(target: { agentId: string; computerId: string; serverId: string }) {
             fenceEpochs.bump(target);
             desktopLeases.releaseAgent(target.agentId, target);
@@ -227,6 +248,16 @@ function routeInvocations(input: RouterInput) {
                     invocation.accepted = true;
                 }
                 await recordAccepted(db, accepted.data.invocationId, computerId);
+                return true;
+            }
+            const started = invokeStartedSchema.safeParse(frame);
+            if (started.success) {
+                const { invocationId } = started.data;
+                const invocation = open.get(invocationId);
+                if (invocation?.computerId === computerId && !invocation.started) {
+                    windows.start(invocationId, invocation);
+                    announceStarted(invocation);
+                }
                 return true;
             }
             const result = invokeResultSchema.safeParse(frame);

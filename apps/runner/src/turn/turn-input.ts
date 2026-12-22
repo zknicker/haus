@@ -7,6 +7,7 @@ import {
     composeIssueAssignmentInput,
     composeIssueEventInput,
     composeProcessExitInput,
+    composeTurnCutInput,
     composeTurnContent,
     composeUnknownToolCalls,
 } from '@haus/agent-prompt';
@@ -96,6 +97,9 @@ function composeChatlessBody(
     }
     if (start.processExit) {
         return composeProcessExitInput(start.processExit);
+    }
+    if (start.turnCut) {
+        return composeTurnCutInput(start.turnCut);
     }
     return start.driveConflict
         ? composeDriveConflictInput(start.driveConflict, start.agentName)

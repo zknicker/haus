@@ -200,14 +200,13 @@ Agent delivery, and MCP control fail closed. A Computer that cannot send the
 stable bootstrap frame is rejected and must be repaired with
 `haus-computer upgrade`; there is no old ordinary-protocol fallback.
 
-Update progress is stored per attachment in `computers` and refreshed from the
-shared Computer-local update record, so every attached Server sees the same
-phase without receiving the initiating User or Server identity. Download and
-signature verification run while turns may continue. `waiting-for-agents`
-closes local and Server admission, waits for every active-run marker to clear
-without a deadline, then the verified `Haus Computer.app` replaces the installed bundle and the
-resident service restarts every Server attachment daemon. Queued Server work drains
-after reconnect.
+Update progress is stored per attachment in `computers` and refreshed from the shared Computer-local
+update record, so every attached Server sees the same phase without receiving the initiating User or
+Server identity. Download and signature verification run while turns may continue.
+`waiting-for-agents` waits up to ten minutes for Agents' background processes while commands keep
+running. `installing` closes Server admission and waits for running commands, also up to ten
+minutes, then the verified `Haus Computer.app` replaces the installed bundle and the resident
+service restarts every Server attachment daemon. Queued Server work drains after reconnect.
 
 Only Owners and Admins can attach Computers. `computer.list` shows Owners and Admins every
 Computer and a plain member only the Computers they attached, with the same fields; a member who

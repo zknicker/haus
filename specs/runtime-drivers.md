@@ -78,6 +78,50 @@ restore brings both back together. Today that is the nightly local backup on the
 database dump once the volume exists. Off-machine backup is future work and must include it too.
 When a restore is impossible, each Agent falls back to the reset path below.
 
+### Drain
+
+A deploy replaces the runner, and a turn in progress must not die with it. On `SIGTERM` the runner
+drains (`apps/runner/src/drain-runner.ts`):
+
+1. It sends `runner-draining` and takes no new start. The Server stops dispatching to it, so new
+   work stays queued for the next runner and nothing fails. Running turns keep their socket, tools
+   and invocations.
+2. Running turns get five minutes (`drainLimitMs`) to finish. A Captain's reply takes about a
+   minute, and a turn that opens a pull request about five, caught on average partway through. A
+   longer drain finishes few more turns and makes every new message wait behind them.
+3. The runner cuts what is left: it cancels open invocations and aborts each turn, which settles
+   `interrupted` with the failure kind `update` and code `runner-replaced`. It waits at most 40
+   seconds (`cutSettleMs`) for those turns to report.
+4. It closes the socket after its last frame and exits. A second `SIGTERM`, or `SIGINT`, skips the
+   rest of the drain.
+
+The container's `stop_grace_period` and the deploy's `docker stop` allow 360 seconds, more than the
+three steps can take, so Docker kills only a runner that hangs. A runner that reconnects while
+draining says so again. Two runners never overlap: one writer owns the volume's sessions and ledger.
+
+### Continuing a cut turn
+
+A turn cut by a drain, a runner restart or a crash continues by itself on its own session. The
+Server judges the settled run (`apps/server/src/agent-delivery/turn-cut.ts`):
+
+- **It left output.** The Server queues one `turn_cut` inbox item for that run, and the Agent wakes
+  with a short text: what cut the turn, that calls with a result already ran and are not run again,
+  and that a call without a result may have taken effect. The dedupe key is the run, so one cut
+  makes at most one continuation.
+- **It left none.** Its original inbox items requeue, as they do for any turn that did nothing.
+- **It crashed again and again.** A crash counts as a failure toward the wake pause. The third in a
+  row settles `failed`, pauses the Agent and tells the person. A drain is not a failure and never
+  counts.
+- **A person stopped it.** It never continues, and Stop also retires a continuation still queued.
+
+Nothing is replayed. The harness reopens the session, and dispatches still `accepted` stay
+`unknown`. The App shows the cut turn as paused by a Haus update or restart, not as failed. A
+memory tidy is not continued; the next one covers it.
+
+The runner writes an Agent's session record as soon as the harness has stored the session: for
+Claude, at the first message that names it; for Pi, once the prompt is submitted. A first turn that
+fails or is cut keeps its session.
+
 ### Capacity
 
 The runner runs one turn per Agent at a time (ADR 0011) and many Agents at once. It keeps a warm
@@ -802,11 +846,12 @@ with its run's last record.
 A runner that starts with records still `accepted` marks each `unknown`, writes it to the Agent's
 execution journal for that run, and never sends it again. A run the runner finds still `accepted`
 is never relaunched: when the Server resends its start, the runner settles it failed with
-`runner-crashed`. Every settled run, crashed or not, reports `outputProduced` when it sent a
-message or the ledger holds any dispatch for it, so the Server does not requeue work whose effects
-may already exist; a failed run with neither reports none, and its inbox requeues. The Agent's next turn opens by naming the tool calls left
-`unknown`, once, so its next move is a new model decision that checks their effects first, never
-a replay.
+`runner-crashed`, and the Server [continues it](#continuing-a-cut-turn) in a new run. Every settled
+run, crashed or not, reports `outputProduced` when it sent a message or the ledger holds any
+dispatch for it, so the Server does not requeue work whose effects may already exist; a failed run
+with neither reports none, and its inbox requeues. The Agent's next turn opens by naming the tool
+calls left `unknown`, once, so its next move is a new model decision that checks their effects
+first, never a replay.
 
 ### Agent API requests
 
@@ -843,7 +888,8 @@ per path.
 ### Operations
 
 Every operation has the same timeout as Claude Code's Bash tool: 120 s by default and 600 s at
-most (`invocationTimeoutMs`). A turn itself has no time limit; Stop ends it.
+most (`invocationTimeoutMs`), counted from the moment the Computer starts it. A turn itself has no
+time limit; Stop ends it.
 
 | `operation.kind` | Payload |
 | --- | --- |
@@ -883,7 +929,9 @@ most (`invocationTimeoutMs`). A turn itself has no time limit; Stop ends it.
    ledger holds and never runs again. A new id is written to the ledger as `accepted` and synced
    to disk. Only then does the Computer send `invoke-accepted` and start the operation.
 5. **Run.** An Agent's invocations run one at a time, in arrival order, after any drive pull in
-   progress for that Agent.
+   progress for that Agent. When a call's turn comes the Computer sends `invoke-started` and starts
+   its timeout, and the Server relays `invocation-started` to the runner. A Computer that reconnects
+   sends it again for a call still running.
 6. **Result.** The Computer writes the result to the ledger, then sends `invoke-result`. The
    Server records the outcome, answers the runner with `invocation-result`, and confirms to the
    Computer with `invoke-result-ack`. The Computer resends every unconfirmed result on each
@@ -897,7 +945,7 @@ most (`invocationTimeoutMs`). A turn itself has no time limit; Stop ends it.
 | `failed` | The operation refused its input and changed nothing (no match for `old_str`, a bad patch, a missing file). | The refusal |
 | `timed-out` | The timeout fired and the process group was killed. | The partial output and the timeout |
 | `cancelled` | Stop or the turn's abort killed it, or it never started because its start deadline passed. | The partial output |
-| `unknown` | Accepted or possibly accepted, with no result inside the grace: the Computer crashed, disconnected, or answered too late. | It may or may not have run; check its effects before running it again |
+| `unknown` | Accepted or possibly accepted, with no result inside its window: the Computer crashed, disconnected, or answered too late. | It may or may not have run; check its effects before running it again |
 | `offline` | The Server never sent `invoke`. Nothing ran. | The machine is offline; `haus` and `execute` still work |
 
 The outcome text rides the tool result, never the prompt.
@@ -909,7 +957,7 @@ acknowledgement never runs a command twice. The model may choose to run a comman
 a new tool call and a new invocation.
 
 **Unknown is terminal.** Once the Server records an invocation as `unknown`, from the Computer,
-the grace below, or the runner, no path sends its `invoke` again. That includes a resend queued
+the windows below, or the runner, no path sends its `invoke` again. That includes a resend queued
 for a reconnect: the Server drops every pending send for an invocation the moment it turns
 `unknown`. An `invocation-request` that repeats its key gets `unknown` back. A result that already
 exists still reconciles: the Server records a late `invoke-result` on the invocation (its
@@ -918,40 +966,50 @@ does not deliver it to the model or change the outcome the model saw. The run's 
 journal keeps the `unknown` the model saw, so the invocation record is the only place a late
 result lands.
 
-**Grace.** Each invocation gets its timeout plus 30 seconds (`invocationGraceMs`). The Server is
-canonical: it decides `unknown`, and the runner relays that answer, so the record never disagrees
-with what the model saw. The window is a timer per open invocation, armed when the Server sends
-`invoke`. Past it the invocation turns
-`unknown` and the runner gets that answer, whether the Computer stayed connected or not; a result
-after that is late. A dropped socket neither shortens nor extends the window. It only adds the
-reconnect resend: a reconnect inside the window resends unaccepted `invoke` frames and receives
-pending results. An unaccepted invocation that was cancelled, or whose run has settled, is not
-resent: it gets `invoke-cancel` and runs out its window, because only the Computer's ledger knows
-whether it ever arrived. The PostgreSQL record decides every race between a result and the grace,
-so exactly one of them answers the runner.
+**Windows.** The Server is canonical: it decides `unknown`, and the runner relays that answer, so
+the record never disagrees with what the model saw. It keeps one timer per open invocation
+(`apps/server/src/agent-invocations/invocation-window.ts`):
+
+- **Not accepted.** 60 seconds from the send (`invocationAcceptBoundMs`). A connected Computer
+  accepts within milliseconds, so this covers a dropped socket and its reconnect.
+- **Accepted, waiting its turn.** The wait costs the call none of its timeout. Every 60 seconds the
+  Server checks that the Computer is still attached, and a call whose Computer is gone turns
+  `unknown`. The whole wait ends at 30 minutes (`invocationQueueBoundMs`), three of the longest
+  commands ahead of it.
+- **Started.** Its timeout plus 30 seconds (`invocationGraceMs`), counted from `invoke-started`.
+
+Past its window the invocation turns `unknown` and the runner gets that answer; a result after that
+is late. A dropped socket does not change a started call's window. It adds the reconnect resend: a
+reconnect inside the window resends unaccepted `invoke` frames and receives pending results. An
+unaccepted invocation that was cancelled, or whose run has settled, is not resent: it gets
+`invoke-cancel` and runs out its window, because only the Computer's ledger knows whether it ever
+arrived. The PostgreSQL record decides every race between a result and a window, so exactly one of
+them answers the runner.
 
 **A call never starts after `unknown`.** Every `invoke` carries `notAfter`, the request time plus
-the timeout plus the grace, so a reconnect resend keeps the original deadline. The Computer checks
-it, and marks the call started, right before it dispatches the operation, after the per-Agent
-queue, the Drive hold, the offline hold, environment setup, and any worktree cleanup wait. A
-call past it settles `cancelled` with "Cancelled before it started." and never runs. When the
-grace turns a call `unknown`, the Server also sends `invoke-cancel` with `dropIfNotStarted` to a
-connected Computer: a call still waiting is cancelled the same way, and a call already running
-ignores it, finishes, and its result is recorded late. The deadline is compared against the
-Computer's clock, so a skewed clock moves it by the skew. A Server that starts turns every invocation still `sent` or
-`accepted` `unknown`, because it keeps no operation to resend. An answer the runner socket cannot
-take waits in memory and goes out when the runner attaches again.
+the 30-minute queue bound, so a reconnect resend keeps the original deadline. The Computer checks
+it, and marks the call started, right before it dispatches the operation, after the per-Agent queue,
+the Drive hold, the offline hold, environment setup, and any worktree cleanup wait. A call past it
+settles `cancelled` with "Cancelled before it started." and never runs. When a window turns a call
+`unknown`, the Server also sends `invoke-cancel` with `dropIfNotStarted`: a call still waiting is
+cancelled the same way, and a call already running ignores it, finishes, and its result is recorded
+late. A Computer that was away gets the same cancel for every call that turned `unknown` inside the
+queue bound, before the Server accepts its connection, so a call it held while offline is dropped
+before it could start. The deadline is compared against the Computer's clock, so a skewed clock
+moves it by the skew. A Server that starts turns every invocation still `sent` or `accepted`
+`unknown`, because it keeps no operation to resend. An answer the runner socket cannot take waits in
+memory and goes out when the runner attaches again.
 
 The runner holds a backstop past that bound on its side. A drop of its own Server socket abandons
 nothing: a start the Server resends for a run already running only re-acknowledges it, so the run
-keeps its tools and its open invocations still receive their results. Each open invocation
-resolves `unknown` on its own at its timeout plus the grace plus 5 seconds
-(`invocationRunnerMarginMs`), counted from its request. The margin covers the time between the
-runner sending the request and the Server arming its window. While the runner socket is up, the
-Server's answer always arrives first, so the runner's timer fires only when no answer can arrive,
-and no tool call waits forever.
-`haus` commands and `execute` programs end at their own timeouts, and their machine paths and
-`browser` calls are invocations under the same bound.
+keeps its tools and its open invocations still receive their results. Each open invocation resolves
+`unknown` on its own 5 seconds (`invocationRunnerMarginMs`) past the Server's bound: the queue bound
+until `invocation-started` arrives, then its timeout plus the grace. When the runner reattaches it
+sends every open `invocation-request` again, so a call the Server lost in its own restart answers
+`unknown` at once instead of at the backstop. While the runner socket is up, the Server's answer
+always arrives first, so the runner's timer fires only when no answer can arrive, and no tool call
+waits forever. `haus` commands and `execute` programs end at their own timeouts, and their machine
+paths and `browser` calls are invocations under the same bound.
 
 ### Cancellation
 
@@ -1011,14 +1069,14 @@ frame carries a reference: `{ kind: 'attachment', attachmentId, mediaType, sizeB
   `GET /computer/invocations/:invocationId/payloads/:attachmentId` and checks the digest and size
   before it writes. Bytes up to 700 KiB ride the frame as base64, which keeps the frame under
   1 MiB. R2 builds the Computer side, and R3 builds both routes on the Server.
-- The runner reads a result payload with `GET /api/agent/invocation-payloads/:attachmentId`,
-  its run credential as the bearer, and checks the digest and size against the reference
+- The runner reads a result payload with `GET /api/agent/invocation-payloads/:attachmentId`, its run
+  credential as the bearer, and checks the digest and size against the reference
   (`readInvocationPayload` in `apps/runner/src/invocations/invocation-payload.ts`). The runner's
-  invocation client swaps every attachment reference for its bytes before a tool sees the
-  result, so `view` images and `haus` machine-path reads take one shape. The invocation stays
-  open until its payload is read, so the download runs under the same timeout plus grace, and a
-  cancel or Stop aborts it. A download cut off that way keeps the outcome the Server recorded
-  and tells the model the bytes could not be read.
+  invocation client swaps every attachment reference for its bytes before a tool sees the result, so
+  `view` images and `haus` machine-path reads take one shape. The invocation stays open until its
+  payload is read, so the download runs under the same window, and a cancel or Stop aborts it. A
+  download cut off that way keeps the outcome the Server recorded and tells the model the bytes
+  could not be read.
 - The runner uploads with `PUT /api/agent/invocation-payloads?toolCallId=<id>&seq=<n>`, its run
   credential as the bearer and the media type as `Content-Type`
   (`uploadInvocationPayload` in `apps/runner/src/invocations/invocation-payload.ts`). The Server
@@ -1123,15 +1181,17 @@ never attaches after the cutover. An older Computer connects update-required.
 | --- | --- | --- |
 | `invoke` | Server → Computer | `invocationId`, `agentId`, `runId`, `operation` (its bytes inline or an attachment reference), `timeoutMs`, `notAfter` |
 | `invoke-accepted` | Computer → Server | `invocationId` |
+| `invoke-started` | Computer → Server | `invocationId` |
 | `invoke-result` | Computer → Server | `invocationId`, `outcome`, `exitCode?`, `output` (inline or an attachment reference), `truncated`, `logPath?` |
 | `invoke-result-ack` | Server → Computer | `invocationId` |
 | `invoke-cancel` | Server → Computer | `invocationId`, `dropIfNotStarted?` |
 
 R2 bumps the protocol to 39 for these frames. Protocol 50 adds the required `notAfter` start
-deadline to `invoke` and the optional `dropIfNotStarted` to `invoke-cancel`. Their schemas live in
+deadline to `invoke` and the optional `dropIfNotStarted` to `invoke-cancel`. Protocol 55 adds
+`invoke-started`. Their schemas live in
 `packages/haus-api/src/agent-invocations.ts`, and the three Server → Computer frames are members of
 `agentCommandSchema`. R3's invocation router (`apps/server/src/agent-invocations/`) sends
-`invoke`, and the Computer ingest chain hands it the two upstream frames.
+`invoke`, and the Computer ingest chain hands it the three upstream frames.
 
 **Computer protocol, added by R4b (version 43):** `drive-pull` and `drive-push`
 (Server → Computer, `agentId`, `runId`, and `sessionGeneration`, in `packages/haus-api/src/agent-drive-sync.ts`). The
@@ -1217,11 +1277,12 @@ Codex installs and inventory, and updates.
 | A crash after accepting and before the result reports `unknown` and never runs the command again | `apps/computer/src/invocations/ledger-crash.test.ts` | R2 |
 | A resent `invoke` whose acknowledgement was lost returns the ledger's answer and runs nothing | `apps/computer/src/invocations/ledger-replay.test.ts` | R2 |
 | Timeout and cancel kill the process group and return partial output | `apps/computer/src/invocations/run.test.ts` | R2 |
-| A call held offline or queued until past its `notAfter` never runs, the expiry cancel drops a waiting call, and a running call ignores it and still reports | `apps/computer/src/invocations/start-deadline.test.ts` | Protocol 50 |
+| A call held offline or queued until past its `notAfter` never runs, the expiry cancel drops a waiting call, a running call ignores it and still reports, and a wait longer than the timeout costs a call none of it | `apps/computer/src/invocations/start-deadline.test.ts` | Protocol 50 |
 | A Computer that restarts after recording `unknown` answers every resent `invoke` with `unknown` and never runs it | `apps/computer/src/invocations/ledger-crash.test.ts` | R2 |
 | An Agent with no machine, a detached one, or one in update-required mode gets `offline` at once, recorded and with nothing sent, and a turn with only `haus` calls completes | `apps/server/test/agent-invocations-offline.test.ts` | R3 |
 | After an acknowledgement is lost and the Computer reconnects, an invocation already `unknown` is never sent again, a connected Computer that answers past the grace gets the drop-if-not-started cancel and leaves it `unknown` as the runner saw it, and a late result is recorded without reaching the model | `apps/server/test/agent-invocations-unknown.test.ts` | R3 |
 | An invocation is sent once with its clamped timeout and its `notAfter`, its result is recorded, answered, and acknowledged, a repeated key sends nothing, a cancel reaches the Computer, and a reconnect resends unaccepted `invoke` frames and cancels a settled run's | `apps/server/test/agent-invocations-routing.test.ts` | R3 |
+| A call that waits past its own timeout still runs and answers, one never started ends `unknown` at the queue bound, and one whose Computer is gone ends `unknown` and is dropped before that Computer attaches again | `apps/server/test/agent-invocations-queue.test.ts` | Protocol 55 |
 | A payload is stored and read only under its invocation and Computer, its digest and size match, a run reads only its own invocations' payloads, and no general attachment route reads or attaches one | `apps/server/test/agent-invocation-payloads.test.ts`, `apps/runner/src/invocations/invocation-results.test.ts` | R3 |
 | A result or write over 1 MiB moves as an attachment reference, and no frame exceeds 1 MiB | `apps/computer/src/invocations/large-payload.test.ts` | R2 |
 | A runner upload binds to its dispatch key, a 2 MiB `haus` write reaches the machine through the Computer download with a matching digest, and another run, tool call, or Agent can neither bind nor read it | `apps/server/test/agent-invocation-uploads.test.ts`, `apps/runner/src/haus/haus-cli.test.ts` | R3c |
@@ -1233,11 +1294,14 @@ Codex installs and inventory, and updates.
 | A `haus` path argument never reads the runner's disk: workspace commands are refused, path flags read the machine, and every CLI command is classified | `apps/runner/src/haus/haus-cli.test.ts`, `command-access.test.ts` | R3 |
 | A runner crash after recording a dispatch accepted reports `unknown` and never sends it again | `apps/runner/src/dispatch/dispatch-ledger-crash.test.ts` | R3 |
 | A run a crashed runner left accepted settles `runner-crashed` without relaunching, with output when it dispatched anything, and the next turn names its unknown tool calls | `apps/runner/src/turn/crash-recovery.test.ts`, `turn-input.test.ts` | R3 |
+| A draining runner takes no new start, lets a running turn finish, cuts it at the limit, and never outlasts the container's grace | `apps/runner/src/drain-runner.test.ts`, `drain-limits.test.ts` | Runner drain |
+| A cut turn continues once on its own session, a command it had open is not sent again, a third crash in a row stops and tells the person, and a turn a person stopped never continues | `apps/server/test/turn-cut-delivery.test.ts`, `apps/runner/src/turn/turn-continuation.test.ts` | Runner drain |
+| A first turn that fails or is killed keeps its session for the next turn | `apps/runner/src/turn/session-keeping.test.ts`, `apps/runner/src/claude/claude-session-keeping.test.ts` | Runner drain |
 | A repeated `Haus-Dispatch-Id` on a mutating Agent API route returns the stored result and mutates nothing; one with a different body is refused with `IDEMPOTENCY_KEY_REUSED` | `apps/server/test/agent-api-dispatch-id.test.ts` | R3 |
 | A repeated MCP dispatch id never calls upstream twice | `apps/server/test/mcp-dispatch-id.test.ts` | R3 |
 | A turn stuck on an open tool call trips the no-progress deadline | `apps/runner/src/turn/observe-turn.test.ts` | R3 |
-| A start resent after a runner reconnect reattaches the running run, its open invocation still resolves, and an invocation never answered resolves `unknown` at its timeout plus the grace and margin | `apps/runner/src/server-link.test.ts` | R3 |
-| While the runner socket is up, the Server's answer at or just past the timeout plus the grace is what the model sees, never a runner-decided `unknown` | `apps/runner/src/invocations/invocation-window.test.ts` | R3 |
+| A start resent after a runner reconnect reattaches the running run, its open invocation is asked for again and still resolves, and an invocation never answered resolves `unknown` at the queue bound plus the margin | `apps/runner/src/server-link.test.ts` | R3 |
+| While the runner socket is up, the Server's answer at or just past the timeout plus the grace is what the model sees, never a runner-decided `unknown`, and that window counts from the call's start | `apps/runner/src/invocations/invocation-window.test.ts` | R3 |
 | The runner socket refuses a wrong token, a start reaches the runner with a working run credential while the Computer is offline, and settle, Stop, and reconnect behave as on Computers | `apps/server/test/runner-socket-auth.test.ts`, `runner-delivery.test.ts`, `agent-invocations-offline.test.ts` | R3 |
 | The runner cannot import Server or PostgreSQL modules, and Computer code makes no model calls | `scripts/lint/haus-rules/runner-boundary.cases.mjs`, `computer-no-model-calls.cases.mjs` | R3 |
 | The SDK runs with native tools off and only `mcp__haus__*` tools reachable | `apps/runner/src/claude/claude-tools-live.test.ts`, `claude-driver-live.test.ts` | R3 |

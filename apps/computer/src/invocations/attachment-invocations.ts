@@ -5,6 +5,7 @@ import { closeAgentBrowserSession } from '../browser/agent-command.ts';
 import { agentDesktopToolsRoot } from '../desktop/agent-desktop-binary.ts';
 import { driveSyncFrames } from '../drive/drive-sync-frames.ts';
 import { removeArchivedWorktrees } from '../repos/agent-worktrees.ts';
+import { attachmentWorkspaces } from '../task-workspace/attachment-workspaces.ts';
 import { bashRunner } from './bash.ts';
 import { createBrowserRunner } from './browser.ts';
 import { createDesktopRunner } from './desktop.ts';
@@ -52,6 +53,11 @@ export function attachmentInvocations(
     const driveSync = driveSyncFrames(join(serverRoot, 'agents'), attachment, {
         track: (operation) => daemonWork.track(operation),
     });
+    const workspaces = attachmentWorkspaces({
+        dataRoot,
+        send: (frame) => daemonWork.send(frame),
+        serverId: attachment.serverId,
+    });
     let handler: InvocationHandler | null = null;
     const arrivals: Arrival[] = [];
     const deliver = (ready: InvocationHandler, arrival: Arrival) => {
@@ -76,6 +82,7 @@ export function attachmentInvocations(
                 dataRoot,
                 attachment.serverId
             ).catch(logFailure);
+            workspaces.announceLive();
             if (handler) {
                 deliver(handler, { kind: 'connected' });
                 return;
@@ -139,10 +146,11 @@ export function attachmentInvocations(
             'file-write': fileWriteRunner,
             'process-kill': processKillRunner,
             'process-read': processReadRunner,
-            'repo-checkout': createRepoCheckoutRunner(join(serverRoot, 'agents')),
+            'repo-checkout': createRepoCheckoutRunner(join(serverRoot, 'agents'), workspaces),
             'view-image': viewImageRunner,
         },
         send: (frame) => daemonWork.send(frame),
+        stopRuns: workspaces.stopAgent,
     }).then(
         (ready) => {
             handler = ready;

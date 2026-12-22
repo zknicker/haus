@@ -29,6 +29,13 @@ export class RunnerCrashedError extends Error {
     }
 }
 
+export class RunnerReplacedError extends Error {
+    constructor() {
+        super('A newer runner replaced this one while the turn was running.');
+        this.name = 'RunnerReplacedError';
+    }
+}
+
 export function turnFailureFields(error: unknown) {
     const fingerprint = failureFingerprint(errorText(error));
     return {
@@ -52,7 +59,10 @@ export function classifyFailure(error: unknown) {
         return failure('turn-stalled', 'timeout');
     }
     if (error instanceof RunnerCrashedError) {
-        return failure('runner-crashed', 'unknown');
+        return failure('runner-crashed', 'restart');
+    }
+    if (error instanceof RunnerReplacedError) {
+        return failure('runner-replaced', 'update');
     }
     if (error instanceof SessionFailureError && error.category === 'access') {
         return failure('authentication-required', 'authentication');

@@ -8,12 +8,13 @@ export interface OpenInvocation {
     command: InvokeCommand;
     computerId: string;
     fenced: boolean;
-    grace: { cancel(): void };
     homeComputerId: string | null;
     key: DispatchKey;
     runSettled: boolean;
     serverId: string;
+    started: boolean;
     stopped: boolean;
+    window: { cancel(): void };
 }
 
 export interface FenceTarget {
@@ -55,16 +56,10 @@ export function stopDesktopCommands(
 
 export function dropUnstarted(
     computers: Pick<ComputerConnections, 'send'>,
-    invocationId: string,
-    invocation: OpenInvocation | undefined
+    computerId: string,
+    invocationId: string
 ) {
-    if (invocation) {
-        computers.send(invocation.computerId, {
-            dropIfNotStarted: true,
-            invocationId,
-            type: 'invoke-cancel',
-        });
-    }
+    computers.send(computerId, { dropIfNotStarted: true, invocationId, type: 'invoke-cancel' });
 }
 
 export function stoppedResult(invocationId: string) {

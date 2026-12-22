@@ -114,20 +114,68 @@ test('the expiry cancel drops a call that waits on worktree cleanup', async () =
     expect(await Bun.file(counter).exists()).toBe(false);
 });
 
-async function callWaitingOnCleanup() {
+test('a wait longer than the timeout costs the call none of it', async () => {
+    const { counter, frames, handler, nextResult, releaseCleanup } =
+        await callWaitingOnCleanup(150);
+
+    handler.receive({ ...invoke('inv-2', 'sleep 0.4'), agentId: 'agt_neighborneighbor' });
+    await nextResult;
+    expect(startedIds(frames)).toEqual(['inv-2']);
+    releaseCleanup();
+    await handler.settled();
+
+    expect(startedIds(frames)).toEqual(['inv-2', 'inv-1']);
+    expect(outcomes(frames).at(-1)).toEqual({
+        invocationId: 'inv-1',
+        outcome: 'completed',
+        text: '(no output)',
+    });
+    expect(await readFile(counter, 'utf8')).toBe('ran');
+});
+
+test('a reconnect says again which call is running', async () => {
+    const started = makeFifo('started');
+    const gate = makeFifo('gate');
+    const frames: unknown[] = [];
+    const handler = await createInvocationHandler(handlerInput(agentsRoot, frames));
+
+    handler.receive(invoke('inv-1', `echo started > ${started}; read line < ${gate}`));
+    handler.receive(invoke('inv-2', 'true'));
+    expect(await readFile(started, 'utf8')).toBe('started\n');
+    handler.disconnected();
+    await handler.connected();
+    expect(startedIds(frames)).toEqual(['inv-1', 'inv-1']);
+    await writeFile(gate, 'go\n');
+    await handler.settled();
+
+    expect(startedIds(frames)).toEqual(['inv-1', 'inv-1', 'inv-2']);
+});
+
+async function callWaitingOnCleanup(timeoutMs?: number) {
     const counter = join(root, 'counter');
     const attachment = makeFifo(join('servers', 'srv_1', 'attachment.json'));
     const frames: unknown[] = [];
-    const handler = await createInvocationHandler(handlerInput(agentsRoot, frames));
+    const nextResult = Promise.withResolvers<void>();
+    const handler = await createInvocationHandler({
+        ...handlerInput(agentsRoot, frames),
+        send: (frame) => {
+            frames.push(frame);
+            if (frame.type === 'invoke-result') {
+                nextResult.resolve();
+            }
+            return true;
+        },
+    });
     const cleanup = Promise.withResolvers<void>();
     const cleaning = withAgentCleanup(agentId, () => cleanup.promise);
 
-    handler.receive(invoke('inv-1', `printf ran >> ${counter}`));
+    handler.receive(invoke('inv-1', `printf ran >> ${counter}`, timeoutMs));
     await writeFile(attachment, '{}');
     return {
         counter,
         frames,
         handler,
+        nextResult: nextResult.promise,
         releaseCleanup: () => {
             cleanup.resolve();
             return cleaning;
@@ -135,7 +183,7 @@ async function callWaitingOnCleanup() {
     };
 }
 
-function invoke(invocationId: string, command: string) {
+function invoke(invocationId: string, command: string, timeoutMs = 5000) {
     return {
         agentId,
         invocationId,
@@ -143,9 +191,16 @@ function invoke(invocationId: string, command: string) {
         operation: { command, kind: 'bash' },
         runId: 'run-1',
         sessionGeneration: 1,
-        timeoutMs: 5000,
+        timeoutMs,
         type: 'invoke',
     };
+}
+
+function startedIds(frames: unknown[]) {
+    return frames.flatMap((frame) => {
+        const { invocationId, type } = frame as { invocationId: string; type: string };
+        return type === 'invoke-started' ? [invocationId] : [];
+    });
 }
 
 function outcomes(frames: unknown[]) {

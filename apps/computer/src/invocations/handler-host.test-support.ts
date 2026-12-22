@@ -1,6 +1,7 @@
 import { writeSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { createTaskWorkspaces } from '../task-workspace/task-workspaces.ts';
 import { bashRunner } from './bash.ts';
 import { createBrowserRunner } from './browser.ts';
 import { createDesktopRunner } from './desktop.ts';
@@ -13,6 +14,12 @@ import { processKillRunner, processReadRunner } from './processes/process-runner
 import { createRepoCheckoutRunner } from './repo-checkout.ts';
 
 export function invocationRunners(agentsRoot: string) {
+    const serverRoot = dirname(agentsRoot);
+    const workspaces = createTaskWorkspaces({
+        changed: () => undefined,
+        dataRoot: dirname(dirname(serverRoot)),
+        serverId: basename(serverRoot),
+    });
     return {
         bash: bashRunner,
         browser: createBrowserRunner({ browserRoot: join(agentsRoot, '..', 'browser') }),
@@ -22,7 +29,7 @@ export function invocationRunners(agentsRoot: string) {
         'file-write': fileWriteRunner,
         'process-kill': processKillRunner,
         'process-read': processReadRunner,
-        'repo-checkout': createRepoCheckoutRunner(agentsRoot),
+        'repo-checkout': createRepoCheckoutRunner(agentsRoot, workspaces),
         'view-image': viewImageRunner,
     } satisfies OperationRunners;
 }

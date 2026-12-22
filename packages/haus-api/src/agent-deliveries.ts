@@ -6,8 +6,8 @@ import { idSchema, timestampSchema } from './chat-contract-primitives.ts';
  * Inbox sources with no Chat: the sub-agent wake, a Drive push's conflicts (ADR 0054), and,
  * from ADR 0062, a background process's exit, an Issue assigned to the agent, a change on
  * an Issue it is derived for, and a crew Task's finished turn, for its Captain; and from ADR 0065,
- * a memory tidy. Each leads its own chatless run, and the Server schema's chat checks name exactly
- * these sources.
+ * a memory tidy; and a turn a runner restart or update cut, for the turn that continues it. Each
+ * leads its own chatless run, and the Server schema's chat checks name exactly these sources.
  */
 export const chatlessInboxSources = [
     'subagent',
@@ -17,6 +17,7 @@ export const chatlessInboxSources = [
     'issue_event',
     'crew_finish',
     'memory_tidy',
+    'turn_cut',
 ] as const;
 
 /** The chatless sources that coalesce: every queued item of one kind rides one run. */

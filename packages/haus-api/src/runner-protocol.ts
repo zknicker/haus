@@ -114,6 +114,17 @@ export const invocationResultFrameSchema = z
 
 export type InvocationResultFrame = z.infer<typeof invocationResultFrameSchema>;
 
+/** The Computer started the invocation, so the runner counts its timeout from here. */
+export const invocationStartedFrameSchema = z
+    .object({
+        ...dispatchKeySchema.shape,
+        agentId: idSchema,
+        type: z.literal('invocation-started'),
+    })
+    .strict();
+
+export type InvocationStartedFrame = z.infer<typeof invocationStartedFrameSchema>;
+
 export const invocationCancelFrameSchema = z
     .object({ ...dispatchKeySchema.shape, agentId: idSchema, type: z.literal('invocation-cancel') })
     .strict();
@@ -129,6 +140,9 @@ export const runnerInventoryFrameSchema = z
 
 export type RunnerInventoryFrame = z.infer<typeof runnerInventoryFrameSchema>;
 
+/** The runner is being replaced: it finishes the runs it holds and takes no new ones. */
+export const runnerDrainingFrameSchema = z.object({ type: z.literal('runner-draining') }).strict();
+
 export const runnerDownFrameSchema = z.union([
     runnerHelloAcceptedSchema,
     runnerStartFrameSchema,
@@ -138,6 +152,7 @@ export const runnerDownFrameSchema = z.union([
     runnerAgentResetCommandSchema,
     agentRetireCommandSchema,
     agentExecutionJournalAckSchema,
+    invocationStartedFrameSchema,
     invocationResultFrameSchema,
     runnerRuntimeSettingsFrameSchema,
     ...runnerModelConnectionDownFrameSchemas,
@@ -148,6 +163,7 @@ export type RunnerDownFrame = z.infer<typeof runnerDownFrameSchema>;
 export const runnerUpFrameSchema = z.union([
     runnerHelloSchema,
     runnerInventoryFrameSchema,
+    runnerDrainingFrameSchema,
     agentDeliveryAckSchema,
     agentNoticeAckSchema,
     agentTurnSummarySchema,

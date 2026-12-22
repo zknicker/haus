@@ -4,15 +4,25 @@ import type { RunnerWire } from '../src/agent-delivery/loop-host.ts';
 export class RecordingRunner implements RunnerWire {
     readonly sent: RunnerDownFrame[] = [];
     private agentIds: ReadonlySet<string> = new Set();
+    private draining = false;
     private online = false;
 
     attach(...agentIds: string[]) {
+        this.draining = false;
         this.online = true;
         this.agentIds = new Set(agentIds);
     }
 
     detach() {
         this.online = false;
+    }
+
+    drain() {
+        this.draining = true;
+    }
+
+    isDraining() {
+        return this.draining;
     }
 
     isOnline() {
