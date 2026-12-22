@@ -1,0 +1,46 @@
+diff --git a/dist/harness/compaction.d.ts b/dist/harness/compaction.d.ts
+index 02d9e3d..7809808 100644
+--- a/dist/harness/compaction.d.ts
++++ b/dist/harness/compaction.d.ts
+@@ -11,7 +11,7 @@ export type SummaryRequest = {
+     model: ModelRef;
+     thinkingLevel: ModelThinkingLevel;
+     streamOptions: ConversationStreamOptions;
+-    maxTokens: number;
++    maxTokens?: number;
+     /** Newest entry of the context the range was selected from. */
+     tail: EntryId;
+     /** First entry kept verbatim; the summary's `head`. */
+diff --git a/dist/harness/compaction.js b/dist/harness/compaction.js
+index a3b43df..2cd19ed 100644
+--- a/dist/harness/compaction.js
++++ b/dist/harness/compaction.js
+@@ -14,7 +14,7 @@ const SUMMARY_SUFFIX = "\n</summary>";
+ const SUMMARIZATION_SYSTEM_PROMPT = `You are a context summarization assistant. Your task is to read a conversation between a user and an AI assistant, then produce a structured summary following the exact format specified.
+ 
+ Do NOT continue the conversation. Do NOT respond to any questions in the conversation. ONLY output the structured summary.`;
+-const SUMMARIZATION_PROMPT = `The messages above are a conversation to summarize. Create a structured context checkpoint summary that another LLM will use to continue the work. If the conversation starts with an earlier summary, preserve its information and fold the newer messages into it.
++const SUMMARIZATION_PROMPT = `The messages above are a conversation to summarize. Create a structured context checkpoint summary that another LLM will use to continue the work. If the conversation starts with an earlier summary, rewrite it together with the newer messages into one summary: merge duplicates, collapse finished work to one line per item, and drop anything resolved or superseded. Keep open work, decisions, constraints, and preferences that still apply.
+ 
+ Use this EXACT format:
+ 
+@@ -45,7 +45,7 @@ Use this EXACT format:
+ - [Any data, examples, or references needed to continue]
+ - [Or "(none)" if not applicable]
+ 
+-Keep each section concise. Preserve exact file paths, function names, and error messages.`;
++Keep each section concise and the whole summary under about 6,000 words. Preserve exact file paths, function names, and error messages.`;
+ /**
+  * Built-in compaction task (spec §8.7): select an old prefix of the model context, summarize it, and place a summary
+  * entry whose `head` is the first kept entry. A compaction the generation owns blocks it and appends directly; a
+@@ -92,9 +92,8 @@ export const CompactionTask = defineTask({
+             const request = {
+                 attempt: 1,
+                 model: ref,
+-                thinkingLevel: agent.thinkingLevel,
++                thinkingLevel: ["off", "minimal", "low"].includes(agent.thinkingLevel) ? agent.thinkingLevel : "medium",
+                 streamOptions: settings.stream,
+-                maxTokens: Math.min(Math.floor(0.8 * policy.reserveTokens), model.maxTokens > 0 ? model.maxTokens : Number.POSITIVE_INFINITY),
+                 tail: view.entries.reduce((tail, entry) => (entry.id > tail ? entry.id : tail), firstKept),
+                 firstKept,
+             };

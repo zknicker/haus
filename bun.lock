@@ -321,12 +321,13 @@
     "@heroui-pro/react",
   ],
   "patchedDependencies": {
+    "@earendil-works/pi-durable@1.10.0": "patches/@earendil-works%2Fpi-durable@1.10.0.patch",
     "@heroui/react@3.2.9": "patches/@heroui%2Freact@3.2.9.patch",
     "@shadcn/react@0.1.0": "patches/@shadcn%2Freact@0.1.0.patch",
     "react-aria@3.54.0": "patches/react-aria@3.54.0.patch",
     "react-aria-components@1.23.0": "patches/react-aria-components@1.23.0.patch",
-    "react-router@7.13.1": "patches/react-router@7.13.1.patch",
     "react-stately@3.52.0": "patches/react-stately@3.52.0.patch",
+    "react-router@7.13.1": "patches/react-router@7.13.1.patch",
   },
   "overrides": {
     "@hono/node-server": "1.19.13",

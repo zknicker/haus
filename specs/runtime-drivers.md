@@ -229,10 +229,12 @@ about the session.
   Pi starts a successor run for any steer still queued when a run answers, so a Pi turn lasts until
   the conversation is idle. On abort, the harness withdraws every steer Pi has not placed and
   returns it through `unconsumedSteers()`, so the executor redelivers it as it does for Claude.
-- Pi compacts at a token threshold: the window less a reserve. Pi also caps the summary, reasoning
-  included, at 80 percent of that reserve, and a summary that hits the cap fails the turn. Each
-  summary folds in the last, so it grows with the session. The harness reserves 15 percent of the
-  model's window, held between Pi's default of 16,384 and 40,960 tokens, on every session it opens.
+- Pi compacts at a token threshold: the window less a reserve. The harness reserves 15 percent of
+  the model's window, held between Pi's default of 16,384 and 40,960 tokens, on every session it
+  opens. A summary Pi cannot finish fails the turn. Pi Durable is patched so the summary of an
+  endless session stays bounded: each one merges the last instead of preserving it, aims for about
+  6,000 words, uses the model's own output limit, and thinks at medium or below. See
+  [Dependency Patches](../docs/operations/dependency-patches.md) for when the patch goes.
 - A Pi compaction the answer waits on opens the `compaction` tool pair when it starts and settles
   it on the summary or the failure. One that runs in the background journals only its summary.
 - A turn left running by a crash is aborted when its store reopens, not resumed into a turn no one

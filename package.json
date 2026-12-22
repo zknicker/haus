@@ -104,6 +104,7 @@
     },
     "packageManager": "bun@1.4.4",
     "patchedDependencies": {
+        "@earendil-works/pi-durable@1.10.0": "patches/@earendil-works%2Fpi-durable@1.10.0.patch",
         "@shadcn/react@0.1.0": "patches/@shadcn%2Freact@0.1.0.patch",
         "react-stately@3.52.0": "patches/react-stately@3.52.0.patch",
         "react-aria-components@1.23.0": "patches/react-aria-components@1.23.0.patch",
