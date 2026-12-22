@@ -54,8 +54,13 @@ test('an Owner sees an Agent reminder in the Captain panel', async ({
         animations: 'disabled',
     });
 
-    await panel.getByRole('row', { name: /Local watchdog/u }).click();
     const sheet = page.getByRole('dialog');
+    await panel.getByRole('row', { name: /Local watchdog/u }).click();
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+
+    await panel.getByRole('row', { name: /Local watchdog/u }).click();
     await expect(sheet.getByRole('heading', { name: 'Local watchdog' })).toBeVisible();
     await expect(sheet.getByText('Recurring reminder', { exact: true })).toBeVisible();
     await expect(sheet.getByText('Daily at 9:00 AM', { exact: true })).toBeVisible();

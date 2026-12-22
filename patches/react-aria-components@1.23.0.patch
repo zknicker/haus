@@ -157,3 +157,42 @@ index e2b3b13508ba775554fc506154d23234a7164cf9..c5129ec691afe66954f8b5ae75c2599d
          };
      }, [
          ref,
+diff --git a/dist/private/Sheet.cjs b/dist/private/Sheet.cjs
+index 38b28271dd9799531cdc50137933828872fc80c0..07550b191f097e52a632648f99f99f01c9705dc8 100644
+--- a/dist/private/Sheet.cjs
++++ b/dist/private/Sheet.cjs
+@@ -213,7 +213,7 @@ const $9579386d37d5da6e$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $cvivY$react
+         isKeyboardDismissDisabled: preventDismissal,
+         // Moving the VoiceOver cursor into the sheet (via focus, or by making the content behind it
+         // inert) scrolls, which interrupts the enter scroll animation on iOS. Wait until it has entered.
+-        UNSTABLE_deferUntilEntered: true,
++        UNSTABLE_deferUntilEntered: (0, $cvivY$reactariaprivateutilsplatform.isIOS)(),
+         UNSTABLE_overrideFocus: true,
+         ...sheetProps,
+         onEnter: (element)=>{
+diff --git a/dist/private/Sheet.js b/dist/private/Sheet.js
+index 334bb2435e8cb15df4c2ddcd6efb194f548dff10..26a7461f23a8b19b61503bab669c5e0e7ad48239 100644
+--- a/dist/private/Sheet.js
++++ b/dist/private/Sheet.js
+@@ -200,7 +200,7 @@ const $393b9725ff54df2c$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $d0bvy$forwa
+         isKeyboardDismissDisabled: preventDismissal,
+         // Moving the VoiceOver cursor into the sheet (via focus, or by making the content behind it
+         // inert) scrolls, which interrupts the enter scroll animation on iOS. Wait until it has entered.
+-        UNSTABLE_deferUntilEntered: true,
++        UNSTABLE_deferUntilEntered: (0, $d0bvy$isIOS)(),
+         UNSTABLE_overrideFocus: true,
+         ...sheetProps,
+         onEnter: (element)=>{
+diff --git a/dist/private/Sheet.mjs b/dist/private/Sheet.mjs
+index 568d7443c960d7d28ee4790c95f1c016fb89152b..b2409a944b34c316bb3399a0b5c06e2cc857123f 100644
+--- a/dist/private/Sheet.mjs
++++ b/dist/private/Sheet.mjs
+@@ -199,7 +199,7 @@ const $f44b3686778108d5$export$48dbb295cbd054d8 = /*#__PURE__*/ (0, $dnWcj$forwa
+         isKeyboardDismissDisabled: preventDismissal,
+         // Moving the VoiceOver cursor into the sheet (via focus, or by making the content behind it
+         // inert) scrolls, which interrupts the enter scroll animation on iOS. Wait until it has entered.
+-        UNSTABLE_deferUntilEntered: true,
++        UNSTABLE_deferUntilEntered: (0, $dnWcj$isIOS)(),
+         UNSTABLE_overrideFocus: true,
+         ...sheetProps,
+         onEnter: (element)=>{
