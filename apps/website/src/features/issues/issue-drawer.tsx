@@ -33,7 +33,7 @@ export function IssueDrawer() {
                                 <IssueBandControls code={code} />
                             </Drawer.Header>
                             <Drawer.Body>
-                                <IssuePage code={code} />
+                                <IssuePage code={code} key={code} />
                             </Drawer.Body>
                         </>
                     ) : null}

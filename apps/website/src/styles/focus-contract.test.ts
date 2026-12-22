@@ -4,6 +4,10 @@ import { join } from 'node:path';
 
 const themeCss = readFileSync(join(import.meta.dir, 'default-theme.css'), 'utf8');
 const globalCss = readFileSync(join(import.meta.dir, 'global.css'), 'utf8');
+const crumbs = readFileSync(
+    join(import.meta.dir, '../features/shell/band-breadcrumbs.tsx'),
+    'utf8'
+);
 const focusSection = themeCss.slice(themeCss.lastIndexOf('@layer utilities {'));
 
 test('focus reads from one set of tokens', () => {
@@ -57,4 +61,21 @@ test('an in-place field shows only its caret', () => {
 test('the global fallback uses the same thin ring', () => {
     expect(globalCss).toContain('outline: var(--focus-ring-width) solid var(--focus);');
     expect(globalCss).toContain('outline-offset: var(--focus-ring-offset);');
+});
+
+test('a box that clips its controls leaves room for their rings', () => {
+    expect(themeCss).toContain(
+        '--focus-ring-room: calc(var(--focus-ring-width) + var(--focus-ring-offset));'
+    );
+    const room = focusSection.slice(focusSection.indexOf('.focus-room,'));
+    const rule = room.slice(0, room.indexOf('}'));
+    expect(rule).toContain('.tabs__list-container__scroller');
+    expect(rule).toContain('margin: calc(var(--focus-ring-room) * -1);');
+    expect(rule).toContain('padding: var(--focus-ring-room);');
+    expect(crumbs).toContain('focus-room min-w-0 overflow-hidden');
+});
+
+test('a full-width Activity row rings inside its own edge', () => {
+    const inset = focusSection.slice(focusSection.indexOf('.menu-item,'));
+    expect(inset.slice(0, inset.indexOf('}'))).toContain('[data-log-header]');
 });

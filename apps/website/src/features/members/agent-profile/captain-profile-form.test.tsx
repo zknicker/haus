@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { MemoryRouter } from 'react-router-dom';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { renderWithTrpc } from '../../../test-support/trpc-test-provider.tsx';
 import { testAgent } from '../agent.fixture.ts';
@@ -18,12 +19,14 @@ const agent = testAgent({ description: 'Keeps the docs honest.', displayName: 'M
 
 function render(server: ServerDetail) {
     return renderWithTrpc(
-        <CaptainProfileForm
-            agent={agent}
-            onClose={() => undefined}
-            onDeleted={() => undefined}
-            server={server}
-        />
+        <MemoryRouter>
+            <CaptainProfileForm
+                agent={agent}
+                onClose={() => undefined}
+                onDeleted={() => undefined}
+                server={server}
+            />
+        </MemoryRouter>
     );
 }
 

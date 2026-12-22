@@ -33,7 +33,6 @@ export function TimezoneRow({
                 <ItemCard.Action>
                     <Autocomplete
                         aria-label="Timezone"
-                        isDisabled={setTimezone.isPending}
                         onChange={(key) => {
                             if (typeof key === 'string' && key !== timezone) {
                                 void setTimezone.save(key).catch(() => undefined);

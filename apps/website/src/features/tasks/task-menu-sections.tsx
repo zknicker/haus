@@ -24,7 +24,7 @@ export function TaskMenuSections({
     task: Task;
 }) {
     const complete = useCompleteTask(task);
-    const archive = useSetTaskArchived();
+    const setArchived = useSetTaskArchived();
     const archived = task.archivedAt !== null;
 
     return (
@@ -64,7 +64,6 @@ export function TaskMenuSections({
                 {!archived && complete && task.chatId && task.activity === 'idle' ? (
                     <Dropdown.Item
                         id="complete"
-                        isDisabled={complete.pending}
                         onAction={complete.submit}
                         textValue={complete.label}
                     >
@@ -75,7 +74,7 @@ export function TaskMenuSections({
                 <Dropdown.Item
                     id={archived ? 'restore' : 'archive'}
                     isDisabled={task.chatId === null}
-                    onAction={() => archive.set(task, !archived)}
+                    onAction={() => setArchived(task, !archived)}
                     textValue={archived ? 'Restore' : 'Archive'}
                 >
                     <Icon

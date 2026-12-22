@@ -1,35 +1,47 @@
 import { driveDeletedRetentionDays } from '@haus/api';
 import { AlertDialog, Button } from '@heroui/react';
+import * as React from 'react';
 import { useArtifactDelete } from '../../hooks/artifacts/use-artifact-delete.ts';
 
 export interface ArtifactDeleteTarget {
     artifactId: string;
     filename: string;
+    path: string;
 }
 
 export function ArtifactDeleteDialog({
-    onClose,
     onDeleted,
+    onTargetChange,
     serverId,
     target,
 }: {
-    onClose: () => void;
     onDeleted?: () => void;
+    onTargetChange: (target: ArtifactDeleteTarget | null) => void;
     serverId: string;
     target: ArtifactDeleteTarget | null;
 }) {
-    const remove = useArtifactDelete(serverId);
-    const close = () => {
-        remove.reset();
-        onClose();
+    const { error, remove, reset } = useArtifactDelete(serverId);
+    const [isPending, startDelete] = React.useTransition();
+    const submit = () => {
+        if (!target) {
+            return;
+        }
+        const removing = remove(target.artifactId);
+        if (onDeleted) {
+            startDelete(() => removing.then(onDeleted, () => undefined));
+            return;
+        }
+        onTargetChange(null);
+        removing.catch(() => onTargetChange(target));
     };
     return (
         <AlertDialog.Backdrop
-            isDismissable={!remove.isPending}
+            isDismissable={!isPending}
             isOpen={target !== null}
             onOpenChange={(open) => {
                 if (!open) {
-                    close();
+                    reset();
+                    onTargetChange(null);
                 }
             }}
         >
@@ -44,32 +56,17 @@ export function ArtifactDeleteDialog({
                             Its links stop working until someone restores it from Recently deleted,
                             within {driveDeletedRetentionDays} days.
                         </p>
-                        {remove.error ? (
+                        {error ? (
                             <p className="text-danger" role="alert">
-                                {remove.error}
+                                {error}
                             </p>
                         ) : null}
                     </AlertDialog.Body>
                     <AlertDialog.Footer>
-                        <Button isDisabled={remove.isPending} slot="close" variant="secondary">
+                        <Button isDisabled={isPending} slot="close" variant="secondary">
                             Cancel
                         </Button>
-                        <Button
-                            isPending={remove.isPending}
-                            onPress={async () => {
-                                if (!target) {
-                                    return;
-                                }
-                                try {
-                                    await remove.remove(target.artifactId);
-                                    onDeleted?.();
-                                    close();
-                                } catch {
-                                    return;
-                                }
-                            }}
-                            variant="danger"
-                        >
+                        <Button isPending={isPending} onPress={submit} variant="danger">
                             Delete
                         </Button>
                     </AlertDialog.Footer>

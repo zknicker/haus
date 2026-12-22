@@ -45,24 +45,21 @@ function RenameForm({
     serverId: string;
     target: ArtifactRenameTarget;
 }) {
-    const move = useArtifactMove(serverId);
+    const { error, move, reset } = useArtifactMove(serverId);
+    const [isPending, startMove] = React.useTransition();
     const [name, setName] = React.useState(artifactPathBasename(target.path));
     const candidate = renameCandidate(target, name);
     const issue = candidate.status === 'invalid' ? candidate.message : null;
-    const canSubmit = candidate.status === 'ready' && !move.isPending;
+    const canSubmit = candidate.status === 'ready' && !isPending;
 
-    async function submit(event: React.FormEvent<HTMLFormElement>) {
+    function submit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
         event.stopPropagation();
         if (!(canSubmit && candidate.status === 'ready')) {
             return;
         }
-        try {
-            await move.move(renameMove(target, candidate.to));
-            onClose();
-        } catch {
-            return;
-        }
+        const { to } = candidate;
+        startMove(() => move(renameMove(target, to)).then(onClose, () => undefined));
     }
 
     return (
@@ -74,10 +71,10 @@ function RenameForm({
                 <Form id="artifact-rename-form" onSubmit={submit}>
                     <TextField
                         fullWidth
-                        isInvalid={Boolean(issue || move.error)}
+                        isInvalid={Boolean(issue || error)}
                         onChange={(value) => {
                             setName(value);
-                            move.reset();
+                            reset();
                         }}
                         value={name}
                         variant="secondary"
@@ -87,9 +84,7 @@ function RenameForm({
                             autoFocus
                             onFocus={(event) => selectRenameStem(event.currentTarget, target.kind)}
                         />
-                        {issue || move.error ? (
-                            <FieldError>{issue ?? move.error}</FieldError>
-                        ) : null}
+                        {issue || error ? <FieldError>{issue ?? error}</FieldError> : null}
                     </TextField>
                 </Form>
             </Modal.Body>
@@ -100,7 +95,7 @@ function RenameForm({
                 <Button
                     form="artifact-rename-form"
                     isDisabled={!canSubmit}
-                    isPending={move.isPending}
+                    isPending={isPending}
                     type="submit"
                 >
                     Rename

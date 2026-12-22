@@ -39,12 +39,10 @@ export function LeftMeter({ label, window }: { label: string; window: DisplayPla
 export function ConnectionDetails({
     connection,
     isOwner,
-    isSaving,
     onWebSearch,
 }: {
     connection: ModelConnection;
     isOwner: boolean;
-    isSaving: boolean;
     onWebSearch: (enabled: boolean) => void;
 }) {
     return (
@@ -54,7 +52,7 @@ export function ConnectionDetails({
             {providerSearchesWeb(connection.provider) ? (
                 <Switch
                     aria-label={`Web search for ${connection.label}`}
-                    isDisabled={!isOwner || isSaving}
+                    isDisabled={!isOwner}
                     isSelected={connection.webSearch}
                     onChange={onWebSearch}
                     size="sm"

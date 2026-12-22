@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useAgentAvatarGeneration } from '../../../hooks/members/use-agent-avatar-generation.ts';
-import { useAgentAvatar } from '../../../hooks/members/use-agent-avatar.ts';
+import { useAgentAvatar } from '../../../hooks/members/use-avatar-set.ts';
 import {
     avatarGenerationSessionReducer,
     initialAvatarGenerationSession,
@@ -16,7 +16,7 @@ export function useAvatarGenerationSession({
     serverId: string;
 }) {
     const { generate } = useAgentAvatarGeneration(serverId, agentId);
-    const { mutateAsync: setAvatar } = useAgentAvatar(serverId, agentId);
+    const { setAvatar } = useAgentAvatar(serverId, agentId);
     const [session, dispatch] = React.useReducer(
         avatarGenerationSessionReducer,
         initialAvatarGenerationSession
@@ -50,12 +50,7 @@ export function useAvatarGenerationSession({
         }
         dispatch({ type: 'saveStarted' });
         try {
-            await setAvatar({
-                bytesBase64: variant.avatar.bytesBase64,
-                mediaType: variant.avatar.mediaType,
-                serverId,
-                target: { agentId, kind: 'agent' },
-            });
+            await setAvatar(variant.avatar);
             dispatch({ type: 'saved' });
             return true;
         } catch (cause) {
@@ -65,7 +60,7 @@ export function useAvatarGenerationSession({
             });
             return false;
         }
-    }, [agentId, serverId, session, setAvatar]);
+    }, [session, setAvatar]);
 
     return {
         changeConcept: (concept: string) => dispatch({ concept, type: 'conceptChanged' }),

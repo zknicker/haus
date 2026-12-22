@@ -1,10 +1,12 @@
 import type { TaskLabel } from '@haus/api';
 import { Button, Form, Input, Modal, TextField } from '@heroui/react';
 import * as React from 'react';
+import { ConfirmDialog } from '../../../components/ui/confirm-dialog.tsx';
 import { useTaskLabelCreate } from '../../../hooks/servers/use-task-label-create.ts';
 import { useTaskLabelDelete } from '../../../hooks/servers/use-task-label-delete.ts';
 import { useTaskLabelUpdate } from '../../../hooks/servers/use-task-label-update.ts';
 import { useTaskLabels } from '../../../hooks/servers/use-task-labels.ts';
+import { useFieldDraft } from '../../../hooks/use-field-draft.ts';
 import { SettingsRowError } from '../../settings/layout/settings-text.tsx';
 import { LabelSwatchPicker } from './label-swatch-picker.tsx';
 
@@ -19,6 +21,7 @@ export function TaskLabelsDialog({
 }) {
     const labels = useTaskLabels(serverId, { enabled: open }).data ?? [];
     const create = useTaskLabelCreate();
+    const remove = useTaskLabelDelete(serverId);
     const [name, setName] = React.useState('');
 
     async function createLabel(event: React.FormEvent) {
@@ -59,7 +62,9 @@ export function TaskLabelsDialog({
                                     Add label
                                 </Button>
                             </Form>
-                            <SettingsRowError>{create.error?.message}</SettingsRowError>
+                            <SettingsRowError>
+                                {(create.error ?? remove.error)?.message}
+                            </SettingsRowError>
                             {labels.length === 0 ? (
                                 <p className="text-muted py-4 text-center text-sm">
                                     No issue labels yet.
@@ -68,8 +73,9 @@ export function TaskLabelsDialog({
                                 <ul className="grid max-h-72 gap-1 overflow-y-auto">
                                     {labels.map((label) => (
                                         <TaskLabelRow
-                                            key={`${label.id}:${label.name}`}
+                                            key={label.id}
                                             label={label}
+                                            onDelete={() => remove.remove(label.id)}
                                             serverId={serverId}
                                         />
                                     ))}
@@ -88,33 +94,36 @@ export function TaskLabelsDialog({
     );
 }
 
-function TaskLabelRow({ label, serverId }: { label: TaskLabel; serverId: string }) {
-    const update = useTaskLabelUpdate();
-    const remove = useTaskLabelDelete();
-    const [name, setName] = React.useState(label.name);
+function TaskLabelRow({
+    label,
+    onDelete,
+    serverId,
+}: {
+    label: TaskLabel;
+    onDelete: () => void;
+    serverId: string;
+}) {
+    const update = useTaskLabelUpdate(serverId, label.id);
+    const [confirming, setConfirming] = React.useState(false);
+    const name = useFieldDraft(label.name);
 
     const commitName = () => {
-        const nextName = name.trim();
-        if (!nextName) {
-            setName(label.name);
-        } else if (nextName !== label.name) {
-            update.mutate({ labelId: label.id, name: nextName, serverId });
+        const nextName = name.value.trim();
+        if (!nextName || nextName === label.name) {
+            name.revert();
+            return;
         }
+        void name.commit(() => update.rename(nextName));
     };
 
     return (
         <li className="flex flex-wrap items-center gap-2 py-1">
-            <LabelSwatchPicker
-                color={label.color}
-                disabled={update.isPending}
-                onChange={(color) => update.mutate({ color, labelId: label.id, serverId })}
-            />
+            <LabelSwatchPicker color={label.color} onChange={update.setColor} />
             <TextField
                 aria-label={`Rename ${label.name}`}
                 className="flex-1"
-                isDisabled={update.isPending}
-                onChange={setName}
-                value={name}
+                onChange={name.change}
+                value={name.value}
                 variant="secondary"
             >
                 <Input
@@ -128,16 +137,27 @@ function TaskLabelRow({ label, serverId }: { label: TaskLabel; serverId: string 
             </TextField>
             <Button
                 aria-label={`Delete ${label.name}`}
-                isPending={remove.isPending}
-                onPress={() => remove.mutate({ labelId: label.id, serverId })}
+                onPress={() => setConfirming(true)}
                 size="sm"
                 variant="danger-soft"
             >
                 Delete
             </Button>
-            {update.error || remove.error ? (
+            <ConfirmDialog
+                body="This removes the label from every issue immediately."
+                confirmLabel="Delete"
+                heading={`Delete “${label.name}”?`}
+                isOpen={confirming}
+                onConfirm={() => {
+                    setConfirming(false);
+                    onDelete();
+                }}
+                onOpenChange={setConfirming}
+                status="danger"
+            />
+            {update.error ? (
                 <span className="text-danger basis-full text-sm" role="alert">
-                    {(update.error ?? remove.error)?.message}
+                    {update.error.message}
                 </span>
             ) : null}
         </li>

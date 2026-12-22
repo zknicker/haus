@@ -25,15 +25,13 @@ export function ProjectCaptainsSection({
 }) {
     const projects = useProjects(serverId);
     const agents = useAgents(serverId);
-    const move = useAgentHomeMove();
+    const move = useAgentHomeMove(serverId);
     const { candidates, captains } = projectCaptains(
         projects.data ?? [],
         agents.data ?? [],
         projectId
     );
     const loaded = projects.data !== undefined && agents.data !== undefined;
-    const moveHome = (agentId: string, homeId: string) =>
-        move.mutate({ agentId, projectId: homeId, serverId });
     if (!(loaded || projects.error || agents.error)) {
         return null;
     }
@@ -52,12 +50,14 @@ export function ProjectCaptainsSection({
                 </ItemCardGroup.Title>
                 {isDisabled || candidates.length === 0 ? null : (
                     <Dropdown>
-                        <Button isDisabled={move.isPending} size="sm" variant="secondary">
+                        <Button size="sm" variant="secondary">
                             Add Captain
                         </Button>
                         <Dropdown.Popover placement="bottom end">
                             <Dropdown.Menu
-                                onAction={(agentId) => moveHome(String(agentId), projectId)}
+                                onAction={(agentId) =>
+                                    void move.moveHome(String(agentId), projectId)
+                                }
                             >
                                 {candidates.map(({ agent, home }) => (
                                     <Dropdown.Item
@@ -102,8 +102,9 @@ export function ProjectCaptainsSection({
                                     <ItemCard.Action>
                                         <CaptainMenu
                                             agent={agent}
-                                            isPending={move.isPending}
-                                            onMove={(homeId) => moveHome(agent.id, homeId)}
+                                            onMove={(homeId) =>
+                                                void move.moveHome(agent.id, homeId)
+                                            }
                                             projectId={projectId}
                                             serverId={serverId}
                                         />
@@ -123,13 +124,11 @@ export function ProjectCaptainsSection({
 
 function CaptainMenu({
     agent,
-    isPending,
     onMove,
     projectId,
     serverId,
 }: {
     agent: Agent;
-    isPending: boolean;
     onMove: (projectId: string) => void;
     projectId: string;
     serverId: string;
@@ -145,7 +144,6 @@ function CaptainMenu({
         <Dropdown>
             <Button
                 aria-label={`${agent.displayName} actions`}
-                isDisabled={isPending}
                 isIconOnly
                 size="sm"
                 variant="ghost"

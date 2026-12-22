@@ -22,9 +22,9 @@ export function AgentSettingsGroup({ isOwner, serverId }: { isOwner: boolean; se
                         {idleCompaction.enabled === null ? null : (
                             <Switch
                                 aria-label="Idle compaction"
-                                isDisabled={!isOwner || idleCompaction.isPending}
+                                isDisabled={!isOwner}
                                 isSelected={idleCompaction.enabled}
-                                onChange={(selected) => idleCompaction.setEnabled(selected)}
+                                onChange={idleCompaction.setEnabled}
                             >
                                 <Switch.Content>
                                     <Switch.Control>

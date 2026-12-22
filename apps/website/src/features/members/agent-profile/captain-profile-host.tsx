@@ -1,28 +1,27 @@
-import * as React from 'react';
+import { useLoadedModule } from '../../../lib/loaded-module.ts';
+import { serverRouteModules } from '../../../routes/app/server-route-modules.ts';
 import { closeCaptainProfile, useCaptainProfileTarget } from './captain-profile-store.ts';
 
-const LazyCaptainProfileModal = React.lazy(async () => ({
-    default: (await import('./captain-profile-modal.tsx')).CaptainProfileModal,
-}));
+interface CaptainProfileHostProps {
+    onDeleted: () => void;
+    slug: string;
+}
 
-export function CaptainProfileHost({ onDeleted, slug }: { onDeleted: () => void; slug: string }) {
-    const target = useCaptainProfileTarget();
-    if (!target.agentId) {
-        return null;
-    }
-    return (
-        <React.Suspense fallback={null}>
-            <LazyCaptainProfileModal
-                agentId={target.agentId}
-                onDeleted={onDeleted}
-                onOpenChange={(open) => {
-                    if (!open) {
-                        closeCaptainProfile();
-                    }
-                }}
-                open={target.open}
-                slug={slug}
-            />
-        </React.Suspense>
-    );
+export function CaptainProfileHost(props: CaptainProfileHostProps) {
+    const { agentId, open } = useCaptainProfileTarget();
+    return agentId ? <LoadedCaptainProfile {...props} agentId={agentId} open={open} /> : null;
+}
+
+function LoadedCaptainProfile(props: CaptainProfileHostProps & { agentId: string; open: boolean }) {
+    const profile = useLoadedModule(serverRouteModules.captainProfile);
+    return profile ? (
+        <profile.CaptainProfileModal
+            {...props}
+            onOpenChange={(open) => {
+                if (!open) {
+                    closeCaptainProfile();
+                }
+            }}
+        />
+    ) : null;
 }

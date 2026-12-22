@@ -19,7 +19,6 @@ export function TokenConfigurationGrid({ rows }: { rows: ConfigurationUsage[] })
                 <DataGrid
                     aria-label="Token usage by Captain, runtime, and model"
                     columns={columns}
-                    contentClassName="min-w-[720px]"
                     data={rows}
                     defaultSortDescriptor={{ column: 'totalTokens', direction: 'descending' }}
                     getRowId={(item) => item.id}
@@ -58,11 +57,14 @@ function configurationColumns(total: number) {
                         src={item.agentAvatarUrl}
                     />
                     <div className="min-w-0">
-                        <p className="truncate font-medium">{item.agentName}</p>
+                        <p className="line-clamp-2 font-medium break-words" title={item.agentName}>
+                            {item.agentName}
+                        </p>
                         <p className="text-muted truncate text-sm">@{item.agentHandle}</p>
                     </div>
                 </div>
             ),
+            cellClassName: 'w-full max-w-0 min-w-32',
             header: 'Captain',
             id: 'agentName',
             isRowHeader: true,
@@ -85,7 +87,7 @@ function configurationColumns(total: number) {
         {
             accessorKey: 'modelId',
             allowsSorting: true,
-            cellClassName: 'font-mono',
+            cellClassName: 'font-mono whitespace-nowrap',
             header: 'Model',
             id: 'modelId',
             minWidth: 160,
@@ -107,6 +109,7 @@ function configurationColumns(total: number) {
             header: 'Processed',
             id: 'totalTokens',
             minWidth: 105,
+            pinned: 'end',
             sortFn: (a, b) => a.totalTokens - b.totalTokens,
         },
     ];

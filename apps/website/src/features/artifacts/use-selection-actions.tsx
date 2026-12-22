@@ -131,8 +131,8 @@ export function useSelectionActions(input: {
                 target={moving}
             />
             <ArtifactBulkDeleteDialog
-                onClose={() => setDeleting(null)}
                 onDeleted={input.onDeleted}
+                onPlanChange={setDeleting}
                 plan={deleting}
                 serverId={serverId}
             />

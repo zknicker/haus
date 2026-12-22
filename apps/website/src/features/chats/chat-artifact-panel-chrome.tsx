@@ -44,7 +44,7 @@ export function ArtifactPanelChrome({
         <div className={cn('flex h-full min-w-0 flex-1 items-center gap-2 px-3', className)}>
             <div className="flex min-w-0 flex-1 items-center gap-1.5">
                 <ScrollShadow
-                    className="h-8 min-w-0 flex-1"
+                    className="focus-room min-w-0 flex-1"
                     hideScrollBar
                     orientation="horizontal"
                     size={24}

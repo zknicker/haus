@@ -51,7 +51,7 @@ export function CaptainAutomations({
     const canManage = server.role !== 'member';
     const reminders = useAgentReminders(server.id, agent.id, canManage);
     const triggers = useAgentTriggers(server.id, agent.id, canManage);
-    const setStatus = useTriggerSetStatus(server.id, agent.id);
+    const { setStatus } = useTriggerSetStatus(server.id);
     const viewerZone = useViewerTimeZone(server.id);
     const now = useRelativeNow();
     const reminderGroup = useCaptainListCollapse();
@@ -118,13 +118,9 @@ export function CaptainAutomations({
                                 control={
                                     <Switch
                                         aria-label={`${trigger.title} armed`}
-                                        isDisabled={setStatus.isPending}
                                         isSelected={trigger.status === 'armed'}
                                         onChange={(selected) =>
-                                            setStatus.setStatus(
-                                                trigger.id,
-                                                selected ? 'armed' : 'disabled'
-                                            )
+                                            setStatus(trigger.id, selected ? 'armed' : 'disabled')
                                         }
                                         size="sm"
                                     >

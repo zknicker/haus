@@ -60,7 +60,6 @@ export function ChannelContextMenuItems({
                     <Separator />
                     <ContextMenu.Item
                         id={archived ? 'restore' : 'archive'}
-                        isDisabled={actions.lifecyclePending}
                         textValue={archived ? 'Restore project' : 'Archive project'}
                     >
                         <Icon
@@ -70,12 +69,7 @@ export function ChannelContextMenuItems({
                         />
                         <Label>{archived ? 'Restore project' : 'Archive project'}</Label>
                     </ContextMenu.Item>
-                    <ContextMenu.Item
-                        id="delete"
-                        isDisabled={actions.lifecyclePending}
-                        textValue="Delete project"
-                        variant="danger"
-                    >
+                    <ContextMenu.Item id="delete" textValue="Delete project" variant="danger">
                         <Icon aria-hidden="true" icon={Delete02Icon} size={16} />
                         <Label>Delete project</Label>
                     </ContextMenu.Item>

@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useReadsLanded } from '../../../lib/use-reads-landed.ts';
 import { cn } from '../../../lib/utils.ts';
 import { TraceLayoutProvider } from '../../turn-trace/turn-trace-grid.tsx';
 import {
@@ -11,6 +12,7 @@ import {
     readPinnedDay,
     useLogEntries,
 } from './agent-activity-log-entries.ts';
+import { useArrivalJournal } from './agent-activity-log-journal.ts';
 import { ActivityLogOverview } from './agent-activity-log-overview.tsx';
 import {
     type ActivityLogStores,
@@ -65,6 +67,7 @@ export function ActivityLog({
     const isRunning = entries.some((entry) => entry.row.latest.kind === 'active');
     const now = useLogNow(isRunning);
     const days = readLogDays(entries, filter, now);
+    const landed = useReadsLanded(useArrivalJournal({ access, days, serverId }));
     const showAgent = filter.agentIds.length > 1;
     const [toggled, setToggled] = React.useState<ReadonlyMap<string, boolean>>(new Map());
     const openByDefault = readOpenOnArrival(days);
@@ -91,6 +94,9 @@ export function ActivityLog({
         scrollToLogTarget(`[data-log-day="${CSS.escape(next.key)}"]`);
     };
 
+    if (!landed) {
+        return <div aria-busy="true" className="min-h-0 flex-1" />;
+    }
     return (
         <ActivityLogStoresContext value={stores}>
             <TraceLayoutProvider layout="log">

@@ -20,30 +20,34 @@ export function useConnectionTableActions({
 }) {
     const edits = useModelConnectionEdits(serverId);
     const [dialog, setDialog] = React.useState<ConnectDialogTarget | null>(null);
+    const [removing, setRemoving] = React.useState<ModelConnection | null>(null);
     const [renaming, setRenaming] = React.useState<ModelConnection | null>(null);
-    const target = (connection: ModelConnection) => ({ connectionId: connection.id, serverId });
     const actions: ConnectionTableActions = {
         isOwner,
         now,
         onAction: (connection, action) => {
             const run: Record<ConnectionAction, () => void> = {
-                'make-default': () => edits.makeDefault.mutate(target(connection)),
+                'make-default': () => edits.makeDefault(connection.id),
                 reconnect: () =>
                     setDialog({ provider: connection.provider, replacing: connection }),
-                remove: () => edits.remove.mutate(target(connection)),
+                remove: () => setRemoving(connection),
                 rename: () => setRenaming(connection),
-                'turn-off': () =>
-                    edits.setEnabled.mutate({ ...target(connection), enabled: false }),
-                'turn-on': () => edits.setEnabled.mutate({ ...target(connection), enabled: true }),
+                'turn-off': () => edits.setEnabled(connection.id, false),
+                'turn-on': () => edits.setEnabled(connection.id, true),
             };
             run[action]();
         },
-        onWebSearch: (connection, enabled) =>
-            edits.setWebSearch.mutate({ ...target(connection), enabled }),
-        savingWebSearch: edits.setWebSearch.isPending,
+        onWebSearch: (connection, enabled) => edits.setWebSearch(connection.id, enabled),
     };
-    const failedEdit = [edits.makeDefault, edits.remove, edits.setEnabled, edits.setWebSearch].find(
-        (mutation) => mutation.error
-    )?.error;
-    return { actions, dialog, failedEdit, renaming, setDialog, setRenaming };
+    return {
+        actions,
+        dialog,
+        failedEdit: edits.error,
+        remove: (connection: ModelConnection) => edits.remove(connection.id),
+        removing,
+        renaming,
+        setDialog,
+        setRemoving,
+        setRenaming,
+    };
 }

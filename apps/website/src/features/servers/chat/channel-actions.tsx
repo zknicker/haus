@@ -52,7 +52,6 @@ export function ChannelActions({
                             <ChannelActionsMenu
                                 canManage={actions.canManage}
                                 chat={chat}
-                                lifecyclePending={actions.lifecyclePending}
                                 onAction={onAction}
                             />
                         </Dropdown.Popover>

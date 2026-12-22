@@ -4,6 +4,7 @@ import * as React from 'react';
 import { useAgents } from '../../hooks/members/use-agents.ts';
 import { useAgentHomeMove } from '../../hooks/projects/use-agent-home-move.ts';
 import { useProjects } from '../../hooks/projects/use-projects.ts';
+import { savedOrThrow } from '../../lib/instant-write.ts';
 import { projectCaptains } from '../../lib/project-homes.ts';
 import { SettingsRowError } from '../settings/layout/settings-text.tsx';
 import { ProjectSelect } from './project-select.tsx';
@@ -23,7 +24,7 @@ export function ProjectRehomeDialog({
 }) {
     const projects = useProjects(chat.serverId);
     const agents = useAgents(chat.serverId);
-    const move = useAgentHomeMove();
+    const { moveHome } = useAgentHomeMove(chat.serverId);
     const [pending, startTransition] = React.useTransition();
     const [error, setError] = React.useState<string | null>(null);
     const [target, setTarget] = React.useState<string | null>(null);
@@ -40,11 +41,7 @@ export function ProjectRehomeDialog({
             setError(null);
             try {
                 for (const agent of captains) {
-                    await move.mutateAsync({
-                        agentId: agent.id,
-                        projectId: target,
-                        serverId: chat.serverId,
-                    });
+                    await savedOrThrow(moveHome(agent.id, target));
                 }
                 await onContinue();
                 onClose();

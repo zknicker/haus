@@ -16,12 +16,10 @@ import { ChatSurfaceItems } from './chat-surface-items.tsx';
 export function ChannelActionsMenu({
     chat,
     canManage,
-    lifecyclePending,
     onAction,
 }: {
     chat: Chat;
     canManage: boolean;
-    lifecyclePending: boolean;
     onAction: (key: React.Key) => void;
 }) {
     return (
@@ -66,7 +64,6 @@ export function ChannelActionsMenu({
                         <Header>Actions</Header>
                         <Dropdown.Item
                             id={chat.archivedAt ? 'restore' : 'archive'}
-                            isDisabled={lifecyclePending}
                             textValue={chat.archivedAt ? 'Restore project' : 'Archive project'}
                         >
                             <Icon
@@ -75,12 +72,7 @@ export function ChannelActionsMenu({
                             />
                             <Label>{chat.archivedAt ? 'Restore project' : 'Archive project'}</Label>
                         </Dropdown.Item>
-                        <Dropdown.Item
-                            id="delete"
-                            isDisabled={lifecyclePending}
-                            textValue="Delete project"
-                            variant="danger"
-                        >
+                        <Dropdown.Item id="delete" textValue="Delete project" variant="danger">
                             <Icon icon={Delete02Icon} size={16} />
                             <Label>Delete project</Label>
                         </Dropdown.Item>

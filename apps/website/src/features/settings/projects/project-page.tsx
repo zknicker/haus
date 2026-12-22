@@ -1,6 +1,9 @@
 import { Navigate } from 'react-router-dom';
+import { useAgents } from '../../../hooks/members/use-agents.ts';
 import { useProjectChat } from '../../../hooks/projects/use-project-chat.ts';
 import { useProjects } from '../../../hooks/projects/use-projects.ts';
+import { useConnections } from '../../../hooks/servers/use-connections.ts';
+import { useReadsLanded } from '../../../lib/use-reads-landed.ts';
 import { useServerContext } from '../../servers/server-context.ts';
 import { serverSettingsSectionRoute } from '../../servers/server-routes.ts';
 import { PageTopbar } from '../../shell/shell-topbar.tsx';
@@ -19,6 +22,7 @@ export function ProjectPage({ projectId, serverId }: { projectId: string; server
         (candidate) => candidate.chatId === projectId && !candidate.isHaus
     );
     const chat = useProjectChat(serverId, projectId);
+    const landed = useReadsLanded(useAgents(serverId), useConnections(serverId));
 
     if (projects.data && !project) {
         return <Navigate replace to={serverSettingsSectionRoute(server.slug, 'projects')} />;
@@ -32,7 +36,7 @@ export function ProjectPage({ projectId, serverId }: { projectId: string; server
             </SettingsPageColumn>
         );
     }
-    if (!(project && chat)) {
+    if (!(project && chat && landed)) {
         return null;
     }
     const isArchived = Boolean(chat.archivedAt);

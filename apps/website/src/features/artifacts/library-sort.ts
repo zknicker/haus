@@ -61,7 +61,11 @@ let sort: LibrarySort = readSort();
 const listeners = new Set<() => void>();
 
 export function useArtifactLibrarySort() {
-    return React.useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+    return React.useSyncExternalStore(subscribe, readArtifactLibrarySort, readArtifactLibrarySort);
+}
+
+export function readArtifactLibrarySort() {
+    return sort;
 }
 
 export function setArtifactLibrarySort(next: LibrarySort) {
@@ -93,10 +97,6 @@ function readSort() {
     } catch {
         return defaultLibrarySort;
     }
-}
-
-function getSnapshot() {
-    return sort;
 }
 
 function subscribe(listener: () => void) {

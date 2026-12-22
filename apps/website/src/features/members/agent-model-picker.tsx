@@ -10,7 +10,9 @@ import {
 } from '@heroui/react';
 import { LayerIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
+import { useParams } from 'react-router-dom';
 import { Icon } from '../../components/ui/icon.tsx';
+import { serverSettingsSectionRoute } from '../servers/server-routes.ts';
 import { ModelAccountLogo } from '../settings/models/connections/model-account-mark.tsx';
 import {
     type AgentModelOption,
@@ -29,12 +31,11 @@ export function AgentModelPicker({
 }) {
     return (
         <Autocomplete
-            disabledKeys={disabledModelKeys(options)}
             fullWidth
             placeholder="Choose a model"
             onChange={(key) => {
                 const picked = options.find((option) => option.key === key);
-                if (picked) {
+                if (picked?.connected) {
                     onPick(picked);
                 }
             }}
@@ -53,10 +54,6 @@ export function AgentModelPicker({
     );
 }
 
-export function disabledModelKeys(options: readonly AgentModelOption[]) {
-    return options.filter((option) => !option.connected).map((option) => option.key);
-}
-
 export function ModelSearchList({ options }: { options: readonly AgentModelOption[] }) {
     const [byProvider, setByProvider] = React.useState(true);
     const sections = agentModelSections(options, byProvider ? 'provider' : 'flat');
@@ -68,7 +65,7 @@ export function ModelSearchList({ options }: { options: readonly AgentModelOptio
 
     return (
         <Autocomplete.Filter filter={filter}>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 pe-3">
                 <SearchField
                     aria-label="Search models"
                     autoFocus
@@ -114,13 +111,21 @@ export function ModelSearchList({ options }: { options: readonly AgentModelOptio
 }
 
 function ModelItem({ option }: { option: AgentModelOption }) {
+    const { slug } = useParams();
+    const connectRoute =
+        slug && !option.connected ? serverSettingsSectionRoute(slug, 'models') : undefined;
     const detail = option.connected
         ? option.model.contextWindow
             ? `${contextWindowLabel(option.model.contextWindow)} context`
             : null
         : 'Connect in Settings → Models';
     return (
-        <ListBox.Item id={option.key} textValue={option.label}>
+        <ListBox.Item
+            href={connectRoute}
+            id={option.key}
+            isDisabled={!(option.connected || connectRoute)}
+            textValue={option.label}
+        >
             <div className="flex items-center gap-2">
                 <ModelAccountLogo account={option.provider} />
                 <div className="flex flex-col">

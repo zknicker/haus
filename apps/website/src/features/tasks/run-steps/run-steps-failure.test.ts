@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildRunStepsView, readFailureReason } from './run-steps-model.ts';
+import { buildRunStepsView, readFailureCause } from './run-steps-model.ts';
 import { at, journal, tool } from './run-steps.fixture.ts';
 import { describeWork, readWorkText } from './work-summary.ts';
 
@@ -78,8 +78,22 @@ test('without a journal error the failure kind gives the reason, else it just sa
     );
 });
 
-test('a failure reason keeps its first sentence', () => {
-    assert.equal(readFailureReason('Timed out. Try again.'), 'Timed out');
-    assert.equal(readFailureReason('  '), null);
-    assert.equal(readFailureReason(undefined), null);
+test('a failure reason keeps its first sentence, and the full text when that says more', () => {
+    assert.deepEqual(readFailureCause('Timed out. Try again.'), {
+        detail: 'Timed out. Try again.',
+        reason: 'Timed out',
+    });
+    assert.deepEqual(readFailureCause('Timed out.'), { detail: null, reason: 'Timed out' });
+    assert.equal(readFailureCause('  '), null);
+    assert.equal(readFailureCause(undefined), null);
+});
+
+test('a failure that carries a JSON payload reads the message inside it', () => {
+    const raw =
+        'API Error: 529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}';
+    assert.deepEqual(readFailureCause(raw), { detail: raw, reason: 'Overloaded' });
+    const flat = '{"message":"Model not found."}';
+    assert.deepEqual(readFailureCause(flat), { detail: flat, reason: 'Model not found' });
+    const cut = 'API Error: 529 {"type":"error"';
+    assert.deepEqual(readFailureCause(cut), { detail: null, reason: cut });
 });

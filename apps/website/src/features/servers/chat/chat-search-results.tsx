@@ -88,7 +88,7 @@ function SearchResultRow({
     query: string;
 }) {
     const author = messageAuthor(match);
-    const place = match.taskShortId ? `task:${match.taskShortId}` : chat ? chatPlace(chat) : null;
+    const place = match.taskTitle ?? (chat ? chatPlace(chat) : null);
 
     return (
         <ListView.Item id={match.id} textValue={`${author.name} ${match.content}`}>
@@ -102,7 +102,11 @@ function SearchResultRow({
             <ListView.ItemAction>
                 <span className="search-results__facts">
                     {match.chatArchivedAt ? <span>Archived</span> : null}
-                    {place ? <span className="search-results__place">{place}</span> : null}
+                    {place ? (
+                        <span className="search-results__place" title={place}>
+                            {place}
+                        </span>
+                    ) : null}
                     <time
                         className="search-results__age"
                         dateTime={match.createdAt}

@@ -33,14 +33,13 @@ function ManageConnectionsRow({ agent, serverId }: { agent: Agent; serverId: str
         <ItemCard>
             <ItemCard.Content>
                 <ItemCard.Title>Manage connections</ItemCard.Title>
-                <ItemCard.Description>
+                <ItemCard.Description className="whitespace-normal">
                     Can add connections to any Project and remove them
                 </ItemCard.Description>
             </ItemCard.Content>
             <ItemCard.Action>
                 <Switch
                     aria-label={`Let ${agent.displayName} manage connections`}
-                    isDisabled={admin.isPending}
                     isSelected={agent.connectionAdmin}
                     onChange={admin.setConnectionAdmin}
                 >
@@ -62,7 +61,7 @@ function ProactiveWorkRow({ agent, serverId }: { agent: Agent; serverId: string 
         <ItemCard>
             <ItemCard.Content>
                 <ItemCard.Title>Proactive work</ItemCard.Title>
-                <ItemCard.Description>
+                <ItemCard.Description className="whitespace-normal">
                     Pick up assigned Todos when idle. Pausing leaves current work running.
                 </ItemCard.Description>
                 <SettingsRowError>{pickup.error?.message}</SettingsRowError>
@@ -70,7 +69,6 @@ function ProactiveWorkRow({ agent, serverId }: { agent: Agent; serverId: string 
             <ItemCard.Action>
                 <Switch
                     aria-label={`Proactive work for ${agent.displayName}`}
-                    isDisabled={pickup.isPending}
                     isSelected={agent.proactiveWork}
                     onChange={pickup.setProactiveWork}
                 >

@@ -59,7 +59,13 @@ function taskStatus(task: Pick<Task, 'activity'>) {
 }
 
 export function tasksForView(tasks: readonly Task[], view: TaskView) {
-    return orderTasksForPage(view === 'mine' ? tasks.filter((task) => task.followed) : tasks);
+    return orderTasksForPage(
+        tasks.filter(
+            (task) =>
+                (task.archivedAt !== null) === (view === 'archived') &&
+                (view !== 'mine' || task.followed)
+        )
+    );
 }
 
 export const taskGroupOrder = ['attention', 'ready', 'working', 'waiting', 'idle'] as const;

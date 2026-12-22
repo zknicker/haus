@@ -108,7 +108,8 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
   the picked model's efforts and hides when a model has fewer than two; Max carries the stock
   Max sheen. Effort starts at the model's default, and a picked effort carries to the next model
   when it supports it. There is no Fast mode or favorites. The repo picker offers "No repo" and the
-  Server's repos (`repo.list`); with a repo picked a branch picker follows, listing its default
+  Server's repos (`repo.list`), and Owners and Admins find **Add repository** below them, which opens
+  Haus → GitHub; with a repo picked a branch picker follows, listing its default
   branch first and its other branches (`repo.branches`), and reads "Default branch" disabled
   when GitHub cannot list them. The picked repo and branch are remembered per Project on this
   device (`home-repo-memory.ts`); a repo that left the list reads "No repo", and a branch that is

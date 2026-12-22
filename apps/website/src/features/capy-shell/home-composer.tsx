@@ -1,5 +1,10 @@
 import type { TaskReasoningEffort } from '@haus/api';
 import * as React from 'react';
+import { useRepos } from '../../hooks/repos/use-repos.ts';
+import { useComputers } from '../../hooks/servers/use-computers.ts';
+import { useModelConnections } from '../../hooks/servers/use-model-connections.ts';
+import { useReadsLanded } from '../../lib/use-reads-landed.ts';
+import { cn } from '../../lib/utils.ts';
 import { hasChatComposerPayload } from '../servers/chat/chat-composer-presentation.ts';
 import { useChatDraft } from '../servers/chat/use-chat-draft.ts';
 import { homeDraftKey, homeDraftProject, keepHomeDraftProject } from './home-draft.ts';
@@ -48,6 +53,11 @@ export function HomeComposer({
     const repo = useHomeRepoChoice(serverId, project?.id);
     const { fallback: projectMachine, machines } = useHomeMachines(serverId, project?.id);
     const { fallback: firstModel, models } = useHomeModels(serverId);
+    const pickersLanded = useReadsLanded(
+        useComputers(serverId),
+        useModelConnections(serverId),
+        useRepos(serverId)
+    );
     const machine = machines.find((entry) => entry.id === machineId) ?? projectMachine;
     const model = models.find((entry) => entry.model.id === modelId) ?? firstModel;
     const effort = homeEffort(model?.model ?? null, chosenEffort);
@@ -86,7 +96,12 @@ export function HomeComposer({
                     }
                 }}
             />
-            <div className="home-composer__pickers flex items-center gap-2">
+            <div
+                className={cn(
+                    'home-composer__pickers flex items-center gap-2',
+                    pickersLanded ? null : 'invisible'
+                )}
+            >
                 <HomeMachinePicker machine={machine} machines={machines} onChange={setMachineId} />
                 <HomeModelPicker
                     effort={effort}

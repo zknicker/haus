@@ -11,26 +11,16 @@ export function TaskArchiveAction({
     task: Pick<TaskDetail, 'activity' | 'archivedAt' | 'id' | 'serverId' | 'version'>;
 }) {
     const complete = useCompleteTask(task);
-    const archive = useSetTaskArchived();
+    const setArchived = useSetTaskArchived();
     const archived = task.archivedAt !== null;
     return (
         <div className="flex flex-wrap gap-2 px-2">
             {!archived && task.activity === 'idle' && complete ? (
-                <Button
-                    size="sm"
-                    variant="secondary"
-                    isPending={complete.pending}
-                    onPress={complete.submit}
-                >
+                <Button size="sm" variant="secondary" onPress={complete.submit}>
                     {complete.label}
                 </Button>
             ) : null}
-            <Button
-                isPending={archive.isPending}
-                onPress={() => archive.set(task, !archived)}
-                size="sm"
-                variant="secondary"
-            >
+            <Button onPress={() => setArchived(task, !archived)} size="sm" variant="secondary">
                 <Icon
                     aria-hidden="true"
                     icon={archived ? ArrowTurnBackwardIcon : Archive02Icon}

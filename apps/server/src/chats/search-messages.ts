@@ -71,6 +71,7 @@ export async function searchChatMessages(
             serverId: chatMessagesTable.serverId,
             sessionGeneration: chatMessagesTable.sessionGeneration,
             taskShortId: tasksTable.shortId,
+            taskTitle: tasksTable.title,
             authorAgentAvatarId: agentsTable.avatarId,
             authorAgentDescription: agentsTable.description,
             authorAgentDisplayName: agentsTable.displayName,
@@ -170,5 +171,6 @@ export async function searchChatMessages(
         chatArchivedAt:
             (message.parentChatArchivedAt ?? message.chatArchivedAt)?.toISOString() ?? null,
         taskShortId: message.taskShortId,
+        taskTitle: message.taskTitle,
     }));
 }

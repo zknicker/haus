@@ -1,7 +1,7 @@
 import type { Agent } from '@haus/api';
 import * as React from 'react';
 import { EntityAvatar } from '../../../components/ui/entity-avatar.tsx';
-import { useAgentAvatar } from '../../../hooks/members/use-agent-avatar.ts';
+import { useAgentAvatar } from '../../../hooks/members/use-avatar-set.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { AvatarPicker } from '../../avatars/avatar-picker.tsx';
 import { AgentAvatarGenerator } from './agent-avatar-generator.tsx';
@@ -20,7 +20,7 @@ export function CaptainAvatarEditor({
     size: number;
 }) {
     const [generateOpen, setGenerateOpen] = React.useState(false);
-    const setAvatar = useAgentAvatar(server.id, agent.id);
+    const { setAvatar } = useAgentAvatar(server.id, agent.id);
     if (!canEdit) {
         return <EntityAvatar name={agent.displayName} size={size} src={agent.avatarUrl} />;
     }
@@ -30,20 +30,12 @@ export function CaptainAvatarEditor({
                 generateUnavailableReason={
                     server.avatarGenerationAvailable ? undefined : 'Not configured on this Server.'
                 }
-                isDisabled={setAvatar.isPending}
                 isFlush
                 label="Captain photo"
                 name={agent.displayName}
                 onError={onError}
                 onGenerate={() => setGenerateOpen(true)}
-                onSelect={async (image) => {
-                    await setAvatar.mutateAsync({
-                        bytesBase64: image.base64,
-                        mediaType: image.mediaType,
-                        serverId: server.id,
-                        target: { agentId: agent.id, kind: 'agent' },
-                    });
-                }}
+                onSelect={({ base64, mediaType }) => setAvatar({ bytesBase64: base64, mediaType })}
                 size={size}
                 src={agent.avatarUrl}
             />

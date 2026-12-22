@@ -1,12 +1,12 @@
 import { AlertDialog, Button } from '@heroui/react';
 
-export function AutomationConfirmDialog({
+export function ConfirmDialog({
     body,
     confirmLabel,
     dismissLabel = 'Cancel',
     heading,
     isOpen,
-    isPending,
+    isPending = false,
     onConfirm,
     onOpenChange,
     status = 'warning',
@@ -16,7 +16,7 @@ export function AutomationConfirmDialog({
     dismissLabel?: string;
     heading: string;
     isOpen: boolean;
-    isPending: boolean;
+    isPending?: boolean;
     onConfirm: () => void;
     onOpenChange: (open: boolean) => void;
     status?: 'danger' | 'warning';

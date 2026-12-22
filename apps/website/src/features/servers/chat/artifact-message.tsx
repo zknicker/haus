@@ -1,13 +1,9 @@
-import { type WidgetArtifactProps, widgetArtifactPropsSchema } from '@haus/api/widgets/artifact';
 import { WidgetArtifactCard } from '../../chats/artifact-card.tsx';
+import { splitArtifactFences } from '../../chats/artifact-fences.ts';
 import { ArtifactPanelOpenProvider } from '../../chats/artifact-panel-context.tsx';
 import { ChatMarkdownText } from '../../chats/chat-markdown-text.tsx';
 import type { HausResourceTarget } from '../../chats/haus-resource-link.ts';
 import type { Mention, ReferenceActivation } from '../../mentions/mention-types.ts';
-
-type ArtifactMessageSegment =
-    | { key: string; kind: 'page'; props: WidgetArtifactProps }
-    | { end: number; key: string; kind: 'text'; start: number; text: string };
 
 export function ArtifactMessage({
     agentId,
@@ -50,46 +46,6 @@ export function ArtifactMessage({
     );
 }
 
-export function splitArtifactFences(content: string) {
-    const fence = /```page[^\S\r\n]*\r?\n([\s\S]*?)\r?\n?[ \t]*```/gu;
-    const segments: ArtifactMessageSegment[] = [];
-    let cursor = 0;
-
-    for (const match of content.matchAll(fence)) {
-        const matchIndex = match.index;
-        const parsed = parseArtifactProps(match[1] ?? '');
-        if (!(parsed && matchIndex !== undefined)) {
-            continue;
-        }
-        if (matchIndex > cursor) {
-            segments.push({
-                key: `text:${cursor}:${matchIndex}`,
-                kind: 'text',
-                end: matchIndex,
-                start: cursor,
-                text: content.slice(cursor, matchIndex),
-            });
-        }
-        segments.push({
-            key: `page:${matchIndex}:${match[0].length}`,
-            kind: 'page',
-            props: parsed,
-        });
-        cursor = matchIndex + match[0].length;
-    }
-
-    if (cursor < content.length || segments.length === 0) {
-        segments.push({
-            key: `text:${cursor}:${content.length}`,
-            kind: 'text',
-            end: content.length,
-            start: cursor,
-            text: content.slice(cursor),
-        });
-    }
-    return segments;
-}
-
 function sliceMentions(mentions: readonly Mention[] | undefined, start: number, end: number) {
     return mentions
         ?.filter((mention) => mention.start >= start && mention.end <= end)
@@ -98,12 +54,4 @@ function sliceMentions(mentions: readonly Mention[] | undefined, start: number, 
             end: mention.end - start,
             start: mention.start - start,
         }));
-}
-
-function parseArtifactProps(source: string) {
-    try {
-        return widgetArtifactPropsSchema.parse(JSON.parse(source));
-    } catch {
-        return null;
-    }
 }

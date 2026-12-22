@@ -94,8 +94,8 @@ stay on Server. Lookups share a bounded five-minute Server cache; account change
 clear it and invalidate App reads. Each chip makes its own
 `mcp.amazonProduct` read and fills in as soon as its answer arrives; no chip waits
 on another product. The App sends these reads as
-their own unbatched HTTP requests (`skipBatch`), so a slow product never holds the
-tRPC batch that carries a screen's other queries. The read returns one typed
+their own HTTP requests ([Calls sent alone](../api/realtime.md#calls-sent-alone)), so a slow
+product never holds up a screen's other queries. The read returns one typed
 result: `found` with the summary, `temporarilyUnavailable` with
 `retryAfterSeconds` (1–30), or `unavailable`; `null` means no RankWrangler
 connection, which the App shows as unavailable until the connection list catches up. Server makes exactly one RankWrangler `get` per product with

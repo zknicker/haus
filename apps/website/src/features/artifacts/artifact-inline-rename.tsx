@@ -1,5 +1,6 @@
 import { artifactPathBasename } from '@haus/api';
 import { Input, toast } from '@heroui/react';
+import { notifyManager } from '@tanstack/react-query';
 import * as React from 'react';
 import { artifactMoveMessage, useArtifactMove } from '../../hooks/artifacts/use-artifact-move.ts';
 import {
@@ -18,13 +19,12 @@ export function ArtifactInlineRename({
     serverId: string;
     target: ArtifactRenameTarget;
 }) {
-    const move = useArtifactMove(serverId);
+    const { move } = useArtifactMove(serverId);
     const [name, setName] = React.useState(artifactPathBasename(target.path));
     const settled = React.useRef(false);
-    const pending = React.useRef(false);
 
-    async function commit(leaving: boolean) {
-        if (settled.current || pending.current) {
+    function commit(leaving: boolean) {
+        if (settled.current) {
             return;
         }
         const candidate = renameCandidate(target, name);
@@ -41,19 +41,11 @@ export function ArtifactInlineRename({
             }
             return;
         }
-        pending.current = true;
-        try {
-            await move.move(renameMove(target, candidate.to));
-            settled.current = true;
-            onDone();
-        } catch (error) {
-            pending.current = false;
-            toast.danger('Could not rename', { description: artifactMoveMessage(error) });
-            if (leaving) {
-                settled.current = true;
-                onDone();
-            }
-        }
+        settled.current = true;
+        move(renameMove(target, candidate.to)).catch((error: unknown) =>
+            toast.danger('Could not rename', { description: artifactMoveMessage(error) })
+        );
+        notifyManager.schedule(onDone);
     }
 
     const stop = (event: React.SyntheticEvent) => event.stopPropagation();
@@ -62,7 +54,7 @@ export function ArtifactInlineRename({
             aria-label={`Rename ${artifactPathBasename(target.path)}`}
             autoFocus
             fullWidth
-            onBlur={() => void commit(true)}
+            onBlur={() => commit(true)}
             onChange={(event) => setName(event.target.value)}
             onClick={stop}
             onDoubleClick={stop}
@@ -71,7 +63,7 @@ export function ArtifactInlineRename({
                 event.stopPropagation();
                 if (event.key === 'Enter') {
                     event.preventDefault();
-                    void commit(false);
+                    commit(false);
                 } else if (event.key === 'Escape') {
                     event.preventDefault();
                     settled.current = true;

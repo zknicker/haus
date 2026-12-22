@@ -6,7 +6,7 @@ import { useChannelIconGlyph } from './channel-icon-catalog.ts';
 
 const channelIconBoxVariants = {
     badge: { boxClassName: 'chip-mark', iconSize: 13 },
-    header: { boxSize: 40, iconSize: 20 },
+    header: { boxSize: 48, iconSize: 24 },
     inline: { boxSize: 20, iconSize: 14 },
     modal: { boxClassName: 'size-10 rounded-3xl', iconSize: 20 },
     preview: { boxSize: 44, iconSize: 22 },

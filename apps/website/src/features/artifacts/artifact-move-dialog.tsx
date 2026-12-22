@@ -58,6 +58,7 @@ function MoveForm({
     const agents = useAgentAppearances(serverId);
     const agentName = driveAgentName(agents);
     const move = useArtifactMoveMany(serverId);
+    const [isPending, startMove] = React.useTransition();
     const paths = target.map((item) => item.path);
     const moving = driveAcceptsFiles(folder) ? bulkMovePaths(paths, folder) : null;
     const selected = new Set(paths.map(artifactPathKey));
@@ -71,20 +72,13 @@ function MoveForm({
         setFolder(next);
     };
 
-    async function submit() {
+    function submit() {
         if (!moving) {
             return;
         }
         const keys = new Set(moving.map(artifactPathKey));
-        try {
-            await move.moveMany(
-                target.filter((item) => keys.has(artifactPathKey(item.path))),
-                folder
-            );
-            onClose();
-        } catch {
-            return;
-        }
+        const items = target.filter((item) => keys.has(artifactPathKey(item.path)));
+        startMove(() => move.moveMany(items, folder).then(onClose, () => undefined));
     }
 
     const [only] = target;
@@ -140,11 +134,7 @@ function MoveForm({
                 <Button slot="close" variant="secondary">
                     Cancel
                 </Button>
-                <Button
-                    isDisabled={moving === null}
-                    isPending={move.isPending}
-                    onPress={() => void submit()}
-                >
+                <Button isDisabled={moving === null} isPending={isPending} onPress={submit}>
                     Move here
                 </Button>
             </Modal.Footer>

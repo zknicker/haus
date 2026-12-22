@@ -29,7 +29,6 @@ export function ProjectConnectionsSection({
             canEdit={canEdit}
             connections={connections.data ?? []}
             error={change.error?.message ?? connections.error?.message}
-            isPending={change.isPending}
             onChange={change.setConnection}
             project={project}
         />
@@ -40,14 +39,12 @@ export function ProjectConnectionList({
     canEdit,
     connections,
     error,
-    isPending,
     onChange,
     project,
 }: {
     canEdit: boolean;
     connections: readonly McpConnection[];
     error?: string;
-    isPending: boolean;
     onChange: (connectionId: string, enabled: boolean) => void;
     project: Project;
 }) {
@@ -83,7 +80,7 @@ export function ProjectConnectionList({
                             <ItemCard.Action>
                                 <Switch
                                     aria-label={`Use ${connection.name} in #${project.name}`}
-                                    isDisabled={!canEdit || isPending}
+                                    isDisabled={!canEdit}
                                     isSelected={connection.grants.some(
                                         (grant) => grant.projectId === project.chatId
                                     )}

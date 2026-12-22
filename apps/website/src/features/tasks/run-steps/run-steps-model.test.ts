@@ -129,7 +129,10 @@ test('settled outlines with no steps never say 0 steps', () => {
         status: 'failed',
         steps: [],
     };
-    const failed = summarizeOutline(outline, wholeRun, 'failed', 'No Claude connection');
+    const failed = summarizeOutline(outline, wholeRun, 'failed', {
+        detail: null,
+        reason: 'No Claude connection',
+    });
     assert.equal(failed.workCount, 0);
     assert.equal(failed.failure?.reason, 'No Claude connection');
     assert.equal(

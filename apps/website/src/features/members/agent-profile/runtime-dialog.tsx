@@ -19,7 +19,7 @@ export function RuntimeDialog({
     connections: ModelConnection[];
     error: string | null;
     onOpenChange: (open: boolean) => void;
-    onSave: (draft: RuntimeConfigDraft) => Promise<void>;
+    onSave: (draft: RuntimeConfigDraft) => void;
     open: boolean;
     pending: boolean;
     runtimes: Runtime[];

@@ -2,6 +2,7 @@ import type { AgentExecutionOutline } from '@haus/api';
 import * as React from 'react';
 import type { TaskRun } from '../../../hooks/tasks/task-runs.ts';
 import { useTaskRunSteps } from '../../../hooks/tasks/use-task-run-steps.ts';
+import { cn } from '../../../lib/utils.ts';
 import { failureReasons, pauseReasons } from '../../members/agent-profile/agent-turn-outcome.ts';
 import { TurnTraceScopeProvider } from '../../turn-trace/turn-trace-scope.tsx';
 import { FailedRunAlert } from './run-failure-alert.tsx';
@@ -58,7 +59,10 @@ export function TaskWorkStretchRow({
                 </div>
             ) : null}
             {failure ? (
-                <div className={className} data-task-run-failure={run.runId}>
+                <div
+                    className={cn(className, !read && 'invisible')}
+                    data-task-run-failure={run.runId}
+                >
                     <FailedRunAlert
                         failure={summary?.failure ?? null}
                         failureKind={failure.failureKind ?? null}
@@ -85,10 +89,7 @@ function useStretchWork(input: {
 }) {
     const { outline, run, span } = input;
     const phase: RunStepsPhase = span.isLast ? run.status : 'completed';
-    const kindReason =
-        phase === 'failed' && run.status === 'failed' && run.failureKind
-            ? (failureReasons[run.failureKind] ?? null)
-            : null;
+    const kindReason = failedKindReason(run, phase);
     const settled = run.status !== 'running' && outline;
     const { read, view } = useTaskRunSteps({
         agentId: input.agentId,
@@ -99,18 +100,30 @@ function useStretchWork(input: {
         span,
     });
     const work = settled
-        ? summarizeOutline(outline, span, phase, view?.failure?.reason ?? kindReason)
+        ? summarizeOutline(outline, span, phase, {
+              detail: view?.failure?.detail ?? null,
+              reason: view?.failure?.reason ?? kindReason,
+          })
         : view;
-    const pause =
-        phase === 'interrupted' && run.status === 'interrupted' && run.failureKind
-            ? pauseReasons[run.failureKind]
-            : undefined;
+    const pause = interruptedPause(run, phase);
     const summary = work && pause ? { ...work, pause } : work;
     const showsWork =
         summary !== null &&
         !isQuietWork(summary) &&
         !(phase === 'failed' && summary.workCount === 0);
     return { phase, read, showsWork, summary, view };
+}
+
+function failedKindReason(run: TaskRun, phase: RunStepsPhase) {
+    return phase === 'failed' && run.status === 'failed' && run.failureKind
+        ? (failureReasons[run.failureKind] ?? null)
+        : null;
+}
+
+function interruptedPause(run: TaskRun, phase: RunStepsPhase) {
+    return phase === 'interrupted' && run.status === 'interrupted' && run.failureKind
+        ? pauseReasons[run.failureKind]
+        : undefined;
 }
 
 function useOpenedDisclosure(live: boolean) {

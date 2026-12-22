@@ -42,14 +42,13 @@
     --shell-tab-active-background: oklch(21% var(--christmas-eve-night-chroma) var(--christmas-eve-night-hue));
     --shell-field-background: oklch(21% var(--christmas-eve-night-chroma) var(--christmas-eve-night-hue));
 
-    /* HeroUI's raised grounds: cards, popovers and menus, fields, nested panels, fills. */
+    /* HeroUI's raised grounds: cards, fields, nested panels, fills. Popovers and menus derive from the card. */
     --surface: oklch(21.03% var(--christmas-eve-night-chroma) var(--christmas-eve-night-hue));
-    --overlay: oklch(21.03% var(--christmas-eve-night-chroma) var(--christmas-eve-night-hue));
     --field-background: oklch(21.03% var(--christmas-eve-night-chroma) var(--christmas-eve-night-hue));
     --surface-secondary: oklch(25.7% var(--christmas-eve-night-chroma) var(--christmas-eve-night-hue));
     --surface-tertiary: oklch(27.21% var(--christmas-eve-night-chroma) var(--christmas-eve-night-hue));
     --default: oklch(27.4% var(--christmas-eve-night-chroma) var(--christmas-eve-night-hue));
-    --tooltip: oklch(29% var(--christmas-eve-night-chroma) var(--christmas-eve-night-hue));
+    --tooltip: oklch(36% var(--christmas-eve-night-chroma) var(--christmas-eve-night-hue));
     --segment: oklch(39.64% var(--christmas-eve-night-chroma) var(--christmas-eve-night-hue));
 
     /*

@@ -6,14 +6,8 @@ import * as React from 'react';
 import { type DropItem, isTextDropItem, useDragAndDrop } from 'react-aria-components';
 import { useSearchParams } from 'react-router-dom';
 import { Icon } from '../../components/ui/icon.tsx';
+import { usePreloadIssue } from '../../hooks/issues/use-preload-issue.ts';
 import { useServerContext } from '../servers/server-context.ts';
-import {
-    type IssueMove,
-    type IssueMoves,
-    settleMove,
-    startMove,
-    withMoves,
-} from './issue-board-moves.ts';
 import { useInspectIssue } from './issue-drawer.tsx';
 import {
     IssueAssigneeMark,
@@ -43,26 +37,15 @@ export function IssueBoard({
     issues: readonly IssueListItem[];
 }) {
     const patch = useIssuePatch();
-    const [moving, setMoving] = React.useState<IssueMoves>(() => new Map());
-    const shown = React.useMemo(() => withMoves(issues, moving), [issues, moving]);
     const move = (issueId: string, state: IssueState) => {
         const issue = issues.find((candidate) => candidate.id === issueId);
-        if (!issue || (moving.get(issueId)?.state ?? issue.state.id) === state) {
-            return;
+        if (issue && issue.state.id !== state) {
+            void patch(issue, { state });
         }
-        const entry: IssueMove = { state };
-        setMoving((current) => startMove(current, issueId, entry));
-        patch(
-            issue,
-            { state },
-            {
-                onSettled: () => setMoving((current) => settleMove(current, issueId, entry)),
-            }
-        );
     };
     return (
         <Kanban className="issue-board" size="sm">
-            {issueBoardColumns(shown, closed).map((column) => (
+            {issueBoardColumns(issues, closed).map((column) => (
                 <IssueBoardColumn column={column} key={column.state} onMove={move} />
             ))}
         </Kanban>
@@ -164,8 +147,13 @@ function AddToColumn({ state }: { state: IssueState }) {
 }
 
 function IssueCard({ issue }: { issue: IssueListItem }) {
+    const preload = usePreloadIssue(issue.serverId, issue.code);
     return (
-        <Kanban.Card id={issue.id} textValue={`${issue.code} ${issue.title}`}>
+        <Kanban.Card
+            id={issue.id}
+            onHoverStart={preload}
+            textValue={`${issue.code} ${issue.title}`}
+        >
             {!issue.waiting && <Kanban.DragHandle aria-label={`Move ${issue.code}`} />}
             <span className="flex items-center justify-between gap-2">
                 <span className="text-muted flex items-center gap-1.5 text-xs tabular-nums">

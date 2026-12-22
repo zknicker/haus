@@ -290,10 +290,9 @@ test('the Channel previews each Task under its origin Message', async () => {
     ]);
 });
 
-test('search names a Task Chat message by its Task short id', async () => {
-    const [hit] = await fixture.owner.trpc.chat.search.query({
-        query: 'vault',
-        serverId: fixture.serverId,
-    });
+test('search names a Task Chat message by its Task short id and title', async () => {
+    const { owner, serverId } = fixture;
+    const [hit] = await owner.trpc.chat.search.query({ query: 'vault', serverId });
     expect(hit).toMatchObject({ chatId: first.chatId, taskShortId: first.shortId });
+    expect(hit?.taskTitle).toBe('Rotate the key');
 });

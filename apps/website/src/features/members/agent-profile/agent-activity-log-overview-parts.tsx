@@ -135,6 +135,10 @@ export function useWidth() {
         if (!node) {
             return;
         }
+        const { paddingLeft, paddingRight } = getComputedStyle(node);
+        setWidth(
+            node.clientWidth - Number.parseFloat(paddingLeft) - Number.parseFloat(paddingRight)
+        );
         const observer = new ResizeObserver(([entry]) => setWidth(entry?.contentRect.width ?? 0));
         observer.observe(node);
         return () => observer.disconnect();

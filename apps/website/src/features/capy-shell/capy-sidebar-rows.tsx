@@ -5,6 +5,7 @@ import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { usePreloadChat } from '../../hooks/servers/use-preload-chat.ts';
 import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
 import { usePressNavigationWith } from '../../hooks/shell/use-press-navigation.ts';
+import { usePreloadTask } from '../../hooks/tasks/use-preload-task.ts';
 import { cn } from '../../lib/utils.ts';
 import { serverChatRoute, taskRoute } from '../servers/server-routes.ts';
 import { DmNavigationContextMenu } from '../shell/dm-navigation-context-menu.tsx';
@@ -37,7 +38,13 @@ export const OpenTaskNavigationRow = React.memo(function OpenTaskNavigationRow({
     const { taskId } = slot;
     const row = useOpenTaskRow(serverId, taskId, hiddenTasks);
     const href = row ? taskRoute(slug, row.shortId) : '';
-    const { preload, rowRef } = useRowNavigation(serverId, row?.chatId ?? undefined, href);
+    const preloadTask = usePreloadTask(serverId, taskId);
+    const { preload, rowRef } = useRowNavigation({
+        chatId: row?.chatId ?? undefined,
+        href,
+        preloadPage: preloadTask,
+        serverId,
+    });
     if (!row) {
         return null;
     }
@@ -102,7 +109,7 @@ export const PersonNavigationRow = React.memo(function PersonNavigationRow({
 }: RowProps & { chatId: string }) {
     const row = usePersonRow(serverId, chatId);
     const href = serverChatRoute(slug, chatId);
-    const { preload, rowRef } = useRowNavigation(serverId, chatId, href);
+    const { preload, rowRef } = useRowNavigation({ chatId, href, serverId });
     if (!row) {
         return null;
     }
@@ -141,8 +148,22 @@ export const PersonNavigationRow = React.memo(function PersonNavigationRow({
     );
 });
 
-function useRowNavigation(serverId: string, chatId: string | undefined, href: string) {
-    const { focusRef, preload } = usePreloadChat(serverId, chatId);
+function useRowNavigation({
+    chatId,
+    href,
+    preloadPage,
+    serverId,
+}: {
+    chatId: string | undefined;
+    href: string;
+    preloadPage?: () => void;
+    serverId: string;
+}) {
+    const { focusRef, preload: preloadChat } = usePreloadChat(serverId, chatId);
+    const preload = React.useCallback(() => {
+        preloadChat();
+        preloadPage?.();
+    }, [preloadChat, preloadPage]);
     const pressRef = usePressNavigationWith(useSidebarNavigate(), href, preload);
     const rowRef = React.useMemo(
         () => mergeRefs<HTMLDivElement>(focusRef, pressRef),

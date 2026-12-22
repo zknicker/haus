@@ -3,8 +3,8 @@ import { InlineSelect } from '@heroui-pro/react/inline-select';
 import { Button, Calendar, DatePicker, ListBox } from '@heroui/react';
 import { Calendar03Icon, Cancel01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { parseDate } from '@internationalized/date';
-import type * as React from 'react';
-import { EntityName } from '../../components/ui/entity-name.tsx';
+import * as React from 'react';
+import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { Icon } from '../../components/ui/icon.tsx';
 import { useTaskLabels } from '../../hooks/servers/use-task-labels.ts';
 import { cn } from '../../lib/utils.ts';
@@ -112,14 +112,14 @@ function IssueAssigneeSelect({ issue }: { issue: Issue }) {
             }}
             value={currentKey}
         >
-            <InlineSelect.Trigger className="gap-1.5">
+            <InlineSelect.Trigger className="h-auto gap-1.5">
                 {current ? (
-                    <EntityName
-                        avatarUrl={current.avatarUrl}
-                        className="text-sm"
-                        name={current.label}
-                        size={18}
-                    />
+                    <>
+                        <EntityAvatar name={current.label} size={18} src={current.avatarUrl} />
+                        <span className="min-w-0 text-start text-sm wrap-anywhere">
+                            {current.label}
+                        </span>
+                    </>
                 ) : (
                     <span className="text-muted truncate text-sm">Unassigned</span>
                 )}
@@ -137,6 +137,7 @@ function IssueAssigneeSelect({ issue }: { issue: Issue }) {
 
 function IssueDuePicker({ issue }: { issue: Issue }) {
     const patch = useIssuePatch();
+    const triggerRef = React.useRef<HTMLButtonElement>(null);
     return (
         <span className="flex min-w-0 items-center">
             <DatePicker
@@ -144,7 +145,7 @@ function IssueDuePicker({ issue }: { issue: Issue }) {
                 onChange={(value) => value && patch(issue, { dueOn: value.toString() })}
                 value={issue.dueOn ? parseDate(issue.dueOn) : null}
             >
-                <DatePicker.Trigger>
+                <DatePicker.Trigger className="gap-1.5" ref={triggerRef}>
                     <Icon
                         aria-hidden="true"
                         className="text-muted"
@@ -161,7 +162,7 @@ function IssueDuePicker({ issue }: { issue: Issue }) {
                         {issue.dueOn ? formatDueOn(issue.dueOn) : 'Due date'}
                     </span>
                 </DatePicker.Trigger>
-                <DatePicker.Popover>
+                <DatePicker.Popover placement="bottom start" triggerRef={triggerRef}>
                     <DueCalendar />
                 </DatePicker.Popover>
             </DatePicker>

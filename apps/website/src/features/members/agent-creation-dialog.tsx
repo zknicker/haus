@@ -1,14 +1,12 @@
 import type { Agent } from '@haus/api';
 import { Alert, Modal } from '@heroui/react';
 import type * as React from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { LoadingMark } from '../../components/ui/loading-mark.tsx';
-import { useOptionalDesktopTabs } from '../../hooks/desktop-tabs/desktop-tabs-context.ts';
-import { currentOpenGesture } from '../../hooks/desktop-tabs/tab-open-gesture.ts';
 import { useAgents } from '../../hooks/members/use-agents.ts';
 import { useComputers } from '../../hooks/servers/use-computers.ts';
 import { useModelConnections } from '../../hooks/servers/use-model-connections.ts';
-import { openSettingsTab } from '../../hooks/shell/use-settings-opener.ts';
+import { useSettingsPageOpener } from '../../hooks/shell/use-settings-opener.ts';
 import { serverComputersRoute } from '../servers/server-routes.ts';
 import { creatableComputers } from './agent-creation-defaults.ts';
 import { AgentCreationForm, type AgentCreationSubmitValues } from './agent-creation-form.tsx';
@@ -35,18 +33,12 @@ export function AgentCreationDialog({
     const computers = useComputers(serverId, { enabled: open });
     const modelConnections = useModelConnections(serverId, { enabled: open }).data;
     const runnerModels = modelConnections?.runnerModels ?? [];
-    const navigate = useNavigate();
-    const tabs = useOptionalDesktopTabs();
+    const openSettingsPage = useSettingsPageOpener();
     const { slug } = useParams();
     const addDevice = slug
         ? () => {
               onOpenChange(false);
-              const path = serverComputersRoute(slug);
-              if (tabs) {
-                  openSettingsTab(tabs, path, currentOpenGesture());
-              } else {
-                  navigate(path);
-              }
+              openSettingsPage(serverComputersRoute(slug));
           }
         : undefined;
     const reported = creatableComputers(computers.data ?? [], runnerModels);

@@ -13,7 +13,6 @@ export function ProfileEdit({
     descriptionMaxLength,
     displayName,
     entityLabel,
-    isDisabled,
     namePlaceholder,
     onSave,
 }: {
@@ -22,13 +21,13 @@ export function ProfileEdit({
     descriptionMaxLength: number;
     displayName: string;
     entityLabel: string;
-    isDisabled?: boolean;
     namePlaceholder: string;
     onSave: (draft: ProfileDraft) => Promise<void>;
 }) {
     const [nameDraft, setNameDraft] = React.useState(displayName);
     const [descriptionDraft, setDescriptionDraft] = React.useState(description);
     const [open, setOpen] = React.useState(false);
+    const [isPending, startSave] = React.useTransition();
 
     React.useEffect(() => {
         if (!open) {
@@ -40,24 +39,24 @@ export function ProfileEdit({
     const changed = nameDraft !== displayName || descriptionDraft !== description;
     const withinLimits =
         descriptionDraft === description || descriptionDraft.trim().length <= descriptionMaxLength;
-    const canSave = changed && withinLimits && nameDraft.trim().length > 0 && !isDisabled;
+    const canSave = changed && withinLimits && nameDraft.trim().length > 0 && !isPending;
 
-    const save = async () => {
+    const save = () => {
         if (!canSave) {
             return;
         }
 
-        try {
-            await onSave({ description: descriptionDraft, displayName: nameDraft });
-            setOpen(false);
-        } catch {
-            return;
-        }
+        startSave(() =>
+            onSave({ description: descriptionDraft, displayName: nameDraft }).then(
+                () => setOpen(false),
+                () => undefined
+            )
+        );
     };
 
     return (
         <Popover isOpen={open} onOpenChange={setOpen}>
-            <Button isDisabled={isDisabled} size="sm" variant="secondary">
+            <Button size="sm" variant="secondary">
                 Edit Profile
             </Button>
             <Popover.Content className="w-80" placement="bottom">
@@ -68,7 +67,7 @@ export function ProfileEdit({
                         label="Name"
                         limit={{ kind: 'hard', max: 80 }}
                         onChange={setNameDraft}
-                        onSubmit={() => void save()}
+                        onSubmit={save}
                         placeholder={namePlaceholder}
                         value={nameDraft}
                     />
@@ -87,8 +86,8 @@ export function ProfileEdit({
                         </Button>
                         <Button
                             isDisabled={!canSave}
-                            isPending={isDisabled}
-                            onPress={() => void save()}
+                            isPending={isPending}
+                            onPress={save}
                             size="sm"
                         >
                             Save

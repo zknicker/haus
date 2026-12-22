@@ -7,17 +7,15 @@ import { ProjectCell } from '../../chats/project-cell.tsx';
 
 export function AgentHomeProjectCell({ agent, canEdit }: { agent: Agent; canEdit: boolean }) {
     const projects = useProjects(agent.serverId);
-    const move = useAgentHomeMove();
+    const move = useAgentHomeMove(agent.serverId);
     const home = agentHomeProject(projects.data ?? [], agent.id);
 
     return (
         <>
             <ProjectCell
-                isDisabled={!projects.data || move.isPending}
+                isDisabled={!projects.data}
                 isReadOnly={!canEdit}
-                onSelect={(projectId) =>
-                    move.mutate({ agentId: agent.id, projectId, serverId: agent.serverId })
-                }
+                onSelect={(projectId) => void move.moveHome(agent.id, projectId)}
                 serverId={agent.serverId}
                 value={home?.chatId ?? null}
             />

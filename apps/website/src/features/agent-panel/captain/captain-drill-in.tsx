@@ -1,11 +1,9 @@
 import type { Agent } from '@haus/api';
 import * as React from 'react';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
+import { useLoadedModule } from '../../../lib/loaded-module.ts';
+import { serverRouteModules } from '../../../routes/app/server-route-modules.ts';
 import { AgentLoading } from '../../members/agent-profile/agent-loading.tsx';
-import {
-    loadAgentProfileContent,
-    useLoadedAgentProfileContent,
-} from '../../members/agent-profile/agent-profile-module.ts';
 import {
     type AgentPanelView,
     type CaptainDrill,
@@ -17,10 +15,6 @@ import { AutomationActions } from './automation-actions.tsx';
 import { type AutomationHistory, CaptainAutomations } from './captain-automations.tsx';
 import { CaptainAllSettings } from './captain-setup.tsx';
 import { PanelDrillHeader } from './panel-drill-header.tsx';
-
-const LazyDrillBody = React.lazy(async () => ({
-    default: (await loadAgentProfileContent()).CaptainDrillBody,
-}));
 
 export function CaptainDrillIn({
     agent,
@@ -84,12 +78,10 @@ function DrillBody(props: {
     drill: Exclude<CaptainDrill, 'automations' | 'settings'>;
     server: ServerDetail;
 }) {
-    const loaded = useLoadedAgentProfileContent();
-    return loaded ? (
-        <loaded.CaptainDrillBody {...props} />
+    const profile = useLoadedModule(serverRouteModules.agent);
+    return profile ? (
+        <profile.CaptainDrillBody {...props} />
     ) : (
-        <React.Suspense fallback={<AgentLoading label="Loading Captain settings" />}>
-            <LazyDrillBody {...props} />
-        </React.Suspense>
+        <AgentLoading label="Loading Captain settings" />
     );
 }

@@ -12,11 +12,12 @@ export function RenameTaskDialog({
     onClose: () => void;
     task: Pick<Task, 'id' | 'serverId' | 'title' | 'version'>;
 }) {
-    const update = useUpdateTask();
+    const { update } = useUpdateTask();
+    const [isPending, startSave] = React.useTransition();
     const [title, setTitle] = React.useState(task.title);
     const [error, setError] = React.useState<string | null>(null);
 
-    const submit = async () => {
+    const submit = () => {
         const parsed = taskTitleSchema.safeParse(title);
         if (!parsed.success) {
             setError('Give this task a title.');
@@ -26,17 +27,11 @@ export function RenameTaskDialog({
             onClose();
             return;
         }
-        try {
-            await update.mutateAsync({
-                expectedVersion: task.version,
-                patch: { title: parsed.data },
-                serverId: task.serverId,
-                taskId: task.id,
-            });
-            onClose();
-        } catch (cause) {
-            setError(cause instanceof Error ? cause.message : 'The rename failed.');
-        }
+        startSave(() =>
+            update(task, { title: parsed.data }).then(onClose, (cause: unknown) =>
+                setError(cause instanceof Error ? cause.message : 'The rename failed.')
+            )
+        );
     };
 
     return (
@@ -60,8 +55,8 @@ export function RenameTaskDialog({
                             id={formId}
                             onSubmit={(event) => {
                                 event.preventDefault();
-                                if (!update.isPending) {
-                                    void submit();
+                                if (!isPending) {
+                                    submit();
                                 }
                             }}
                         >
@@ -89,7 +84,7 @@ export function RenameTaskDialog({
                         <Button
                             form={formId}
                             isDisabled={title.trim().length === 0}
-                            isPending={update.isPending}
+                            isPending={isPending}
                             type="submit"
                         >
                             Save

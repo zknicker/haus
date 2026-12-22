@@ -1,8 +1,8 @@
-import { openIssueStates } from '@haus/api';
 import { Tabs } from '@heroui/react';
 import { DashboardSquare01Icon, File01Icon, Task01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { useIssueList } from '../../../hooks/issues/use-issue-list.ts';
+import { captainIssueFilters } from '../../../hooks/members/captain-panel-reads.ts';
 import { useAgent } from '../../../hooks/members/use-agent.ts';
 import { useAgents } from '../../../hooks/members/use-agents.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
@@ -29,10 +29,7 @@ export function CaptainPanel({
     const agent = detail ?? listed;
     const { view } = useAgentPanelState(panelKey);
     const drill = view.drill && canOpenCaptainDrill(view.drill, server.role) ? view.drill : null;
-    const openIssues = useIssueList(server.id, {
-        assignee: { agentId, kind: 'captain' },
-        states: [...openIssueStates],
-    }).data;
+    const openIssues = useIssueList(server.id, captainIssueFilters(agentId).assignedOpen).data;
     const showView = (next: typeof view) => setAgentPanelView(panelKey, next);
     const issueDrill = view.issue ? (
         <IssueDrillIn
@@ -84,7 +81,12 @@ export function CaptainPanel({
                                 server={server}
                             />
                         ) : (
-                            <CaptainOverview agent={agent} onView={showView} server={server} />
+                            <CaptainOverview
+                                agent={agent}
+                                key={agent.id}
+                                onView={showView}
+                                server={server}
+                            />
                         )
                     ) : null)}
             </Tabs.Panel>

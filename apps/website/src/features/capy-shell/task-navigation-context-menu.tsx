@@ -68,15 +68,15 @@ function ArchiveTaskAction({
     taskId: string;
     title: string;
 }) {
-    const archive = useSetTaskArchived();
+    const setArchived = useSetTaskArchived();
     const task = useActiveTask(serverId, taskId);
     return (
         <Sidebar.MenuAction
             aria-label={`Archive ${title}`}
-            isDisabled={!task || task.chatId === null || archive.isPending}
+            isDisabled={!task || task.chatId === null}
             onPress={() => {
                 if (task) {
-                    archive.set(task, true);
+                    void setArchived(task, true);
                 }
             }}
         >

@@ -1,6 +1,6 @@
 import { type ModelConnection, modelConnectionLabelSchema } from '@haus/api';
 import { Button, FieldError, Form, Input, Label, Modal, TextField } from '@heroui/react';
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { useModelConnectionEdits } from '../../../../hooks/servers/use-model-connections.ts';
 import { connectionErrorMessage } from './model-connection-model.ts';
 
@@ -16,21 +16,21 @@ export function RenameConnectionDialog({
     serverId: string;
 }) {
     const { rename } = useModelConnectionEdits(serverId);
+    const [isPending, startSave] = useTransition();
     const [label, setLabel] = useState(connection.label);
     const [error, setError] = useState<string | null>(null);
 
-    const submit = async () => {
+    const submit = () => {
         const parsed = modelConnectionLabelSchema.safeParse(label);
         if (!parsed.success) {
             setError('Name this connection.');
             return;
         }
-        try {
-            await rename.mutateAsync({ connectionId: connection.id, label: parsed.data, serverId });
-            onClose();
-        } catch (cause) {
-            setError(connectionErrorMessage(cause));
-        }
+        startSave(() =>
+            rename(connection.id, parsed.data).then(onClose, (cause: unknown) =>
+                setError(connectionErrorMessage(cause))
+            )
+        );
     };
 
     return (
@@ -54,8 +54,8 @@ export function RenameConnectionDialog({
                             id={FORM_ID}
                             onSubmit={(event) => {
                                 event.preventDefault();
-                                if (!rename.isPending) {
-                                    void submit();
+                                if (!isPending) {
+                                    submit();
                                 }
                             }}
                         >
@@ -83,7 +83,7 @@ export function RenameConnectionDialog({
                         <Button
                             form={FORM_ID}
                             isDisabled={label.trim().length === 0}
-                            isPending={rename.isPending}
+                            isPending={isPending}
                             type="submit"
                         >
                             Save

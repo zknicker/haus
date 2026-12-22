@@ -3,9 +3,10 @@ import { participantHandleSchema, suggestParticipantHandle } from '@haus/api/par
 import { ItemCard, ItemCardGroup } from '@heroui-pro/react';
 import { Button, Input, Separator, TextField } from '@heroui/react';
 import * as React from 'react';
-import { useHumanAvatar } from '../../../hooks/members/use-human-avatar.ts';
+import { useHumanAvatar } from '../../../hooks/members/use-avatar-set.ts';
 import { useHumanIdentity } from '../../../hooks/members/use-human-identity.ts';
 import { useMembers } from '../../../hooks/servers/use-members.ts';
+import { useFieldDraft } from '../../../hooks/use-field-draft.ts';
 import { useSignOut } from '../../auth/use-sign-out.ts';
 import { AvatarPicker } from '../../avatars/avatar-picker.tsx';
 import { humanDisplayName } from '../../servers/human-identity.ts';
@@ -34,11 +35,7 @@ export function ProfileSettings({ serverId }: { serverId: string }) {
                     <ItemCardGroup.Title>Identity</ItemCardGroup.Title>
                 </ItemCardGroup.Header>
                 {viewer ? (
-                    <ProfileIdentity
-                        key={`${viewer.userId}:${viewer.displayName ?? ''}`}
-                        serverId={serverId}
-                        viewer={viewer}
-                    />
+                    <ProfileIdentity key={viewer.userId} serverId={serverId} viewer={viewer} />
                 ) : (
                     <ProfileIdentityPending
                         error={
@@ -55,41 +52,42 @@ export function ProfileSettings({ serverId }: { serverId: string }) {
 
 function ProfileIdentity({ serverId, viewer }: { serverId: string; viewer: ServerMember }) {
     const [avatarError, setAvatarError] = React.useState<string | null>(null);
-    const [displayName, setDisplayName] = React.useState(viewer.displayName ?? '');
-    const [handle, setHandle] = React.useState(
-        viewer.handle ?? suggestParticipantHandle(viewer.displayName, viewer.email?.split('@')[0])
+    const displayName = useFieldDraft(viewer.displayName ?? '');
+    const [suggestedHandle] = React.useState(() =>
+        suggestParticipantHandle(viewer.displayName, viewer.email?.split('@')[0])
     );
-    const setAvatar = useHumanAvatar(serverId, viewer.userId);
+    const handle = useFieldDraft(viewer.handle ?? suggestedHandle);
+    const { setAvatar } = useHumanAvatar(serverId, viewer.userId);
     const updateProfile = useHumanIdentity(serverId, viewer.userId);
+    const description = viewer.description ?? '';
 
-    const saveDisplayName = async () => {
-        const nextName = displayName.trim();
+    const saveDisplayName = () => {
+        const nextName = displayName.value.trim();
 
         if (!nextName || nextName === viewer.displayName) {
-            setDisplayName(viewer.displayName ?? '');
+            displayName.revert();
             return;
         }
 
-        await updateProfile.save({
-            description: viewer.description ?? '',
-            displayName: nextName,
-        });
+        void displayName.commit(() => updateProfile.save({ description, displayName: nextName }));
     };
 
-    const saveHandle = async () => {
-        const parsed = participantHandleSchema.safeParse(handle);
-        const nextDisplayName = displayName.trim() || viewer.displayName;
+    const saveHandle = () => {
+        const parsed = participantHandleSchema.safeParse(handle.value);
+        const nextDisplayName = displayName.value.trim() || viewer.displayName;
 
         if (!(parsed.success && nextDisplayName) || parsed.data === viewer.handle) {
-            setHandle(viewer.handle ?? '');
+            handle.revert();
             return;
         }
 
-        await updateProfile.save({
-            description: viewer.description ?? '',
-            displayName: nextDisplayName,
-            handle: parsed.data,
-        });
+        void handle.commit(() =>
+            updateProfile.save({
+                description,
+                displayName: nextDisplayName,
+                handle: parsed.data,
+            })
+        );
     };
 
     return (
@@ -100,22 +98,16 @@ function ProfileIdentity({ serverId, viewer }: { serverId: string; viewer: Serve
                     <ItemCard.Description className="whitespace-normal">
                         {photoDescription}
                     </ItemCard.Description>
-                    <SettingsRowError>{avatarError ?? setAvatar.error?.message}</SettingsRowError>
+                    <SettingsRowError>{avatarError}</SettingsRowError>
                 </ItemCard.Content>
                 <ItemCard.Action className="pe-2">
                     <AvatarPicker
-                        isDisabled={setAvatar.isPending}
                         label="profile photo"
                         name={humanDisplayName(viewer)}
                         onError={setAvatarError}
-                        onSelect={async (image) => {
-                            await setAvatar.mutateAsync({
-                                bytesBase64: image.base64,
-                                mediaType: image.mediaType,
-                                serverId,
-                                target: { kind: 'user' },
-                            });
-                        }}
+                        onSelect={({ base64, mediaType }) =>
+                            setAvatar({ bytesBase64: base64, mediaType })
+                        }
                         src={viewer.avatarUrl}
                     />
                 </ItemCard.Action>
@@ -132,14 +124,11 @@ function ProfileIdentity({ serverId, viewer }: { serverId: string; viewer: Serve
                 <ItemCard.Action>
                     <TextField
                         aria-label="Display name"
-                        isDisabled={updateProfile.isPending}
                         isRequired
                         maxLength={80}
-                        onBlur={() => {
-                            void saveDisplayName().catch(() => undefined);
-                        }}
-                        onChange={setDisplayName}
-                        value={displayName}
+                        onBlur={saveDisplayName}
+                        onChange={displayName.change}
+                        value={displayName.value}
                     >
                         <Input placeholder="Your name" />
                     </TextField>
@@ -157,17 +146,15 @@ function ProfileIdentity({ serverId, viewer }: { serverId: string; viewer: Serve
                 <ItemCard.Action>
                     <TextField
                         aria-label="Handle"
-                        isDisabled={updateProfile.isPending}
                         isInvalid={
-                            handle.length > 0 && !participantHandleSchema.safeParse(handle).success
+                            handle.value.length > 0 &&
+                            !participantHandleSchema.safeParse(handle.value).success
                         }
                         isRequired
                         maxLength={31}
-                        onBlur={() => {
-                            void saveHandle().catch(() => undefined);
-                        }}
-                        onChange={setHandle}
-                        value={handle}
+                        onBlur={saveHandle}
+                        onChange={handle.change}
+                        value={handle.value}
                     >
                         <Input placeholder="your-handle" />
                     </TextField>

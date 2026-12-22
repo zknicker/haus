@@ -23,11 +23,11 @@ import {
 
 export function TriggerGithubEvents({
     events,
-    isDisabled,
+    isDisabled = false,
     onChange,
 }: {
     events: readonly GithubEventDraft[];
-    isDisabled: boolean;
+    isDisabled?: boolean;
     onChange: (events: GithubEventDraft[]) => void;
 }) {
     const chosen = [...new Set(events.map((entry) => entry.event))];

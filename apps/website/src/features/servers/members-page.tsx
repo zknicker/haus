@@ -5,7 +5,7 @@ import { Label, ListBox, SearchField, Select } from '@heroui/react';
 import * as React from 'react';
 import { useMembershipActions } from '../../hooks/servers/use-membership-actions.ts';
 import {
-    useServerInvitationCommands,
+    useServerInvitationRevoke,
     useServerInvitations,
 } from '../../hooks/servers/use-server-invitations.ts';
 import { SettingsPageColumn } from '../settings/layout/settings-page-column.tsx';
@@ -34,7 +34,7 @@ export function MembersPage({
 }) {
     const canInvite = directory ? canManageServerInvitations(directory.viewerRole) : false;
     const invitations = useServerInvitations(serverId, canInvite);
-    const { revoke } = useServerInvitationCommands();
+    const invitation = useServerInvitationRevoke(serverId);
     const commands = useMembershipActions(serverId);
     const [query, setQuery] = React.useState('');
     const [role, setRole] = React.useState<MemberRoleFilter>('all');
@@ -51,10 +51,16 @@ export function MembersPage({
     const columns = memberColumns({
         actions: {
             onChoose: (member, action) =>
-                setPending(
-                    buildPendingChange(member, action, serverSlug, commands, () => setPending(null))
-                ),
-            onRevoke: (invitationId) => revoke.mutate({ invitationId, serverId }),
+                setPending({
+                    description: memberChangeDescription(member, action, serverSlug),
+                    label: action.label,
+                    requiresSlug: action.requiresSlug,
+                    run: (confirmation) => {
+                        runMemberChange(serverId, member, action, commands, confirmation);
+                        setPending(null);
+                    },
+                }),
+            onRevoke: invitation.revoke,
         },
         directory,
         serverSlug,
@@ -66,10 +72,9 @@ export function MembersPage({
         role,
     });
     const commandError =
-        commands.changeRole.error?.message ??
-        commands.remove.error?.message ??
+        commands.error?.message ??
         commands.leave.error?.message ??
-        revoke.error?.message ??
+        invitation.error?.message ??
         invitations.error?.message ??
         null;
 
@@ -168,52 +173,18 @@ function RoleFilter({
     );
 }
 
-function buildPendingChange(
-    member: ServerMember,
-    action: ServerMemberRowAction,
-    slug: string,
-    commands: ReturnType<typeof useMembershipActions>,
-    done: () => void
+function runMemberChange(
+    serverId: string,
+    { role, userId }: ServerMember,
+    { kind, nextRole, requiresSlug }: ServerMemberRowAction,
+    { changeRole, leave, remove }: ReturnType<typeof useMembershipActions>,
+    confirmation: string
 ) {
-    const serverId = commands.serverId ?? '';
-    const shared = {
-        description: memberChangeDescription(member, action, slug),
-        label: action.label,
-        requiresSlug: action.requiresSlug,
-    };
-
-    if (action.kind === 'leave') {
-        return {
-            ...shared,
-            run: (confirmation) => {
-                commands.leave.mutate({ confirmation, serverId });
-                done();
-            },
-        } satisfies PendingMemberChange;
+    if (kind === 'leave') {
+        leave.mutate({ confirmation, serverId });
+    } else if (kind === 'remove') {
+        void remove(userId, confirmation);
+    } else {
+        void changeRole(userId, nextRole ?? role, requiresSlug ? confirmation : undefined);
     }
-
-    if (action.kind === 'remove') {
-        return {
-            ...shared,
-            run: (confirmation) => {
-                commands.remove.mutate({ confirmation, serverId, userId: member.userId });
-                done();
-            },
-        } satisfies PendingMemberChange;
-    }
-
-    const nextRole = action.nextRole ?? member.role;
-
-    return {
-        ...shared,
-        run: (confirmation) => {
-            commands.changeRole.mutate({
-                confirmation: action.requiresSlug ? confirmation : undefined,
-                role: nextRole,
-                serverId,
-                userId: member.userId,
-            });
-            done();
-        },
-    } satisfies PendingMemberChange;
 }

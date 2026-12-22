@@ -7,7 +7,6 @@ import { AgentPanelToggle } from '../agent-panel/agent-panel-toggle.tsx';
 import { HeaderNotificationButton } from '../page-header/header-notification-button.tsx';
 import { useServerContext } from '../servers/server-context.ts';
 import { TaskMenu } from './task-menu.tsx';
-import { showTaskUpdateError } from './task-update-error.ts';
 
 export function TaskBandControls({ shortId }: { shortId: string }) {
     const { server } = useServerContext();
@@ -28,18 +27,12 @@ export function TaskBandControls({ shortId }: { shortId: string }) {
 }
 
 function FollowButton({ task }: { task: Pick<TaskDetail, 'followed' | 'id' | 'serverId'> }) {
-    const follow = useSetTaskFollow();
+    const setFollowed = useSetTaskFollow(task);
     return (
         <HeaderNotificationButton
             active={task.followed}
-            isPending={follow.isPending}
             label={task.followed ? 'Stop following task' : 'Follow task'}
-            onPress={() =>
-                follow.mutate(
-                    { followed: !task.followed, serverId: task.serverId, taskId: task.id },
-                    { onError: showTaskUpdateError }
-                )
-            }
+            onPress={() => setFollowed(!task.followed)}
         />
     );
 }

@@ -1,10 +1,12 @@
 import { Alert, Button } from '@heroui/react';
 import { AlertCircleIcon, Unlink02Icon } from '@hugeicons-pro/core-stroke-rounded';
+import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { useOptionalDesktopTabs } from '../../../hooks/desktop-tabs/desktop-tabs-context.ts';
 import { useServerContext } from '../../servers/server-context.ts';
 import { serverSettingsSectionRoute } from '../../servers/server-routes.ts';
+import { TraceFailure } from '../../turn-trace/turn-trace-call-body.tsx';
 import { useMachineLabels } from '../use-task-facts.ts';
 import { describeRunFailure, type RunFailureNotice } from './run-failure-notice.ts';
 import type { RunFailure } from './work-summary.ts';
@@ -39,6 +41,9 @@ export function RunFailureAlert({
     notice: RunFailureNotice;
     onShowOutput: () => void;
 }) {
+    const [expanded, setExpanded] = React.useState(false);
+    const detailId = React.useId();
+    const detail = notice.kind === 'failed' ? notice.detail : null;
     return (
         <Alert className="max-w-(--chat-card-width)" data-run-failure={notice.kind}>
             <Alert.Indicator>
@@ -56,10 +61,25 @@ export function RunFailureAlert({
             </Alert.Content>
             {notice.kind === 'connection' ? (
                 <ConnectAction />
+            ) : detail ? (
+                <Button
+                    aria-controls={expanded ? detailId : undefined}
+                    aria-expanded={expanded}
+                    onPress={() => setExpanded((current) => !current)}
+                    size="sm"
+                    variant="ghost"
+                >
+                    {expanded ? 'Hide' : 'Show'}
+                </Button>
             ) : notice.showsOutput ? (
                 <Button onPress={onShowOutput} size="sm" variant="ghost">
                     Show
                 </Button>
+            ) : null}
+            {detail && expanded ? (
+                <div className="run-failure__detail" id={detailId}>
+                    <TraceFailure failure={{ exitCode: null, message: detail }} />
+                </div>
             ) : null}
         </Alert>
     );

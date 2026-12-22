@@ -1,7 +1,9 @@
 import type { Decision, DecisionSource } from '@haus/api';
 import type { DecisionAnswerFailure } from '../../hooks/decisions/use-answer-decision.ts';
 
-export type ClosedDecision = Exclude<Decision, { status: 'open' }>;
+export type ClosedDecision =
+    | Exclude<Decision, { status: 'open' }>
+    | Pick<Extract<Decision, { status: 'answered' }>, 'question' | 'status'>;
 
 export function optionKey(index: number) {
     return String(index + 1);

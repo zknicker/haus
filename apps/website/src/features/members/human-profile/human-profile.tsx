@@ -1,8 +1,8 @@
 import type { ServerMember } from '@haus/api/membership';
-import { ProfileFact, ProfileFacts } from '../../../components/ui/profile-facts.tsx';
+import { ProfileFact } from '../../../components/ui/profile-facts.tsx';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
-import { PageColumn } from '../../shell/page-column.tsx';
-import { MemberProfileHeader } from '../member-profile-header.tsx';
+import { RecordHeader } from '../../settings/layout/record-header.tsx';
+import { SettingsPageColumn } from '../../settings/layout/settings-page-column.tsx';
 import { CreatedAgents } from './created-agents.tsx';
 import { HumanIdentity } from './human-identity.tsx';
 
@@ -20,7 +20,7 @@ export function HumanProfile({
     viewerUserId: string;
 }) {
     return (
-        <PageColumn>
+        <SettingsPageColumn>
             {member ? (
                 <HumanIdentity
                     isSelf={member.userId === viewerUserId}
@@ -28,25 +28,24 @@ export function HumanProfile({
                     serverId={server.id}
                 />
             ) : (
-                <MemberProfileHeader
-                    avatar={<div aria-hidden="true" className="size-16 shrink-0" />}
-                    name="Profile"
-                >
-                    {error ? (
-                        <p className="text-danger text-sm" role="alert">
-                            {error}
-                        </p>
-                    ) : null}
-                    <div aria-busy={!error}>
-                        <ProfileFacts>
-                            {['Role', 'Email', 'Joined'].map((label) => (
-                                <ProfileFact key={label} label={label} value={null} />
-                            ))}
-                        </ProfileFacts>
-                    </div>
-                </MemberProfileHeader>
+                <div aria-busy={!error}>
+                    <RecordHeader
+                        facts={['Role', 'Email', 'Joined'].map((label) => (
+                            <ProfileFact key={label} label={label} value={'\u00a0'} />
+                        ))}
+                        icon={<div aria-hidden="true" className="size-12 shrink-0" />}
+                        meta={'\u00a0'}
+                        title="Profile"
+                    >
+                        {error ? (
+                            <p className="text-danger text-sm" role="alert">
+                                {error}
+                            </p>
+                        ) : null}
+                    </RecordHeader>
+                </div>
             )}
             <CreatedAgents serverId={server.id} userId={userId} />
-        </PageColumn>
+        </SettingsPageColumn>
     );
 }

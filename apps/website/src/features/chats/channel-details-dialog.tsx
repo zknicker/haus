@@ -5,33 +5,32 @@ import { useChannelUpdate } from '../../hooks/servers/use-channel-update.ts';
 import { SettingsRowError } from '../settings/layout/settings-text.tsx';
 
 export function ChannelDetailsDialog({ chat, onClose }: { chat: Chat; onClose: () => void }) {
-    const updateChannel = useChannelUpdate(chat);
+    const { error, update } = useChannelUpdate(chat);
+    const [isPending, startSave] = React.useTransition();
     const currentDescription = chat.description ?? '';
     const [description, setDescription] = React.useState(currentDescription);
     const trimmedDescription = description.trim();
     const canSubmit =
         trimmedDescription.length <= channelDescriptionMaxLength &&
         trimmedDescription !== currentDescription &&
-        !updateChannel.isPending;
+        !isPending;
 
-    async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
         if (!canSubmit) {
             return;
         }
 
-        try {
-            await updateChannel.mutateAsync({
-                chatId: chat.id,
-                description: trimmedDescription,
-                serverId: chat.serverId,
-            });
-            toast.success(`#${chat.name} updated`);
-            onClose();
-        } catch {
-            return;
-        }
+        startSave(() =>
+            update({ description: trimmedDescription || null }).then(
+                () => {
+                    toast.success(`#${chat.name} updated`);
+                    onClose();
+                },
+                () => undefined
+            )
+        );
     }
 
     return (
@@ -60,7 +59,7 @@ export function ChannelDetailsDialog({ chat, onClose }: { chat: Chat; onClose: (
                             </TextField>
                             <TextField
                                 fullWidth
-                                isDisabled={updateChannel.isPending}
+                                isDisabled={isPending}
                                 onChange={setDescription}
                                 value={description}
                                 variant="secondary"
@@ -73,7 +72,7 @@ export function ChannelDetailsDialog({ chat, onClose }: { chat: Chat; onClose: (
                                     rows={3}
                                 />
                             </TextField>
-                            <SettingsRowError>{updateChannel.error?.message}</SettingsRowError>
+                            <SettingsRowError>{error?.message}</SettingsRowError>
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
@@ -83,7 +82,7 @@ export function ChannelDetailsDialog({ chat, onClose }: { chat: Chat; onClose: (
                         <Button
                             form="channel-details-form"
                             isDisabled={!canSubmit}
-                            isPending={updateChannel.isPending}
+                            isPending={isPending}
                             type="submit"
                         >
                             Save

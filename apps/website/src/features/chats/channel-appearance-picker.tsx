@@ -40,8 +40,8 @@ export function ChannelAppearancePicker({
 }
 
 const headerTriggerStyle = {
-    borderRadius: identityMarkRadius(40),
-    height: 40,
-    minWidth: 40,
-    width: 40,
+    borderRadius: identityMarkRadius(48),
+    height: 48,
+    minWidth: 48,
+    width: 48,
 } as const;

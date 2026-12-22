@@ -4,12 +4,10 @@ import { Icon } from '../../components/ui/icon.tsx';
 
 export function HeaderNotificationButton({
     active,
-    isPending,
     label,
     onPress,
 }: {
     active: boolean;
-    isPending: boolean;
     label: string;
     onPress: () => void;
 }) {
@@ -19,7 +17,6 @@ export function HeaderNotificationButton({
                 aria-label={label}
                 aria-pressed={active}
                 isIconOnly
-                isPending={isPending}
                 onPress={onPress}
                 size="sm"
                 variant="ghost"

@@ -28,7 +28,6 @@ export function useCaptainVoiceDraft(serverId: string, agentId: string, enabled:
         changed: styleChanged || emojiChanged,
         emoji,
         error: update.error?.message,
-        isPending: update.isPending,
         ready,
         save: () =>
             update.save({

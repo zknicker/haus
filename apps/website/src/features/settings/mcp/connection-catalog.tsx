@@ -67,7 +67,7 @@ export function ConnectionCatalog({ serverId }: { serverId: string }) {
                         </ItemCard.Icon>
                         <ItemCard.Content>
                             <ItemCard.Title>{preset.name}</ItemCard.Title>
-                            <ItemCard.Description className="max-w-full">
+                            <ItemCard.Description className="whitespace-normal">
                                 {preset.description}
                             </ItemCard.Description>
                         </ItemCard.Content>

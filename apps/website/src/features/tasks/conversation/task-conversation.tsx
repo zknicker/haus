@@ -90,11 +90,12 @@ export function TaskConversation({
             </div>
         ) : null;
     const pendingMessages = usePendingChatMessages(chatId, entries);
-    const runTranscript = useTaskRunTranscript({
+    const { transcript: runTranscript, ...reading } = useTaskRunTranscript({
         activeRunId: agent?.activeRunId ?? null,
         agentId: agent?.id ?? null,
         computerId: agent?.computerId ?? null,
         hasOlderHistory: messages.hasOlderHistory,
+        isLoadingMessages: messages.isPending,
         messages: entries,
         model: agent?.model ?? null,
         serverId: server.id,
@@ -157,9 +158,9 @@ export function TaskConversation({
                 }
                 hasOlderHistory={messages.hasOlderHistory}
                 hasTransientTimelineContent={pendingMessages.length > 0 || Boolean(orchestration)}
-                historyLoaded={Boolean(messages.data)}
+                historyLoaded={reading.historyLoaded}
                 isFetchingOlderHistory={messages.isFetchingOlderHistory}
-                isPending={messages.isPending}
+                isPending={reading.isPending}
                 rowCount={entries?.length ?? 0}
                 scrollerRef={scrollerRef}
                 renderTimelineContent={(scrollContentRef) => (

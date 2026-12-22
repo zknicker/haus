@@ -4,7 +4,7 @@ import { Button, Separator } from '@heroui/react';
 import * as React from 'react';
 import { ChannelIconBox } from '../../../components/chats/channel-icon-box.tsx';
 import { useArchivedChats } from '../../../hooks/servers/use-archived-chats.ts';
-import { useChannelUnarchive } from '../../../hooks/servers/use-channel-lifecycle.ts';
+import { useChannelArchived } from '../../../hooks/servers/use-channel-lifecycle.ts';
 import { SettingsRowError } from '../layout/settings-text.tsx';
 
 export function ArchivedProjectsSection({
@@ -17,7 +17,8 @@ export function ArchivedProjectsSection({
     serverId: string;
 }) {
     const chats = useArchivedChats(serverId).data;
-    const unarchive = useChannelUnarchive();
+    const { error, setArchived } = useChannelArchived();
+    const [restored, setRestored] = React.useState<string>();
     if (projects.length === 0) {
         return null;
     }
@@ -33,8 +34,6 @@ export function ArchivedProjectsSection({
             <ItemCardGroup>
                 {projects.map((project, index) => {
                     const chat = chats?.find((candidate) => candidate.id === project.chatId);
-                    const restoring =
-                        unarchive.isPending && unarchive.variables?.chatId === project.chatId;
                     return (
                         <React.Fragment key={project.chatId}>
                             {index > 0 ? <Separator /> : null}
@@ -49,22 +48,20 @@ export function ArchivedProjectsSection({
                                     <ItemCard.Description>
                                         Archived {formatArchivedAt(chat?.archivedAt ?? null)}
                                     </ItemCard.Description>
-                                    {unarchive.variables?.chatId === project.chatId ? (
-                                        <SettingsRowError>
-                                            {unarchive.error?.message}
-                                        </SettingsRowError>
+                                    {restored === project.chatId ? (
+                                        <SettingsRowError>{error?.message}</SettingsRowError>
                                     ) : null}
                                 </ItemCard.Content>
                                 {canRestore ? (
                                     <ItemCard.Action>
                                         <Button
-                                            isPending={restoring}
-                                            onPress={() =>
-                                                unarchive.mutate({
-                                                    chatId: project.chatId,
-                                                    serverId,
-                                                })
-                                            }
+                                            onPress={() => {
+                                                setRestored(project.chatId);
+                                                void setArchived(
+                                                    { id: project.chatId, serverId },
+                                                    false
+                                                );
+                                            }}
                                             size="sm"
                                             variant="secondary"
                                         >

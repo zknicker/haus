@@ -4,12 +4,12 @@ import { ShieldUserIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { EntityAvatar } from '../../../components/ui/entity-avatar.tsx';
 import { Icon } from '../../../components/ui/icon.tsx';
-import { ProfileFact, ProfileFacts } from '../../../components/ui/profile-facts.tsx';
-import { useHumanAvatar } from '../../../hooks/members/use-human-avatar.ts';
+import { ProfileFact } from '../../../components/ui/profile-facts.tsx';
+import { useHumanAvatar } from '../../../hooks/members/use-avatar-set.ts';
 import { useHumanIdentity } from '../../../hooks/members/use-human-identity.ts';
 import { AvatarPicker } from '../../avatars/avatar-picker.tsx';
 import { humanDisplayName, humanHandle } from '../../servers/human-identity.ts';
-import { MemberProfileHeader } from '../member-profile-header.tsx';
+import { RecordHeader, recordMarkSize } from '../../settings/layout/record-header.tsx';
 import { ProfileEdit } from '../profile-edit.tsx';
 
 export function HumanIdentity({
@@ -24,12 +24,12 @@ export function HumanIdentity({
     const [avatarError, setAvatarError] = React.useState<string | null>(null);
     const name = humanDisplayName(member);
     const handle = humanHandle(member);
-    const setAvatar = useHumanAvatar(serverId, member.userId);
+    const { setAvatar } = useHumanAvatar(serverId, member.userId);
     const updateProfile = useHumanIdentity(serverId, member.userId);
-    const error = avatarError ?? setAvatar.error?.message ?? updateProfile.error?.message ?? null;
+    const error = avatarError ?? updateProfile.error?.message ?? null;
 
     return (
-        <MemberProfileHeader
+        <RecordHeader
             action={
                 isSelf ? (
                     <ProfileEdit
@@ -37,68 +37,64 @@ export function HumanIdentity({
                         descriptionMaxLength={500}
                         displayName={member.displayName ?? name}
                         entityLabel="Your profile"
-                        isDisabled={updateProfile.isPending}
                         namePlaceholder="Your name"
-                        onSave={(draft) => updateProfile.save(draft)}
+                        onSave={updateProfile.save}
                     />
                 ) : null
             }
-            avatar={
+            facts={
+                <>
+                    <ProfileFact
+                        label="Role"
+                        value={
+                            <Chip
+                                color={member.role === 'member' ? 'default' : 'accent'}
+                                variant="soft"
+                            >
+                                <Icon className="size-4 shrink-0" icon={ShieldUserIcon} />
+                                <Chip.Label className="capitalize">{member.role}</Chip.Label>
+                            </Chip>
+                        }
+                    />
+                    <ProfileFact label="Email" value={member.email ?? 'Unavailable'} />
+                    <ProfileFact
+                        className="tabular-nums"
+                        label="Joined"
+                        value={new Date(member.joinedAt).toLocaleDateString(undefined, {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                        })}
+                    />
+                </>
+            }
+            icon={
                 isSelf ? (
                     <AvatarPicker
-                        isDisabled={setAvatar.isPending}
+                        isFlush
                         label="profile photo"
                         name={name}
                         onError={setAvatarError}
-                        onSelect={async (image) => {
-                            await setAvatar.mutateAsync({
-                                bytesBase64: image.base64,
-                                mediaType: image.mediaType,
-                                serverId,
-                                target: { kind: 'user' },
-                            });
-                        }}
-                        size={64}
+                        onSelect={({ base64, mediaType }) =>
+                            setAvatar({ bytesBase64: base64, mediaType })
+                        }
+                        size={recordMarkSize}
                         src={member.avatarUrl}
                     />
                 ) : (
-                    <EntityAvatar name={name} size={64} src={member.avatarUrl} />
+                    <EntityAvatar name={name} size={recordMarkSize} src={member.avatarUrl} />
                 )
             }
-            description={member.description}
-            name={name}
-            subtitle={
+            meta={
                 <>
                     {handle ?? member.userId}
                     {isSelf ? ' (you)' : ''}
+                    {member.description ? ` · ${member.description}` : null}
                 </>
             }
+            title={name}
         >
-            {error ? <p className="text-danger mb-3 text-sm">{error}</p> : null}
-            <ProfileFacts>
-                <ProfileFact
-                    label="Role"
-                    value={
-                        <Chip
-                            color={member.role === 'member' ? 'default' : 'accent'}
-                            variant="soft"
-                        >
-                            <Icon className="size-4 shrink-0" icon={ShieldUserIcon} />
-                            <Chip.Label className="capitalize">{member.role}</Chip.Label>
-                        </Chip>
-                    }
-                />
-                <ProfileFact label="Email" value={member.email ?? 'Unavailable'} />
-                <ProfileFact
-                    className="tabular-nums"
-                    label="Joined"
-                    value={new Date(member.joinedAt).toLocaleDateString(undefined, {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                    })}
-                />
-            </ProfileFacts>
-        </MemberProfileHeader>
+            {error ? <p className="text-danger text-sm">{error}</p> : null}
+        </RecordHeader>
     );
 }

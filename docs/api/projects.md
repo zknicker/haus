@@ -5,7 +5,7 @@ read_when:
   - creating or renaming a channel, or changing its description, icon, color, or key
   - handling `TASK_KEY_TAKEN`, `PROJECT_KEY_FIXED`, `PROJECT_HAS_AGENTS`, `PROJECT_NAME_FIXED`, or `COVE_HOME_FIXED`
   - reading a Project's home Agents or moving an Agent's home (`agent.setHome`)
-  - calling or changing `repo.list`, `repo.add`, `repo.remove`, `repo.reachable` or `repo.branches`
+  - calling or changing `repo.list`, `repo.access`, `repo.add`, `repo.remove`, `repo.reachable` or `repo.branches`
   - calling or changing `computer.repos`, `setReposFolder`, `scanRepoFolders`, `linkRepoFolders`, `changeRepoFolder`, `removeRepoFolder`, `repoFolderStates`, or `/computer/repos/*`
   - changing the `repo-checkout` gate, its folder or clone source, or the git credential gate
 ---
@@ -72,8 +72,9 @@ text a person can read.
 
 | Procedure | Who | Does |
 | --- | --- | --- |
-| `repo.list` (query) | any member | `{ canManage, github, repos }`: the Server's GitHub facts (`not-connected`, or `connected` with `hasLiveInstallation`), and per repo the App's access and each Device folder with its kind and state (null while the Device is offline) |
-| `repo.reachable` (query) | Owner, Admin | The repos the App's active installations reach (`GET /installation/repositories` with each installation's token, not the connected person's view), filtered by `query`, each with `onServer` and `private`; `truncated` past 500. `github-not-connected`, `no-installation` and `github-unavailable` are results, not errors |
+| `repo.list` (query) | any member | `{ canManage, repos }`: each repo's name and Device folders with their kind and path. It reads the database alone, so it never waits on a Device or GitHub; a Device's folder states come from `computer.repoFolderStates` |
+| `repo.access` (query) | any member | Whether the App reaches each listed repo, as GitHub answers now. A screen shows `repo.list` first and adds this when it arrives |
+| `repo.reachable` (query) | Owner, Admin | `ready` with every repo the App reaches on one `owner` (`GET /installation/repositories` with that installation's token, not the connected person's view); the App searches them itself. `github-not-connected`, `no-installation` and `github-unavailable` are results, not errors |
 | `repo.add` | Owner, Admin | Adds `owner/name` with no Device involved; `added: false` when already listed. Refuses `failed` when GitHub is not connected, no installation is live, GitHub does not answer, or the owner's installation cannot read the repo (`GET /repos/{owner}/{name}` with its token), so a typo adds nothing even on an all-repositories installation |
 | `repo.remove` | Owner, Admin | Drops the repo and every Device's folder record for it. It never contacts a Device, so it neither waits for an offline one nor checks for Haus worktrees; files and worktrees stay on disk, and a later checkout or git credential request for the repo is refused until it is added again |
 | `repo.branches` (query) | `repoBranchesInputSchema`: `serverId`, `repository` | Any member. `ready` with the repo's `defaultBranch` and up to 500 other `branches` (`truncated` past that), read with the owner's installation token; `unavailable` when the repo is not on the list, GitHub is not connected, no active installation covers the owner, or GitHub does not answer. Home's base-branch picker reads it |

@@ -5,11 +5,13 @@ import { chatMessagesQueryOptions } from '../../../hooks/servers/use-chat-messag
 import { useChat } from '../../../hooks/servers/use-chat.ts';
 import { useListedChat } from '../../../hooks/servers/use-chats.ts';
 import { hausTrpc, type ServerDetail } from '../../../lib/haus-server.tsx';
+import { useLoadedModule } from '../../../lib/loaded-module.ts';
+import { serverRouteModules } from '../../../routes/app/server-route-modules.ts';
 import { redirectRetiredRoute } from '../retired-routes.ts';
 import { serverChatRoute, serverRoute } from '../server-routes.ts';
 import { ChatPagePending } from './chat-page-pending.tsx';
 import { resolveChatPageChat } from './chat-page-state.ts';
-import { useChatViewModule } from './chat-view-module.ts';
+import type { ChatView } from './chat-view.tsx';
 import { KeptChatViews } from './kept-chat-views.tsx';
 
 export function ChatPage({ chatId, server }: { chatId: string; server: ServerDetail }) {
@@ -65,18 +67,12 @@ const ChatPageView = React.memo(function ChatPageView({
         return active ? <Navigate replace to={serverRoute(server.slug)} /> : null;
     }
 
-    return (
-        <React.Suspense fallback={<ChatPagePending chat={chat} />}>
-            <ChatViewModule chat={chat} onOpenChat={onOpenChat} server={server} />
-        </React.Suspense>
-    );
+    return <LoadedChatView chat={chat} onOpenChat={onOpenChat} server={server} />;
 });
 
-const ChatViewModule = React.memo(function ChatViewModule(
-    props: React.ComponentProps<ChatViewComponent>
+const LoadedChatView = React.memo(function LoadedChatView(
+    props: React.ComponentProps<typeof ChatView>
 ) {
-    const { ChatView } = useChatViewModule();
-    return <ChatView {...props} />;
+    const view = useLoadedModule(serverRouteModules.chat);
+    return view ? <view.ChatView {...props} /> : <ChatPagePending chat={props.chat} />;
 });
-
-type ChatViewComponent = ReturnType<typeof useChatViewModule>['ChatView'];

@@ -2,11 +2,12 @@ import type { Chat } from '@haus/api';
 import { toast } from '@heroui/react';
 import * as React from 'react';
 import {
-    useChannelArchive,
+    useChannelArchived,
     useChannelDelete,
-    useChannelUnarchive,
 } from '../../../hooks/servers/use-channel-lifecycle.ts';
 import { useServer } from '../../../hooks/servers/use-server.ts';
+import { hausTrpc } from '../../../lib/haus-server.tsx';
+import { savedOrThrow } from '../../../lib/instant-write.ts';
 import { projectRefusalCode } from '../../../lib/project-homes.ts';
 import { DeleteDialog } from '../../../routes/app/delete-dialog.tsx';
 import { ChannelAppearanceDialog } from '../../chats/channel-appearance-dialog.tsx';
@@ -24,7 +25,6 @@ export interface ChannelActions {
     canManage: boolean;
     dialogs: React.ReactNode;
     filesAvailable: boolean;
-    lifecyclePending: boolean;
     run: (chat: Chat, key: React.Key) => void;
 }
 
@@ -41,8 +41,8 @@ export function useChannelActions({
     slug: string;
 }) {
     const role = useServer(slug).data?.role;
-    const archive = useChannelArchive();
-    const unarchive = useChannelUnarchive();
+    const { project } = hausTrpc.useUtils();
+    const { setArchived } = useChannelArchived();
     const deleteChannel = useChannelDelete();
     const [editDialog, setEditDialog] = React.useState<{
         chat: Chat;
@@ -54,10 +54,17 @@ export function useChannelActions({
         chat: Chat;
     } | null>(null);
 
-    const archiveProject = (chat: Chat) =>
-        archive
-            .mutateAsync({ chatId: chat.id, serverId: chat.serverId })
-            .then(() => toast.success('Project archived'));
+    const hasCaptains = (chat: Chat) =>
+        project.list
+            .getData({ serverId: chat.serverId })
+            ?.some(({ chatId, homeAgentIds }) => chatId === chat.id && homeAgentIds.length > 0);
+    const moveProject = async (chat: Chat, archived: boolean) => {
+        const outcome = await setArchived(chat, archived);
+        if (outcome.saved) {
+            toast.success(archived ? 'Project archived' : 'Project restored');
+        }
+        return outcome;
+    };
     const deleteProject = (chat: Chat) =>
         deleteChannel
             .mutateAsync({
@@ -88,18 +95,19 @@ export function useChannelActions({
         if (key !== 'archive' && key !== 'restore') {
             return;
         }
-        const lifecycle =
-            key === 'restore'
-                ? unarchive
-                      .mutateAsync({ chatId: chat.id, serverId: chat.serverId })
-                      .then(() => toast.success('Project restored'))
-                : archiveProject(chat);
-        lifecycle.catch((error: Error) => {
-            if (projectRefusalCode(error) === 'PROJECT_HAS_AGENTS') {
+        if (key === 'archive' && hasCaptains(chat)) {
+            setRehoming({ action: 'archive', chat });
+            return;
+        }
+        void moveProject(chat, key === 'archive').then((outcome) => {
+            if (outcome.saved || !outcome.error) {
+                return;
+            }
+            if (projectRefusalCode(outcome.error) === 'PROJECT_HAS_AGENTS') {
                 setRehoming({ action: 'archive', chat });
                 return;
             }
-            toast.danger('Project update failed', { description: error.message });
+            toast.danger('Project update failed', { description: outcome.error.message });
         });
     };
 
@@ -119,7 +127,7 @@ export function useChannelActions({
                     onClose={() => setRehoming(null)}
                     onContinue={() =>
                         rehoming.action === 'archive'
-                            ? archiveProject(rehoming.chat)
+                            ? savedOrThrow(moveProject(rehoming.chat, true))
                             : deleteProject(rehoming.chat)
                     }
                 />
@@ -155,7 +163,6 @@ export function useChannelActions({
         canManage: role === 'owner' || role === 'admin',
         dialogs,
         filesAvailable: Boolean(openFiles),
-        lifecyclePending: archive.isPending || unarchive.isPending || deleteChannel.isPending,
         run,
     } satisfies ChannelActions;
 }

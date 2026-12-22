@@ -100,6 +100,7 @@ test('PostgreSQL search returns only authorized Server messages', async () => {
         content: 'Durable search needle.',
         serverId,
         taskShortId: null,
+        taskTitle: null,
     });
 
     const plan = await harness.sql.begin(async (tx) => {

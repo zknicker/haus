@@ -17,7 +17,6 @@ export interface ConnectionTableActions {
     now: number;
     onAction: (connection: ModelConnection, action: ConnectionAction) => void;
     onWebSearch: (connection: ModelConnection, enabled: boolean) => void;
-    savingWebSearch: boolean;
 }
 
 export const expandColumnId = 'expand';
@@ -30,12 +29,12 @@ export function connectionColumns(actions: ConnectionTableActions) {
                     <ConnectionDetails
                         connection={row.connection}
                         isOwner={actions.isOwner}
-                        isSaving={actions.savingWebSearch}
                         onWebSearch={(enabled) => actions.onWebSearch(row.connection, enabled)}
                     />
                 ) : (
                     <AccountCell row={row} />
                 ),
+            cellClassName: 'w-full max-w-0',
             header: 'Account',
             id: 'account',
             isRowHeader: true,
@@ -89,7 +88,9 @@ function AccountCell({ row }: { row: AccountRow }) {
             <ModelAccountMark account={row.mark} />
             <span className="flex min-w-0 flex-col">
                 <span className="flex min-w-0 items-center gap-2">
-                    <span className="text-foreground truncate font-medium">{row.title}</span>
+                    <span className="text-foreground truncate font-medium" title={row.title}>
+                        {row.title}
+                    </span>
                     {off ? <SettingsStatusChip>Off</SettingsStatusChip> : null}
                 </span>
                 <span className="text-muted truncate text-sm">{row.subtitle}</span>

@@ -8,33 +8,31 @@ import { type ChannelAppearance, ChannelAppearanceFields } from './channel-appea
 import { channelNoun } from './channel-noun.ts';
 
 export function ChannelAppearanceDialog({ chat, onClose }: { chat: Chat; onClose: () => void }) {
-    const updateChannel = useChannelUpdate(chat);
+    const { error, update } = useChannelUpdate(chat);
+    const [isPending, startSave] = React.useTransition();
     const [appearance, setAppearance] = React.useState<ChannelAppearance>({
         color: chat.color,
         icon: chat.icon,
     });
     const isUnchanged = appearance.color === chat.color && appearance.icon === chat.icon;
-    const canSubmit = !(isUnchanged || updateChannel.isPending);
+    const canSubmit = !(isUnchanged || isPending);
 
-    async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
         if (!canSubmit) {
             return;
         }
 
-        try {
-            await updateChannel.mutateAsync({
-                chatId: chat.id,
-                color: appearance.color,
-                icon: appearance.icon,
-                serverId: chat.serverId,
-            });
-            toast.success(`${channelNoun(chat).label} appearance updated`);
-            onClose();
-        } catch {
-            return;
-        }
+        startSave(() =>
+            update({ color: appearance.color, icon: appearance.icon }).then(
+                () => {
+                    toast.success(`${channelNoun(chat).label} appearance updated`);
+                    onClose();
+                },
+                () => undefined
+            )
+        );
     }
 
     return (
@@ -64,7 +62,7 @@ export function ChannelAppearanceDialog({ chat, onClose }: { chat: Chat; onClose
                                 gridSize="tall"
                                 onChange={setAppearance}
                             />
-                            <SettingsRowError>{updateChannel.error?.message}</SettingsRowError>
+                            <SettingsRowError>{error?.message}</SettingsRowError>
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
@@ -74,7 +72,7 @@ export function ChannelAppearanceDialog({ chat, onClose }: { chat: Chat; onClose
                         <Button
                             form="channel-appearance-form"
                             isDisabled={!canSubmit}
-                            isPending={updateChannel.isPending}
+                            isPending={isPending}
                             type="submit"
                         >
                             Save

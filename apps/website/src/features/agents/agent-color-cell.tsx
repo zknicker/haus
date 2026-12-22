@@ -28,7 +28,6 @@ export function useCaptainColorDraft(agent: Agent) {
         error: update.error?.message,
         hex,
         isAutomatic: choice === null,
-        isPending: update.isPending,
         save: () => update.setColor(choice),
         setEdit,
     };
@@ -54,7 +53,7 @@ export function AgentColorCell({
     return (
         <CellRow label="Color">
             <ColorPicker value={draft.color} onChange={draft.setEdit}>
-                <ColorPicker.Trigger aria-label="Choose Captain color" isDisabled={draft.isPending}>
+                <ColorPicker.Trigger aria-label="Choose Captain color">
                     {draft.hex.toUpperCase()}
                     <ColorSwatch size="xs" />
                 </ColorPicker.Trigger>

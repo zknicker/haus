@@ -86,7 +86,7 @@ function DeletedRows({
     serverId: string;
 }) {
     const directory = useArtifactCreatorDirectory(serverId);
-    const restore = useDeletedArtifactRestore(serverId, folder);
+    const restore = useDeletedArtifactRestore(serverId);
     const now = Date.now();
     return (
         <ItemCardGroup aria-label="Deleted files" className="overflow-hidden">
@@ -105,9 +105,7 @@ function DeletedRows({
                             <ItemCard.Action>
                                 <Button
                                     aria-label={`Restore ${artifact.filename}`}
-                                    isDisabled={restore.pendingArtifactId !== undefined}
-                                    isPending={restore.pendingArtifactId === artifact.artifact_id}
-                                    onPress={() => restore.restore(artifact)}
+                                    onPress={() => restore(artifact)}
                                     size="sm"
                                     variant="ghost"
                                 >

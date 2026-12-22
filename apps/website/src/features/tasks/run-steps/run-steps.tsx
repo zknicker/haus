@@ -25,7 +25,7 @@ export function RunSteps({
     if (summary.workCount === 0 && !running) {
         return (
             <div className={frame} data-run-phase={summary.phase}>
-                <p className="text-muted min-w-0 truncate tabular-nums">{readWorkText(line)}</p>
+                <p className="text-muted min-w-0 tabular-nums">{readWorkText(line)}</p>
             </div>
         );
     }

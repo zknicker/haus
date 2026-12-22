@@ -99,8 +99,10 @@ what has finished so far; it can be opened while it runs. A step that failed whi
 shows only in the opened list, in its error state. A failed run adds a neutral `Alert` under its
 row, apart from the agent's replies: a missing model connection reads "GPT-5.6 Sol can't reply ·
 It needs a ChatGPT connection on Zach's MacBook Pro." with **Connect ChatGPT** (Settings →
-Models), and any other failure says what happened and the step it stopped at, with **Show output**
-opening that step. A run that failed before any step shows only the Alert. A stretch is cut at each agent message by time: message times are
+Models), and any other failure says what happened and the step it stopped at. A provider's raw error
+reads as its own message ("Overloaded"), and **Show** opens the full text inside the Alert; an error
+with nothing more to read has **Show** open the step instead. A run that failed before any step shows
+only the Alert. A finished row wraps rather than cutting its sentence. A stretch is cut at each agent message by time: message times are
 Server time and step times Machine time, so a large clock skew can move a step across a message.
 Captain and Project chats never show this work.
 

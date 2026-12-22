@@ -2,6 +2,7 @@ import type { Issue, IssueState } from '@haus/api';
 import * as React from 'react';
 import { useRelativeNow } from '../../../components/time/relative-time.tsx';
 import { useIssueList } from '../../../hooks/issues/use-issue-list.ts';
+import { captainIssueFilters } from '../../../hooks/members/captain-panel-reads.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { taskAge } from '../../tasks/tasks-page-model.ts';
 import {
@@ -23,7 +24,7 @@ export function CaptainIssues({
     server: ServerDetail;
 }) {
     const now = useRelativeNow(60_000);
-    const issues = useIssueList(server.id, { assignee: { agentId, kind: 'captain' } });
+    const issues = useIssueList(server.id, captainIssueFilters(agentId).assigned);
     const [flipped, setFlipped] = React.useState<ReadonlySet<IssueState>>(new Set());
     if (issues.error) {
         return <CaptainListEmpty>{issues.error.message}</CaptainListEmpty>;

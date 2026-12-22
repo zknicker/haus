@@ -94,7 +94,16 @@ stays blank while its Agent loads; then its header paints, and each Overview sec
 Crew, Setup, Drive) hides until its read lands and stays hidden when empty.
 
 * Keep route files thin.
-* Let route/page boundaries own `Suspense`, skeletons, and error boundaries.
+* Pages do not use `React.lazy` or `Suspense` for their code: a lazy component shows its fallback
+  even when its code is loaded, and React then holds that fallback for 300 ms. A page's code is a
+  `loadedModule` (`lib/loaded-module.ts`), read with `useLoadedModule`, which renders loaded code in
+  the first commit and `undefined` until then.
+* Draw a page, or a section that would push what is below it, once its reads are in:
+  `useReadsLanded(...)` (`lib/use-reads-landed.ts`) is false until every read has settled once and
+  stays true through later refetches. Until then the region is blank. Leave reads that wait on a
+  Computer or GitHub out of it, and hold their place instead, so no page waits for them.
+* A control never states a value it has not read. Leave a picker out, or blank, until its list is in;
+  "No repo" and "No Machine" are answers, not loading states.
 * Keep primary page content mounted during background refreshes.
 * Keep the authenticated Server shell mounted across AppSession refresh and
   websocket reconnects. Transport credentials and connection generations must not
@@ -102,22 +111,17 @@ Crew, Setup, Drive) hides until its read lands and stays hidden when empty.
   ownership or replace the authenticated surface; key that identity-owned provider
   by the known Haus user id rather than clearing a shared cache after render.
 * Load primary destination frames with the authenticated Server shell through
-  `server-route-shells.tsx`. The window router's loader imports that chunk and registers it
-  with `server-route-modules.ts` (registration, not an import back, keeps the chunk out of an
-  import cycle); child routes render its cached frames synchronously instead of using router `lazy` callbacks, so destination chrome
-  never waits for an import or an asynchronous route callback. Keep conversation bodies, Inbox sections,
-  task views, Agent activity and section content, and Settings section content code-split behind local
-  Suspense boundaries with neutral data regions, without skeletons or loading decoration.
-  Share their cached module loaders with preloading. The persistent shell warms
-  content while idle; sidebar-row hover warms the destination before selection.
-  The Captain panel's drill-in bodies (`CaptainDrillBody`) are code-split the same way: once the
-  shell has warmed that module, a drill-in renders it directly in its first commit
-  (`readLoadedAgentProfileContent`); the lazy boundary is only a cold fallback, decided once per
-  mount so it never remounts.
-  Channel and existing DM rows also warm Chat detail, paginated history,
-  and engagements on hover, keyboard focus, or press; once
-  the shell is idle it warms the first paint of unread and recently active
-  Chats, two at a time and only when uncached (`use-idle-chat-warming.ts`).
+  `server-route-shells.tsx`, itself a `loadedModule` (`serverRouteShells`) that the window router's
+  loader imports; child routes render its frames synchronously instead of using router `lazy`
+  callbacks, so destination chrome never waits for an import or an asynchronous route callback.
+  `server-route-modules.ts` names the code of every page, split into its own chunk, and the shell
+  loads all of it right after the start.
+  Channel and existing DM rows warm Chat detail, paginated history,
+  and engagements on hover, keyboard focus, or press; Captain, Task and Issue rows warm their pages
+  on hover the same way. Once the shell is idle, `use-idle-warming.ts` reads what each page draws
+  first, two at a time and only when uncached: the main pages, unread and recently active Chats with
+  their Captain panels, Settings, then the newest Tasks. A page's list of reads
+  (`hooks/servers/page-reads.ts`) must match the reads it gates on, or its first open waits.
   `AgentProfileLink` warms the Agent profile's reads the same way
   (`use-preload-agent-profile.ts`). Preloads use the mounted query's options and cache,
   retain loaded history pages, and respect realtime invalidation. An implicit
@@ -349,7 +353,9 @@ Crew, Setup, Drive) hides until its read lands and stays hidden when empty.
   settings page like the rest (`/s/:slug/settings/archived`); the old
   `/s/:slug/archived` address redirects there. Browser controls live on each
   Computer; the former Browser URL redirects there. Back is a stock
-  `Sidebar.Group` inside the same `Sidebar.Content` as the settings rows.
+  `Sidebar.Group` inside the same `Sidebar.Content` as the settings rows. It returns to the page
+  Settings was opened from (`features/shell/use-settings-return.ts`), or to the last chat when
+  Settings was the first page loaded.
   `features/settings/layout/navigation.ts` is the source of that grouping and
   `navigation.test.ts` guards it. File new settings by who they affect: the
   reader, the shared Server, or a Computer. A setting whose subject
@@ -415,9 +421,14 @@ Crew, Setup, Drive) hides until its read lands and stays hidden when empty.
   page band's `PageBand.Controls` (the page header row on desktop); a control
   scoped to one section rides in that section's `ItemCardGroup.Header`; a
   control acting on one row lives in that row's `ItemCard.Action`.
-  `SettingsPageHeader` carries identity only — a title, optionally an `info`
-  tooltip, a `meta` identity line, or an `aside` of the record's facts — and
-  takes no description and no action slot.
+  `SettingsPageHeader` carries the title and, where a page needs one, an
+  `action`; it takes no description. A page about one record uses
+  `RecordHeader` instead (`features/settings/layout/record-header.tsx`): its
+  mark, title, `info` tooltip, `meta` line, `action` and `facts`.
+* A delete or removal that cannot be undone asks first. A plain question (a
+  heading, a sentence, two buttons) is `ConfirmDialog`
+  (`components/ui/confirm-dialog.tsx`); one that carries more, such as a list or
+  a field, composes `AlertDialog` itself.
 * Empty states have exactly three shapes, by surface. A full pane or
   page-level empty/error is stock `EmptyState` with `Media variant="icon"`
   (inside a `Card` when it stands in for a card the data would have filled —
@@ -510,7 +521,7 @@ pass.
   allowlisted `staleTime: Infinity` exception, kept fresh by targeted
   invalidation and its lists' bulk refetch. A read recovers on every start of
   the stream that owns it (first start, resubscribe after a socket reconnect,
-  restart after a failure; only reads fetched before that start refetch,
+  restart after a failure; only reads that may have missed a change refetch,
   `lib/start-reconciliation.ts`), a window focus past the 3-minute stale
   window (`refetchesOnFocus` plus `lib/query-focus.ts`, which also feeds the
   desktop window's native focus into `focusManager`), and staleness on mount.
@@ -548,6 +559,34 @@ pass.
   and the memoized input value instead.
 * Show user-authored sends as app-local pending rows immediately; do not block
   the composer on server acks or awaited invalidation fan-outs.
+
+### Instant Writes
+
+A toggle, pick, rename, move or remove shows its new state in the frame it was
+pressed. `useInstantWrite` in `lib/instant-write.ts` is the one way to do that;
+no hook writes its own `onMutate` or `setQueryData` rollback.
+
+* A write names its `record`, its `field`, the `send`, and what each cached read
+  `shows` while it is out. `shown(read, input, change)` types that change
+  against the read; `shownPages` does the same for an infinite read. Several
+  hooks over one record share a small `<record>Shown` helper, such as
+  `hooks/tasks/task-cache.ts`.
+* Pending changes are layers over the Server's own answer. A read that lands
+  while a write is out keeps the pending change on top, a failure drops only
+  its own layer, and a settled write refetches only the reads it altered.
+* Writes to one `record` go out one at a time, so versions stay in order. A
+  second write to the same `field` replaces a waiting one, and only the latest
+  one reports a failure. Give a write that must never be replaced its own
+  `field`.
+* A control stays enabled while its write is out. `isDisabled` or `isPending` on
+  a switch or picker drops the second press.
+* A failure uses the message the surface already shows: `'inline'` returns
+  `error`, a function gets it for a toast. A row that leaves the screen cannot
+  show an inline error, so the hook lives in a parent that stays or uses a
+  toast.
+* One-shot actions keep `useMutation` and a pending button: connecting, signing
+  in, starting, stopping, creating a record whose id the Server mints, and
+  anything a Computer has to do.
 
 ## Components
 
@@ -649,7 +688,7 @@ holds whole-App renders per interaction to the ratchet in
   call-site class only for a genuine one-off.
 * Page, dialog, section, and body text use the four type roles in `.design/guidelines.md`
   ("Document type roles"). Every step is carried by a stock component or by
-  `SettingsPageHeader`; a call site setting its own `text-*` size on a
+  `SettingsPageHeader` and `RecordHeader`; a call site setting its own `text-*` size on a
   HeroUI part is the bug that role table exists to prevent.
 * `styles/product-tokens.css` owns only cross-feature product concepts HeroUI
   cannot provide, currently sender differentiation and task-label colors.

@@ -1,19 +1,22 @@
-import { ISSUE_COMMENT_MAX_CHARS } from '@haus/api';
+import { ISSUE_COMMENT_MAX_CHARS, type Issue } from '@haus/api';
 import { Button, Form, TextArea, TextField } from '@heroui/react';
 import * as React from 'react';
 import { useCommentIssue } from '../../hooks/issues/use-issue-mutations.ts';
+import { useServerContext } from '../servers/server-context.ts';
 import { SettingsRowError } from '../settings/layout/settings-text.tsx';
 
-export function IssueCommentBox({ issueId, serverId }: { issueId: string; serverId: string }) {
-    const comment = useCommentIssue();
+export function IssueCommentBox({ issue }: { issue: Issue }) {
+    const { server } = useServerContext();
+    const { comment, error } = useCommentIssue(issue, server.viewerUserId);
     const [body, setBody] = React.useState('');
-    const canSend = body.trim().length > 0 && !comment.isPending;
+    const sent = body.trim();
     const submit = (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        if (!canSend) {
+        if (!sent) {
             return;
         }
-        comment.mutate({ body: body.trim(), issueId, serverId }, { onSuccess: () => setBody('') });
+        setBody('');
+        comment(sent).catch(() => setBody((later) => (later ? `${sent}\n\n${later}` : sent)));
     };
     return (
         <Form className="issue-comment-box" onSubmit={submit}>
@@ -29,9 +32,9 @@ export function IssueCommentBox({ issueId, serverId }: { issueId: string; server
                     rows={3}
                 />
             </TextField>
-            <SettingsRowError>{comment.error?.message ?? null}</SettingsRowError>
+            <SettingsRowError>{error?.message ?? null}</SettingsRowError>
             <div className="flex justify-end">
-                <Button isDisabled={!canSend} isPending={comment.isPending} size="sm" type="submit">
+                <Button isDisabled={!sent} size="sm" type="submit">
                     Comment
                 </Button>
             </div>

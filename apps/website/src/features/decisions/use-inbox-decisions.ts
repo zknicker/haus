@@ -14,7 +14,7 @@ export interface InboxDecision {
 
 export function useInboxDecisions(serverId: string) {
     const open = useOpenDecisions(serverId).data;
-    const { answer: send } = useAnswerDecision(serverId);
+    const send = useAnswerDecision(serverId);
     const [visited, setVisited] = React.useState<ReadonlyMap<string, Visit>>(new Map());
     const [feedback, setFeedback] = React.useState<ReadonlyMap<string, string>>(new Map());
 

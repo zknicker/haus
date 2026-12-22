@@ -4,7 +4,7 @@ import { ArchiveIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { useNavigate } from 'react-router-dom';
 import { ChannelIconBox } from '../../../components/chats/channel-icon-box.tsx';
 import { useArchivedChats } from '../../../hooks/servers/use-archived-chats.ts';
-import { useChannelUnarchive } from '../../../hooks/servers/use-channel-lifecycle.ts';
+import { useChannelArchived } from '../../../hooks/servers/use-channel-lifecycle.ts';
 import type { ServerSummary } from '../../../lib/haus-server.tsx';
 import { SettingsEmptyState } from '../../settings/layout/settings-empty.tsx';
 import { SettingsPageColumn } from '../../settings/layout/settings-page-column.tsx';
@@ -18,7 +18,7 @@ export function ArchivedChatsPage({
 }) {
     const navigate = useNavigate();
     const chats = useArchivedChats(server.id);
-    const unarchive = useChannelUnarchive();
+    const { error, setArchived } = useChannelArchived();
     const canManage = server.role === 'owner' || server.role === 'admin';
     const items = chats.data ?? [];
 
@@ -70,16 +70,7 @@ export function ArchivedChatsPage({
                                 {canManage ? (
                                     <ListView.ItemAction>
                                         <Button
-                                            isPending={
-                                                unarchive.isPending &&
-                                                unarchive.variables?.chatId === chat.id
-                                            }
-                                            onPress={() =>
-                                                unarchive.mutate({
-                                                    chatId: chat.id,
-                                                    serverId: chat.serverId,
-                                                })
-                                            }
+                                            onPress={() => void setArchived(chat, false)}
                                             size="sm"
                                             variant="secondary"
                                         >
@@ -92,9 +83,9 @@ export function ArchivedChatsPage({
                     </ListView>
                 </ItemCardGroup>
             )}
-            {chats.error || unarchive.error ? (
+            {chats.error || error ? (
                 <p className="text-danger text-sm" role="alert">
-                    {chats.error?.message ?? unarchive.error?.message}
+                    {chats.error?.message ?? error?.message}
                 </p>
             ) : null}
         </SettingsPageColumn>

@@ -44,6 +44,7 @@ A Task may also link to Issues it does not own. Completing the Task leaves those
   count. A row shows the status, code, title, sub-issue progress ("3/6"), labels, linked Task count, due date,
   priority, assignee and age, and its menu changes the status or copies the code or link.
 - **Board**: one HeroUI Pro `Kanban` column per visible status. Waiting and Canceled appear when populated.
+  The columns share the pane's width down to a minimum, then the board scrolls sideways.
   Waiting orders cards by the next check and has no create or drag controls. Dragging a card, or its keyboard drag
   handle, to another column sets that status with `issue.update`; the card moves at once and
   settles to the Server's answer, or springs back on a refusal.

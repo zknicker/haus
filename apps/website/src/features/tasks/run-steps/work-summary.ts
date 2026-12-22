@@ -9,6 +9,7 @@ export type WorkCountKey = 'command' | 'edit' | 'read' | 'search' | 'subagent' |
 export type WorkCounts = Readonly<Partial<Record<WorkCountKey, number>>>;
 
 export interface RunFailure {
+    readonly detail: string | null;
     readonly reason: string | null;
     readonly step: { readonly key: string; readonly label: string } | null;
 }
@@ -34,7 +35,7 @@ export function summarizeOutline(
     outline: AgentExecutionOutline,
     span: WorkWindow,
     phase: RunStepsPhase,
-    reason: string | null = null
+    cause: Omit<RunFailure, 'step'> = { detail: null, reason: null }
 ) {
     const { durationMs, steps } = sliceOutline(outline, span);
     const top = steps.filter((step) => step.depth === 0 && step.kind !== 'bookkeeping');
@@ -54,7 +55,8 @@ export function summarizeOutline(
         failure:
             phase === 'failed'
                 ? {
-                      reason,
+                      detail: cause.detail,
+                      reason: cause.reason,
                       step: failed?.label ? { key: failed.id, label: failed.label } : null,
                   }
                 : null,

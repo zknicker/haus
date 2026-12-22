@@ -4,31 +4,46 @@ import { useArtifactDeleteMany } from '../../hooks/artifacts/use-artifact-delete
 import type { BulkDeletePlan } from './library-bulk.ts';
 
 export function ArtifactBulkDeleteDialog({
-    onClose,
     onDeleted,
+    onPlanChange,
     plan,
     serverId,
 }: {
-    onClose: () => void;
     onDeleted: () => void;
+    onPlanChange: (plan: BulkDeletePlan | null) => void;
     plan: BulkDeletePlan | null;
     serverId: string;
 }) {
-    const remove = useArtifactDeleteMany(serverId);
-    const close = () => {
-        remove.reset();
-        onClose();
+    const { error, removeMany, reset } = useArtifactDeleteMany(serverId);
+    const submit = async () => {
+        if (!plan) {
+            return;
+        }
+        onPlanChange(null);
+        onDeleted();
+        const outcome = await removeMany(plan.deletable.map((file) => file.artifact_id));
+        if (!outcome.saved) {
+            onPlanChange(plan);
+            return;
+        }
+        const { forbidden } = outcome.answer;
+        if (forbidden.length > 0) {
+            toast.warning(`${forbidden.length} could not be deleted`, {
+                description: 'Only their creator or an Owner or Admin can delete them.',
+            });
+        }
     };
     const count = plan?.deletable.length ?? 0;
     const files = count === 1 ? '1 file' : `${count} files`;
     const partial = plan !== null && plan.kept > 0;
     return (
         <AlertDialog.Backdrop
-            isDismissable={!remove.isPending}
+            isDismissable
             isOpen={plan !== null}
             onOpenChange={(open) => {
                 if (!open) {
-                    close();
+                    reset();
+                    onPlanChange(null);
                 }
             }}
         >
@@ -50,43 +65,17 @@ export function ArtifactBulkDeleteDialog({
                             Its links stop working until someone restores it from Recently deleted,
                             within {driveDeletedRetentionDays} days.
                         </p>
-                        {remove.error ? (
+                        {error ? (
                             <p className="text-danger" role="alert">
-                                {remove.error}
+                                {error}
                             </p>
                         ) : null}
                     </AlertDialog.Body>
                     <AlertDialog.Footer>
-                        <Button isDisabled={remove.isPending} slot="close" variant="secondary">
+                        <Button slot="close" variant="secondary">
                             Cancel
                         </Button>
-                        <Button
-                            isPending={remove.isPending}
-                            onPress={async () => {
-                                if (!plan) {
-                                    return;
-                                }
-                                try {
-                                    const result = await remove.removeMany(
-                                        plan.deletable.map((file) => file.artifact_id)
-                                    );
-                                    if (result.forbidden.length > 0) {
-                                        toast.warning(
-                                            `${result.forbidden.length} could not be deleted`,
-                                            {
-                                                description:
-                                                    'Only their creator or an Owner or Admin can delete them.',
-                                            }
-                                        );
-                                    }
-                                    onDeleted();
-                                    close();
-                                } catch {
-                                    return;
-                                }
-                            }}
-                            variant="danger"
-                        >
+                        <Button onPress={submit} variant="danger">
                             Delete {files}
                         </Button>
                     </AlertDialog.Footer>

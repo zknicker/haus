@@ -1,15 +1,28 @@
 import * as React from 'react';
+import { useSettledTurnJournal } from '../../../hooks/members/use-settled-turn-journal.ts';
 import { useTurnJournal } from '../../../hooks/members/use-turn-journal.ts';
 import { hausTrpc } from '../../../lib/haus-server.tsx';
+import type { ActivityLogDay } from './agent-activity-log-entries.ts';
 import { useActivityLogStores, useJournalAdmission } from './agent-activity-log-stores.ts';
-import {
-    getTurnJournalPresentation,
-    type TurnDetailAccess,
-    unreadableTurnJournal,
-} from './agent-activity-model.ts';
+import type { TurnDetailAccess } from './agent-activity-model.ts';
 import type { AgentActivityTurn } from './agent-activity-turns.ts';
 
-const settledJournalGcMs = 30 * 60_000;
+export function useArrivalJournal({
+    access,
+    days,
+    serverId,
+}: {
+    access: TurnDetailAccess;
+    days: readonly ActivityLogDay[];
+    serverId: string;
+}) {
+    const entry = days.flatMap((day) => day.entries).at(0);
+    const turn = entry?.row.latest;
+    return useSettledTurnJournal(
+        { agentId: entry?.agent.id ?? '', runId: turn?.runId ?? '', serverId },
+        access === 'journal' && turn !== undefined && turn.kind !== 'active'
+    );
+}
 
 export function useLogTurnJournal({
     access,
@@ -31,14 +44,7 @@ export function useLogTurnJournal({
     const isCached = !isLive && utils.agent.executionJournal.getData(input) !== undefined;
     const isAdmitted = useJournalAdmission(turn.runId, isOpen && access === 'journal' && !isCached);
 
-    const settled = hausTrpc.agent.executionJournal.useQuery(input, {
-        enabled: access === 'journal' && !isLive && isAdmitted,
-        gcTime: settledJournalGcMs,
-        refetchOnReconnect: false,
-        retry: false,
-        staleTime: (query) =>
-            query.state.data?.status === 'available' ? Number.POSITIVE_INFINITY : 0,
-    });
+    const settled = useSettledTurnJournal(input, access === 'journal' && !isLive && isAdmitted);
     const live = useTurnJournal({
         access,
         agentId,
@@ -48,13 +54,7 @@ export function useLogTurnJournal({
         serverId,
     });
 
-    const presentation = isLive
-        ? live.presentation
-        : settled.data
-          ? getTurnJournalPresentation(settled.data, turn.runId)
-          : settled.isError
-            ? unreadableTurnJournal
-            : null;
+    const { presentation } = isLive ? live : settled;
     const isSettled = presentation !== null;
     React.useEffect(() => {
         if (isSettled) {

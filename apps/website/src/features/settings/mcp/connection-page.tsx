@@ -106,9 +106,9 @@ export function ConnectionPage({
                 connection={connection}
                 onConfirm={() => {
                     if (destructiveAction === 'delete') {
-                        deleteConnection.mutate({ connectionId, serverId });
+                        deleteConnection(connectionId);
                     } else if (destructiveAction === 'disconnect') {
-                        disconnect.mutate({ connectionId, serverId });
+                        disconnect(connectionId);
                     } else if (destructiveAction === 'replace-credentials') {
                         credentials.confirmPending();
                     }

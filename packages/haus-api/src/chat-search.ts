@@ -20,6 +20,7 @@ export const chatSearchResultSchema = chatMessageSchema.extend({
     chatArchivedAt: timestampSchema.nullable(),
     /** The short id of the Task whose chat holds the message; null in a Channel or DM. */
     taskShortId: taskShortIdSchema.nullable(),
+    taskTitle: z.string().min(1).nullable(),
 });
 
 export type ChatSearchResult = z.infer<typeof chatSearchResultSchema>;

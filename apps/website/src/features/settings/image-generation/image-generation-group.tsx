@@ -66,12 +66,12 @@ export function ImageGenerationProviderGroup({
 }) {
     const [dialog, setDialog] = React.useState<'key' | null>(null);
     const setKey = useSetImageGenerationKey(serverId);
-    const removeKey = useRemoveImageGenerationKey(serverId);
+    const { error: removeError, removeKey } = useRemoveImageGenerationKey(serverId);
     const name = providerNames[status.provider];
 
     const onAction = (action: KeyAction) => {
         if (action === 'remove') {
-            removeKey.mutate({ provider: status.provider, serverId });
+            removeKey(status.provider);
         } else {
             setDialog('key');
         }
@@ -86,7 +86,7 @@ export function ImageGenerationProviderGroup({
                         <ItemCard.Description>No API key</ItemCard.Description>
                     )}
                     <SettingsRowError>
-                        {setKey.error?.message ?? removeKey.error?.message}
+                        {setKey.error?.message ?? removeError?.message}
                     </SettingsRowError>
                 </ItemCard.Content>
                 <ItemCard.Action>

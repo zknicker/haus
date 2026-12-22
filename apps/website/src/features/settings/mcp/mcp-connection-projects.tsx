@@ -64,7 +64,7 @@ function ProjectAccessRow({
             <ItemCard.Action>
                 <Switch
                     aria-label={`Use ${connection.name} in #${project.name}`}
-                    isDisabled={change.isPending || !(granted || connection.connected)}
+                    isDisabled={!(granted || connection.connected)}
                     isSelected={granted}
                     onChange={(enabled) => change.setConnection(connection.id, enabled)}
                 >

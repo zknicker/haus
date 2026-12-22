@@ -3,6 +3,7 @@ import { ListView } from '@heroui-pro/react';
 import { Disclosure } from '@heroui/react';
 import * as React from 'react';
 import { useRelativeNow } from '../../components/time/relative-time.tsx';
+import { usePreloadIssue } from '../../hooks/issues/use-preload-issue.ts';
 import { useKeyColumnWidth } from '../../hooks/use-key-column-width.ts';
 import { taskAge } from '../tasks/tasks-page-model.ts';
 import { useInspectIssue } from './issue-drawer.tsx';
@@ -89,8 +90,13 @@ function IssueStateSection({
 }
 
 function IssueRow({ issue, now }: { issue: IssueListItem; now: number }) {
+    const preload = usePreloadIssue(issue.serverId, issue.code);
     return (
-        <ListView.Item id={issue.id} textValue={`${issue.code} ${issue.title}`}>
+        <ListView.Item
+            id={issue.id}
+            onHoverStart={preload}
+            textValue={`${issue.code} ${issue.title}`}
+        >
             <ListView.ItemContent>
                 <IssueStateMark state={issueLane(issue)} />
                 <span className="task-list__key">{issue.code}</span>

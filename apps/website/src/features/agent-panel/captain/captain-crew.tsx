@@ -1,10 +1,11 @@
-import { type Agent, openIssueStates } from '@haus/api';
+import type { Agent } from '@haus/api';
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRelativeNow } from '../../../components/time/relative-time.tsx';
 import { tabIntentState } from '../../../hooks/desktop-tabs/tab-navigation.ts';
 import { currentOpenGesture } from '../../../hooks/desktop-tabs/tab-open-gesture.ts';
 import { useIssueList } from '../../../hooks/issues/use-issue-list.ts';
+import { captainIssueFilters } from '../../../hooks/members/captain-panel-reads.ts';
 import { useCaptainCrew } from '../../../hooks/tasks/use-captain-crew.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { showCaptainTaskTab } from '../../captain-tabs/captain-tabs-store.ts';
@@ -25,9 +26,9 @@ export function CaptainCrew({ agent, server }: { agent: Agent; server: ServerDet
     const navigate = useNavigate();
     const now = useRelativeNow(60_000);
     const crew = useCaptainCrew(server.id, agent.id);
-    const captain = { agentId: agent.id, kind: 'captain' } as const;
-    const assigned = useIssueList(server.id, { assignee: captain }).data;
-    const filed = useIssueList(server.id, { creator: captain, states: [...openIssueStates] }).data;
+    const filters = captainIssueFilters(agent.id);
+    const assigned = useIssueList(server.id, filters.assigned).data;
+    const filed = useIssueList(server.id, filters.filed).data;
     const codes = React.useMemo(
         () => issueCodeByTask([...(assigned ?? []), ...(filed ?? [])]),
         [assigned, filed]

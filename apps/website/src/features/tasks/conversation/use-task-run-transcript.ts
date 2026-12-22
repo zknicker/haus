@@ -2,6 +2,7 @@ import * as React from 'react';
 import type { ChatMessageLayout } from '../../../hooks/servers/chat-message-layout.ts';
 import { useTaskRunOutlines } from '../../../hooks/tasks/use-task-run-outlines.ts';
 import { useTaskRuns } from '../../../hooks/tasks/use-task-runs.ts';
+import { useReadsLanded } from '../../../lib/use-reads-landed.ts';
 import type { TaskRunTranscript } from './task-run-leads.tsx';
 import { placeTaskRuns, readTurnBreaks } from './task-run-placement.ts';
 
@@ -10,25 +11,27 @@ export function useTaskRunTranscript(input: {
     agentId: string | null;
     computerId: string | null;
     hasOlderHistory: boolean;
+    isLoadingMessages: boolean;
     messages: readonly ChatMessageLayout[] | undefined;
     model: string | null;
     serverId: string;
 }) {
     const { activeRunId, agentId, computerId, hasOlderHistory, messages, model, serverId } = input;
-    const runs = useTaskRuns({ activeRunId, agentId, serverId });
+    const { runs, ...turnsRead } = useTaskRuns({ activeRunId, agentId, serverId });
     const placement = React.useMemo(
         () => placeTaskRuns({ hasOlderHistory, messages: messages ?? [], runs }),
         [hasOlderHistory, messages, runs]
     );
-    const outlines = useTaskRunOutlines({
+    const { outlines, ...outlinesRead } = useTaskRunOutlines({
         agentId,
         enabled: Boolean(messages),
         runIds: placement.outlineRunIds,
         serverId,
     });
+    const landed = useReadsLanded({ isLoading: input.isLoadingMessages }, turnsRead, outlinesRead);
     const turnBreaks = useStableIdSet(readTurnBreaks(placement, outlines));
-    return React.useMemo(() => {
-        const transcript: TaskRunTranscript | null = agentId
+    const transcript = React.useMemo(() => {
+        const next: TaskRunTranscript | null = agentId
             ? {
                   agentId,
                   outlines,
@@ -38,8 +41,9 @@ export function useTaskRunTranscript(input: {
                   turnBreaks,
               }
             : null;
-        return transcript;
+        return next;
     }, [agentId, computerId, model, outlines, placement, serverId, turnBreaks]);
+    return { historyLoaded: landed && Boolean(messages), isPending: !landed, transcript };
 }
 
 function useStableIdSet(ids: Iterable<string>) {

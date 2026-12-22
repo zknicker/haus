@@ -1,10 +1,9 @@
 import { REMINDER_HISTORY_RETENTION_DAYS, type Reminder } from '@haus/api';
 import { Button, Sheet } from '@heroui/react';
 import * as React from 'react';
-import { useReminderCancel } from '../../../hooks/members/use-reminder-cancel.ts';
+import { ConfirmDialog } from '../../../components/ui/confirm-dialog.tsx';
 import { SettingsRowError } from '../../settings/layout/settings-text.tsx';
 import { reminderDescription } from './agent-reminder-model.ts';
-import { AutomationConfirmDialog } from './automation-confirm-dialog.tsx';
 import {
     ReminderContextGroup,
     ReminderInstructionsGroup,
@@ -14,21 +13,22 @@ import { ReminderRunHistory } from './reminder-run-history.tsx';
 import { reminderKind, reminderKindLabel } from './reminder-schedule-presentation.ts';
 
 export function ReminderDetailPanel({
-    agentId,
     agentName,
+    error,
+    onCancelReminder,
     onClose,
     reminder,
     serverId,
     serverSlug,
 }: {
-    agentId: string;
     agentName: string;
+    error: string | null;
+    onCancelReminder: () => void;
     onClose: () => void;
     reminder: Reminder;
     serverId: string;
     serverSlug: string;
 }) {
-    const cancel = useReminderCancel(serverId, agentId);
     const [isConfirming, setConfirming] = React.useState(false);
     const kind = reminderKind(reminder);
     const instructions = reminderDescription(reminder);
@@ -55,23 +55,18 @@ export function ReminderDetailPanel({
                             serverId={serverId}
                         />
                     ) : null}
-                    <SettingsRowError>{cancel.error?.message ?? null}</SettingsRowError>
+                    <SettingsRowError>{error}</SettingsRowError>
                 </div>
             </Sheet.Body>
             <Sheet.Footer>
-                <Button
-                    isDisabled={cancel.isPending}
-                    onPress={() => setConfirming(true)}
-                    type="button"
-                    variant="danger-soft"
-                >
+                <Button onPress={() => setConfirming(true)} type="button" variant="danger-soft">
                     Cancel Reminder
                 </Button>
                 <Button onPress={onClose} type="button" variant="secondary">
                     Close
                 </Button>
             </Sheet.Footer>
-            <AutomationConfirmDialog
+            <ConfirmDialog
                 body={
                     kind === 'once'
                         ? `${agentName} will not be woken for it.`
@@ -81,12 +76,9 @@ export function ReminderDetailPanel({
                 dismissLabel="Keep"
                 heading={`Cancel ${reminder.title}?`}
                 isOpen={isConfirming}
-                isPending={cancel.isPending}
                 onConfirm={() => {
-                    void cancel
-                        .cancel(reminder)
-                        .catch(() => undefined)
-                        .finally(() => setConfirming(false));
+                    setConfirming(false);
+                    onCancelReminder();
                 }}
                 onOpenChange={(open) => !open && setConfirming(false)}
                 status="danger"

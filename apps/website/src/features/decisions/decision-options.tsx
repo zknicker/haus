@@ -9,13 +9,11 @@ interface DecisionOptionsProps {
 }
 
 export function DecisionButtons({
-    isDisabled,
     onAnswer,
     onWrite,
     options,
     recommendedIndex,
 }: DecisionOptionsProps & {
-    isDisabled: boolean;
     onAnswer: (optionIndex: number) => void;
     onWrite: () => void;
 }) {
@@ -24,7 +22,6 @@ export function DecisionButtons({
             {options.map((option, index) => (
                 <Button
                     aria-label={index === recommendedIndex ? `${option} (recommended)` : option}
-                    isDisabled={isDisabled}
                     key={option}
                     onPress={() => onAnswer(index)}
                     size="sm"
@@ -33,7 +30,7 @@ export function DecisionButtons({
                     <span>{option}</span>
                 </Button>
             ))}
-            <Button isDisabled={isDisabled} onPress={onWrite} size="sm" variant="tertiary">
+            <Button onPress={onWrite} size="sm" variant="tertiary">
                 Write a reply
                 <Icon aria-hidden="true" icon={Edit02Icon} size={14} />
             </Button>

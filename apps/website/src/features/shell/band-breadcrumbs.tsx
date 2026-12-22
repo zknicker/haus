@@ -22,7 +22,7 @@ export function BandBreadcrumbs({
     const { slug = '' } = useParams();
     const trail = collapseTrail(crumbs);
     return (
-        <nav aria-label="Breadcrumb" className="min-w-0 overflow-hidden">
+        <nav aria-label="Breadcrumb" className="focus-room min-w-0 overflow-hidden">
             <Breadcrumbs separator={bandCrumbSeparator}>
                 {home ? <Breadcrumbs.Item href={serverRoute(slug)}>Haus</Breadcrumbs.Item> : null}
                 {trail.leading.map(linkedCrumb)}

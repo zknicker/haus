@@ -41,7 +41,6 @@ function render(connections: McpConnection[], canEdit = true) {
         <ProjectConnectionList
             canEdit={canEdit}
             connections={connections}
-            isPending={false}
             onChange={() => undefined}
             project={project}
         />

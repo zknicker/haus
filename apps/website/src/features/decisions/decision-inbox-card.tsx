@@ -82,7 +82,6 @@ export function DecisionInboxCard({
                 />
                 {writing ? (
                     <DecisionTextAnswer
-                        isPending={false}
                         onSend={(text) => onAnswer({ kind: 'text', text })}
                         placeholder={`Answer ${askerName}`}
                     />

@@ -1,6 +1,6 @@
 import { CellPicker } from '../../components/ui/cell-row.tsx';
 import type { AgentModelOption } from './agent-model-options.ts';
-import { disabledModelKeys, ModelSearchList } from './agent-model-picker.tsx';
+import { ModelSearchList } from './agent-model-picker.tsx';
 
 export function AgentModelCell({
     onPick,
@@ -14,13 +14,12 @@ export function AgentModelCell({
     const selected = options.find((option) => option.key === selectedKey);
     return (
         <CellPicker
-            disabledKeys={disabledModelKeys(options)}
             display={selected ? <span className="truncate">{selected.label}</span> : null}
             isDisabled={options.length === 0}
             label="Model"
             onChange={(key) => {
                 const picked = options.find((option) => option.key === key);
-                if (picked && picked.key !== selectedKey) {
+                if (picked?.connected && picked.key !== selectedKey) {
                     onPick(picked);
                 }
             }}

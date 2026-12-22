@@ -34,22 +34,29 @@ test('opening a Task reads its settled runs in one outlines batch and no journal
     expect(harness.calls[0]?.input as AgentExecutionOutlinesInput).toMatchObject({ runIds });
     expect(seen.transcript?.placement.trailing.length).toBe(runIds.length);
     expect(seen.transcript?.outlines.size).toBe(runIds.length);
+    expect(seen.isPending).toBe(false);
+    expect(drawnBeforeOutlines).toBe(false);
     await mounted.unmount();
 });
 
-const seen: { transcript: ReturnType<typeof useTaskRunTranscript> } = { transcript: null };
+let drawnBeforeOutlines = false;
+
+const seen: Partial<ReturnType<typeof useTaskRunTranscript>> = {};
 
 function Probe() {
-    const transcript = useTaskRunTranscript({
+    const reading = useTaskRunTranscript({
         activeRunId: null,
         agentId,
         computerId: null,
         hasOlderHistory: false,
+        isLoadingMessages: false,
         messages: [],
         model: null,
         serverId,
     });
-    seen.transcript = transcript;
+    const { transcript } = reading;
+    Object.assign(seen, reading);
+    drawnBeforeOutlines ||= !reading.isPending && transcript?.outlines.size === 0;
     return (
         <TaskRunTranscriptProvider value={transcript}>
             <TaskTrailingRuns />

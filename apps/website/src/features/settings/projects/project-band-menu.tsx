@@ -48,7 +48,6 @@ export function ProjectBandMenu({ chat, slug }: { chat: Chat; slug: string }) {
                         {actions.canManage ? (
                             <Dropdown.Item
                                 id={archived ? 'restore' : 'archive'}
-                                isDisabled={actions.lifecyclePending}
                                 textValue={archived ? 'Restore project' : 'Archive project'}
                             >
                                 <Icon
@@ -60,12 +59,7 @@ export function ProjectBandMenu({ chat, slug }: { chat: Chat; slug: string }) {
                             </Dropdown.Item>
                         ) : null}
                         {actions.canManage ? (
-                            <Dropdown.Item
-                                id="delete"
-                                isDisabled={actions.lifecyclePending}
-                                textValue="Delete project"
-                                variant="danger"
-                            >
+                            <Dropdown.Item id="delete" textValue="Delete project" variant="danger">
                                 <Icon aria-hidden="true" icon={Delete02Icon} size={16} />
                                 <Label>Delete project</Label>
                             </Dropdown.Item>

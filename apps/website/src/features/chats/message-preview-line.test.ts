@@ -60,6 +60,15 @@ test('a preview line keeps the prose around a visual', () => {
     ).toBe('Here is the chart. Weekly sales Let me know.');
 });
 
+test('a preview line reads a page card as its title, or its file name without one', () => {
+    expect(
+        messagePreviewLine(
+            'Mocked the crops:\n\n```page\n{"path":"workbench/crops.html","title":"Avatar crop states"}\n```'
+        )
+    ).toBe('Mocked the crops: Avatar crop states');
+    expect(messagePreviewLine('```page\n{"path":"workbench/crops.html"}\n```')).toBe('crops.html');
+});
+
 test('a preview line reads a still-streaming visual as its label', () => {
     expect(messagePreviewLine('Drawing now.\n```visual Weekly sales\n<h1>Weekly')).toBe(
         'Drawing now. Weekly sales'

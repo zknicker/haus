@@ -29,7 +29,7 @@ export function RunnerModelForm({
     agent: Agent;
     connections: ModelConnection[];
     error: string | null;
-    onSave: (draft: RuntimeConfigDraft) => Promise<void>;
+    onSave: (draft: RuntimeConfigDraft) => void;
     pending: boolean;
     runtimes: Runtime[];
 }) {
@@ -64,7 +64,7 @@ export function RunnerModelForm({
                     onSubmit={(event) => {
                         event.preventDefault();
                         if (canSave) {
-                            void onSave(draft).catch(() => undefined);
+                            onSave(draft);
                         }
                     }}
                 >

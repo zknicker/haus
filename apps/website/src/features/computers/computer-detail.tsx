@@ -1,9 +1,9 @@
 import { Chip } from '@heroui/react';
 import { Icon } from '../../components/ui/icon.tsx';
-import { ProfileFact, ProfileFacts } from '../../components/ui/profile-facts.tsx';
+import { ProfileFact } from '../../components/ui/profile-facts.tsx';
 import { useComputers } from '../../hooks/servers/use-computers.ts';
+import { RecordHeader, RecordMark } from '../settings/layout/record-header.tsx';
 import { SettingsPageColumn } from '../settings/layout/settings-page-column.tsx';
-import { SettingsPageHeader } from '../settings/layout/settings-page-header.tsx';
 import { ComputerAccessSection } from './computer-access-section.tsx';
 import { ComputerUpdates } from './computer-actions.tsx';
 import { ComputerAgents } from './computer-agents.tsx';
@@ -13,6 +13,7 @@ import { ComputerReposSection } from './computer-repos-section.tsx';
 import { ComputerRuntimeIssues } from './computer-runtime-issues.tsx';
 import { ComputerToolsSection } from './computer-tools-section.tsx';
 import type { ComputerUpdatePreviewState } from './computer-update-preview.tsx';
+import { deviceMark } from './device-list-model.ts';
 import {
     computerHealthColor,
     computerHealthLabel,
@@ -42,10 +43,10 @@ export function ComputerDetail({
     }
 
     return (
-        <SettingsPageColumn className="gap-5">
-            <SettingsPageHeader
-                aside={
-                    <ProfileFacts>
+        <SettingsPageColumn>
+            <RecordHeader
+                facts={
+                    <>
                         {computer.productVersion ? (
                             <ProfileFact
                                 className="tabular-nums"
@@ -67,7 +68,12 @@ export function ComputerDetail({
                             label="Added"
                             value={formatDate(computer.createdAt)}
                         />
-                    </ProfileFacts>
+                    </>
+                }
+                icon={
+                    <RecordMark>
+                        <Icon icon={deviceMark(computer)} />
+                    </RecordMark>
                 }
                 meta={
                     <div className="flex min-w-0 flex-wrap items-center gap-2">

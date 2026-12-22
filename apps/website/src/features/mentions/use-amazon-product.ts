@@ -12,8 +12,6 @@ import {
     retryAmazonProduct,
 } from './amazon-product-retry.ts';
 
-const unbatched = { context: { skipBatch: true } };
-
 export function useAmazonProduct(
     serverId: string,
     product: AmazonProductIdentity,
@@ -27,7 +25,7 @@ export function useAmazonProduct(
         ...queryPolicy.localConfig,
         enabled: connected,
         queryFn: async () => {
-            const result = await utils.client.mcp.amazonProduct.query(input, unbatched);
+            const result = await utils.client.mcp.amazonProduct.query(input);
             if (result?.status === 'temporarilyUnavailable') {
                 throw new AmazonProductTemporaryError(result.retryAfterSeconds);
             }

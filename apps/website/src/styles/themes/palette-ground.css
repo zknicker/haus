@@ -48,7 +48,6 @@
 [data-palette][data-theme="dark"] {
     --sidebar-surface: color-mix(in oklab, var(--background) 86%, black);
     --surface: color-mix(in oklab, var(--background) 90%, var(--foreground) 10%);
-    --overlay: var(--surface);
     --field-background: var(--surface);
     --field-foreground: var(--foreground);
     --default: color-mix(in oklab, var(--background) 84%, var(--foreground) 16%);
@@ -70,7 +69,7 @@
     --shell-tab-active-background: var(--surface);
     --shell-field-background: var(--field-background);
 
-    --tooltip: color-mix(in oklab, var(--surface) 86%, var(--foreground) 14%);
+    --tooltip: color-mix(in oklab, var(--surface) 80%, var(--foreground) 20%);
     --tooltip-foreground: var(--foreground);
     --tooltip-muted: color-mix(in oklab, var(--foreground) 70%, var(--tooltip));
 }

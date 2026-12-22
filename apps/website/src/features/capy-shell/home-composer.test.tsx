@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test';
 import * as React from 'react';
+import { Outlet, Route, Routes } from 'react-router-dom';
 import { installKeptChatViewTestDom } from '../../test-support/kept-chat-views-harness.tsx';
 import {
     createTranscriptHarness,
@@ -58,7 +59,8 @@ async function write(text: string) {
 }
 
 async function openHome(initialProjectId: string) {
-    return await createTranscriptHarness().mount(
+    const server = { id: 'srv_render', role: 'member', slug: 'render' };
+    const composer = (
         <HomeComposer
             initialProjectId={initialProjectId}
             projects={['cht_eng', 'cht_ops'].map((id) => ({
@@ -71,5 +73,12 @@ async function openHome(initialProjectId: string) {
             serverId="srv_render"
             slug="render"
         />
+    );
+    return await createTranscriptHarness().mount(
+        <Routes>
+            <Route element={<Outlet context={{ server }} />}>
+                <Route element={composer} path="*" />
+            </Route>
+        </Routes>
     );
 }

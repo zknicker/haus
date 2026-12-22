@@ -15,7 +15,7 @@ export function ProjectMachineRow({
     project: Project;
 }) {
     const computers = useComputers(project.serverId);
-    const setMachine = useProjectDefaultMachine();
+    const { error, setMachine } = useProjectDefaultMachine(project.serverId, project.chatId);
     const options = projectMachineOptions(
         project.defaultMachine,
         (computers.data ?? []).map((computer) => ({
@@ -29,20 +29,20 @@ export function ProjectMachineRow({
             <ItemCard.Content>
                 <ItemCard.Title>Default Machine</ItemCard.Title>
                 <ItemCard.Description>Used when a Task starts without one.</ItemCard.Description>
-                <SettingsRowError>{setMachine.error?.message}</SettingsRowError>
+                <SettingsRowError>{error?.message}</SettingsRowError>
             </ItemCard.Content>
             <ItemCard.Action>
                 <Select
                     aria-label="Default Machine for Tasks"
                     className="settings-control--wide"
-                    isDisabled={isDisabled || setMachine.isPending}
-                    onChange={(key) => {
-                        setMachine.mutate({
-                            computerId: key === noDefaultMachineKey ? null : String(key),
-                            projectId: project.chatId,
-                            serverId: project.serverId,
-                        });
-                    }}
+                    isDisabled={isDisabled}
+                    onChange={(key) =>
+                        setMachine(
+                            options.find(
+                                (option) => option.id === key && key !== noDefaultMachineKey
+                            ) ?? null
+                        )
+                    }
                     value={project.defaultMachine?.computerId ?? noDefaultMachineKey}
                     variant="secondary"
                 >

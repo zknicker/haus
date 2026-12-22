@@ -7,7 +7,7 @@ import { describeRunFailure } from './run-failure-notice.ts';
 test('a run that needs a model connection says which provider is disconnected and where', () => {
     assert.deepEqual(
         describeRunFailure({
-            failure: { reason: 'No ChatGPT connection', step: null },
+            failure: { detail: null, reason: 'No ChatGPT connection', step: null },
             failureKind: 'authentication',
             machineLabel: "Zach's MacBook Pro",
             modelId: 'gpt-5.6-sol',
@@ -30,13 +30,18 @@ test('a run that needs a model connection says which provider is disconnected an
 test('any other failure says what happened and where it stopped', () => {
     assert.deepEqual(
         describeRunFailure({
-            failure: { reason: 'Timed out', step: { key: 'call-test', label: 'bun test' } },
+            failure: {
+                detail: null,
+                reason: 'Timed out',
+                step: { key: 'call-test', label: 'bun test' },
+            },
             failureKind: 'timeout',
             machineLabel: null,
             modelId: 'gpt-5.6-sol',
         }),
         {
             description: 'Stopped at bun test.',
+            detail: null,
             kind: 'failed',
             showsOutput: true,
             title: 'Timed out',
@@ -58,6 +63,7 @@ test('the failure Alert is the neutral stock Alert with an icon and a one-word a
         <RunFailureAlert
             notice={{
                 description: 'Stopped at bun test.',
+                detail: null,
                 kind: 'failed',
                 showsOutput: true,
                 title: 'Timed out',

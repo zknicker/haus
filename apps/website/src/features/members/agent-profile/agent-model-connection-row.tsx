@@ -46,13 +46,8 @@ export function AgentConnectionControl({
     connections: readonly ModelConnection[];
 }) {
     const { slug } = useParams();
-    const assignment = useAgentModelConnection(agent.serverId, agent.id);
-    const choice = agentConnectionChoice(
-        assignment.isPending
-            ? { ...agent, modelConnectionId: assignment.variables.connectionId }
-            : agent,
-        connections
-    );
+    const { assign } = useAgentModelConnection(agent.serverId, agent.id);
+    const choice = agentConnectionChoice(agent, connections);
 
     if (choice.kind === 'none') {
         return slug ? (
@@ -78,10 +73,9 @@ export function AgentConnectionControl({
         <Select
             aria-label={`${agent.displayName}'s ${choice.providerName} connection`}
             className="settings-control--wide"
-            isDisabled={assignment.isPending}
             onChange={(key) => {
                 if (key !== choice.selectedKey) {
-                    void assignment.assign(connectionIdForKey(key));
+                    void assign(connectionIdForKey(key));
                 }
             }}
             value={choice.selectedKey}

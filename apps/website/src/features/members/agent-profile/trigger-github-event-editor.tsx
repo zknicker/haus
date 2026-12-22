@@ -41,10 +41,11 @@ export function TriggerGithubEventEditor({
             className="grid gap-4"
             onSubmit={(event) => {
                 event.preventDefault();
-                if (!valid || update.isPending) {
+                if (!valid) {
                     return;
                 }
                 const { installationId, repositories } = trigger.github;
+                setEditing(false);
                 void update
                     .update(trigger.id, {
                         github: {
@@ -53,28 +54,22 @@ export function TriggerGithubEventEditor({
                             events: entries.flatMap((entry) => (entry ? [entry] : [])),
                         },
                     })
-                    .then(() => setEditing(false))
-                    .catch(() => undefined);
+                    .then((outcome) => {
+                        if (!outcome.saved && outcome.error) {
+                            setEditing(true);
+                        }
+                    });
             }}
         >
-            <TriggerGithubEvents
-                events={drafts}
-                isDisabled={update.isPending}
-                onChange={setDrafts}
-            />
+            <TriggerGithubEvents events={drafts} onChange={setDrafts} />
             <SettingsRowError>
                 {update.error ? refusalText(update.error.message) : null}
             </SettingsRowError>
             <div className="flex gap-2">
-                <Button isDisabled={!valid} isPending={update.isPending} size="sm" type="submit">
+                <Button isDisabled={!valid} size="sm" type="submit">
                     Save filters
                 </Button>
-                <Button
-                    isDisabled={update.isPending}
-                    onPress={() => setEditing(false)}
-                    size="sm"
-                    variant="secondary"
-                >
+                <Button onPress={() => setEditing(false)} size="sm" variant="secondary">
                     Cancel
                 </Button>
             </div>

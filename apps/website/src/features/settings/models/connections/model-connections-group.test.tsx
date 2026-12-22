@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { ModelConnection } from '@haus/api';
+import type { QueryClient } from '@tanstack/react-query';
 import { installRealtimeTestDom } from '../../../../test-support/realtime-stream-harness.tsx';
 import { mountCallHook } from '../../../../test-support/trpc-call-harness.tsx';
 import { renderWithTrpc } from '../../../../test-support/trpc-test-provider.tsx';
@@ -153,14 +154,7 @@ describe('the table actions', () => {
             () => useConnectionTableActions({ isOwner: true, now, serverId: 'srv_1' }),
             () => ({ ...team, enabled: false })
         );
-        const settled = new Promise<void>((resolve) => {
-            const stop = harness.queryClient.getMutationCache().subscribe((event) => {
-                if (event.mutation?.state.status === 'success') {
-                    stop();
-                    resolve();
-                }
-            });
-        });
+        const settled = saved(harness.queryClient);
         await harness.act(async () => {
             hook().actions.onAction(team, 'turn-off');
             await settled;
@@ -169,6 +163,29 @@ describe('the table actions', () => {
             {
                 input: { connectionId: 'mcn_team', enabled: false, serverId: 'srv_1' },
                 path: 'modelConnections.setEnabled',
+                type: 'mutation',
+            },
+        ]);
+        await mounted.unmount();
+    });
+
+    test('Remove asks first, and only the answer removes the saved credential', async () => {
+        const { harness, hook, mounted } = await mountCallHook(
+            () => useConnectionTableActions({ isOwner: true, now, serverId: 'srv_1' }),
+            () => ({})
+        );
+        await harness.act(() => hook().actions.onAction(team, 'remove'));
+        expect(hook().removing).toEqual(team);
+        expect(harness.calls).toEqual([]);
+        const settled = saved(harness.queryClient);
+        await harness.act(async () => {
+            hook().remove(team);
+            await settled;
+        });
+        expect(harness.calls).toEqual([
+            {
+                input: { connectionId: 'mcn_team', serverId: 'srv_1' },
+                path: 'modelConnections.remove',
                 type: 'mutation',
             },
         ]);
@@ -187,3 +204,14 @@ describe('the table actions', () => {
         await mounted.unmount();
     });
 });
+
+function saved(queryClient: QueryClient) {
+    return new Promise<void>((resolve) => {
+        const stop = queryClient.getMutationCache().subscribe((event) => {
+            if (event.mutation?.state.status === 'success') {
+                stop();
+                resolve();
+            }
+        });
+    });
+}

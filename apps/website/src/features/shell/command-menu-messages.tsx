@@ -8,6 +8,7 @@ import { opensPlace } from '../../hooks/desktop-tabs/tab-open-gesture.ts';
 import { useChatSearch } from '../../hooks/servers/use-chat-search.ts';
 import { useChats } from '../../hooks/servers/use-chats.ts';
 import { formatRelativeTime, truncate } from '../../lib/format.ts';
+import { messagePreviewLine } from '../chats/message-preview-line.ts';
 import { searchResultLabel } from '../servers/chat/chat-search-filters.tsx';
 import { messageAuthor } from '../servers/chat/chat-search.tsx';
 import { useCommandMenu } from './command-menu-provider.tsx';
@@ -81,7 +82,8 @@ function MessageResult({
     result: ChatSearchResult;
 }) {
     const author = messageAuthor(result);
-    const label = searchResultLabel(chat);
+    const task = result.taskTitle === author.name ? null : result.taskTitle;
+    const label = task ?? searchResultLabel(chat);
 
     return (
         <Command.Item
@@ -92,7 +94,9 @@ function MessageResult({
         >
             <EntityAvatar name={author.name} size={20} src={author.avatarUrl} />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate font-medium">{truncate(result.content, 80)}</span>
+                <span className="truncate font-medium">
+                    {truncate(messagePreviewLine(result.content), 80)}
+                </span>
                 <span className="text-muted truncate text-sm">
                     {author.name}
                     {label ? ` · ${label}` : ''} · {formatRelativeTime(result.createdAt)}

@@ -1,8 +1,9 @@
 import { type Chat, channelDescriptionMaxLength, type Project } from '@haus/api';
 import { ItemCard, ItemCardGroup } from '@heroui-pro/react';
 import { Input, Separator, TextField } from '@heroui/react';
-import * as React from 'react';
+import type * as React from 'react';
 import { useChannelUpdate } from '../../../hooks/servers/use-channel-update.ts';
+import { useFieldDraft } from '../../../hooks/use-field-draft.ts';
 import { channelHandleIssue } from '../../chats/channel-handle.ts';
 import {
     normalizeProjectKey,
@@ -20,20 +21,11 @@ export function ProjectGeneralSection({ chat, project }: { chat: Chat; project: 
                 <ItemCardGroup.Title>General</ItemCardGroup.Title>
             </ItemCardGroup.Header>
             <ItemCardGroup>
-                <ProjectNameRow chat={chat} isDisabled={isDisabled} key={chat.name} />
+                <ProjectNameRow chat={chat} isDisabled={isDisabled} />
                 <Separator />
-                <ProjectDescriptionRow
-                    chat={chat}
-                    isDisabled={isDisabled}
-                    key={chat.description ?? ''}
-                />
+                <ProjectDescriptionRow chat={chat} isDisabled={isDisabled} />
                 <Separator />
-                <ProjectKeyRow
-                    chat={chat}
-                    isDisabled={isDisabled}
-                    key={project.key}
-                    project={project}
-                />
+                <ProjectKeyRow chat={chat} isDisabled={isDisabled} project={project} />
                 <Separator />
                 <ProjectMachineRow isDisabled={isDisabled} project={project} />
             </ItemCardGroup>
@@ -44,18 +36,18 @@ export function ProjectGeneralSection({ chat, project }: { chat: Chat; project: 
 function ProjectNameRow({ chat, isDisabled }: { chat: Chat; isDisabled: boolean }) {
     const update = useChannelUpdate(chat);
     const current = chat.name ?? '';
-    const [name, setName] = React.useState(current);
-    const issue = channelHandleIssue(name);
+    const name = useFieldDraft(current);
+    const issue = channelHandleIssue(name.value);
     const save = () => {
-        const next = name.trim();
+        const next = name.value.trim();
         if (!next || next === current) {
-            setName(current);
+            name.revert();
             return;
         }
         if (issue || update.error) {
             return;
         }
-        update.mutate({ chatId: chat.id, name: next, serverId: chat.serverId });
+        void name.commit(() => update.update({ name: next }));
     };
 
     return (
@@ -69,15 +61,15 @@ function ProjectNameRow({ chat, isDisabled }: { chat: Chat; isDisabled: boolean 
                 <TextField
                     aria-label="Project name"
                     className="settings-control--wide"
-                    isDisabled={isDisabled || update.isPending}
+                    isDisabled={isDisabled}
                     isInvalid={Boolean(issue ?? update.error)}
                     onBlur={save}
                     onChange={(value) => {
                         update.reset();
-                        setName(value);
+                        name.change(value);
                     }}
                     onKeyDown={blurOnEnter}
-                    value={name}
+                    value={name.value}
                 >
                     <Input placeholder="planning" />
                 </TextField>
@@ -89,17 +81,17 @@ function ProjectNameRow({ chat, isDisabled }: { chat: Chat; isDisabled: boolean 
 function ProjectDescriptionRow({ chat, isDisabled }: { chat: Chat; isDisabled: boolean }) {
     const update = useChannelUpdate(chat);
     const current = chat.description ?? '';
-    const [description, setDescription] = React.useState(current);
+    const description = useFieldDraft(current);
     const save = () => {
-        const next = description.trim();
+        const next = description.value.trim();
         if (next === current) {
-            setDescription(current);
+            description.revert();
             return;
         }
         if (update.error) {
             return;
         }
-        update.mutate({ chatId: chat.id, description: next, serverId: chat.serverId });
+        void description.commit(() => update.update({ description: next || null }));
     };
 
     return (
@@ -113,16 +105,16 @@ function ProjectDescriptionRow({ chat, isDisabled }: { chat: Chat; isDisabled: b
                 <TextField
                     aria-label="Project description"
                     className="settings-control--wide"
-                    isDisabled={isDisabled || update.isPending}
+                    isDisabled={isDisabled}
                     isInvalid={Boolean(update.error)}
                     maxLength={channelDescriptionMaxLength}
                     onBlur={save}
                     onChange={(value) => {
                         update.reset();
-                        setDescription(value);
+                        description.change(value);
                     }}
                     onKeyDown={blurOnEnter}
-                    value={description}
+                    value={description.value}
                 >
                     <Input placeholder="What this project is for" />
                 </TextField>
@@ -141,17 +133,17 @@ function ProjectKeyRow({
     project: Project;
 }) {
     const update = useChannelUpdate(chat);
-    const [key, setKey] = React.useState(project.key);
-    const issue = projectKeyIssue(key) ?? projectKeyRefusal(update.error);
+    const key = useFieldDraft(project.key);
+    const issue = projectKeyIssue(key.value) ?? projectKeyRefusal(update.error);
     const save = () => {
-        if (!key || key === project.key) {
-            setKey(project.key);
+        if (!key.value || key.value === project.key) {
+            key.revert();
             return;
         }
         if (issue || update.error) {
             return;
         }
-        update.mutate({ chatId: chat.id, key, serverId: chat.serverId });
+        void key.commit(() => update.update({ key: key.value }));
     };
 
     if (!project.keyEditable) {
@@ -178,15 +170,15 @@ function ProjectKeyRow({
                 <TextField
                     aria-label="Issue key"
                     className="w-24"
-                    isDisabled={isDisabled || update.isPending}
+                    isDisabled={isDisabled}
                     isInvalid={Boolean(issue)}
                     onBlur={save}
                     onChange={(value) => {
                         update.reset();
-                        setKey(normalizeProjectKey(value));
+                        key.change(normalizeProjectKey(value));
                     }}
                     onKeyDown={blurOnEnter}
-                    value={key}
+                    value={key.value}
                 >
                     <Input placeholder="OPS" />
                 </TextField>

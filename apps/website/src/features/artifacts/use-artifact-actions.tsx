@@ -71,9 +71,7 @@ export function useArtifactActions(input: {
     const publicLinks = usePublicLinkActions(serverId);
     const [renaming, setRenaming] = React.useState<ArtifactRenameTarget | null>(null);
     const [moving, setMoving] = React.useState<ArtifactMoveTarget | null>(null);
-    const [deleting, setDeleting] = React.useState<
-        (ArtifactDeleteTarget & { path: string }) | null
-    >(null);
+    const [deleting, setDeleting] = React.useState<ArtifactDeleteTarget | null>(null);
     const [deletedIn, setDeletedIn] = React.useState<string | null>(null);
     const fileTarget = (file: ActionFile) =>
         ({ kind: 'file', path: file.path, revisionId: file.revision_id }) as const;
@@ -210,16 +208,18 @@ export function useArtifactActions(input: {
                 target={moving}
             />
             <ArtifactDeleteDialog
-                onClose={() => setDeleting(null)}
                 onDeleted={
                     surface === 'viewer' && deleting
-                        ? () =>
+                        ? () => {
                               navigate(
                                   libraryHref(slug, folderView(artifactPathParent(deleting.path))),
                                   { replace: true }
-                              )
+                              );
+                              setDeleting(null);
+                          }
                         : undefined
                 }
+                onTargetChange={setDeleting}
                 serverId={serverId}
                 target={deleting}
             />

@@ -1,6 +1,10 @@
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAgents } from '../../hooks/members/use-agents.ts';
+import { useComputerRepos } from '../../hooks/servers/use-computer-repo-folders.ts';
 import { useComputers } from '../../hooks/servers/use-computers.ts';
+import { useUsage } from '../../hooks/servers/use-usage.ts';
+import { useReadsLanded } from '../../lib/use-reads-landed.ts';
 import { serverComputersRoute } from '../servers/server-routes.ts';
 import { SettingsEmptyState } from '../settings/layout/settings-empty.tsx';
 import { SettingsPageColumn } from '../settings/layout/settings-page-column.tsx';
@@ -25,6 +29,11 @@ export function ComputerPage({
     const [removing, setRemoving] = React.useState(false);
     const [updatePreview, setUpdatePreview] = React.useState<ComputerUpdatePreviewState>('live');
     const computer = computers.data?.find((item) => item.id === computerId);
+    const landed = useReadsLanded(
+        useAgents(serverId),
+        useUsage(serverId),
+        useComputerRepos({ computerId, serverId })
+    );
 
     return (
         <div className="flex h-full min-h-0 w-full">
@@ -47,7 +56,7 @@ export function ComputerPage({
                             title="Devices unavailable"
                         />
                     </SettingsPageColumn>
-                ) : computers.data === undefined ? (
+                ) : computers.data === undefined || (computer && !landed) ? (
                     <div aria-busy="true">
                         <span className="sr-only">Loading device</span>
                     </div>

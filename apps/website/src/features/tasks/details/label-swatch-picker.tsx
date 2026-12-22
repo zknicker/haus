@@ -11,11 +11,9 @@ import {
 
 export function LabelSwatchPicker({
     color,
-    disabled = false,
     onChange,
 }: {
     color: TaskLabelColor;
-    disabled?: boolean;
     onChange: (color: TaskLabelColor) => void;
 }) {
     const [open, setOpen] = React.useState(false);
@@ -24,7 +22,6 @@ export function LabelSwatchPicker({
         <Popover isOpen={open} onOpenChange={setOpen}>
             <Button
                 aria-label={`Color: ${taskLabelColorNames[color]}`}
-                isDisabled={disabled}
                 isIconOnly
                 size="sm"
                 variant="ghost"

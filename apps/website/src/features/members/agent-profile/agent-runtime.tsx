@@ -9,7 +9,9 @@ import {
     SettingsStatusTitle,
 } from '../../settings/layout/settings-row-title.tsx';
 import { SettingsFact } from '../../settings/layout/settings-text.tsx';
+import { DialogSettingsLinks } from '../dialog-settings-links.tsx';
 import { AgentModelConnectionRow } from './agent-model-connection-row.tsx';
+import { closeCaptainProfile } from './captain-profile-store.ts';
 import { ProfileListSection } from './profile-list-section.tsx';
 import { RuntimeDialog } from './runtime-dialog.tsx';
 import { resolveRuntimeConfig, runtimeConfigStatusLabel } from './runtime-model.ts';
@@ -100,21 +102,33 @@ export function AgentRuntimeDialog({
     serverId: string;
 }) {
     const configure = useAgentRuntime(serverId, agent.id);
+    const [isPending, startSave] = React.useTransition();
     const modelConnections = useModelConnections(serverId).data;
     return (
-        <RuntimeDialog
-            agent={agent}
-            connections={modelConnections?.connections ?? []}
-            error={configure.error?.message ?? null}
-            onOpenChange={onOpenChange}
-            onSave={async (draft) => {
-                await configure.save(draft);
+        <DialogSettingsLinks
+            onLeave={() => {
                 onOpenChange(false);
+                closeCaptainProfile();
             }}
-            open={open}
-            pending={configure.isPending}
-            runtimes={modelConnections?.runnerModels ?? []}
-        />
+        >
+            <RuntimeDialog
+                agent={agent}
+                connections={modelConnections?.connections ?? []}
+                error={configure.error?.message ?? null}
+                onOpenChange={onOpenChange}
+                onSave={(draft) =>
+                    startSave(() =>
+                        configure.save(draft).then(
+                            () => onOpenChange(false),
+                            () => undefined
+                        )
+                    )
+                }
+                open={open}
+                pending={isPending}
+                runtimes={modelConnections?.runnerModels ?? []}
+            />
+        </DialogSettingsLinks>
     );
 }
 

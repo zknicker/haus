@@ -1,12 +1,14 @@
 import type { AgentExecutionJournal } from '@haus/api';
 import type { ToolPartState } from '@heroui-pro/react/chat-tool';
 import { formatTraceDuration } from '../../turn-trace/turn-trace-duration.ts';
+import { readTraceJson } from '../../turn-trace/turn-trace-json-model.ts';
 import { readReasoning } from '../../turn-trace/turn-trace-reasoning.tsx';
 import type {
     TurnTraceStatus,
     TurnTraceTool,
     TurnTraceToolKind,
 } from '../../turn-trace/turn-trace-tool-model.ts';
+import { readRecord, readString } from '../../turn-trace/turn-trace-values.ts';
 import { buildTurnTraceView, type TurnTraceStep } from '../../turn-trace/turn-trace-view.ts';
 import { countTrace, isTraceRunning, readLiveLabel } from './run-steps-count.ts';
 import type { RunStepsPhase, WorkSummary } from './work-summary.ts';
@@ -58,6 +60,7 @@ export function buildRunStepsView(input: {
     const failedStep = steps.filter(isFailed).at(-1);
     const active = phase === 'running' ? trace.steps.filter(isTraceRunning).at(-1) : undefined;
     const work = countTrace(trace.steps);
+    const cause = readFailureCause(trace.error?.message);
     return {
         activeKey: phase === 'running' ? (steps.filter(isRunning).at(-1)?.key ?? null) : null,
         counts: work.counts,
@@ -67,7 +70,8 @@ export function buildRunStepsView(input: {
         failure:
             phase === 'failed'
                 ? {
-                      reason: readFailureReason(trace.error?.message) ?? input.reason ?? null,
+                      detail: cause?.detail ?? null,
+                      reason: cause?.reason ?? input.reason ?? null,
                       step: failedStep ? { key: failedStep.key, label: failedStep.label } : null,
                   }
                 : null,
@@ -79,13 +83,14 @@ export function buildRunStepsView(input: {
     } satisfies RunStepsView;
 }
 
-export function readFailureReason(message: string | null | undefined) {
-    const sentence =
-        message
-            ?.trim()
-            .split(/(?<=[.!?])\s/)[0]
-            ?.replace(/[.!?]$/, '') ?? '';
-    return sentence.length > 0 ? sentence : null;
+export function readFailureCause(message: string | null | undefined) {
+    const text = readString(message);
+    if (!text) {
+        return null;
+    }
+    const [sentence = text] = (readPayloadMessage(text) ?? text).split(/(?<=[.!?])\s/);
+    const reason = withoutStop(sentence);
+    return { detail: withoutStop(text) === reason ? null : text, reason };
 }
 
 export function toolPartState(status: RunStepStatus) {
@@ -184,6 +189,16 @@ function toStepStatus(status: TurnTraceStatus) {
     const stepStatus: RunStepStatus =
         status === 'running' || status === 'failed' || status === 'interrupted' ? status : 'done';
     return stepStatus;
+}
+
+function readPayloadMessage(text: string) {
+    const payload = readTraceJson(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+    const record = readRecord(payload);
+    return readString(readRecord(record?.error)?.message) ?? readString(record?.message);
+}
+
+function withoutStop(sentence: string) {
+    return sentence.replace(/[.!?]$/, '');
 }
 
 function isFailed(step: RunStep) {

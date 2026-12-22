@@ -1,7 +1,10 @@
-import type { Decision } from '@haus/api';
+import type { Decision, DecisionAnswer } from '@haus/api';
 import { Button } from '@heroui/react';
 import * as React from 'react';
-import { useAnswerDecision } from '../../hooks/decisions/use-answer-decision.ts';
+import {
+    type DecisionAnswerFailure,
+    useAnswerDecision,
+} from '../../hooks/decisions/use-answer-decision.ts';
 import { useAgentMark } from '../../hooks/members/use-agents.ts';
 import { useHumanDirectory } from '../../hooks/servers/use-human-directory.ts';
 import { OpenDecisionChatCard } from './decision-chat-card.tsx';
@@ -9,6 +12,12 @@ import { decisionAnswerFailureCopy } from './decision-copy.ts';
 import { DecisionButtons, DecisionOptionSummary } from './decision-options.tsx';
 import { DecisionTextAnswer } from './decision-text-answer.tsx';
 import { ResolvedDecision } from './resolved-decision.tsx';
+
+interface AnswerAttempt {
+    decisionId: string;
+    failure: DecisionAnswerFailure | null;
+    value: DecisionAnswer;
+}
 
 export function MessageDecision({
     decision,
@@ -23,19 +32,38 @@ export function MessageDecision({
 }) {
     const humans = useHumanDirectory(serverId);
     const askerMark = useAgentMark(serverId, decision.askerAgentId);
+    const answer = useAnswerDecision(serverId);
+    const [latest, setLatest] = React.useState<AnswerAttempt | null>(null);
+    const attempt = latest?.decisionId === decision.id ? latest : null;
     const addressee = humans.name(decision.addresseeUserId);
     const asker = askerMark?.displayName ?? 'Captain';
     if (decision.status !== 'open') {
         return <ResolvedDecision addressee={addressee} asker={asker} decision={decision} />;
     }
+    if (attempt && attempt.failure === null) {
+        return (
+            <ResolvedDecision
+                addressee={addressee}
+                asker={asker}
+                decision={{ question: decision.question, status: 'answered' }}
+            />
+        );
+    }
+    const send = (value: DecisionAnswer) => {
+        setLatest({ decisionId: decision.id, failure: null, value });
+        void answer(decision, value).then((failure) => {
+            setLatest({ decisionId: decision.id, failure, value });
+        });
+    };
     return (
         <OpenDecisionChatCard addressee={addressee} decision={decision} media={media}>
             {viewerUserId === decision.addresseeUserId ? (
                 <AddresseeDecision
                     asker={asker}
                     decision={decision}
+                    failed={attempt}
                     key={decision.id}
-                    serverId={serverId}
+                    onAnswer={send}
                 />
             ) : (
                 <>
@@ -53,38 +81,27 @@ export function MessageDecision({
 function AddresseeDecision({
     asker,
     decision,
-    serverId,
+    failed,
+    onAnswer,
 }: {
     asker: string;
     decision: Extract<Decision, { status: 'open' }>;
-    serverId: string;
+    failed: AnswerAttempt | null;
+    onAnswer: (value: DecisionAnswer) => void;
 }) {
-    const { answer, isPending } = useAnswerDecision(serverId);
-    const [writing, setWriting] = React.useState(false);
-    const [feedback, setFeedback] = React.useState<string | null>(null);
-    const [sent, setSent] = React.useState(false);
-    const send = (value: Parameters<typeof answer>[1]) => {
-        setFeedback(null);
-        void answer(decision, value).then((failure) => {
-            if (failure === null) {
-                setSent(true);
-            } else {
-                setFeedback(decisionAnswerFailureCopy[failure]);
-            }
-        });
-    };
-    const busy = isPending || sent;
+    const draft = failed?.value.kind === 'text' ? failed.value.text : '';
+    const [writing, setWriting] = React.useState(draft !== '');
+    const [feedback, setFeedback] = React.useState(failed?.failure ?? null);
     return (
         <>
             {writing ? (
                 <div className="flex min-w-0 flex-col items-start gap-1">
                     <DecisionTextAnswer
-                        isPending={busy}
-                        onSend={(text) => send({ kind: 'text', text })}
+                        draft={draft}
+                        onSend={(text) => onAnswer({ kind: 'text', text })}
                         placeholder={`Reply to ${asker}`}
                     />
                     <Button
-                        isDisabled={busy}
                         onPress={() => {
                             setWriting(false);
                             setFeedback(null);
@@ -97,8 +114,7 @@ function AddresseeDecision({
                 </div>
             ) : (
                 <DecisionButtons
-                    isDisabled={busy}
-                    onAnswer={(optionIndex) => send({ kind: 'option', optionIndex })}
+                    onAnswer={(optionIndex) => onAnswer({ kind: 'option', optionIndex })}
                     onWrite={() => {
                         setWriting(true);
                         setFeedback(null);
@@ -109,7 +125,7 @@ function AddresseeDecision({
             )}
             {feedback ? (
                 <p className="text-danger text-sm" role="alert">
-                    {feedback}
+                    {decisionAnswerFailureCopy[feedback]}
                 </p>
             ) : null}
         </>

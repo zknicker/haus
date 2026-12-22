@@ -6,17 +6,15 @@ import { formatTriggerActivity, triggerCreatorName } from './agent-trigger-model
 import { AutomationFactRow } from './automation-fact-row.tsx';
 
 export function TriggerSummaryGroup({
-    agentId,
     ownerName,
     serverId,
     trigger,
 }: {
-    agentId: string;
     ownerName: string;
     serverId: string;
     trigger: Trigger;
 }) {
-    const setStatus = useTriggerSetStatus(serverId, agentId);
+    const { setStatus } = useTriggerSetStatus(serverId);
     const isArmed = trigger.status === 'armed';
 
     return (
@@ -32,10 +30,9 @@ export function TriggerSummaryGroup({
                     <ItemCard.Action>
                         <Switch
                             aria-label="Active"
-                            isDisabled={setStatus.isPending}
                             isSelected={isArmed}
                             onChange={(selected) =>
-                                setStatus.setStatus(trigger.id, selected ? 'armed' : 'disabled')
+                                setStatus(trigger.id, selected ? 'armed' : 'disabled')
                             }
                         >
                             <Switch.Content>

@@ -61,7 +61,7 @@ export function CapyRailSections({ serverId, slug }: { serverId: string; slug: s
                         ? `Inbox, ${decisionCount} ${decisionCount === 1 ? 'Decision' : 'Decisions'}`
                         : 'Inbox'
                 }
-                onPreload={preloadInbox}
+                onPreload={serverRouteModules.inbox.preload}
                 section="inbox"
             />
             <RailLink
@@ -164,10 +164,6 @@ function usePreloadActivity(serverId: string) {
         preloadServerSection('activity');
         void utils.stats.live.prefetch({ serverId }, queryPolicy.syncedSnapshot);
     }, [serverId, utils]);
-}
-
-function preloadInbox() {
-    serverRouteModules.inbox().catch(() => undefined);
 }
 
 function preloadIssues() {

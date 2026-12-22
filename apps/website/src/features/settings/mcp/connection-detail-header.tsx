@@ -2,7 +2,7 @@ import { Button, Dropdown, Label } from '@heroui/react';
 import { MoreHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { PageTopbar } from '../../shell/shell-topbar.tsx';
-import { SettingsPageHeader } from '../layout/settings-page-header.tsx';
+import { RecordHeader, RecordMark } from '../layout/record-header.tsx';
 import { SettingsInfo } from '../layout/settings-row-title.tsx';
 import { ConnectionGlyph } from './connection-mark.tsx';
 import type { McpConnection } from './mcp-server-shared.ts';
@@ -15,14 +15,16 @@ export function ConnectionDetailHeader({
     onRemove: () => void;
 }) {
     return (
-        <div className="flex flex-col gap-5">
+        <>
             <PageTopbar>
                 <ConnectionBandMenu name={connection.name} onRemove={onRemove} />
             </PageTopbar>
-            <span className="connection-hero-mark">
-                <ConnectionGlyph connection={connection} />
-            </span>
-            <SettingsPageHeader
+            <RecordHeader
+                icon={
+                    <RecordMark>
+                        <ConnectionGlyph connection={connection} />
+                    </RecordMark>
+                }
                 info={
                     connection.summary ? (
                         <SettingsInfo label={`About ${connection.name}`}>
@@ -32,7 +34,7 @@ export function ConnectionDetailHeader({
                 }
                 title={connection.name}
             />
-        </div>
+        </>
     );
 }
 

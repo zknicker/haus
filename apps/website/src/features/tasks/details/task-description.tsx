@@ -1,8 +1,8 @@
 import { TASK_DESCRIPTION_MAX_CHARS, type TaskDetail } from '@haus/api';
 import { Button, Disclosure, TextArea, TextField } from '@heroui/react';
-import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUpdateTask } from '../../../hooks/tasks/use-update-task.ts';
+import { useFieldDraft } from '../../../hooks/use-field-draft.ts';
 import { ReferenceMarkdown } from '../../mentions/reference-markdown.tsx';
 import { readReferenceMentions } from '../../mentions/reference-mentions.ts';
 import { useReferenceDirectory } from '../../mentions/use-reference-directory.ts';
@@ -17,16 +17,28 @@ type DescribedTask = Pick<
 >;
 
 export function TaskDescription({ task }: { task: DescribedTask }) {
-    const [draft, setDraft] = React.useState<null | string>(null);
+    const { error, reset, update } = useUpdateTask();
+    const { change, commit, isEditing, revert, value } = useFieldDraft(task.description);
 
-    if (draft !== null) {
-        return <DescriptionEditor draft={draft} onDraftChange={setDraft} task={task} />;
+    if (isEditing) {
+        return (
+            <DescriptionEditor
+                draft={value}
+                error={error}
+                onCancel={() => {
+                    reset();
+                    revert();
+                }}
+                onDraftChange={change}
+                onSave={() => commit(() => update(task, { description: value }))}
+            />
+        );
     }
     if (!task.description) {
         return (
             <Button
                 className="task-description-add"
-                onPress={() => setDraft('')}
+                onPress={() => change('')}
                 size="sm"
                 variant="ghost"
             >
@@ -45,7 +57,7 @@ export function TaskDescription({ task }: { task: DescribedTask }) {
             <Disclosure.Content>
                 <Disclosure.Body className="task-description-body">
                     <DescriptionBody task={task} />
-                    <Button onPress={() => setDraft(task.description)} size="sm" variant="ghost">
+                    <Button onPress={() => change(task.description)} size="sm" variant="ghost">
                         Edit description
                     </Button>
                 </Disclosure.Body>
@@ -56,39 +68,28 @@ export function TaskDescription({ task }: { task: DescribedTask }) {
 
 function DescriptionEditor({
     draft,
+    error,
+    onCancel,
     onDraftChange,
-    task,
+    onSave,
 }: {
     draft: string;
-    onDraftChange: (draft: null | string) => void;
-    task: DescribedTask;
+    error: Error | undefined;
+    onCancel: () => void;
+    onDraftChange: (draft: string) => void;
+    onSave: () => void;
 }) {
-    const update = useUpdateTask();
     return (
         <div className="flex flex-col gap-2">
             <TextField aria-label="Description" fullWidth onChange={onDraftChange} value={draft}>
                 <TextArea autoFocus maxLength={TASK_DESCRIPTION_MAX_CHARS} rows={6} />
             </TextField>
-            <SettingsRowError>{update.error?.message}</SettingsRowError>
+            <SettingsRowError>{error?.message}</SettingsRowError>
             <div className="flex items-center gap-2">
-                <Button
-                    isPending={update.isPending}
-                    onPress={() =>
-                        update.mutate(
-                            {
-                                expectedVersion: task.version,
-                                patch: { description: draft },
-                                serverId: task.serverId,
-                                taskId: task.id,
-                            },
-                            { onSuccess: () => onDraftChange(null) }
-                        )
-                    }
-                    size="sm"
-                >
+                <Button onPress={onSave} size="sm">
                     Save
                 </Button>
-                <Button onPress={() => onDraftChange(null)} size="sm" variant="ghost">
+                <Button onPress={onCancel} size="sm" variant="ghost">
                     Cancel
                 </Button>
             </div>

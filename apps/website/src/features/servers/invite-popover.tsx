@@ -10,13 +10,13 @@ import {
 } from '@heroui/react';
 import * as React from 'react';
 import { CopyButton } from '../../components/copy-button.tsx';
-import { useServerInvitationCommands } from '../../hooks/servers/use-server-invitations.ts';
+import { useServerInvitationCreate } from '../../hooks/servers/use-server-invitations.ts';
 import { invitationLink } from './server-routes.ts';
 
 export function InvitePopover({ serverId }: { serverId: string }) {
     const [open, setOpen] = React.useState(false);
     const [email, setEmail] = React.useState('');
-    const { create } = useServerInvitationCommands();
+    const create = useServerInvitationCreate();
     const issued = create.data;
 
     const close = () => {
@@ -74,7 +74,8 @@ export function InvitePopover({ serverId }: { serverId: string }) {
                             </TextField>
                             <div className="flex justify-end">
                                 <Button
-                                    isDisabled={create.isPending || email.trim().length === 0}
+                                    isDisabled={email.trim().length === 0}
+                                    isPending={create.isPending}
                                     type="submit"
                                 >
                                     Invite

@@ -5,6 +5,8 @@ import { RelativeTime } from '../../components/time/relative-time.tsx';
 import { Icon } from '../../components/ui/icon.tsx';
 import { useIssueDetail } from '../../hooks/issues/use-issue-list.ts';
 import { useSetIssueSubscription } from '../../hooks/issues/use-issue-mutations.ts';
+import { useTaskList } from '../../hooks/tasks/use-task-list.ts';
+import { useReadsLanded } from '../../lib/use-reads-landed.ts';
 import { HeaderNotificationButton } from '../page-header/header-notification-button.tsx';
 import { useServerContext } from '../servers/server-context.ts';
 import { IssueActivity } from './issue-activity.tsx';
@@ -12,12 +14,22 @@ import { IssueDescription } from './issue-description.tsx';
 import { IssueMenu } from './issue-menu.tsx';
 import { IssueProperties } from './issue-properties.tsx';
 import { IssueLinkedTasks, IssuePullRequests, IssueSubIssues } from './issue-sections.tsx';
+import { showIssueUpdateError } from './use-issue-patch.ts';
 
 export function IssuePage({ code }: { code: string }) {
     const { server } = useServerContext();
-    const { data, error } = useIssueDetail(server.id, code);
+    const { data, error, isLoading } = useIssueDetail(server.id, code);
+    const linked = { enabled: Boolean(data?.issue.taskIds.length) };
+    const landed = useReadsLanded(
+        { isLoading },
+        useTaskList(server.id, {}, linked),
+        useTaskList(server.id, { archived: true }, linked)
+    );
     if (!data) {
         return error ? <IssueMissing message={error.message} /> : null;
+    }
+    if (!landed) {
+        return null;
     }
     return (
         <div className="issue-viewport min-h-0 flex-1 overflow-y-auto">
@@ -66,22 +78,13 @@ function IssueHeader({ detail }: { detail: IssueDetail }) {
 }
 
 function SubscribeButton({ detail }: { detail: IssueDetail }) {
-    const subscription = useSetIssueSubscription();
-    const subscribed = subscription.isPending
-        ? (subscription.variables?.subscribed ?? detail.subscribed)
-        : detail.subscribed;
+    const setSubscribed = useSetIssueSubscription(showIssueUpdateError);
+    const { subscribed } = detail;
     return (
         <HeaderNotificationButton
             active={subscribed}
-            isPending={subscription.isPending}
             label={subscribed ? 'Unsubscribe from issue' : 'Subscribe to issue'}
-            onPress={() =>
-                subscription.mutate({
-                    issueId: detail.issue.id,
-                    serverId: detail.issue.serverId,
-                    subscribed: !subscribed,
-                })
-            }
+            onPress={() => setSubscribed(detail, !subscribed)}
         />
     );
 }

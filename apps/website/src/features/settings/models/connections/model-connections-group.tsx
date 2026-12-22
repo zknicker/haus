@@ -1,6 +1,7 @@
 import { type ModelConnection, type ModelProvider, modelProviderSchema } from '@haus/api';
 import { DataGrid, ItemCardGroup } from '@heroui-pro/react';
 import { Button, Dropdown, Label } from '@heroui/react';
+import { ConfirmDialog } from '../../../../components/ui/confirm-dialog.tsx';
 import { useModelConnections } from '../../../../hooks/servers/use-model-connections.ts';
 import { SettingsEmptyRow } from '../../layout/settings-empty.tsx';
 import { SettingsRowError } from '../../layout/settings-text.tsx';
@@ -58,8 +59,17 @@ export function ModelConnectionsTable({
     rows: readonly AccountRow[];
     serverId: string;
 }) {
-    const { actions, dialog, failedEdit, renaming, setDialog, setRenaming } =
-        useConnectionTableActions({ isOwner, now, serverId });
+    const {
+        actions,
+        dialog,
+        failedEdit,
+        remove,
+        removing,
+        renaming,
+        setDialog,
+        setRemoving,
+        setRenaming,
+    } = useConnectionTableActions({ isOwner, now, serverId });
 
     return (
         <ItemCardGroup variant="transparent">
@@ -111,6 +121,20 @@ export function ModelConnectionsTable({
                     connection={renaming}
                     onClose={() => setRenaming(null)}
                     serverId={serverId}
+                />
+            ) : null}
+            {removing ? (
+                <ConfirmDialog
+                    body="Removes this connection and its saved credentials from this Haus Server."
+                    confirmLabel="Remove"
+                    heading={`Remove ${removing.label} from Haus?`}
+                    isOpen
+                    onConfirm={() => {
+                        remove(removing);
+                        setRemoving(null);
+                    }}
+                    onOpenChange={() => setRemoving(null)}
+                    status="danger"
                 />
             ) : null}
         </ItemCardGroup>

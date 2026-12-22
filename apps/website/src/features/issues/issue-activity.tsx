@@ -65,9 +65,7 @@ export function IssueActivity({
                     )
                 )}
             </ol>
-            {showComposer ? (
-                <IssueCommentBox issueId={detail.issue.id} serverId={detail.issue.serverId} />
-            ) : null}
+            {showComposer ? <IssueCommentBox issue={detail.issue} /> : null}
         </section>
     );
 }

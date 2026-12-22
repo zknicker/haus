@@ -6,7 +6,7 @@ colors:
     background: "#060606"
     foreground: "#FCFCFC"
     muted: "#A0A0A0"
-    overlay: "#181818"
+    overlay: "#2E2E31"
     surface: "#181818"
     surface-secondary: "#232323"
     surface-tertiary: "#272727"
@@ -311,7 +311,7 @@ fill (21%, a step above the card) rather than by shadow. See "Desktop window she
 | `side pane` | `transparent` | `snow / 2.5% + transparent` | `Light: transparent; Dark: color-mix(in oklab, var(--snow) 2.5%, transparent)` | `--side-pane` | Read by `.drive-tree` and `.artifact-info-panel` in `default-theme.css`; not a call-site utility. | A pane beside content (Drive's tree, file details). Light already steps chrome from content, so it stays on the page; dark lifts it by a faint ink wash so it steps from whatever plane it sits on. |
 | `foreground` | `#18181B` | `#FCFCFC` | `Light: = eclipse; Dark: = snow` | `--foreground` | `text-foreground` | Primary text and icon color. Optimized for readability on backgrounds and surfaces. |
 | `muted` | `#727272` | `#A0A0A0` | `Light: oklch(55.17% 0.0000 253.83); Dark: oklch(70.50% 0.0000 253.83)` | `--muted` | `text-muted` | Secondary text color for less prominent content like placeholders and captions. |
-| `overlay` | `#FFFFFF` | `#181818` | `Light: = white; Dark: oklch(21.03% 0.0000 253.83)` | `--overlay` | `bg-overlay text-overlay-foreground` for floating panels | Background for modals, popovers, and floating panels. |
+| `overlay` | `#FFFFFF` | `#2E2E31` | `Light: = white; Dark: surface / 88% + foreground / 12%` | `--overlay` | `bg-overlay text-overlay-foreground` for menus, pickers and popovers | Ground of anything that opens over a card. Dark lifts it from `--surface`, so a menu never melts into the card, table or dialog under it (about 1.3:1). Dialogs, drawers and sheets stay on `--surface`: the backdrop already parts them from the page. Inside it, fills are ink washes (`--overlay-fill`, `--overlay-fill-hover`) and muted text is `--overlay-muted`. |
 | `surface` | `#FFFFFF` | `#181818` | `Light: = white; Dark: oklch(21.03% 0.0000 253.83)` | `--surface` | `bg-surface text-surface-foreground` for cards and panels | Container background for cards, panels, modals, and dropdowns. |
 | `surface-secondary` | `#EFEFEF` | `#232323` | `Light: oklch(95.24% 0.0000 253.83); Dark: oklch(25.70% 0.0000 253.83)` | `--surface-secondary` | `bg-surface-secondary` for subdued nested surfaces | Secondary surface for nested containers and layered panels. |
 | `surface-tertiary` | `#EAEAEA` | `#272727` | `Light: oklch(93.73% 0.0000 253.83); Dark: oklch(27.21% 0.0000 253.83)` | `--surface-tertiary` | `bg-surface-tertiary` for low-emphasis nested surfaces | Tertiary surface for deeper nesting levels. |
@@ -673,21 +673,23 @@ chat body size while trace evidence stays at `xs`.
 ### Document type roles
 
 Settings, member profiles, and every other page built from `PageColumn` use these
-roles and nothing else. The page title is a call-site class on `SettingsPageHeader`; the
+roles and nothing else. The page title is a class inside `SettingsPageHeader` and `RecordHeader`; the
 rest are BEM overrides in `default-theme.css`, so a stock component already
 carries the right step and a call site never sets its own size.
 
 | Role | Step | Weight | Carried by |
 | --- | --- | --- | --- |
-| Page title | `2xl` (24px), `tracking-tight` | 600 | `SettingsPageHeader`, `MemberProfileHeader` |
+| Page title | `2xl` (24px), `tracking-tight` | 600 | `SettingsPageHeader`, `RecordHeader` |
 | Dialog title | `lg` (18px) | 600 | `.modal__heading`, `.drawer__heading`, `.alert-dialog__heading` |
 | Section heading | `sm` (13px, stock) | 600 | `ItemCardGroup.Title`, `SettingsSection` |
 | Sub-section inside one | `sm` (13px) | 600 | `Widget.Title` |
 | Body: row titles, descriptions, table headers and cells, facts, errors | `sm` (13px) | 500 title / 400 rest | `ItemCard`, `DataGrid`, `SettingsFact` |
 
 A settings page has no description under its title: the title is the page's
-identity, and guidance a reader needs rides an info tooltip beside it
-(`SettingsPageHeader`'s `info`).
+identity. A page about one record (a member, a Project, a Device, a connection) opens with
+`RecordHeader`: a 48px mark (`recordMarkSize`; `RecordMark` boxes a glyph), the title with an
+optional `info` tooltip, one muted `meta` line, the page's `action` at the end of the row, and
+its `facts` as `ProfileFact`s below. Never build a record header by hand.
 
 `xs` (12px) is not a body size. It belongs to Chip, Badge, and the other
 component-owned labels that set it themselves — not to prose, a table, or
@@ -788,7 +790,7 @@ HeroUI's values untouched. Never put a themed value in the bare `:root` block �
 | `surface shadow` | `Light: hairline ring + elevation resting; Dark: 0 0 0 0 transparent inset` | Owned in `default-theme.css`, not HeroUI's default | `--surface-shadow` | Prefer HeroUI surfaces and `shadow-surface`; avoid stacking extra custom shadows. | The resting surface edge — see "The surface edge" above. |
 | `overlay shadow` | `Light: 0 2px 8px 0 rgba(0, 0, 0, 0.06), 0 -6px 12px 0 rgba(0, 0, 0, 0.03), 0 14px 28px 0 rgba(0, 0, 0, 0.08); Dark: 0 0 1px 0 rgba(255, 255, 255, 0.3) inset` |  | `--overlay-shadow` | Prefer HeroUI overlay components and `shadow-overlay`. | Elevation shadow for floating layers such as popovers, menus, modals, and sheets. |
 | `field shadow` | `Light: var(--elevation-resting); Dark: 0 0 0 0 transparent inset` | Owned in `default-theme.css` | `--field-shadow` | Prefer HeroUI field components. | A field is a surface: same resting lift, and `--field-border` draws the same hairline. |
-| `menu surface` | `--overlay at 80%`, backdrop `blur(24px) saturate(1.6)`; light adds the hairline rim (`--menu-rim`), dark's rim is `--overlay-shadow` | Owned in `default-theme.css` | `--menu-surface`, `--menu-backdrop`, `--menu-rim` | Context menus and Dropdown popovers; solid `--overlay` under `prefers-reduced-transparency` or without `backdrop-filter`. | A frosted pane, after OpenBot. |
+| `menu surface` | `--overlay at 80%`, backdrop `blur(24px) saturate(1.6)`; light adds the hairline rim (`--menu-rim`), which solid pickers and popovers share; dark's rim is `--overlay-shadow` | Owned in `default-theme.css` | `--menu-surface`, `--menu-backdrop`, `--menu-rim` | Context menus and Dropdown popovers; solid `--overlay` under `prefers-reduced-transparency` or without `backdrop-filter`. | A frosted pane, after OpenBot. |
 
 Menus read as context menus, after Capy: labels at full ink, item icons, submenu chevrons and
 shortcut `Kbd` hints muted (the hint plain text, right-aligned), danger items danger in icon
@@ -939,10 +941,12 @@ call-site `focus-visible:ring-*`. Never add a per-component focus style; join th
 | In-place fields (`HeadingField`, a document's source editor) | Any focus | No edge, no underline, no ring, hovered or focused (Capy's "Captain\|"). The caret, in the ink, is the cue: it shows only while the field has focus, so keyboard focus stays visible. Boxed fields keep the row above. |
 | Overlay containers (`role="dialog"` / `"alertdialog"`: Modal, Drawer, Sheet, Popover dialogs) | Never | React Aria focuses the dialog itself on open, and Chromium calls that `:focus-visible` after a keyboard or native-menu open, so a Modal opened from a context menu wore a ring round its whole box. A container is not a control; Tab inside rings each control as usual. A Select's root (`.select`) never rings either: its trigger does. |
 | Everything else (buttons, tabs, links, chips, inline selects) | `:focus-visible` only | A `--focus-ring-width` (1.5px) outline in `--focus`, `--focus-ring-offset` (1px) off the element's own corner. |
-| Rows an outer ring would clip (menu, list-box and ListView items, ItemCards, file-tree rows, artifact tiles, sidebar rows, attachment tiles) | `:focus-visible` only | The same outline at `--focus-ring-inset`, just inside the edge. Sidebar rows ring their content part; radios, checkboxes and switches ring their control. |
+| Rows an outer ring would clip (menu, list-box and ListView items, ItemCards, Activity and trace rows, file-tree rows, artifact tiles, sidebar rows, attachment tiles) | `:focus-visible` only | The same outline at `--focus-ring-inset`, just inside the edge. Sidebar rows ring their content part; radios, checkboxes and switches ring their control. |
 
 `--focus` is the theme's own ink (foreground 72% over the page), so it clears 3:1 against the
-page in every theme and mode. `styles/global.css` keeps a `:focus-visible` fallback with the same
+page in every theme and mode. A box that must clip a row of controls (breadcrumbs, a scrolling tab
+row) wears `focus-room`: it pads by `--focus-ring-room` and takes the same amount back as margin, so
+the ring shows whole and nothing moves. `styles/global.css` keeps a `:focus-visible` fallback with the same
 thin ring for anything the set does not claim.
 
 ## Where a customization goes
@@ -1094,8 +1098,10 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
 - **Task activity:** A 16px ring shows an amber sector for Working, a dashed outline for
   Waiting, an empty outline for Idle and a red cross for Failed. Archived Tasks keep their
   last shape in muted ink. Only state changes animate. Reduced motion skips transitions.
-- **Sidebar row ends (Capy shell)**. Task titles start at the section's left edge and fade over
-  their final 1.5rem. Reserve 36px at the other edge for a centered 16px mark. Unread conversations
+- **Sidebar row ends (Capy shell)**. Task titles start at the section's left edge and run to the row's
+  end. A title that overflows fades over its final 1.5rem; one that fits never fades. A count or face
+  takes only its own width, centered where a 36px slot at the row's end would hold a 16px mark.
+  Unread conversations
   use a semibold title and an accent count up to `99+` with the full count accessible. A working
   Captain or Task shows a round face in the Captain's color. The face spins into place, glances and
   blinks while working, then closes its eyes and shrinks away. With reduced motion, swap marks
@@ -1128,7 +1134,8 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   the field look. Its chips are ghost triggers whose mark sits on the prompt's text edge, the hover
   fill hanging into the margin: the Project chip above the card and the Machine and model row below
   it start their marks where the placeholder starts (`--home-prompt-text-inset`, the field border
-  plus the stock textarea's inline padding).
+  plus the stock textarea's inline padding). The chips below the card read in full: one that does not
+  fit starts a second line, which hangs below the row so the card holds still.
 - **Composer file drop:** A file drag over a chat or Task recedes that surface behind a 90%
   `background` scrim and draws an inset dashed `accent` frame at the shell radius tier
   (`.card-shell`), with a filled accent icon, "Drop files to attach", and a muted limit line.
@@ -1257,7 +1264,10 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   theme", "Add account"), never a ghost button or an add row at the foot of the list. A page
   that repeats one add per section (Haus → GitHub's organizations) makes every add on it an
   icon-only `secondary` `sm` `+` with a Tooltip and an `aria-label` naming its target ("Add
-  repository to acme"), since the same words down the page are noise (Zach, 2026-11-30); prefer
+  repository to acme"), since the same words down the page are noise (Zach, 2026-11-30, kept
+  2026-12-22). The add that makes a new section (an organization) sits on the page title's row,
+  through `SettingsPageHeader`'s `action`, never beside a section's own `+`.
+  An organization waiting to be linked carries a link glyph in the `+`'s place; prefer
   one-word labels over multi-word ones ("Install"). When a header or row holds a ghost `···`
   and a secondary or solid button, the `···` sits to the left and the solid one anchors the
   trailing edge. Sections the page generates from data (an organization) carry a muted 16px
@@ -1272,7 +1282,7 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   every info tooltip is `SettingsInfo` (ghost `sm`, 16px glyph); a disclosure's
   trigger is a ghost `sm` Button with `slot="trigger"`; a settings row's picker is a
   `Select variant="secondary"` at its group's control width, never `InlineSelect`; a record
-  page (a Device, a connection) titles itself with `SettingsPageHeader` and puts its •••
+  page (a member, a Project, a Device, a connection) titles itself with `RecordHeader` and puts its •••
   menu in the shell band through `PageTopbar` (the page header row on desktop). Settings tables are read-only, with one
   exception: Models › Connections is a `DataGrid` whose rows carry one ••• menu (Turn off
   lives there, and an Off chip marks an account that is off), because each account's plan windows (5h, 7d, resets) are compared down columns
@@ -1467,7 +1477,7 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   categorical checks (L band, chroma >= 0.10, adjacent CVD and normal-vision separation, >= 3:1
   on `--surface`); 7 hues cannot clear every pair, so each row's distinct icon and label carry
   identity too. Retune both modes together and re-run the validator. A host on another ground rebinds
-  `--trace-ground` (the drawer to `--overlay`); a failed row's opaque `--trace-row-danger` fill
+  `--trace-ground` (the drawer to `--surface`); a failed row's opaque `--trace-row-danger` fill
   and tinted `--trace-leader-danger` derive from it per trace. A highlight (row hover, or a
   turn the overview points at) is additive: a translucent `--trace-row-highlight` layer over
   whatever the row rests on, so a plain row and a failed row's tint lift by the same step,

@@ -160,6 +160,7 @@
   --focus-ring-width: 1.5px;
   --focus-ring-offset: 1px;
   --focus-ring-inset: calc(var(--focus-ring-width) * -1);
+  --focus-ring-room: calc(var(--focus-ring-width) + var(--focus-ring-offset));
   --field-border-focus: var(--focus);
   --field-focus-edge: inset 0 0 0 0.5px var(--field-border-focus);
   /*
@@ -366,9 +367,15 @@
     --reaction-speck: rgba(170, 172, 184, 0.7);
     --reaction-diecut: #0a0a0b;
 
-    /* Lifted off the near-black page (12%) and its popovers (21%) so the
+    /* Menus and popovers sit one step above the theme's cards, tables and dialogs. */
+    --overlay: color-mix(in oklab, var(--surface) 88%, var(--foreground));
+    --overlay-fill: color-mix(in oklab, var(--foreground) 8%, transparent);
+    --overlay-fill-hover: color-mix(in oklab, var(--foreground) 12%, transparent);
+    --overlay-muted: color-mix(in oklab, var(--muted) 78%, var(--foreground));
+
+    /* Lifted off the near-black page (12%) and its popovers (30%) so the
        tooltip still separates; HeroUI's dark overlay shadow adds the rim. */
-    --tooltip: oklch(29% 0.005 286.4);
+    --tooltip: oklch(36% 0.005 286.4);
     --tooltip-foreground: var(--snow);
     --tooltip-muted: oklch(75% 0.008 286.4);
     --tooltip-kbd: color-mix(in oklab, var(--snow) 14%, transparent);
@@ -1288,11 +1295,22 @@
 
     .capy-sidebar .sidebar__menu-chip.row-status,
     .capy-sidebar .task-disclosure .sidebar__menu-action {
-        width: var(--sidebar-row-slot);
         position: relative;
         display: grid;
         place-items: center;
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .capy-sidebar .task-disclosure .sidebar__menu-action {
+        width: var(--sidebar-row-slot);
+    }
+
+    .capy-sidebar .sidebar__menu-chip.row-status {
+        padding-inline-end: calc((var(--sidebar-row-slot) - var(--activity-mark-size)) / 2);
+
+        &:empty {
+            display: none;
+        }
     }
 
     .row-mark, .task-disclosure__route {
@@ -1503,11 +1521,17 @@
 
     /*
      * A long row name fades out over its last 1.5rem instead of ending in an
-     * ellipsis, as Capy's thread rows do. Names that fit never reach the fade.
+     * ellipsis, as Capy's thread rows do. The scroll timeline exists only while
+     * the name overflows its box, so a name that fits is never faded.
      */
     .capy-sidebar .sidebar__menu-label-text {
         text-overflow: clip;
-        mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+        animation: row-name-fade linear both;
+        animation-timeline: scroll(self inline);
+    }
+
+    @keyframes row-name-fade {
+        from, to { mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); }
     }
 
     /*
@@ -1622,24 +1646,31 @@
     }
 
     /*
-     * The Machine, model, repo and branch chips share one row. The last chip,
-     * the branch (or the repo before one is picked), gives way first: it
-     * shrinks to the row and truncates its name, never its mark.
+     * The Machine, model, repo and branch chips read in full: a chip that does
+     * not fit the row starts the next one. Only a name wider than the whole
+     * row truncates, never its mark. The row counts as one line in Home's
+     * centering, so the prompt holds still when a branch name arrives.
      */
     .home-composer__pickers {
         min-width: 0;
+        flex-wrap: wrap;
     }
 
-    .home-composer__pickers > .inline-select:last-child {
+    .home-composer__pickers:last-child {
+        height: calc(var(--text-sm) * var(--text-sm--line-height) + var(--spacing));
+    }
+
+    .home-composer__pickers > * {
         flex-shrink: 1;
         min-width: 0;
-    }
-
-    .home-composer__pickers > .inline-select:last-child .inline-select__trigger {
         max-width: 100%;
     }
 
-    .home-composer__pickers > .inline-select:last-child .inline-select__trigger > svg {
+    .home-composer__pickers .inline-select__trigger {
+        max-width: 100%;
+    }
+
+    .home-composer__pickers .inline-select__trigger > svg {
         flex-shrink: 0;
     }
 
@@ -2300,6 +2331,47 @@
         box-shadow: var(--menu-rim), var(--overlay-shadow);
         -webkit-backdrop-filter: var(--menu-backdrop);
         backdrop-filter: var(--menu-backdrop);
+    }
+
+    /* A picker or popover is solid, with a menu's rim: light has no other edge over a card. */
+    .autocomplete__popover,
+    .combo-box__popover,
+    .date-picker__popover,
+    .date-range-picker__popover,
+    .color-picker__popover,
+    .popover,
+    .select__popover {
+        box-shadow: var(--menu-rim), var(--overlay-shadow);
+    }
+
+    .modal__dialog,
+    .alert-dialog__dialog,
+    .drawer__dialog,
+    .sheet__dialog {
+        background-color: var(--surface);
+    }
+
+    :is([data-theme="dark"], .dark)
+        :is(
+            .bg-overlay,
+            .popover,
+            .dropdown__popover,
+            .context-menu__popover,
+            .select__popover,
+            .autocomplete__popover,
+            .combo-box__popover,
+            .date-picker__popover,
+            .date-range-picker__popover,
+            .color-picker__popover,
+            .emoji-picker__popover,
+            .prompt-input__token-suggestions,
+            .command__dialog
+        ) {
+        --default: var(--overlay-fill);
+        --default-hover: var(--overlay-fill-hover);
+        --surface-hover: var(--overlay-fill);
+        --surface-secondary: var(--overlay-fill);
+        --muted: var(--overlay-muted);
     }
 
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -3219,6 +3291,34 @@
         content: none;
     }
 
+    .settings-frame .table__column {
+        white-space: nowrap;
+    }
+
+    /* In a narrow window a settings table halves the gaps between its columns, so its words fit. */
+    .settings-frame .table-root {
+        container: settings-table / inline-size;
+    }
+
+    @container settings-table (max-width: 44rem) {
+        .settings-frame :is(.table__column, .table__cell) {
+            padding-inline: calc(var(--spacing) * 2);
+
+            &:first-child {
+                padding-inline-start: calc(var(--spacing) * 4);
+            }
+
+            &:last-child {
+                padding-inline-end: calc(var(--spacing) * 4);
+            }
+        }
+    }
+
+    /* Stock indents an open row's details even at `treeIndent={0}`, which widened the arrow's column. */
+    .settings-frame .table__cell[data-tree-column] {
+        padding-inline-start: 1rem;
+    }
+
     /*
      * A settings disclosure's trigger (a Device's Diagnostics) is a quiet aside
      * like a section's "Show all": it hangs its `sm` padding (×3) outside the
@@ -3670,7 +3770,7 @@
      */
     .item-card-group--catalog .item-card__icon,
     .modal__icon--product,
-    .connection-hero-mark {
+    .record-mark {
         width: 2.5rem;
         height: 2.5rem;
         overflow: hidden;
@@ -3706,15 +3806,15 @@
 
     .item-card-group--catalog .item-card__icon svg,
     .modal__icon--product svg,
-    .connection-hero-mark svg {
+    .record-mark svg {
         width: 1.5rem;
         height: 1.5rem;
     }
 
     /*
-     * Dark draws no surface shadow, and a dialog's ground is `--overlay`, the
-     * same value as `--surface`: a catalog tile inside a dialog (Explore
-     * connections) lost its edge entirely. It takes the next surface step.
+     * Dark draws no surface shadow, and a dialog's ground is `--surface`: a
+     * catalog tile inside a dialog (Explore connections) lost its edge
+     * entirely. It takes the next surface step.
      */
     :is([data-theme="dark"], .dark) .modal__dialog .item-card-group--catalog .item-card__icon {
         background-color: var(--surface-secondary);
@@ -3729,11 +3829,12 @@
     }
 
     /*
-     * A connection page (Settings → Connections → one connection) leads with
-     * a larger mark, as a product page does: the same app-icon tile as its
-     * catalog row, at 48px on the identity-mark curve for that box (×3).
+     * A record page (`RecordHeader`: a member, a project, a Device, a
+     * connection) leads with one 48px mark beside its title. A record with no
+     * picture of its own takes the catalog row's app-icon tile, on the
+     * identity-mark curve for that box (×3).
      */
-    .connection-hero-mark {
+    .record-mark {
         display: flex;
         flex-shrink: 0;
         align-items: center;
@@ -4284,9 +4385,9 @@
     }
 
     /*
-     * Stock cards paint `--overlay`, and in dark that lands on the exact tone
-     * of the column's 40% `--default` wash, so a card had no edge at all. The
-     * full `--default` is the step up a card needs.
+     * Stock cards paint `--overlay`, the ground of things that float. A card
+     * rests in its column, a 40% `--default` wash, and the full `--default` is
+     * the step up it needs.
      */
     :is([data-theme="dark"], .dark) .kanban__card-content {
         background-color: var(--default);
@@ -4321,7 +4422,7 @@
 
     /* The trace inside draws on the drawer's ground, so its bars ring in it. */
     .drawer__dialog--turn-details {
-        --trace-ground: var(--overlay);
+        --trace-ground: var(--surface);
     }
 }
 
@@ -5321,7 +5422,9 @@
         white-space: nowrap;
     }
 
+    /* A header's label is fixed and fits, so its sort button's ring is never clipped. */
     .artifact-list-header .artifact-column {
+        overflow: visible;
         font-weight: 500;
     }
 
@@ -5822,6 +5925,12 @@
         padding-block-end: calc(var(--spacing) * 4);
     }
 
+    @container (min-width: 58rem) {
+        .kanban.issue-board {
+            --kanban-column-min-width: 11rem;
+        }
+    }
+
     .issue-viewport {
         container: issue / inline-size;
     }
@@ -6123,7 +6232,7 @@
     }
 
     .search-results__place {
-        max-width: 12rem;
+        max-width: max(12rem, 28cqi);
         overflow: hidden;
         text-overflow: ellipsis;
     }
@@ -6563,8 +6672,30 @@
 
     .run-steps .reasoning__trigger {
         margin-block: calc((1lh - var(--spacing) * 8) / 2);
+        padding-block: calc((var(--spacing) * 8 - 1lh) / 2);
         font-size: var(--text-base);
         line-height: var(--text-base--line-height);
+    }
+
+    .alert:has(> .run-failure__detail) {
+        flex-wrap: wrap;
+        row-gap: calc(var(--spacing) * 1);
+
+        > .alert__content {
+            flex-basis: 0;
+        }
+    }
+
+    .run-failure__detail {
+        flex-basis: 100%;
+        min-width: 0;
+        padding-inline-start: calc(1rem + var(--spacing) * 2);
+        overflow-wrap: anywhere;
+    }
+
+    .run-steps:not([data-run-phase="running"]) .reasoning__label {
+        text-align: start;
+        white-space: normal;
     }
 
     .run-steps .chain-of-thought {
@@ -7286,7 +7417,9 @@
  * 2. Everything else (buttons, rows, tabs, links, menu items, chips) draws a
  *    thin `:focus-visible` ring in `--focus`, `--focus-ring-offset` off its own
  *    edge, or inside it (`--focus-ring-inset`) for a row an outer ring would
- *    clip. An outline follows the element's own corner.
+ *    clip. An outline follows the element's own corner. A box that clips a row
+ *    of controls (breadcrumbs, a scrolling tab row) wears `focus-room`, which
+ *    clips that much further out and takes no more space.
  *
  * Utilities layer, so it beats every component's stock ring (HeroUI and Pro
  * draw theirs as Tailwind ring box-shadows in the components layer, which
@@ -7358,9 +7491,17 @@
             .list-view__item,
             .item-card,
             .file-tree__item,
-            .artifact-tile
+            .artifact-tile,
+            [data-log-header],
+            [data-trace-row]
         ) {
         outline-offset: var(--focus-ring-inset);
+    }
+
+    .focus-room,
+    :is(.agent-panel__tabs, .captain-tabs) .tabs__list-container__scroller {
+        margin: calc(var(--focus-ring-room) * -1);
+        padding: var(--focus-ring-room);
     }
 
     /* An inline select is text with a chevron, not a field: it rings like a button. */

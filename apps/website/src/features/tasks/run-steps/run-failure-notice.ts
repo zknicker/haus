@@ -9,6 +9,7 @@ export type RunFailureNotice =
       }
     | {
           readonly description: string | null;
+          readonly detail: string | null;
           readonly kind: 'failed';
           readonly showsOutput: boolean;
           readonly title: string;
@@ -34,6 +35,7 @@ export function describeRunFailure(input: {
     const step = failure?.step ?? null;
     const notice: RunFailureNotice = {
         description: step ? `Stopped at ${step.label}.` : null,
+        detail: failure?.detail ?? null,
         kind: 'failed',
         showsOutput: step !== null,
         title: failure?.reason ?? 'The run failed',

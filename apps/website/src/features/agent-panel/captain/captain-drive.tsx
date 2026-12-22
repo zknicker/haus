@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useRelativeNow } from '../../../components/time/relative-time.tsx';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { useDriveFolderFiles } from '../../../hooks/artifacts/use-drive-folder-files.ts';
+import { captainDriveFolder } from '../../../hooks/members/captain-panel-reads.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { artifactViewerHref, libraryHref } from '../../artifacts/library-params.ts';
 import { taskAge } from '../../tasks/tasks-page-model.ts';
@@ -19,7 +20,7 @@ const ruleFiles = ['AGENTS.md', 'WORKER.md', 'MEMORY.md'] as const;
 export function CaptainDrive({ agent, server }: { agent: Agent; server: ServerDetail }) {
     const navigate = useNavigate();
     const now = useRelativeNow(60_000);
-    const folder = `agents/${agent.handle}`;
+    const folder = captainDriveFolder(agent.handle);
     const listing = useDriveFolderFiles(server.id, folder);
     const collapse = useCaptainListCollapse();
     if (!listing.files) {

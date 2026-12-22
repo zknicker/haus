@@ -16,10 +16,9 @@ export function AgentProfileLink({
     const { slug = '' } = useParams();
     const openCaptain = useOpenCaptain();
     const preload = usePreloadAgentProfile(agentId);
-    const href = drill
-        ? agentProfileRoute(slug, agentId, captainSectionForDrill(drill))
-        : captainChatRoute(slug, agentId);
-    const pressRef = usePressNavigation(href, () => {
+    const chatHref = captainChatRoute(slug, agentId);
+    const href = drill ? agentProfileRoute(slug, agentId, captainSectionForDrill(drill)) : chatHref;
+    const pressRef = usePressNavigation(chatHref, () => {
         preload();
         showCaptainPanel(agentId, { drill });
     });

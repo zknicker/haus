@@ -1,4 +1,4 @@
-import { type Agent, openIssueStates } from '@haus/api';
+import type { Agent } from '@haus/api';
 import { Button, Dropdown, Label } from '@heroui/react';
 import {
     AlertCircleIcon,
@@ -11,6 +11,7 @@ import { useRelativeNow } from '../../../components/time/relative-time.tsx';
 import { EntityAvatar } from '../../../components/ui/entity-avatar.tsx';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { useIssueList } from '../../../hooks/issues/use-issue-list.ts';
+import { captainIssueFilters } from '../../../hooks/members/captain-panel-reads.ts';
 import { useClaimRelease } from '../../../hooks/servers/use-claim-release.ts';
 import { useClaims } from '../../../hooks/servers/use-claims.ts';
 import { useHumanDirectory } from '../../../hooks/servers/use-human-directory.ts';
@@ -39,12 +40,9 @@ export function CaptainBlocked({
     const navigate = useNavigate();
     const now = useRelativeNow(60_000);
     const humans = useHumanDirectory(server.id);
-    const claimRelease = useClaimRelease();
+    const { release } = useClaimRelease(server.id);
     const claims = useClaims(server.id).data?.claims;
-    const filed = useIssueList(server.id, {
-        creator: { agentId: agent.id, kind: 'captain' },
-        states: [...openIssueStates],
-    }).data;
+    const filed = useIssueList(server.id, captainIssueFilters(agent.id).filed).data;
     const issues = React.useMemo(() => issuesWaitingOnPeople(filed ?? []), [filed]);
     const stalled = React.useMemo(
         () =>
@@ -116,13 +114,11 @@ export function CaptainBlocked({
                         menu={
                             <ClaimMenu
                                 onRelease={() =>
-                                    claimRelease.release({
+                                    release({
                                         messageId: item.message.id,
-                                        serverId: server.id,
                                         version: item.claim.version,
                                     })
                                 }
-                                pending={claimRelease.isPending}
                             />
                         }
                         note={item.chatKind === 'channel' ? `#${item.chatName ?? 'channel'}` : 'DM'}
@@ -135,21 +131,15 @@ export function CaptainBlocked({
     );
 }
 
-function ClaimMenu({ onRelease, pending }: { onRelease: () => void; pending: boolean }) {
+function ClaimMenu({ onRelease }: { onRelease: () => void }) {
     return (
         <Dropdown>
-            <Button
-                aria-label="Claim actions"
-                isIconOnly
-                isPending={pending}
-                size="sm"
-                variant="ghost"
-            >
+            <Button aria-label="Claim actions" isIconOnly size="sm" variant="ghost">
                 <Icon aria-hidden="true" icon={MoreHorizontalIcon} size={16} />
             </Button>
             <Dropdown.Popover placement="bottom end">
                 <Dropdown.Menu onAction={(key) => key === 'release' && onRelease()}>
-                    <Dropdown.Item id="release" isDisabled={pending} textValue="Release claim">
+                    <Dropdown.Item id="release" textValue="Release claim">
                         <Label>Release claim</Label>
                     </Dropdown.Item>
                 </Dropdown.Menu>

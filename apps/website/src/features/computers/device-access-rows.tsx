@@ -1,9 +1,8 @@
 import type { ComputerAgentAccessScope } from '@haus/api';
 import { ItemCard } from '@heroui-pro/react';
 import { Switch } from '@heroui/react';
-import { useSetAgentAccessScope } from '../../hooks/computer-access/use-agent-access-scope.ts';
-import { useSetComputerUseEnabled } from '../../hooks/computer-use/use-computer-use-enabled.ts';
-import { withSaveErrorToast } from '../../lib/saving-toast.ts';
+import { useAgentAccessScope } from '../../hooks/computer-access/use-agent-access-scope.ts';
+import { useComputerUseEnabled } from '../../hooks/computer-use/use-computer-use-enabled.ts';
 
 export function SharedAccessRow({
     computer,
@@ -19,7 +18,7 @@ export function SharedAccessRow({
     deviceKind: string;
     serverId: string;
 }) {
-    const setScope = useSetAgentAccessScope(serverId);
+    const { setScope } = useAgentAccessScope(serverId, computer.id);
     const shared = computer.agentAccessScope === 'shared';
     return (
         <ItemCard>
@@ -32,21 +31,11 @@ export function SharedAccessRow({
             <ItemCard.Action>
                 <SettingSwitch
                     isDisabled={
-                        !computer.canChangeAgentAccess ||
-                        setScope.isPending ||
-                        (!shared && !computer.canShareAgentAccess)
+                        !computer.canChangeAgentAccess || !(shared || computer.canShareAgentAccess)
                     }
                     isSelected={shared}
                     label="Shared"
-                    onChange={(next) => {
-                        withSaveErrorToast(() =>
-                            setScope.mutateAsync({
-                                computerId: computer.id,
-                                scope: next ? 'shared' : 'private',
-                                serverId,
-                            })
-                        ).catch(() => undefined);
-                    }}
+                    onChange={(next) => setScope(next ? 'shared' : 'private')}
                 />
             </ItemCard.Action>
         </ItemCard>
@@ -67,7 +56,7 @@ export function ComputerUseRow({
     };
     serverId: string;
 }) {
-    const setEnabled = useSetComputerUseEnabled(serverId);
+    const { setEnabled } = useComputerUseEnabled(serverId, computer.id);
     const enabled = computer.computerUseEnabled;
     return (
         <ItemCard>
@@ -81,28 +70,15 @@ export function ComputerUseRow({
                 <SettingSwitch
                     isDisabled={
                         !computer.canChangeComputerUse ||
-                        setEnabled.isPending ||
-                        (!enabled && !computer.canEnableComputerUse)
+                        !(enabled || computer.canEnableComputerUse)
                     }
                     isSelected={enabled}
                     label="Computer use"
-                    onChange={(next) => {
-                        withSaveErrorToast(() =>
-                            setEnabled.mutateAsync(
-                                {
-                                    computerId: computer.id,
-                                    enabled: next,
-                                    serverId,
-                                },
-                                {
-                                    onSuccess: () => {
-                                        if (next) {
-                                            onEnabled();
-                                        }
-                                    },
-                                }
-                            )
-                        ).catch(() => undefined);
+                    onChange={async (next) => {
+                        const { saved } = await setEnabled(next);
+                        if (saved && next) {
+                            onEnabled();
+                        }
                     }}
                 />
             </ItemCard.Action>

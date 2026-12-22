@@ -1,7 +1,7 @@
 import { type Agent, type Trigger, triggerTitleMaxLength } from '@haus/api';
 import { Button, FieldError, Form, Input, Label, Sheet, TextArea, TextField } from '@heroui/react';
 import * as React from 'react';
-import { useTriggerDelete } from '../../../hooks/members/use-trigger-delete.ts';
+import { ConfirmDialog } from '../../../components/ui/confirm-dialog.tsx';
 import { useTriggerRotate } from '../../../hooks/members/use-trigger-rotate.ts';
 import { useTriggerRuns } from '../../../hooks/members/use-trigger-runs.ts';
 import { useTriggerTestFire } from '../../../hooks/members/use-trigger-test-fire.ts';
@@ -17,7 +17,6 @@ import {
     triggerKindOption,
     triggerTitleIssue,
 } from './agent-trigger-model.ts';
-import { AutomationConfirmDialog } from './automation-confirm-dialog.tsx';
 import { TriggerFireHistory } from './trigger-fire-history.tsx';
 import { TriggerGithubConfigGroup } from './trigger-github-config-group.tsx';
 import { TriggerGithubEventEditor } from './trigger-github-event-editor.tsx';
@@ -31,21 +30,24 @@ const TRIGGER_DETAIL_FORM_ID = 'trigger-detail-form';
 export function TriggerDetailPanel({
     agent,
     onClose,
+    onDelete,
     onRotated,
+    removeError,
     secret,
     serverId,
     trigger,
 }: {
     agent: Agent;
     onClose: () => void;
+    onDelete: () => void;
     onRotated: (secret: TriggerMintedSecret) => void;
+    removeError: Error | undefined;
     secret: TriggerMintedSecret | null;
     serverId: string;
     trigger: Trigger;
 }) {
     const update = useTriggerUpdate(serverId, agent.id);
     const rotate = useTriggerRotate(serverId, agent.id);
-    const remove = useTriggerDelete(serverId, agent.id);
     const testFire = useTriggerTestFire(serverId, agent.id, trigger.id);
     const runs = useTriggerRuns(serverId, trigger.id, true);
     const [draft, setDraft] = React.useState({
@@ -56,8 +58,8 @@ export function TriggerDetailPanel({
 
     const titleIssue = triggerTitleIssue(draft.title);
     const instructionIssue = triggerInstructionIssue(draft.instruction);
-    const canSave = canSaveTriggerEdit(draft, trigger) && !update.isPending;
-    const failure = update.error ?? rotate.error ?? remove.error;
+    const canSave = canSaveTriggerEdit(draft, trigger);
+    const failure = update.error ?? rotate.error ?? removeError;
     const error = failure ? refusalText(failure.message) : null;
 
     return (
@@ -78,12 +80,11 @@ export function TriggerDetailPanel({
                             if (!(canSave && patch)) {
                                 return;
                             }
-                            void update.update(trigger.id, patch).catch(() => undefined);
+                            void update.update(trigger.id, patch);
                         }}
                     >
                         <TextField
                             fullWidth
-                            isDisabled={update.isPending}
                             isInvalid={Boolean(titleIssue)}
                             onChange={(title) => setDraft((current) => ({ ...current, title }))}
                             value={draft.title}
@@ -95,7 +96,6 @@ export function TriggerDetailPanel({
                         </TextField>
                         <TextField
                             fullWidth
-                            isDisabled={update.isPending}
                             isInvalid={Boolean(instructionIssue)}
                             onChange={(instruction) =>
                                 setDraft((current) => ({ ...current, instruction }))
@@ -112,7 +112,6 @@ export function TriggerDetailPanel({
                         </TextField>
                     </Form>
                     <TriggerSummaryGroup
-                        agentId={agent.id}
                         ownerName={agent.displayName}
                         serverId={serverId}
                         trigger={trigger}
@@ -148,32 +147,17 @@ export function TriggerDetailPanel({
                 </div>
             </Sheet.Body>
             <Sheet.Footer>
-                <Button
-                    isDisabled={remove.isPending}
-                    onPress={() => setConfirm('delete')}
-                    type="button"
-                    variant="danger-soft"
-                >
+                <Button onPress={() => setConfirm('delete')} type="button" variant="danger-soft">
                     Delete
                 </Button>
-                <Button
-                    isDisabled={update.isPending}
-                    onPress={onClose}
-                    type="button"
-                    variant="secondary"
-                >
+                <Button onPress={onClose} type="button" variant="secondary">
                     Close
                 </Button>
-                <Button
-                    form={TRIGGER_DETAIL_FORM_ID}
-                    isDisabled={!canSave}
-                    isPending={update.isPending}
-                    type="submit"
-                >
+                <Button form={TRIGGER_DETAIL_FORM_ID} isDisabled={!canSave} type="submit">
                     Save
                 </Button>
             </Sheet.Footer>
-            <AutomationConfirmDialog
+            <ConfirmDialog
                 body="The current secret stops working immediately. Anything still using it needs the new one."
                 confirmLabel="Rotate Secret"
                 heading={`Rotate the secret for ${trigger.title}?`}
@@ -196,20 +180,14 @@ export function TriggerDetailPanel({
                 }}
                 onOpenChange={(open) => !open && setConfirm(null)}
             />
-            <AutomationConfirmDialog
+            <ConfirmDialog
                 body="This removes the trigger immediately. Recent fire history stays in Captain history for 30 days, and messages already posted keep their provenance mark."
                 confirmLabel="Delete Trigger"
                 heading={`Delete ${trigger.title}?`}
                 isOpen={confirm === 'delete'}
-                isPending={remove.isPending}
                 onConfirm={() => {
-                    void remove
-                        .deleteTrigger(trigger.id)
-                        .then(() => {
-                            setConfirm(null);
-                            onClose();
-                        })
-                        .catch(() => setConfirm(null));
+                    setConfirm(null);
+                    onDelete();
                 }}
                 onOpenChange={(open) => !open && setConfirm(null)}
                 status="danger"

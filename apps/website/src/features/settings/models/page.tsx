@@ -2,6 +2,9 @@ import { DataGrid, type DataGridColumn, ItemCardGroup } from '@heroui-pro/react'
 import { Alert, Chip, SearchField } from '@heroui/react';
 import * as React from 'react';
 import { useComputers } from '../../../hooks/servers/use-computers.ts';
+import { useImageGenerationSettings } from '../../../hooks/servers/use-image-generation-settings.ts';
+import { useModelConnections } from '../../../hooks/servers/use-model-connections.ts';
+import { useReadsLanded } from '../../../lib/use-reads-landed.ts';
 import { ImageGenerationSettings } from '../image-generation/image-generation-group.tsx';
 import { SettingsEmptyState } from '../layout/settings-empty.tsx';
 import { SettingsPageColumn } from '../layout/settings-page-column.tsx';
@@ -17,6 +20,11 @@ export function ModelsSettings({
     serverId: string;
 }) {
     const computers = useComputers(serverId);
+    const landed = useReadsLanded(
+        computers,
+        useModelConnections(serverId),
+        useImageGenerationSettings(serverId, { enabled: isOwner })
+    );
     const [query, setQuery] = React.useState('');
     const items: ModelsComputer[] = computers.data ?? [];
     const normalizedQuery = query.trim().toLowerCase();
@@ -27,6 +35,14 @@ export function ModelsSettings({
             model.id.toLowerCase().includes(normalizedQuery)
     );
 
+    if (!landed) {
+        return (
+            <SettingsPageColumn>
+                <SettingsPageHeader title="Models" />
+                <PendingRows label="Loading reported models" />
+            </SettingsPageColumn>
+        );
+    }
     if (computers.error && !computers.data) {
         return (
             <SettingsPageColumn>

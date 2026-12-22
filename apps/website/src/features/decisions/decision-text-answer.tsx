@@ -3,26 +3,26 @@ import { PromptInput } from '@heroui-pro/react';
 import * as React from 'react';
 
 export function DecisionTextAnswer({
-    isPending,
+    draft = '',
     onSend,
     placeholder,
 }: {
-    isPending: boolean;
+    draft?: string;
     onSend: (text: string) => void;
     placeholder: string;
 }) {
-    const [text, setText] = React.useState('');
+    const [text, setText] = React.useState(draft);
     const answer = text.trim();
     return (
         <PromptInput
             onSubmit={() => {
-                if (answer && !isPending) {
+                if (answer) {
                     onSend(answer);
                 }
             }}
             onValueChange={setText}
             size="md"
-            status={isPending ? 'submitted' : 'ready'}
+            status="ready"
             value={text}
         >
             <PromptInput.Shell>
@@ -36,10 +36,7 @@ export function DecisionTextAnswer({
                 </PromptInput.Content>
                 <PromptInput.Toolbar>
                     <PromptInput.ToolbarEnd>
-                        <PromptInput.Send
-                            aria-label="Send answer"
-                            isDisabled={!answer || isPending}
-                        />
+                        <PromptInput.Send aria-label="Send answer" isDisabled={!answer} />
                     </PromptInput.ToolbarEnd>
                 </PromptInput.Toolbar>
             </PromptInput.Shell>

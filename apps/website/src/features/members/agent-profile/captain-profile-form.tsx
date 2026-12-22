@@ -43,7 +43,7 @@ export function CaptainProfileForm({
     const creator = useAgentCreatorName(agent);
     const [confirming, setConfirming] = React.useState(false);
     const formId = React.useId();
-    const isPending = identity.isPending || voice.isPending || color.isPending;
+    const [isPending, startSave] = React.useTransition();
     const canSave =
         canEdit &&
         (identity.changed || voice.changed || color.changed) &&
@@ -55,17 +55,15 @@ export function CaptainProfileForm({
         if (!canSave) {
             return;
         }
-        withSavingToast(async () => {
-            if (identity.changed) {
-                await identity.save();
-            }
-            await Promise.all([
-                color.changed ? color.save() : null,
-                voice.changed ? voice.save() : null,
-            ]);
-        })
-            .then(onClose)
-            .catch(() => undefined);
+        startSave(() =>
+            withSavingToast(() =>
+                Promise.all([
+                    identity.changed ? identity.save() : null,
+                    color.changed ? color.save() : null,
+                    voice.changed ? voice.save() : null,
+                ])
+            ).then(onClose, () => undefined)
+        );
     };
 
     const content = (
@@ -196,7 +194,6 @@ function useCaptainIdentity(agent: Agent) {
         description,
         error: update.error,
         handle,
-        isPending: update.isPending,
         name,
         save: () => update.save({ description, displayName: name, handleChange: handle.change }),
         setDescription,
