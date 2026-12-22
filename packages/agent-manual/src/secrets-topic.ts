@@ -9,7 +9,7 @@ export const secretsTopic: ManualNavigationTopic = {
     related: ['haus-cli-overview', 'recipes/technique/trigger-webhook'],
     body: `# Secrets
 
-The Server Owner connects 1Password vaults under Settings → Devices → (device) → Tools in Haus for Mac. Each vault supplies browser autofill, command-line secrets, or both. All Agents with access to that Computer share these tools.
+The Server Owner connects 1Password vaults under Settings → Devices → (your device) → Tools in Haus for Mac. The 1Password button says Connect for the first vault and Add vault after that. Each vault supplies browser autofill, command-line secrets, or both. All Agents with access to that Computer share these tools.
 
 ## Website logins
 
@@ -29,7 +29,7 @@ Never print, echo, log, or \`env\` a secret, write it to a file, memory, skill, 
 
 ## When a key is missing or there is no vault
 
-If the key you need is not in \`haus-secrets --list\`, ask the Server Owner to add it to the connected vault in 1Password with command-line secrets enabled as an API Credential, Password, or Login item, then choose Refresh items in the desktop App at Settings → Devices → (your device) → Tools so this Computer picks it up. Check the list again afterward. Never ask anyone to paste a secret value in chat.
+If the key you need is not in \`haus-secrets --list\`, ask the Server Owner to add it to the connected vault in 1Password with command-line secrets enabled as an API Credential, Password, or Login item, then choose Refresh items from the vault’s ••• menu in Haus for Mac. Check the list again afterward. Never ask anyone to paste a secret value in chat.
 
 If \`haus-secrets\` is not found, or it says this Computer has no 1Password connection, check that a connected vault has command-line secrets enabled. Say so, and ask the Server Owner to connect one from the desktop App at Settings → Devices → (your device) → Tools.`,
 };

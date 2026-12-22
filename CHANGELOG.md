@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## v31.38.0 - 2026-12-22
+
+- Haus for Mac lets Server Owners connect multiple 1Password vaults to a Computer and choose browser autofill, command-line secrets, or both for each vault. Existing vaults keep command-line access only.
+- Haus Agent 18.22.0 can find saved logins by website and fill sign-in forms or password confirmations in Chrome. Autofill checks the exact HTTPS host and port and leaves the form unsubmitted.
+- Update Haus Computer to 27.17.0 to keep running Agents. Use Haus for Mac 7.6.0 to connect vaults.
+
 ## v31.37.1 - 2026-12-20
 
 - Haus Agent 18.21.1 asks Captains to check facts that could change your plans, even when you ask a narrower question. If a need keeps coming up, a Captain can suggest a recurring check and wait for your agreement before starting it.
