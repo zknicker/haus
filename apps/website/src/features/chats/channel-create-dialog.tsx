@@ -146,11 +146,13 @@ function ChannelCreateForm({
                             />
                         </TextField>
                     </div>
-                    <ProjectKeyHint
-                        serverId={serverId}
-                        issueKey={keyIssue || errorMessage || handleIssue ? '' : key}
-                    />
-                    <SettingsRowError>{keyIssue ?? errorMessage}</SettingsRowError>
+                    <div className="min-h-7">
+                        <ProjectKeyHint
+                            serverId={serverId}
+                            issueKey={keyIssue || errorMessage || handleIssue ? '' : key}
+                        />
+                        <SettingsRowError>{keyIssue ?? errorMessage}</SettingsRowError>
+                    </div>
                 </Form>
             </Modal.Body>
             <Modal.Footer>
@@ -191,7 +193,7 @@ function ProjectKeyHint({ serverId, issueKey }: { serverId: string; issueKey: st
     }
     const next = ledger.data.find((entry) => entry.key === issueKey)?.nextNumber ?? 1;
     return (
-        <p className="text-muted text-sm" aria-live="polite">
+        <p className="text-muted mt-1 text-sm" aria-live="polite">
             {next > 1
                 ? `Numbering continues at ${issueKey}-${next}. This key is fixed.`
                 : `Numbering starts at ${issueKey}-1.`}

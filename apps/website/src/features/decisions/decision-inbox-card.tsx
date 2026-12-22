@@ -2,7 +2,9 @@ import type { DecisionAnswer, OpenDecision } from '@haus/api';
 import { Card, Chip, Link } from '@heroui/react';
 import * as React from 'react';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
+import { decisionDraftKey } from '../../hooks/decisions/use-answer-decision.ts';
 import { useAgentMark } from '../../hooks/members/use-agents.ts';
+import { useFieldDraft } from '../../hooks/use-field-draft.ts';
 import { formatRelativeTime } from '../../lib/format.ts';
 import { issueRoute } from '../servers/server-routes.ts';
 import { decisionDueText, decisionSourceText } from './decision-copy.ts';
@@ -30,7 +32,9 @@ export function DecisionInboxCard({
     const { decision, message, source } = entry;
     const asker = useAgentMark(message.serverId, decision.askerAgentId);
     const askerName = asker?.displayName ?? 'Captain';
-    const [writing, setWriting] = React.useState(false);
+    const { isEditing } = useFieldDraft(decisionDraftKey(decision.id), '');
+    const [opened, setOpened] = React.useState<boolean>();
+    const writing = opened ?? isEditing;
     const due = decisionDueText(decision.dueAt);
     return (
         <Card
@@ -76,12 +80,14 @@ export function DecisionInboxCard({
                     isSelected={isSelected}
                     isWriting={writing}
                     onAnswer={(optionIndex) => onAnswer({ kind: 'option', optionIndex })}
-                    onSomethingElse={() => setWriting((open) => !open)}
+                    onSomethingElse={() => setOpened(!writing)}
                     options={decision.options}
                     recommendedIndex={decision.recommendedIndex}
                 />
                 {writing ? (
                     <DecisionTextAnswer
+                        autoFocus={opened === true}
+                        decisionId={decision.id}
                         onSend={(text) => onAnswer({ kind: 'text', text })}
                         placeholder={`Answer ${askerName}`}
                     />

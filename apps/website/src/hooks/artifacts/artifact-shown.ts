@@ -1,68 +1,59 @@
-import {
-    type ArtifactLibraryPage,
-    type ArtifactListInput,
-    artifactPathBasename,
-    artifactPathIsInside,
-    artifactPathKey,
-    artifactPathParent,
-} from '@haus/api';
+import type { ArtifactLibraryPage } from '@haus/api';
+import type { InfiniteData } from '@tanstack/react-query';
 import { hausTrpc } from '../../lib/haus-server.tsx';
-import { removeItem, shown, shownPages } from '../../lib/instant-write.ts';
+import { type Shown, shown, shownPages } from '../../lib/instant-write.ts';
+import {
+    childAt,
+    fileAtPath,
+    isWholeListing,
+    type ListingInput,
+    lowerFolder,
+    removeListed,
+} from './artifact-listing.ts';
+import { type ArtifactPathMove, type DriveSnapshot, movedPath } from './drive-snapshot.ts';
+import { moveInListing } from './moved-listing.ts';
 
-export interface ArtifactPathMove {
-    from: string;
-    to: string;
-}
+type Pages = ArtifactLibraryPage[];
 
-export function artifactsMovedShown(serverId: string, moves: readonly ArtifactPathMove[]) {
+export function artifactsMovedShown(
+    serverId: string,
+    moves: readonly ArtifactPathMove[],
+    snapshot: DriveSnapshot
+) {
     return [
-        ...listingShown(serverId, (page, input) => ({
-            ...page,
-            artifacts: page.artifacts.flatMap((artifact) => {
-                const path = movedPath(artifact.path, moves);
-                if (path === artifact.path) {
-                    return [artifact];
-                }
-                return isListed(path, input)
-                    ? [{ ...artifact, filename: artifactPathBasename(path), path }]
-                    : [];
-            }),
-            folders: page.folders.flatMap((folder) => {
-                const path = movedPath(folder.path, moves);
-                if (path === folder.path) {
-                    return [folder];
-                }
-                return isListed(path, input)
-                    ? [{ ...folder, name: artifactPathBasename(path), path }]
-                    : [];
-            }),
-        })),
+        ...listingShown(serverId, (pages, input) =>
+            moves.reduce((current, move) => moveInListing(current, input, move, snapshot), pages)
+        ),
         shown(hausTrpc.artifact.get, { serverId }, (read) => {
-            const path = movedPath(read.artifact.path, moves);
-            return path === read.artifact.path
-                ? read
-                : {
-                      ...read,
-                      artifact: { ...read.artifact, filename: artifactPathBasename(path), path },
-                  };
+            const artifact = fileAtPath(read.artifact, movedPath(read.artifact.path, moves));
+            return artifact === read.artifact ? read : { ...read, artifact };
         }),
     ];
 }
 
-export function artifactsRemovedShown(serverId: string, artifactIds: readonly string[]) {
-    const removed = new Set(artifactIds);
-    return listingShown(serverId, (page) => {
-        const artifacts = removeItem(page.artifacts, ({ artifact_id }) => removed.has(artifact_id));
-        return artifacts === page.artifacts ? page : { ...page, artifacts };
-    });
+export function artifactsRemovedShown(
+    serverId: string,
+    artifactIds: readonly string[],
+    snapshot: DriveSnapshot
+) {
+    return listingShown(serverId, (pages, input) =>
+        artifactIds.reduce(
+            (current, artifactId) => removeInListing(current, input, artifactId, snapshot),
+            pages
+        )
+    );
 }
 
 export function publicLinkRemovedShown(serverId: string, artifactId: string) {
     return [
-        ...listingShown(serverId, (page) => {
-            const { [artifactId]: link, ...public_links } = page.public_links;
-            return link ? { ...page, public_links } : page;
-        }),
+        ...listingShown(serverId, (pages) =>
+            pages.some(({ public_links }) => public_links[artifactId])
+                ? pages.map((page) => {
+                      const { [artifactId]: _link, ...public_links } = page.public_links;
+                      return { ...page, public_links };
+                  })
+                : pages
+        ),
         shown(hausTrpc.artifact.publicLink, { artifact_id: artifactId, serverId }, (read) => ({
             ...read,
             link: null,
@@ -70,28 +61,41 @@ export function publicLinkRemovedShown(serverId: string, artifactId: string) {
     ];
 }
 
-type ListingInput = Partial<Pick<ArtifactListInput, 'prefix' | 'recursive'>>;
-
-function listingShown(
-    serverId: string,
-    change: (page: ArtifactLibraryPage, input: ListingInput) => ArtifactLibraryPage
+function removeInListing(
+    pages: Pages,
+    input: ListingInput,
+    artifactId: string,
+    snapshot: DriveSnapshot
 ) {
+    const listed = pages
+        .flatMap(({ artifacts }) => artifacts)
+        .find(({ artifact_id }) => artifact_id === artifactId);
+    if (listed) {
+        return removeListed(pages, { file: listed, link: undefined }, input.prefix);
+    }
+    const file = snapshot.file(artifactId);
+    const child = file ? childAt(file.path, input.prefix) : null;
+    return file && child && !child.isDirect && !input.recursive && isWholeListing(input)
+        ? lowerFolder(pages, child.path, { file, link: undefined }, input)
+        : pages;
+}
+
+function listingShown(serverId: string, change: (pages: Pages, input: ListingInput) => Pages) {
+    const single = shown(hausTrpc.artifact.list, { serverId }, (page, input) => {
+        const pages = [page];
+        const next = change(pages, input);
+        return next === pages ? page : (next[0] ?? page);
+    });
+    const paged = shownPages(hausTrpc.artifact.list, { serverId }, (page) => page);
     return [
-        shown(hausTrpc.artifact.list, { serverId }, change),
-        shownPages(hausTrpc.artifact.list, { serverId }, change),
+        single,
+        {
+            change: (data, [, asked]) => {
+                const loaded = data as InfiniteData<ArtifactLibraryPage>;
+                const pages = change(loaded.pages, (asked as { input: ListingInput }).input);
+                return pages === loaded.pages ? loaded : { ...loaded, pages };
+            },
+            queryKey: paged.queryKey,
+        } satisfies Shown,
     ];
-}
-
-function movedPath(path: string, moves: readonly ArtifactPathMove[]) {
-    const move = moves.find(
-        ({ from }) =>
-            artifactPathKey(path) === artifactPathKey(from) || artifactPathIsInside(path, from)
-    );
-    return move ? `${move.to}${path.slice(move.from.length)}` : path;
-}
-
-function isListed(path: string, { prefix = '', recursive }: ListingInput) {
-    return recursive
-        ? artifactPathIsInside(path, prefix)
-        : artifactPathKey(artifactPathParent(path)) === artifactPathKey(prefix);
 }

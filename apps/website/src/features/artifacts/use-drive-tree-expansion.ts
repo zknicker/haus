@@ -1,6 +1,11 @@
 import { artifactPathKey } from '@haus/api';
 import * as React from 'react';
 import {
+    type ArtifactPathMove,
+    isWithin,
+    movedPath,
+} from '../../hooks/artifacts/drive-snapshot.ts';
+import {
     driveTreeAncestors,
     driveTreeFolderAncestors,
     driveTreeFolderId,
@@ -73,6 +78,26 @@ export function useDriveTreeExpansion(root: string, target: DriveTreeTarget) {
             save({ cascading: current.cascading && !shut, folders });
         },
     };
+}
+
+export function carryDriveTreeFolders(moves: readonly ArtifactPathMove[]) {
+    rewriteFolders((path) => [path, movedPath(path, moves)]);
+    return ({ saved }: { saved: boolean }) =>
+        rewriteFolders((path) => {
+            const isGone = moves.some(({ from, to }) => {
+                const [gone, kept] = saved ? [from, to] : [to, from];
+                return isWithin(path, gone) && !isWithin(path, kept);
+            });
+            return isGone ? [] : [path];
+        });
+}
+
+function rewriteFolders(rewrite: (path: string) => string[]) {
+    for (const [area, expansion] of expansions) {
+        const paths = [...expansion.folders.values()].flatMap(rewrite);
+        const folders = new Map(paths.map((path) => [driveTreeFolderId(path), path]));
+        write(area, { ...expansion, folders });
+    }
 }
 
 function subscribe(listener: () => void) {

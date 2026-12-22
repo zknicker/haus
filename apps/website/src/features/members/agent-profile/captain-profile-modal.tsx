@@ -1,6 +1,7 @@
 import { Modal } from '@heroui/react';
 import { useAgent } from '../../../hooks/members/use-agent.ts';
 import { useServer } from '../../../hooks/servers/use-server.ts';
+import { dropCaptainDrafts } from './captain-drafts.ts';
 import { CaptainProfileForm } from './captain-profile-form.tsx';
 
 export function CaptainProfileModal({
@@ -20,7 +21,16 @@ export function CaptainProfileModal({
     const agent = useAgent(server?.id ?? '', server ? agentId : undefined).data;
 
     return (
-        <Modal.Backdrop isDismissable isOpen={open} onOpenChange={onOpenChange}>
+        <Modal.Backdrop
+            isDismissable
+            isOpen={open}
+            onOpenChange={(next) => {
+                if (!next) {
+                    dropCaptainDrafts(agentId);
+                }
+                onOpenChange(next);
+            }}
+        >
             <Modal.Container scroll="inside" size="md">
                 <Modal.Dialog aria-label="Captain">
                     <Modal.CloseTrigger />

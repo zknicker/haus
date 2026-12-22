@@ -8,7 +8,6 @@ import { Button, Description, Form, Modal } from '@heroui/react';
 import { CpuIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { Icon } from '../../../components/ui/icon.tsx';
-import { SettingsRowError } from '../../settings/layout/settings-text.tsx';
 import { agentConnectionChoice } from '../agent-model-connection-model.ts';
 import { AgentModelDetail } from '../agent-model-detail.tsx';
 import { agentModelKey, agentModelOptions } from '../agent-model-options.ts';
@@ -21,16 +20,12 @@ type Runtime = ComputerInventory['runtimes'][number];
 export function RunnerModelForm({
     agent,
     connections,
-    error,
     onSave,
-    pending,
     runtimes,
 }: {
     agent: Agent;
     connections: ModelConnection[];
-    error: string | null;
     onSave: (draft: RuntimeConfigDraft) => void;
-    pending: boolean;
     runtimes: Runtime[];
 }) {
     const options = agentModelOptions(runtimes, connections);
@@ -45,8 +40,7 @@ export function RunnerModelForm({
         reasoningEffort,
         runtimeId: selected?.runtimeId ?? agent.desiredRuntimeId,
     };
-    const canSave =
-        Boolean(selected?.connected) && isRuntimeConfigDraftAvailable(draft, runtimes) && !pending;
+    const canSave = Boolean(selected?.connected) && isRuntimeConfigDraftAvailable(draft, runtimes);
     const connection = selected ? chosenConnection(agent, selected.model.id, connections) : null;
 
     return (
@@ -88,19 +82,13 @@ export function RunnerModelForm({
                             ? ' Grok also starts a fresh session when reasoning effort changes.'
                             : null}
                     </Description>
-                    <SettingsRowError>{error}</SettingsRowError>
                 </Form>
             </Modal.Body>
             <Modal.Footer>
-                <Button isDisabled={pending} slot="close" type="button" variant="secondary">
+                <Button slot="close" type="button" variant="secondary">
                     Cancel
                 </Button>
-                <Button
-                    form="runtime-config-form"
-                    isDisabled={!canSave}
-                    isPending={pending}
-                    type="submit"
-                >
+                <Button form="runtime-config-form" isDisabled={!canSave} type="submit">
                     Save
                 </Button>
             </Modal.Footer>

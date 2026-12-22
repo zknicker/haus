@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { captainFolderKey } from '../../hooks/members/captain-folder-ids.ts';
 import { useCaptainFolders } from '../../hooks/members/use-captain-folders.ts';
 import { placeGroupOrder } from '../shell/sidebar-order.ts';
 import { SortableSidebarList } from '../shell/sortable-sidebar-list.tsx';
@@ -62,7 +63,7 @@ export const CaptainSection = React.memo(function CaptainSection({
                     <div className="captain-rows">
                         {rows(loose, 'Captains')}
                         {folders.map((folder) => (
-                            <CaptainFolderGroup folder={folder} key={folder.id}>
+                            <CaptainFolderGroup folder={folder} key={captainFolderKey(folder.id)}>
                                 {rows(folder.agentIds, folder.name)}
                             </CaptainFolderGroup>
                         ))}

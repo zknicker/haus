@@ -2,9 +2,12 @@ import { artifactPathBasename, artifactPathKey, artifactPathParent } from '@haus
 import { Breadcrumbs, Button, Label, ListBox, Modal } from '@heroui/react';
 import * as React from 'react';
 import { useArtifactFolders } from '../../hooks/artifacts/use-artifact-folders.ts';
-import { useArtifactMoveMany } from '../../hooks/artifacts/use-artifact-move-many.ts';
+import {
+    type ArtifactMoveItem,
+    useArtifactMoveMany,
+} from '../../hooks/artifacts/use-artifact-move-many.ts';
 import { useAgentAppearances } from '../../hooks/members/use-agents.ts';
-import type { ArtifactRenameTarget } from './artifact-rename.ts';
+import { useHeld } from '../../hooks/use-held.ts';
 import { artifactFolderCrumbs } from './drive-folders.ts';
 import {
     driveAcceptsFiles,
@@ -15,7 +18,7 @@ import {
 } from './drive-places.ts';
 import { bulkMovePaths } from './library-bulk.ts';
 
-export type ArtifactMoveTarget = readonly ArtifactRenameTarget[];
+export type ArtifactMoveTarget = readonly ArtifactMoveItem[];
 
 export function ArtifactMoveDialog({
     onClose,
@@ -26,6 +29,7 @@ export function ArtifactMoveDialog({
     serverId: string;
     target: ArtifactMoveTarget | null;
 }) {
+    const shown = useHeld(target);
     return (
         <Modal.Backdrop
             isDismissable
@@ -35,8 +39,8 @@ export function ArtifactMoveDialog({
             <Modal.Container size="sm">
                 <Modal.Dialog>
                     <Modal.CloseTrigger />
-                    {target && target.length > 0 ? (
-                        <MoveForm onClose={onClose} serverId={serverId} target={target} />
+                    {shown && shown.length > 0 ? (
+                        <MoveForm onClose={onClose} serverId={serverId} target={shown} />
                     ) : null}
                 </Modal.Dialog>
             </Modal.Container>
@@ -57,8 +61,7 @@ function MoveForm({
     const children = useArtifactFolders(serverId, folder);
     const agents = useAgentAppearances(serverId);
     const agentName = driveAgentName(agents);
-    const move = useArtifactMoveMany(serverId);
-    const [isPending, startMove] = React.useTransition();
+    const moveMany = useArtifactMoveMany(serverId);
     const paths = target.map((item) => item.path);
     const moving = driveAcceptsFiles(folder) ? bulkMovePaths(paths, folder) : null;
     const selected = new Set(paths.map(artifactPathKey));
@@ -67,10 +70,6 @@ function MoveForm({
               (entry) => !selected.has(artifactPathKey(entry.path))
           )
         : [];
-    const browse = (next: string) => {
-        move.reset();
-        setFolder(next);
-    };
 
     function submit() {
         if (!moving) {
@@ -78,7 +77,8 @@ function MoveForm({
         }
         const keys = new Set(moving.map(artifactPathKey));
         const items = target.filter((item) => keys.has(artifactPathKey(item.path)));
-        startMove(() => move.moveMany(items, folder).then(onClose, () => undefined));
+        moveMany(items, folder);
+        onClose();
     }
 
     const [only] = target;
@@ -94,14 +94,14 @@ function MoveForm({
             <Modal.Body className="flex flex-col gap-3">
                 <nav aria-label="Destination folder">
                     <Breadcrumbs>
-                        <Breadcrumbs.Item onPress={folder ? () => browse('') : undefined}>
+                        <Breadcrumbs.Item onPress={folder ? () => setFolder('') : undefined}>
                             {driveRootLabel}
                         </Breadcrumbs.Item>
                         {artifactFolderCrumbs(folder).map((crumb) => (
                             <Breadcrumbs.Item
                                 key={crumb.path}
                                 onPress={
-                                    crumb.path === folder ? undefined : () => browse(crumb.path)
+                                    crumb.path === folder ? undefined : () => setFolder(crumb.path)
                                 }
                             >
                                 {driveFolderLabel(crumb.path, agentName)}
@@ -115,7 +115,7 @@ function MoveForm({
                     <ListBox
                         aria-label="Folders"
                         items={choices.map((entry) => ({ ...entry, id: entry.path }))}
-                        onAction={(key) => browse(String(key))}
+                        onAction={(key) => setFolder(String(key))}
                     >
                         {(entry) => (
                             <ListBox.Item id={entry.path} textValue={entry.name}>
@@ -124,17 +124,12 @@ function MoveForm({
                         )}
                     </ListBox>
                 )}
-                {move.error ? (
-                    <p className="text-danger text-sm" role="alert">
-                        {move.error}
-                    </p>
-                ) : null}
             </Modal.Body>
             <Modal.Footer>
                 <Button slot="close" variant="secondary">
                     Cancel
                 </Button>
-                <Button isDisabled={moving === null} isPending={isPending} onPress={submit}>
+                <Button isDisabled={moving === null} onPress={submit}>
                     Move here
                 </Button>
             </Modal.Footer>

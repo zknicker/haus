@@ -34,6 +34,15 @@ export function ArtifactFolderRow({
     const renaming = actions.renaming?.kind === 'folder' && actions.renaming.path === folder.path;
     const empty = folder.file_count === 0;
     const time = folder.updated_at ? artifactTimeLabel(folder.updated_at, now) : '—';
+    const name = (
+        <span className="artifact-row-name">
+            <ListView.Title>{folder.name}</ListView.Title>
+            <ArtifactRowAside
+                lead={within ? [{ key: 'within', part: within }] : []}
+                narrow={[{ column: 'detail', key: 'count', part: count }]}
+            />
+        </span>
+    );
     return (
         <ListView.Item
             className="artifact-folder-list-row artifact-folder-trigger"
@@ -49,19 +58,11 @@ export function ArtifactFolderRow({
                     tone={artifactFolderTone(folder.path)}
                 />
                 {renaming && actions.renaming ? (
-                    <ArtifactInlineRename
-                        onDone={actions.endRename}
-                        serverId={serverId}
-                        target={actions.renaming}
-                    />
+                    <ArtifactInlineRename serverId={serverId} target={actions.renaming}>
+                        {name}
+                    </ArtifactInlineRename>
                 ) : (
-                    <span className="artifact-row-name">
-                        <ListView.Title>{folder.name}</ListView.Title>
-                        <ArtifactRowAside
-                            lead={within ? [{ key: 'within', part: within }] : []}
-                            narrow={[{ column: 'detail', key: 'count', part: count }]}
-                        />
-                    </span>
+                    name
                 )}
             </ListView.ItemContent>
             <ListView.ItemAction>

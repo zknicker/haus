@@ -1,51 +1,36 @@
 import { driveDeletedRetentionDays } from '@haus/api';
-import { AlertDialog, Button, toast } from '@heroui/react';
+import { AlertDialog, Button } from '@heroui/react';
 import { useArtifactDeleteMany } from '../../hooks/artifacts/use-artifact-delete-many.ts';
+import { useHeld } from '../../hooks/use-held.ts';
 import type { BulkDeletePlan } from './library-bulk.ts';
 
 export function ArtifactBulkDeleteDialog({
+    onClose,
     onDeleted,
-    onPlanChange,
     plan,
     serverId,
 }: {
+    onClose: () => void;
     onDeleted: () => void;
-    onPlanChange: (plan: BulkDeletePlan | null) => void;
     plan: BulkDeletePlan | null;
     serverId: string;
 }) {
-    const { error, removeMany, reset } = useArtifactDeleteMany(serverId);
-    const submit = async () => {
-        if (!plan) {
-            return;
-        }
-        onPlanChange(null);
-        onDeleted();
-        const outcome = await removeMany(plan.deletable.map((file) => file.artifact_id));
-        if (!outcome.saved) {
-            onPlanChange(plan);
-            return;
-        }
-        const { forbidden } = outcome.answer;
-        if (forbidden.length > 0) {
-            toast.warning(`${forbidden.length} could not be deleted`, {
-                description: 'Only their creator or an Owner or Admin can delete them.',
-            });
+    const removeMany = useArtifactDeleteMany(serverId);
+    const shown = useHeld(plan);
+    const submit = () => {
+        if (plan) {
+            void removeMany(plan.deletable.map((file) => file.artifact_id));
+            onClose();
+            onDeleted();
         }
     };
-    const count = plan?.deletable.length ?? 0;
+    const count = shown?.deletable.length ?? 0;
     const files = count === 1 ? '1 file' : `${count} files`;
-    const partial = plan !== null && plan.kept > 0;
     return (
         <AlertDialog.Backdrop
             isDismissable
             isOpen={plan !== null}
-            onOpenChange={(open) => {
-                if (!open) {
-                    reset();
-                    onPlanChange(null);
-                }
-            }}
+            onOpenChange={(open) => !open && onClose()}
         >
             <AlertDialog.Container size="sm">
                 <AlertDialog.Dialog>
@@ -54,10 +39,10 @@ export function ArtifactBulkDeleteDialog({
                         <AlertDialog.Heading>Delete {files}?</AlertDialog.Heading>
                     </AlertDialog.Header>
                     <AlertDialog.Body>
-                        {partial && plan ? (
+                        {shown && shown.kept > 0 ? (
                             <p>
-                                {count} of {plan.total} selected items can be deleted. The other{' '}
-                                {plan.kept} stay: folders, and files only their creator or an Owner
+                                {count} of {shown.total} selected items can be deleted. The other{' '}
+                                {shown.kept} stay: folders, and files only their creator or an Owner
                                 or Admin can delete.
                             </p>
                         ) : null}
@@ -65,11 +50,6 @@ export function ArtifactBulkDeleteDialog({
                             Its links stop working until someone restores it from Recently deleted,
                             within {driveDeletedRetentionDays} days.
                         </p>
-                        {error ? (
-                            <p className="text-danger" role="alert">
-                                {error}
-                            </p>
-                        ) : null}
                     </AlertDialog.Body>
                     <AlertDialog.Footer>
                         <Button slot="close" variant="secondary">

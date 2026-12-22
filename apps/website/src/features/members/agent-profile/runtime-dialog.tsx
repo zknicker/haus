@@ -8,20 +8,16 @@ type Runtime = ComputerInventory['runtimes'][number];
 export function RuntimeDialog({
     agent,
     connections,
-    error,
     onOpenChange,
     onSave,
     open,
-    pending,
     runtimes,
 }: {
     agent: Agent;
     connections: ModelConnection[];
-    error: string | null;
     onOpenChange: (open: boolean) => void;
     onSave: (draft: RuntimeConfigDraft) => void;
     open: boolean;
-    pending: boolean;
     runtimes: Runtime[];
 }) {
     return (
@@ -32,9 +28,7 @@ export function RuntimeDialog({
                     <RunnerModelForm
                         agent={agent}
                         connections={connections}
-                        error={error}
                         onSave={onSave}
-                        pending={pending}
                         runtimes={runtimes}
                     />
                 </Modal.Dialog>

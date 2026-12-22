@@ -22,6 +22,9 @@ export function applyDelete(folders: CaptainFolders, folderId: string) {
 }
 
 export function applyMove(folders: CaptainFolders, agentId: string, folderId: string | null) {
+    if (folderId && !folders.folders.some((folder) => folder.id === folderId)) {
+        return folders;
+    }
     return {
         folders: folders.folders.map((folder) => {
             const rest = folder.agentIds.filter((id) => id !== agentId);

@@ -101,6 +101,8 @@ export function ArtifactLibrary({
         folder: searching ? undefined : params.folder,
         onOpenFile: openFile,
         onOpenFolder: params.openFolder,
+        onRenamed: (key) => picked.pick(library.folder, key),
+        onRenameRefused: picked.follow,
         onShowInFolder: (folder, key) => {
             rememberLibraryItem(folder, key);
             picked.pick(folder, key);

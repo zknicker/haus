@@ -1,7 +1,7 @@
 import type { Agent, Reminder } from '@haus/api';
 import { Sheet } from '@heroui/react';
-import * as React from 'react';
 import { useReminderCancel } from '../../../hooks/members/use-reminder-cancel.ts';
+import { useHeld } from '../../../hooks/use-held.ts';
 import { ReminderDetailPanel } from './reminder-detail-panel.tsx';
 
 export function ReminderSheet({
@@ -17,23 +17,11 @@ export function ReminderSheet({
     serverId: string;
     serverSlug: string;
 }) {
-    const { cancel, error, reset } = useReminderCancel(serverId);
-    const held = React.useRef(reminder);
-    if (reminder) {
-        held.current = reminder;
-    }
-    const shown = reminder ?? held.current;
-    const close = () => {
-        reset();
-        onOpenChange(false);
-    };
+    const cancel = useReminderCancel(serverId);
+    const shown = useHeld(reminder);
 
     return (
-        <Sheet
-            isOpen={reminder !== null}
-            onOpenChange={(open) => (open ? onOpenChange(true) : close())}
-            placement="right"
-        >
+        <Sheet isOpen={reminder !== null} onOpenChange={onOpenChange} placement="right">
             <Sheet.Backdrop>
                 <Sheet.Content className="w-[34rem]">
                     <Sheet.Dialog>
@@ -41,10 +29,12 @@ export function ReminderSheet({
                         {shown ? (
                             <ReminderDetailPanel
                                 agentName={agent.displayName}
-                                error={error?.message ?? null}
                                 key={shown.id}
-                                onCancelReminder={() => void cancel(shown)}
-                                onClose={close}
+                                onCancelReminder={() => {
+                                    cancel(shown);
+                                    onOpenChange(false);
+                                }}
+                                onClose={() => onOpenChange(false)}
                                 reminder={shown}
                                 serverId={serverId}
                                 serverSlug={serverSlug}

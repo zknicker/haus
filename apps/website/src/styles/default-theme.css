@@ -5524,7 +5524,7 @@
 
     /*
      * Renaming in place never moves a row or a tile: the name keeps its space,
-     * hidden, and the field lies over it at the height of the row's ⋮ button
+     * hidden, and the field lies over it, short enough to clear the line below
      * (the stock 37px field made its 38px row grow).
      */
     .artifact-rename {
@@ -5542,7 +5542,7 @@
             position: absolute;
             inset-inline: 0;
             top: 50%;
-            height: calc(var(--spacing) * 8);
+            height: calc(var(--spacing) * 7);
             padding-block: 0;
             translate: 0 -50%;
         }

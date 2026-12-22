@@ -4,6 +4,7 @@ import {
     artifactPathKey,
     artifactPathParent,
 } from '@haus/api';
+import { notifyManager } from '@tanstack/react-query';
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useArtifactSave } from '../../hooks/artifacts/use-artifact-save.ts';
@@ -39,13 +40,14 @@ export type ActionFile = Pick<
 >;
 
 export interface ArtifactActions {
-    endRename: () => void;
+    endRename: (rowKey: string | null) => void;
     fileActions: (
         file: ActionFile,
         publicLink: ArtifactPublicLink | null
     ) => ArtifactAction<FileActionId>[];
     folderActions: (path: string) => ArtifactAction<FolderActionId>[];
     renaming: ArtifactRenameTarget | null;
+    returnRename: (renamedKey: string, rowKey: string) => void;
     runFile: (id: FileActionId, file: ActionFile) => void;
     runFolder: (id: FolderActionId, path: string) => void;
 }
@@ -55,6 +57,8 @@ export function useArtifactActions(input: {
     fileHref?: (file: ActionFile) => string;
     onOpenFile?: (file: ActionFile) => void;
     onOpenFolder?: (path: string) => void;
+    onRenamed?: (rowKey: string) => void;
+    onRenameRefused?: (renamedKey: string, rowKey: string) => void;
     onShowHistory?: () => void;
     onShowInFolder?: (folder: string, key: string) => void;
     serverId: string;
@@ -74,7 +78,12 @@ export function useArtifactActions(input: {
     const [deleting, setDeleting] = React.useState<ArtifactDeleteTarget | null>(null);
     const [deletedIn, setDeletedIn] = React.useState<string | null>(null);
     const fileTarget = (file: ActionFile) =>
-        ({ kind: 'file', path: file.path, revisionId: file.revision_id }) as const;
+        ({
+            artifactId: file.artifact_id,
+            kind: 'file',
+            path: file.path,
+            revisionId: file.revision_id,
+        }) as const;
     const folderView = (folder: string) => ({ creator: null, folder, kind: 'all' }) as const;
     const context = (path: string) => ({
         canOpenInTab: tabs !== null,
@@ -93,7 +102,12 @@ export function useArtifactActions(input: {
     };
 
     const actions: ArtifactActions = {
-        endRename: () => setRenaming(null),
+        endRename: (rowKey) => {
+            if (rowKey !== null) {
+                input.onRenamed?.(rowKey);
+            }
+            notifyManager.schedule(() => setRenaming(null));
+        },
         fileActions: (file, publicLink) =>
             fileActions(surface, {
                 ...context(file.path),
@@ -107,6 +121,7 @@ export function useArtifactActions(input: {
         folderActions: (path) =>
             folderActions({ ...context(path), isFixed: driveFolderIsFixed(path) }),
         renaming: surface === 'library' ? renaming : null,
+        returnRename: (renamedKey, rowKey) => input.onRenameRefused?.(renamedKey, rowKey),
         runFile: (id, file) => {
             switch (id) {
                 case 'open':
@@ -208,18 +223,15 @@ export function useArtifactActions(input: {
                 target={moving}
             />
             <ArtifactDeleteDialog
+                onClose={() => setDeleting(null)}
                 onDeleted={
-                    surface === 'viewer' && deleting
-                        ? () => {
-                              navigate(
-                                  libraryHref(slug, folderView(artifactPathParent(deleting.path))),
-                                  { replace: true }
-                              );
-                              setDeleting(null);
-                          }
+                    surface === 'viewer'
+                        ? ({ path }) =>
+                              navigate(libraryHref(slug, folderView(artifactPathParent(path))), {
+                                  replace: true,
+                              })
                         : undefined
                 }
-                onTargetChange={setDeleting}
                 serverId={serverId}
                 target={deleting}
             />

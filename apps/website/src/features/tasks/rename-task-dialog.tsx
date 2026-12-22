@@ -2,6 +2,7 @@ import { type Task, taskTitleSchema } from '@haus/api';
 import { Button, FieldError, Form, Input, Label, Modal, TextField } from '@heroui/react';
 import * as React from 'react';
 import { useUpdateTask } from '../../hooks/tasks/use-update-task.ts';
+import { useFieldDraft } from '../../hooks/use-field-draft.ts';
 
 const formId = 'rename-task-form';
 
@@ -13,25 +14,25 @@ export function RenameTaskDialog({
     task: Pick<Task, 'id' | 'serverId' | 'title' | 'version'>;
 }) {
     const { update } = useUpdateTask();
-    const [isPending, startSave] = React.useTransition();
-    const [title, setTitle] = React.useState(task.title);
+    const title = useFieldDraft(`task:${task.id}:rename`, task.title);
     const [error, setError] = React.useState<string | null>(null);
 
+    const cancel = () => {
+        title.revert();
+        onClose();
+    };
     const submit = () => {
-        const parsed = taskTitleSchema.safeParse(title);
+        const parsed = taskTitleSchema.safeParse(title.value);
         if (!parsed.success) {
             setError('Give this task a title.');
             return;
         }
         if (parsed.data === task.title) {
-            onClose();
+            cancel();
             return;
         }
-        startSave(() =>
-            update(task, { title: parsed.data }).then(onClose, (cause: unknown) =>
-                setError(cause instanceof Error ? cause.message : 'The rename failed.')
-            )
-        );
+        void title.commit(title.value, () => update(task, { title: parsed.data }));
+        onClose();
     };
 
     return (
@@ -40,7 +41,7 @@ export function RenameTaskDialog({
             isOpen
             onOpenChange={(open) => {
                 if (!open) {
-                    onClose();
+                    cancel();
                 }
             }}
         >
@@ -55,9 +56,7 @@ export function RenameTaskDialog({
                             id={formId}
                             onSubmit={(event) => {
                                 event.preventDefault();
-                                if (!isPending) {
-                                    submit();
-                                }
+                                submit();
                             }}
                         >
                             <TextField
@@ -65,10 +64,10 @@ export function RenameTaskDialog({
                                 fullWidth
                                 isInvalid={error !== null}
                                 onChange={(value) => {
-                                    setTitle(value);
+                                    title.change(value);
                                     setError(null);
                                 }}
-                                value={title}
+                                value={title.value}
                                 variant="secondary"
                             >
                                 <Label>Title</Label>
@@ -78,13 +77,12 @@ export function RenameTaskDialog({
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button onPress={onClose} slot="close" type="button" variant="secondary">
+                        <Button onPress={cancel} slot="close" type="button" variant="secondary">
                             Cancel
                         </Button>
                         <Button
                             form={formId}
-                            isDisabled={title.trim().length === 0}
-                            isPending={isPending}
+                            isDisabled={title.value.trim().length === 0}
                             type="submit"
                         >
                             Save

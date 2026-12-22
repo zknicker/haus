@@ -45,5 +45,14 @@ test('an availability flip renders no appearance reader; a rendered field change
     expect(rename.count('AppearanceReader')).toBe(1);
     expect(seen.at(-1)?.map((agent) => agent.displayName)).toEqual(['Blippy 2', 'Tiny 2']);
 
+    const recolor = await harness.change(() => {
+        harness.utils.agent.list.setData(
+            { serverId },
+            agents.map((agent) => ({ ...agent, color: '#ea580c' as const }))
+        );
+    });
+    expect(recolor.count('AppearanceReader')).toBe(1);
+    expect(seen.at(-1)?.map((agent) => agent.color)).toEqual(['#ea580c', '#ea580c']);
+
     await view.unmount();
 });

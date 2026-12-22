@@ -1,4 +1,4 @@
-import { type Agent, type Trigger, triggerTitleMaxLength } from '@haus/api';
+import { type Agent, type Trigger, type TriggerKind, triggerTitleMaxLength } from '@haus/api';
 import {
     Alert,
     Button,
@@ -15,11 +15,12 @@ import { useRelativeNow } from '../../../components/time/relative-time.tsx';
 import { useServerGithubInstallations } from '../../../hooks/github/use-server-github-installations.ts';
 import { useTriggerCreate } from '../../../hooks/members/use-trigger-create.ts';
 import { useProjects } from '../../../hooks/projects/use-projects.ts';
+import { useFieldDraft } from '../../../hooks/use-field-draft.ts';
 import { agentHomeProject } from '../../../lib/project-homes.ts';
+import { useInlineFailure } from '../../../lib/use-inline-failure.ts';
 import {
     canCreateTrigger,
     refusalText,
-    type TriggerDraft,
     triggerInstructionIssue,
     triggerKindOptions,
     triggerTitleIssue,
@@ -54,15 +55,14 @@ export function TriggerCreatePanel({
     const options = installations.data
         ? githubInstallationOptions(installations.data, { now, projectId })
         : [];
-    const [draft, setDraft] = React.useState<TriggerDraft>({
-        instruction: '',
-        kind: null,
-        title: '',
-    });
+    const { error, fail, reset } = useInlineFailure();
+    const title = useFieldDraft(`agent:${agent.id}:newTrigger:title`, '');
+    const instruction = useFieldDraft(`agent:${agent.id}:newTrigger:instruction`, '');
+    const [kind, setKind] = React.useState<TriggerKind | null>(null);
     const [github, setGithub] = React.useState<GithubTriggerDraft | null>(null);
 
-    const titleIssue = triggerTitleIssue(draft.title);
-    const instructionIssue = triggerInstructionIssue(draft.instruction);
+    const titleIssue = triggerTitleIssue(title.value);
+    const instructionIssue = triggerInstructionIssue(instruction.value);
     const githubConfig =
         github &&
         options.some(
@@ -71,31 +71,40 @@ export function TriggerCreatePanel({
             ? githubConfigFromDraft(github)
             : null;
     const canSubmit =
-        canCreateTrigger(draft) &&
-        (draft.kind !== 'github' || githubConfig !== null) &&
+        canCreateTrigger({ instruction: instruction.value, kind, title: title.value }) &&
+        (kind !== 'github' || githubConfig !== null) &&
         !create.isPending;
 
+    const discard = () => {
+        title.revert();
+        instruction.revert();
+    };
+    const created = (trigger: Trigger, secret: TriggerMintedSecret | null) => {
+        title.clearSent(title.value);
+        instruction.clearSent(instruction.value);
+        onCreated(trigger, secret);
+    };
+
     const submit = () => {
-        const instruction = draft.instruction.trim();
-        const shared = { title: draft.title.trim(), ...(instruction ? { instruction } : {}) };
-        if (draft.kind === 'github' && githubConfig) {
-            void create
+        const text = instruction.value.trim();
+        const shared = { title: title.value.trim(), ...(text ? { instruction: text } : {}) };
+        reset();
+        if (kind === 'github' && githubConfig) {
+            create
                 .createGithub({ ...shared, github: githubConfig })
-                .then((trigger) => onCreated(trigger, null))
-                .catch(() => undefined);
-        } else if (draft.kind === 'webhook') {
-            void create
-                .create({ ...shared, kind: 'webhook' })
-                .then((result) =>
-                    onCreated(result.trigger, {
+                .then((trigger) => created(trigger, null), fail);
+        } else if (kind === 'webhook') {
+            create.create({ ...shared, kind }).then(
+                (result) =>
+                    created(result.trigger, {
                         curl: result.curl,
                         minted: 'created',
                         secret: result.secret,
                         triggerId: result.trigger.id,
                         url: result.url,
-                    })
-                )
-                .catch(() => undefined);
+                    }),
+                fail
+            );
         }
     };
 
@@ -118,10 +127,9 @@ export function TriggerCreatePanel({
                 >
                     <TextField
                         fullWidth
-                        isDisabled={create.isPending}
                         isInvalid={Boolean(titleIssue)}
-                        onChange={(title) => setDraft((current) => ({ ...current, title }))}
-                        value={draft.title}
+                        onChange={title.change}
+                        value={title.value}
                         variant="secondary"
                     >
                         <Label>Name</Label>
@@ -134,12 +142,9 @@ export function TriggerCreatePanel({
                     </TextField>
                     <TextField
                         fullWidth
-                        isDisabled={create.isPending}
                         isInvalid={Boolean(instructionIssue)}
-                        onChange={(instruction) =>
-                            setDraft((current) => ({ ...current, instruction }))
-                        }
-                        value={draft.instruction}
+                        onChange={instruction.change}
+                        value={instruction.value}
                         variant="secondary"
                     >
                         <Label>Instruction</Label>
@@ -157,15 +162,15 @@ export function TriggerCreatePanel({
                         }
                         isDisabled={create.isPending}
                         kinds={triggerKindOptions}
-                        onChange={(kind) => {
-                            setDraft((current) => ({ ...current, kind }));
-                            if (kind === 'github' && !github) {
+                        onChange={(picked) => {
+                            setKind(picked);
+                            if (picked === 'github' && !github) {
                                 setGithub(createGithubTriggerDraft(options));
                             }
                         }}
-                        value={draft.kind}
+                        value={kind}
                     />
-                    {draft.kind === 'github' && github ? (
+                    {kind === 'github' && github ? (
                         <TriggerGithubFields
                             agentName={agent.displayName}
                             draft={github}
@@ -180,13 +185,11 @@ export function TriggerCreatePanel({
                             serverId={serverId}
                         />
                     ) : null}
-                    {create.error ? (
+                    {error ? (
                         <Alert role="alert" status="danger">
                             <Alert.Indicator />
                             <Alert.Content>
-                                <Alert.Description>
-                                    {refusalText(create.error.message)}
-                                </Alert.Description>
+                                <Alert.Description>{refusalText(error.message)}</Alert.Description>
                             </Alert.Content>
                         </Alert>
                     ) : null}
@@ -195,7 +198,10 @@ export function TriggerCreatePanel({
             <Sheet.Footer>
                 <Button
                     isDisabled={create.isPending}
-                    onPress={onCancel}
+                    onPress={() => {
+                        discard();
+                        onCancel();
+                    }}
                     type="button"
                     variant="secondary"
                 >
@@ -203,7 +209,7 @@ export function TriggerCreatePanel({
                 </Button>
                 <Button
                     form={TRIGGER_CREATE_FORM_ID}
-                    isDisabled={!canSubmit}
+                    isDisabled={!(canSubmit || create.isPending)}
                     isPending={create.isPending}
                     type="submit"
                 >

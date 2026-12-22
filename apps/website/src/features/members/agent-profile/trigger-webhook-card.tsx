@@ -14,7 +14,7 @@ export interface TriggerMintedSecret extends TriggerSecretReveal {
 
 export function TriggerWebhookCard({ secret }: { secret: TriggerMintedSecret }) {
     return (
-        <div className="grid gap-4">
+        <div className="grid gap-4" key={secret.secret} ref={bringIntoView}>
             <Alert status="accent">
                 <Alert.Indicator />
                 <Alert.Content>
@@ -30,6 +30,10 @@ export function TriggerWebhookCard({ secret }: { secret: TriggerMintedSecret }) 
             <TriggerValueBlock code={secret.curl} label="curl" language="shellscript" />
         </div>
     );
+}
+
+function bringIntoView(card: HTMLDivElement | null) {
+    card?.scrollIntoView({ block: 'nearest' });
 }
 
 function TriggerValueBlock({

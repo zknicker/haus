@@ -1,14 +1,18 @@
 import type { Agent, AgentSkillMetadata } from '@haus/api';
-import { AlertDialog, Button, Modal, TextArea } from '@heroui/react';
+import { Button, Modal, TextArea } from '@heroui/react';
 import { SparklesIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { useSkillDelete } from '../../../hooks/members/use-skill-delete.ts';
 import { useSkillFile } from '../../../hooks/members/use-skill-file.ts';
 import { useSkillSave } from '../../../hooks/members/use-skill-save.ts';
+import { useHeld } from '../../../hooks/use-held.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
+import { useInlineFailure } from '../../../lib/use-inline-failure.ts';
 import { SettingsRowError } from '../../settings/layout/settings-text.tsx';
 import { formatSkillName } from '../../skills/skill-name-format.ts';
+import { SkillDeleteDialog } from './skill-delete-dialog.tsx';
+import { useSkillDraft } from './use-skill-draft.ts';
 
 export function SkillDialog({
     agent,
@@ -21,20 +25,29 @@ export function SkillDialog({
     server: ServerDetail;
     skill: AgentSkillMetadata | null;
 }) {
-    const skillName = skill?.name ?? '';
+    const shown = useHeld(skill);
+    const skillName = shown?.name ?? '';
     const file = useSkillFile(server.id, agent.id, skillName, Boolean(skill));
     const update = useSkillSave(server.id, agent.id, skillName);
     const remove = useSkillDelete(server.id, agent.id, skillName);
-    const [content, setContent] = React.useState('');
-    const [hash, setHash] = React.useState('');
+    const draft = useSkillDraft(agent.id, skillName, file.data);
     const [confirmDelete, setConfirmDelete] = React.useState(false);
-    React.useEffect(() => {
-        if (file.data) {
-            setContent(file.data.content);
-            setHash(file.data.hash);
-        }
-    }, [file.data]);
-    const error = update.error?.message ?? remove.error?.message ?? file.error?.message ?? null;
+    const failure = useInlineFailure();
+    const error = failure.error?.message ?? file.error?.message ?? null;
+    const close = () => {
+        failure.reset();
+        onOpenChange(false);
+    };
+    const deleteSkill = () => {
+        failure.reset();
+        void remove
+            .deleteSkill(draft.hash)
+            .then(() => {
+                draft.discard();
+                close();
+            }, failure.fail)
+            .finally(() => setConfirmDelete(false));
+    };
 
     return (
         <>
@@ -43,7 +56,7 @@ export function SkillDialog({
                 isOpen={Boolean(skill)}
                 onOpenChange={(open) => {
                     if (!(open || update.isPending || remove.isPending)) {
-                        onOpenChange(false);
+                        close();
                     }
                 }}
             >
@@ -55,28 +68,29 @@ export function SkillDialog({
                                 <Icon className="size-5" icon={SparklesIcon} />
                             </Modal.Icon>
                             <Modal.Heading>
-                                {skill ? formatSkillName(skill.name) : 'Captain skill'}
+                                {shown ? formatSkillName(shown.name) : 'Captain skill'}
                             </Modal.Heading>
                             <p>Edit this Captain’s own copy of SKILL.md.</p>
                         </Modal.Header>
                         <Modal.Body>
                             <div className="grid gap-3">
                                 {file.isPending ? (
-                                    <p className="text-muted text-sm">Loading skill…</p>
+                                    <p className="text-muted h-80 text-sm">Loading skill…</p>
                                 ) : (
                                     <TextArea
                                         aria-label="SKILL.md content"
                                         className="h-80 resize-y font-mono"
                                         fullWidth
-                                        onChange={(event) => setContent(event.target.value)}
+                                        onChange={(event) => draft.change(event.target.value)}
+                                        readOnly={update.isPending}
                                         spellCheck={false}
-                                        value={content}
+                                        value={draft.value}
                                         variant="secondary"
                                     />
                                 )}
-                                {skill ? (
+                                {shown ? (
                                     <p className="text-muted text-sm">
-                                        {`Last updated ${formatUpdatedAt(skill.modifiedAt)}. Other support files stay unchanged.`}
+                                        {`Last updated ${formatUpdatedAt(shown.modifiedAt)}. Other support files stay unchanged.`}
                                     </p>
                                 ) : null}
                                 <SettingsRowError>{error}</SettingsRowError>
@@ -93,6 +107,7 @@ export function SkillDialog({
                             </Button>
                             <Button
                                 isDisabled={update.isPending || remove.isPending}
+                                onPress={draft.discard}
                                 slot="close"
                                 type="button"
                                 variant="secondary"
@@ -103,17 +118,14 @@ export function SkillDialog({
                                 isDisabled={
                                     file.isPending ||
                                     !file.data ||
-                                    !isSkillDirty(content, file.data.content)
+                                    !isSkillDirty(draft.value, file.data.content)
                                 }
                                 isPending={update.isPending}
                                 onPress={() => {
-                                    if (!skill) {
-                                        return;
-                                    }
-                                    void update.save(content, hash).then((updated) => {
-                                        setContent(updated.content);
-                                        setHash(updated.hash);
-                                    });
+                                    failure.reset();
+                                    void update
+                                        .save(draft.value, draft.hash)
+                                        .then(draft.discard, failure.fail);
                                 }}
                                 type="button"
                             >
@@ -123,47 +135,13 @@ export function SkillDialog({
                     </Modal.Dialog>
                 </Modal.Container>
             </Modal.Backdrop>
-            <AlertDialog.Backdrop
-                isDismissable
+            <SkillDeleteDialog
                 isOpen={confirmDelete}
+                isPending={remove.isPending}
+                name={shown?.name}
+                onDelete={deleteSkill}
                 onOpenChange={setConfirmDelete}
-            >
-                <AlertDialog.Container size="sm">
-                    <AlertDialog.Dialog>
-                        <AlertDialog.Header>
-                            <AlertDialog.Icon status="danger" />
-                            <AlertDialog.Heading>
-                                Delete {skill?.name ?? 'this skill'}?
-                            </AlertDialog.Heading>
-                        </AlertDialog.Header>
-                        <AlertDialog.Body>
-                            This permanently removes this Captain’s independent skill bundle. The
-                            original host skill is not changed.
-                        </AlertDialog.Body>
-                        <AlertDialog.Footer>
-                            <Button slot="close" variant="secondary">
-                                Keep Skill
-                            </Button>
-                            <Button
-                                isPending={remove.isPending}
-                                onPress={() => {
-                                    if (!skill) {
-                                        return;
-                                    }
-                                    void remove.deleteSkill(hash).then(() => {
-                                        setConfirmDelete(false);
-                                        onOpenChange(false);
-                                    });
-                                }}
-                                type="button"
-                                variant="danger"
-                            >
-                                Delete Skill
-                            </Button>
-                        </AlertDialog.Footer>
-                    </AlertDialog.Dialog>
-                </AlertDialog.Container>
-            </AlertDialog.Backdrop>
+            />
         </>
     );
 }

@@ -1,10 +1,13 @@
 import { type ArtifactDeletedRecord, driveDeletedRetentionDays } from '@haus/api';
 import { ItemCard, ItemCardGroup } from '@heroui-pro/react';
 import { Button, Modal, Separator } from '@heroui/react';
+import { RestoreBinIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Fragment } from 'react';
+import { IconAction } from '../../components/ui/icon-action.tsx';
 import { useArtifactDeleted } from '../../hooks/artifacts/use-artifact-deleted.ts';
 import { useDeletedArtifactRestore } from '../../hooks/artifacts/use-deleted-artifact-restore.ts';
 import { useAgentAppearances } from '../../hooks/members/use-agents.ts';
+import { useHeld } from '../../hooks/use-held.ts';
 import { deletedRowFacts } from './drive-deleted-row.ts';
 import { driveAgentName, driveFolderLabel } from './drive-places.ts';
 import { useArtifactCreatorDirectory } from './use-artifact-creator-directory.ts';
@@ -18,6 +21,7 @@ export function DriveDeletedDialog({
     onClose: () => void;
     serverId: string;
 }) {
+    const shown = useHeld(folder);
     return (
         <Modal.Backdrop
             isDismissable
@@ -27,7 +31,7 @@ export function DriveDeletedDialog({
             <Modal.Container scroll="inside" size="md">
                 <Modal.Dialog>
                     <Modal.CloseTrigger />
-                    {folder === null ? null : <DeletedList folder={folder} serverId={serverId} />}
+                    {shown === null ? null : <DeletedList folder={shown} serverId={serverId} />}
                 </Modal.Dialog>
             </Modal.Container>
         </Modal.Backdrop>
@@ -103,14 +107,12 @@ function DeletedRows({
                                 </ItemCard.Description>
                             </ItemCard.Content>
                             <ItemCard.Action>
-                                <Button
-                                    aria-label={`Restore ${artifact.filename}`}
+                                <IconAction
+                                    icon={RestoreBinIcon}
+                                    label="Restore"
                                     onPress={() => restore(artifact)}
-                                    size="sm"
-                                    variant="ghost"
-                                >
-                                    Restore
-                                </Button>
+                                    spokenLabel={`Restore ${artifact.filename}`}
+                                />
                             </ItemCard.Action>
                         </ItemCard>
                     </Fragment>

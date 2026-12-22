@@ -1,6 +1,7 @@
 import { artifactPathBasename } from '@haus/api';
 import { Alert, AlertDialog, Button, CloseButton, Label, ProgressBar } from '@heroui/react';
 import type { ArtifactUploadState } from '../../hooks/artifacts/use-artifact-upload.ts';
+import { useHeld } from '../../hooks/use-held.ts';
 import { formatArtifactBytes } from './artifact-format.ts';
 import type { UploadPlan } from './upload-plan.ts';
 
@@ -15,9 +16,10 @@ export function ArtifactUploadConfirm({
     onConfirm: (replace: boolean) => void;
     plan: UploadPlan<File> | null;
 }) {
-    const replacing = plan?.replacements.length ?? 0;
-    const adding = plan?.additions.length ?? 0;
-    const named = plan?.replacements.slice(0, namedReplacements) ?? [];
+    const shown = useHeld(plan);
+    const replacing = shown?.replacements.length ?? 0;
+    const adding = shown?.additions.length ?? 0;
+    const named = shown?.replacements.slice(0, namedReplacements) ?? [];
     return (
         <AlertDialog.Backdrop
             isDismissable

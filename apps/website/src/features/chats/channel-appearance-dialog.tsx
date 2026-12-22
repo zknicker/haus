@@ -3,35 +3,28 @@ import { Button, Form, Modal, toast } from '@heroui/react';
 import * as React from 'react';
 import { ChannelIconBox } from '../../components/chats/channel-icon-box.tsx';
 import { useChannelUpdate } from '../../hooks/servers/use-channel-update.ts';
-import { SettingsRowError } from '../settings/layout/settings-text.tsx';
 import { type ChannelAppearance, ChannelAppearanceFields } from './channel-appearance-fields.tsx';
 import { channelNoun } from './channel-noun.ts';
 
 export function ChannelAppearanceDialog({ chat, onClose }: { chat: Chat; onClose: () => void }) {
-    const { error, update } = useChannelUpdate(chat);
-    const [isPending, startSave] = React.useTransition();
+    const { update } = useChannelUpdate(chat);
     const [appearance, setAppearance] = React.useState<ChannelAppearance>({
         color: chat.color,
         icon: chat.icon,
     });
     const isUnchanged = appearance.color === chat.color && appearance.icon === chat.icon;
-    const canSubmit = !(isUnchanged || isPending);
 
     function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
-        if (!canSubmit) {
+        if (isUnchanged) {
             return;
         }
 
-        startSave(() =>
-            update({ color: appearance.color, icon: appearance.icon }).then(
-                () => {
-                    toast.success(`${channelNoun(chat).label} appearance updated`);
-                    onClose();
-                },
-                () => undefined
-            )
+        onClose();
+        update({ color: appearance.color, icon: appearance.icon }).then(
+            () => toast.success(`${channelNoun(chat).label} appearance updated`),
+            () => undefined
         );
     }
 
@@ -62,7 +55,6 @@ export function ChannelAppearanceDialog({ chat, onClose }: { chat: Chat; onClose
                                 gridSize="tall"
                                 onChange={setAppearance}
                             />
-                            <SettingsRowError>{error?.message}</SettingsRowError>
                         </Form>
                     </Modal.Body>
                     <Modal.Footer>
@@ -71,8 +63,7 @@ export function ChannelAppearanceDialog({ chat, onClose }: { chat: Chat; onClose
                         </Button>
                         <Button
                             form="channel-appearance-form"
-                            isDisabled={!canSubmit}
-                            isPending={isPending}
+                            isDisabled={isUnchanged}
                             type="submit"
                         >
                             Save

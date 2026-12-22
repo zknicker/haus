@@ -2,7 +2,6 @@ import { REMINDER_HISTORY_RETENTION_DAYS, type Reminder } from '@haus/api';
 import { Button, Sheet } from '@heroui/react';
 import * as React from 'react';
 import { ConfirmDialog } from '../../../components/ui/confirm-dialog.tsx';
-import { SettingsRowError } from '../../settings/layout/settings-text.tsx';
 import { reminderDescription } from './agent-reminder-model.ts';
 import {
     ReminderContextGroup,
@@ -14,7 +13,6 @@ import { reminderKind, reminderKindLabel } from './reminder-schedule-presentatio
 
 export function ReminderDetailPanel({
     agentName,
-    error,
     onCancelReminder,
     onClose,
     reminder,
@@ -22,7 +20,6 @@ export function ReminderDetailPanel({
     serverSlug,
 }: {
     agentName: string;
-    error: string | null;
     onCancelReminder: () => void;
     onClose: () => void;
     reminder: Reminder;
@@ -55,7 +52,6 @@ export function ReminderDetailPanel({
                             serverId={serverId}
                         />
                     ) : null}
-                    <SettingsRowError>{error}</SettingsRowError>
                 </div>
             </Sheet.Body>
             <Sheet.Footer>

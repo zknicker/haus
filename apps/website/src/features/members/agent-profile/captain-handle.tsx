@@ -2,22 +2,26 @@ import { participantHandleSchema } from '@haus/api/participant-handle';
 import { Input, TextField } from '@heroui/react';
 import { useState } from 'react';
 import { CellError } from '../../../components/ui/cell-row.tsx';
+import { useFieldDraft } from '../../../hooks/use-field-draft.ts';
 
-export function useCaptainHandle(current: string) {
-    const [edit, setEdit] = useState<{ from: string; value: string }>();
-    const value = edit?.value ?? current;
-    const parsed = participantHandleSchema.safeParse(value);
+export function useCaptainHandle(draftKey: string, current: string) {
+    const draft = useFieldDraft(draftKey, current);
+    const [from, setFrom] = useState(current);
+    if (!draft.isEditing && from !== current) {
+        setFrom(current);
+    }
+    const parsed = participantHandleSchema.safeParse(draft.value);
     const change =
-        edit && parsed.success && parsed.data !== current && parsed.data !== edit.from
-            ? { from: edit.from, to: parsed.data }
+        parsed.success && parsed.data !== current && parsed.data !== from
+            ? { from, to: parsed.data }
             : undefined;
     return {
         change,
+        draft,
         error: parsed.error?.issues[0]?.message,
-        onChange: (next: string) =>
-            setEdit({ from: edit?.from ?? current, value: next.replace(/^@/u, '') }),
+        onChange: (next: string) => draft.change(next.replace(/^@/u, '')),
         valid: parsed.success,
-        value,
+        value: draft.value,
     };
 }
 

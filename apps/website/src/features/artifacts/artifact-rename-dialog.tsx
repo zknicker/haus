@@ -1,13 +1,8 @@
-import { artifactPathBasename } from '@haus/api';
 import { Button, FieldError, Form, Input, Label, Modal, TextField } from '@heroui/react';
-import * as React from 'react';
-import { useArtifactMove } from '../../hooks/artifacts/use-artifact-move.ts';
-import {
-    type ArtifactRenameTarget,
-    renameCandidate,
-    renameMove,
-    selectRenameStem,
-} from './artifact-rename.ts';
+import type * as React from 'react';
+import { useHeld } from '../../hooks/use-held.ts';
+import { type ArtifactRenameTarget, selectRenameStem } from './artifact-rename.ts';
+import { useArtifactRename } from './use-artifact-rename.ts';
 
 export function ArtifactRenameDialog({
     onClose,
@@ -18,89 +13,92 @@ export function ArtifactRenameDialog({
     serverId: string;
     target: ArtifactRenameTarget | null;
 }) {
-    return (
-        <Modal.Backdrop
-            isDismissable
+    const shown = useHeld(target);
+    return shown ? (
+        <RenameDialog
             isOpen={target !== null}
-            onOpenChange={(open) => !open && onClose()}
-        >
-            <Modal.Container size="sm">
-                <Modal.Dialog>
-                    <Modal.CloseTrigger />
-                    {target ? (
-                        <RenameForm onClose={onClose} serverId={serverId} target={target} />
-                    ) : null}
-                </Modal.Dialog>
-            </Modal.Container>
-        </Modal.Backdrop>
-    );
+            key={shown.path}
+            onClose={onClose}
+            serverId={serverId}
+            target={shown}
+        />
+    ) : null;
 }
 
-function RenameForm({
+function RenameDialog({
+    isOpen,
     onClose,
     serverId,
     target,
 }: {
+    isOpen: boolean;
     onClose: () => void;
     serverId: string;
     target: ArtifactRenameTarget;
 }) {
-    const { error, move, reset } = useArtifactMove(serverId);
-    const [isPending, startMove] = React.useTransition();
-    const [name, setName] = React.useState(artifactPathBasename(target.path));
-    const candidate = renameCandidate(target, name);
+    const { candidate, change, name, rename, revert } = useArtifactRename(serverId, target);
     const issue = candidate.status === 'invalid' ? candidate.message : null;
-    const canSubmit = candidate.status === 'ready' && !isPending;
 
     function submit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
         event.stopPropagation();
-        if (!(canSubmit && candidate.status === 'ready')) {
-            return;
+        if (candidate.status === 'ready') {
+            rename(candidate.to);
+            onClose();
         }
-        const { to } = candidate;
-        startMove(() => move(renameMove(target, to)).then(onClose, () => undefined));
     }
 
     return (
-        <>
-            <Modal.Header>
-                <Modal.Heading>Rename {target.kind}</Modal.Heading>
-            </Modal.Header>
-            <Modal.Body>
-                <Form id="artifact-rename-form" onSubmit={submit}>
-                    <TextField
-                        fullWidth
-                        isInvalid={Boolean(issue || error)}
-                        onChange={(value) => {
-                            setName(value);
-                            reset();
-                        }}
-                        value={name}
-                        variant="secondary"
-                    >
-                        <Label>Name</Label>
-                        <Input
-                            autoFocus
-                            onFocus={(event) => selectRenameStem(event.currentTarget, target.kind)}
-                        />
-                        {issue || error ? <FieldError>{issue ?? error}</FieldError> : null}
-                    </TextField>
-                </Form>
-            </Modal.Body>
-            <Modal.Footer>
-                <Button slot="close" type="button" variant="secondary">
-                    Cancel
-                </Button>
-                <Button
-                    form="artifact-rename-form"
-                    isDisabled={!canSubmit}
-                    isPending={isPending}
-                    type="submit"
-                >
-                    Rename
-                </Button>
-            </Modal.Footer>
-        </>
+        <Modal.Backdrop
+            isDismissable
+            isOpen={isOpen}
+            onOpenChange={(open) => {
+                if (!open) {
+                    revert();
+                    onClose();
+                }
+            }}
+        >
+            <Modal.Container size="sm">
+                <Modal.Dialog>
+                    <Modal.CloseTrigger />
+                    <Modal.Header>
+                        <Modal.Heading>Rename {target.kind}</Modal.Heading>
+                    </Modal.Header>
+                    <Modal.Body>
+                        <Form id="artifact-rename-form" onSubmit={submit}>
+                            <TextField
+                                fullWidth
+                                isInvalid={issue !== null}
+                                onChange={change}
+                                value={name}
+                                variant="secondary"
+                            >
+                                <Label>Name</Label>
+                                <Input
+                                    autoFocus
+                                    onFocus={(event) =>
+                                        selectRenameStem(event.currentTarget, target.kind)
+                                    }
+                                />
+                                {issue ? <FieldError>{issue}</FieldError> : null}
+                            </TextField>
+                        </Form>
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <Button slot="close" type="button" variant="secondary">
+                            Cancel
+                        </Button>
+                        <Button
+                            form="artifact-rename-form"
+                            isDisabled={candidate.status !== 'ready'}
+                            type="submit"
+                        >
+                            Rename
+                        </Button>
+                    </Modal.Footer>
+                </Modal.Dialog>
+            </Modal.Container>
+        </Modal.Backdrop>
     );
 }

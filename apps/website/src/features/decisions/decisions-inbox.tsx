@@ -45,8 +45,9 @@ export function DecisionsInbox({ serverId }: { serverId: string }) {
     });
     const answerDecision = (entry: OpenDecision, value: DecisionAnswer) => {
         const index = open.findIndex((item) => item.entry.decision.id === entry.decision.id);
-        setSelectedId((open[index + 1] ?? open[index - 1])?.entry.decision.id ?? null);
-        answer(entry, value);
+        if (answer(entry, value)) {
+            setSelectedId((open[index + 1] ?? open[index - 1])?.entry.decision.id ?? null);
+        }
     };
 
     useDecisionKeys(

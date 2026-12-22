@@ -3,7 +3,9 @@ import { hausTrpc } from '../../lib/haus-server.tsx';
 export function useSkillSave(serverId: string, agentId: string, name: string) {
     const utils = hausTrpc.useUtils();
     const input = { agentId, name, serverId };
-    const mutation = hausTrpc.agent.updateSkillFile.useMutation();
+    const mutation = hausTrpc.agent.updateSkillFile.useMutation({
+        onError: () => void utils.agent.skillFile.invalidate(input),
+    });
 
     return {
         ...mutation,

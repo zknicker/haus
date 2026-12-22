@@ -6,20 +6,22 @@ import {
     useAgentConversationStyle,
     useUpdateAgentConversationStyle,
 } from '../../../hooks/members/use-agent-conversation-style.ts';
+import { useFieldDraft } from '../../../hooks/use-field-draft.ts';
 import { ProseCell } from '../description-cell.tsx';
 import { SignatureEmojiCell } from '../signature-emoji-field.tsx';
+import { captainDraftKey } from './captain-drafts.ts';
 
 export type CaptainVoiceDraft = ReturnType<typeof useCaptainVoiceDraft>;
 
 export function useCaptainVoiceDraft(serverId: string, agentId: string, enabled: boolean) {
     const stored = useAgentConversationStyle(serverId, agentId, enabled);
     const update = useUpdateAgentConversationStyle(serverId, agentId);
-    const [styleEdit, setStyle] = React.useState<string | undefined>();
     const [emojiEdit, setEmoji] = React.useState<string | null | undefined>();
     const ready = stored.data !== undefined;
     const storedStyle = stored.data?.conversationStyle ?? '';
     const storedEmoji = stored.data?.signatureEmoji ?? null;
-    const style = styleEdit ?? storedStyle;
+    const styleDraft = useFieldDraft(captainDraftKey(agentId, 'style'), storedStyle);
+    const style = styleDraft.value;
     const emoji = emojiEdit === undefined ? storedEmoji : emojiEdit;
     const styleChanged = ready && style !== storedStyle;
     const emojiChanged = ready && emoji !== storedEmoji;
@@ -29,13 +31,18 @@ export function useCaptainVoiceDraft(serverId: string, agentId: string, enabled:
         emoji,
         error: update.error?.message,
         ready,
-        save: () =>
-            update.save({
+        save: () => {
+            const saving = update.save({
                 ...(styleChanged ? { conversationStyle: style } : {}),
                 ...(emojiChanged ? { signatureEmoji: emoji } : {}),
-            }),
+            });
+            if (styleChanged) {
+                void styleDraft.commit(style, () => saving);
+            }
+            return saving;
+        },
         setEmoji,
-        setStyle,
+        setStyle: styleDraft.change,
         style,
         withinLimits: style.trim().length <= AGENT_CONVERSATION_STYLE_MAX_LENGTH,
     };

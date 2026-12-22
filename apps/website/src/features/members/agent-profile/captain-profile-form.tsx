@@ -6,6 +6,7 @@ import { CellError, CellFact } from '../../../components/ui/cell-row.tsx';
 import { AvatarBackgrounds } from '../../../components/ui/entity-avatar.tsx';
 import { HeadingField } from '../../../components/ui/heading-field.tsx';
 import { useAgentIdentity } from '../../../hooks/members/use-agent-identity.ts';
+import { useFieldDraft } from '../../../hooks/use-field-draft.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { withSavingToast } from '../../../lib/saving-toast.ts';
 import { AgentColorCell, useCaptainColorDraft } from '../../agents/agent-color-cell.tsx';
@@ -17,6 +18,7 @@ import { AgentHomeProjectCell } from './agent-home-project.tsx';
 import { AgentMachineCell } from './agent-machine-cell.tsx';
 import { AgentModelRow } from './agent-model-row.tsx';
 import { CaptainAvatarEditor } from './captain-avatar-editor.tsx';
+import { captainDraftKey } from './captain-drafts.ts';
 import { CaptainHandle, useCaptainHandle } from './captain-handle.tsx';
 import { CaptainRenameDialog } from './captain-rename-dialog.tsx';
 import { CaptainVoiceCells, useCaptainVoiceDraft } from './captain-voice.tsx';
@@ -43,27 +45,24 @@ export function CaptainProfileForm({
     const creator = useAgentCreatorName(agent);
     const [confirming, setConfirming] = React.useState(false);
     const formId = React.useId();
-    const [isPending, startSave] = React.useTransition();
     const canSave =
         canEdit &&
         (identity.changed || voice.changed || color.changed) &&
         identity.valid &&
-        voice.withinLimits &&
-        !isPending;
+        voice.withinLimits;
 
     const save = () => {
         if (!canSave) {
             return;
         }
-        startSave(() =>
-            withSavingToast(() =>
-                Promise.all([
-                    identity.changed ? identity.save() : null,
-                    color.changed ? color.save() : null,
-                    voice.changed ? voice.save() : null,
-                ])
-            ).then(onClose, () => undefined)
-        );
+        withSavingToast(() =>
+            Promise.all([
+                identity.changed ? identity.save() : null,
+                color.changed ? color.save() : null,
+                voice.changed ? voice.save() : null,
+            ])
+        ).catch(() => undefined);
+        onClose();
     };
 
     const content = (
@@ -155,12 +154,7 @@ export function CaptainProfileForm({
                                 <AgentDeleteButton />
                             </div>
                         ) : null}
-                        <Button
-                            form={formId}
-                            isDisabled={!canSave}
-                            isPending={isPending}
-                            type="submit"
-                        >
+                        <Button form={formId} isDisabled={!canSave} type="submit">
                             Save
                         </Button>
                     </Modal.Footer>
@@ -180,23 +174,38 @@ export function CaptainProfileForm({
 
 function useCaptainIdentity(agent: Agent) {
     const update = useAgentIdentity(agent.serverId, agent.id);
-    const handle = useCaptainHandle(agent.handle);
-    const [name, setName] = React.useState(agent.displayName);
-    const [description, setDescription] = React.useState(agent.description ?? '');
-    const renaming = Boolean(handle.change) || name.trim() !== agent.displayName;
+    const handle = useCaptainHandle(captainDraftKey(agent.id, 'handle'), agent.handle);
+    const name = useFieldDraft(captainDraftKey(agent.id, 'name'), agent.displayName);
+    const description = useFieldDraft(
+        captainDraftKey(agent.id, 'description'),
+        agent.description ?? ''
+    );
+    const renaming = Boolean(handle.change) || name.value.trim() !== agent.displayName;
     return {
         renaming,
-        changed: renaming || description !== (agent.description ?? ''),
+        changed: renaming || description.value !== (agent.description ?? ''),
         valid:
             handle.valid &&
-            name.trim().length > 0 &&
-            description.trim().length <= AGENT_DESCRIPTION_MAX_LENGTH,
-        description,
+            name.value.trim().length > 0 &&
+            description.value.trim().length <= AGENT_DESCRIPTION_MAX_LENGTH,
+        description: description.value,
         error: update.error,
         handle,
-        name,
-        save: () => update.save({ description, displayName: name, handleChange: handle.change }),
-        setDescription,
-        setName,
+        name: name.value,
+        save: () => {
+            const saving = update.save({
+                description: description.value,
+                displayName: name.value,
+                handleChange: handle.change,
+            });
+            for (const draft of [name, handle.draft, description]) {
+                if (draft.isEditing) {
+                    void draft.commit(draft.value, () => saving);
+                }
+            }
+            return saving;
+        },
+        setDescription: description.change,
+        setName: name.change,
     };
 }

@@ -24,6 +24,13 @@ export function ArtifactFileRow({
     const openOnPress = useLibraryItemPress();
     const { artifact, facts, publicLink } = row;
     const renaming = actions.renaming?.kind === 'file' && actions.renaming.path === artifact.path;
+    const name = (
+        <span className="artifact-row-name">
+            <ListView.Title>{artifact.filename}</ListView.Title>
+            {publicLink ? <PublicLinkMark /> : null}
+            <FileRowAside facts={facts} />
+        </span>
+    );
     return (
         <ListView.Item
             {...opensPlace}
@@ -35,17 +42,11 @@ export function ArtifactFileRow({
             <ListView.ItemContent>
                 <ArtifactThumbnail artifact={artifact} serverId={serverId} size={20} />
                 {renaming && actions.renaming ? (
-                    <ArtifactInlineRename
-                        onDone={actions.endRename}
-                        serverId={serverId}
-                        target={actions.renaming}
-                    />
+                    <ArtifactInlineRename serverId={serverId} target={actions.renaming}>
+                        {name}
+                    </ArtifactInlineRename>
                 ) : (
-                    <span className="artifact-row-name">
-                        <ListView.Title>{artifact.filename}</ListView.Title>
-                        {publicLink ? <PublicLinkMark /> : null}
-                        <FileRowAside facts={facts} />
-                    </span>
+                    name
                 )}
             </ListView.ItemContent>
             <ListView.ItemAction>

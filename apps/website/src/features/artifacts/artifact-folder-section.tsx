@@ -28,7 +28,6 @@ export function ArtifactFolderSection({
     previews: ReadonlyMap<string, ArtifactMetadata[]>;
     serverId: string;
 }) {
-    const openOnPress = useLibraryItemPress();
     if (layout === 'list') {
         return (
             <GridListSection aria-label="Folders" className="artifact-file-run" id="folders">
@@ -49,43 +48,53 @@ export function ArtifactFolderSection({
     return (
         <GridListSection aria-label="Folders" className="artifact-folder-row" id="folders">
             {folders.map((entry) => (
-                <GridListItem
-                    className="artifact-tile artifact-tile--folder artifact-folder-trigger"
-                    data-move-target={dropTarget === entry.path || undefined}
-                    id={entry.path}
+                <ArtifactFolderTile
+                    dropTarget={dropTarget === entry.path}
+                    folder={entry}
                     key={entry.path}
-                    onPress={openOnPress(() => onOpen(entry.path))}
-                    textValue={entry.name}
-                >
-                    <ArtifactFolderTile
-                        folder={entry}
-                        previews={previews.get(entry.path) ?? []}
-                        serverId={serverId}
-                        within={artifactFolderWithin(entry.path, folder)}
-                    />
-                </GridListItem>
+                    onOpen={() => onOpen(entry.path)}
+                    previews={previews.get(entry.path) ?? []}
+                    serverId={serverId}
+                    within={artifactFolderWithin(entry.path, folder)}
+                />
             ))}
         </GridListSection>
     );
 }
 
 function ArtifactFolderTile({
+    dropTarget,
     folder,
+    onOpen,
     previews,
     serverId,
     within,
 }: {
+    dropTarget: boolean;
     folder: DriveFolder;
+    onOpen: () => void;
     previews: readonly ArtifactMetadata[];
     serverId: string;
     within: string;
 }) {
     const actions = useArtifactActionsContext();
+    const openOnPress = useLibraryItemPress();
     const peeks = useFolderPeeks(previews, serverId);
     const count = folderCountLabel(folder.file_count);
     const renaming = actions.renaming?.kind === 'folder' && actions.renaming.path === folder.path;
+    const name = (
+        <span className="artifact-tile__title artifact-tile__title--wrap">
+            {middleTruncatedName(folder.name)}
+        </span>
+    );
     return (
-        <>
+        <GridListItem
+            className="artifact-tile artifact-tile--folder artifact-folder-trigger"
+            data-move-target={dropTarget || undefined}
+            id={folder.path}
+            onPress={openOnPress(onOpen)}
+            textValue={folder.name}
+        >
             <span className="artifact-tile__well">
                 <ArtifactFolderIcon
                     previews={peeks}
@@ -94,22 +103,18 @@ function ArtifactFolderTile({
                 />
             </span>
             {renaming && actions.renaming ? (
-                <ArtifactInlineRename
-                    onDone={actions.endRename}
-                    serverId={serverId}
-                    target={actions.renaming}
-                />
+                <ArtifactInlineRename serverId={serverId} target={actions.renaming}>
+                    {name}
+                </ArtifactInlineRename>
             ) : (
                 <Tooltip closeDelay={0} delay={600}>
                     <Tooltip.Trigger role="presentation" tabIndex={-1}>
-                        <span className="artifact-tile__title artifact-tile__title--wrap">
-                            {middleTruncatedName(folder.name)}
-                        </span>
+                        {name}
                     </Tooltip.Trigger>
                     <Tooltip.Content>{folder.path}</Tooltip.Content>
                 </Tooltip>
             )}
             <span className="artifact-tile__meta">{within ? `${within} · ${count}` : count}</span>
-        </>
+        </GridListItem>
     );
 }

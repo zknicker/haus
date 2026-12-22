@@ -59,12 +59,29 @@ export function useLibrarySelection(
         return () => cancelAnimationFrame(frame);
     }, [current.focus, current.folder, current.keys, items, root]);
 
+    const follow = (from: string, to: string) => {
+        const focused = document.activeElement?.closest('[data-key]')?.getAttribute('data-key');
+        setPicked((state) =>
+            state.folder === folder && state.keys !== 'all' && state.keys.has(from)
+                ? {
+                      folder,
+                      focus: focused === from ? to : state.focus,
+                      keys: new Set([...state.keys].map((key) => (key === from ? to : key))),
+                  }
+                : state
+        );
+    };
+
     return {
         clear: () => setPicked({ folder, focus: null, keys: new Set() }),
+        follow,
         keys: current.keys,
         onChange: (keys) => setPicked({ folder, focus: null, keys }),
         pick: (next, key) => setPicked({ folder: next, focus: key, keys: new Set([key]) }),
-    } satisfies LibrarySelection & { pick: (folder: string, key: string) => void };
+    } satisfies LibrarySelection & {
+        follow: (from: string, to: string) => void;
+        pick: (folder: string, key: string) => void;
+    };
 }
 
 function handoff(folder: string) {

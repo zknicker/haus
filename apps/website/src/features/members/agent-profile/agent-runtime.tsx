@@ -102,7 +102,6 @@ export function AgentRuntimeDialog({
     serverId: string;
 }) {
     const configure = useAgentRuntime(serverId, agent.id);
-    const [isPending, startSave] = React.useTransition();
     const modelConnections = useModelConnections(serverId).data;
     return (
         <DialogSettingsLinks
@@ -114,18 +113,12 @@ export function AgentRuntimeDialog({
             <RuntimeDialog
                 agent={agent}
                 connections={modelConnections?.connections ?? []}
-                error={configure.error?.message ?? null}
                 onOpenChange={onOpenChange}
-                onSave={(draft) =>
-                    startSave(() =>
-                        configure.save(draft).then(
-                            () => onOpenChange(false),
-                            () => undefined
-                        )
-                    )
-                }
+                onSave={(draft) => {
+                    configure.save(draft).catch(() => undefined);
+                    onOpenChange(false);
+                }}
                 open={open}
-                pending={isPending}
                 runtimes={modelConnections?.runnerModels ?? []}
             />
         </DialogSettingsLinks>

@@ -2,6 +2,7 @@ import type { Agent, Trigger } from '@haus/api';
 import { Sheet } from '@heroui/react';
 import * as React from 'react';
 import { useTriggerDelete } from '../../../hooks/members/use-trigger-delete.ts';
+import { useHeld } from '../../../hooks/use-held.ts';
 import type { TriggerSheetMode } from './agent-trigger-model.ts';
 import { TriggerCreatePanel } from './trigger-create-panel.tsx';
 import { TriggerDetailPanel } from './trigger-detail-panel.tsx';
@@ -22,14 +23,11 @@ export function TriggerSheet({
 }) {
     const [secret, setSecret] = React.useState<TriggerMintedSecret | null>(null);
     const remove = useTriggerDelete(serverId, agent.id);
-    const held = React.useRef(mode);
-    if (mode) {
-        held.current = mode;
-    }
-    const shown = mode ?? held.current;
+    const shown = useHeld(mode);
+    const dialog = React.useRef<HTMLDivElement>(null);
+    const takeFocus = () => dialog.current?.focus();
 
     const close = () => {
-        remove.reset();
         setSecret(null);
         onOpenChange(false);
     };
@@ -46,13 +44,14 @@ export function TriggerSheet({
         >
             <Sheet.Backdrop>
                 <Sheet.Content className="w-[34rem]">
-                    <Sheet.Dialog>
+                    <Sheet.Dialog ref={dialog}>
                         <Sheet.CloseTrigger />
                         {shown?.kind === 'create' ? (
                             <TriggerCreatePanel
                                 agent={agent}
                                 onCancel={close}
                                 onCreated={(created, minted) => {
+                                    takeFocus();
                                     setSecret(minted);
                                     onCreated(created);
                                 }}
@@ -64,11 +63,14 @@ export function TriggerSheet({
                                 agent={agent}
                                 key={shown.trigger.id}
                                 onClose={close}
-                                onDelete={() => void remove.deleteTrigger(shown.trigger.id)}
+                                onDelete={() => {
+                                    void remove(shown.trigger.id);
+                                    close();
+                                }}
                                 onRotated={setSecret}
-                                removeError={remove.error}
                                 secret={secret?.triggerId === shown.trigger.id ? secret : null}
                                 serverId={serverId}
+                                takeFocus={takeFocus}
                                 trigger={shown.trigger}
                             />
                         ) : null}

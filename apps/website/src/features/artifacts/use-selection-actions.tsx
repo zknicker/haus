@@ -47,7 +47,7 @@ export function useSelectionActions(input: {
     const directory = useArtifactCreatorDirectory(serverId);
     const { saveFile } = useArtifactSave(serverId);
     const { downloadZip } = useArtifactZipDownload(serverId);
-    const move = useArtifactMoveMany(serverId);
+    const moveMany = useArtifactMoveMany(serverId);
     const [moving, setMoving] = React.useState<ArtifactMoveItem[] | null>(null);
     const [deleting, setDeleting] = React.useState<BulkDeletePlan | null>(null);
     const deletePlan = (items: readonly LibraryItem[]) =>
@@ -70,14 +70,10 @@ export function useSelectionActions(input: {
                 return;
             }
             const keys = new Set(paths.map(artifactPathKey));
-            move.moveMany(
+            moveMany(
                 items.filter((item) => keys.has(artifactPathKey(item.path))).map(moveItem),
                 to
-            ).catch((error: unknown) => {
-                toast.danger('Could not move these items', {
-                    description: error instanceof Error ? error.message : undefined,
-                });
-            });
+            );
         },
         run: (id, items) => {
             if (id !== 'copy-links' && !withinBatch(items.length)) {
@@ -131,8 +127,8 @@ export function useSelectionActions(input: {
                 target={moving}
             />
             <ArtifactBulkDeleteDialog
+                onClose={() => setDeleting(null)}
                 onDeleted={input.onDeleted}
-                onPlanChange={setDeleting}
                 plan={deleting}
                 serverId={serverId}
             />

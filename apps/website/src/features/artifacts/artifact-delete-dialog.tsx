@@ -1,7 +1,7 @@
 import { driveDeletedRetentionDays } from '@haus/api';
 import { AlertDialog, Button } from '@heroui/react';
-import * as React from 'react';
 import { useArtifactDelete } from '../../hooks/artifacts/use-artifact-delete.ts';
+import { useHeld } from '../../hooks/use-held.ts';
 
 export interface ArtifactDeleteTarget {
     artifactId: string;
@@ -10,63 +10,48 @@ export interface ArtifactDeleteTarget {
 }
 
 export function ArtifactDeleteDialog({
+    onClose,
     onDeleted,
-    onTargetChange,
     serverId,
     target,
 }: {
-    onDeleted?: () => void;
-    onTargetChange: (target: ArtifactDeleteTarget | null) => void;
+    onClose: () => void;
+    onDeleted?: (target: ArtifactDeleteTarget) => void;
     serverId: string;
     target: ArtifactDeleteTarget | null;
 }) {
-    const { error, remove, reset } = useArtifactDelete(serverId);
-    const [isPending, startDelete] = React.useTransition();
+    const remove = useArtifactDelete(serverId);
+    const shown = useHeld(target);
     const submit = () => {
-        if (!target) {
-            return;
+        if (target) {
+            remove(target.artifactId);
+            onClose();
+            onDeleted?.(target);
         }
-        const removing = remove(target.artifactId);
-        if (onDeleted) {
-            startDelete(() => removing.then(onDeleted, () => undefined));
-            return;
-        }
-        onTargetChange(null);
-        removing.catch(() => onTargetChange(target));
     };
     return (
         <AlertDialog.Backdrop
-            isDismissable={!isPending}
+            isDismissable
             isOpen={target !== null}
-            onOpenChange={(open) => {
-                if (!open) {
-                    reset();
-                    onTargetChange(null);
-                }
-            }}
+            onOpenChange={(open) => !open && onClose()}
         >
             <AlertDialog.Container size="sm">
                 <AlertDialog.Dialog>
                     <AlertDialog.Header>
                         <AlertDialog.Icon status="danger" />
-                        <AlertDialog.Heading>Delete “{target?.filename}”?</AlertDialog.Heading>
+                        <AlertDialog.Heading>Delete “{shown?.filename}”?</AlertDialog.Heading>
                     </AlertDialog.Header>
                     <AlertDialog.Body>
                         <p>
                             Its links stop working until someone restores it from Recently deleted,
                             within {driveDeletedRetentionDays} days.
                         </p>
-                        {error ? (
-                            <p className="text-danger" role="alert">
-                                {error}
-                            </p>
-                        ) : null}
                     </AlertDialog.Body>
                     <AlertDialog.Footer>
-                        <Button isDisabled={isPending} slot="close" variant="secondary">
+                        <Button slot="close" variant="secondary">
                             Cancel
                         </Button>
-                        <Button isPending={isPending} onPress={submit} variant="danger">
+                        <Button onPress={submit} variant="danger">
                             Delete
                         </Button>
                     </AlertDialog.Footer>

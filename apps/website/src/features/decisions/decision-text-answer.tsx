@@ -1,18 +1,21 @@
 import { chatMessageAuthoredContentMaxLength } from '@haus/api';
 import { PromptInput } from '@heroui-pro/react';
-import * as React from 'react';
+import { decisionDraftKey } from '../../hooks/decisions/use-answer-decision.ts';
+import { useFieldDraft } from '../../hooks/use-field-draft.ts';
 
 export function DecisionTextAnswer({
-    draft = '',
+    autoFocus,
+    decisionId,
     onSend,
     placeholder,
 }: {
-    draft?: string;
+    autoFocus: boolean;
+    decisionId: string;
     onSend: (text: string) => void;
     placeholder: string;
 }) {
-    const [text, setText] = React.useState(draft);
-    const answer = text.trim();
+    const draft = useFieldDraft(decisionDraftKey(decisionId), '');
+    const answer = draft.value.trim();
     return (
         <PromptInput
             onSubmit={() => {
@@ -20,16 +23,16 @@ export function DecisionTextAnswer({
                     onSend(answer);
                 }
             }}
-            onValueChange={setText}
+            onValueChange={draft.change}
             size="md"
             status="ready"
-            value={text}
+            value={draft.value}
         >
             <PromptInput.Shell>
                 <PromptInput.Content>
                     <PromptInput.TextArea
                         aria-label={placeholder}
-                        autoFocus
+                        autoFocus={autoFocus}
                         maxLength={chatMessageAuthoredContentMaxLength}
                         placeholder={placeholder}
                     />

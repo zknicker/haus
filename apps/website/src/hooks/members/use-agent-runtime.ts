@@ -6,10 +6,9 @@ import { agentShown } from './agent-shown.ts';
 
 export function useAgentRuntime(serverId: string, agentId: string) {
     const { client } = hausTrpc.useUtils();
-    const { error, write } = useInstantWrite('inline');
+    const { write } = useInstantWrite('inline');
 
     return {
-        error,
         save: (draft: Pick<ConfigureAgentInput, 'modelId' | 'runtimeId' | 'reasoningEffort'>) =>
             withSavingToast(() =>
                 savedOrThrow(

@@ -1,12 +1,16 @@
 import type { Decision, DecisionAnswer } from '@haus/api';
 import { Button } from '@heroui/react';
 import * as React from 'react';
+import { requestChatComposerFocus } from '../../commands/chat-composer-focus.ts';
 import {
     type DecisionAnswerFailure,
+    decisionDraftKey,
     useAnswerDecision,
 } from '../../hooks/decisions/use-answer-decision.ts';
 import { useAgentMark } from '../../hooks/members/use-agents.ts';
 import { useHumanDirectory } from '../../hooks/servers/use-human-directory.ts';
+import { useFieldDraft } from '../../hooks/use-field-draft.ts';
+import { useInlineFailure } from '../../lib/use-inline-failure.ts';
 import { OpenDecisionChatCard } from './decision-chat-card.tsx';
 import { decisionAnswerFailureCopy } from './decision-copy.ts';
 import { DecisionButtons, DecisionOptionSummary } from './decision-options.tsx';
@@ -16,7 +20,6 @@ import { ResolvedDecision } from './resolved-decision.tsx';
 interface AnswerAttempt {
     decisionId: string;
     failure: DecisionAnswerFailure | null;
-    value: DecisionAnswer;
 }
 
 export function MessageDecision({
@@ -33,6 +36,7 @@ export function MessageDecision({
     const humans = useHumanDirectory(serverId);
     const askerMark = useAgentMark(serverId, decision.askerAgentId);
     const answer = useAnswerDecision(serverId);
+    const { fail } = useInlineFailure();
     const [latest, setLatest] = React.useState<AnswerAttempt | null>(null);
     const attempt = latest?.decisionId === decision.id ? latest : null;
     const addressee = humans.name(decision.addresseeUserId);
@@ -50,9 +54,13 @@ export function MessageDecision({
         );
     }
     const send = (value: DecisionAnswer) => {
-        setLatest({ decisionId: decision.id, failure: null, value });
+        setLatest({ decisionId: decision.id, failure: null });
+        requestChatComposerFocus();
         void answer(decision, value).then((failure) => {
-            setLatest({ decisionId: decision.id, failure, value });
+            setLatest({ decisionId: decision.id, failure });
+            if (failure) {
+                fail(new Error(decisionAnswerFailureCopy[failure]));
+            }
         });
     };
     return (
@@ -61,7 +69,7 @@ export function MessageDecision({
                 <AddresseeDecision
                     asker={asker}
                     decision={decision}
-                    failed={attempt}
+                    failure={attempt?.failure ?? null}
                     key={decision.id}
                     onAnswer={send}
                 />
@@ -81,29 +89,31 @@ export function MessageDecision({
 function AddresseeDecision({
     asker,
     decision,
-    failed,
+    failure,
     onAnswer,
 }: {
     asker: string;
     decision: Extract<Decision, { status: 'open' }>;
-    failed: AnswerAttempt | null;
+    failure: DecisionAnswerFailure | null;
     onAnswer: (value: DecisionAnswer) => void;
 }) {
-    const draft = failed?.value.kind === 'text' ? failed.value.text : '';
-    const [writing, setWriting] = React.useState(draft !== '');
-    const [feedback, setFeedback] = React.useState(failed?.failure ?? null);
+    const draft = useFieldDraft(decisionDraftKey(decision.id), '');
+    const [opened, setOpened] = React.useState<boolean>();
+    const [feedback, setFeedback] = React.useState(failure);
     return (
         <>
-            {writing ? (
+            {(opened ?? draft.isEditing) ? (
                 <div className="flex min-w-0 flex-col items-start gap-1">
                     <DecisionTextAnswer
-                        draft={draft}
+                        autoFocus={opened === true}
+                        decisionId={decision.id}
                         onSend={(text) => onAnswer({ kind: 'text', text })}
                         placeholder={`Reply to ${asker}`}
                     />
                     <Button
                         onPress={() => {
-                            setWriting(false);
+                            draft.revert();
+                            setOpened(false);
                             setFeedback(null);
                         }}
                         size="sm"
@@ -116,7 +126,7 @@ function AddresseeDecision({
                 <DecisionButtons
                     onAnswer={(optionIndex) => onAnswer({ kind: 'option', optionIndex })}
                     onWrite={() => {
-                        setWriting(true);
+                        setOpened(true);
                         setFeedback(null);
                     }}
                     options={decision.options}

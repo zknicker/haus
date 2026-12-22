@@ -35,14 +35,14 @@ export function decisionKeysActive(presence: Pick<TabPresence, 'focusedPane' | '
 }
 
 export function decisionKey(
-    event: Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'key' | 'metaKey' | 'target'>
+    event: Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'key' | 'metaKey' | 'repeat' | 'target'>
 ) {
     if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) {
         return null;
     }
     const index = ['1', '2', '3', '4'].indexOf(event.key);
     if (index >= 0) {
-        return { index, kind: 'answer' } satisfies DecisionKey;
+        return event.repeat ? null : ({ index, kind: 'answer' } satisfies DecisionKey);
     }
     if (event.key === 'j') {
         return { kind: 'move', step: 1 } satisfies DecisionKey;

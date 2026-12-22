@@ -95,12 +95,16 @@ function selectAgentIds(agents: Agent[]) {
 function createAppearanceSelector() {
     let previous: { agents: Agent[]; key: string } | null = null;
     return (agents: Agent[]) => {
-        const key = agents
-            .map(
-                (agent) =>
-                    `${agent.id}:${agent.handle}:${agent.displayName}:${agent.avatarUrl ?? ''}`
-            )
-            .join('|');
+        const key = JSON.stringify(
+            agents.map((agent) => [
+                agent.id,
+                agent.handle,
+                agent.displayName,
+                agent.avatarUrl,
+                agent.avatarColor,
+                agent.color,
+            ])
+        );
         if (previous?.key !== key) {
             previous = { agents, key };
         }

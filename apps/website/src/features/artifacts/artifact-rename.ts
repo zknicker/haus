@@ -1,7 +1,7 @@
 import { artifactPathParent, parseArtifactPath } from '@haus/api';
 
 export type ArtifactRenameTarget =
-    | { kind: 'file'; path: string; revisionId: string }
+    | { artifactId: string; kind: 'file'; path: string; revisionId: string }
     | { kind: 'folder'; path: string };
 
 export type RenameCandidate =
@@ -28,6 +28,10 @@ export function renameCandidate(target: ArtifactRenameTarget, name: string) {
     return (
         next.path === target.path ? { status: 'unchanged' } : { status: 'ready', to: next.path }
     ) satisfies RenameCandidate;
+}
+
+export function renamedRowKey(target: ArtifactRenameTarget, to: string) {
+    return target.kind === 'file' ? target.artifactId : to;
 }
 
 export function renameMove(target: ArtifactRenameTarget, to: string) {

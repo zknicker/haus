@@ -21,6 +21,13 @@ export function ArtifactFileTile({
     const actions = useArtifactActionsContext();
     const openOnPress = useLibraryItemPress();
     const { artifact, facts, publicLink } = row;
+    const renaming = actions.renaming?.kind === 'file' && actions.renaming.path === artifact.path;
+    const name = (
+        <span className="artifact-tile__title">
+            <span className="truncate">{artifact.filename}</span>
+            {publicLink ? <PublicLinkMark /> : null}
+        </span>
+    );
     return (
         <GridListItem
             {...opensPlace}
@@ -35,18 +42,12 @@ export function ArtifactFileTile({
                 </span>
                 <span className="artifact-tile__caption">
                     <span className="artifact-tile__text">
-                        {actions.renaming?.kind === 'file' &&
-                        actions.renaming.path === artifact.path ? (
-                            <ArtifactInlineRename
-                                onDone={actions.endRename}
-                                serverId={serverId}
-                                target={actions.renaming}
-                            />
+                        {renaming && actions.renaming ? (
+                            <ArtifactInlineRename serverId={serverId} target={actions.renaming}>
+                                {name}
+                            </ArtifactInlineRename>
                         ) : (
-                            <span className="artifact-tile__title">
-                                <span className="truncate">{artifact.filename}</span>
-                                {publicLink ? <PublicLinkMark /> : null}
-                            </span>
+                            name
                         )}
                         <span className="artifact-tile__meta">
                             <ArtifactRowMeta facts={facts} />
