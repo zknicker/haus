@@ -5,7 +5,7 @@ import { editRunner } from '../../../apps/computer/src/invocations/editor.ts';
 import { viewImageRunner } from '../../../apps/computer/src/invocations/files.ts';
 import { executeInvocation } from '../../../apps/computer/src/invocations/handler-run.ts';
 import { inlinePayloads } from '../../../apps/computer/src/invocations/operation.ts';
-import { invocationToolOutcome } from '../../../apps/runner/src/invocations/invocation-client.ts';
+import { invocationToolOutcome } from '../../../apps/runner/src/invocations/invocation-text.ts';
 import { editorCommandOf, refusedInput } from '../../../apps/runner/src/tools/editor-command.ts';
 import { editOutcome } from '../../../apps/runner/src/tools/pdf-view.ts';
 import { shellCommandOf } from '../../../apps/runner/src/tools/shell-command.ts';

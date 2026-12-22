@@ -10,8 +10,7 @@ import {
 } from './app-place-model.ts';
 
 const computerRepos = 'features/computers/computer-repos-section.tsx';
-const githubAddOrganization = 'features/settings/github/github-add-organization.tsx';
-const githubOrgSection = 'features/settings/github/github-org-section.tsx';
+const githubActions = 'features/settings/github/github-install-actions.tsx';
 
 export const computerAppPlaces: readonly AppPlace[] = [
     {
@@ -26,10 +25,11 @@ export const computerAppPlaces: readonly AppPlace[] = [
         task: 'Connect GitHub and install the Haus GitHub App on an organization',
         path: ['Settings', 'GitHub', 'Add organization'],
         who: 'owner-or-admin',
+        note: 'It is the + beside the page title.',
         anchors: [
             settingsEntry(),
             settingsSection('github'),
-            label(githubAddOrganization, 'Add organization'),
+            label(githubActions, 'Add organization'),
         ],
     },
     {
@@ -100,10 +100,11 @@ export const computerAppPlaces: readonly AppPlace[] = [
         task: "Add a repo to the Server's list by name",
         path: ['Settings', 'GitHub', '(the organization)', 'Add repository'],
         who: 'owner-or-admin',
+        note: 'It is the + beside the organization.',
         anchors: [
             settingsEntry(),
             settingsSection('github'),
-            label(githubOrgSection, 'Add repository'),
+            label(githubActions, 'Add repository'),
         ],
     },
     {
@@ -115,7 +116,7 @@ export const computerAppPlaces: readonly AppPlace[] = [
         anchors: [
             settingsEntry(),
             settingsSection('github'),
-            label(githubOrgSection, 'Manage access on GitHub'),
+            label(githubActions, 'Manage access on GitHub'),
         ],
     },
     {
