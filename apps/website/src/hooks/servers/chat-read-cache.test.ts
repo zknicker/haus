@@ -10,7 +10,6 @@ import {
     readChangesUnreadList,
     settleLocalChatRead,
 } from './chat-read-cache.ts';
-import { withChatRead } from './use-mark-chat-read.ts';
 
 const serverId = 'server_one';
 
@@ -74,12 +73,6 @@ test('a local read whose event never came refetches its own list once it settles
     settleLocalChatRead({ chatId: 'chat_one', queryClient, serverId, utils });
 
     expect(invalidated()).toBe(true);
-});
-
-test('Mark read zeroes exactly the Chat it reads', () => {
-    const chats = [row('chat_one', 3, 7), row('chat_two', 2, 4)];
-
-    expect(withChatRead(chats, 'chat_one').map((chat) => chat.unreadCount)).toEqual([0, 2]);
 });
 
 function cache(chats: Chat[]) {

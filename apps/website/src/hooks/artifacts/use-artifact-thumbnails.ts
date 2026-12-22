@@ -1,8 +1,6 @@
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
 
-const unbatched = { context: { skipBatch: true } };
-
 export interface ArtifactThumbnailTarget {
     artifactId: string;
     revisionId: string;
@@ -16,7 +14,7 @@ export function useArtifactThumbnailUrls(
         targets.map((target) =>
             t.artifact.thumbnail(
                 { artifact_id: target.artifactId, revision_id: target.revisionId, serverId },
-                { ...queryPolicy.syncedSnapshot, staleTime: 60_000, trpc: unbatched }
+                { ...queryPolicy.syncedSnapshot, staleTime: 60_000 }
             )
         )
     );
@@ -32,12 +30,7 @@ export function useArtifactThumbnailUrl(
 ) {
     const query = hausTrpc.artifact.thumbnail.useQuery(
         { artifact_id: target.artifactId, revision_id: target.revisionId, serverId },
-        {
-            ...queryPolicy.syncedSnapshot,
-            enabled: options.enabled,
-            staleTime: 60_000,
-            trpc: unbatched,
-        }
+        { ...queryPolicy.syncedSnapshot, enabled: options.enabled, staleTime: 60_000 }
     );
     return query.data?.status === 'ready' ? query.data.thumbnail_url : undefined;
 }

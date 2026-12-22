@@ -1,21 +1,22 @@
 import { hausTrpc } from '../../lib/haus-server.tsx';
+import { useInstantWrite } from '../../lib/instant-write.ts';
+import { artifactsRemovedShown } from './artifact-shown.ts';
 
 export function useArtifactDeleteMany(serverId: string) {
-    const utils = hausTrpc.useUtils();
-    const remove = hausTrpc.artifact.deleteMany.useMutation({
-        onSuccess: async () => {
-            await Promise.all([
-                utils.artifact.list.invalidate(),
-                utils.artifact.creators.invalidate(),
-                utils.artifact.get.invalidate(),
-            ]);
-        },
-    });
+    const { client } = hausTrpc.useUtils();
+    const { error, reset, write } = useInstantWrite('inline');
     return {
-        error: remove.error?.message ?? null,
-        isPending: remove.isPending,
+        error: error?.message ?? null,
         removeMany: (artifactIds: readonly string[]) =>
-            remove.mutateAsync({ artifact_ids: [...artifactIds], serverId }),
-        reset: remove.reset,
+            write({
+                field: `delete:${crypto.randomUUID()}`,
+                record: `drive:${serverId}`,
+                send: () =>
+                    client.artifact.deleteMany.mutate({ artifact_ids: [...artifactIds], serverId }),
+                saved: ({ deleted, missing }) =>
+                    artifactsRemovedShown(serverId, [...deleted, ...missing]),
+                shows: artifactsRemovedShown(serverId, artifactIds),
+            }),
+        reset,
     };
 }

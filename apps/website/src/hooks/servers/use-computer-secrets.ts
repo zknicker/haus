@@ -20,7 +20,6 @@ export function useComputerSecretsRefresh(target: ComputerSecretsTarget) {
         onSuccess: () => {
             void utils.computer.list.invalidate({ serverId: target.serverId });
         },
-        trpc: { context: { skipBatch: true } },
     });
 
     const refresh = async (entry: ComputerVault, use?: VaultUse) => {

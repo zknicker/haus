@@ -1,5 +1,7 @@
 import { hausTrpc } from '../../lib/haus-server.tsx';
+import { savedOrThrow, useInstantWrite } from '../../lib/instant-write.ts';
 import { queryPolicy } from '../../lib/query-policy.ts';
+import { publicLinkRemovedShown } from './artifact-shown.ts';
 
 export function useArtifactPublicLink(serverId: string, artifactId: string) {
     const query = hausTrpc.artifact.publicLink.useQuery(
@@ -11,14 +13,8 @@ export function useArtifactPublicLink(serverId: string, artifactId: string) {
 
 export function useArtifactPublicLinkMutations(serverId: string) {
     const utils = hausTrpc.useUtils();
+    const { write } = useInstantWrite('inline');
     const share = hausTrpc.artifact.share.useMutation({
-        onSuccess: (result) =>
-            utils.artifact.publicLink.setData(
-                { artifact_id: result.artifact_id, serverId },
-                result
-            ),
-    });
-    const unshare = hausTrpc.artifact.unshare.useMutation({
         onSuccess: (result) =>
             utils.artifact.publicLink.setData(
                 { artifact_id: result.artifact_id, serverId },
@@ -33,8 +29,15 @@ export function useArtifactPublicLinkMutations(serverId: string) {
             }
             return link.url;
         },
-        disable: async (artifactId: string) => {
-            await unshare.mutateAsync({ artifact_id: artifactId, serverId });
-        },
+        disable: (artifactId: string) =>
+            savedOrThrow(
+                write({
+                    field: 'publicLink',
+                    record: `artifact:${artifactId}`,
+                    send: () =>
+                        utils.client.artifact.unshare.mutate({ artifact_id: artifactId, serverId }),
+                    shows: publicLinkRemovedShown(serverId, artifactId),
+                })
+            ),
     };
 }

@@ -5,11 +5,11 @@ import { getQueryKey } from '@trpc/react-query';
 import * as React from 'react';
 import type { Root } from 'react-dom/client';
 import { pageCardTarget } from '../../features/chats/artifact-card.tsx';
+import { splitArtifactFences } from '../../features/chats/artifact-fences.ts';
 import {
     bindWorkspaceTargetToAgent,
     type DrivePageTarget,
 } from '../../features/chats/haus-resource-link.ts';
-import { splitArtifactFences } from '../../features/servers/chat/artifact-message.tsx';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { installFakeDom } from '../../test-support/fake-dom.ts';
 import { useDrivePage } from './use-drive-page.ts';

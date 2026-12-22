@@ -1,5 +1,6 @@
 import type { UpdateAgentConversationStyleInput } from '@haus/api';
 import { hausTrpc } from '../../lib/haus-server.tsx';
+import { savedOrThrow, shown, useInstantWrite } from '../../lib/instant-write.ts';
 import { queryPolicy } from '../../lib/query-policy.ts';
 
 export type AgentConversationStyleChange = Pick<
@@ -15,23 +16,37 @@ export function useAgentConversationStyle(serverId: string, agentId: string, ena
 }
 
 export function useUpdateAgentConversationStyle(serverId: string, agentId: string) {
-    const utils = hausTrpc.useUtils();
-    const mutation = hausTrpc.agent.updateConversationStyle.useMutation({
-        onSuccess: () => utils.agent.conversationStyle.invalidate({ agentId, serverId }),
-    });
+    const { client } = hausTrpc.useUtils();
+    const { error, write } = useInstantWrite('inline');
 
     return {
-        ...mutation,
-        save: (change: AgentConversationStyleChange) =>
-            mutation.mutateAsync({
-                agentId,
-                serverId,
-                ...(change.conversationStyle === undefined
+        error,
+        save: ({ conversationStyle, signatureEmoji }: AgentConversationStyleChange) => {
+            const change = {
+                ...(conversationStyle === undefined
                     ? {}
-                    : { conversationStyle: change.conversationStyle?.trim() || null }),
-                ...(change.signatureEmoji === undefined
-                    ? {}
-                    : { signatureEmoji: change.signatureEmoji }),
-            }),
+                    : { conversationStyle: conversationStyle?.trim() || null }),
+                ...(signatureEmoji === undefined ? {} : { signatureEmoji }),
+            };
+            return savedOrThrow(
+                write({
+                    field: 'conversationStyle',
+                    record: `agent:${agentId}`,
+                    send: () =>
+                        client.agent.updateConversationStyle.mutate({
+                            agentId,
+                            serverId,
+                            ...change,
+                        }),
+                    shows: [
+                        shown(
+                            hausTrpc.agent.conversationStyle,
+                            { agentId, serverId },
+                            (current) => ({ ...current, ...change })
+                        ),
+                    ],
+                })
+            );
+        },
     };
 }

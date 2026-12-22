@@ -17,7 +17,7 @@ export async function withSavingToast<T>(
         return result;
     } catch (error) {
         toast.close(toastId);
-        toast.danger('Save failed', { description: getErrorMessage(error) });
+        showSaveError(error);
         throw error;
     }
 }
@@ -26,11 +26,13 @@ export async function withSaveErrorToast<T>(operation: () => Promise<T>) {
     try {
         return await operation();
     } catch (error) {
-        toast.danger('Save failed', { description: getErrorMessage(error) });
+        showSaveError(error);
         throw error;
     }
 }
 
-function getErrorMessage(error: unknown) {
-    return error instanceof Error ? error.message : 'Try saving again.';
+export function showSaveError(error: unknown) {
+    toast.danger('Save failed', {
+        description: error instanceof Error ? error.message : 'Try saving again.',
+    });
 }

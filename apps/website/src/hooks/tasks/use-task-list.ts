@@ -9,9 +9,9 @@ export function useTaskList(
     filters: TaskListFilters,
     { enabled = true }: { enabled?: boolean } = {}
 ) {
-    const { data, error, isPending } = hausTrpc.task.list.useQuery(
+    const { data, error, isLoading, isPending } = hausTrpc.task.list.useQuery(
         { ...filters, serverId },
         { ...queryPolicy.syncedSnapshot, enabled }
     );
-    return { data, error, isPending };
+    return { data, error, isLoading, isPending };
 }

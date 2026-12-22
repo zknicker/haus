@@ -1,4 +1,10 @@
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+    keepPreviousData,
+    type QueryClient,
+    queryOptions,
+    useQuery,
+    useQueryClient,
+} from '@tanstack/react-query';
 import * as React from 'react';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import {
@@ -8,27 +14,29 @@ import {
     turnOutlinesKey,
 } from '../members/turn-outlines.ts';
 
-export function useTaskRunOutlines(input: {
-    agentId: string | null;
-    enabled: boolean;
+export function taskRunOutlinesQueryOptions({
+    agentId,
+    queryClient,
+    serverId,
+    utils,
+    ...input
+}: {
+    agentId: string;
+    queryClient: QueryClient;
     runIds: readonly string[];
     serverId: string;
+    utils: Pick<ReturnType<typeof hausTrpc.useUtils>, 'client'>;
 }) {
-    const { agentId, enabled, serverId } = input;
-    const client = useQueryClient();
-    const utils = hausTrpc.useUtils();
     const runIds = [...input.runIds].sort();
-    const outlines = useQuery({
-        enabled: enabled && Boolean(agentId) && runIds.length > 0,
-        placeholderData: keepPreviousData,
+    return queryOptions({
         queryFn: () =>
             readTurnOutlines({
-                agentId: agentId ?? '',
-                client,
+                agentId,
+                client: queryClient,
                 fetch: async (pending) =>
                     (
                         await utils.client.agent.executionOutlines.query({
-                            agentId: agentId ?? '',
+                            agentId,
                             runIds: pending,
                             serverId,
                         })
@@ -36,11 +44,34 @@ export function useTaskRunOutlines(input: {
                 runIds,
                 serverId,
             }),
-        queryKey: [...turnOutlinesKey(serverId, agentId ?? ''), runIds],
+        queryKey: [...turnOutlinesKey(serverId, agentId), runIds],
         refetchOnReconnect: false,
         retry: false,
         staleTime: (query) =>
             query.state.data?.every(isSettledOutlineEntry) ? Number.POSITIVE_INFINITY : 0,
     });
-    return React.useMemo(() => indexOutlines(outlines.data), [outlines.data]);
+}
+
+export function useTaskRunOutlines(input: {
+    agentId: string | null;
+    enabled: boolean;
+    runIds: readonly string[];
+    serverId: string;
+}) {
+    const { agentId, enabled, runIds, serverId } = input;
+    const queryClient = useQueryClient();
+    const utils = hausTrpc.useUtils();
+    const { data, isLoading } = useQuery({
+        ...taskRunOutlinesQueryOptions({
+            agentId: agentId ?? '',
+            queryClient,
+            runIds,
+            serverId,
+            utils,
+        }),
+        enabled: enabled && Boolean(agentId) && runIds.length > 0,
+        placeholderData: keepPreviousData,
+    });
+    const outlines = React.useMemo(() => indexOutlines(data), [data]);
+    return { isLoading, outlines };
 }

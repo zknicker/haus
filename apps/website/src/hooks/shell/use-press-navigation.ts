@@ -17,11 +17,11 @@ export function usePressNavigationWith(
         latest.current = { href, navigate, onPress };
     });
 
-    return React.useCallback(
-        (element: HTMLElement | null) =>
-            element ? bindPressNavigation(element, latest, pressed) : undefined,
-        []
-    );
+    const unbind = React.useRef<(() => void) | null>(null);
+    return React.useCallback((element: HTMLElement | null) => {
+        unbind.current?.();
+        unbind.current = element ? bindPressNavigation(element, latest, pressed) : null;
+    }, []);
 }
 
 interface PressNavigation {

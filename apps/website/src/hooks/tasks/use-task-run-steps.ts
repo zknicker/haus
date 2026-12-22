@@ -2,8 +2,11 @@ import * as React from 'react';
 import { buildRunStepsView } from '../../features/tasks/run-steps/run-steps-model.ts';
 import { sliceJournal, type WorkWindow } from '../../features/tasks/run-steps/work-window.ts';
 import { useTurnTraceNow } from '../../features/turn-trace/use-turn-trace-now.ts';
+import { useSettledTurnJournal } from '../members/use-settled-turn-journal.ts';
 import { useTurnJournal } from '../members/use-turn-journal.ts';
 import type { TaskRun } from './task-runs.ts';
+
+const unread = { presentation: null };
 
 export function shouldReadRunJournal(input: { opened: boolean; run: TaskRun }) {
     return input.run.status === 'running' || input.opened;
@@ -19,14 +22,21 @@ export function useTaskRunSteps(input: {
 }) {
     const { agentId, run, serverId, span } = input;
     const live = run.status === 'running';
-    const { presentation } = useTurnJournal({
+    const reads = shouldReadRunJournal(input);
+    const [followed] = React.useState(live);
+    const relayed = useTurnJournal({
         access: 'journal',
         agentId,
-        enabled: shouldReadRunJournal(input),
+        enabled: reads && followed,
         live,
         runId: run.runId,
         serverId,
     });
+    const settled = useSettledTurnJournal(
+        { agentId, runId: run.runId, serverId },
+        reads && !followed
+    );
+    const { presentation } = followed ? relayed : reads ? settled : unread;
     const tracksNow = live && span.isLast;
     const now = useTurnTraceNow(tracksNow);
     const view = React.useMemo(() => {

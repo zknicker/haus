@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { serverSettingsRoute } from '../../features/servers/server-routes.ts';
 import {
     type DesktopTabCommands,
@@ -19,6 +20,13 @@ export function useSettingsOpener(slug: string, navigate: (path: string) => void
             current.navigate(path);
         }
     }, []);
+}
+
+export function useSettingsPageOpener() {
+    const navigate = useNavigate();
+    const tabs = useOptionalDesktopTabs();
+    return (path: string) =>
+        tabs ? openSettingsTab(tabs, path, currentOpenGesture()) : navigate(path);
 }
 
 export function openSettingsTab(

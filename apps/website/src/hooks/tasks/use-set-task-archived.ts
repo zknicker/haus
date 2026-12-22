@@ -1,19 +1,23 @@
-import type { Task } from '@haus/api';
 import { showTaskUpdateError } from '../../features/tasks/task-update-error.ts';
-import { useArchiveTask } from './use-archive-task.ts';
-import { useUnarchiveTask } from './use-unarchive-task.ts';
+import { hausTrpc } from '../../lib/haus-server.tsx';
+import { useInstantWrite } from '../../lib/instant-write.ts';
+import { savedTaskShown, taskArchivedShown, type TaskVersion } from './task-cache.ts';
 
 export function useSetTaskArchived() {
-    const archive = useArchiveTask();
-    const unarchive = useUnarchiveTask();
-    return {
-        isPending: archive.isPending || unarchive.isPending,
-        set: (task: Pick<Task, 'id' | 'serverId' | 'version'>, archived: boolean) => {
-            const mutation = archived ? archive : unarchive;
-            mutation.mutate(
-                { expectedVersion: task.version, serverId: task.serverId, taskId: task.id },
-                { onError: showTaskUpdateError }
-            );
-        },
-    };
+    const { client } = hausTrpc.useUtils();
+    const { write } = useInstantWrite(showTaskUpdateError);
+    return (task: TaskVersion, archived: boolean) =>
+        write({
+            field: 'archived',
+            record: `task:${task.id}`,
+            send: (expectedVersion) =>
+                client.task[archived ? 'archive' : 'unarchive'].mutate({
+                    expectedVersion,
+                    serverId: task.serverId,
+                    taskId: task.id,
+                }),
+            saved: (answer) => savedTaskShown(answer.task),
+            shows: taskArchivedShown(task, archived),
+            version: { expected: task.version, of: (answer) => answer.task.version },
+        });
 }

@@ -1,5 +1,6 @@
 import { hausTrpc } from '../../lib/haus-server.tsx';
-import { refreshAgent } from './agent-refresh.ts';
+import { savedOrThrow, useInstantWrite } from '../../lib/instant-write.ts';
+import { agentShown } from './agent-shown.ts';
 
 export interface AgentIdentityDraft {
     description: string;
@@ -8,20 +9,35 @@ export interface AgentIdentityDraft {
 }
 
 export function useAgentIdentity(serverId: string, agentId: string) {
-    const utils = hausTrpc.useUtils();
-    const mutation = hausTrpc.agent.updateProfile.useMutation({
-        onSuccess: () => refreshAgent(utils, serverId, agentId),
-    });
+    const { client } = hausTrpc.useUtils();
+    const { error, write } = useInstantWrite('inline');
 
     return {
-        ...mutation,
-        save: (identity: AgentIdentityDraft) =>
-            mutation.mutateAsync({
-                agentId,
-                description: identity.description.trim() || null,
-                displayName: identity.displayName.trim(),
-                handleChange: identity.handleChange,
-                serverId,
-            }),
+        error,
+        save: (identity: AgentIdentityDraft) => {
+            const { handleChange } = identity;
+            const description = identity.description.trim() || null;
+            const displayName = identity.displayName.trim();
+            return savedOrThrow(
+                write({
+                    field: 'identity',
+                    record: `agent:${agentId}`,
+                    send: () =>
+                        client.agent.updateProfile.mutate({
+                            agentId,
+                            description,
+                            displayName,
+                            handleChange,
+                            serverId,
+                        }),
+                    shows: agentShown(serverId, agentId, (agent) => ({
+                        ...agent,
+                        description,
+                        displayName,
+                        handle: handleChange?.to ?? agent.handle,
+                    })),
+                })
+            );
+        },
     };
 }

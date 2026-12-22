@@ -10,7 +10,7 @@ export function useAnswerDecision(serverId: string) {
     const utils = hausTrpc.useUtils();
     const mutation = hausTrpc.decision.answer.useMutation();
 
-    const answer = async (
+    return async (
         decision: Pick<Decision, 'chatId' | 'id' | 'messageId'>,
         value: DecisionAnswer
     ) => {
@@ -40,8 +40,6 @@ export function useAnswerDecision(serverId: string) {
         noteAnnotated();
         return null;
     };
-
-    return { answer, isPending: mutation.isPending };
 }
 
 export function decisionAnswerFailure(code: string | undefined) {

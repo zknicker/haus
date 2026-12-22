@@ -1,9 +1,13 @@
 import type { Agent, AgentLifecycleEvent } from '@haus/api';
 import { useQueryClient } from '@tanstack/react-query';
+import { getQueryKey } from '@trpc/react-query';
 import * as React from 'react';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { useTargetedReadCoalescer } from '../../lib/targeted-read-coalescer.ts';
-import { invalidateSettledAgentHistory } from '../agents/agent-history-cache.ts';
+import {
+    invalidateSettledAgentHistory,
+    recoverServerAgentHistory,
+} from '../agents/agent-history-cache.ts';
 import { invalidateIssueActivity } from '../realtime/issue-reads.ts';
 import { useSubscriptionRestart } from '../realtime/use-subscription-restart.ts';
 
@@ -19,7 +23,21 @@ export function useAgentLifecycleEvents(serverId: string | undefined) {
         events: Map<string, AgentLifecycleEvent>;
         serverId: string | undefined;
     }>({ events: new Map(), serverId });
-    const restart = useSubscriptionRestart('agent.onLifecycle', serverId);
+    const restart = useSubscriptionRestart('agent.onLifecycle', serverId, () => {
+        if (serverId) {
+            invalidateIssueActivity(coalescer, serverId);
+            recoverServerAgentHistory(coalescer, serverId);
+            for (const read of [
+                hausTrpc.agent.activity,
+                hausTrpc.agent.deliveryState,
+                hausTrpc.agent.get,
+                hausTrpc.agent.list,
+                hausTrpc.stats.live,
+            ]) {
+                coalescer.invalidate({ queryKey: getQueryKey(read, { serverId }) });
+            }
+        }
+    });
 
     const { reset } = hausTrpc.agent.onLifecycle.useSubscription(
         { serverId: serverId ?? '' },
@@ -73,15 +91,7 @@ export function useAgentLifecycleEvents(serverId: string | undefined) {
                     ]);
                 }
             },
-            onStarted: () => {
-                restart.started();
-                if (serverId) {
-                    void Promise.all([
-                        utils.agent.get.invalidate(undefined, { exact: false }),
-                        utils.agent.list.invalidate({ serverId }),
-                    ]);
-                }
-            },
+            onStarted: () => restart.started(),
         }
     );
 

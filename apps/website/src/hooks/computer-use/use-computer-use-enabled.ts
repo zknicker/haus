@@ -1,27 +1,25 @@
 import { hausTrpc } from '../../lib/haus-server.tsx';
+import { useInstantWrite } from '../../lib/instant-write.ts';
+import { showSaveError } from '../../lib/saving-toast.ts';
+import { computerShown } from '../servers/computer-shown.ts';
 
-export function useSetComputerUseEnabled(serverId: string) {
-    const utils = hausTrpc.useUtils();
-    const input = { serverId };
+export function useComputerUseEnabled(serverId: string, computerId: string) {
+    const { client } = hausTrpc.useUtils();
+    const { write } = useInstantWrite(showSaveError);
 
-    return hausTrpc.computer.setComputerUse.useMutation({
-        onMutate: async ({ computerId, enabled }) => {
-            await utils.computer.list.cancel(input);
-            const previous = utils.computer.list.getData(input);
-            utils.computer.list.setData(input, (computers) =>
-                computers?.map((computer) =>
-                    computer.id === computerId
-                        ? { ...computer, computerUseEnabled: enabled }
-                        : computer
-                )
-            );
-            return { previous };
-        },
-        onError: (_error, _variables, context) => {
-            if (context?.previous) {
-                utils.computer.list.setData(input, context.previous);
-            }
-            void utils.computer.list.invalidate(input);
-        },
-    });
+    return {
+        setEnabled: (enabled: boolean) =>
+            write({
+                field: 'computerUseEnabled',
+                record: `computer:${computerId}`,
+                send: () =>
+                    client.computer.setComputerUse.mutate({ computerId, enabled, serverId }),
+                shows: [
+                    computerShown(serverId, computerId, (computer) => ({
+                        ...computer,
+                        computerUseEnabled: enabled,
+                    })),
+                ],
+            }),
+    };
 }

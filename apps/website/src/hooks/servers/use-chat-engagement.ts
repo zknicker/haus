@@ -1,6 +1,8 @@
 import type { ChatEngagement, ChatEngagementEvent, ChatEngagements } from '@haus/api';
+import { getQueryKey } from '@trpc/react-query';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
+import { useTargetedReadCoalescer } from '../../lib/targeted-read-coalescer.ts';
 import { useChatLost } from '../realtime/use-chat-lost.ts';
 import { useSubscriptionRestart } from '../realtime/use-subscription-restart.ts';
 
@@ -13,6 +15,7 @@ export function useChatEngagement(
 ) {
     const chatId = useChatLost(serverId, ownChatId) ? undefined : ownChatId;
     const utils = hausTrpc.useUtils();
+    const coalescer = useTargetedReadCoalescer();
     const enabled = chatId !== undefined;
     const input = { chatId: chatId ?? '', serverId };
     const query = hausTrpc.chat.engagements.useQuery(input, {
@@ -23,7 +26,7 @@ export function useChatEngagement(
     const restart = useSubscriptionRestart(
         'chat.onEngagement',
         serverId,
-        undefined,
+        () => coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.chat.engagements, input) }),
         `${serverId}:${chatId ?? ''}`,
         chatId
     );
@@ -43,12 +46,7 @@ export function useChatEngagement(
                 onEnded?.(event);
             }
         },
-        onStarted: () => {
-            restart.started();
-            if (chatId !== undefined) {
-                void utils.chat.engagements.invalidate({ chatId, serverId });
-            }
-        },
+        onStarted: () => restart.started(),
     });
 
     return query.data?.engagements ?? noEngagements;

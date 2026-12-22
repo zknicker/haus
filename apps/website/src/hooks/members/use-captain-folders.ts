@@ -1,14 +1,10 @@
 import type { CaptainFolders } from '@haus/api';
 import * as React from 'react';
 import { hausTrpc } from '../../lib/haus-server.tsx';
+import { shown, useInstantWrite } from '../../lib/instant-write.ts';
 import { queryPolicy } from '../../lib/query-policy.ts';
-import {
-    applyCreate,
-    applyDelete,
-    applyMove,
-    applyRename,
-    noCaptainFolders,
-} from './captain-folder-cache.ts';
+import { showSaveError } from '../../lib/saving-toast.ts';
+import { applyCreate, applyDelete, applyMove, applyRename } from './captain-folder-cache.ts';
 
 export function useCaptainFolders(serverId: string) {
     return (
@@ -20,56 +16,56 @@ export function useCaptainFolders(serverId: string) {
 }
 
 export function useCaptainFolderActions(serverId: string) {
-    const utils = hausTrpc.useUtils();
-    const list = utils.captainFolder.list;
-    const input = { serverId };
-    const optimistic = {
-        onError: (_error: unknown, _variables: unknown, context: Snapshot | undefined) => {
-            list.setData(input, context?.previous);
-        },
-        onSettled: () => list.invalidate(input),
-        onSuccess: (folders: CaptainFolders) => list.setData(input, folders),
-    };
-    const patch = async (change: (folders: CaptainFolders) => CaptainFolders) => {
-        await list.cancel(input);
-        const previous = list.getData(input);
-        list.setData(input, change(previous ?? noCaptainFolders));
-        return { previous } satisfies Snapshot;
-    };
-    const create = hausTrpc.captainFolder.create.useMutation({
-        ...optimistic,
-        onMutate: ({ agentId, name }) =>
-            patch((folders) =>
-                applyCreate(folders, `pending-${crypto.randomUUID()}`, name, agentId)
-            ),
-    }).mutate;
-    const rename = hausTrpc.captainFolder.rename.useMutation({
-        ...optimistic,
-        onMutate: ({ folderId, name }) => patch((folders) => applyRename(folders, folderId, name)),
-    }).mutate;
-    const remove = hausTrpc.captainFolder.delete.useMutation({
-        ...optimistic,
-        onMutate: ({ folderId }) => patch((folders) => applyDelete(folders, folderId)),
-    }).mutate;
-    const move = hausTrpc.captainFolder.move.useMutation({
-        ...optimistic,
-        onMutate: ({ agentId, folderId }) =>
-            patch((folders) => applyMove(folders, agentId, folderId)),
-    }).mutate;
-    return React.useMemo(
-        () => ({
-            create: (name: string, agentId?: string) => create({ agentId, name, serverId }),
+    const { client } = hausTrpc.useUtils();
+    const { write } = useInstantWrite(showSaveError);
+
+    return React.useMemo(() => {
+        const folder = client.captainFolder;
+        const listShown = (change: (folders: CaptainFolders) => CaptainFolders) => [
+            shown(hausTrpc.captainFolder.list, { serverId }, change),
+        ];
+        const save = (
+            field: string,
+            change: (folders: CaptainFolders) => CaptainFolders,
+            send: () => Promise<CaptainFolders>
+        ) =>
+            void write({
+                field,
+                record: `captainFolders:${serverId}`,
+                saved: (folders) => listShown(() => folders),
+                send,
+                shows: listShown(change),
+            });
+
+        return {
+            create: (name: string, agentId?: string) => {
+                const pendingId = `pending-${crypto.randomUUID()}`;
+                save(
+                    pendingId,
+                    (folders) => applyCreate(folders, pendingId, name, agentId),
+                    () => folder.create.mutate({ agentId, name, serverId })
+                );
+            },
             move: (agentId: string, folderId: string | null) =>
-                move({ agentId, folderId, serverId }),
-            remove: (folderId: string) => remove({ folderId, serverId }),
-            rename: (folderId: string, name: string) => rename({ folderId, name, serverId }),
-        }),
-        [create, move, remove, rename, serverId]
-    );
+                save(
+                    `home:${agentId}`,
+                    (folders) => applyMove(folders, agentId, folderId),
+                    () => folder.move.mutate({ agentId, folderId, serverId })
+                ),
+            remove: (folderId: string) =>
+                save(
+                    `folder:${folderId}`,
+                    (folders) => applyDelete(folders, folderId),
+                    () => folder.delete.mutate({ folderId, serverId })
+                ),
+            rename: (folderId: string, name: string) =>
+                save(
+                    `name:${folderId}`,
+                    (folders) => applyRename(folders, folderId, name),
+                    () => folder.rename.mutate({ folderId, name, serverId })
+                ),
+        };
+    }, [client, serverId, write]);
 }
 
 export type CaptainFolderActions = ReturnType<typeof useCaptainFolderActions>;
-
-interface Snapshot {
-    previous: CaptainFolders | undefined;
-}

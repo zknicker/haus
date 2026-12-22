@@ -1,7 +1,5 @@
 import type { CaptainFolders } from '@haus/api';
 
-export const noCaptainFolders: CaptainFolders = { folders: [] };
-
 export function applyCreate(folders: CaptainFolders, id: string, name: string, agentId?: string) {
     const filed = agentId ? applyMove(folders, agentId, null) : folders;
     return {

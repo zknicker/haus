@@ -1,15 +1,20 @@
 import { hausTrpc } from '../../lib/haus-server.tsx';
-import { refreshAgent } from './agent-refresh.ts';
+import { useInstantWrite } from '../../lib/instant-write.ts';
+import { agentShown } from './agent-shown.ts';
 
 export function useAgentProactiveWork(serverId: string, agentId: string) {
-    const utils = hausTrpc.useUtils();
-    const mutation = hausTrpc.agent.setProactiveWork.useMutation({
-        onSuccess: () => refreshAgent(utils, serverId, agentId),
-    });
+    const { client } = hausTrpc.useUtils();
+    const { error, write } = useInstantWrite('inline');
 
     return {
-        ...mutation,
+        error,
         setProactiveWork: (proactiveWork: boolean) =>
-            mutation.mutate({ agentId, proactiveWork, serverId }),
+            void write({
+                field: 'proactiveWork',
+                record: `agent:${agentId}`,
+                send: () =>
+                    client.agent.setProactiveWork.mutate({ agentId, proactiveWork, serverId }),
+                shows: agentShown(serverId, agentId, (agent) => ({ ...agent, proactiveWork })),
+            }),
     };
 }

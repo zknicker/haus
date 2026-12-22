@@ -27,7 +27,7 @@ const link: ArtifactPublicLink = {
     url: 'https://haus.test/f/abcdefghijklmnopqrstuvwxyz012345',
 };
 
-test('enable shows the link at once and disable clears it, with no extra reads', async () => {
+test('enable shows the link from its answer, and disable clears it and asks once more', async () => {
     const harness = await mount();
     expect(harness.view.link).toBeNull();
     let url = '';
@@ -38,7 +38,12 @@ test('enable shows the link at once and disable clears it, with no extra reads',
     expect(harness.view.link).toEqual(link);
     await harness.act(() => harness.view.actions.disable(artifactId));
     expect(harness.view.link).toBeNull();
-    expect(harness.paths).toEqual(['artifact.publicLink', 'artifact.share', 'artifact.unshare']);
+    expect(harness.paths).toEqual([
+        'artifact.publicLink',
+        'artifact.share',
+        'artifact.unshare',
+        'artifact.publicLink',
+    ]);
     await harness.unmount();
 });
 

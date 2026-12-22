@@ -72,19 +72,16 @@ export function useOnePasswordConnect(target: ComputerSecretsTarget, computerNam
             return;
         }
         try {
-            await utils.client.computerSecrets.connect.mutate(
-                {
-                    ...target,
-                    account,
-                    items: reply.items,
-                    use,
-                    secondaryFields: reply.secondaryFields,
-                    serviceAccountName: reply.serviceAccountName,
-                    token: reply.token,
-                    vault,
-                },
-                { context: { skipBatch: true } }
-            );
+            await utils.client.computerSecrets.connect.mutate({
+                ...target,
+                account,
+                items: reply.items,
+                use,
+                secondaryFields: reply.secondaryFields,
+                serviceAccountName: reply.serviceAccountName,
+                token: reply.token,
+                vault,
+            });
             void utils.computer.list.invalidate({ serverId: target.serverId });
             if (run === attempt.current) {
                 setState({ vault, step: 'connected' });

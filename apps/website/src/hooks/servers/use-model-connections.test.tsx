@@ -52,11 +52,15 @@ describe('model connection edits', () => {
             () => ({ connections: [] })
         );
         const target = { connectionId: 'mcn_team', serverId };
-        await harness.act(() => hook().rename.mutateAsync({ ...target, label: 'Team plan' }));
-        await harness.act(() => hook().makeDefault.mutateAsync(target));
-        await harness.act(() => hook().setWebSearch.mutateAsync({ ...target, enabled: false }));
-        await harness.act(() => hook().setEnabled.mutateAsync({ ...target, enabled: false }));
-        await harness.act(() => hook().remove.mutateAsync(target));
+        harness.queryClient.setQueryData(listKey, {
+            connections: [testConnection({ id: 'mcn_team', webSearch: true })],
+            runnerModels: null,
+        });
+        await harness.act(() => hook().rename('mcn_team', 'Team plan'));
+        await harness.act(() => hook().makeDefault('mcn_team'));
+        await harness.act(() => hook().setWebSearch('mcn_team', false));
+        await harness.act(() => hook().setEnabled('mcn_team', false));
+        await harness.act(() => hook().remove('mcn_team'));
         expect(harness.calls).toEqual([
             mutation('modelConnections.rename', { ...target, label: 'Team plan' }),
             mutation('modelConnections.makeDefault', target),
@@ -80,19 +84,10 @@ describe('row edits', () => {
                 return testConnection({ id: 'mcn_team' });
             }
         );
-        const target = { connectionId: 'mcn_team', serverId };
-        await harness.act(() =>
-            hook()
-                .makeDefault.mutateAsync(target)
-                .catch(() => undefined)
-        );
-        expect(hook().makeDefault.error?.message).toBe('Haus could not reorder the connections.');
-        await harness.act(() => hook().setWebSearch.mutateAsync({ ...target, enabled: true }));
-        expect(
-            [hook().makeDefault, hook().remove, hook().setEnabled, hook().setWebSearch].map(
-                (edit) => edit.error?.message ?? null
-            )
-        ).toEqual([null, null, null, null]);
+        await harness.act(() => hook().makeDefault('mcn_team'));
+        expect(hook().error?.message).toBe('Haus could not reorder the connections.');
+        await harness.act(() => hook().setWebSearch('mcn_team', true));
+        expect(hook().error).toBeUndefined();
         await mounted.unmount();
     });
 });
@@ -106,29 +101,22 @@ describe('web search', () => {
             provider: 'gemini',
             webSearch: true,
         });
-        let refuse: (cause: Error) => void = () => undefined;
+        const answer = Promise.withResolvers();
         const { harness, hook, mounted } = await mountHook(
             () => useModelConnectionEdits(serverId),
-            () =>
-                new Promise((_resolve, reject) => {
-                    refuse = reject;
-                })
+            () => answer.promise
         );
         const webSearch = () =>
             harness.queryClient
                 .getQueryData<ModelConnectionsRead>(listKey)
                 ?.connections.map((connection) => connection.webSearch);
         harness.queryClient.setQueryData(listKey, { connections: [gemini], runnerModels: null });
-        const saving = hook().setWebSearch.mutateAsync({
-            connectionId: 'mcn_gemini',
-            enabled: false,
-            serverId,
-        });
-        await harness.act(() => Promise.resolve());
+        const saving = hook().setWebSearch('mcn_gemini', false);
         expect(webSearch()).toEqual([false]);
-        refuse(new Error('The Server refused.'));
-        await harness.act(() => saving.catch(() => undefined));
+        answer.reject(new Error('The Server refused.'));
+        await harness.act(() => saving);
         expect(webSearch()).toEqual([true]);
+        expect(hook().error?.message).toBe('The Server refused.');
         await mounted.unmount();
     });
 });

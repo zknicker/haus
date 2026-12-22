@@ -4,7 +4,7 @@ import type {
     ArtifactLibraryPage,
     ArtifactListInput,
 } from '@haus/api';
-import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
+import { infiniteQueryOptions, keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { getQueryKey } from '@trpc/react-query';
 import * as React from 'react';
 import { hausTrpc } from '../../lib/haus-server.tsx';
@@ -18,32 +18,33 @@ export interface ArtifactLibraryFilters {
     sort: Pick<ArtifactListInput, 'direction' | 'order'>;
 }
 
+export function artifactLibraryQueryOptions(
+    { client }: Pick<ReturnType<typeof hausTrpc.useUtils>, 'client'>,
+    serverId: string,
+    filters: ArtifactLibraryFilters
+) {
+    const input = libraryInput(serverId, filters);
+    return infiniteQueryOptions({
+        ...queryPolicy.syncedSnapshot,
+        getNextPageParam: (lastPage: ArtifactLibraryPage) => lastPage.next_offset ?? undefined,
+        initialPageParam: 0,
+        queryFn: async ({ pageParam }) =>
+            await client.artifact.list.query({ ...input, offset: pageParam }),
+        queryKey: getQueryKey(hausTrpc.artifact.list, input, 'infinite'),
+    });
+}
+
 export function useArtifactLibrary(
     serverId: string,
     filters: ArtifactLibraryFilters,
     options: { enabled?: boolean } = {}
 ) {
     const utils = hausTrpc.useUtils();
-    const query = filters.query.trim();
-    const input = {
-        ...(filters.creator ? { creator: filters.creator } : {}),
-        kind: filters.kind,
-        direction: filters.sort.direction,
-        order: filters.sort.order,
-        prefix: filters.folder,
-        query,
-        recursive: query !== '',
-        serverId,
-    };
+    const input = libraryInput(serverId, filters);
     const result = useInfiniteQuery({
-        ...queryPolicy.syncedSnapshot,
+        ...artifactLibraryQueryOptions(utils, serverId, filters),
         enabled: options.enabled ?? true,
-        getNextPageParam: (lastPage: ArtifactLibraryPage) => lastPage.next_offset ?? undefined,
-        initialPageParam: 0,
         placeholderData: keepPreviousData,
-        queryFn: async ({ pageParam }) =>
-            await utils.client.artifact.list.query({ ...input, offset: pageParam }),
-        queryKey: getQueryKey(hausTrpc.artifact.list, input, 'infinite'),
     });
     const pages = result.data?.pages;
     const artifacts = React.useMemo(() => dedupeArtifacts(pages), [pages]);
@@ -80,6 +81,20 @@ export function useArtifactLibrary(
 }
 
 export type ArtifactLibrary = ReturnType<typeof useArtifactLibrary>;
+
+function libraryInput(serverId: string, filters: ArtifactLibraryFilters) {
+    const query = filters.query.trim();
+    return {
+        ...(filters.creator ? { creator: filters.creator } : {}),
+        kind: filters.kind,
+        direction: filters.sort.direction,
+        order: filters.sort.order,
+        prefix: filters.folder,
+        query,
+        recursive: query !== '',
+        serverId,
+    };
+}
 
 function dedupeArtifacts(pages: readonly ArtifactLibraryPage[] | undefined) {
     const seen = new Set<string>();

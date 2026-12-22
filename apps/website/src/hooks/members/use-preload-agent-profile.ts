@@ -4,6 +4,7 @@ import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
 import { serverRouteModules } from '../../routes/app/server-route-modules.ts';
 import { crewTaskListInput } from '../tasks/use-captain-crew.ts';
+import { preloadCaptainPanelReads } from './captain-panel-reads.ts';
 
 export type AgentProfilePreload = 'profile' | 'record';
 
@@ -15,7 +16,7 @@ export function usePreloadAgentProfile(
     const { slug = '' } = useParams();
 
     return React.useCallback(() => {
-        void serverRouteModules.agent().catch(() => undefined);
+        serverRouteModules.agent.preload();
         const server = slug ? utils.server.bySlug.getData({ slug }) : undefined;
         if (!(agentId && server)) {
             return;
@@ -26,7 +27,7 @@ export function usePreloadAgentProfile(
             return;
         }
         void utils.agent.deliveryState.prefetch(input, queryPolicy.syncedSnapshot);
-        void serverRouteModules.chat().catch(() => undefined);
+        serverRouteModules.chat.preload();
         void utils.task.list.prefetch(crewTaskListInput(server.id), queryPolicy.syncedSnapshot);
         if (server.role !== 'member') {
             void utils.reminder.list.prefetch(input, queryPolicy.syncedSnapshot);
@@ -37,8 +38,11 @@ export function usePreloadAgentProfile(
 
 export function usePreloadAgentRecord(serverId: string, agentId: string) {
     const utils = hausTrpc.useUtils();
+    const { slug = '' } = useParams();
     return React.useCallback(() => {
-        void serverRouteModules.agent().catch(() => undefined);
-        void utils.agent.get.prefetch({ agentId, serverId }, queryPolicy.syncedSnapshot);
-    }, [agentId, serverId, utils]);
+        serverRouteModules.agent.preload();
+        const role = utils.server.bySlug.getData({ slug })?.role;
+        const canOperate = role === 'owner' || role === 'admin';
+        void preloadCaptainPanelReads({ agentId, canOperate, serverId, utils });
+    }, [agentId, serverId, slug, utils]);
 }

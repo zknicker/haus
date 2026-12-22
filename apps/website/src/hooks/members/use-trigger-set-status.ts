@@ -1,18 +1,20 @@
 import type { TriggerStatus } from '@haus/api';
 import { hausTrpc } from '../../lib/haus-server.tsx';
-import { withSaveErrorToast } from '../../lib/saving-toast.ts';
+import { useInstantWrite } from '../../lib/instant-write.ts';
+import { showSaveError } from '../../lib/saving-toast.ts';
+import { triggerShown } from './trigger-shown.ts';
 
-export function useTriggerSetStatus(serverId: string, agentId: string) {
-    const utils = hausTrpc.useUtils();
-    const mutation = hausTrpc.trigger.setStatus.useMutation({
-        onSuccess: () => utils.trigger.list.invalidate({ agentId, serverId }),
-    });
+export function useTriggerSetStatus(serverId: string) {
+    const { client } = hausTrpc.useUtils();
+    const { write } = useInstantWrite(showSaveError);
 
     return {
-        ...mutation,
         setStatus: (triggerId: string, status: TriggerStatus) =>
-            withSaveErrorToast(() => mutation.mutateAsync({ serverId, status, triggerId })).catch(
-                () => undefined
-            ),
+            void write({
+                field: 'status',
+                record: `trigger:${triggerId}`,
+                send: () => client.trigger.setStatus.mutate({ serverId, status, triggerId }),
+                shows: triggerShown(serverId, triggerId, (trigger) => ({ ...trigger, status })),
+            }),
     };
 }

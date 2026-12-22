@@ -1,18 +1,23 @@
 import { hausTrpc } from '../../lib/haus-server.tsx';
-import { withSaveErrorToast } from '../../lib/saving-toast.ts';
-import { refreshAgent } from './agent-refresh.ts';
+import { useInstantWrite } from '../../lib/instant-write.ts';
+import { showSaveError } from '../../lib/saving-toast.ts';
+import { agentShown } from './agent-shown.ts';
 
 export function useAgentModelConnection(serverId: string, agentId: string) {
-    const utils = hausTrpc.useUtils();
-    const mutation = hausTrpc.modelConnections.assignAgent.useMutation({
-        onSuccess: () => refreshAgent(utils, serverId, agentId),
-    });
+    const { client } = hausTrpc.useUtils();
+    const { write } = useInstantWrite(showSaveError);
 
     return {
-        ...mutation,
         assign: (connectionId: string | null) =>
-            withSaveErrorToast(() =>
-                mutation.mutateAsync({ agentId, connectionId, serverId })
-            ).catch(() => undefined),
+            write({
+                field: 'modelConnectionId',
+                record: `agent:${agentId}`,
+                send: () =>
+                    client.modelConnections.assignAgent.mutate({ agentId, connectionId, serverId }),
+                shows: agentShown(serverId, agentId, (agent) => ({
+                    ...agent,
+                    modelConnectionId: connectionId,
+                })),
+            }),
     };
 }

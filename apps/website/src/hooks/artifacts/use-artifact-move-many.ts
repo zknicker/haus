@@ -1,4 +1,7 @@
+import { artifactPathBasename } from '@haus/api';
 import { hausTrpc } from '../../lib/haus-server.tsx';
+import { savedOrThrow, useInstantWrite } from '../../lib/instant-write.ts';
+import { artifactsMovedShown } from './artifact-shown.ts';
 import { artifactMoveMessage } from './use-artifact-move.ts';
 
 export type ArtifactMoveItem =
@@ -6,25 +9,37 @@ export type ArtifactMoveItem =
     | { kind: 'folder'; path: string };
 
 export function useArtifactMoveMany(serverId: string) {
-    const utils = hausTrpc.useUtils();
-    const move = hausTrpc.artifact.moveMany.useMutation({
-        onSuccess: async () => {
-            await Promise.all([utils.artifact.list.invalidate(), utils.artifact.get.invalidate()]);
-        },
-    });
+    const { client } = hausTrpc.useUtils();
+    const { error, reset, write } = useInstantWrite('inline');
     return {
-        error: move.error ? artifactMoveMessage(move.error) : null,
-        isPending: move.isPending,
+        error: error ? artifactMoveMessage(error) : null,
         moveMany: (items: readonly ArtifactMoveItem[], toFolder: string) =>
-            move.mutateAsync({
-                items: items.map((item) =>
-                    item.kind === 'file'
-                        ? { base_revision_id: item.revisionId, path: item.path }
-                        : { path: item.path }
-                ),
-                serverId,
-                to_folder: toFolder,
-            }),
-        reset: move.reset,
+            savedOrThrow(
+                write({
+                    field: `move:${crypto.randomUUID()}`,
+                    record: `drive:${serverId}`,
+                    send: () =>
+                        client.artifact.moveMany.mutate({
+                            items: items.map((item) =>
+                                item.kind === 'file'
+                                    ? { base_revision_id: item.revisionId, path: item.path }
+                                    : { path: item.path }
+                            ),
+                            serverId,
+                            to_folder: toFolder,
+                        }),
+                    saved: (answer) => artifactsMovedShown(serverId, answer.items),
+                    shows: artifactsMovedShown(
+                        serverId,
+                        items.map(({ path }) => ({ from: path, to: pathIn(toFolder, path) }))
+                    ),
+                })
+            ),
+        reset,
     };
+}
+
+function pathIn(folder: string, path: string) {
+    const name = artifactPathBasename(path);
+    return folder ? `${folder}/${name}` : name;
 }

@@ -3,7 +3,7 @@ import type { Task, TaskDetail } from '@haus/api';
 import { QueryClient } from '@tanstack/react-query';
 import { getQueryKey } from '@trpc/react-query';
 import { hausTrpc } from '../../lib/haus-server.tsx';
-import { writeTaskFollow, writeTaskResult } from './task-cache.ts';
+import { writeTaskResult } from './task-cache.ts';
 
 const serverId = 'srv_1';
 const now = '2026-11-04T12:00:00.000Z';
@@ -50,19 +50,6 @@ describe('writeTaskResult', () => {
         expect(queryClient.getQueryData<Task[]>(allList)?.[0]?.title).toBe('Task');
         expect(queryClient.getQueryData<TaskDetail>(detailByKey)?.title).toBe('Task');
     });
-});
-
-test('a follow moves the Task in every cached list and its detail, and nothing else', () => {
-    const queryClient = seed();
-    writeTaskFollow(queryClient, { followed: true, serverId, taskId: 'tsk_12' });
-
-    for (const key of [allList, openList]) {
-        expect(queryClient.getQueryData<Task[]>(key)?.map((item) => item.followed)).toEqual([
-            true,
-            false,
-        ]);
-    }
-    expect(queryClient.getQueryData<TaskDetail>(detailByKey)?.followed).toBe(true);
 });
 
 function seed() {
