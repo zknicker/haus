@@ -120,8 +120,8 @@ These replace `server.onUpdate` and its `scope` enum. All payloads live in
 | `agent.onContextUpdated` | `{ serverId, agentId }` | Every member | `agent.context` (agentId). Published when the runner stores a newer snapshot of the Agent's current session (specs/sessions.md, "Context") |
 | `computer.onUpdated` | `{ serverId, computerId \| null }` | Every member | `server.bySlug`, `computer.list`, `computer.systemLog` (computerId, else all), `agent.activeActivity`, `agent.deliveryState`, `agent.list`, `stats.live` |
 | `computer.onDesktopActivity` | `{ serverId, computerId }` | Every member | `computer.desktopActivity` (computerId). Volatile: published when a `desktop` invocation is sent to that Device and when it settles, is refused on resend, or expires (specs/computer-use.md#stop-agent-input). Mounted by the Device page's Access section only |
-| `mcp.onUpdated` | `{ serverId }` | Every member | `mcp.list`, `mcp.amazonProduct`, `mcp.amazonProductDetail` |
-| `repo.onUpdated` | `{ serverId }` | Every member | `repo.list`, `repo.reachable`. Published when a repo is added or removed, and when a Device's folder for one is linked, changed, removed, or recorded as a Haus clone (ADR 0064) |
+| `mcp.onUpdated` | `{ serverId }` | Every member | `mcp.list`, `mcp.amazonProduct`, `mcp.amazonProductDetail`, `github.installations`, `github.installCandidates`, `repo.access`, `repo.reachable`. Also published when a GitHub installation is linked, unlinked, or changed |
+| `repo.onUpdated` | `{ serverId }` | Every member | `repo.list`, `repo.access`. Published when a repo is added or removed, and when a Device's folder for one is linked, changed, removed, or recorded as a Haus clone (ADR 0064) |
 | `server.onUpdated` | `{ serverId }` | Every member | `server.bySlug`, `server.list` |
 | `member.onUpdated` | `{ serverId, memberId }` | Every member | `member.get` (memberId), `member.list`, `chat.list` (rows name human authors and participants), `server.bySlug` |
 | `invitation.onUpdated` | `{ serverId }` | Owner/Admin, the same authority as `invitation.list` | `invitation.list` |
@@ -506,7 +506,7 @@ on a trigger. These are the triggers.
 
 | Trigger | Action |
 | --- | --- |
-| Stream start (first start, resubscribe after a socket reconnect, restart after a failure) | The stream reconciles only its owned reads through the coalescer (`coalescer.reconcileStart`, `lib/start-reconciliation.ts`), refetching those fetched before this start: the message, reaction, read, follow, claim, and work streams **bulk-refetch the active Server's cached transcript lists** (below) plus their own non-entity reads (`chat.list`, `chat.search`, `claim.list`, Cloud Agent lists per their table rows); Server-level streams invalidate their table row. The volatile streams (`agent.onActivity`, `agent.onLifecycle`, `chat.onEngagement`) re-read their live projections on every start. |
+| Stream start (first start, resubscribe after a socket reconnect, restart after a failure) | The stream reconciles only its owned reads through the coalescer (`coalescer.reconcileStart`, `lib/start-reconciliation.ts`), refetching those that may have missed a change (below): the message, reaction, read, follow, claim, and work streams **bulk-refetch the active Server's cached transcript lists** (below) plus their own non-entity reads (`chat.list`, `chat.search`, `claim.list`, Cloud Agent lists per their table rows); Server-level streams invalidate their table row. The volatile streams (`agent.onActivity`, `agent.onLifecycle`, `chat.onEngagement`) re-read their live projections on every start. |
 | Stream error or completion | Any end that is not a refusal, including a normal completion, restarts that one stream with capped exponential backoff (1 s → 30 s; `hooks/realtime/subscription-restart.ts`). Siblings are untouched. The restart recovers on its start, above. An unsubscribe the App made (unmount, a disabled or changed input, such as a tab switch hiding a chat view) is not a completion: tRPC reports it as one, and `useSubscriptionRestart` ignores it. |
 | Socket reconnect | No pass of its own. Every stream resubscribes on the new socket and its start reconciles its reads. A read no stream owns hears no event, so a socket gap cannot stale it beyond its normal staleness. |
 | Window focus (browser `visibilitychange`/`focus`, and Electron `BrowserWindow` focus through the desktop bridge into `focusManager`) | Refetch active reads whose data is older than the focus stale window, **3 minutes**; `chat.message` never refetches on focus, transcript lists refetch in bulk. A quick alt-tab is silent. The pass runs 500 ms after the return (`lib/query-focus.ts`): a wake that also drops the socket reconnects first, and the focus pass then finds the reads its start reconciliation refreshed fresh, or joins their fetch in flight, so one wake reads each read once. |
@@ -516,12 +516,16 @@ on a trigger. These are the triggers.
 Server registers a stream's topic listener before tRPC answers `started`, so a read the App sends
 after hearing `started` cannot miss an event that stream would deliver, while a read sent before
 it can (it may snapshot before a commit whose event published before the listener existed). Each
-start takes a mark; reads whose data, or whose fetch in flight, began before the mark are
-cancelled if in flight and refetched, and reads fetched after it are skipped, which keeps a first
-launch to at most one extra read per owned read that loaded before its stream started. Fetch
-begins come from the query cache's `fetch` action; a hydrated read, a cancel-and-restart, or a
-read fetched before the marks were installed counts as before. A burst of starts after a
-reconnect shares one 50 ms settle window (capped at 250 ms), judged against the latest start.
+start takes a mark; reads fetched after it are skipped. A read whose data, or whose fetch in
+flight, began before it is kept only when the Server proves it current. The Server counts each
+announced event per Server and stream (`apps/server/src/realtime/changes.ts`), and stamps every
+`/trpc` answer with the count from before its calls ran (`x-haus-realtime-mark`). After the start
+the App asks `server.changes` for each stream's last count. A read stamped at or after that count
+saw every change; an older one is cancelled if in flight and refetched. The count lives in one
+Server process, so an answer from another process, an unmarked or hydrated read, a stream not named
+in the answer, and a failed `server.changes` are all refetched. Fetch begins come from the query
+cache's `fetch` action. A burst of starts after a reconnect shares one 50 ms settle window (capped
+at 250 ms), judged against the latest start.
 Agent lifecycle streams own activity only: an Agent's missed message recovers like a human's.
 
 **Bulk list recovery.** Entities are never recovered one by one, and entity queries never join
@@ -732,8 +736,9 @@ covering anything the e2e does not.
     dirty set survives the first and clears only after the second, and the entity ends current.
   - **Held direct entity fetch**: an initial `chat.message` fetch is held; a reaction event
     cancels it and the refetch wins.
-  - **Start reconciliation**: a first start and a resubscribe each refetch reads fetched before
-    them, a read in flight across a start is cancelled and refetched, a read fetched after the
+  - **Start reconciliation**: a first start and a resubscribe each refetch reads that began before
+    their stream's last change and keep those that began after it, in flight or landed; an unmarked
+    read or one from another Server process is refetched, a read fetched after the
     start is skipped, and a burst of starts refetches each read once.
   - **Aborted seed**: a list read in flight across Server or Chat loss lands and seeds nothing.
 - Projections and dependencies: a search result never seeds (claim-anchor and Thread-anchor

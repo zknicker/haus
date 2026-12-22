@@ -9,11 +9,12 @@ import { useWebOpenClicks } from '../../features/shell/use-web-open-clicks.ts';
 import { HausUpdateProvider } from '../../features/updates/use-haus-update.ts';
 import { useDesktopDockBadge } from '../../hooks/desktop/use-desktop-dock-badge.ts';
 import { useChats } from '../../hooks/servers/use-chats.ts';
-import { useIdleChatWarming } from '../../hooks/servers/use-idle-chat-warming.ts';
+import { useIdleWarming } from '../../hooks/servers/use-idle-warming.ts';
 import { useServer } from '../../hooks/servers/use-server.ts';
 import { useUnreadCount } from '../../hooks/servers/use-unread-count.ts';
 import { useShellVariantSync } from '../../hooks/shell/use-shell-variant.ts';
 import { useUnfocusableAppMain } from '../../hooks/shell/use-unfocusable-app-main.ts';
+import { useActiveTasks } from '../../hooks/tasks/use-active-task.ts';
 import { isElectronDesktopApp } from '../../lib/desktop-bridge.ts';
 import type { ServerDetail } from '../../lib/haus-server.tsx';
 import { DesktopServerLayout } from './desktop-server-layout.tsx';
@@ -54,7 +55,7 @@ export function ServerLayout() {
     const canOperate = server.data.role === 'owner' || server.data.role === 'admin';
     return (
         <HausUpdateProvider canOperate={canOperate} serverId={server.data.id}>
-            <ChatListEffects serverId={server.data.id} />
+            <ChatListEffects canOperate={canOperate} serverId={server.data.id} />
             <TopbarProvider>
                 <CommandMenuProvider>
                     {isElectronDesktopApp() ? (
@@ -103,9 +104,10 @@ function WebServerLayout({
     );
 }
 
-function ChatListEffects({ serverId }: { serverId: string }) {
-    const chats = useChats(serverId);
+function ChatListEffects({ canOperate, serverId }: { canOperate: boolean; serverId: string }) {
+    const chats = useChats(serverId).data;
+    const tasks = useActiveTasks(serverId).data;
     useDesktopDockBadge(useUnreadCount(serverId).count);
-    useIdleChatWarming(serverId, chats.data);
+    useIdleWarming({ canOperate, chats, serverId, tasks });
     return null;
 }

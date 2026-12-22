@@ -12,6 +12,7 @@ export function useIssueUpdatedStream(serverId: string | undefined) {
         if (serverId) {
             invalidateIssueLists(coalescer, serverId);
             invalidateIssueDetails(coalescer, serverId);
+            invalidateOpenDecisions(coalescer, serverId);
         }
     });
     const { reset } = hausTrpc.issue.onUpdated.useSubscription(

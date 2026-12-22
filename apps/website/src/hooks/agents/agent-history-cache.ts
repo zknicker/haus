@@ -7,6 +7,7 @@ import type {
 import type { Query, QueryClient } from '@tanstack/react-query';
 import { getQueryKey } from '@trpc/react-query';
 import { hausTrpc } from '../../lib/haus-server.tsx';
+import type { TargetedReadCoalescer } from '../../lib/targeted-read-coalescer.ts';
 
 export function patchAgentActivityHistory(queryClient: QueryClient, event: AgentActivityEvent) {
     for (const query of queryClient.getQueryCache().findAll({ queryKey: activityHistoryKey })) {
@@ -33,22 +34,18 @@ export function patchAgentActivityHistory(queryClient: QueryClient, event: Agent
     }
 }
 
-export function invalidateServerAgentHistory(queryClient: QueryClient, serverId: string) {
-    const onServer = (query: Query) => activityInputOf(query)?.serverId === serverId;
-    return Promise.all([
-        queryClient.invalidateQueries({ predicate: onServer, queryKey: activityHistoryKey }),
-        queryClient.invalidateQueries({
-            predicate: onServer,
-            queryKey: getQueryKey(hausTrpc.agent.turns, undefined, 'query'),
-        }),
-        queryClient.invalidateQueries({
-            queryKey: getQueryKey(hausTrpc.agent.serverTurns, { serverId }, 'infinite'),
-        }),
-        queryClient.invalidateQueries({
-            predicate: onServer,
-            queryKey: getQueryKey(hausTrpc.stats.agentUsage, undefined, 'query'),
-        }),
-    ]);
+export function recoverServerAgentHistory(
+    coalescer: Pick<TargetedReadCoalescer, 'invalidate'>,
+    serverId: string
+) {
+    for (const queryKey of [
+        getQueryKey(hausTrpc.agent.activityHistory, { serverId }, 'query'),
+        getQueryKey(hausTrpc.agent.turns, { serverId }, 'query'),
+        getQueryKey(hausTrpc.agent.serverTurns, { serverId }, 'infinite'),
+        getQueryKey(hausTrpc.stats.agentUsage, { serverId }, 'query'),
+    ]) {
+        coalescer.invalidate({ queryKey });
+    }
 }
 
 export function invalidateSettledAgentHistory(

@@ -27,6 +27,7 @@ export function useChatReadStream(
     const stream = useSubscriptionRestart('chat.onRead', serverId, () => {
         if (serverId) {
             coalescer.recoverTranscriptLists({ serverId });
+            coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.task.get, { serverId }) });
             coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.chat.list, { serverId }) });
             coalescer.invalidate({
                 queryKey: getQueryKey(hausTrpc.chat.unreadPreviews, { serverId }),

@@ -1,15 +1,24 @@
-import * as React from 'react';
 import { useServerContext } from '../../features/servers/server-context.ts';
 import { PageBand } from '../../features/shell/page-band.tsx';
+import { useOpenDecisions } from '../../hooks/decisions/use-open-decisions.ts';
+import { useIssueActivity } from '../../hooks/issues/use-issue-activity.ts';
+import { useAgents } from '../../hooks/members/use-agents.ts';
+import { useMembers } from '../../hooks/servers/use-members.ts';
 import { useWindowTitle } from '../../hooks/shell/use-window-title.ts';
+import { useLoadedModule } from '../../lib/loaded-module.ts';
+import { useReadsLanded } from '../../lib/use-reads-landed.ts';
+import { PageContentPending } from './page-content-pending.tsx';
 import { serverRouteModules } from './server-route-modules.ts';
-
-const DecisionsInbox = React.lazy(async () => ({
-    default: (await serverRouteModules.inbox()).DecisionsInbox,
-}));
 
 export function InboxPage() {
     const { server } = useServerContext();
+    const inbox = useLoadedModule(serverRouteModules.inbox);
+    const landed = useReadsLanded(
+        useOpenDecisions(server.id),
+        useIssueActivity(server.id),
+        useAgents(server.id),
+        useMembers(server.id)
+    );
     useWindowTitle('Inbox');
 
     return (
@@ -17,9 +26,11 @@ export function InboxPage() {
             <PageBand>
                 <PageBand.Trail current="Inbox" />
             </PageBand>
-            <React.Suspense fallback={<div aria-busy="true" className="min-h-0 flex-1" />}>
-                <DecisionsInbox serverId={server.id} />
-            </React.Suspense>
+            {inbox && landed ? (
+                <inbox.DecisionsInbox serverId={server.id} />
+            ) : (
+                <PageContentPending />
+            )}
         </section>
     );
 }

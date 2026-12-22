@@ -1,67 +1,21 @@
 import * as React from 'react';
 import { useLocation } from 'react-router-dom';
+import { useLoadedModule } from '../../lib/loaded-module.ts';
 import { serverRouteModules } from './server-route-modules.ts';
 
-const SettingsSectionRoute = React.lazy(async () => ({
-    default: (await serverRouteModules.settingsSection()).SettingsSectionRoute,
-}));
-const SettingsHumanRoute = React.lazy(async () => ({
-    default: (await serverRouteModules.settingsSection()).SettingsHumanRoute,
-}));
+export const DeferredSettingsSectionRoute = settingsRoute('SettingsSectionRoute');
+export const DeferredSettingsHumanRoute = settingsRoute('SettingsHumanRoute');
+export const DeferredSettingsConnectionRoute = settingsRoute('SettingsConnectionRoute');
+export const DeferredSettingsProjectRoute = settingsRoute('SettingsProjectRoute');
+export const DeferredSettingsDeviceRoute = settingsRoute('SettingsDeviceRoute');
 
-const SettingsConnectionRoute = React.lazy(async () => ({
-    default: (await serverRouteModules.settingsSection()).SettingsConnectionRoute,
-}));
-
-export function DeferredSettingsSectionRoute() {
-    const { pathname } = useLocation();
-    return (
-        <React.Suspense fallback={<div aria-busy="true" />} key={pathname}>
-            <SettingsSectionRoute />
-        </React.Suspense>
-    );
-}
-
-export function DeferredSettingsHumanRoute() {
-    const { pathname } = useLocation();
-    return (
-        <React.Suspense fallback={<div aria-busy="true" />} key={pathname}>
-            <SettingsHumanRoute />
-        </React.Suspense>
-    );
-}
-
-export function DeferredSettingsConnectionRoute() {
-    const { pathname } = useLocation();
-    return (
-        <React.Suspense fallback={<div aria-busy="true" />} key={pathname}>
-            <SettingsConnectionRoute />
-        </React.Suspense>
-    );
-}
-
-const SettingsProjectRoute = React.lazy(async () => ({
-    default: (await serverRouteModules.settingsSection()).SettingsProjectRoute,
-}));
-
-export function DeferredSettingsProjectRoute() {
-    const { pathname } = useLocation();
-    return (
-        <React.Suspense fallback={<div aria-busy="true" />} key={pathname}>
-            <SettingsProjectRoute />
-        </React.Suspense>
-    );
-}
-
-const SettingsDeviceRoute = React.lazy(async () => ({
-    default: (await serverRouteModules.settingsSection()).SettingsDeviceRoute,
-}));
-
-export function DeferredSettingsDeviceRoute() {
-    const { pathname } = useLocation();
-    return (
-        <React.Suspense fallback={<div aria-busy="true" />} key={pathname}>
-            <SettingsDeviceRoute />
-        </React.Suspense>
-    );
+function settingsRoute(exportName: keyof typeof import('./settings-route.tsx')) {
+    return function DeferredSettingsRoute() {
+        const { pathname } = useLocation();
+        const settings = useLoadedModule(serverRouteModules.settingsSection);
+        if (!settings) {
+            return <div aria-busy="true" />;
+        }
+        return React.createElement(settings[exportName], { key: pathname });
+    };
 }

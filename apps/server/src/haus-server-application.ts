@@ -1,4 +1,5 @@
 import cors from '@fastify/cors';
+import { realtimeMarkHeader } from '@haus/api';
 import { settle, tracePromise } from '@haus/effect';
 import { Exit, Scope } from 'effect';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -180,6 +181,7 @@ export async function createHausServerApplication(options: HausServerApplication
         handles.app = startedApp;
         await startedApp.register(cors, {
             credentials: true,
+            exposedHeaders: [realtimeMarkHeader],
             methods: ['GET', 'HEAD', 'POST', 'PUT'],
             origin: (origin, callback) => {
                 callback(null, isAllowedOrigin(origin));

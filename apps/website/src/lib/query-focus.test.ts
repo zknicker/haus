@@ -147,14 +147,19 @@ test('a wake that also reconnects the socket reads each stream-owned read once',
     const fake = fakeSources();
     uninstall = installQueryFocusSources(fake.sources);
     const queryClient = new QueryClient({ defaultOptions: queryClientDefaultOptions });
-    const starts = createStartReconciliation(queryClient);
+    const starts = createStartReconciliation(queryClient, async () => ({
+        process: 'one',
+        streams: {},
+    }));
     queryClient.mount();
     const list = observe(queryClient, chatList, Date.now() - focusStaleWindowMs - 1000);
 
     fake.hide();
     fake.show();
     await flush();
-    starts.run(() => starts.queue({ exact: false, queryKey: chatList }));
+    starts.run({ serverId: 'srv_1', stream: 'chat.onMessageCreated' }, () =>
+        starts.queue({ exact: false, queryKey: chatList })
+    );
     starts.flush();
     await flush();
     expect(list.fetches()).toBe(1);

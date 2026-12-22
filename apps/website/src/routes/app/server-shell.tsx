@@ -18,6 +18,7 @@ import { SettingsSidebar } from '../../features/shell/settings-sidebar.tsx';
 import { ShellRail } from '../../features/shell/shell-rail.tsx';
 import { ShellSidebar, ShellSidebarPage } from '../../features/shell/shell-sidebar.tsx';
 import { ShellTopbar } from '../../features/shell/shell-topbar.tsx';
+import { useSettingsReturn } from '../../features/shell/use-settings-return.ts';
 import { WindowBand } from '../../features/shell/window-band.tsx';
 import { HausUpdateFooterContainer } from '../../features/updates/haus-update-footer-container.tsx';
 import { AgentActivityProvider } from '../../hooks/agents/use-current-agent-activity.tsx';
@@ -83,6 +84,7 @@ function ServerChrome({ main, server, topbarInWindow }: ServerShellProps) {
     }, [selectedChatId, selectedChatListed, slug]);
 
     const settingsSection = resolveSettingsSection(location.pathname, slug);
+    const settingsReturn = useSettingsReturn(slug, chatSectionRoute);
     const canOperate = server.role === 'owner' || server.role === 'admin';
     const activeSidebarPage = resolveSidebarPage(active);
     const openSettings = useSettingsOpener(slug, navigate);
@@ -129,7 +131,7 @@ function ServerChrome({ main, server, topbarInWindow }: ServerShellProps) {
                                         settings={
                                             activeSidebarPage === 'settings' ? (
                                                 <SettingsSidebar
-                                                    backRoute={chatSectionRoute}
+                                                    backRoute={settingsReturn}
                                                     canOperate={canOperate}
                                                     currentSection={settingsSection}
                                                     slug={slug}

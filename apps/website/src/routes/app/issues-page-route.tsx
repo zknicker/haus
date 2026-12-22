@@ -1,16 +1,11 @@
-import * as React from 'react';
 import { PageBand } from '../../features/shell/page-band.tsx';
 import { useWindowTitle } from '../../hooks/shell/use-window-title.ts';
+import { useLoadedModule } from '../../lib/loaded-module.ts';
+import { PageContentPending } from './page-content-pending.tsx';
 import { serverRouteModules } from './server-route-modules.ts';
 
-const IssuesPage = React.lazy(async () => ({
-    default: (await serverRouteModules.issues()).IssuesPage,
-}));
-const IssuesBandControls = React.lazy(async () => ({
-    default: (await serverRouteModules.issues()).IssuesBandControls,
-}));
-
 export function IssuesPageRoute() {
+    const issues = useLoadedModule(serverRouteModules.issues);
     useWindowTitle('Work');
     return (
         <section aria-label="Issues" className="flex min-h-0 flex-1 flex-col">
@@ -19,14 +14,10 @@ export function IssuesPageRoute() {
                     <PageBand.Trail current="Work" />
                 </div>
                 <PageBand.Controls>
-                    <React.Suspense fallback={null}>
-                        <IssuesBandControls />
-                    </React.Suspense>
+                    {issues ? <issues.IssuesBandControls /> : null}
                 </PageBand.Controls>
             </PageBand>
-            <React.Suspense fallback={<div aria-busy="true" className="min-h-0 flex-1" />}>
-                <IssuesPage />
-            </React.Suspense>
+            {issues ? <issues.IssuesPage /> : <PageContentPending />}
         </section>
     );
 }

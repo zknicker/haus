@@ -1,39 +1,38 @@
-import { lazy, Suspense } from 'react';
 import { useParams } from 'react-router-dom';
 import { driveRootLabel } from '../../features/artifacts/drive-places.ts';
 import { useServerContext } from '../../features/servers/server-context.ts';
 import { useWindowTitle } from '../../hooks/shell/use-window-title.ts';
+import { useLoadedModule } from '../../lib/loaded-module.ts';
 import { parseArtifactPageKey } from './desktop-page-paths.ts';
+import { PageContentPending } from './page-content-pending.tsx';
 import { serverRouteModules } from './server-route-modules.ts';
 
-const DriveWorkspace = lazy(async () => ({
-    default: (await serverRouteModules.artifacts()).DriveWorkspace,
-}));
-const WorkspaceArtifact = lazy(async () => ({
-    default: (await import('./artifact-page-route.tsx')).ArtifactPageRoute,
-}));
-
 export function SharedArtifactsPage() {
-    const { server } = useServerContext();
     const { artifactKey } = useParams();
     const workspacePage = artifactKey ? parseArtifactPageKey(artifactKey) !== null : false;
     useWindowTitle(workspacePage ? 'Workspace' : driveRootLabel);
-    if (workspacePage) {
-        return (
-            <Suspense fallback={null}>
-                <WorkspaceArtifact />
-            </Suspense>
-        );
-    }
+    return workspacePage ? <WorkspaceArtifact /> : <Drive artifactId={artifactKey ?? null} />;
+}
+
+function WorkspaceArtifact() {
+    const page = useLoadedModule(serverRouteModules.workspaceArtifact);
+    return page ? <page.ArtifactPageRoute /> : <PageContentPending />;
+}
+
+function Drive({ artifactId }: { artifactId: string | null }) {
+    const { server } = useServerContext();
+    const drive = useLoadedModule(serverRouteModules.artifacts);
     return (
         <section aria-label={driveRootLabel} className="flex min-h-0 flex-1 flex-col">
-            <Suspense fallback={null}>
-                <DriveWorkspace
-                    artifactId={artifactKey ?? null}
+            {drive ? (
+                <drive.DriveWorkspace
+                    artifactId={artifactId}
                     serverId={server.id}
                     slug={server.slug}
                 />
-            </Suspense>
+            ) : (
+                <PageContentPending />
+            )}
         </section>
     );
 }

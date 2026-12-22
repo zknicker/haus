@@ -1,44 +1,91 @@
-import type { Query, QueryCache, QueryClient, QueryKey } from '@tanstack/react-query';
+import type { RealtimeChanges } from '@haus/api/realtime-changes';
+import { matchQuery, type Query, type QueryClient, type QueryKey } from '@tanstack/react-query';
+import { readMarks } from './read-marks.ts';
+
+export interface StartedStream {
+    serverId: string;
+    stream: string;
+}
 
 export interface StartReconciliation {
     flush(): void;
     queue(filters: { exact: boolean; queryKey: QueryKey }): boolean;
-    run(recover: () => void): void;
+    run(started: StartedStream, recover: () => void): void;
+}
+
+interface OwnedRead extends StartedStream {
+    exact: boolean;
+    mark: number;
+    queryKey: QueryKey;
 }
 
 export const startSettleMs = 50;
 export const startSettleMaxMs = 250;
 
-export function createStartReconciliation(queryClient: QueryClient) {
-    const marks = readStartMarks(queryClient);
-    const queued = new Map<string, { exact: boolean; mark: number; queryKey: QueryKey }>();
-    let running: number | null = null;
+export function createStartReconciliation(
+    queryClient: QueryClient,
+    readChanges: (serverId: string) => Promise<RealtimeChanges>
+) {
+    const cache = queryClient.getQueryCache();
+    const marks = readMarks(queryClient);
+    const queued = new Map<string, OwnedRead>();
+    let running: (StartedStream & { mark: number }) | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let firstQueuedAt = 0;
+
+    const owns = (read: OwnedRead, query: Query) =>
+        marks.predates(query, read.mark) && matchQuery(read, query);
+
+    const changesFor = async (reads: readonly OwnedRead[]) => {
+        const serverIds = new Set(
+            reads
+                .filter((read) => cache.getAll().some((q) => marks.marked(q) && owns(read, q)))
+                .map((read) => read.serverId)
+        );
+        const changes = new Map<string, RealtimeChanges>();
+        await Promise.all(
+            [...serverIds].map(async (serverId) => {
+                try {
+                    changes.set(serverId, await readChanges(serverId));
+                } catch (error) {
+                    console.warn('[haus] Could not read what changed; reading it all', error);
+                }
+            })
+        );
+        return changes;
+    };
+
+    const reconcile = async (reads: readonly OwnedRead[]) => {
+        const changes = await changesFor(reads);
+        const missed = new Set(
+            cache
+                .getAll()
+                .filter((query) =>
+                    reads.some(
+                        (read) =>
+                            owns(read, query) &&
+                            !marks.current(query, read.stream, changes.get(read.serverId))
+                    )
+                )
+        );
+        await queryClient.cancelQueries({
+            predicate: (query) => missed.has(query) && query.state.fetchStatus !== 'idle',
+        });
+        await queryClient.invalidateQueries({
+            predicate: (query) => missed.has(query),
+            refetchType: 'active',
+        });
+    };
 
     const flush = () => {
         if (timer !== null) {
             clearTimeout(timer);
             timer = null;
         }
-        const batch = [...queued.values()];
+        const reads = [...queued.values()];
         queued.clear();
-        for (const { exact, mark, queryKey } of batch) {
-            const predates = (query: Query) => marks.predates(query, mark);
-            void queryClient
-                .cancelQueries({
-                    exact,
-                    predicate: (query) => predates(query) && query.state.fetchStatus !== 'idle',
-                    queryKey,
-                })
-                .then(() =>
-                    queryClient.invalidateQueries({
-                        exact,
-                        predicate: predates,
-                        queryKey,
-                        refetchType: 'active',
-                    })
-                );
+        if (reads.length > 0) {
+            void reconcile(reads);
         }
     };
 
@@ -48,16 +95,16 @@ export function createStartReconciliation(queryClient: QueryClient) {
             if (running === null) {
                 return false;
             }
-            queued.set(`${exact ? '=' : '^'}${JSON.stringify(queryKey)}`, {
+            const { serverId, stream } = running;
+            queued.set(JSON.stringify([serverId, stream, exact, queryKey]), {
+                ...running,
                 exact,
-                mark: running,
                 queryKey,
             });
             return true;
         },
-        run: (recover) => {
-            const mark = marks.mark();
-            running = mark;
+        run: (started, recover) => {
+            running = { ...started, mark: marks.mark() };
             try {
                 recover();
             } finally {
@@ -79,56 +126,4 @@ export function createStartReconciliation(queryClient: QueryClient) {
             timer = setTimeout(flush, wait);
         },
     } satisfies StartReconciliation;
-}
-
-export interface ReadStartMarks {
-    mark(): number;
-    predates(query: Query, mark: number): boolean;
-}
-
-const installed = new WeakMap<QueryClient, ReadStartMarks>();
-
-export function readStartMarks(queryClient: QueryClient) {
-    let marks = installed.get(queryClient);
-    if (!marks) {
-        marks = createReadStartMarks(queryClient.getQueryCache());
-        installed.set(queryClient, marks);
-    }
-    return marks;
-}
-
-function createReadStartMarks(cache: QueryCache) {
-    let epoch = 0;
-    const fetchBegan = new WeakMap<Query, number>();
-    const dataBegan = new WeakMap<Query, number>();
-    cache.subscribe((event) => {
-        if (event.type !== 'updated') {
-            return;
-        }
-        const { action, query } = event;
-        if (action.type === 'fetch') {
-            if (!isFetchMore(action.meta)) {
-                fetchBegan.set(query, epoch);
-            }
-        } else if (action.type === 'success' && !action.manual) {
-            const began = fetchBegan.get(query);
-            if (began !== undefined) {
-                dataBegan.set(query, began);
-            }
-        }
-    });
-    return {
-        mark: () => {
-            epoch += 1;
-            return epoch;
-        },
-        predates: (query, mark) => {
-            const began = query.state.fetchStatus === 'idle' ? dataBegan : fetchBegan;
-            return (began.get(query) ?? 0) < mark;
-        },
-    } satisfies ReadStartMarks;
-}
-
-function isFetchMore(meta: unknown) {
-    return typeof meta === 'object' && meta !== null && 'fetchMore' in meta;
 }

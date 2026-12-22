@@ -5,7 +5,7 @@ import {
     isChatMessageEntityOf,
 } from '../hooks/servers/chat-message-entities.ts';
 import { hausTrpc } from './haus-server.tsx';
-import { createStartReconciliation } from './start-reconciliation.ts';
+import { createStartReconciliation, type StartedStream } from './start-reconciliation.ts';
 import { transcriptListInput } from './transcript-list-key.ts';
 import { type ChatScope, type HausClient, TranscriptListReads } from './transcript-list-reads.ts';
 
@@ -24,7 +24,7 @@ export interface TargetedReadCoalescer {
     onChatPurged(listener: (scope: ChatScope) => void): () => void;
     purgeChat(scope: ChatScope): Promise<void>;
     purgeServer(scope: { serverId: string }): Promise<void>;
-    reconcileStart(recover: () => void): void;
+    reconcileStart(started: StartedStream, recover: () => void): void;
     recoverTranscriptLists(scope: { chatIds?: readonly string[]; serverId: string }): void;
     requestTail(scope: ChatScope & { sequence: number }): void;
 }
@@ -61,15 +61,30 @@ export function createTargetedReadCoalescer({
     scheduleFrame = scheduleNextFrame,
 }: TargetedReadCoalescerOptions) {
     const lists = new TranscriptListReads(queryClient, () => clients.get(queryClient) ?? client);
-    const starts = createStartReconciliation(queryClient);
+    const starts = createStartReconciliation(queryClient, (serverId) =>
+        (clients.get(queryClient) ?? client).server.changes.query({ serverId })
+    );
     const queued = new Map<string, { exact: boolean; queryKey: QueryKey }>();
     let scheduled = false;
 
+    const rereadFirstLoads = (filters: { exact: boolean; queryKey: QueryKey }) => {
+        const loading = queryClient
+            .getQueryCache()
+            .findAll({ ...filters, fetchStatus: 'fetching' })
+            .filter((query) => query.state.data === undefined);
+        for (const query of loading) {
+            void query.promise?.then(
+                () => invalidate({ exact: true, queryKey: query.queryKey }),
+                () => undefined
+            );
+        }
+    };
     const flushInvalidations = () => {
         scheduled = false;
         const batch = [...queued.values()];
         queued.clear();
         for (const { exact, queryKey } of batch) {
+            rereadFirstLoads({ exact, queryKey });
             void queryClient.invalidateQueries({ exact, queryKey, refetchType: 'active' });
         }
         starts.flush();
@@ -121,7 +136,7 @@ export function createTargetedReadCoalescer({
             }
         },
         purgeServer: (scope) => purge(scope),
-        reconcileStart: (recover) => starts.run(recover),
+        reconcileStart: (started, recover) => starts.run(started, recover),
         recoverTranscriptLists: ({ chatIds, serverId }) => {
             invalidateEach(
                 lists

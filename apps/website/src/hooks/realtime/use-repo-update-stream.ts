@@ -31,5 +31,5 @@ export function applyRepoUpdate(
     { serverId }: { serverId: string }
 ) {
     coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.repo.list, { serverId }) });
-    coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.repo.reachable, { serverId }) });
+    coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.repo.access, { serverId }) });
 }

@@ -1,13 +1,13 @@
-import * as React from 'react';
 import { Navigate, type RouteObject, useParams } from 'react-router-dom';
 import { serverRoute } from '../../features/servers/server-routes.ts';
+import { useLoadedModule } from '../../lib/loaded-module.ts';
 import {
     AgentHomeRedirect,
     LegacyComputersRedirect,
     LegacyMemberRedirect,
     RetiredPageRedirect,
 } from './legacy-redirects.tsx';
-import { readServerRouteShells } from './server-route-modules.ts';
+import { serverRouteModules, serverRouteShells } from './server-route-modules.ts';
 
 export function serverPageRoutes({ desktop }: { desktop: boolean }) {
     return [
@@ -71,16 +71,11 @@ export function serverPageRoutes({ desktop }: { desktop: boolean }) {
     ] satisfies RouteObject[];
 }
 
-const FilesPageRoute = React.lazy(async () => ({
-    default: (await import('./desktop-tab-pages.tsx')).FilesPageRoute,
-}));
+const desktopPageRoutes: RouteObject[] = [{ path: 'files/:chatId', element: <FilesPage /> }];
 
-const desktopPageRoutes: RouteObject[] = [
-    { path: 'files/:chatId', element: deferred(<FilesPageRoute />) },
-];
-
-function deferred(element: React.ReactNode) {
-    return <React.Suspense fallback={null}>{element}</React.Suspense>;
+function FilesPage() {
+    const files = useLoadedModule(serverRouteModules.files);
+    return files ? <files.FilesPageRoute /> : null;
 }
 
 function ServerUnknownPage() {
@@ -88,9 +83,9 @@ function ServerUnknownPage() {
     return <Navigate replace to={serverRoute(slug)} />;
 }
 
-function serverRouteComponent(exportName: keyof ReturnType<typeof readServerRouteShells>) {
+function serverRouteComponent(exportName: keyof typeof import('./server-route-shells.tsx')) {
     return function ServerRouteFrame() {
-        const Component = readServerRouteShells()[exportName];
-        return <Component />;
+        const Component = useLoadedModule(serverRouteShells)?.[exportName];
+        return Component ? <Component /> : null;
     };
 }

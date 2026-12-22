@@ -104,7 +104,7 @@ hears the lifecycle event; Chat queries keep a plain `NOT_FOUND`.
 
 | Trigger | Action |
 | --- | --- |
-| Stream start (first start, resubscribe after a socket reconnect, restart after a failure) | That stream reconciles its owned reads through the coalescer (`lib/start-reconciliation.ts`): the message, reaction, read, follow, claim, label, and work streams bulk-refetch the Server's cached transcript lists plus their own non-entity reads; the others invalidate their table row. Only reads fetched before the start refetch; `chat.message` never joins. The volatile streams (`agent.onActivity`, `agent.onLifecycle`, `chat.onEngagement`) re-read their projections on every start |
+| Stream start (first start, resubscribe after a socket reconnect, restart after a failure) | That stream reconciles its owned reads through the coalescer (`lib/start-reconciliation.ts`): the message, reaction, read, follow, claim, label, and work streams bulk-refetch the Server's cached transcript lists plus their own non-entity reads; the others invalidate their table row. Only reads that may have missed a change refetch (below); `chat.message` never joins. The volatile streams (`agent.onActivity`, `agent.onLifecycle`, `chat.onEngagement`) re-read their projections on every start |
 | Stream error or normal completion | That stream alone restarts with capped backoff, 1 s → 30 s (`hooks/realtime/subscription-restart.ts`), and recovers on its next start. An unsubscribe the App made (unmount, a disabled or changed input) is never a completion. A view still showing a deleted Chat stops its per-Chat streams for good (`hooks/realtime/use-chat-lost.ts`) |
 | Socket reconnect | No pass of its own: every stream resubscribes on the new socket, and each start reconciles its reads. A read no stream owns hears no event, so a gap cannot stale it beyond its normal staleness |
 | Window focus | Browser `visibilitychange`/`focus` and the desktop window's native focus feed `focusManager` (`lib/query-focus.ts`); 500 ms after a return, an active read older than 3 minutes refetches (`refetchesOnFocus`, `lib/query-policy.ts`). The delay lets a wake that also drops the socket reconcile first, so the focus pass finds those reads fresh or joins their fetch. A quick alt-tab is silent |
@@ -112,12 +112,25 @@ hears the lifecycle event; Chat queries keep a plain `NOT_FOUND`.
 
 **Recovery is anchored to subscription start, not socket open.** The Server registers a stream's
 topic listener before it answers `started`, so a read the App sends after hearing `started` cannot
-miss an event that stream would skip; a read sent earlier can. Each start therefore takes a mark
-and refetches the stream's owned reads whose data, or whose fetch in flight, began before it
-(cancelling such a fetch first), and skips reads fetched after it. Fetch begins come from the
-query cache's `fetch` action; any doubt (a hydrated read, a cancel-and-restart) counts as before.
-Starts arriving in a burst after a reconnect share one 50 ms settle window (capped at 250 ms), so
-each read refetches once against the latest start.
+miss an event that stream would skip; a read sent earlier can. The Server says whether it did.
+It counts every event it announces, per Server and stream, in memory
+(`apps/server/src/realtime/changes.ts`). Every `/trpc` answer carries the count from before its
+calls ran in the `x-haus-realtime-mark` header, together with the id of the Server process. After a
+start the App asks `server.changes` once per Server for the last count of each stream, and keeps a
+read that began at or after its stream's last change. It refetches the others, and cancels a fetch
+in flight first. A read with no mark, another process, a stream the Server does not name, or a
+failed `server.changes` all count as missed. A cold start therefore reads each list once unless it
+changed in the gap. Reads fetched after the start are skipped as before. Starts arriving in a burst
+share one 50 ms settle window (capped at 250 ms), judged against the latest start.
+
+## Calls sent alone
+
+The App puts the reads of one moment into one HTTP request, and one slow answer holds up the rest.
+Every call that waits on a Computer, GitHub, or another outside service therefore goes alone. The
+list is `callsSentAlone` in `packages/haus-api/src/calls-sent-alone.ts`; the App's client applies it
+by procedure name, so no call site decides. `apps/server/src/haus-api/calls-sent-alone.test.ts`
+fails when a procedure that can wait on one is missing from the list. A page draws without these
+reads and fills them in where their place is held.
 
 The tRPC `wsClient` keep-alive (15 s ping, 5 s pong timeout) detects a stalled socket. Every
 socket operation, `session.refresh` included, goes through the App's one tRPC client

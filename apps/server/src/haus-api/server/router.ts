@@ -1,5 +1,6 @@
 import { createRouter } from '../trpc.ts';
 import { serverBySlugProcedure } from './by-slug.ts';
+import { serverChangesProcedure } from './changes.ts';
 import { createServerProcedure } from './create.ts';
 import { deleteServerProcedure, serverDeletionStatusProcedure } from './delete.ts';
 import { developmentBootstrapProcedure } from './development-bootstrap.ts';
@@ -10,6 +11,7 @@ import { serverSettingsProcedure, setServerIdleCompactionProcedure } from './set
 
 export const serverRouter = createRouter({
     bySlug: serverBySlugProcedure,
+    changes: serverChangesProcedure,
     create: createServerProcedure,
     delete: deleteServerProcedure,
     developmentBootstrap: developmentBootstrapProcedure,

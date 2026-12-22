@@ -187,8 +187,8 @@ discard other local presentation state.
 
 A genuine human identity change renders through a newly keyed hosted QueryClient and provider so
 the next identity cannot observe the previous identity's cache or local presentation state. After a
-websocket reconnect, each event stream's restart and one App-wide pass reconcile active durable
-queries from Server state, each read exactly once, while their cached snapshot continues rendering
+websocket reconnect, each event stream's restart rereads the active durable queries it owns that
+may have missed a change, each at most once, while their cached snapshot continues rendering
 ([Realtime](../api/realtime.md#recovery)).
 
 React ownership and event rules live in [React Conventions](react.md).

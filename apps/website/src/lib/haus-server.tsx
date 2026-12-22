@@ -17,7 +17,7 @@ import { refreshRefusedSession } from './haus-session-refresh.ts';
 import { hydrateClaimedQueryCache, useQueryCacheOffer } from './query-cache-handoff.ts';
 import { installQueryFocusSources } from './query-focus.ts';
 import { queryClientDefaultOptions } from './query-policy.ts';
-import { readStartMarks } from './start-reconciliation.ts';
+import { readMarks } from './read-marks.ts';
 
 export const hausTrpc = createTRPCReact<HausRouter>();
 
@@ -77,7 +77,7 @@ export function HausServerProvider({ children }: React.PropsWithChildren) {
     const userId = session?.user.id ?? null;
     const [queryClient] = React.useState(() => {
         const client = new QueryClient({ defaultOptions: queryClientDefaultOptions });
-        readStartMarks(client);
+        readMarks(client);
         hydrateClaimedQueryCache(client, userId);
         return client;
     });
@@ -104,6 +104,7 @@ export function HausServerProvider({ children }: React.PropsWithChildren) {
     React.useEffect(() => {
         let active = true;
         const nextConnection = createHausConnection({
+            hearAnswer: readMarks(queryClient).hear,
             onConnectionState: (state) => {
                 if (active) {
                     setConnectionState(state);
@@ -119,7 +120,7 @@ export function HausServerProvider({ children }: React.PropsWithChildren) {
             active = false;
             void nextConnection.wsClient.close();
         };
-    }, []);
+    }, [queryClient]);
 
     const previousSession = React.useRef(session);
     React.useEffect(() => {

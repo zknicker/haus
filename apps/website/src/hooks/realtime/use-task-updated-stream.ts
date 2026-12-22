@@ -14,6 +14,7 @@ export function useTaskUpdatedStream(serverId: string | undefined) {
     const queryClient = useQueryClient();
     const stream = useSubscriptionRestart('task.onUpdated', serverId, () => {
         if (serverId) {
+            coalescer.recoverTranscriptLists({ serverId });
             coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.task.get, { serverId }) });
             coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.pullRequest.get, { serverId }) });
             invalidateServerReads(coalescer, serverId);

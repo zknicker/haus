@@ -16,6 +16,7 @@ export function useTaskCreatedStream(serverId: string | undefined) {
     const { client } = hausTrpc.useUtils();
     const stream = useSubscriptionRestart('task.onCreated', serverId, () => {
         if (serverId) {
+            coalescer.recoverTranscriptLists({ serverId });
             invalidateTaskLists(coalescer, serverId);
         }
     });

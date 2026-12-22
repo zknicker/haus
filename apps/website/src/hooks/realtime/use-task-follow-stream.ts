@@ -14,6 +14,7 @@ export function useTaskFollowStream(serverId: string | undefined) {
     const queryClient = useQueryClient();
     const stream = useSubscriptionRestart('task.onFollowUpdated', serverId, () => {
         if (serverId) {
+            coalescer.recoverTranscriptLists({ serverId });
             coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.task.get, { serverId }) });
             invalidateReaderReads(coalescer, serverId);
         }

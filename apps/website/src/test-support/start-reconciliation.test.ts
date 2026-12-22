@@ -9,9 +9,12 @@ import {
 
 const chatId = 'cht_start';
 const otherChatId = 'cht_after';
+const started = { serverId, stream: 'chat.onMessageCreated' };
 
 function start(cache: ReturnType<typeof createTranscriptCache>) {
-    cache.coalescer.reconcileStart(() => cache.coalescer.recoverTranscriptLists({ serverId }));
+    cache.coalescer.reconcileStart(started, () =>
+        cache.coalescer.recoverTranscriptLists({ serverId })
+    );
     cache.coalescer.flushInvalidations();
 }
 
@@ -54,7 +57,7 @@ test('a read fetched after the start is skipped; one fetched before is not', asy
     const before = cache.observeList(chatId);
     await settle(() => cache.listIds(chatId)?.length === 1);
 
-    cache.coalescer.reconcileStart(() =>
+    cache.coalescer.reconcileStart(started, () =>
         cache.coalescer.invalidate({ queryKey: [['chat', 'messages']] })
     );
     const after = cache.observeList(otherChatId);
@@ -74,7 +77,9 @@ test('a read only refetched after the start is skipped', async () => {
     const list = cache.observeList(chatId);
     await settle(() => cache.listIds(chatId)?.length === 1);
 
-    cache.coalescer.reconcileStart(() => cache.coalescer.recoverTranscriptLists({ serverId }));
+    cache.coalescer.reconcileStart(started, () =>
+        cache.coalescer.recoverTranscriptLists({ serverId })
+    );
     await list.observer.refetch();
     cache.coalescer.flushInvalidations();
     await settle();
@@ -110,7 +115,7 @@ test('a burst of starts in one settle window refetches each read once', async ()
     jest.useFakeTimers();
     try {
         for (let stream = 0; stream < 6; stream += 1) {
-            cache.coalescer.reconcileStart(() =>
+            cache.coalescer.reconcileStart(started, () =>
                 cache.coalescer.recoverTranscriptLists({ serverId })
             );
         }
@@ -127,11 +132,31 @@ test('a burst of starts in one settle window refetches each read once', async ()
     list.close();
 });
 
+test('an event during the first load of a list reads it once more after it lands', async () => {
+    const held = Promise.withResolvers<unknown>();
+    let reads = 0;
+    const cache = createTranscriptCache(async () => {
+        reads += 1;
+        return reads === 1 ? held.promise : page([message(chatId, 1), message(chatId, 2)]);
+    });
+    const list = cache.observeList(chatId);
+    await settle(() => reads === 1);
+
+    cache.coalescer.recoverTranscriptLists({ serverId });
+    cache.coalescer.flushInvalidations();
+    held.resolve(page([message(chatId, 1)]));
+    await settle(() => cache.listIds(chatId)?.length === 2);
+    await settle();
+
+    expect(reads).toBe(2);
+    list.close();
+});
+
 test('an invalidation outside a start stays a plain frame invalidation', async () => {
     const cache = createTranscriptCache(async () => page([message(chatId, 1)]));
     const list = cache.observeList(chatId);
     await settle(() => cache.listIds(chatId)?.length === 1);
-    cache.coalescer.reconcileStart(() => undefined);
+    cache.coalescer.reconcileStart(started, () => undefined);
 
     cache.coalescer.recoverTranscriptLists({ serverId });
     cache.coalescer.flushInvalidations();

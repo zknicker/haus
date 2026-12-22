@@ -1,5 +1,6 @@
 import EventEmitter, { on } from 'node:events';
 import type * as z from 'zod';
+import { noteRealtimeChange } from './changes.ts';
 
 export interface RealtimeTopic<Event> {
     announce(event: Event, options?: RealtimePrepareOptions): void;
@@ -24,7 +25,10 @@ export interface PreparedRealtimeEvent<Event = unknown> {
     readonly topic: string;
 }
 
-export function createTopic<Schema extends z.ZodType>(name: string, schema: Schema) {
+export function createTopic<Schema extends z.ZodType<{ serverId: string }>>(
+    name: string,
+    schema: Schema
+) {
     type Event = z.output<Schema>;
     const emitter = new EventEmitter();
     emitter.setMaxListeners(0);
@@ -36,6 +40,7 @@ export function createTopic<Schema extends z.ZodType>(name: string, schema: Sche
         };
         return {
             deliver: () => {
+                noteRealtimeChange(name, delivery.event.serverId);
                 emitter.emit(name, delivery);
             },
             delivery,

@@ -1,3 +1,4 @@
+import { formatRealtimeMark, realtimeMarkHeader } from '@haus/api';
 import { fastifyTRPCPlugin } from '@trpc/server/adapters/fastify';
 import type { FastifyInstance } from 'fastify';
 import { registerAgentArtifactRoutes } from './agent-api/artifact-routes.ts';
@@ -24,6 +25,7 @@ import {
     failInterruptedImageGenerations,
     type ImageProviderAdapters,
 } from './image-generation/run-image-generation.ts';
+import { readRealtimeMark } from './realtime/changes.ts';
 import { registerMcpOAuthCallback } from './server-mcp/oauth-callback-route.ts';
 import { registerTriggerRoutes } from './triggers/trigger-route.ts';
 
@@ -135,6 +137,11 @@ export async function registerHausServerRoutes(
     });
     registerHausReleaseRoute(app, { releaseIdentity: dependencies.releaseIdentity });
 
+    app.addHook('onRequest', async (request, reply) => {
+        if (request.url.startsWith('/trpc/')) {
+            reply.header(realtimeMarkHeader, formatRealtimeMark(readRealtimeMark()));
+        }
+    });
     await app.register(fastifyTRPCPlugin, {
         prefix: '/trpc',
         trpcOptions: {

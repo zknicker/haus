@@ -16,6 +16,7 @@ import { useMemberUpdateStream } from './use-member-update-stream.ts';
 import { useModelConnectionsStream } from './use-model-connections-stream.ts';
 import { useProjectUpdateStream } from './use-project-update-stream.ts';
 import { useReminderStream } from './use-reminder-stream.ts';
+import { useRepoUpdateStream } from './use-repo-update-stream.ts';
 import { useServerUpdateStream } from './use-server-update-stream.ts';
 
 installRealtimeTestDom();
@@ -71,13 +72,31 @@ describe('Server-level stream hooks', () => {
         expect(onRecovery).not.toContainEqual(read('agent.deliveryState', agent));
     });
 
-    test('mcp.onUpdated refreshes the MCP reads', async () => {
+    test('repo.onUpdated refreshes the list and what GitHub says about it', async () => {
+        const { onEvent, onRecovery } = await drive(
+            'repo.onUpdated',
+            () => useRepoUpdateStream(serverId),
+            { serverId }
+        );
+        const reads = [read('repo.list', { serverId }), read('repo.access', { serverId })];
+        expect(onEvent).toEqual(reads);
+        expect(onRecovery).toEqual(reads);
+    });
+
+    test('mcp.onUpdated refreshes the MCP reads and what GitHub lets Haus reach', async () => {
         const { onEvent, onRecovery } = await drive(
             'mcp.onUpdated',
             () => useMcpUpdateStream(serverId),
             { serverId }
         );
-        const reads = [read('mcp.list', { serverId }), read('mcp.amazonProduct', { serverId })];
+        const reads = [
+            read('mcp.list', { serverId }),
+            read('mcp.amazonProduct', { serverId }),
+            read('github.installations', { serverId }),
+            read('github.installCandidates', { serverId }),
+            read('repo.access', { serverId }),
+            read('repo.reachable', { serverId }),
+        ];
         expect(onEvent).toEqual(reads);
         expect(onRecovery).toEqual(reads);
     });

@@ -12,7 +12,7 @@ export function usePreloadChat(serverId: string, chatId: string | undefined) {
     const queryClient = useQueryClient();
 
     const preload = React.useCallback(() => {
-        void serverRouteModules.chat().catch(() => undefined);
+        serverRouteModules.chat.preload();
         if (!chatId) {
             return;
         }

@@ -59,6 +59,7 @@ export function applyMessageCreated(
 
 export function recoverMessageCreatedReads(coalescer: TargetedReadCoalescer, serverId: string) {
     coalescer.recoverTranscriptLists({ serverId });
+    coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.task.get, { serverId }) });
     invalidateChatListAndSearch(coalescer, serverId);
     invalidateUnreadPreviews(coalescer, serverId);
 }

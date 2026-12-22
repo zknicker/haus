@@ -7,7 +7,7 @@ import { HausServerRoutes } from './features/servers/haus-server-routes.tsx';
 import { isElectronDesktopApp } from './lib/desktop-bridge.ts';
 import { serverPageRoutes } from './routes/app/server-page-routes.tsx';
 import { ServerRouteGate } from './routes/app/server-route-gate.tsx';
-import { cachedRouteModule, registerServerRouteShells } from './routes/app/server-route-modules.ts';
+import { serverRouteShells } from './routes/app/server-route-modules.ts';
 
 const ServerErrorPage = React.lazy(async () => {
     const module = await import('./routes/app/server-error-page.tsx');
@@ -17,12 +17,6 @@ const ServerErrorPage = React.lazy(async () => {
 const AppRouteError = React.lazy(async () => {
     const module = await import('./routes/app/app-route-error.tsx');
     return { default: module.AppRouteError };
-});
-
-const loadServerShells = cachedRouteModule(async () => {
-    const shells = await import('./routes/app/server-route-shells.tsx');
-    registerServerRouteShells(shells);
-    return shells;
 });
 
 function lazyRoute<TModule extends Record<string, unknown>>(
@@ -86,7 +80,7 @@ export function createAppRouter() {
                             element: <ServerRouteGate />,
                             children: [
                                 {
-                                    lazy: lazyRoute(loadServerShells, 'ServerLayout'),
+                                    lazy: lazyRoute(serverRouteShells, 'ServerLayout'),
                                     children: [
                                         {
                                             errorElement: <ServerErrorBoundary />,

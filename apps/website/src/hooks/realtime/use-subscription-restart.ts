@@ -77,12 +77,12 @@ export function useSubscriptionRestart(
             open,
             started: () => {
                 restart.started();
-                const { recover } = latest.current;
-                if (recover) {
-                    coalescer.reconcileStart(recover);
+                const { recover, serverId: startedServerId } = latest.current;
+                if (recover && startedServerId !== undefined) {
+                    coalescer.reconcileStart({ serverId: startedServerId, stream }, recover);
                 }
             },
         }),
-        [coalescer, open, restart]
+        [coalescer, open, restart, stream]
     );
 }

@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { useTargetedReadCoalescer } from '../../lib/targeted-read-coalescer.ts';
-import { invalidateIssueDetails, refreshIssueReads } from './issue-reads.ts';
+import { invalidateIssueDetails, invalidateIssueLists, refreshIssueReads } from './issue-reads.ts';
 import { useSubscriptionRestart } from './use-subscription-restart.ts';
 
 export function useIssueCommentedStream(serverId: string | undefined) {
@@ -9,6 +9,7 @@ export function useIssueCommentedStream(serverId: string | undefined) {
     const queryClient = useQueryClient();
     const stream = useSubscriptionRestart('issue.onCommented', serverId, () => {
         if (serverId) {
+            invalidateIssueLists(coalescer, serverId);
             invalidateIssueDetails(coalescer, serverId);
         }
     });

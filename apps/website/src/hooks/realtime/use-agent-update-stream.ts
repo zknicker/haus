@@ -42,9 +42,7 @@ export function applyAgentUpdate(
         coalescer.invalidate({ queryKey });
     invalidate(getQueryKey(hausTrpc.server.bySlug, { slug: server.slug }));
     invalidate(getQueryKey(hausTrpc.agent.get, scope));
-    if (agentId) {
-        invalidate(getQueryKey(hausTrpc.agent.deliveryState, scope));
-    }
+    invalidate(getQueryKey(hausTrpc.agent.deliveryState, scope));
     invalidate(getQueryKey(hausTrpc.agent.machine, scope));
     invalidate(getQueryKey(hausTrpc.agent.conversationStyle, scope));
     invalidate(getQueryKey(hausTrpc.agent.skillFile, scope));

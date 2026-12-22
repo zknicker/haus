@@ -5,6 +5,7 @@ import {
     chatEngagementEventSchema,
 } from '@haus/api';
 import type { HausDatabase } from '../postgres/connection.ts';
+import { noteRealtimeChange, noteRealtimeStream } from '../realtime/changes.ts';
 import type { ServerPostCommitWork } from '../server-post-commit-work.ts';
 import { readActiveRunEngagements, readSettledRunEngagements } from './chat-engagement.ts';
 import { onAgentLifecycle } from './lifecycle.ts';
@@ -79,6 +80,7 @@ export function installChatEngagementProjector(
 }
 
 export async function* subscribeToChatEngagements(signal?: AbortSignal) {
+    noteRealtimeStream('chat.onEngagement', eventName);
     const iterator = signal ? on(emitter, eventName, { signal }) : on(emitter, eventName);
     for await (const [event] of iterator) {
         yield chatEngagementEventSchema.parse(event);
@@ -103,10 +105,12 @@ type EventInput = ChatEngagementEvent extends infer Event
     : never;
 
 function publish(input: EventInput) {
-    emitter.emit(
-        eventName,
-        chatEngagementEventSchema.parse({ ...input, emittedAt: new Date().toISOString() })
-    );
+    const event = chatEngagementEventSchema.parse({
+        ...input,
+        emittedAt: new Date().toISOString(),
+    });
+    noteRealtimeChange(eventName, event.serverId);
+    emitter.emit(eventName, event);
 }
 
 function rememberSettled(runId: string) {

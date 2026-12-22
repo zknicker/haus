@@ -69,6 +69,7 @@ describe('Chat stream hooks', () => {
         ]);
         expect<unknown>(onRecovery[0]).toEqual(bulkLists);
         expect(invalidated(onRecovery)).toEqual([
+            listKey('task.get', { serverId }),
             listKey('chat.list', { serverId }),
             listKey('chat.search', { serverId }),
             listKey('chat.unreadPreviews', { serverId }),
@@ -102,7 +103,7 @@ describe('Chat stream hooks', () => {
         ];
         expect(invalidated(onEvent)).toEqual(reads);
         expect<unknown>(onRecovery[0]).toEqual(bulkLists);
-        expect(invalidated(onRecovery)).toEqual(reads);
+        expect(invalidated(onRecovery)).toEqual([listKey('task.get', { serverId }), ...reads]);
     });
 
     test('chat.onLifecycle deleted purges the Chat and invalidates the Chat reads', async () => {

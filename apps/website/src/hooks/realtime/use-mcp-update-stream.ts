@@ -30,6 +30,14 @@ export function applyMcpUpdate(
     coalescer: TargetedReadCoalescer,
     { serverId }: { serverId: string }
 ) {
-    coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.mcp.list, { serverId }) });
-    coalescer.invalidate({ queryKey: getQueryKey(hausTrpc.mcp.amazonProduct, { serverId }) });
+    for (const read of [
+        hausTrpc.mcp.list,
+        hausTrpc.mcp.amazonProduct,
+        hausTrpc.github.installations,
+        hausTrpc.github.installCandidates,
+        hausTrpc.repo.access,
+        hausTrpc.repo.reachable,
+    ]) {
+        coalescer.invalidate({ queryKey: getQueryKey(read, { serverId }) });
+    }
 }

@@ -1,4 +1,5 @@
 import { TRPCError } from '@trpc/server';
+import { noteRealtimeStream } from './changes.ts';
 import { RealtimeRefusalError } from './refusal.ts';
 import type { RealtimeTopic } from './topic.ts';
 
@@ -16,6 +17,7 @@ export async function* streamTopic<Event extends { serverId: string }, Viewer>(
     options: TopicStreamOptions<Event, Viewer>
 ) {
     const { access, deliver, path, serverId, signal, topic, viewerId } = options;
+    noteRealtimeStream(path, topic.name);
     try {
         for await (const { audienceUserId, event } of topic.subscribe(signal)) {
             if (event.serverId !== serverId) {

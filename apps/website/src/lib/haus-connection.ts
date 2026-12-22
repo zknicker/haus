@@ -1,4 +1,5 @@
 import { appProtocolHeaders, appProtocolVersion } from '@haus/api/app-protocol';
+import { callsSentAlone } from '@haus/api/calls-sent-alone';
 import {
     createTRPCClient,
     createWSClient,
@@ -10,6 +11,7 @@ import {
     wsLink,
 } from '@trpc/client';
 import type { HausRouter } from '../../../server/src/haus-api/router.ts';
+import { type HearAnswer, realtimeMarkLink } from './realtime-mark-link.ts';
 
 export type HausServerConnectionState = 'connected' | 'connecting' | 'reconnecting';
 
@@ -19,6 +21,7 @@ export interface HausConnection {
 }
 
 export interface HausConnectionOptions {
+    hearAnswer: HearAnswer;
     onConnectionState: (state: HausServerConnectionState) => void;
     origin: string;
     productVersion: string;
@@ -31,6 +34,7 @@ const socketKeepAlive = { enabled: true, intervalMs: 15_000, pongTimeoutMs: 5000
 const socketContext = { socket: true } as const;
 
 export function createHausConnection({
+    hearAnswer,
     onConnectionState,
     origin,
     productVersion,
@@ -69,11 +73,12 @@ export function createHausConnection({
     return {
         client: createTRPCClient<HausRouter>({
             links: [
+                realtimeMarkLink(hearAnswer),
                 splitLink({
                     condition: (operation) =>
                         operation.type === 'subscription' || operation.context.socket === true,
                     false: splitLink({
-                        condition: (operation) => operation.context.skipBatch === true,
+                        condition: (operation) => callsSentAlone.has(operation.path),
                         false: httpBatchLink({ headers, methodOverride: 'POST', url: httpUrl }),
                         true: httpLink({ headers, methodOverride: 'POST', url: httpUrl }),
                     }),

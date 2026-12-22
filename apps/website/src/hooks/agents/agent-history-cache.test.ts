@@ -6,9 +6,9 @@ import { hausTrpc } from '../../lib/haus-server.tsx';
 import { selectActivityPreview } from '../members/use-agent-activity-preview.ts';
 import {
     insertActivityEvent,
-    invalidateServerAgentHistory,
     invalidateSettledAgentHistory,
     patchAgentActivityHistory,
+    recoverServerAgentHistory,
 } from './agent-history-cache.ts';
 
 const scope = { agentId: 'agt_ada', serverId: 'srv_one' };
@@ -165,7 +165,11 @@ test("a stream start refreshes only that Server's mounted history, turn, and usa
     await settle();
     expect(reads.size).toBe(0);
 
-    await invalidateServerAgentHistory(client, 'srv_one');
+    recoverServerAgentHistory(
+        { invalidate: (filters) => void client.invalidateQueries(filters) },
+        'srv_one'
+    );
+    await settle();
 
     expect(Object.fromEntries(reads)).toEqual({
         history: 1,

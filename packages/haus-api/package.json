@@ -9,6 +9,7 @@
         "./app-session": "./src/app-session.ts",
         "./avatar": "./src/avatar.ts",
         "./avatar-generation": "./src/avatar-generation.ts",
+        "./calls-sent-alone": "./src/calls-sent-alone.ts",
         "./node/config": {
             "types": "./src/node/config.ts",
             "node": "./src/node/config.ts"
@@ -21,6 +22,7 @@
         "./membership": "./src/membership.ts",
         "./participant-handle": "./src/participant-handle.ts",
         "./pane-links": "./src/runtime/pane-links.ts",
+        "./realtime-changes": "./src/realtime-changes.ts",
         "./rich-references": "./src/rich-references.ts",
         "./widgets": "./src/widgets/contracts.ts",
         "./widgets/artifact": "./src/widgets/artifact/contracts.ts",

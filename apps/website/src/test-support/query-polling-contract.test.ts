@@ -39,7 +39,7 @@ const timerFetchAllowlist: Record<string, string> = {
         'leading and trailing 300 ms throttle of Files listing refreshes during an Agent push burst; a window with no event closes for good',
     'hooks/servers/use-chat-message-navigation.ts': 'one-shot jump highlight removal',
     'hooks/servers/use-chat-read.ts': 'one-shot settle after a read receipt lands',
-    'hooks/servers/use-idle-chat-warming.ts': 'one idle warm pass, bounded to 2 concurrent reads',
+    'lib/idle-reads.ts': 'one idle warm pass, bounded to 2 concurrent reads',
     'lib/start-reconciliation.ts':
         'one-shot settle window (50 ms, capped at 250 ms) after a burst of stream starts: each read fetched before the latest start refetches once, reads fetched after are skipped',
 };
@@ -56,6 +56,8 @@ const keylessInvalidationAllowlist: Record<string, string> = {
 };
 
 const focusRefetchAllowlist: Record<string, string> = {
+    'hooks/github/use-github-install-candidates.ts':
+        'returning to the GitHub page finds an install made on GitHub; GitHub tells no Haus Server about an installation none has linked',
     'hooks/updates/use-website-update.ts':
         'returning to Haus rechecks the deployed build (a static file, not a Server read)',
 };

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { realtimeMarkHeader } from '@haus/api/realtime-changes';
 import { createHausConnection, refreshHausSession } from './haus-connection.ts';
 
 interface Frame {
@@ -59,6 +60,7 @@ describe('Haus connection', () => {
     test('a session refresh never takes over a live subscription on the shared socket', async () => {
         FakeSocket.last = null;
         const connection = createHausConnection({
+            hearAnswer: () => undefined,
             onConnectionState: () => undefined,
             origin: 'http://localhost:1',
             productVersion: 'test',
@@ -92,9 +94,51 @@ describe('Haus connection', () => {
         await connection.wsClient.close();
     });
 
+    test('a read that can wait on a Mac or GitHub is sent alone; the rest share a request', async () => {
+        const asked: string[] = [];
+        const server = Bun.serve({
+            fetch: (request) => {
+                const { pathname, searchParams } = new URL(request.url);
+                asked.push(pathname);
+                const answer = { result: { data: [] } };
+                return Response.json(
+                    searchParams.has('batch') ? pathname.split(',').map(() => answer) : answer,
+                    { headers: { [realtimeMarkHeader]: 'one:7' } }
+                );
+            },
+            port: 0,
+        });
+        const heard: unknown[] = [];
+        const connection = createHausConnection({
+            hearAnswer: (_answer, mark) => heard.push(mark),
+            onConnectionState: () => undefined,
+            origin: server.url.origin,
+            productVersion: 'test',
+            readAccessToken: async () => null,
+            WebSocket: FakeSocket as unknown as typeof WebSocket,
+        });
+        const input = { serverId: 'srv_1' };
+
+        await Promise.all([
+            connection.client.chat.list.query(input),
+            connection.client.repo.reachable.query({ ...input, owner: 'haus' }),
+            connection.client.member.list.query(input),
+        ]);
+
+        expect(asked.sort()).toEqual(['/trpc/chat.list,member.list', '/trpc/repo.reachable']);
+        expect(heard).toEqual([
+            { process: 'one', sequence: 7 },
+            { process: 'one', sequence: 7 },
+            { process: 'one', sequence: 7 },
+        ]);
+        await connection.wsClient.close();
+        await server.stop();
+    });
+
     test('a socket reconnect after session refreshes resubscribes every live subscription', async () => {
         FakeSocket.last = null;
         const connection = createHausConnection({
+            hearAnswer: () => undefined,
             onConnectionState: () => undefined,
             origin: 'http://localhost:1',
             productVersion: 'test',

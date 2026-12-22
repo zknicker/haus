@@ -1,5 +1,6 @@
 import EventEmitter, { on } from 'node:events';
 import { type AgentLifecycleEvent, agentLifecycleEventSchema } from '@haus/api';
+import { noteRealtimeChange, noteRealtimeStream } from '../realtime/changes.ts';
 
 const eventName = 'agent.lifecycle';
 const emitter = new EventEmitter();
@@ -14,6 +15,7 @@ export function publishAgentLifecycle(input: LifecycleEventInput) {
         ...input,
         emittedAt: new Date().toISOString(),
     });
+    noteRealtimeChange(eventName, event.serverId);
     emitter.emit(eventName, event);
     return event;
 }
@@ -26,6 +28,7 @@ export function onAgentLifecycle(listener: (event: AgentLifecycleEvent) => void)
 }
 
 export async function* subscribeToAgentLifecycle(signal?: AbortSignal) {
+    noteRealtimeStream('agent.onLifecycle', eventName);
     const iterator = signal ? on(emitter, eventName, { signal }) : on(emitter, eventName);
 
     for await (const [event] of iterator) {

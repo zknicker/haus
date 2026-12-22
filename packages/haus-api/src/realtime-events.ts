@@ -78,7 +78,11 @@ export const repoUpdatedEventSchema = z.object({ serverId: idSchema }).strict();
 
 export type RepoUpdatedEvent = z.infer<typeof repoUpdatedEventSchema>;
 
-/** `mcp.onUpdated`: the Server's MCP connections or their authorization changed. */
+/**
+ * `mcp.onUpdated`: the Server's MCP connections or their authorization changed,
+ * or a GitHub installation of its connection was linked, unlinked, or changed
+ * on GitHub.
+ */
 export const mcpUpdatedEventSchema = z.object({ serverId: idSchema }).strict();
 
 export type McpUpdatedEvent = z.infer<typeof mcpUpdatedEventSchema>;

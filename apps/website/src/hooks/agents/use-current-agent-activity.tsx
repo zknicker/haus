@@ -1,11 +1,13 @@
 import type { AgentActivityEvent } from '@haus/api';
 import { useQueryClient } from '@tanstack/react-query';
+import { getQueryKey } from '@trpc/react-query';
 import * as React from 'react';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
+import { useTargetedReadCoalescer } from '../../lib/targeted-read-coalescer.ts';
 import { useAgents } from '../members/use-agents.ts';
 import { useSubscriptionRestart } from '../realtime/use-subscription-restart.ts';
-import { invalidateServerAgentHistory, patchAgentActivityHistory } from './agent-history-cache.ts';
+import { patchAgentActivityHistory, recoverServerAgentHistory } from './agent-history-cache.ts';
 import {
     type CurrentAgentActivity,
     type CurrentAgentActivityLiveOverlay,
@@ -33,8 +35,7 @@ export function useCurrentAgentActivity(
     serverId: string | undefined,
     onEvent?: AgentActivityListener
 ) {
-    const utils = hausTrpc.useUtils();
-    const queryClient = useQueryClient();
+    const coalescer = useTargetedReadCoalescer();
     const [liveState, setLiveState] = React.useState<{
         byAgentId: ReadonlyMap<string, CurrentAgentActivityLiveOverlay>;
         serverId: string | undefined;
@@ -47,7 +48,14 @@ export function useCurrentAgentActivity(
         }
     );
 
-    const restart = useSubscriptionRestart('agent.onActivity', serverId);
+    const restart = useSubscriptionRestart('agent.onActivity', serverId, () => {
+        if (serverId) {
+            coalescer.invalidate({
+                queryKey: getQueryKey(hausTrpc.agent.activeActivity, { serverId }),
+            });
+            recoverServerAgentHistory(coalescer, serverId);
+        }
+    });
 
     const { reset } = hausTrpc.agent.onActivity.useSubscription(
         { serverId: serverId ?? '' },
@@ -76,10 +84,6 @@ export function useCurrentAgentActivity(
             onStarted: () => {
                 restart.started();
                 setLiveState({ byAgentId: new Map(), serverId });
-                if (serverId) {
-                    void utils.agent.activeActivity.invalidate({ serverId });
-                    void invalidateServerAgentHistory(queryClient, serverId);
-                }
             },
         }
     );
