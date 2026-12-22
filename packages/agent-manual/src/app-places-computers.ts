@@ -45,7 +45,7 @@ export const computerAppPlaces: readonly AppPlace[] = [
         task: 'Connect a 1Password vault to a Computer',
         path: ['Settings', 'Devices', '(your device)', 'Tools', '1Password', 'Connect'],
         who: 'owner',
-        note: 'Desktop App only.',
+        note: 'Haus for Mac shows Add vault after the first connection. Choose command-line secrets, browser autofill, or both.',
         anchors: [
             settingsEntry(),
             computers(),
@@ -56,8 +56,8 @@ export const computerAppPlaces: readonly AppPlace[] = [
     },
     {
         area: 'connections-and-computers',
-        task: 'Pick up items newly added to that vault',
-        path: ['Settings', 'Devices', '(your device)', 'Tools', 'Refresh items'],
+        task: 'Refresh command-line secrets for a vault',
+        path: ['Settings', 'Devices', '(your device)', 'Tools', '(vault)', '⋯', 'Refresh items'],
         who: 'owner',
         note: 'Desktop App only.',
         anchors: [settingsEntry(), computers(), secrets(), label(secretsRow, 'Refresh items')],

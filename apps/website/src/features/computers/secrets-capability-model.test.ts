@@ -1,16 +1,15 @@
 import { describe, expect, test } from 'bun:test';
-import type { ComputerSecretsStatus } from '@haus/api';
+import type { ComputerVault } from '@haus/api';
 import { secretsCapabilityView } from './secrets-capability-model.ts';
 
-const notConnected: ComputerSecretsStatus = { connected: false, provider: '1password' };
-const connected: ComputerSecretsStatus = {
+const notConnected = 'empty';
+const connected: ComputerVault = {
     account: 'my.1password.com',
-    connected: true,
+    use: 'commands',
     connectedAt: '2026-10-13T12:00:00.000Z',
     issue: null,
     items: [{ envName: 'DUMMY_API_KEY', title: 'Dummy API Key' }],
     itemsRefreshedAt: '2026-10-13T12:00:00.000Z',
-    provider: '1password',
     serviceAccountName: 'Haus Computer Mac mini 2026-10-13',
     vault: { id: 'vaultid0000000000000000001', name: 'Agents' },
 };
@@ -57,12 +56,23 @@ describe('secretsCapabilityView', () => {
             status: connected,
         });
         expect(online).toMatchObject({ canDisconnect: true, canRefresh: false, status: 'ready' });
-        expect(online.detail).toBe('“Agents” · 1 item');
+        expect(online.detail).toBe('Command-line secrets · 1 item');
         expect(
             secretsCapabilityView({ canUseOnePassword: true, isOffline: true, status: connected })
         ).toMatchObject({ canDisconnect: false, canRefresh: false, status: 'ready' });
     });
 
+    test('describes browser access independently from command fields', () => {
+        const view = (use: ComputerVault['use']) =>
+            secretsCapabilityView({
+                canUseOnePassword: true,
+                isOffline: false,
+                status: { ...connected, use },
+            });
+        expect(view('browser').detail).toBe('Browser autofill');
+        expect(view('both').detail).toContain('Browser autofill');
+        expect(view('both').detail).toContain('Command-line secrets');
+    });
     test('Refresh items needs the desktop App and an online Computer', () => {
         expect(
             secretsCapabilityView({ canUseOnePassword: true, isOffline: false, status: connected })

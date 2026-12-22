@@ -3,7 +3,7 @@ import { idSchema } from './chat.ts';
 import { traceCarrierSchema } from './trace-context.ts';
 
 /**
- * Computer Secrets: one 1Password vault shared by every Agent on one Computer
+ * Computer Secrets: 1Password vaults shared by every Agent on one Computer
  * attachment. The read-only service account token lives only on the Computer.
  * Server relays it once, in memory, and never stores or logs it; every status
  * shape below carries names, never values.
@@ -86,7 +86,11 @@ export const onePasswordServiceAccountNameSchema = z.string().trim().min(1).max(
  * itself after an idle timeout), so `haus-secrets` cannot read it until
  * someone logs in on the Computer.
  */
-export const computerSecretsIssueSchema = z.enum(['keychain-locked', 'runtime-missing']);
+export const computerSecretsIssueSchema = z.enum([
+    'keychain-locked',
+    'runtime-missing',
+    'token-missing',
+]);
 
 export type ComputerSecretsIssue = z.infer<typeof computerSecretsIssueSchema>;
 
@@ -100,20 +104,36 @@ export const computerSecretItemSchema = z
 
 export type ComputerSecretItem = z.infer<typeof computerSecretItemSchema>;
 
-export const computerSecretsStatusSchema = z.discriminatedUnion('connected', [
+export const vaultUseSchema = z.enum(['commands', 'browser', 'both']);
+export type VaultUse = z.infer<typeof vaultUseSchema>;
+
+export const computerVaultSchema = z
+    .object({
+        account: onePasswordAccountSchema,
+        connectedAt: z.iso.datetime({ offset: true }),
+        issue: computerSecretsIssueSchema.nullable(),
+        items: z.array(computerSecretItemSchema).max(200),
+        itemsRefreshedAt: z.iso.datetime({ offset: true }),
+        serviceAccountName: onePasswordServiceAccountNameSchema,
+        use: vaultUseSchema,
+        vault: onePasswordVaultSchema,
+    })
+    .strict();
+export type ComputerVault = z.infer<typeof computerVaultSchema>;
+
+export const maxComputerVaults = 20;
+export const computerSecretsStatusSchema = z
+    .object({
+        provider: computerSecretsProviderSchema,
+        vaults: z.array(computerVaultSchema).max(maxComputerVaults),
+    })
+    .strict();
+
+export const legacySecretsReportSchema = z.union([
     z.object({ connected: z.literal(false), provider: computerSecretsProviderSchema }).strict(),
-    z
-        .object({
-            account: onePasswordAccountSchema,
-            connected: z.literal(true),
-            connectedAt: z.iso.datetime({ offset: true }),
-            issue: computerSecretsIssueSchema.nullable(),
-            items: z.array(computerSecretItemSchema).max(200),
-            itemsRefreshedAt: z.iso.datetime({ offset: true }),
-            provider: computerSecretsProviderSchema,
-            serviceAccountName: onePasswordServiceAccountNameSchema,
-            vault: onePasswordVaultSchema,
-        })
+    computerVaultSchema
+        .omit({ use: true })
+        .extend({ connected: z.literal(true), provider: computerSecretsProviderSchema })
         .strict(),
 ]);
 
@@ -128,6 +148,7 @@ export const computerSecretsOperationSchema = z.discriminatedUnion('kind', [
             secondaryFields: onePasswordSecondaryFieldListSchema,
             serviceAccountName: onePasswordServiceAccountNameSchema,
             token: onePasswordServiceAccountTokenSchema,
+            use: vaultUseSchema,
             vault: onePasswordVaultSchema,
         })
         .strict(),
@@ -135,11 +156,12 @@ export const computerSecretsOperationSchema = z.discriminatedUnion('kind', [
         .object({
             items: onePasswordItemListSchema,
             kind: z.literal('refresh-items'),
+            use: vaultUseSchema.optional(),
             secondaryFields: onePasswordSecondaryFieldListSchema,
             vaultId: onePasswordIdSchema,
         })
         .strict(),
-    z.object({ kind: z.literal('disconnect') }).strict(),
+    z.object({ kind: z.literal('disconnect'), vaultId: onePasswordIdSchema }).strict(),
 ]);
 
 export type ComputerSecretsOperation = z.infer<typeof computerSecretsOperationSchema>;

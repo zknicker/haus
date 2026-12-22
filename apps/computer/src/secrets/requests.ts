@@ -75,7 +75,7 @@ export async function runComputerSecretsRequest(
                     case 'refresh-items':
                         return refreshSecretItems(host, operation);
                     case 'disconnect':
-                        return disconnectSecrets(host);
+                        return disconnectSecrets(host, operation.vaultId);
                     default: {
                         const exhaustive: never = operation;
                         return exhaustive;

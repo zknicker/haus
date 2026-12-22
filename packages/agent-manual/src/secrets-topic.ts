@@ -5,11 +5,17 @@ export const secretsTopic: ManualNavigationTopic = {
     kind: 'overview',
     title: 'Secrets',
     summary:
-        "Run a command with API keys from this Computer's connected 1Password vault through haus-secrets, without ever seeing or sharing the values.",
+        'Use 1Password for browser autofill and website logins, or run commands with API keys through haus-secrets.',
     related: ['haus-cli-overview', 'recipes/technique/trigger-webhook'],
     body: `# Secrets
 
-A Server Owner can connect one 1Password vault to a Computer from the desktop App (see topic \`app\` for the path). Every Agent on that Computer can then use the vault's API keys and passwords through \`haus-secrets\`, without the values entering chat, memory, or your own environment.
+The Server Owner connects 1Password vaults under Settings → Devices → (device) → Tools in Haus for Mac. Each vault supplies browser autofill, command-line secrets, or both. All Agents with access to that Computer share these tools.
+
+## Website logins
+
+The browser tool lists matching Login titles with \`["logins"]\` for the current tab or \`["logins","example.com"]\` for a website. \`["autofill"]\` fills the sign-in fields or password confirmation on the current page. With multiple matches, \`["autofill","Work"]\` chooses the Login titled Work. The tool leaves submission to you. A saved login grants access to the account. The person's request determines what you may do there.
+
+The saved website must match the tab's HTTPS host and port. The Owner can add the exact sign-in address in 1Password. A second factor may need the person to finish signing in.
 
 ## Use a key
 
@@ -23,7 +29,7 @@ Never print, echo, log, or \`env\` a secret, write it to a file, memory, skill, 
 
 ## When a key is missing or there is no vault
 
-If the key you need is not in \`haus-secrets --list\`, ask the Server Owner to add it to the connected vault in 1Password as an API Credential, Password, or Login item, then choose Refresh items in the desktop App at Settings → Devices → (your device) → Tools so this Computer picks it up. Check the list again afterward. Never ask anyone to paste a secret value in chat.
+If the key you need is not in \`haus-secrets --list\`, ask the Server Owner to add it to the connected vault in 1Password with command-line secrets enabled as an API Credential, Password, or Login item, then choose Refresh items in the desktop App at Settings → Devices → (your device) → Tools so this Computer picks it up. Check the list again afterward. Never ask anyone to paste a secret value in chat.
 
-If \`haus-secrets\` is not found, or it says this Computer has no 1Password connection, the Computer has no vault connected. Say so, and ask the Server Owner to connect one from the desktop App at Settings → Devices → (your device) → Tools.`,
+If \`haus-secrets\` is not found, or it says this Computer has no 1Password connection, check that a connected vault has command-line secrets enabled. Say so, and ask the Server Owner to connect one from the desktop App at Settings → Devices → (your device) → Tools.`,
 };

@@ -2,6 +2,7 @@ import { AlertDialog, Button } from '@heroui/react';
 
 export function SecretsDisconnectDialog({
     computerName,
+    vaultName,
     isOpen,
     isPending,
     onClose,
@@ -9,6 +10,7 @@ export function SecretsDisconnectDialog({
     serviceAccountName,
 }: {
     computerName: string;
+    vaultName: string;
     isOpen: boolean;
     isPending: boolean;
     onClose: () => void;
@@ -29,13 +31,14 @@ export function SecretsDisconnectDialog({
                 <AlertDialog.Dialog>
                     <AlertDialog.Header>
                         <AlertDialog.Icon status="danger" />
-                        <AlertDialog.Heading>Disconnect 1Password?</AlertDialog.Heading>
+                        <AlertDialog.Heading>Disconnect “{vaultName}”?</AlertDialog.Heading>
                     </AlertDialog.Header>
                     <AlertDialog.Body>
                         <p>
-                            Captains on {computerName} lose access to the vault right away. Haus
-                            can’t delete the service account, so delete “{serviceAccountName}” on
-                            1password.com under Developer → Service Accounts.
+                            Agents on {computerName} lose access to this vault. Existing website
+                            sessions stay signed in. Haus can’t delete the service account, so
+                            delete “{serviceAccountName}” on 1password.com under Developer → Service
+                            Accounts.
                         </p>
                     </AlertDialog.Body>
                     <AlertDialog.Footer>

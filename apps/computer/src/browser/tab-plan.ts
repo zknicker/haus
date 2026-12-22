@@ -109,8 +109,11 @@ function validateBatch(args: readonly string[]) {
             continue;
         }
         const words = line.trim().split(/\s+/u);
-        if (!/^[a-z]+$/u.test(words[0] ?? '') || ['tab', 'batch'].includes(words[0] ?? '')) {
-            throw new Error('Run tab commands separately.');
+        if (
+            !/^[a-z]+$/u.test(words[0] ?? '') ||
+            ['tab', 'batch', 'logins', 'autofill'].includes(words[0] ?? '')
+        ) {
+            throw new Error('Run tab commands separately. Run logins and autofill separately too.');
         }
         validateBrowserCommand(words);
     }
@@ -142,7 +145,12 @@ function newTab(rest: string[], initial: string, tabs: readonly string[]) {
     return { label, rest };
 }
 
-const tabSchema = z.object({ active: z.boolean(), label: z.string().nullish(), tabId: z.string() });
+const tabSchema = z.object({
+    active: z.boolean(),
+    label: z.string().nullish(),
+    tabId: z.string(),
+    url: z.string().optional(),
+});
 const tabList = z.object({
     success: z.literal(true),
     data: z.object({ tabs: z.array(tabSchema) }),

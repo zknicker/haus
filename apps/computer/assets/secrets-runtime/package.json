@@ -4,6 +4,7 @@
     "private": true,
     "type": "module",
     "dependencies": {
+        "@1password/sdk": "0.6.0",
         "@varlock/1password-plugin": "2.0.3",
         "varlock": "1.16.1"
     }

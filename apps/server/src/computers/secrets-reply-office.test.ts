@@ -5,7 +5,7 @@ import { SecretsReplyOffice } from './secrets-reply-office.ts';
 
 const computerId = 'cmp_1234567890123456';
 const runtime = makeTestRuntime();
-const status: ComputerSecretsStatus = { connected: false, provider: '1password' };
+const status: ComputerSecretsStatus = { vaults: [], provider: '1password' };
 
 afterAll(() => runtime.dispose());
 
@@ -18,7 +18,7 @@ test('relays one operation and settles on the matching Computer result', async (
             return true;
         },
     });
-    const pending = office.request(computerId, { kind: 'disconnect' });
+    const pending = office.request(computerId, { kind: 'disconnect', vaultId: 'vault0001' });
     const frame = frames[0];
     if (frame?.type !== 'computer-secrets-request') {
         throw new Error('expected a computer-secrets-request frame');
@@ -37,9 +37,9 @@ test('relays one operation and settles on the matching Computer result', async (
 
 test('an offline Computer fails fast', async () => {
     const office = new SecretsReplyOffice({ runtime, send: () => false });
-    await expect(office.request(computerId, { kind: 'disconnect' })).rejects.toThrow(
-        'The selected Computer is offline.'
-    );
+    await expect(
+        office.request(computerId, { kind: 'disconnect', vaultId: 'vault0001' })
+    ).rejects.toThrow('The selected Computer is offline.');
 });
 
 test('a Computer error settles as a failure', async () => {
@@ -51,7 +51,7 @@ test('a Computer error settles as a failure', async () => {
             return true;
         },
     });
-    const pending = office.request(computerId, { kind: 'disconnect' });
+    const pending = office.request(computerId, { kind: 'disconnect', vaultId: 'vault0001' });
     const frame = frames[0];
     if (frame?.type !== 'computer-secrets-request') {
         throw new Error('expected a computer-secrets-request frame');

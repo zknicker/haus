@@ -15,7 +15,8 @@ export function createBrowserRunner(input: { browserRoot: string }) {
                     cwd: context.cwd,
                     signal: context.signal,
                 },
-                (command) => streamedResult(command, context.logPath)
+                (command) => streamedResult(command, context.logPath),
+                (message) => textResult('completed', message, { exitCode: 0, truncated: false })
             );
         } catch (error) {
             const stopped = stoppedOutcome(context.signal);

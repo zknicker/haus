@@ -3,9 +3,7 @@
 const { describe, expect, test } = require('bun:test');
 const {
     createServiceAccount,
-    filterVaults,
     listItems,
-    listVaults,
     toSecondaryFields,
     toSecretItems,
 } = require('./onepassword.cjs');
@@ -52,23 +50,6 @@ function itemGetRun({ onGitHubGet } = {}) {
     };
 }
 
-describe('filterVaults', () => {
-    test('drops vaults a service account cannot be granted and sorts by name', () => {
-        expect(
-            filterVaults([
-                vault('zzzzzzzzzzzzzzzzzzzzzzzzz1', 'Shared'),
-                vault('zzzzzzzzzzzzzzzzzzzzzzzzz2', 'Private'),
-                vault('zzzzzzzzzzzzzzzzzzzzzzzzz3', 'Employee'),
-                vault('zzzzzzzzzzzzzzzzzzzzzzzzz4', 'personal'),
-                vault('zzzzzzzzzzzzzzzzzzzzzzzzz5', 'Infra: prod'),
-                vault('NOT AN ID', 'Bad id'),
-                vault('zzzzzzzzzzzzzzzzzzzzzzzzz6', 'Haus Prototype'),
-                agents,
-            ])
-        ).toEqual([agents, vault('zzzzzzzzzzzzzzzzzzzzzzzzz6', 'Haus Prototype')]);
-    });
-});
-
 describe('toSecretItems', () => {
     test('keeps supported categories as ids, titles, and the field to inject', () => {
         expect(toSecretItems(itemList)).toEqual(expectedItems);
@@ -76,7 +57,6 @@ describe('toSecretItems', () => {
 
     test('drops entries without an id instead of matching the string "undefined"', () => {
         expect(toSecretItems([{ category: 'PASSWORD', title: 'No id' }])).toEqual([]);
-        expect(filterVaults([{ name: 'Agents' }])).toEqual([]);
     });
 });
 
@@ -103,50 +83,6 @@ describe('toSecondaryFields', () => {
                 },
             ])
         ).toEqual([]);
-    });
-});
-
-describe('listVaults', () => {
-    test('uses the first signed-in account', async () => {
-        const calls = [];
-        const result = await listVaults((args) => {
-            calls.push(args);
-            return Promise.resolve(
-                args[0] === 'account'
-                    ? JSON.stringify([{ url: 'example.1password.com' }])
-                    : JSON.stringify([agents])
-            );
-        });
-        expect(result).toEqual({
-            account: 'example.1password.com',
-            status: 'ok',
-            vaults: [agents],
-        });
-        expect(calls[1]).toEqual([
-            'vault',
-            'list',
-            '--account',
-            'example.1password.com',
-            '--format',
-            'json',
-        ]);
-    });
-
-    test('explains a missing CLI and a disabled desktop integration', async () => {
-        expect(
-            await listVaults(() =>
-                Promise.reject(Object.assign(new Error('x'), { code: 'ENOENT' }))
-            )
-        ).toMatchObject({ reason: 'op-missing', status: 'unavailable' });
-        expect(
-            await listVaults(() =>
-                Promise.reject(
-                    Object.assign(new Error('x'), {
-                        stderr: '[ERROR] error initializing client: connecting to desktop app: ...',
-                    })
-                )
-            )
-        ).toMatchObject({ reason: 'integration-off', status: 'unavailable' });
     });
 });
 
@@ -227,6 +163,9 @@ describe('createServiceAccount', () => {
         const calls = [];
         const result = await createServiceAccount((received) => {
             calls.push(received);
+            if (received[0] === 'vault') {
+                return Promise.resolve(JSON.stringify([agents]));
+            }
             return Promise.resolve(
                 received[0] === 'item' ? JSON.stringify(itemList) : `${token}\n`
             );
@@ -238,9 +177,15 @@ describe('createServiceAccount', () => {
             token,
         });
         expect(result.serviceAccountName).toMatch(
-            /^Haus Computer Zachs MacBook Pro \d{4}-\d{2}-\d{2}$/
+            /^Haus Computer Zachs MacBook Pro \d{4}-\d{2}-\d{2} Agents [a-f0-9]{8}$/
         );
-        expect(calls.map((args) => args[0])).toEqual(['item', 'item', 'item', 'service-account']);
+        expect(calls.map((args) => args[0])).toEqual([
+            'item',
+            'item',
+            'item',
+            'vault',
+            'service-account',
+        ]);
         const serviceAccountCall = calls.at(-1);
         expect(serviceAccountCall[2]).toBe(result.serviceAccountName);
         expect(serviceAccountCall.slice(3)).toEqual([
@@ -250,6 +195,36 @@ describe('createServiceAccount', () => {
             'Agents:read_items',
             '--raw',
         ]);
+    });
+
+    test('a browser vault skips command field discovery and gets a distinct grant', async () => {
+        const calls = [];
+        const grant = () =>
+            createServiceAccount(
+                (args) => {
+                    calls.push(args[0]);
+                    return Promise.resolve(args[0] === 'vault' ? JSON.stringify([agents]) : token);
+                },
+                { ...request, use: 'browser' }
+            );
+        const first = await grant();
+        const second = await grant();
+        expect(calls).toEqual(['vault', 'service-account', 'vault', 'service-account']);
+        expect(first.items).toEqual([]);
+        expect(first.serviceAccountName).not.toBe(second.serviceAccountName);
+    });
+
+    test('a renamed vault cannot redirect a grant to another vault with the old name', async () => {
+        const calls = [];
+        const result = await createServiceAccount(
+            (args) => {
+                calls.push(args[0]);
+                return Promise.resolve(JSON.stringify([{ ...agents, id: 'newvault123' }]));
+            },
+            { ...request, use: 'browser' }
+        );
+        expect(result).toMatchObject({ reason: 'invalid-request' });
+        expect(calls).toEqual(['vault']);
     });
 
     test('a failed item listing creates no service account', async () => {
@@ -279,7 +254,12 @@ describe('createServiceAccount', () => {
     test('never returns non-token output', async () => {
         expect(
             await createServiceAccount(
-                (args) => Promise.resolve(args[0] === 'item' ? '[]' : 'Service account created'),
+                (args) =>
+                    Promise.resolve(
+                        args[0] === 'service-account'
+                            ? 'Service account created'
+                            : JSON.stringify([agents])
+                    ),
                 request
             )
         ).toMatchObject({ reason: 'unexpected-output', status: 'unavailable' });

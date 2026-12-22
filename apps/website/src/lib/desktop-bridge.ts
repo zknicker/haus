@@ -49,6 +49,7 @@ export interface HausDesktopBridge {
     onCloseWindowRequest?: (listener: () => void) => () => void;
     onDevModeToggle?: (listener: () => void) => () => void;
     onePasswordCreateServiceAccount?: (request: {
+        use: import('@haus/api').VaultUse;
         account: string;
         computerName: string;
         vault: { id: string; name: string };

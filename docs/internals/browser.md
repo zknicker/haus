@@ -67,6 +67,24 @@ only owned labels or their current IDs. Run tab commands outside batches. Archiv
 resetting an Agent closes its owned tabs best-effort. The tool resolves the current connection each time and rejects queued
 calls whose connection has changed.
 
+## Saved logins
+
+Computer handles two browser operations locally. They run outside batches. `["logins","shop.example"]`
+lists matching Login titles for a hostname or HTTPS URL without opening a tab. `["logins"]` uses the
+Agent's selected tab. Both consult only [vaults with browser autofill](../features/computer-secrets.md).
+The Computer matches exact HTTPS origins, including the effective port. Paths and queries do not
+affect the match. Never-fill websites are excluded. Add each sign-in host explicitly in 1Password.
+
+`["autofill"]` fills the sole matching account. With several accounts, choose a title with
+`["autofill","Work"]`. Duplicate titles require distinct names in 1Password. The Computer checks
+the resolved item's website again, checks that the selected tab still belongs to the Agent, then
+marks its document with a random temporary attribute to locate it among Chrome page targets.
+An isolated Chrome execution context checks the document and origin when filling visible
+top-level fields. The command supports username, password and password confirmation steps,
+leaves submission to the Agent and stops on ambiguous fields or cross-origin form actions.
+Embedded frames, passkeys and MFA challenges may require a person. The checked origin and
+separate tab labels do not isolate Agents from one another on a shared Mac.
+
 ## Saved settings
 
 Settings persist `enabled`, a nullable `connection` containing `applicationPath`

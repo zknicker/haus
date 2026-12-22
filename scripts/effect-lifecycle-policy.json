@@ -21,6 +21,17 @@
         }
     },
     "lifecycleCandidates": {
+        "apps/computer/src/browser/fill-login.ts": {
+            "disposition": "finite-cleanup",
+            "reason": "A single bounded autofill removes its temporary tab marker in finally and awaits every Chrome call.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 1,
+                "manualPromise": 0,
+                "timer": 0
+            }
+        },
         "apps/computer/src/browser/linux-chrome-detection.ts": {
             "disposition": "finite-cleanup",
             "reason": "Detection awaits each bounded --version probe and closes the ELF header file descriptor in lexical finally; it owns no detached work.",
@@ -29,6 +40,17 @@
                 "catchAndIgnore": 0,
                 "finallyBlock": 1,
                 "manualPromise": 0,
+                "timer": 0
+            }
+        },
+        "apps/computer/src/browser/login-page.ts": {
+            "disposition": "external-adapter",
+            "reason": "The adapter translates Chrome WebSocket open and reply events into sequential requests. It closes the socket on abort and releases the listener and socket in finally.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 1,
+                "manualPromise": 2,
                 "timer": 0
             }
         },
