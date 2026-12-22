@@ -1,6 +1,6 @@
 import type { RepoFolderAnswer, RepoFolderOperation } from '@haus/api';
+import { ComputerUnavailableError } from '../computers/computer-replies.ts';
 import type { ComputerConnections } from '../computers/connections.ts';
-import { RepoFolderComputerUnavailableError } from '../computers/repo-folder-replies.ts';
 import { RepoFolderRefusalError } from './repo-errors.ts';
 
 export type RepoConnections = Pick<ComputerConnections, 'isOnline' | 'repoFolders'>;
@@ -24,7 +24,7 @@ export async function askComputer<Kind extends RepoFolderOperation['kind']>(
     const answer = await connections.repoFolders
         .request(device.computerId, operation)
         .catch((cause: unknown) => {
-            throw cause instanceof RepoFolderComputerUnavailableError
+            throw cause instanceof ComputerUnavailableError
                 ? new RepoFolderRefusalError(
                       'offline',
                       `${device.name} did not answer. It must be online with an up-to-date Haus Computer; try again.`

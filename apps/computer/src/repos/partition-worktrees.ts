@@ -1,9 +1,8 @@
 import { existsSync, realpathSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { hasCode } from '../durable-json.ts';
+import { dirname, isAbsolute, join, relative } from 'node:path';
 import { reposRoot, worktreesRoot } from './layout.ts';
 import { directories } from './repo-clones.ts';
+import { linkedAdminDir } from './worktree-marker.ts';
 import { removeCleanWorktreesOf } from './worktree.ts';
 
 export async function releasePartitionWorktrees(dataRoot: string, serverId: string) {
@@ -40,16 +39,6 @@ function cloneOf(folder: string | null, clones: string) {
 }
 
 async function folderOf(worktree: string) {
-    const pointer = await readFile(join(worktree, '.git'), 'utf8').catch((cause: unknown) => {
-        if (hasCode(cause, 'ENOENT') || hasCode(cause, 'EISDIR')) {
-            return null;
-        }
-        throw cause;
-    });
-    const gitdir = pointer?.match(/^gitdir: (.+)$/mu)?.[1]?.trim();
-    if (!gitdir) {
-        return null;
-    }
-    const admin = isAbsolute(gitdir) ? gitdir : resolve(worktree, gitdir);
-    return dirname(dirname(dirname(admin)));
+    const admin = await linkedAdminDir(worktree);
+    return admin === null ? null : dirname(dirname(dirname(admin)));
 }

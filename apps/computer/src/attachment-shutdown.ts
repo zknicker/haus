@@ -5,6 +5,7 @@ import {
     type DaemonRuntime,
 } from './daemon-runtime.ts';
 import { replayPendingServerPurges } from './server-partition-purge.ts';
+import { closeAttachmentWorkspaces } from './task-workspace/attachment-workspaces.ts';
 import {
     detachServerWorkspaces,
     reclaimStaleWorkspaces,
@@ -27,32 +28,36 @@ export async function withAttachmentShutdown<T>(
     partition: AttachmentPartition,
     run: () => Promise<T>
 ) {
+    const closeWork = async () => {
+        const runsEnded = closeAttachmentWorkspaces(partition.serverId);
+        try {
+            await work.close();
+        } finally {
+            await runsEnded;
+        }
+    };
     const remove = installAttachmentShutdown(() =>
-        closeDaemonRuntimeResources(
-            () => work.close(),
-            async () => {
-                await closeDaemonRuntimeResources(
-                    () => detachPartitionWorkspaces(partition),
-                    () =>
-                        closeDaemonRuntimeResources(
-                            () =>
-                                withShutdownDeadline(
-                                    () => closeDaemonCoordination(runtime),
-                                    3000,
-                                    'Computer coordination shutdown timed out.'
-                                ),
-                            () => runtime.dispose()
-                        )
-                );
-            }
-        )
+        closeDaemonRuntimeResources(closeWork, async () => {
+            await closeDaemonRuntimeResources(
+                () => detachPartitionWorkspaces(partition),
+                () =>
+                    closeDaemonRuntimeResources(
+                        () =>
+                            withShutdownDeadline(
+                                () => closeDaemonCoordination(runtime),
+                                3000,
+                                'Computer coordination shutdown timed out.'
+                            ),
+                        () => runtime.dispose()
+                    )
+            );
+        })
     );
     try {
         await reclaimPartitionStorage(partition);
         return await run();
     } finally {
-        await work
-            .close()
+        await closeWork()
             .then(() => detachPartitionWorkspaces(partition))
             .finally(remove);
     }

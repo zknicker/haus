@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { InvocationClient } from '../invocations/invocation-client.ts';
-import { invocationText, invocationToolOutcome } from '../invocations/invocation-client.ts';
+import { invocationText, invocationToolOutcome } from '../invocations/invocation-text.ts';
 import type { RunAuthority, ToolOutcome } from '../run-context.ts';
 import { hausCommandAccess } from './command-access.ts';
 import type { HausProxy } from './haus-proxy.ts';

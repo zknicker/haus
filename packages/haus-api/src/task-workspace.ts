@@ -1,6 +1,7 @@
 import * as z from 'zod';
 import { idSchema, timestampSchema } from './chat-contract-primitives.ts';
 import { repoFolderPathSchema, repoNameSchema } from './repos.ts';
+import { taskShortIdSchema } from './task-short-id.ts';
 
 export const workspaceAppSchema = z.enum([
     'cursor',
@@ -43,6 +44,23 @@ export const workspaceSetupSchema = z.discriminatedUnion('state', [
         .strict(),
 ]);
 
+const portSchema = z.number().int().min(1).max(65_535);
+
+const processHolder = {
+    command: z.string().min(1).max(200),
+    pid: z.number().int().positive(),
+};
+
+export const workspacePortTakenSchema = z
+    .object({
+        holder: z
+            .object({ ...processHolder, agentId: idSchema.nullable() })
+            .strict()
+            .nullable(),
+        port: portSchema,
+    })
+    .strict();
+
 export const workspaceRunSchema = z
     .object({
         commandId: z.string().min(1).max(200),
@@ -50,7 +68,8 @@ export const workspaceRunSchema = z
         exitCode: z.number().int().nullable(),
         id: idSchema,
         name: z.string().min(1).max(200),
-        ports: z.array(z.number().int().min(1).max(65_535)).max(20),
+        ports: z.array(portSchema).max(20),
+        portTaken: workspacePortTakenSchema.nullable(),
         repository: repoNameSchema,
         startedAt: timestampSchema,
         state: z.enum(['exited', 'running', 'starting', 'stopping']),
@@ -68,6 +87,7 @@ export const workspaceCheckoutSchema = z
         deletions: z.number().int().nonnegative(),
         path: repoFolderPathSchema,
         portBase: z.number().int().min(1024).max(65_535),
+        problems: z.array(z.string().min(1).max(500)).max(3),
         repository: repoNameSchema,
         setup: workspaceSetupSchema,
         uncommitted: z.boolean(),
@@ -156,14 +176,48 @@ export const taskWorkspaceRunRefInputSchema = taskWorkspaceInputSchema
     .extend({ runId: idSchema })
     .strict();
 
+export const workspacePortHolderViewSchema = z.discriminatedUnion('kind', [
+    z
+        .object({
+            kind: z.literal('task'),
+            shortId: taskShortIdSchema,
+            taskId: idSchema,
+            title: z.string().min(1),
+        })
+        .strict(),
+    z.object({ ...processHolder, kind: z.literal('process') }).strict(),
+]);
+
+export const workspaceRunViewSchema = workspaceRunSchema
+    .extend({
+        portTaken: z
+            .object({ holder: workspacePortHolderViewSchema.nullable(), port: portSchema })
+            .strict()
+            .nullable(),
+    })
+    .strict();
+
+export const taskWorkspaceRunResultSchema = z.object({ run: workspaceRunViewSchema }).strict();
+
+export const taskWorkspaceFilesResultSchema = z
+    .object({ paths: z.array(z.string().min(1).max(4096)).max(50) })
+    .strict();
+
+export const taskWorkspaceOutputResultSchema = z.object({ text: z.string().max(200_000) }).strict();
+
+export const taskWorkspaceDoneSchema = z.object({ done: z.literal(true) }).strict();
+
 export const taskWorkspaceViewSchema = z.discriminatedUnion('state', [
     z
         .object({
             canOpen: z.boolean(),
             canRun: z.boolean(),
             computerId: idSchema,
+            repository: repoNameSchema.nullable(),
             state: z.literal('ready'),
-            workspace: taskWorkspaceSchema,
+            workspace: taskWorkspaceSchema
+                .extend({ runs: z.array(workspaceRunViewSchema).max(50) })
+                .strict(),
         })
         .strict(),
     z
@@ -180,6 +234,7 @@ export const taskWorkspaceChangedEventSchema = z
 
 export type TaskWorkspace = z.infer<typeof taskWorkspaceSchema>;
 export type TaskWorkspaceAnswer = z.infer<typeof taskWorkspaceAnswerSchema>;
+export type TaskWorkspaceChanged = z.infer<typeof taskWorkspaceChangedSchema>;
 export type TaskWorkspaceChangedEvent = z.infer<typeof taskWorkspaceChangedEventSchema>;
 export type TaskWorkspaceOperation = z.infer<typeof taskWorkspaceOperationSchema>;
 export type TaskWorkspaceRequest = z.infer<typeof taskWorkspaceRequestSchema>;
@@ -188,5 +243,7 @@ export type TaskWorkspaceView = z.infer<typeof taskWorkspaceViewSchema>;
 export type WorkspaceApp = z.infer<typeof workspaceAppSchema>;
 export type WorkspaceCheckout = z.infer<typeof workspaceCheckoutSchema>;
 export type WorkspaceCommand = z.infer<typeof workspaceCommandSchema>;
+export type WorkspacePortTaken = z.infer<typeof workspacePortTakenSchema>;
 export type WorkspaceRun = z.infer<typeof workspaceRunSchema>;
+export type WorkspaceRunView = z.infer<typeof workspaceRunViewSchema>;
 export type WorkspaceSetup = z.infer<typeof workspaceSetupSchema>;

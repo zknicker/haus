@@ -10,12 +10,16 @@ export function worktreesRoot(dataRoot: string, serverId: string) {
     return join(dataRoot, 'servers', serverId, 'worktrees');
 }
 
-export function worktreePath(dataRoot: string, serverId: string, id: string, repository: string) {
+export function agentWorktreesRoot(dataRoot: string, serverId: string, id: string) {
     if (!pathSafeId.test(id)) {
         throw new Error(`"${id}" cannot name a worktree folder.`);
     }
+    return join(worktreesRoot(dataRoot, serverId), id);
+}
+
+export function worktreePath(dataRoot: string, serverId: string, id: string, repository: string) {
     const { name, owner } = repoParts(repository);
-    return join(worktreesRoot(dataRoot, serverId), id, owner, name);
+    return join(agentWorktreesRoot(dataRoot, serverId, id), owner, name);
 }
 
 export function repoParts(repository: string) {

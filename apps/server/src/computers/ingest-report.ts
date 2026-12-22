@@ -14,6 +14,7 @@ import {
     hostSkillFileResultSchema,
     reminderScriptResultSchema,
     repoFolderResultSchema,
+    taskWorkspaceResultSchema,
     usageReportSchema,
 } from '@haus/api';
 import { z } from 'zod';
@@ -27,6 +28,7 @@ import { ingestAgentIdleCompaction } from '../server-agents/record-agent-idle-co
 import { recordHausAgentState } from '../server-agents/record-haus-agent-state.ts';
 import { recordComputerUsage } from '../server-operations/computer-usage.ts';
 import type { ServerPostCommitWork } from '../server-post-commit-work.ts';
+import { ingestTaskWorkspaceChanged } from '../task-workspace/workspace-events.ts';
 import { ingestAgentHeld } from './agent-retirement.ts';
 import type { ComputerConnections } from './connections.ts';
 import { ingestAgentRunFrame } from './ingest-agent-run-frame.ts';
@@ -111,7 +113,10 @@ export async function ingestReport(
     ) {
         return;
     }
-    if (acceptComputerReply(connections, computerId, frame)) {
+    if (
+        acceptComputerReply(connections, computerId, frame) ||
+        (await ingestTaskWorkspaceChanged(db, connections, { computerId, frame, serverId }))
+    ) {
         return;
     }
 
@@ -191,6 +196,11 @@ function acceptComputerReply(connections: ComputerConnections, computerId: strin
     const repoFolder = repoFolderResultSchema.safeParse(frame);
     if (repoFolder.success) {
         connections.repoFolders.accept(computerId, repoFolder.data);
+        return true;
+    }
+    const taskWorkspace = taskWorkspaceResultSchema.safeParse(frame);
+    if (taskWorkspace.success) {
+        connections.taskWorkspaces.accept(computerId, taskWorkspace.data);
         return true;
     }
     const skillImport = agentSkillImportResultSchema.safeParse(frame);

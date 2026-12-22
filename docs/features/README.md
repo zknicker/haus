@@ -21,6 +21,8 @@ implementation ownership, and runtime details live under
 | Rich references | [Rich references](rich-references.md) |
 | Claims | [Claims](claims.md) |
 | Decisions | [Decisions](decisions.md) |
+| Pull requests | [Pull requests](pull-requests.md) |
+| Task workspace | [Task workspace](task-workspace.md) |
 | Activity | [Activity](activity.md) |
 | Reminders | [Reminders](reminders.md) |
 | Triggers | [Triggers](triggers.md) |

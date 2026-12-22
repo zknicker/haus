@@ -27,7 +27,9 @@ import {
     taskCreatedEventSchema,
     taskFollowUpdatedEventSchema,
     taskLabelUpdatedEventSchema,
+    taskTurnSettledEventSchema,
     taskUpdatedEventSchema,
+    taskWorkspaceChangedEventSchema,
 } from '@haus/api';
 import { createTopic } from './topic.ts';
 
@@ -75,9 +77,14 @@ export const projectUpdatedTopic = createTopic('project.updated', projectUpdated
 
 export const taskCreatedTopic = createTopic('task.created', taskCreatedEventSchema);
 export const taskUpdatedTopic = createTopic('task.updated', taskUpdatedEventSchema);
+export const taskTurnSettledTopic = createTopic('task.turn.settled', taskTurnSettledEventSchema);
 export const taskFollowUpdatedTopic = createTopic(
     'task.follow.updated',
     taskFollowUpdatedEventSchema
+);
+export const taskWorkspaceChangedTopic = createTopic(
+    'taskWorkspace.changed',
+    taskWorkspaceChangedEventSchema
 );
 
 export const issueCreatedTopic = createTopic('issue.created', issueCreatedEventSchema);

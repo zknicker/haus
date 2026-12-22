@@ -1,7 +1,11 @@
 import { readRepoCheckout, UsageError } from '@haus/agent-cli';
-import { type InvocationOperation, invocationOperationSchema } from '@haus/api';
+import {
+    type InvocationOperation,
+    invocationOperationSchema,
+    invocationTimeoutMs,
+} from '@haus/api';
 import type { InvocationClient } from '../invocations/invocation-client.ts';
-import { invocationToolOutcome } from '../invocations/invocation-client.ts';
+import { invocationToolOutcome } from '../invocations/invocation-text.ts';
 
 type RepoCheckoutOperation = Extract<InvocationOperation, { kind: 'repo-checkout' }>;
 
@@ -38,6 +42,7 @@ export async function runRepoCheckout(
     input: { invocations: InvocationClient; signal: AbortSignal; toolCallId: string }
 ) {
     const answer = await input.invocations.invoke(input.toolCallId, operation, {
+        requestedTimeoutMs: invocationTimeoutMs.max,
         signal: input.signal,
     });
     return invocationToolOutcome(answer);

@@ -1,8 +1,8 @@
 import type { RepoFolderState, RepoList, RepoListDevice } from '@haus/api';
 import { and, asc, eq } from 'drizzle-orm';
 import { computerNameSql } from '../computers/computer-name.ts';
+import { ComputerUnavailableError } from '../computers/computer-replies.ts';
 import type { ComputerConnections } from '../computers/connections.ts';
-import { RepoFolderComputerUnavailableError } from '../computers/repo-folder-replies.ts';
 import type { GithubApp } from '../github/github-app.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { computersTable, repoFoldersTable, reposTable } from '../postgres/schema.ts';
@@ -113,7 +113,7 @@ async function readFolderStates(
             const answer = await connections.repoFolders
                 .request(computerId, { folders, kind: 'check' })
                 .catch((cause: unknown) => {
-                    if (cause instanceof RepoFolderComputerUnavailableError) {
+                    if (cause instanceof ComputerUnavailableError) {
                         return null;
                     }
                     throw cause;

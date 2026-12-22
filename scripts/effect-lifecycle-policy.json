@@ -76,6 +76,61 @@
                 "timer": 2
             }
         },
+        "apps/computer/src/task-workspace/checkout-setup.ts": {
+            "disposition": "finite-cleanup",
+            "reason": "A checkout waits for its setup up to one bound or until its invocation aborts; the timer and abort listener are removed in lexical finally.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 1,
+                "manualPromise": 1,
+                "timer": 1
+            }
+        },
+        "apps/computer/src/task-workspace/port-watch.ts": {
+            "disposition": "finite-cleanup",
+            "reason": "One unreferenced look timer per run backs off to five seconds, ends after two finds or three minutes, and is cleared when the run's watch stops.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 0,
+                "manualPromise": 0,
+                "timer": 2
+            }
+        },
+        "apps/computer/src/task-workspace/setups.ts": {
+            "disposition": "finite-cleanup",
+            "reason": "Each setup process owns one time-limit timer, cleared when the process exits; Task stop and daemon shutdown end every live setup and await it.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 0,
+                "manualPromise": 0,
+                "timer": 1
+            }
+        },
+        "apps/computer/src/task-workspace/task-workspace.fixture.ts": {
+            "disposition": "test-support",
+            "reason": "The fixture resolves one promise when a real workspace process reports a change; each test closes its own processes.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 0,
+                "manualPromise": 1,
+                "timer": 0
+            }
+        },
+        "apps/server/src/agent-invocations/invocation-router.ts": {
+            "disposition": "finite-cleanup",
+            "reason": "A result marks its invocation as answering only while it is recorded and releases the mark in lexical finally.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 1,
+                "manualPromise": 0,
+                "timer": 0
+            }
+        },
         "apps/server/src/server-agents/execution-journal-changes.ts": {
             "disposition": "finite-cleanup",
             "reason": "Each run holds at most one trailing notice timer and one forget timer, each firing once within a second of its schedule; the process-lifetime emitter owns no other resource.",
@@ -265,13 +320,13 @@
         },
         "apps/computer/src/invocations/handler-run.ts": {
             "disposition": "finite-cleanup",
-            "reason": "The invocation timeout timer aborts the run's controller and is cleared in lexical finally when the operation returns or throws.",
+            "reason": "The invocation timeout timer starts when the operation starts, aborts the run's controller, and is cleared in lexical finally when the operation returns or throws.",
             "risks": {
                 "abortController": 1,
                 "catchAndIgnore": 0,
                 "finallyBlock": 1,
                 "manualPromise": 0,
-                "timer": 1
+                "timer": 2
             }
         },
         "apps/computer/src/invocations/handler.ts": {
@@ -420,17 +475,6 @@
         "apps/computer/src/update-install.ts": {
             "disposition": "finite-cleanup",
             "reason": "Each signed executable installation is a finite atomic file transaction that removes staged artifacts on failure.",
-            "risks": {
-                "abortController": 0,
-                "catchAndIgnore": 0,
-                "finallyBlock": 1,
-                "manualPromise": 0,
-                "timer": 0
-            }
-        },
-        "apps/computer/src/update-locks.ts": {
-            "disposition": "finite-cleanup",
-            "reason": "The update command holds a filesystem admission lock only for one awaited operation and releases it in finally.",
             "risks": {
                 "abortController": 0,
                 "catchAndIgnore": 0,
@@ -826,11 +870,11 @@
         },
         "apps/computer/src/attachment-shutdown.ts": {
             "disposition": "external-adapter",
-            "reason": "Node signal and PID adapters join one finite daemon drain. The terminal disposal deadline is outside the Effect runtime because that runtime is being disposed; timeout and polling timers are cleared or bounded.",
+            "reason": "Node signal and PID adapters join one finite daemon drain, which ends every workspace run and setup before it returns. The terminal disposal deadline is outside the Effect runtime because that runtime is being disposed; timeout and polling timers are cleared or bounded.",
             "risks": {
                 "abortController": 0,
                 "catchAndIgnore": 0,
-                "finallyBlock": 2,
+                "finallyBlock": 3,
                 "manualPromise": 2,
                 "timer": 3
             }

@@ -1,30 +1,31 @@
-import type {
-    AgentCommand,
-    RepoFolderAnswer,
-    RepoFolderOperation,
-    RepoFolderResult,
-} from '@haus/api';
+import type { AgentCommand } from '@haus/api';
 import { type EffectRuntime, settle } from '@haus/effect';
 import { Deferred, Effect } from 'effect';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 
-export class RepoFolderReplies {
+interface ComputerReply<Answer> {
+    answer: Answer;
+    requestId: string;
+}
+
+export class ComputerReplies<Operation, Answer> {
     private readonly pending = new Map<
         string,
-        { computerId: string; deferred: Deferred.Deferred<RepoFolderAnswer, Error> }
+        { computerId: string; deferred: Deferred.Deferred<Answer, Error> }
     >();
 
     constructor(
         private readonly options: {
+            frame(request: { operation: Operation; requestId: string }): AgentCommand;
             runtime: EffectRuntime<never>;
             send(computerId: string, frame: AgentCommand): boolean;
             timeoutMs?: number;
         }
     ) {}
 
-    request(computerId: string, operation: RepoFolderOperation) {
+    request(computerId: string, operation: Operation) {
         const requestId = createOpaqueId('req');
-        const deferred = this.options.runtime.runSync(Deferred.make<RepoFolderAnswer, Error>());
+        const deferred = this.options.runtime.runSync(Deferred.make<Answer, Error>());
         const result = settle(
             this.options.runtime,
             Effect.raceFirst(
@@ -32,7 +33,7 @@ export class RepoFolderReplies {
                 Effect.sleep(this.options.timeoutMs ?? 30_000).pipe(
                     Effect.andThen(
                         Effect.fail(
-                            new RepoFolderComputerUnavailableError(
+                            new ComputerUnavailableError(
                                 'The Computer did not answer. Update Haus Computer and try again.'
                             )
                         )
@@ -43,11 +44,7 @@ export class RepoFolderReplies {
         this.pending.set(requestId, { computerId, deferred });
         const sent = (() => {
             try {
-                return this.options.send(computerId, {
-                    operation,
-                    requestId,
-                    type: 'repo-folder-request',
-                });
+                return this.options.send(computerId, this.options.frame({ operation, requestId }));
             } catch {
                 return false;
             }
@@ -58,7 +55,7 @@ export class RepoFolderReplies {
         return result;
     }
 
-    accept(computerId: string, reply: RepoFolderResult) {
+    accept(computerId: string, reply: ComputerReply<Answer>) {
         const pending = this.pending.get(reply.requestId);
         if (pending?.computerId !== computerId) {
             return false;
@@ -85,8 +82,8 @@ export class RepoFolderReplies {
     }
 }
 
-export class RepoFolderComputerUnavailableError extends Error {}
+export class ComputerUnavailableError extends Error {}
 
 function offline() {
-    return new RepoFolderComputerUnavailableError('The Computer is offline.');
+    return new ComputerUnavailableError('The Computer is offline.');
 }

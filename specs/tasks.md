@@ -402,6 +402,14 @@ Capy's model: a crew Task works and talks in its own chat, and its Captain hears
   for it on its Machine, through the same invocation path as the Task's own call, and opens the
   turn with the receipt (`apps/runner/src/turn/task-opening.ts`). A failed checkout opens the
   turn with the refusal and the command to run once its cause is fixed; the turn still runs.
+- **Setup.** When the checkout makes a new worktree for a Task, the Computer runs the setup command
+  the repo declares and waits for it, so it ends before the first turn. The receipt says it ran, or
+  carries its last lines when it failed. The checkout asks for the longest invocation timeout, 10
+  minutes; a longer setup keeps running after the receipt says so
+  ([task-workspace.md](../docs/features/task-workspace.md#setup)).
+- **Runs and ports.** People start and stop the repo's declared run commands in the worktree. Each
+  worktree holds ten ports of its own, recorded in its marker. A run ends with the Task's archive and
+  with Haus Computer, and a worktree with a live run or setup is never swept.
 - Its branch is `haus/<shortId>-<slug>`, the slug from the title, lower-cased and at most 40
   characters, fixed at the first checkout.
 - Every commit ends with `Haus-Task: <shortId>`, plus `Haus-Issue: <code>` for each linked Issue.
@@ -415,9 +423,9 @@ Capy's model: a crew Task works and talks in its own chat, and its Captain hears
   (`apps/server/src/github/pull-request-task-wakes.ts`, re-pointed from Task state to
   `archived_at is null`); [issues.md](issues.md#links-and-pull-requests) has the fallback. The wake
   goes to the Task agent itself.
-- **Change summary.** At each turn boundary the Computer reports a `--stat` summary of each
-  worktree the turn touched, with its Computer and repo. The side panel shows the newest one.
-  Not built yet: the Computer reports no summary, so the Task panel has no Changes section.
+- **Change counts.** `taskWorkspace.get` reads them live from the Task's Computer: files, added and
+  removed lines against the merge base, with uncommitted work included. The Server stores none, and
+  announces `taskWorkspace.onChanged` when a turn settles so an open panel reads them again.
 
 ## Followers and unread
 
@@ -491,7 +499,7 @@ lease, and bumps the Task agent's session generation. Then:
    advances the agent's generation, without adding the id to the retired set. A run stamped with
    an older generation is refused by `enter`, as for a session reset today.
 2. The Computer gets `task-archive { agentId, generation }`. It refuses any invocation stamped
-   with an older generation, kills the Task's background processes, and removes each clean
+   with an older generation, kills the Task's background processes, runs and setup, and removes each clean
    worktree, deleting its local branch. Clean means no uncommitted or untracked changes and every
    commit on a remote-tracking ref after a fresh fetch; a failed fetch is not clean (carried from
    the deleted Worker closing rule). Cleanup for a generation never touches a worktree
@@ -503,9 +511,10 @@ A runner or Computer offline at archive gets the reset on reconnect: each report
 directories or worktrees it still holds with their generation (today's `agent-held`), and the
 Server answers with the newest reset for each. Until that report is built, archive and unarchive
 leave the agent's `session_reset_kind` at `full`, so the first run of the newer generation
-deletes whatever an offline runner still held. Archive also holds the agent's delivery and drops
-its queued chat work, so a restored Task starts no turn until a message reaches it. Archive is not
-deletion; the chat and its history stay readable.
+deletes whatever an offline runner still held. A Computer that reconnects names each Agent with a
+live workspace run, and the Server repeats `task-archive` for an archived one. Archive also holds the
+agent's delivery and drops its queued chat work, so a restored Task starts no turn until a message
+reaches it. Archive is not deletion; the chat and its history stay readable.
 
 **Unarchive** clears `archived_at` and bumps the generation again (step 5). The next turn starts a
 fresh session whose first input is the composed Task input ([What a Task reads](#what-a-task-reads))

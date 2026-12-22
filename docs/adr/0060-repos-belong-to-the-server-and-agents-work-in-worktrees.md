@@ -362,6 +362,8 @@ Haus clones outside a Server's partition.
 
 Deferred: several repos per Worker; the "As me" commit author, signed commits and a per-PR author
 override; a Server-level Repos settings page; base branches per repo; and setup scripts per repo.
+Setup scripts are no longer deferred: since 2026-12-22 Haus runs the setup command a repo already
+declares ([ADR 0068](0068-a-task-is-a-workspace-you-can-see-run-and-ship.md) decisions 3 and 4).
 
 Follow-up:
 

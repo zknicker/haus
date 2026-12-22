@@ -65,7 +65,7 @@ test('an attachment whose socket can no longer send is not attached', () => {
     expect(connections.sendUpdate(computerId, release)).toBe(false);
     expect(frames).toEqual([]);
 });
-test('waiting for Agents closes admission until reconnect completes', () => {
+test('waiting for Agents keeps admission open, and installing closes it to all but endings', () => {
     const frames: unknown[] = [];
     const connections = makeConnections();
     connections.register(computerId, {
@@ -74,15 +74,14 @@ test('waiting for Agents closes admission until reconnect completes', () => {
         serverId: 'srv_1234567890123456',
         updatePhase: 'installing',
     });
-    expect(connections.send(computerId, start)).toBe(false);
-
-    connections.setUpdatePhase(computerId, 'waiting-for-agents');
+    const cancel = { invocationId: 'inv_1', type: 'invoke-cancel' } as const;
     expect(connections.send(computerId, start)).toBe(false);
     expect(connections.send(computerId, stop)).toBe(true);
+    expect(connections.send(computerId, cancel)).toBe(true);
 
-    connections.setUpdatePhase(computerId, 'complete');
+    connections.setUpdatePhase(computerId, 'waiting-for-agents');
     expect(connections.send(computerId, start)).toBe(true);
-    expect(frames).toEqual([stop, start]);
+    expect(frames).toEqual([stop, cancel, start]);
 });
 test('skill imports resolve on durable acceptance from the requested Computer and Agent', async () => {
     const frames: Record<string, unknown>[] = [];

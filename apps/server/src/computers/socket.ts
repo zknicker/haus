@@ -19,6 +19,7 @@ import { createAgentThoughts } from '../server-agents/agent-thought.ts';
 import { clearHausAgentState } from '../server-agents/record-haus-agent-state.ts';
 import type { ServerPostCommitWork } from '../server-post-commit-work.ts';
 import { readServerRuntimeSettingsCommand } from '../servers/server-settings.ts';
+import { installTurnSettledWorkspaceEvents } from '../task-workspace/workspace-events.ts';
 import type { ComputerConnections } from './connections.ts';
 import { ingestReport } from './ingest-report.ts';
 import {
@@ -55,6 +56,7 @@ export function startComputerAttachmentSocket(
             thoughts.endRun(event.runId);
         }
     });
+    const stopWorkspaceEvents = installTurnSettledWorkspaceEvents(db, postCommitWork);
     const sockets = new Map<string, WebSocket>();
     const socketServer = new WebSocketServer({ noServer: true });
     const onUpgrade = (request: IncomingMessage, socket: Duplex, head: Buffer) => {
@@ -253,6 +255,7 @@ export function startComputerAttachmentSocket(
         close: () => {
             server.off('upgrade', onUpgrade);
             stopThoughtsOnSettle();
+            stopWorkspaceEvents();
             for (const socket of sockets.values()) {
                 socket.close(1001, 'Server shutting down');
             }

@@ -9,15 +9,19 @@ import type {
     BrowserResult,
     ComputerDiskStatus,
     ComputerUpdatePhase,
+    RepoFolderAnswer,
+    RepoFolderOperation,
     SignedComputerRelease,
+    TaskWorkspaceAnswer,
+    TaskWorkspaceOperation,
 } from '@haus/api';
 import type { EffectRuntime } from '@haus/effect';
 import type { DeliveryTransport } from '../agent-delivery/delivery.ts';
 import { AgentReplyOffice } from './agent-reply-office.ts';
 import { BrowserReplyOffice } from './browser-reply-office.ts';
+import { ComputerReplies } from './computer-replies.ts';
 import { HostSkillFileReplies } from './host-skill-file-replies.ts';
 import { InventoryRefreshReplies } from './inventory-refresh-replies.ts';
-import { RepoFolderReplies } from './repo-folder-replies.ts';
 import { RuntimeSettingsSends } from './runtime-settings-sends.ts';
 import { SecretsReplyOffice } from './secrets-reply-office.ts';
 
@@ -32,12 +36,21 @@ interface AttachedComputer {
     updatePhase: ComputerUpdatePhase;
 }
 
+const endingFrameTypes: ReadonlySet<AgentCommand['type']> = new Set([
+    'agent-fence',
+    'invoke-cancel',
+    'invoke-result-ack',
+    'process-exit-ack',
+    'stop',
+]);
+
 export class ComputerConnections implements DeliveryTransport {
     readonly hostSkillFiles: HostSkillFileReplies;
     readonly inventoryRefresh: InventoryRefreshReplies;
-    readonly repoFolders: RepoFolderReplies;
+    readonly repoFolders: ComputerReplies<RepoFolderOperation, RepoFolderAnswer>;
     readonly runtimeSettings = new RuntimeSettingsSends(this);
     readonly secrets: SecretsReplyOffice;
+    readonly taskWorkspaces: ComputerReplies<TaskWorkspaceOperation, TaskWorkspaceAnswer>;
     private readonly attached = new Map<string, AttachedComputer>();
     private readonly agentReplies: AgentReplyOffice;
     private readonly browserReplies: BrowserReplyOffice;
@@ -46,10 +59,19 @@ export class ComputerConnections implements DeliveryTransport {
         const send = (computerId: string, frame: AgentCommand) => this.send(computerId, frame);
         this.hostSkillFiles = new HostSkillFileReplies({ runtime, send });
         this.inventoryRefresh = new InventoryRefreshReplies({ runtime, send });
-        this.repoFolders = new RepoFolderReplies({ runtime, send });
+        this.repoFolders = new ComputerReplies({
+            frame: (request) => ({ ...request, type: 'repo-folder-request' }),
+            runtime,
+            send,
+        });
         this.agentReplies = new AgentReplyOffice({ runtime, send });
         this.browserReplies = new BrowserReplyOffice({ runtime, send });
         this.secrets = new SecretsReplyOffice({ runtime, send });
+        this.taskWorkspaces = new ComputerReplies({
+            frame: (request) => ({ ...request, type: 'task-workspace-request' }),
+            runtime,
+            send,
+        });
     }
 
     register(computerId: string, computer: AttachedComputer) {
@@ -60,6 +82,7 @@ export class ComputerConnections implements DeliveryTransport {
         this.hostSkillFiles.disconnect(computerId);
         this.inventoryRefresh.disconnect(computerId);
         this.repoFolders.disconnect(computerId);
+        this.taskWorkspaces.disconnect(computerId);
         this.attached.delete(computerId);
         this.agentReplies.disconnect(computerId);
         this.browserReplies.disconnect(computerId);
@@ -96,8 +119,7 @@ export class ComputerConnections implements DeliveryTransport {
     isOnline(computerId: string) {
         const computer = this.live(computerId);
         return Boolean(
-            computer?.ordinary &&
-            !['waiting-for-agents', 'installing', 'restarting'].includes(computer.updatePhase)
+            computer?.ordinary && !['installing', 'restarting'].includes(computer.updatePhase)
         );
     }
 
@@ -140,7 +162,9 @@ export class ComputerConnections implements DeliveryTransport {
 
     send(computerId: string, frame: AgentCommand) {
         const computer = this.live(computerId);
-        if (!(computer?.ordinary && (frame.type === 'stop' || this.isOnline(computerId)))) {
+        if (
+            !(computer?.ordinary && (endingFrameTypes.has(frame.type) || this.isOnline(computerId)))
+        ) {
             return false;
         }
         computer.send(frame);

@@ -11,6 +11,7 @@ import { withAgentCleanup } from './agent-use.ts';
 import { type GitCredentials, runGit, RepoCheckoutError } from './git.ts';
 import { type GithubAppGit, githubAppGit } from './github-git.ts';
 import { worktreePath, worktreesRoot } from './layout.ts';
+import { isWorktreeHeld } from './live-worktrees.ts';
 import { verifyRepoFolder } from './repo-clones.ts';
 import { deliverRepoRules, repoRulesText } from './repo-rules.ts';
 import {
@@ -90,7 +91,7 @@ export async function checkoutAgentWorktree(input: AgentCheckout) {
 }
 export type AgentCheckoutReceipt = Awaited<ReturnType<typeof checkoutAgentWorktree>>;
 
-export function agentCheckoutText(receipt: AgentCheckoutReceipt) {
+export function agentCheckoutText(receipt: AgentCheckoutReceipt, setup: string | null = null) {
     const days = agentWorktreeIdleMs / 86_400_000;
     const goes =
         receipt.session === 'task'
@@ -100,6 +101,7 @@ export function agentCheckoutText(receipt: AgentCheckoutReceipt) {
     return [
         `${receipt.reused ? 'Reused' : 'Made'} the worktree ${receipt.path} on ${receipt.branch}, from ${receipt.from}.`,
         `Run \`cd ${receipt.path}\` to work there. Once nothing in it is uncommitted or unpushed, ${goes}`,
+        ...(setup === null ? [] : [setup]),
         ...(rules === null ? [] : ['', rules]),
     ].join('\n');
 }
@@ -113,6 +115,9 @@ export async function pruneIdleAgentWorktrees(input: {
     const now = input.now ?? Date.now();
     const removed: string[] = [];
     const idle = async (path: string) => {
+        if (isWorktreeHeld(path)) {
+            return false;
+        }
         const last = await lastUseMs(path);
         return last !== null && now - last >= agentWorktreeIdleMs;
     };
@@ -232,7 +237,11 @@ async function resetAgentWorktree(
             cwd: input.path,
             signal: input.signal,
         });
-        await writeMarker(input.path, { branch: input.branch, ref: input.ref });
+        await writeMarker(input.path, {
+            ...(await readMarker(input.path)),
+            branch: input.branch,
+            ref: input.ref,
+        });
         return { from };
     });
 }

@@ -6,6 +6,7 @@ import { RepoCheckoutError } from '../repos/git.ts';
 import { githubAppGit } from '../repos/github-git.ts';
 import { reposRoot } from '../repos/layout.ts';
 import { cloneRepo } from '../repos/repo-clones.ts';
+import type { TaskWorkspaces } from '../task-workspace/task-workspaces.ts';
 import {
     type OperationResult,
     type OperationRunner,
@@ -13,10 +14,16 @@ import {
     textResult,
 } from './operation.ts';
 
-export function createRepoCheckoutRunner(agentsRoot: string) {
+const replyMarginMs = 5000;
+
+export function createRepoCheckoutRunner(
+    agentsRoot: string,
+    workspaces: Pick<TaskWorkspaces, 'setUpCheckout'>
+) {
     const serverRoot = dirname(agentsRoot);
     const scope = { dataRoot: dirname(dirname(serverRoot)), serverId: basename(serverRoot) };
     const runner: OperationRunner<'repo-checkout'> = async (operation, context) => {
+        const startedAt = Date.now();
         const plan = planCheckout({
             defaultReposFolder: reposRoot(scope.dataRoot, scope.serverId),
             repository: operation.repository,
@@ -50,18 +57,30 @@ export function createRepoCheckoutRunner(agentsRoot: string) {
                 });
                 folder = clone.path;
             }
+            const { agentId } = context;
+            const { repository } = operation;
             const receipt = await checkoutAgentWorktree({
                 ...scope,
-                agentId: context.agentId,
+                agentId,
                 folder,
                 git,
                 ref: operation.ref,
-                repository: operation.repository,
+                repository,
                 session,
                 sessionGeneration: context.sessionGeneration,
                 signal: context.signal,
             });
-            return withClone(textResult('completed', agentCheckoutText(receipt)));
+            context.releaseSlot();
+            const setup =
+                session.kind === 'task'
+                    ? await workspaces.setUpCheckout({
+                          created: !receipt.reused,
+                          signal: context.signal,
+                          target: { agentId, path: receipt.path, repository },
+                          waitMs: startedAt + context.timeoutMs - replyMarginMs - Date.now(),
+                      })
+                    : null;
+            return withClone(textResult('completed', agentCheckoutText(receipt, setup)));
         } catch (cause) {
             const stopped = stoppedOutcome(context.signal);
             if (stopped) {
