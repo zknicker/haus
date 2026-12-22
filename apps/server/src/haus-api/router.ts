@@ -22,6 +22,7 @@ import { mcpRouter } from './mcp/router.ts';
 import { memberRouter } from './member/router.ts';
 import { modelConnectionsRouter } from './model-connections/router.ts';
 import { projectRouter } from './project/router.ts';
+import { pullRequestRouter } from './pull-request/router.ts';
 import { pushRouter } from './push/router.ts';
 import { reminderRouter } from './reminder/router.ts';
 import { repoRouter } from './repo/router.ts';
@@ -30,6 +31,7 @@ import { sessionRouter } from './session/router.ts';
 import { statsRouter } from './stats/router.ts';
 import { taskKeyRouter } from './task-key/router.ts';
 import { taskLabelRouter } from './task-label/router.ts';
+import { taskWorkspaceRouter } from './task-workspace/router.ts';
 import { taskRouter } from './task/router.ts';
 import { triggerRouter } from './trigger/router.ts';
 import { createRouter } from './trpc.ts';
@@ -58,6 +60,7 @@ export const hausRouter = createRouter({
     mcp: mcpRouter,
     modelConnections: modelConnectionsRouter,
     project: projectRouter,
+    pullRequest: pullRequestRouter,
     push: pushRouter,
     reminder: reminderRouter,
     repo: repoRouter,
@@ -68,6 +71,7 @@ export const hausRouter = createRouter({
     task: taskRouter,
     taskKey: taskKeyRouter,
     taskLabel: taskLabelRouter,
+    taskWorkspace: taskWorkspaceRouter,
     trigger: triggerRouter,
 });
 

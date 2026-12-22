@@ -32,6 +32,7 @@ import {
     serverDeleteCommandSchema,
     serverRuntimeSettingsCommandSchema,
 } from './server-commands.ts';
+import { taskWorkspaceRequestSchema } from './task-workspace.ts';
 
 /**
  * Recreates one Agent's harness runner while preserving its native conversation.
@@ -143,6 +144,7 @@ export const agentCommandSchema = z.discriminatedUnion('type', [
     computerInventoryRefreshRequestSchema,
     computerPermissionWatchSchema,
     repoFolderRequestSchema,
+    taskWorkspaceRequestSchema,
     agentStartCommandSchema,
     agentStopCommandSchema,
     agentStopBackgroundCommandSchema,

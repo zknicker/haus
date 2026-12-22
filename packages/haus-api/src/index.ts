@@ -124,6 +124,8 @@ export * from './claim.ts';
 export * from './claim-shared.ts';
 export * from './decision.ts';
 export * from './pull-request.ts';
+export * from './pull-request-page.ts';
+export * from './task-workspace.ts';
 export * from './computer-repos.ts';
 export * from './repo-folder-requests.ts';
 export * from './repo-list.ts';
