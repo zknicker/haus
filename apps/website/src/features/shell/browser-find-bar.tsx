@@ -1,8 +1,8 @@
-import { InputGroup, TextField, Toolbar } from '@heroui/react';
-import { ArrowDown01Icon, ArrowUp01Icon, Cancel01Icon } from '@hugeicons-pro/core-stroke-rounded';
+import { CloseButton, Kbd, Tooltip, InputGroup, TextField, Toolbar } from '@heroui/react';
+import { ArrowDown01Icon, ArrowUp01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
-import { TooltipGroup } from '../../components/ui/tooltip-group.tsx';
+import { TooltipGroup, TooltipGroupContent } from '../../components/ui/tooltip-group.tsx';
 import { useBrowserViews } from '../../hooks/browser/browser-views-context.ts';
 import type { BrowserFindResult, BrowserTab } from '../../lib/desktop-browser.ts';
 import { PageToolbarButton, pageToolbarClassName } from './page-toolbar.tsx';
@@ -68,12 +68,12 @@ export function BrowserFindBar({ tab }: { tab: BrowserTab }) {
                         onPress={() => find.step(true)}
                         shortcut="⌘G"
                     />
-                    <PageToolbarButton
-                        icon={<Icon icon={Cancel01Icon} size={16} />}
-                        label="Close find"
-                        onPress={find.close}
-                        shortcut="Esc"
-                    />
+                    <Tooltip>
+                        <CloseButton aria-label="Close find" onPress={find.close} />
+                        <TooltipGroupContent placement="top">
+                            Close find<Kbd>Esc</Kbd>
+                        </TooltipGroupContent>
+                    </Tooltip>
                 </Toolbar>
             </TooltipGroup>
         </div>

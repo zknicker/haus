@@ -1,7 +1,7 @@
+import { CloseButton } from '@heroui/react';
 import {
     ArrowLeft01Icon,
     ArrowRight01Icon,
-    Cancel01Icon,
     Download01Icon,
     MinusSignIcon,
     PlusSignIcon,
@@ -78,14 +78,11 @@ export function ImageLightbox({
                             download={download}
                             filename={filename}
                         />
-                        <button
+                        <CloseButton
                             aria-label="Close image viewer"
-                            className={imageViewerActionButtonClassName}
-                            onClick={() => onOpenChange(false)}
-                            type="button"
-                        >
-                            <Icon icon={Cancel01Icon} size={24} strokeWidth={2} />
-                        </button>
+                            className="close-button--lightbox"
+                            onPress={() => onOpenChange(false)}
+                        />
                     </div>
                     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
                         <div className="relative flex min-h-0 min-w-0 flex-1">

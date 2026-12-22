@@ -10,7 +10,7 @@ import { cn } from '../../../lib/utils.ts';
 import { liveScreenReady } from '../../computers/computer-use-model.ts';
 import { LiveSetupDialog } from '../../computers/live-setup-dialog.tsx';
 import type { LiveTarget } from './live-state.ts';
-import { CloseButton, ControlFooter, ScreenStatus } from './live-viewer-controls.tsx';
+import { LiveCloseButton, ControlFooter, ScreenStatus } from './live-viewer-controls.tsx';
 import { screenInput } from './screen-input.ts';
 import { useLiveScreen } from './use-live-screen.ts';
 
@@ -45,7 +45,7 @@ export function LivePanel({ target, onClose }: { target: LiveTarget; onClose: ()
             <div className="flex flex-col gap-3 p-4">
                 <div className="flex items-center justify-between">
                     <h2 className="font-semibold">{target.name}</h2>
-                    <CloseButton onClose={onClose} />
+                    <LiveCloseButton onClose={onClose} />
                 </div>
                 <p className="text-sm">
                     {ready
@@ -163,7 +163,7 @@ function Viewer({
                                     </TooltipGroupContent>
                                 </Tooltip>
                             ) : null}
-                            <CloseButton onClose={onClose} />
+                            <LiveCloseButton onClose={onClose} />
                         </Toolbar>
                     </TooltipGroup>
                 )}

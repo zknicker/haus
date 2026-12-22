@@ -1,21 +1,11 @@
 import type { LiveSurface } from '@haus/api';
-import { Button, Tooltip } from '@heroui/react';
-import { Cancel01Icon } from '@hugeicons-pro/core-stroke-rounded';
-import { Icon } from '../../../components/ui/icon.tsx';
+import { Button, CloseButton, Tooltip } from '@heroui/react';
 import { TooltipGroupContent } from '../../../components/ui/tooltip-group.tsx';
 
-export function CloseButton({ onClose }: { onClose: () => void }) {
+export function LiveCloseButton({ onClose }: { onClose: () => void }) {
     return (
         <Tooltip>
-            <Button
-                aria-label="Close live view"
-                isIconOnly
-                onPress={onClose}
-                size="sm"
-                variant="ghost"
-            >
-                <Icon icon={Cancel01Icon} size={16} />
-            </Button>
+            <CloseButton aria-label="Close live view" onPress={onClose} />
             <TooltipGroupContent>Close live view</TooltipGroupContent>
         </Tooltip>
     );

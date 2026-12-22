@@ -1,8 +1,7 @@
-import { Button } from '@heroui/react';
-import { Cancel01Icon, File01Icon } from '@hugeicons-pro/core-stroke-rounded';
+import { CloseButton } from '@heroui/react';
+import { File01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../components/ui/icon.tsx';
 import { cn } from '../../lib/utils.ts';
-import { sidebarActionIconSize } from '../shell/section-header.tsx';
 import {
     getArtifactPanelTargetKey,
     getArtifactPanelTargetLabel,
@@ -75,15 +74,7 @@ function ArtifactTab({
                 <span className="min-w-0 truncate">{label}</span>
             </button>
             <span className="absolute right-0 flex items-center">
-                <Button
-                    aria-label={`Close ${label}`}
-                    isIconOnly
-                    onPress={onClose}
-                    size="sm"
-                    variant="ghost"
-                >
-                    <Icon icon={Cancel01Icon} size={sidebarActionIconSize} />
-                </Button>
+                <CloseButton aria-label={`Close ${label}`} onPress={onClose} />
             </span>
         </div>
     );

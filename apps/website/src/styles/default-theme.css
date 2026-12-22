@@ -814,18 +814,13 @@
         padding-inline-end: calc(var(--spacing) * 2 + 1.25rem);
     }
 
-    .workspace-tab__action .button {
-        --button-bg-hover: var(--default-hover);
-        --button-bg-pressed: var(--default-hover);
-        --button-fg: currentColor;
+    .workspace-tab__action .close-button {
         width: 1.25rem;
-        min-width: 0;
         height: 1.25rem;
         padding: 0;
-        border-radius: calc(var(--radius) * 1.5);
     }
 
-    .workspace-tab__action .button svg {
+    .workspace-tab__action .close-button svg {
         width: 0.875rem;
         height: 0.875rem;
     }
@@ -2350,8 +2345,7 @@
      * HeroUI's `rounded-3xl` read as a pill at row height. A standalone round
      * action opts in with `data-shape="round"` and the composer's send and
      * actions are round by component: a capsule, or a circle when icon-only.
-     * CloseButton keeps HeroUI's own step. Attached ButtonGroup and
-     * ToggleButtonGroup rules are more specific and keep their joined edges.
+     * Attached ButtonGroup and ToggleButtonGroup keep their joined edges.
      * Workspace tabs restyle their own buttons.
      */
     .button,
@@ -3704,6 +3698,42 @@
         line-height: var(--text-sm--line-height);
     }
 
+    .close-button.close-button--default {
+        border-radius: 50%;
+        background: transparent;
+        color: var(--close-ink, var(--muted));
+        padding: 0;
+
+        &:is([data-hovered], [data-pressed], [data-focus-visible]) {
+            color: var(--close-ink, var(--foreground));
+            background: var(--close-hover, var(--default));
+        }
+    }
+
+    .close-button--lightbox {
+        --close-hover: rgb(255 255 255 / 15%);
+        --close-ink: white;
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+
+    :is(.modal__close-trigger, .drawer__close-trigger, .sheet__close-trigger) {
+        width: 2rem;
+        height: 2rem;
+        inset-block-start: var(--close-inset, 1rem);
+        inset-inline-end: var(--close-inset, 1rem);
+    }
+
+    .sheet__close-trigger {
+        --close-inset: 0.75rem;
+    }
+
+    :where(.modal__close-trigger, .drawer__close-trigger, .sheet__close-trigger)
+        ~ :where(.modal__header:not(.modal__header--device), .drawer__header, .sheet__header)
+        > :is(.modal__heading, .drawer__heading, .sheet__heading):first-child {
+        margin-inline-end: 2rem;
+    }
+
     .modal__header--device {
         gap: 0;
         padding-inline: calc(var(--spacing) * 6);
@@ -4696,15 +4726,13 @@
         padding-inline-end: calc(var(--shell-tab-close-inset) + var(--shell-tab-close-size));
     }
 
-    .shell-window-band .workspace-tab__action .button {
-        --button-bg-hover: var(--shell-tab-hover);
-        --button-bg-pressed: var(--shell-tab-hover);
+    .shell-window-band .workspace-tab__action .close-button {
+        --close-hover: var(--shell-tab-hover);
         width: var(--shell-tab-close-size);
         height: var(--shell-tab-close-size);
-        border-radius: var(--shell-tab-radius);
     }
 
-    .shell-window-band .workspace-tab__action .button svg {
+    .shell-window-band .workspace-tab__action .close-button svg {
         width: var(--shell-tab-close-glyph);
         height: var(--shell-tab-close-glyph);
     }
