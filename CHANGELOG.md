@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## v32.0.1 - 2026-12-22
+
+- Haus Computer 28.0.1 wakes a dimmed Mac display and checks the lock again before allowing access. Live view keeps the display awake while you watch the entire screen and tells you when the Mac needs unlocking.
+- Agents can open new Chrome tabs after Haus Computer restarts even when tabs from the previous session are still open.
+- Haus for Mac gives the Live view and sidebar buttons more room in the title bar.
+- Update Haus Computer to 28.0.1 on each Mac that runs Agents to get the display and Chrome fixes.
+
 ## v32.0.0 - 2026-12-22
 
 - Live view lets you watch an Agent’s Chrome tab or the whole Mac screen, take over to sign in, then give control back. Open Settings → Devices and choose your Mac to check setup.
