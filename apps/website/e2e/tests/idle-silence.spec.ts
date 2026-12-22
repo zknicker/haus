@@ -191,7 +191,7 @@ function expectWithinAllowance(entries: TrafficEntry[], minutes: number, extraCh
             describeTraffic(entries) || '  (nothing)',
             'Find who sends it: a refetchInterval, a timer, a focus/reconnect refetch, or a',
             'reconnect (ws-open). Replace it with a Server event, or justify it in idleAllowance',
-            'and apps/website/src/lib/query-polling-contract.test.ts.',
+            'and scripts/lint/query-rules.mts.',
         ].join('\n')
     ).toEqual({ over: [], unexpected: '' });
 }

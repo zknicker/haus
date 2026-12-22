@@ -1,3 +1,5 @@
+import { allowance, allowanceSchema, staleAllowance } from './allowance.mjs';
+
 const computerSource = /(?:^|\/)apps\/computer\//u;
 const testFile = /\.test\.tsx?$/u;
 const modelSdk =
@@ -8,18 +10,11 @@ const modelHost =
 export const computerNoModelCalls = {
     meta: {
         type: 'problem',
-        schema: [
-            {
-                type: 'object',
-                properties: { allow: { type: 'object', additionalProperties: { type: 'string' } } },
-                additionalProperties: false,
-            },
-        ],
+        schema: allowanceSchema,
         messages: {
             modelSdk: 'Computer makes no model calls. Model SDKs belong to the runner.',
             modelHost: 'Computer makes no model calls. A model API host belongs to the runner.',
-            staleAllowance:
-                'This file is allowlisted for haus/computer-no-model-calls but no longer calls a model; remove its entry.',
+            staleAllowance,
         },
     },
     create(context) {
@@ -27,18 +22,10 @@ export const computerNoModelCalls = {
         if (!computerSource.test(filename) || testFile.test(filename)) {
             return {};
         }
-        const allow = Object.keys(context.options[0]?.allow ?? {});
-        const allowed = allow.some((path) => filename.endsWith(`/${path}`));
-        let hits = 0;
-        const report = (messageId, node) => {
-            hits += 1;
-            if (!allowed) {
-                context.report({ messageId, node });
-            }
-        };
+        const { report, reportStale } = allowance(context);
         const checkSource = (source) => {
             if (typeof source?.value === 'string' && modelSdk.test(source.value)) {
-                report('modelSdk', source);
+                report({ messageId: 'modelSdk', node: source });
             }
         };
         return {
@@ -48,19 +35,15 @@ export const computerNoModelCalls = {
             ImportExpression: (node) => checkSource(node.source),
             Literal(node) {
                 if (typeof node.value === 'string' && modelHost.test(node.value)) {
-                    report('modelHost', node);
+                    report({ messageId: 'modelHost', node });
                 }
             },
             TemplateElement(node) {
                 if (modelHost.test(node.value.cooked ?? '')) {
-                    report('modelHost', node);
+                    report({ messageId: 'modelHost', node });
                 }
             },
-            'Program:exit'(node) {
-                if (allowed && hits === 0) {
-                    context.report({ messageId: 'staleAllowance', node });
-                }
-            },
+            'Program:exit': reportStale,
         };
     },
 };
