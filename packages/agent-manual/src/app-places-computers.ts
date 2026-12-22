@@ -37,7 +37,7 @@ export const computerAppPlaces: readonly AppPlace[] = [
         task: 'Add a Computer',
         path: ['Settings', 'Devices', 'Add device'],
         who: 'owner-or-admin',
-        note: 'It is the Add device button on Devices.',
+        note: 'It is the + on Devices.',
         anchors: [settingsEntry(), computers(), label(computersGroup, 'Add device')],
     },
     {

@@ -1,6 +1,7 @@
 import { ItemCard, ItemCardGroup } from '@heroui-pro/react';
 import { Button, Dropdown, Label } from '@heroui/react';
 import { MoreHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { AddButton } from '../../../components/ui/add-button.tsx';
 import { EntityAvatar } from '../../../components/ui/entity-avatar.tsx';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { ConnectionSection } from './connection-section.tsx';
@@ -35,14 +36,7 @@ export function McpAccountSection({
         <ConnectionSection
             action={
                 connection.preset ? (
-                    <Button
-                        isDisabled={saving}
-                        onPress={onAddAccount}
-                        size="sm"
-                        variant="secondary"
-                    >
-                        Add account
-                    </Button>
+                    <AddButton isDisabled={saving} label="Add account" onPress={onAddAccount} />
                 ) : null
             }
             title="Connected account"

@@ -1,9 +1,10 @@
 import type { Agent, TriggerKind } from '@haus/api';
 import { Button, Separator, Tooltip } from '@heroui/react';
 import { GithubIcon, WebhookIcon } from '@hugeicons-pro/core-solid-rounded';
-import { Add01Icon, HistoryIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { HistoryIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { useRelativeNow } from '../../../components/time/relative-time.tsx';
+import { AddButton } from '../../../components/ui/add-button.tsx';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { useAgentTriggers } from '../../../hooks/members/use-agent-triggers.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
@@ -39,19 +40,10 @@ export function AgentTriggers({ agent, server }: { agent: Agent; server: ServerD
                 action={
                     canManage ? (
                         <div className="flex shrink-0 items-center gap-2">
-                            <Tooltip delay={0}>
-                                <Button
-                                    aria-label="New Trigger"
-                                    isIconOnly
-                                    onPress={() => setSheet({ kind: 'create' })}
-                                    size="sm"
-                                    type="button"
-                                    variant="secondary"
-                                >
-                                    <Icon aria-hidden="true" icon={Add01Icon} size={16} />
-                                </Button>
-                                <Tooltip.Content>New Trigger</Tooltip.Content>
-                            </Tooltip>
+                            <AddButton
+                                label="New Trigger"
+                                onPress={() => setSheet({ kind: 'create' })}
+                            />
                             <Tooltip delay={0}>
                                 <Button
                                     aria-label="View trigger history"

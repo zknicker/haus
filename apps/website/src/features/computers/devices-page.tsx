@@ -3,6 +3,7 @@ import { Button, Separator } from '@heroui/react';
 import { ComputerIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
+import { AddButton } from '../../components/ui/add-button.tsx';
 import { useComputers } from '../../hooks/servers/use-computers.ts';
 import type { HausOutputs } from '../../lib/haus-server.tsx';
 import { serverComputerRoute } from '../servers/server-routes.ts';
@@ -26,11 +27,7 @@ export function DevicesPage({ serverId, serverSlug }: { serverId: string; server
     }
 
     const groups = computers.data ? deviceGroups(computers.data) : null;
-    const addButton = (
-        <Button onPress={() => setAdding(true)} size="sm" variant="secondary">
-            Add device
-        </Button>
-    );
+    const addButton = <AddButton label="Add device" onPress={() => setAdding(true)} />;
 
     return (
         <SettingsPageColumn>

@@ -4,6 +4,7 @@ import { Button, Description, Dropdown, Header, Label, Separator } from '@heroui
 import { MoreHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { ChannelIconBox } from '../../../components/chats/channel-icon-box.tsx';
+import { AddButton } from '../../../components/ui/add-button.tsx';
 import { EntityAvatar } from '../../../components/ui/entity-avatar.tsx';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { useAgents } from '../../../hooks/members/use-agents.ts';
@@ -50,9 +51,7 @@ export function ProjectCaptainsSection({
                 </ItemCardGroup.Title>
                 {isDisabled || candidates.length === 0 ? null : (
                     <Dropdown>
-                        <Button size="sm" variant="secondary">
-                            Add Captain
-                        </Button>
+                        <AddButton label="Add Captain" />
                         <Dropdown.Popover placement="bottom end">
                             <Dropdown.Menu
                                 onAction={(agentId) =>

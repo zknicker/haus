@@ -1,5 +1,6 @@
 import { Button, Dropdown, Label, Tooltip } from '@heroui/react';
-import { Add01Icon, HistoryIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { HistoryIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { AddButton } from '../../../components/ui/add-button.tsx';
 import { Icon } from '../../../components/ui/icon.tsx';
 import type { AutomationHistory } from './captain-automations.tsx';
 
@@ -35,10 +36,7 @@ export function AutomationActions({
                     </Dropdown.Menu>
                 </Dropdown.Popover>
             </Dropdown>
-            <Button aria-label="New Trigger" onPress={onNew} size="sm" variant="tertiary">
-                <Icon aria-hidden="true" icon={Add01Icon} size={14} />
-                New
-            </Button>
+            <AddButton label="New Trigger" onPress={onNew} />
         </span>
     );
 }

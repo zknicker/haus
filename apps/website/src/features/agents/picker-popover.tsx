@@ -1,7 +1,6 @@
-import { Button, Popover, SearchField } from '@heroui/react';
-import { Add01Icon } from '@hugeicons-pro/core-stroke-rounded';
+import { Popover, SearchField } from '@heroui/react';
 import * as React from 'react';
-import { Icon } from '../../components/ui/icon.tsx';
+import { AddButton } from '../../components/ui/add-button.tsx';
 
 export interface PickerPopoverItem {
     id: string;
@@ -15,7 +14,6 @@ export function PickerPopover<Item extends PickerPopoverItem>({
     label,
     onAdd,
     searchPlaceholder,
-    triggerVariant = 'secondary',
 }: {
     emptyText: string;
     isPending: boolean;
@@ -23,7 +21,6 @@ export function PickerPopover<Item extends PickerPopoverItem>({
     label: string;
     onAdd: (item: Item) => void;
     searchPlaceholder: string;
-    triggerVariant?: 'ghost' | 'secondary';
 }) {
     const [open, setOpen] = React.useState(false);
     const [query, setQuery] = React.useState('');
@@ -41,10 +38,7 @@ export function PickerPopover<Item extends PickerPopoverItem>({
 
     return (
         <Popover isOpen={open} onOpenChange={setOpen}>
-            <Button size="sm" type="button" variant={triggerVariant}>
-                <Icon aria-hidden="true" icon={Add01Icon} />
-                {label}
-            </Button>
+            <AddButton label={label} />
             <Popover.Content offset={8} placement="bottom end">
                 <Popover.Dialog>
                     <div className="w-[min(19rem,calc(100vw-2rem))] p-2">

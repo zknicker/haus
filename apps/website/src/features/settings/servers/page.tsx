@@ -1,6 +1,7 @@
 import { ItemCardGroup } from '@heroui-pro/react';
-import { Button, Dropdown, Label } from '@heroui/react';
+import { Dropdown, Label } from '@heroui/react';
 import * as React from 'react';
+import { AddButton } from '../../../components/ui/add-button.tsx';
 import { useServerList } from '../../../hooks/servers/use-server-list.ts';
 import type { ServerSummary } from '../../../lib/haus-server.tsx';
 import { CreateServerDialog } from '../../servers/create-server-dialog.tsx';
@@ -51,9 +52,7 @@ export function ServersSettingsView({ servers }: { servers: ServerSummary[] | un
 function AddServerMenu({ onChoose }: { onChoose: (dialog: 'create' | 'join') => void }) {
     return (
         <Dropdown>
-            <Button size="sm" variant="secondary">
-                Add Server
-            </Button>
+            <AddButton label="Add Server" />
             <Dropdown.Popover placement="bottom end">
                 <Dropdown.Menu onAction={(key) => onChoose(key === 'join' ? 'join' : 'create')}>
                     <Dropdown.Item id="create" textValue="Create a Server">

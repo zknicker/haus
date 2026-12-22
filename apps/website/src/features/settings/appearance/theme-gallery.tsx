@@ -1,6 +1,7 @@
 import { ItemCardGroup, RadioButtonGroup } from '@heroui-pro/react';
-import { Button, Label } from '@heroui/react';
+import { Label } from '@heroui/react';
 import { useTheme } from '../../../components/theme-provider.tsx';
+import { AddButton } from '../../../components/ui/add-button.tsx';
 import { selectColorTheme, useColorTheme } from '../../../hooks/shell/use-color-theme.ts';
 import { createCustomTheme, useCustomThemes } from '../../../hooks/shell/use-custom-themes.ts';
 import { getThemeBackground } from '../../../hooks/shell/use-theme-background.ts';
@@ -23,9 +24,7 @@ export function ThemeGallery() {
         <ItemCardGroup variant="transparent">
             <ItemCardGroup.Header>
                 <ItemCardGroup.Title>Theme</ItemCardGroup.Title>
-                <Button onPress={() => createThemeFrom(theme)} size="sm" variant="secondary">
-                    Create theme
-                </Button>
+                <AddButton label="Create theme" onPress={() => createThemeFrom(theme)} />
             </ItemCardGroup.Header>
             <RadioButtonGroup
                 aria-label="Theme"

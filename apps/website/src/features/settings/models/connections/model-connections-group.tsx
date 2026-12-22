@@ -1,6 +1,7 @@
 import { type ModelConnection, type ModelProvider, modelProviderSchema } from '@haus/api';
 import { DataGrid, ItemCardGroup } from '@heroui-pro/react';
-import { Button, Dropdown, Label } from '@heroui/react';
+import { Dropdown, Label } from '@heroui/react';
+import { AddButton } from '../../../../components/ui/add-button.tsx';
 import { ConfirmDialog } from '../../../../components/ui/confirm-dialog.tsx';
 import { useModelConnections } from '../../../../hooks/servers/use-model-connections.ts';
 import { SettingsEmptyRow } from '../../layout/settings-empty.tsx';
@@ -144,9 +145,7 @@ export function ModelConnectionsTable({
 function ProviderPicker({ onPick }: { onPick: (provider: ModelProvider) => void }) {
     return (
         <Dropdown>
-            <Button size="sm" variant="secondary">
-                Add connection
-            </Button>
+            <AddButton label="Add connection" />
             <Dropdown.Popover placement="bottom end">
                 <Dropdown.Menu>
                     {modelProviderSchema.options.map((provider) => (

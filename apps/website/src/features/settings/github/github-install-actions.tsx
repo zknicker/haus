@@ -1,7 +1,8 @@
 import type { GithubInstallation, GithubInstallCandidate } from '@haus/api';
 import { Button, Dropdown, Label, Tooltip } from '@heroui/react';
-import { Add01Icon, Link01Icon, MoreHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { Link01Icon, MoreHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
 import type { ReactNode } from 'react';
+import { AddButton } from '../../../components/ui/add-button.tsx';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { useGithubStartInstall } from '../../../hooks/github/use-github-start-install.ts';
 import { githubInstallationSettingsUrl } from './github-installation-model.ts';
@@ -34,18 +35,23 @@ export function GithubInstallButton({
         return null;
     }
     return install.kind === 'linkable' ? (
-        <IconAction
-            icon={Link01Icon}
-            label={`Link ${owner}`}
-            onPress={() => actions.link(install.candidate)}
-            tooltip={`Link ${owner}`}
-        />
+        <Tooltip delay={0}>
+            <Button
+                aria-label={`Link ${owner}`}
+                isIconOnly
+                onPress={() => actions.link(install.candidate)}
+                size="sm"
+                variant="secondary"
+            >
+                <Icon aria-hidden="true" icon={Link01Icon} size={16} />
+            </Button>
+            <Tooltip.Content>Link {owner}</Tooltip.Content>
+        </Tooltip>
     ) : (
-        <IconAction
-            icon={Add01Icon}
-            label={`Add repository to ${owner}`}
+        <AddButton
+            label="Add repository"
             onPress={() => actions.addRepository(owner)}
-            tooltip="Add repository"
+            target={owner}
         />
     );
 }
@@ -59,12 +65,10 @@ export function AddOrganizationButton({
 }) {
     const install = useGithubStartInstall(serverId, connectionId);
     return (
-        <IconAction
-            icon={Add01Icon}
+        <AddButton
             isPending={install.isPending}
             label="Add organization"
             onPress={() => void install.start()}
-            tooltip="Add organization"
         />
     );
 }
@@ -80,36 +84,6 @@ function InstallButton({ connectionId, serverId }: { connectionId: string; serve
         >
             Install
         </Button>
-    );
-}
-
-function IconAction({
-    icon,
-    isPending,
-    label,
-    onPress,
-    tooltip,
-}: {
-    icon: typeof Add01Icon;
-    isPending?: boolean;
-    label: string;
-    onPress: () => void;
-    tooltip: string;
-}) {
-    return (
-        <Tooltip delay={0}>
-            <Button
-                aria-label={label}
-                isIconOnly
-                isPending={isPending}
-                onPress={onPress}
-                size="sm"
-                variant="secondary"
-            >
-                <Icon aria-hidden="true" icon={icon} size={16} />
-            </Button>
-            <Tooltip.Content>{tooltip}</Tooltip.Content>
-        </Tooltip>
     );
 }
 

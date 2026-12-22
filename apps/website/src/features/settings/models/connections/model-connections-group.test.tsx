@@ -125,7 +125,7 @@ describe('the connections table', () => {
 
     test('the Owner gets Add connection and one menu on each row, with no switch beside it', () => {
         const html = render([team, gemini]);
-        expect(count(html, '>Add connection<')).toBe(1);
+        expect(count(html, 'aria-label="Add connection"')).toBe(1);
         expect(count(html, 'aria-label="Team plan actions"')).toBe(1);
         expect(count(html, 'aria-label="Gemini key actions"')).toBe(1);
         expect(html).not.toContain('aria-label="Use ');
@@ -139,7 +139,7 @@ describe('the connections table', () => {
 
     test('a member sees no Add connection or menus, and web search only reads', () => {
         const html = render([team, { ...failedGemini, enabled: false }], false);
-        expect(count(html, '>Add connection<')).toBe(0);
+        expect(count(html, 'aria-label="Add connection"')).toBe(0);
         expect(count(html, ' actions"')).toBe(0);
         expect(count(html, '>Off<')).toBe(1);
         expect(/<input aria-label="Web search for Gemini key"[^>]*>/u.exec(html)?.[0]).toContain(

@@ -10,6 +10,7 @@ import {
 } from '@heroui/react';
 import * as React from 'react';
 import { CopyButton } from '../../components/copy-button.tsx';
+import { AddButton } from '../../components/ui/add-button.tsx';
 import { useServerInvitationCreate } from '../../hooks/servers/use-server-invitations.ts';
 import { invitationLink } from './server-routes.ts';
 
@@ -27,9 +28,7 @@ export function InvitePopover({ serverId }: { serverId: string }) {
 
     return (
         <Popover isOpen={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
-            <Button size="sm" variant="secondary">
-                Invite
-            </Button>
+            <AddButton label="Invite" />
             <Popover.Content className="w-[min(22rem,calc(100vw-2rem))]" placement="bottom end">
                 <Popover.Dialog>
                     {issued ? (

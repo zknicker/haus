@@ -1260,13 +1260,14 @@ fix a single surface. `styles/text-selection-contract.test.ts` guards the defaul
   Installed or Connected, and no description that only repeats its own name.
   Shared settings parts: a section header that carries a control just puts it after the
   `ItemCardGroup.Title` (the theme lays the header out as a wrapping row); a section's add or
-  create control is a labeled `secondary` `sm` Button there ("Add connection", "Create
-  theme", "Add account"), never a ghost button or an add row at the foot of the list. A page
-  that repeats one add per section (Haus → GitHub's organizations) makes every add on it an
-  icon-only `secondary` `sm` `+` with a Tooltip and an `aria-label` naming its target ("Add
-  repository to acme"), since the same words down the page are noise (Zach, 2026-11-30, kept
-  2026-12-22). The add that makes a new section (an organization) sits on the page title's row,
-  through `SettingsPageHeader`'s `action`, never beside a section's own `+`.
+  create control is the shared `AddButton` (`components/ui/add-button.tsx`): an icon-only
+  `secondary` `sm` `+` whose Tooltip and `aria-label` name it ("Add connection", "Create theme"),
+  never words, a ghost button or an add row at the foot of the list. The section it sits in says
+  what it adds, and worded buttons down a page are noise (Zach, 2026-12-22). Where a page repeats
+  one add per section (Haus → GitHub's organizations), `target` names each one ("Add repository
+  to acme"). The add that makes a new section (an organization) sits on the page title's row,
+  through `SettingsPageHeader`'s `action`, never beside a section's own `+`. An empty state keeps
+  its worded button, because nothing around it says what the `+` would add.
   An organization waiting to be linked carries a link glyph in the `+`'s place; prefer
   one-word labels over multi-word ones ("Install"). When a header or row holds a ghost `···`
   and a secondary or solid button, the `···` sits to the left and the solid one anchors the

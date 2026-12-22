@@ -1,8 +1,9 @@
 import type { Project } from '@haus/api';
 import { ItemCardGroup } from '@heroui-pro/react';
-import { Button, SearchField, Separator } from '@heroui/react';
+import { SearchField, Separator } from '@heroui/react';
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AddButton } from '../../../components/ui/add-button.tsx';
 import { useProjects } from '../../../hooks/projects/use-projects.ts';
 import { matchesProjectSearch } from '../../../lib/project-homes.ts';
 import { useServerContext } from '../../servers/server-context.ts';
@@ -51,9 +52,7 @@ export function ProjectsPage() {
                             <SearchField.ClearButton />
                         </SearchField.Group>
                     </SearchField>
-                    <Button onPress={() => setCreating(true)} size="sm" variant="secondary">
-                        New project
-                    </Button>
+                    <AddButton label="New project" onPress={() => setCreating(true)} />
                 </ItemCardGroup.Header>
                 {projects.error && !projects.data ? (
                     <p className="text-danger text-sm" role="alert">
