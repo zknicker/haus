@@ -53,7 +53,7 @@ const timers = {
         'leading and trailing 300 ms throttle of Files listing refreshes during an Agent push burst; a window with no event closes for good',
     'apps/website/src/hooks/servers/use-chat-read.ts': 'one-shot settle after a read receipt lands',
     'apps/website/src/lib/app-auth.tsx':
-        'one-shot session refresh 25 s before expiry; each successful refresh schedules the next short session once',
+        'one-shot session refresh 25 s before expiry, or every 5 s while the Server cannot be reached; each answer schedules the next once',
     'apps/website/src/lib/start-reconciliation.ts':
         'one-shot settle window (50 ms, capped at 250 ms) after a burst of stream starts: each read fetched before the latest start refetches once, reads fetched after are skipped',
     'apps/website/src/lib/targeted-read-coalescer.ts':

@@ -5,7 +5,8 @@ import {
     createAppAuthStore,
     createDevSignOutPreference,
     isLoopbackHost,
-    sessionRefreshDelay,
+    nextSessionRefreshDelay,
+    unreachableRefreshMs,
 } from './app-auth-session.ts';
 
 const now = Date.parse('2026-10-31T12:00:00.000Z');
@@ -26,10 +27,19 @@ function session(userId: string, token: string, expiresAt = new Date(now + 60_00
 }
 
 describe('App auth session timing', () => {
-    test('refreshes once 25 seconds before the short access session expires', () => {
+    test('refreshes 25 seconds before the short access session expires', () => {
+        const ready = { kind: 'ready', session: session('usr_a', 'access-a') } as const;
         expect(appSessionRefreshLeadMs).toBe(25_000);
-        expect(sessionRefreshDelay(session('usr_a', 'access-a'), now)).toBe(35_000);
-        expect(sessionRefreshDelay(session('usr_a', 'access-a'), now + 40_000)).toBe(0);
+        expect(nextSessionRefreshDelay(ready, 0, now)).toBe(35_000);
+        expect(nextSessionRefreshDelay(ready, 0, now + 40_000)).toBe(0);
+    });
+
+    test('keeps asking while the Server cannot be reached, and never while signed out', () => {
+        const ready = { kind: 'ready', session: session('usr_a', 'access-a') } as const;
+        const failed = { kind: 'failed', message: 'Unreachable', session: null } as const;
+        expect(nextSessionRefreshDelay(ready, 1, now + 600_000)).toBe(unreachableRefreshMs);
+        expect(nextSessionRefreshDelay(failed, 1, now)).toBe(unreachableRefreshMs);
+        expect(nextSessionRefreshDelay({ kind: 'signed-out', session: null }, 0, now)).toBeNull();
     });
 
     test('recognizes only loopback development hosts', () => {
@@ -110,18 +120,5 @@ describe('App auth session store', () => {
             false
         );
         expect(store.getSession()?.user.id).toBe('usr_b');
-    });
-
-    test('an old expiry callback cannot clear a rotated session', () => {
-        const store = createAppAuthStore();
-        const oldSession = session('usr_a', 'access-a');
-        store.set({ kind: 'ready', session: oldSession });
-        store.set({
-            kind: 'ready',
-            session: session('usr_a', 'access-b', new Date(now + 120_000).toISOString()),
-        });
-
-        expect(store.clearIfExpired(oldSession.expiresAt, now + 61_000)).toBe(false);
-        expect(store.getAccessToken()).toBe('access-b');
     });
 });

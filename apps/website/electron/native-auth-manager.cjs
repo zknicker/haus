@@ -25,7 +25,6 @@ function createNativeAuthManager({
     let refreshInFlight = null;
     let signingOut = false;
     let refreshTimer = null;
-    let expiryTimer = null;
     const devFixture = isDevelopmentLoopback(appUrl, isPackaged);
     const client = createNativeAuthClient({ appUrl, fetchImpl, now });
     const loopback = createNativeLoopbackCallback((url) => void flow?.acceptCallback(url));
@@ -39,7 +38,6 @@ function createNativeAuthManager({
         onSession(next);
         if (next) {
             scheduleRefresh(Math.max(0, Date.parse(next.expiresAt) - now() - refreshLeadMs));
-            scheduleExpiry(next);
         } else {
             clearTimers();
         }
@@ -218,36 +216,10 @@ function createNativeAuthManager({
         }
     }
 
-    function scheduleExpiry(value) {
-        if (expiryTimer) {
-            timers.clearTimeout(expiryTimer);
-        }
-        const requestGeneration = generation;
-        expiryTimer = timers.setTimeout(
-            () => {
-                expiryTimer = null;
-                if (
-                    isCurrent(requestGeneration) &&
-                    session === value &&
-                    Date.parse(value.expiresAt) <= now()
-                ) {
-                    publish(null);
-                    scheduleRetry(requestGeneration);
-                }
-            },
-            Math.max(0, Date.parse(value.expiresAt) - now())
-        );
-        expiryTimer?.unref?.();
-    }
-
     function clearTimers() {
         if (refreshTimer) {
             timers.clearTimeout(refreshTimer);
             refreshTimer = null;
-        }
-        if (expiryTimer) {
-            timers.clearTimeout(expiryTimer);
-            expiryTimer = null;
         }
     }
 

@@ -24,7 +24,7 @@ for (const endpoint of ['/oauth/token', '/auth/session']) {
     });
 }
 
-test('an outage expires short access but automatically resumes the retained grant when online', async () => {
+test('an outage expires short access, never signs the App out, and resumes when online', async () => {
     let offline = true;
     const clock = createClock();
     const harness = timedHarness(clock, async (url) => {
@@ -38,6 +38,7 @@ test('an outage expires short access but automatically resumes the retained gran
     expect(harness.manager.currentSession()).toBeNull();
     expect(harness.store.read()).not.toBeNull();
     expect(harness.clears).toBe(0);
+    expect(harness.events).not.toContain(null);
     offline = false;
     await clock.advance(5000);
 
@@ -61,6 +62,7 @@ test('a refresh error after waking recovers without reopening OAuth', async () =
     await clock.advance(5000);
 
     expect(harness.manager.currentSession()).not.toBeNull();
+    expect(harness.events).not.toContain(null);
     expect(harness.store.read()).not.toBeNull();
 });
 

@@ -44,6 +44,9 @@ export async function readAppSession() {
         }
     );
 
+    if (response.status >= 500) {
+        throw new Error('We couldn’t check your sign-in session. Please try again.');
+    }
     if (
         response.redirected ||
         !response.headers.get('content-type')?.includes('application/json')

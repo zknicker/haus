@@ -6,7 +6,7 @@ import {
     readAppSession,
     setLocalDevSignOutPreference,
 } from './app-auth-client.ts';
-import { type AppAuthSnapshot, appAuthStore, sessionRefreshDelay } from './app-auth-session.ts';
+import { type AppAuthSnapshot, appAuthStore, nextSessionRefreshDelay } from './app-auth-session.ts';
 import { getDesktopBridge, isElectronDesktopApp } from './desktop-bridge.ts';
 
 interface AppAuthValue {
@@ -35,6 +35,7 @@ export function AppAuthProvider({ children }: React.PropsWithChildren) {
         null
     );
     const signOutInFlight = React.useRef<Promise<void> | null>(null);
+    const [failedRefreshes, setFailedRefreshes] = React.useState(0);
 
     const refresh = React.useCallback(() => {
         if (signOutInFlight.current) {
@@ -47,6 +48,7 @@ export function AppAuthProvider({ children }: React.PropsWithChildren) {
         const generation = appAuthStore.beginRequest();
         const request = readAppSession()
             .then((result) => {
+                setFailedRefreshes(0);
                 if (result.kind === 'session') {
                     appAuthStore.set({ kind: 'ready', session: result.session }, generation);
                     return;
@@ -56,6 +58,7 @@ export function AppAuthProvider({ children }: React.PropsWithChildren) {
                 }
             })
             .catch((error: unknown) => {
+                setFailedRefreshes((count) => count + 1);
                 if (appAuthStore.isCurrent(generation) && !appAuthStore.getSession()) {
                     appAuthStore.set(
                         {
@@ -187,22 +190,13 @@ export function AppAuthProvider({ children }: React.PropsWithChildren) {
     }, [refresh]);
 
     React.useEffect(() => {
-        if (snapshot.kind !== 'ready') {
+        const delay = nextSessionRefreshDelay(snapshot, failedRefreshes);
+        if (delay === null) {
             return;
         }
-
-        const { session } = snapshot;
-        const refreshTimer = window.setTimeout(() => void refresh(), sessionRefreshDelay(session));
-        const expiryDelay = Math.max(0, Date.parse(session.expiresAt) - Date.now());
-        const expiryTimer = window.setTimeout(
-            () => appAuthStore.clearIfExpired(session.expiresAt),
-            expiryDelay
-        );
-        return () => {
-            window.clearTimeout(refreshTimer);
-            window.clearTimeout(expiryTimer);
-        };
-    }, [refresh, snapshot]);
+        const timer = window.setTimeout(() => void refresh(), delay);
+        return () => window.clearTimeout(timer);
+    }, [failedRefreshes, refresh, snapshot]);
 
     const value = React.useMemo<AppAuthValue>(
         () => ({

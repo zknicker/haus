@@ -6,6 +6,7 @@ export type AppAuthSnapshot =
     | { kind: 'ready'; session: AppSession };
 
 export const appSessionRefreshLeadMs = 25_000;
+export const unreachableRefreshMs = 5000;
 const devSignOutStorageKey = 'haus.dev-auth.signed-out';
 
 interface DevSignOutStorage {
@@ -48,8 +49,21 @@ export function createDevSignOutPreference(getStorage: () => DevSignOutStorage) 
     };
 }
 
-export function sessionRefreshDelay(session: AppSession, now = Date.now()) {
-    return Math.max(0, Date.parse(session.expiresAt) - appSessionRefreshLeadMs - now);
+export function nextSessionRefreshDelay(
+    snapshot: AppAuthSnapshot,
+    failedRefreshes: number,
+    now = Date.now()
+) {
+    if (snapshot.kind === 'failed') {
+        return unreachableRefreshMs;
+    }
+    if (snapshot.session === null) {
+        return null;
+    }
+    if (failedRefreshes > 0) {
+        return unreachableRefreshMs;
+    }
+    return Math.max(0, Date.parse(snapshot.session.expiresAt) - appSessionRefreshLeadMs - now);
 }
 
 export function isLoopbackHost(hostname: string) {
@@ -91,21 +105,6 @@ export function createAppAuthStore() {
         clear: () => {
             generation += 1;
             set({ kind: 'signed-out', session: null });
-        },
-        clearIfExpired: (expiresAt: string, now = Date.now()) => {
-            if (
-                snapshot.kind === 'ready' &&
-                snapshot.session.expiresAt === expiresAt &&
-                now >= Date.parse(expiresAt)
-            ) {
-                set({
-                    kind: 'failed',
-                    message: 'Your sign-in session expired. Please try again.',
-                    session: null,
-                });
-                return true;
-            }
-            return false;
         },
         current: () => snapshot,
         getAccessToken: () => snapshot.session?.accessToken ?? null,

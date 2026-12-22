@@ -69,6 +69,32 @@ test('local development keeps explicit sign-out until a sign-in refresh clears i
     }
 });
 
+test('an error page from a Server that is restarting is not a sign-out', async () => {
+    const priorWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+    let status = 502;
+    using server = Bun.serve({
+        hostname: '127.0.0.1',
+        port: 0,
+        fetch: () =>
+            new Response('<!doctype html>', { headers: { 'content-type': 'text/html' }, status }),
+    });
+    Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: { location: { hostname: 'haus.chat', origin: server.url.origin } },
+    });
+    try {
+        await expect(readAppSession()).rejects.toThrow('We couldn’t check your sign-in session.');
+        status = 200;
+        expect(await readAppSession()).toEqual({ kind: 'signed-out' });
+    } finally {
+        if (priorWindow) {
+            Object.defineProperty(globalThis, 'window', priorWindow);
+        } else {
+            Reflect.deleteProperty(globalThis, 'window');
+        }
+    }
+});
+
 function restoreEnvironment(key: 'DEV' | 'MODE', value: string | undefined) {
     if (value === undefined) {
         Reflect.deleteProperty(process.env, key);
