@@ -9,12 +9,16 @@ test('a turn that arrives mid-compaction waits for it, then gets the compacted p
     pool.park('agent-a', identity, session, time.now());
     time.advance(dueMs);
     expect(session.compactions).toBe(1);
-    const claim = pool.claim('agent-a', identity, time.now()).then((taken) => {
-        events.push('claimed');
-        return taken;
-    });
+    const claim = pool
+        .claim('agent-a', identity, time.now(), {
+            onCompactionWait: () => events.push('waiting'),
+        })
+        .then((taken) => {
+            events.push('claimed');
+            return taken;
+        });
     await nextTurn();
-    expect(events).toEqual([]);
+    expect(events).toEqual(['waiting']);
     session.finish?.(result);
     expect((await claim).process).toBe(session);
     expect((await claim).closing).toEqual([]);

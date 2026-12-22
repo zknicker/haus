@@ -169,6 +169,7 @@ extension AgentActivityCategory {
         case .checkingMessages: TraceLabel("Checked messages", "Checking messages")
         case .receivedMessage: TraceLabel("Received a message", "Receiving a message")
         case .thinking: TraceLabel("Thought", "Thinking")
+        case .compacting: TraceLabel("Compacted context", "Compacting context")
         case .updatingInstructions: TraceLabel("Updated instructions", "Updating instructions")
         case .browsing: TraceLabel("Browsed the web", "Browsing the web")
         case .searchingWeb: TraceLabel("Searched the web", "Searching the web")

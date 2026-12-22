@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import type { ConversationView, RunFailure } from '@earendil-works/pi-durable';
 import { isExecutionBookkeeping } from '@haus/api';
-import type { TurnEvent } from '../turn/turn-event.ts';
+import { compactionFacts, type TurnEvent } from '../turn/turn-event.ts';
 import { PiTurnEvents } from './pi-events.ts';
 import { PiRunFailedError, runFailureEvent } from './pi-failures.ts';
 import { HostedSearchLog } from './pi-hosted-search.ts';
@@ -159,6 +159,42 @@ describe('Pi turn events', () => {
         expect(failures).toEqual([
             { detail: 'HTTP 401: invalid api key', inputs: [8], reason: 'model_error', taskId: 9 },
         ]);
+    });
+
+    test('a compaction the answer waits on opens when it starts and settles under one id', async () => {
+        const [base] = await capturedViews();
+        const status = { attempt: 1, blocking: true, taskId: 7, trigger: 'threshold' };
+        const entry = {
+            conversationId: 1,
+            data: { reason: 'threshold' },
+            head: 5,
+            id: 20,
+            kind: 'pi.compaction',
+            model: [{ content: 'We listed two files.', role: 'user', timestamp: 0 }],
+        };
+        const view = (live: object, entries: object[] = []) =>
+            asView({ ...base, docs: { 'pi.live': live }, entries });
+        const facts = compactionFacts('pi-compaction-task-7');
+        const started = { ...facts, input: {}, type: 'tool-call' } as const;
+        const running = view({ compactions: [status] });
+        const work = (views: ConversationView[]) =>
+            replay([base as ConversationView, ...views]).events.filter(
+                (event) => event.type !== 'progress'
+            );
+
+        expect(work([running, running, view({}, [entry])])).toEqual([
+            started,
+            {
+                ...facts,
+                output: { summary: 'We listed two files.', trigger: 'threshold' },
+                type: 'tool-result',
+            },
+        ]);
+        const error = 'Summarization hit the token limit; the summary is incomplete';
+        expect(
+            work([running, view({ compactionFailure: { error, taskId: 7, trigger: 'threshold' } })])
+        ).toEqual([started, { ...facts, error, type: 'tool-error' }]);
+        expect(work([view({ compactions: [{ ...status, blocking: false }] })])).toEqual([]);
     });
 
     test('a GPT shell argv journals as its script, so a multi-line haus send is bookkeeping', async () => {

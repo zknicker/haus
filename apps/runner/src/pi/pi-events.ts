@@ -7,12 +7,8 @@ import type {
 } from '@earendil-works/pi-durable';
 import type { InvocationOutcome } from '@haus/api';
 import { shellCommandOf } from '../tools/shell-command.ts';
-import {
-    addTokenUsage,
-    compactionToolName,
-    type RuntimeTokenUsage,
-    type TurnEvent,
-} from '../turn/turn-event.ts';
+import { addTokenUsage, type RuntimeTokenUsage, type TurnEvent } from '../turn/turn-event.ts';
+import { PiCompactions } from './pi-compactions.ts';
 
 interface StreamedBlock {
     readonly id: string;
@@ -22,6 +18,7 @@ interface StreamedBlock {
 }
 
 export class PiTurnEvents {
+    private readonly compactions = new PiCompactions();
     private seen: number;
     private failureTask: number | undefined;
     private streamed: { attempt: number; blocks: StreamedBlock[] } | null = null;
@@ -41,13 +38,14 @@ export class PiTurnEvents {
 
     advance(view: ConversationView) {
         const events: TurnEvent[] = [];
+        const live = liveOf(view);
         for (const entry of view.entries) {
             if (entry.id > this.seen) {
                 this.seen = entry.id;
-                this.entry(entry, events);
+                this.entry(entry, live, events);
             }
         }
-        const live = liveOf(view);
+        events.push(...this.compactions.observe(live));
         const partial = live.generation?.message;
         if (live.generation && partial) {
             this.stream(
@@ -65,7 +63,7 @@ export class PiTurnEvents {
         return { events: events.length > 0 ? events : [progress], failure };
     }
 
-    private entry(entry: EntryRecord, events: TurnEvent[]) {
+    private entry(entry: EntryRecord, live: LiveState, events: TurnEvent[]) {
         const [message] = entry.model ?? [];
         if (entry.kind === 'pi.assistant' && message?.role === 'assistant') {
             this.answer(message, events);
@@ -73,16 +71,7 @@ export class PiTurnEvents {
             events.push(this.toolResult(message));
         } else if (entry.kind === 'pi.compaction') {
             const summary = message?.role === 'user' ? textOf(message.content) : undefined;
-            const facts = {
-                providerExecuted: true,
-                toolCallId: `pi-compaction-${entry.id}`,
-                toolName: compactionToolName,
-            } as const;
-            const trigger = (entry.data as { reason?: string } | undefined)?.reason;
-            events.push(
-                { ...facts, input: {}, type: 'tool-call' },
-                { ...facts, output: { summary, trigger }, type: 'tool-result' }
-            );
+            events.push(...this.compactions.finished(entry, live, summary));
         }
     }
 

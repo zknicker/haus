@@ -62,8 +62,11 @@ export function createClaudeHarness(options: {
     const connect = async (
         launch: RuntimeLaunch,
         resumeFrom: string | undefined,
-        signal?: AbortSignal,
-        onSlotWait?: (waitedMs: number) => void
+        {
+            onCompactionWait,
+            onSlotWait,
+            signal,
+        }: Pick<OpenSessionOptions, 'onCompactionWait' | 'onSlotWait' | 'signal'>
     ) => {
         const paths = claudePaths(launch.agentDir);
         const facts = claudeLaunchFacts(launch, await bootstrapFingerprint());
@@ -73,7 +76,7 @@ export function createClaudeHarness(options: {
                 launch.agentId,
                 { launchKey, nativeSessionId: resumeFrom },
                 Date.now(),
-                signal
+                { onCompactionWait, signal }
             );
             closeAll(claim.closing);
             if (claim.process?.alive) {
@@ -107,9 +110,9 @@ export function createClaudeHarness(options: {
     const driver = (launch: RuntimeLaunch) => ({
         bootstrapFingerprint,
         harness: 'claude-agent-sdk' as const,
-        async openSession({ onSlotWait, resumeFrom, signal }: OpenSessionOptions) {
-            signal?.throwIfAborted();
-            const connection = await connect(launch, resumeFrom, signal, onSlotWait);
+        async openSession({ resumeFrom, ...options }: OpenSessionOptions) {
+            options.signal?.throwIfAborted();
+            const connection = await connect(launch, resumeFrom, options);
             connection.binding.bind(launch.tools);
             connection.owner = owner(launch);
             return claudeSession({
@@ -131,7 +134,7 @@ export function createClaudeHarness(options: {
                     slots.parked();
                 },
                 relaunch: async (nativeSessionId, signal) => {
-                    const next = await connect(launch, nativeSessionId, signal);
+                    const next = await connect(launch, nativeSessionId, { signal });
                     next.binding.bind(launch.tools);
                     next.owner = owner(launch);
                     return next;

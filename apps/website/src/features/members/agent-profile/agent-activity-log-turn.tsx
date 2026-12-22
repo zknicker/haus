@@ -168,6 +168,9 @@ export function TurnSteps({
             </LogNote>
         );
     }
+    if (view.steps.length === 0 && view.status === 'running') {
+        return headerSaysOutcome ? null : <LogNote>{outcome}</LogNote>;
+    }
     if (view.steps.length === 0) {
         return (
             <LogNote>{view.error?.message ?? 'No activity was recorded for this turn.'}</LogNote>

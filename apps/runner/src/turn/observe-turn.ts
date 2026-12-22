@@ -48,10 +48,12 @@ export async function observeTurn(
             input.thoughts.observe(event);
             switch (event.type) {
                 case 'tool-call':
-                    compacted ||= event.toolName === compactionToolName;
                     input.gate.toolCallStarted(event.toolCallId);
                     break;
                 case 'tool-result':
+                    compacted ||= event.toolName === compactionToolName;
+                    input.gate.toolCallSettled(event.toolCallId);
+                    break;
                 case 'tool-error':
                     input.gate.toolCallSettled(event.toolCallId);
                     break;

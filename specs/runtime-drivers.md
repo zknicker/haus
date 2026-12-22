@@ -229,6 +229,12 @@ about the session.
   Pi starts a successor run for any steer still queued when a run answers, so a Pi turn lasts until
   the conversation is idle. On abort, the harness withdraws every steer Pi has not placed and
   returns it through `unconsumedSteers()`, so the executor redelivers it as it does for Claude.
+- Pi compacts at a token threshold: the window less a reserve. Pi also caps the summary, reasoning
+  included, at 80 percent of that reserve, and a summary that hits the cap fails the turn. Each
+  summary folds in the last, so it grows with the session. The harness reserves 15 percent of the
+  model's window, held between Pi's default of 16,384 and 40,960 tokens, on every session it opens.
+- A Pi compaction the answer waits on opens the `compaction` tool pair when it starts and settles
+  it on the summary or the failure. One that runs in the background journals only its summary.
 - A turn left running by a crash is aborted when its store reopens, not resumed into a turn no one
   observes. The interrupted-turn input reports it, as for Claude.
 - Providers come from Pi: `openai-codex` (ChatGPT plans), `xai`, `google` and `openrouter`. The
@@ -439,7 +445,7 @@ What the runner does:
   the next turn resumes cold.
 - **Races.** One compaction runs per Agent at a time. A turn that needs the session waits for a
   running compaction and for the reset of its delivery receipts, and never interleaves with it. The
-  wait honors the run's stop: a stopped run leaves the session parked and does not wait behind a
+  turn shows `compacting` while it waits. The wait honors the run's stop: a stopped run leaves the session parked and does not wait behind a
   hung `/compact`.
   The idle close skips a session that is compacting and takes it on the next expiry sweep. A reset,
   restart, retire, eviction, or shutdown closes the session and cancels its timer. A claimed

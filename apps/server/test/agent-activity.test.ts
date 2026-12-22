@@ -104,6 +104,23 @@ test('deduplicates out-of-order Computer frames and interleaves by Server positi
     expect(secondPage.events.map((event) => event.position)).toEqual([2, 1]);
     expect(secondPage.nextBefore).toBeNull();
 });
+test("persists compacting activity as the Agent's current activity", async () => {
+    const seed = await seedActivity(connection.db);
+    const { delivery, frame } = await startRun(connection.db, seed);
+    await delivery.onAck({ agentId: seed.agentId, runId: frame.runId });
+    await recordComputerAgentActivity(connection.db, {
+        computerId: seed.computerId,
+        frame: {
+            ...activityFrame(seed, frame.runId, 1),
+            category: 'compacting',
+            phase: 'started',
+        },
+        serverId: seed.serverId,
+    });
+    const active = await readActiveAgentActivity(connection.db, seed.serverId);
+    expect(active.activities.map((activity) => activity.category)).toEqual(['compacting']);
+});
+
 test('persists instruction refresh activity in agent history', async () => {
     const seed = await seedActivity(connection.db);
     const { delivery, frame } = await startRun(connection.db, seed);

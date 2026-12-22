@@ -8,6 +8,7 @@ public enum AgentActivityCategory: Codable, Sendable, Hashable {
     case checkingMessages
     case receivedMessage
     case thinking
+    case compacting
     case updatingInstructions
     case browsing
     case searchingWeb
@@ -26,6 +27,7 @@ public enum AgentActivityCategory: Codable, Sendable, Hashable {
         case "checking_messages": self = .checkingMessages
         case "received_message": self = .receivedMessage
         case "thinking": self = .thinking
+        case "compacting": self = .compacting
         case "updating_instructions": self = .updatingInstructions
         case "browsing": self = .browsing
         case "searching_web": self = .searchingWeb
@@ -46,6 +48,7 @@ public enum AgentActivityCategory: Codable, Sendable, Hashable {
         case .checkingMessages: "checking_messages"
         case .receivedMessage: "received_message"
         case .thinking: "thinking"
+        case .compacting: "compacting"
         case .updatingInstructions: "updating_instructions"
         case .browsing: "browsing"
         case .searchingWeb: "searching_web"

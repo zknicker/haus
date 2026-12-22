@@ -99,6 +99,7 @@ export async function runTurn(input: RunTurnInput) {
     input.timings.mark('harnessReadyMs');
     const live = await input.timings.measure('sessionCreateMs', () =>
         driver.openSession({
+            onCompactionWait: () => input.activity.start('idle-compaction', 'compacting'),
             onSlotWait: (waitedMs) => {
                 input.timings.record('slotWaitMs', waitedMs);
                 input.log(
@@ -110,6 +111,7 @@ export async function runTurn(input: RunTurnInput) {
             signal: input.signal,
         })
     );
+    input.activity.finish('idle-compaction', 'completed');
     const session = resolveTurnSession(await readAgentSession(input.agentDir), assigned);
     const memory = planMemoryDelivery({
         content: context.memory,

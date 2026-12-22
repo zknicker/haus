@@ -9,7 +9,7 @@ test('a claim waiting behind a compaction gives up when its run is stopped, and 
     pool.park('agent-a', identity, session, time.now());
     time.advance(dueMs);
     const stop = new AbortController();
-    const outcome = pool.claim('agent-a', identity, time.now(), stop.signal).then(
+    const outcome = pool.claim('agent-a', identity, time.now(), { signal: stop.signal }).then(
         () => 'claimed',
         (error: unknown) => error
     );
@@ -27,9 +27,9 @@ test('a claim whose run was already stopped neither waits nor takes the session'
     pool.park('agent-a', identity, session, time.now());
     const stop = new AbortController();
     stop.abort(new Error('stopped'));
-    await expect(pool.claim('agent-a', identity, time.now(), stop.signal)).rejects.toThrow(
-        'stopped'
-    );
+    await expect(
+        pool.claim('agent-a', identity, time.now(), { signal: stop.signal })
+    ).rejects.toThrow('stopped');
     expect(pool.size).toBe(1);
 });
 

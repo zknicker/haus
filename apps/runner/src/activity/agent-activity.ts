@@ -1,6 +1,7 @@
 export type ComputerAgentActivityCategory =
     | 'browsing'
     | 'checking_messages'
+    | 'compacting'
     | 'delegating'
     | 'editing_files'
     | 'reading_files'

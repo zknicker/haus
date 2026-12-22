@@ -36,6 +36,7 @@ export interface RuntimeDriver {
 }
 
 export interface OpenSessionOptions {
+    readonly onCompactionWait?: () => void;
     readonly onSlotWait?: (waitedMs: number) => void;
     readonly resumeFrom: string | undefined;
     readonly sessionId: string;

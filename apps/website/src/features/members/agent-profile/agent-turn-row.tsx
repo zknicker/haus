@@ -4,7 +4,7 @@ import { Icon } from '../../../components/ui/icon.tsx';
 import { LoadingMark } from '../../../components/ui/loading-mark.tsx';
 import { formatShortTime } from '../../../lib/format.ts';
 import type { AgentActivityTurn } from './agent-activity-turns.ts';
-import { formatTurnOutcome } from './agent-turn-outcome.ts';
+import { formatTurnOutcome, isCompacting } from './agent-turn-outcome.ts';
 import {
     formatTurnDuration,
     getTurnRowStatus,
@@ -74,6 +74,9 @@ export function TurnRowTitleLine({
             </span>
             {title.place ? (
                 <span className="text-muted shrink-0 font-normal">{title.place}</span>
+            ) : null}
+            {isCompacting(turn) ? (
+                <span className="text-muted shrink-0 font-normal">{formatTurnOutcome(turn)}</span>
             ) : null}
             {repeats}
         </span>

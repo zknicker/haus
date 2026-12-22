@@ -35,6 +35,9 @@ export function formatTurnOutcome(turn: AgentActivityTurn) {
             return `${action.verb} ${action.count}${repeated ? '' : ` ${action.noun}`}${action.suffix}`;
         }),
     ];
+    if (isCompacting(turn)) {
+        return formatAgentActivityEvent({ category: 'compacting', phase: 'started' });
+    }
     if (parts.length > 0) {
         return parts.map((part, index) => (index === 0 ? part : lowerFirst(part))).join(' · ');
     }
@@ -45,10 +48,17 @@ export function formatTurnOutcome(turn: AgentActivityTurn) {
     return turn.status === 'completed' ? 'Stayed quiet' : 'Ended before any action';
 }
 
+export function isCompacting(turn: AgentActivityTurn) {
+    const latest = turn.events.at(-1);
+    return (
+        turn.kind === 'active' && latest?.category === 'compacting' && latest.phase === 'started'
+    );
+}
+
 export const failureReasons: Readonly<Record<string, string>> = {
     authentication: 'Needs sign-in',
     configuration: 'Configuration error',
-    input: 'Invalid input',
+    input: 'Context too long',
     'rate-limit': 'Rate limited',
     'session-resume': 'Session could not resume',
     timeout: 'Timed out',

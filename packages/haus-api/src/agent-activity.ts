@@ -26,6 +26,7 @@ export const agentActivityCategorySchema = z.enum([
     'checking_messages',
     'received_message',
     'thinking',
+    'compacting',
     'updating_instructions',
     'browsing',
     'searching_web',

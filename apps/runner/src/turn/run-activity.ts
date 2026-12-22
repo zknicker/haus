@@ -68,7 +68,10 @@ export function createRunActivity(input: {
         finish,
         observe(event: TurnEvent) {
             if (event.type === 'tool-call') {
-                const category = toolCategory(event.toolName, event.input);
+                const category =
+                    event.providerExecuted && event.toolName === compactionToolName
+                        ? 'compacting'
+                        : toolCategory(event.toolName, event.input);
                 if (category) {
                     start(`tool:${event.toolCallId}`, category);
                 }

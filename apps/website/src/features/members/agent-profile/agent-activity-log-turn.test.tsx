@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { buildTurnTraceView } from '../../turn-trace/turn-trace-view.ts';
 import { TurnSteps } from './agent-activity-log-turn.tsx';
-import { unreadableTurnJournal } from './agent-activity-model.ts';
+import { type TurnJournalPresentation, unreadableTurnJournal } from './agent-activity-model.ts';
 
 const outcome = 'Read 6 files · sent 1 message';
 const view = buildTurnTraceView(null, [], 0);
@@ -21,6 +21,25 @@ test('an open turn titled by its request still says what it did', () => {
         `${outcome} · Detailed activity unavailable`
     );
     expect(steps({ access: 'summary', headerSaysOutcome: false })).toContain(outcome);
+});
+
+test('a running turn with no steps yet never claims nothing was recorded', () => {
+    const running = {
+        journal: { reasoning: [], runId: 'run_one', startedAt: '', status: 'running', tools: [] },
+        kind: 'available',
+    } as unknown as TurnJournalPresentation;
+    const body = (headerSaysOutcome: boolean) =>
+        renderToStaticMarkup(
+            <TurnSteps
+                access="journal"
+                headerSaysOutcome={headerSaysOutcome}
+                outcome="Compacting context…"
+                presentation={running}
+                view={{ ...view, status: 'running' }}
+            />
+        );
+    expect(body(true)).toBe('');
+    expect(body(false)).toContain('Compacting context…');
 });
 
 function steps(props: { access: 'journal' | 'summary'; headerSaysOutcome: boolean }) {

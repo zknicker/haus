@@ -16,6 +16,7 @@ export type CurrentAgentActivity = AgentCurrentActivity;
 const activityLabels: Record<AgentActivityEvent['category'], string> = {
     browsing: 'Browsing…',
     checking_messages: 'Checking messages…',
+    compacting: 'Compacting context…',
     delegating: 'Running a sub-agent…',
     editing_files: 'Editing files…',
     reading_files: 'Reading files…',

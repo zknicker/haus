@@ -64,6 +64,10 @@ export interface RuntimeTokenUsage {
 
 export const compactionToolName = 'compaction';
 
+export function compactionFacts(toolCallId: string) {
+    return { providerExecuted: true, toolCallId, toolName: compactionToolName } as const;
+}
+
 export function isFatalTurnEvent(event: TurnEvent) {
     return (
         event.type === 'error' ||

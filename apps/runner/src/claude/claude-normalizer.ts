@@ -1,5 +1,6 @@
 import type { InvocationOutcome } from '@haus/api';
-import { compactionToolName, type TurnEvent } from '../turn/turn-event.ts';
+import type { TurnEvent } from '../turn/turn-event.ts';
+import { ClaudeCompactions } from './claude-compactions.ts';
 import { ClaudeTurnError } from './claude-errors.ts';
 import type {
     ClaudeConversationMessage,
@@ -28,7 +29,7 @@ export class ClaudeNormalizer {
         { id: string; kind: 'other' | 'text' | 'thinking' }
     >();
     private readonly tools: ReturnType<typeof claudeToolEvents>;
-    private compaction: Record<string, unknown> | null = null;
+    private readonly compactions: ClaudeCompactions;
     private lastRateLimit: RateLimitObservation | null = null;
     private responseUsage: ClaudeUsage | null = null;
     private session: string | undefined;
@@ -36,6 +37,7 @@ export class ClaudeNormalizer {
     observedError: string | undefined;
 
     constructor(private readonly options: ClaudeNormalizerOptions) {
+        this.compactions = new ClaudeCompactions(options.newId);
         this.tools = claudeToolEvents(options.invocations);
     }
 
@@ -43,6 +45,7 @@ export class ClaudeNormalizer {
         this.apiErrorReported = false;
         this.observedError = undefined;
         this.blocks.clear();
+        this.compactions.beginTurn();
         this.responseUsage = null;
     }
 
@@ -52,7 +55,7 @@ export class ClaudeNormalizer {
             this.lastRateLimit = null;
         }
         const { message } = parsed;
-        const events = this.flushCompaction(parsed);
+        const events = this.compactions.flush(parsed);
         switch (message.kind) {
             case 'conversation':
                 events.push(...this.conversation(message.message));
@@ -84,8 +87,8 @@ export class ClaudeNormalizer {
         }
         const content = message.message.content;
         if (typeof content === 'string') {
-            if (message.type === 'user' && message.isSynthetic && this.compaction) {
-                events.push(...this.compactionEvents(content));
+            if (message.type === 'user' && message.isSynthetic) {
+                events.push(...this.compactions.summarized(content));
             }
             return events;
         }
@@ -186,16 +189,10 @@ export class ClaudeNormalizer {
     private system(message: ClaudeSystemMessage) {
         const events: TurnEvent[] = [];
         if (message.subtype === 'compact_boundary') {
-            const metadata = message.compact_metadata;
-            this.compaction = {
-                trigger: metadata?.trigger,
-                ...(metadata?.pre_tokens === undefined
-                    ? {}
-                    : { tokensBefore: metadata.pre_tokens }),
-                ...(metadata?.post_tokens === undefined
-                    ? {}
-                    : { tokensAfter: metadata.post_tokens }),
-            };
+            this.compactions.boundary(message.compact_metadata);
+        }
+        if (message.subtype === 'status') {
+            events.push(...this.compactions.status(message));
         }
         const status = message.error_status;
         if (message.subtype === 'api_retry' && typeof status === 'number') {
@@ -211,30 +208,6 @@ export class ClaudeNormalizer {
                 });
             }
         }
-        return events;
-    }
-
-    private flushCompaction(parsed: ParsedClaudeMessage) {
-        const { message } = parsed;
-        const summaryMayFollow =
-            message.kind === 'conversation' &&
-            message.message.type === 'user' &&
-            typeof message.message.message.content === 'string';
-        return this.compaction && !summaryMayFollow ? this.compactionEvents(undefined) : [];
-    }
-
-    private compactionEvents(summary: string | undefined) {
-        const output = { ...this.compaction, ...(summary === undefined ? {} : { summary }) };
-        this.compaction = null;
-        const facts = {
-            providerExecuted: true,
-            toolCallId: `claude-compaction-${this.options.newId()}`,
-            toolName: compactionToolName,
-        } as const;
-        const events: TurnEvent[] = [
-            { ...facts, input: {}, type: 'tool-call' },
-            { ...facts, output, type: 'tool-result' },
-        ];
         return events;
     }
 }

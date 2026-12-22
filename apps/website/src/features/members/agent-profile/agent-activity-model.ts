@@ -20,6 +20,12 @@ const activityCopy: Record<AgentActivityCategory, ActivityCopy> = {
         interrupted: 'Message check was interrupted',
         started: 'Checking messages…',
     },
+    compacting: {
+        completed: 'Compacted context',
+        failed: 'Failed to compact context',
+        interrupted: 'Compaction was interrupted',
+        started: 'Compacting context…',
+    },
     delegating: {
         completed: 'Ran a sub-agent',
         failed: 'Sub-agent failed',
@@ -96,7 +102,9 @@ const activityCopy: Record<AgentActivityCategory, ActivityCopy> = {
 
 export type ActivityColor = 'accent' | 'danger' | 'success' | 'warning';
 
-export function formatAgentActivityEvent(event: AgentActivityEvent) {
+export function formatAgentActivityEvent(
+    event: Pick<AgentActivityEvent, 'category' | 'phase' | 'toolRef'>
+) {
     const copy = activityCopy[event.category][event.phase];
     if (event.category !== 'using_tool' || !event.toolRef) {
         return copy;

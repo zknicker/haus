@@ -25,6 +25,7 @@ test.each([
 
 const unmapped: AgentActivityCategory[] = [
     'checking_messages',
+    'compacting',
     'starting_work',
     'working',
     'sending_message',

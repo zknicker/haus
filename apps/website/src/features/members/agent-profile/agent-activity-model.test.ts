@@ -21,6 +21,9 @@ test('formats semantic activity with centralized, safe copy', () => {
         formatAgentActivityEvent(activityEvent({ category: 'running_command', phase: 'completed' }))
     ).toBe('Ran a command');
     expect(
+        formatAgentActivityEvent(activityEvent({ category: 'compacting', phase: 'started' }))
+    ).toBe('Compacting context…');
+    expect(
         formatAgentActivityEvent(
             activityEvent({ category: 'updating_instructions', phase: 'completed' })
         )

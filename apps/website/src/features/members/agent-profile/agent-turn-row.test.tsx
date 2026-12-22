@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { AgentTurnOperationCount } from '@haus/api';
+import type { AgentActivityEvent, AgentTurnOperationCount } from '@haus/api';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { classAttribute } from '../../../lib/class-attribute.ts';
 import type { AgentActivityTurn } from './agent-activity-turns.ts';
@@ -56,6 +56,27 @@ test('a running row shows a spinner glyph and a live length', () => {
     );
     expect(markup).toContain('Working');
     expect(markup).toMatch(/>4[23]s</);
+});
+
+test('a titled running row says when its Agent is compacting', () => {
+    const compacting = {
+        agentId: 'agt_one',
+        category: 'compacting',
+        id: 'aev_one',
+        occurredAt: startedAt,
+        phase: 'started',
+        position: 3,
+        producer: 'computer',
+        producerId: 'runner',
+        producerSequence: 2,
+        runId: 'run_one',
+        serverId: 'srv_one',
+    } satisfies AgentActivityEvent;
+    const title = { kind: 'text', place: '#tech', text: 'Ship it' } satisfies TurnRowTitle;
+    const row = (event: AgentActivityEvent) =>
+        text(render({ ...base(), events: [event], kind: 'active' }, title));
+    expect(row(compacting)).toContain('Compacting context…');
+    expect(row({ ...compacting, phase: 'completed' })).not.toContain('Compacted context');
 });
 
 function op(category: AgentTurnOperationCount['category'], completed: number) {

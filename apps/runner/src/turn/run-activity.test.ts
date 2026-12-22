@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { toolCategory } from './run-activity.ts';
+import { createRunActivity, toolCategory } from './run-activity.ts';
 
 test('web tools show as browsing and searching on every harness', () => {
     expect(
@@ -25,4 +25,19 @@ test('the GPT patch and image tools read as file work', () => {
         'editing_files',
         'reading_files',
     ]);
+});
+
+test("a runtime's own compaction is live activity that never counts as an operation", () => {
+    const sent: string[] = [];
+    const activity = createRunActivity({
+        agentId: 'agt_1',
+        now: () => 0,
+        runId: 'run_1',
+        send: (frame) => sent.push(`${frame.category} ${frame.phase}`),
+    });
+    const facts = { providerExecuted: true, toolCallId: 'compaction-1', toolName: 'compaction' };
+    activity.observe({ ...facts, input: {}, type: 'tool-call' });
+    activity.observe({ ...facts, error: 'Too long', type: 'tool-error' });
+    expect(sent).toEqual(['compacting started', 'compacting failed']);
+    expect(activity.snapshot()).toEqual({ operations: [] });
 });

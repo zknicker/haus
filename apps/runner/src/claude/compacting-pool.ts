@@ -48,13 +48,19 @@ export class CompactingPool<Process extends IdleCompactable> {
         return this.closed(closing);
     }
 
-    async claim(agentId: string, want: WarmIdentity, now: number, signal?: AbortSignal) {
+    async claim(
+        agentId: string,
+        want: WarmIdentity,
+        now: number,
+        { onCompactionWait, signal }: { onCompactionWait?: () => void; signal?: AbortSignal } = {}
+    ) {
         this.scheduler.disarm(agentId);
         for (
             let running = this.scheduler.runningFor(agentId);
             running;
             running = this.scheduler.runningFor(agentId)
         ) {
+            onCompactionWait?.();
             await abortable(running, signal);
         }
         signal?.throwIfAborted();

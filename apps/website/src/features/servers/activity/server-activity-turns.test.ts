@@ -4,6 +4,7 @@ import {
     type ActivityLogEntry,
     readLogDays,
 } from '../../members/agent-profile/agent-activity-log-entries.ts';
+import { formatTurnOutcome } from '../../members/agent-profile/agent-turn-outcome.ts';
 import { readServerActivityGroups } from './server-activity-turns.ts';
 
 const blippy = { avatarUrl: null, displayName: 'Blippy', id: 'agt_blippy' };
@@ -65,6 +66,20 @@ test('a working run starts at its recorded run start', () => {
         kind: 'active',
         startedAt: '2026-10-07T14:58:00.000Z',
     });
+});
+
+test('a working run says what its Agent is doing now', () => {
+    const working = current('agt_tiny', 'run_tiny_live', '2026-10-07T14:58:00.000Z');
+    const labels = [working, { ...working, category: 'compacting' as const }].map((activity) => {
+        const [group] = readServerActivityGroups({
+            agents: [tiny],
+            current: [activity],
+            now,
+            settled: [],
+        });
+        return group?.turns.map(formatTurnOutcome);
+    });
+    expect(labels).toEqual([['Thinking…'], ['Compacting context…']]);
 });
 
 function settled(agentId: string, runId: string, startedAt: string) {

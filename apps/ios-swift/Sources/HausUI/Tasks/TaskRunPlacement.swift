@@ -105,7 +105,7 @@ enum TaskRunFailure {
         switch kind {
         case "authentication": "Needs sign-in"
         case "configuration": "Configuration error"
-        case "input": "Invalid input"
+        case "input": "Context too long"
         case "rate-limit": "Rate limited"
         case "session-resume": "Session could not resume"
         case "timeout": "Timed out"

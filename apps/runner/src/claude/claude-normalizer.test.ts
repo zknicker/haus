@@ -184,6 +184,44 @@ test('a rejected login is a fatal access failure, and a provider tool keeps its 
     ]);
 });
 
+test('a captured compaction opens when Claude starts it and settles with its summary', async () => {
+    const claude = normalizer();
+    const recorded = (
+        await readFile(new URL('./fixtures/compaction.jsonl', import.meta.url), 'utf8')
+    )
+        .trim()
+        .split('\n')
+        .map((line) => JSON.parse(line) as { line: string; stream: string })
+        .filter((record) => record.stream === 'stdout');
+    const compaction = recorded
+        .flatMap((record) => claude.normalize(parseClaudeMessage(parseLine(record.line))))
+        .filter((event) => 'toolName' in event && event.toolName === 'compaction');
+    expect(compaction).toMatchObject([
+        { input: {}, type: 'tool-call' },
+        { output: { tokensAfter: 3160, tokensBefore: 21_635 }, type: 'tool-result' },
+    ]);
+    const ids = compaction.map((event) => 'toolCallId' in event && event.toolCallId);
+    expect(new Set(ids).size).toBe(1);
+});
+
+test('a compaction Claude could not finish settles as an error', () => {
+    const claude = normalizer();
+    const status = (fields: object) =>
+        claude.normalize(parseClaudeMessage({ subtype: 'status', type: 'system', ...fields }));
+    const facts = {
+        providerExecuted: true,
+        toolCallId: 'claude-compaction-block-1',
+        toolName: 'compaction',
+    };
+    expect([
+        ...status({ status: 'compacting' }),
+        ...status({ compact_error: 'Prompt is too long', compact_result: 'failed', status: null }),
+    ]).toEqual([
+        { ...facts, input: {}, type: 'tool-call' },
+        { ...facts, error: 'Prompt is too long', type: 'tool-error' },
+    ]);
+});
+
 function parseLine(line: string) {
     const value: unknown = JSON.parse(line);
     return value;

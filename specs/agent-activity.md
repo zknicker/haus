@@ -30,6 +30,7 @@ the category is current.
 | `checking_messages` | `Checking messages…` | A structured Haus message check/read/search boundary runs |
 | `received_message` | `Received a new message…` | Server consumes a notice-ack that marks new queued work noticed by the run |
 | `thinking` | `Thinking…` | Runtime reasoning starts; text stays out of Activity |
+| `compacting` | `Compacting context…` | The runtime compacts the session while the turn waits, or the turn waits for a running idle compaction |
 | `updating_instructions` | `Updating instructions…` | A managed instruction or factory-managed skill refresh runs |
 | `browsing` | `Browsing…` | A known Browser capability runs |
 | `searching_web` | `Searching the web…` | A known provider or Haus web-search capability runs |
@@ -78,7 +79,7 @@ inference.
    The one command the projector reads is the `haus` CLI's own: a shell call whose whole command
    is one `haus …` invocation (an absolute path to the shim, leading `env`/`NAME=value`
    assignments, a runtime's `sh -c` wrapper, or a trailing heredoc body allowed) opens no activity
-   at all, like `compaction`. Its semantic work is already projected at the product boundary — the
+   at all. Its semantic work is already projected at the product boundary — the
    structured proxy reports message checks and the Server reports sends — and task, profile, and
    inbox calls are the Agent's bookkeeping, not work; counting the shell call too would double
    message checks and message counts. A compound command (`haus … && curl …`) stays
@@ -94,7 +95,9 @@ inference.
    (`sourceToolCallId`) is that call's edit, not a second one: the source call (Codex's `apply_patch`) keeps
    the edit's single activity, and a source step with no input of its own takes the first file's
    name and path. A multi-file patch journals each further file as its own step without opening
-   more activity. `compaction` maps to no activity at all — context compaction is runtime bookkeeping rather than agent work — while still landing in the execution journal. Both
+   more activity. `compaction` maps to `compacting`, so a turn that waits on it says so.
+   Compaction is runtime bookkeeping rather than agent work, so it is never a turn operation or a
+   thought. It still lands in the execution journal. Both
    names stay generic when the call is not provider-executed, so a host or MCP tool cannot claim them.
 
 An optional tool label crosses only when it is a canonical Haus-controlled display identity.

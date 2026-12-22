@@ -20,6 +20,7 @@ const frame = {
 test('activity categories are the safe semantic vocabulary', () => {
     expect(agentActivityCategorySchema.safeParse('running_command').success).toBe(true);
     expect(agentActivityCategorySchema.safeParse('updating_instructions').success).toBe(true);
+    expect(agentActivityCategorySchema.safeParse('compacting').success).toBe(true);
     expect(agentActivityCategorySchema.safeParse('drafting').success).toBe(false);
 });
 
@@ -76,7 +77,13 @@ test('turn summaries count sub-agents and generated media but never live-only ca
     for (const category of ['generating_image', 'generating_video']) {
         expect(agentActivityCategorySchema.safeParse(category).success).toBe(false);
     }
-    for (const category of ['received_message', 'sending_message', 'starting_work', 'working']) {
+    for (const category of [
+        'compacting',
+        'received_message',
+        'sending_message',
+        'starting_work',
+        'working',
+    ]) {
         expect(
             agentTurnActivitySummarySchema.safeParse({
                 operations: [{ category, completed: 1, failed: 0, interrupted: 0 }],

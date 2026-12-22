@@ -85,6 +85,7 @@ export type ClaudeResult = z.infer<typeof resultSchema>;
 
 const systemSchema = z.looseObject({
     capabilities: z.array(z.string()).optional(),
+    compact_error: z.string().optional(),
     compact_metadata: z
         .looseObject({
             post_tokens: z.number().optional(),
@@ -92,8 +93,10 @@ const systemSchema = z.looseObject({
             trigger: z.string().optional(),
         })
         .optional(),
+    compact_result: z.string().optional(),
     error: z.string().nullish(),
     error_status: z.number().nullish(),
+    status: z.unknown().optional(),
     subtype: z.string(),
     tasks: z
         .array(

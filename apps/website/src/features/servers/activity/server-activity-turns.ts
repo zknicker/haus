@@ -32,7 +32,7 @@ function runningTurn(activity: AgentCurrentActivity, now: number) {
     const startedAt = activity.runStartedAt ?? activity.occurredAt;
     return {
         durationMs: Math.max(0, now - Date.parse(startedAt)),
-        events: [],
+        events: [activity],
         kind: 'active',
         messageCount: 0,
         operationCount: 0,
