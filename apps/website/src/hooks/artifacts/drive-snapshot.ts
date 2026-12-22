@@ -8,7 +8,13 @@ import {
 import type { InfiniteData, QueryClient, QueryKey } from '@tanstack/react-query';
 import { getQueryKey } from '@trpc/react-query';
 import { hausTrpc } from '../../lib/haus-server.tsx';
-import { type DriveItem, heldItem, isWholeListing, type ListingInput } from './artifact-listing.ts';
+import {
+    type DriveItem,
+    heldItem,
+    isEmptyPage,
+    isSameView,
+    type ListingInput,
+} from './artifact-listing.ts';
 
 export interface ArtifactPathMove {
     from: string;
@@ -33,22 +39,22 @@ export function driveSnapshot(queryClient: QueryClient, serverId: string) {
         ...listings.flatMap(({ pages }) => pages.flatMap((p) => p.artifacts)),
         ...opened,
     ];
-    const folderPages = (folder: string) =>
+    const folderPages = (folder: string, view: ListingInput) =>
         listings
-            .filter(({ input }) => isWholeListing(input) && !input.recursive)
+            .filter(({ input }) => isSameView(input, view))
             .filter(({ input }) => artifactPathKey(input.prefix ?? '') === artifactPathKey(folder))
             .map(({ pages }) => pages);
 
     return {
         file: (artifactId: string) => files.find(({ artifact_id }) => artifact_id === artifactId),
         filesIn: (folder: string) => {
-            const inside = files.filter(({ path }) => artifactPathIsInside(path, folder));
+            const inside = files.filter(({ path }) => isWithin(path, folder));
             return [...new Map(inside.map((file) => [file.artifact_id, file])).values()];
         },
-        folderPages: (folder: string) =>
-            [...folderPages(folder)].sort((a, b) => fileCount(b) - fileCount(a))[0] ?? null,
+        folderPages: (folder: string, view: ListingInput) =>
+            [...folderPages(folder, view)].sort((a, b) => fileCount(b) - fileCount(a))[0] ?? null,
         item: (path: string) => {
-            const held = folderPages(artifactPathParent(path))
+            const held = folderPages(artifactPathParent(path), {})
                 .map((pages) => heldItem(pages, path))
                 .find((item) => item !== null);
             const file = files.find(
@@ -64,9 +70,14 @@ export function seedMovedFolders(
     serverId: string,
     moves: readonly ArtifactPathMove[]
 ) {
+    const seeded: QueryKey[] = [];
     for (const { data, input, queryKey } of loadedListings(queryClient, serverId)) {
         const prefix = movedPath(input.prefix ?? '', moves);
-        if (prefix === (input.prefix ?? '')) {
+        if (
+            prefix === (input.prefix ?? '') ||
+            input.query ||
+            listingPages(data).every(isEmptyPage)
+        ) {
             continue;
         }
         const [path, asked] = queryKey as [unknown, { input: ListingInput }];
@@ -76,8 +87,14 @@ export function seedMovedFolders(
                 key,
                 'pages' in data ? { pageParams: [0], pages: [emptyPage] } : emptyPage
             );
+            seeded.push(key);
         }
     }
+    return ({ saved }: { saved: boolean }) => {
+        for (const queryKey of saved ? [] : seeded) {
+            void queryClient.resetQueries({ exact: true, queryKey });
+        }
+    };
 }
 
 export function movedPath(path: string, moves: readonly ArtifactPathMove[]) {

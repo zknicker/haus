@@ -10,6 +10,7 @@ import {
     fileAtPath,
     heldItem,
     insertListed,
+    isEmptyPage,
     isWholeListing,
     itemAtPath,
     type ListingInput,
@@ -35,6 +36,13 @@ export function moveInListing(
 ) {
     const { from, to } = move;
     const prefix = input.prefix ?? '';
+    const filled =
+        isWithin(prefix, to) && pages.every(isEmptyPage)
+            ? filledFolder(input, move, snapshot)
+            : null;
+    if (filled) {
+        return filled;
+    }
     if (input.recursive) {
         return moveInTree(pages, input, move, snapshot);
     }
@@ -42,7 +50,7 @@ export function moveInListing(
         return isWithin(prefix, to) ? renamePages(pages, move) : emptyPages(pages);
     }
     if (isWithin(prefix, to)) {
-        return fillFolder(pages, input, move, snapshot);
+        return pages;
     }
     const source = childAt(from, prefix);
     const target = childAt(to, prefix);
@@ -108,17 +116,10 @@ function moveInTree(
         );
 }
 
-function fillFolder(
-    pages: Pages,
-    input: ListingInput,
-    { from, to }: ArtifactPathMove,
-    snapshot: DriveSnapshot
-) {
-    const known = snapshot.folderPages(`${from}${(input.prefix ?? '').slice(to.length)}`);
-    if (!(known && isWholeListing(input) && pages.every(isEmptyPage))) {
-        return pages;
-    }
-    const filled = renamePages(known, { from, to });
+function filledFolder(input: ListingInput, move: ArtifactPathMove, snapshot: DriveSnapshot) {
+    const source = `${move.from}${(input.prefix ?? '').slice(move.to.length)}`;
+    const known = input.query ? null : snapshot.folderPages(source, input);
+    const filled = renamePages(known ?? [], move);
     const [first] = filled;
     return first
         ? [
@@ -131,7 +132,7 @@ function fillFolder(
                   public_links: Object.assign({}, ...filled.map((page) => page.public_links)),
               },
           ]
-        : pages;
+        : null;
 }
 
 function emptyPages(pages: Pages) {
@@ -145,10 +146,6 @@ function emptyPages(pages: Pages) {
               public_links: {},
               summary: { files: 0, files_in_folders: 0, folders: 0, size_bytes: 0 },
           }));
-}
-
-function isEmptyPage({ artifacts, folders }: ArtifactLibraryPage) {
-    return artifacts.length === 0 && folders.length === 0;
 }
 
 function renamePages(pages: Pages, move: ArtifactPathMove) {

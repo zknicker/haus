@@ -1,4 +1,5 @@
 import type { AppSession } from '@haus/api/app-session';
+import { forgetTypedText } from '../hooks/typed-text.ts';
 
 export type AppAuthSnapshot =
     | { kind: 'loading' | 'signed-out'; session: null }
@@ -73,6 +74,7 @@ export function isLoopbackHost(hostname: string) {
 export function createAppAuthStore() {
     let snapshot: AppAuthSnapshot = { kind: 'loading', session: null };
     let generation = 0;
+    let typist: string | undefined;
     const listeners = new Set<() => void>();
 
     const notify = () => {
@@ -93,6 +95,10 @@ export function createAppAuthStore() {
             previousSession?.sessionId !== nextSession?.sessionId;
         if (identityChanged) {
             generation += 1;
+        }
+        if (nextSession && nextSession.user.id !== typist) {
+            typist = nextSession.user.id;
+            forgetTypedText();
         }
 
         snapshot = next;

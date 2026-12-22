@@ -3,7 +3,7 @@ import type { ChatMessage, ChatSendInput } from '@haus/api';
 import {
     chatDraftKey,
     readChatDraftState,
-    resetChatDraftsForTest,
+    forgetChatDrafts,
     updateChatDraftContent,
 } from './chat-draft-store.ts';
 import { toChatInlineReplyTarget } from './chat-inline-reply.tsx';
@@ -12,7 +12,7 @@ import { submitChatComposer } from './submit-chat-composer.ts';
 const draftKey = chatDraftKey('srv_inline', 'cht_inline');
 
 afterEach(() => {
-    resetChatDraftsForTest();
+    forgetChatDrafts();
 });
 
 test('selecting a reply keeps the direct parent and existing chain root', () => {

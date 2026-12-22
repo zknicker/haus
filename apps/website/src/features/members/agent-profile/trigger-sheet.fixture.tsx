@@ -1,4 +1,3 @@
-import type { WebhookTrigger } from '@haus/api';
 import { Toast } from '@heroui/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TRPCClientError } from '@trpc/client';
@@ -9,6 +8,7 @@ import { hausTrpc } from '../../../lib/haus-server.tsx';
 import { testAgent } from '../agent.fixture.ts';
 import type { TriggerSheetMode } from './agent-trigger-model.ts';
 import { TriggerSheet } from './trigger-sheet.tsx';
+import { testWebhookTrigger } from './trigger.fixture.ts';
 
 declare global {
     interface Window {
@@ -21,7 +21,7 @@ declare global {
 const held = new Map<string, ReturnType<typeof Promise.withResolvers<unknown>>>();
 window.sent = [];
 window.create = (title, secret) => {
-    const trigger = webhookTrigger(title);
+    const trigger = testWebhookTrigger(title);
     held.get('trigger.create')?.resolve({ curl: 'curl', secret, trigger, url: trigger.url });
 };
 window.refuse = (path, message) => held.get(path)?.reject(new TRPCClientError(message));
@@ -53,7 +53,7 @@ const queryClient = new QueryClient();
 function Triggers() {
     const [mode, setMode] = React.useState<TriggerSheetMode | null>(null);
     const open = (title: string) => () =>
-        setMode({ kind: 'detail', trigger: webhookTrigger(title) });
+        setMode({ kind: 'detail', trigger: testWebhookTrigger(title) });
     return (
         <>
             <button onClick={() => setMode({ kind: 'create' })} type="button">
@@ -77,30 +77,6 @@ function Triggers() {
             />
         </>
     );
-}
-
-function webhookTrigger(title: string) {
-    const at = '2026-12-01T12:00:00.000Z';
-    return {
-        anchorChatId: 'cht_1',
-        anchorMessageId: null,
-        createdAt: at,
-        createdByHandle: 'zach',
-        createdByUserId: 'usr_1',
-        disabledAt: null,
-        fireCount: 0,
-        id: `trg_${title}`,
-        instruction: null,
-        kind: 'webhook',
-        lastFiredAt: null,
-        ownerAgentId: 'agt_1',
-        ownerHandle: 'tiny',
-        status: 'armed',
-        title,
-        updatedAt: at,
-        url: 'https://haus.example/hooks/1',
-        version: 1,
-    } satisfies WebhookTrigger;
 }
 
 const root = document.getElementById('root');

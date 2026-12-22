@@ -2,17 +2,13 @@ import { afterEach, expect, test } from 'bun:test';
 import type { ChatSendInput } from '@haus/api';
 import { getTaskDelivery, setTaskDelivery } from '../../../hooks/tasks/task-delivery-preference.ts';
 import { taskChatTarget } from './chat-composer-variants.tsx';
-import {
-    chatDraftKey,
-    resetChatDraftsForTest,
-    updateChatDraftContent,
-} from './chat-draft-store.ts';
+import { chatDraftKey, forgetChatDrafts, updateChatDraftContent } from './chat-draft-store.ts';
 import { submitChatComposer } from './submit-chat-composer.ts';
 
 const draftKey = chatDraftKey('srv_delivery', 'cht_delivery');
 
 afterEach(() => {
-    resetChatDraftsForTest();
+    forgetChatDrafts();
     setTaskDelivery('steer');
 });
 

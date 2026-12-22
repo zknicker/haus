@@ -180,6 +180,7 @@ function useCaptainIdentity(agent: Agent) {
         captainDraftKey(agent.id, 'description'),
         agent.description ?? ''
     );
+    const fields = [name, handle.draft, description];
     const renaming = Boolean(handle.change) || name.value.trim() !== agent.displayName;
     return {
         renaming,
@@ -189,7 +190,7 @@ function useCaptainIdentity(agent: Agent) {
             name.value.trim().length > 0 &&
             description.value.trim().length <= AGENT_DESCRIPTION_MAX_LENGTH,
         description: description.value,
-        error: update.error,
+        error: update.error ?? fields.find(({ draft }) => draft?.refusal)?.draft?.refusal,
         handle,
         name: name.value,
         save: () => {
@@ -198,7 +199,7 @@ function useCaptainIdentity(agent: Agent) {
                 displayName: name.value,
                 handleChange: handle.change,
             });
-            for (const draft of [name, handle.draft, description]) {
+            for (const draft of fields) {
                 if (draft.isEditing) {
                     void draft.commit(draft.value, () => saving);
                 }

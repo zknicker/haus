@@ -81,20 +81,37 @@ export function useDriveTreeExpansion(root: string, target: DriveTreeTarget) {
 }
 
 export function carryDriveTreeFolders(moves: readonly ArtifactPathMove[]) {
-    rewriteFolders((path) => [path, movedPath(path, moves)]);
+    const before = new Map([...expansions].map(([area, { folders }]) => [area, folders]));
+    rewriteFolders((paths) => paths.flatMap((path) => [path, movedPath(path, moves)]));
     return ({ saved }: { saved: boolean }) =>
-        rewriteFolders((path) => {
-            const isGone = moves.some(({ from, to }) => {
-                const [gone, kept] = saved ? [from, to] : [to, from];
-                return isWithin(path, gone) && !isWithin(path, kept);
-            });
-            return isGone ? [] : [path];
-        });
+        rewriteFolders((paths, area) =>
+            saved
+                ? paths.filter(
+                      (path) =>
+                          !moves.some(({ from, to }) => isWithin(path, from) && !isWithin(path, to))
+                  )
+                : withoutCarried(paths, before.get(area) ?? closed.folders, moves)
+        );
 }
 
-function rewriteFolders(rewrite: (path: string) => string[]) {
+function withoutCarried(
+    paths: readonly string[],
+    before: DriveTreeExpansion['folders'],
+    moves: readonly ArtifactPathMove[]
+) {
+    const carried = new Set(
+        [...before.values()].map((path) => driveTreeFolderId(movedPath(path, moves)))
+    );
+    return paths.flatMap((path) => {
+        const id = driveTreeFolderId(path);
+        const held = before.get(id);
+        return held === undefined && carried.has(id) ? [] : [held ?? path];
+    });
+}
+
+function rewriteFolders(rewrite: (paths: readonly string[], area: string) => readonly string[]) {
     for (const [area, expansion] of expansions) {
-        const paths = [...expansion.folders.values()].flatMap(rewrite);
+        const paths = rewrite([...expansion.folders.values()], area);
         const folders = new Map(paths.map((path) => [driveTreeFolderId(path), path]));
         write(area, { ...expansion, folders });
     }

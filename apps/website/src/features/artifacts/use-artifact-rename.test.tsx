@@ -44,6 +44,29 @@ test('a refused rename keeps the folder open and the typed name ready to send ag
     await drive.unmount();
 });
 
+test('a refused rename onto an open folder leaves both folders open', async () => {
+    const drive = await mountRename('agents/cy/shelf');
+    await drive.open('agents/cy/shelf', 'agents/cy/crate', 'agents/cy/crate/inner');
+    await drive.rename('crate');
+    await drive.settle(({ reject }) => reject(new Error('Not today.')));
+    expect(drive.openFolders()).toEqual([
+        'agents/cy/crate',
+        'agents/cy/crate/inner',
+        'agents/cy/shelf',
+    ]);
+    await drive.unmount();
+});
+
+test('a refused change of letter case leaves the open folder under its old name', async () => {
+    const drive = await mountRename('agents/dee/shelf');
+    await drive.open('agents/dee/shelf', 'agents/dee/shelf/inner');
+    await drive.rename('Shelf');
+    expect(drive.openFolders()).toEqual(['agents/dee/Shelf', 'agents/dee/Shelf/inner']);
+    await drive.settle(({ reject }) => reject(new Error('Not today.')));
+    expect(drive.openFolders()).toEqual(['agents/dee/shelf', 'agents/dee/shelf/inner']);
+    await drive.unmount();
+});
+
 type Settle = Pick<ReturnType<typeof Promise.withResolvers<unknown>>, 'reject' | 'resolve'>;
 
 async function mountRename(folder: string) {

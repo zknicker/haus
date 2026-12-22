@@ -28,7 +28,7 @@ export function useArtifactMove(serverId: string) {
     const { write } = useInstantWrite(showRenameError);
     return (input: { base_revision_id?: string; from: string; to: string }) => {
         const snapshot = driveSnapshot(queryClient, serverId);
-        seedMovedFolders(queryClient, serverId, [input]);
+        const settleSeeds = seedMovedFolders(queryClient, serverId, [input]);
         const settleTree = carryDriveTreeFolders([input]);
         const outcome = write({
             field: `move:${crypto.randomUUID()}`,
@@ -37,6 +37,7 @@ export function useArtifactMove(serverId: string) {
             saved: (answer) => artifactsMovedShown(serverId, [answer], snapshot),
             shows: artifactsMovedShown(serverId, [input], snapshot),
         });
+        void outcome.then(settleSeeds);
         void outcome.then(settleTree);
         return savedOrThrow(outcome);
     };

@@ -87,6 +87,46 @@ test('a save refused after leaving keeps the text and the reason for the return'
     await page.close();
 });
 
+test('leaving refused text as it is sends nothing, and Enter sends it again', async () => {
+    const page = await openField('refused-in-place');
+    await page.type('Taken');
+    await page.blur();
+    await page.refuse('That name is taken.');
+    await page.blur();
+    expect(page.sent).toEqual(['refused-in-place: Taken']);
+    expect(page.error()).toBe('That name is taken.');
+
+    await page.enter();
+    expect(page.sent).toEqual(['refused-in-place: Taken', 'refused-in-place: Taken']);
+    await page.close();
+});
+
+test('a suggestion is saved by Enter, not by passing through or after Escape', async () => {
+    const page = await openField('suggested', { saved: '', suggested: 'alice' });
+    await page.blur();
+    await page.type('bob');
+    await page.escape();
+    expect(page.value()).toBe('alice');
+    await page.blur();
+    expect(page.sent).toEqual([]);
+
+    await page.enter();
+    expect(page.sent).toEqual(['suggested: alice']);
+    await page.close();
+});
+
+test('Escape clears a refused suggestion', async () => {
+    const page = await openField('suggested-refused', { saved: '', suggested: 'alice' });
+    await page.enter();
+    await page.refuse('That handle is taken.');
+    expect(page.error()).toBe('That handle is taken.');
+
+    expect(await page.escape()).toBe('kept to the field');
+    expect(page.error()).toBeNull();
+    expect(await page.escape()).toBe('passed on');
+    await page.close();
+});
+
 test('leaving while the save is on its way does not send it twice', async () => {
     const page = await openField('in-flight');
     await page.type('Once');
@@ -96,7 +136,9 @@ test('leaving while the save is on its way does not send it twice', async () => 
     await page.close();
 });
 
-type Options = Pick<Parameters<typeof useSavedField>[0], 'invalid' | 'suggested'>;
+type Options = Pick<Parameters<typeof useSavedField>[0], 'invalid' | 'suggested'> & {
+    saved?: string;
+};
 
 async function openField(firstRecord: string, options: Options = {}) {
     const sent: string[] = [];
@@ -106,6 +148,7 @@ async function openField(firstRecord: string, options: Options = {}) {
 
     function Field({ record }: { record: string }) {
         shown.field = useSavedField({
+            saved: 'Old',
             ...options,
             draftKey: record,
             save: (value) => {
@@ -114,7 +157,6 @@ async function openField(firstRecord: string, options: Options = {}) {
                 saves.push(save);
                 return save.promise;
             },
-            saved: 'Old',
         });
         return null;
     }
@@ -138,25 +180,28 @@ async function openField(firstRecord: string, options: Options = {}) {
         return shown.field;
     };
     const show = (next: Partial<Place>) => harness.act(async () => page.show?.(next));
+    const press = async (key: string) => {
+        const heard = { by: 'passed on' };
+        await harness.act(async () =>
+            field().input.onKeyDown({
+                currentTarget: { blur: () => field().field.onBlur() },
+                key,
+                nativeEvent: { isComposing: false },
+                stopPropagation: () => {
+                    heard.by = 'kept to the field';
+                },
+            } as React.KeyboardEvent<HTMLInputElement>)
+        );
+        return heard.by;
+    };
 
     return {
         blur: () => harness.act(async () => field().field.onBlur()),
         close: mounted.unmount,
         comeBack: () => show({ record: firstRecord }),
+        enter: () => press('Enter'),
         error: () => field().error,
-        escape: async () => {
-            const press = { heard: 'passed on' };
-            await harness.act(async () =>
-                field().input.onKeyDown({
-                    key: 'Escape',
-                    nativeEvent: { isComposing: false },
-                    stopPropagation: () => {
-                        press.heard = 'kept to the field';
-                    },
-                } as React.KeyboardEvent<HTMLInputElement>)
-            );
-            return press.heard;
-        },
+        escape: () => press('Escape'),
         hide: () => show({ mode: 'hidden' }),
         leave: () => show({ record: null }),
         moveTo: (record: string) => show({ record }),

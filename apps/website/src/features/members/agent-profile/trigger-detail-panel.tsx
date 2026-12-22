@@ -5,25 +5,21 @@ import { ConfirmDialog } from '../../../components/ui/confirm-dialog.tsx';
 import { useTriggerRotate } from '../../../hooks/members/use-trigger-rotate.ts';
 import { useTriggerRuns } from '../../../hooks/members/use-trigger-runs.ts';
 import { useTriggerTestFire } from '../../../hooks/members/use-trigger-test-fire.ts';
-import { useTriggerUpdate } from '../../../hooks/members/use-trigger-update.ts';
-import { useFieldDraft } from '../../../hooks/use-field-draft.ts';
-import { useHeld } from '../../../hooks/use-held.ts';
-import { savedOrThrow } from '../../../lib/instant-write.ts';
 import { SettingsRowError } from '../../settings/layout/settings-text.tsx';
 import {
-    canSaveTriggerEdit,
     canTestTrigger,
     refusalText,
-    triggerEditPatch,
     triggerInstructionIssue,
     triggerKindLabel,
     triggerKindOption,
     triggerTitleIssue,
 } from './agent-trigger-model.ts';
+import { useTriggerEdit } from './trigger-edit.ts';
 import { TriggerFireHistory } from './trigger-fire-history.tsx';
 import { TriggerGithubConfigGroup } from './trigger-github-config-group.tsx';
 import { TriggerGithubEventEditor } from './trigger-github-event-editor.tsx';
 import { TriggerManageGroup } from './trigger-manage-group.tsx';
+import { useSecretWhileClosing } from './trigger-secret.ts';
 import { TriggerSummaryGroup } from './trigger-summary-group.tsx';
 import { type TriggerMintedSecret, TriggerWebhookCard } from './trigger-webhook-card.tsx';
 import { TriggerWhenToRun } from './trigger-when-to-run.tsx';
@@ -32,6 +28,7 @@ const TRIGGER_DETAIL_FORM_ID = 'trigger-detail-form';
 
 export function TriggerDetailPanel({
     agent,
+    isOpen,
     onClose,
     onDelete,
     onRotated,
@@ -41,6 +38,7 @@ export function TriggerDetailPanel({
     trigger,
 }: {
     agent: Agent;
+    isOpen: boolean;
     onClose: () => void;
     onDelete: () => void;
     onRotated: (secret: TriggerMintedSecret) => void;
@@ -49,22 +47,16 @@ export function TriggerDetailPanel({
     takeFocus: () => void;
     trigger: Trigger;
 }) {
-    const update = useTriggerUpdate(serverId, agent.id);
+    const edit = useTriggerEdit(serverId, agent.id, trigger);
     const rotate = useTriggerRotate(serverId, agent.id);
     const testFire = useTriggerTestFire(serverId, agent.id, trigger.id);
     const runs = useTriggerRuns(serverId, trigger.id, true);
-    const title = useFieldDraft(`trigger:${trigger.id}:title`, trigger.title);
-    const instruction = useFieldDraft(
-        `trigger:${trigger.id}:instruction`,
-        trigger.instruction ?? ''
-    );
-    const draft = { instruction: instruction.value, title: title.value };
-    const minted = useHeld(secret);
+    const { instruction, title } = edit;
+    const minted = useSecretWhileClosing(isOpen, secret);
     const [confirm, setConfirm] = React.useState<'delete' | 'rotate' | null>(null);
 
-    const titleIssue = triggerTitleIssue(draft.title);
-    const instructionIssue = triggerInstructionIssue(draft.instruction);
-    const canSave = canSaveTriggerEdit(draft, trigger);
+    const titleIssue = triggerTitleIssue(title.value);
+    const instructionIssue = triggerInstructionIssue(instruction.value);
 
     return (
         <>
@@ -80,16 +72,13 @@ export function TriggerDetailPanel({
                         id={TRIGGER_DETAIL_FORM_ID}
                         onSubmit={(event) => {
                             event.preventDefault();
-                            const patch = triggerEditPatch(draft, trigger);
-                            if (!(canSave && patch)) {
+                            if (!edit.canSave) {
                                 return;
                             }
                             if (!event.currentTarget.contains(document.activeElement)) {
                                 takeFocus();
                             }
-                            const saving = savedOrThrow(update.update(trigger.id, patch));
-                            void title.commit(draft.title, () => saving);
-                            void instruction.commit(draft.instruction, () => saving);
+                            edit.save();
                         }}
                     >
                         <TextField
@@ -117,9 +106,7 @@ export function TriggerDetailPanel({
                             />
                             {instructionIssue ? <FieldError>{instructionIssue}</FieldError> : null}
                         </TextField>
-                        <SettingsRowError>
-                            {update.error ? refusalText(update.error.message) : null}
-                        </SettingsRowError>
+                        <SettingsRowError>{edit.error}</SettingsRowError>
                     </Form>
                     <TriggerSummaryGroup
                         ownerName={agent.displayName}
@@ -165,7 +152,7 @@ export function TriggerDetailPanel({
                 <Button onPress={onClose} type="button" variant="secondary">
                     Close
                 </Button>
-                <Button form={TRIGGER_DETAIL_FORM_ID} isDisabled={!canSave} type="submit">
+                <Button form={TRIGGER_DETAIL_FORM_ID} isDisabled={!edit.canSave} type="submit">
                     Save
                 </Button>
             </Sheet.Footer>
@@ -199,8 +186,7 @@ export function TriggerDetailPanel({
                 isOpen={confirm === 'delete'}
                 onConfirm={() => {
                     setConfirm(null);
-                    title.revert();
-                    instruction.revert();
+                    edit.discard();
                     onDelete();
                 }}
                 onOpenChange={(open) => !open && setConfirm(null)}

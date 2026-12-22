@@ -1,6 +1,17 @@
 import { describe, expect, test } from 'bun:test';
 import type { AppSession } from '@haus/api/app-session';
 import {
+    readArtifactTextDraft,
+    writeArtifactTextDraft,
+} from '../features/artifacts/artifact-text-drafts.ts';
+import {
+    readChatDraft,
+    updateChatDraftContent,
+} from '../features/servers/chat/chat-draft-store.ts';
+import { commitFieldDraft, readFieldDraft, writeFieldDraft } from '../hooks/field-drafts.ts';
+import { readPaneEditorDraft, writePaneEditorDraft } from '../hooks/pane/pane-editor-drafts.ts';
+import { hasTypedText } from '../hooks/typed-text.ts';
+import {
     appSessionRefreshLeadMs,
     createAppAuthStore,
     createDevSignOutPreference,
@@ -120,5 +131,45 @@ describe('App auth session store', () => {
             false
         );
         expect(store.getSession()?.user.id).toBe('usr_b');
+    });
+});
+
+describe('text typed before the account changes', () => {
+    test('waits for the same person and is gone for anyone else', () => {
+        const store = createAppAuthStore();
+        store.set({ kind: 'ready', session: session('usr_a', 'access-a') });
+        const file = { baseRevisionId: 'rev_1', path: 'notes.md', serverId: 'srv_1' };
+        writeFieldDraft('issue:iss_1:comment', { text: 'Only for me' });
+        updateChatDraftContent('chat:cht_1', 'Only for me');
+        writeArtifactTextDraft(file, { refusal: null, text: 'Only for me' });
+        writePaneEditorDraft('pane:1', 'Only for me', {
+            content: '',
+            document: null,
+            revision: 'rev_1',
+        });
+
+        store.set({ kind: 'ready', session: session('usr_a', 'access-b') });
+        store.clear();
+        store.set({ kind: 'ready', session: session('usr_a', 'access-c') });
+        expect(readFieldDraft('issue:iss_1:comment')?.text).toBe('Only for me');
+        expect(readChatDraft('chat:cht_1').content).toBe('Only for me');
+        expect(readArtifactTextDraft(file)?.text).toBe('Only for me');
+        expect(readPaneEditorDraft('pane:1')?.content).toBe('Only for me');
+
+        store.clear();
+        store.set({ kind: 'ready', session: session('usr_b', 'access-d') });
+        expect(hasTypedText()).toBe(false);
+    });
+
+    test('is not brought back by a save refused after the change', async () => {
+        const store = createAppAuthStore();
+        const save = Promise.withResolvers<void>();
+        store.set({ kind: 'ready', session: session('usr_a', 'access-a') });
+        const saving = commitFieldDraft('chat:cht_1:name', 'Taken', () => save.promise);
+
+        store.set({ kind: 'ready', session: session('usr_b', 'access-b') });
+        save.reject(new Error('That name is taken.'));
+        await saving;
+        expect(readFieldDraft('chat:cht_1:name')).toBeUndefined();
     });
 });

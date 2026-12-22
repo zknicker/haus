@@ -19,9 +19,9 @@ export function useArtifactMoveMany(serverId: string) {
     return (items: readonly ArtifactMoveItem[], toFolder: string) => {
         const moves = items.map(({ path }) => ({ from: path, to: pathIn(toFolder, path) }));
         const snapshot = driveSnapshot(queryClient, serverId);
-        seedMovedFolders(queryClient, serverId, moves);
+        const settleSeeds = seedMovedFolders(queryClient, serverId, moves);
         const settleTree = carryDriveTreeFolders(moves);
-        void write({
+        const outcome = write({
             field: `move:${crypto.randomUUID()}`,
             record: `drive:${serverId}`,
             send: () =>
@@ -36,7 +36,9 @@ export function useArtifactMoveMany(serverId: string) {
                 }),
             saved: (answer) => artifactsMovedShown(serverId, answer.items, snapshot),
             shows: artifactsMovedShown(serverId, moves, snapshot),
-        }).then(settleTree);
+        });
+        void outcome.then(settleSeeds);
+        void outcome.then(settleTree);
     };
 }
 

@@ -6,10 +6,7 @@ import {
     createTranscriptHarness,
     installTranscriptBrowserStubs,
 } from '../../test-support/transcript-render-harness.tsx';
-import {
-    resetChatDraftsForTest,
-    updateChatDraftContent,
-} from '../servers/chat/chat-draft-store.ts';
+import { forgetChatDrafts, updateChatDraftContent } from '../servers/chat/chat-draft-store.ts';
 import { HomeComposer } from './home-composer.tsx';
 import { homeDraftKey } from './home-draft.ts';
 
@@ -29,7 +26,7 @@ beforeAll(() => {
     }
 });
 afterEach(() => {
-    resetChatDraftsForTest();
+    forgetChatDrafts();
 });
 afterAll(() => {
     restoreStubs();

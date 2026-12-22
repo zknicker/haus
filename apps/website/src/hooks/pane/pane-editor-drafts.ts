@@ -7,6 +7,10 @@ export function hasPaneEditorDrafts() {
     return paneDrafts.size > 0;
 }
 
+export function forgetPaneEditorDrafts() {
+    paneDrafts.clear();
+}
+
 interface StoredPaneDraft {
     content: string;
     snapshot: PaneEditorSnapshot<unknown>;

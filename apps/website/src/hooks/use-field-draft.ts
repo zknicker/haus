@@ -1,6 +1,7 @@
 import * as React from 'react';
 import {
     commitFieldDraft,
+    currentFieldDrafts,
     dropFieldDraft,
     readFieldDraft,
     subscribeFieldDraft,
@@ -13,6 +14,7 @@ export function useFieldDraft(key: string, saved: string) {
         (listener: () => void) => subscribeFieldDraft(key, listener),
         [key]
     );
+    const own = currentFieldDrafts();
     const read = () => readFieldDraft(key);
     const draft = React.useSyncExternalStore(subscribe, read, read);
     const revert = () => dropFieldDraft(key);
@@ -23,7 +25,7 @@ export function useFieldDraft(key: string, saved: string) {
     });
 
     return {
-        change: (text: string) => writeFieldDraft(key, { text }),
+        change: (text: string) => writeFieldDraft(key, { text }, own),
         clearSent: (text: string) => {
             if (readFieldDraft(key)?.text === text) {
                 revert();

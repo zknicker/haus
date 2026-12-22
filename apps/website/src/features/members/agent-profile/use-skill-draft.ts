@@ -1,4 +1,5 @@
-import * as React from 'react';
+import { TRPCClientError } from '@trpc/client';
+import { readFieldDraft, writeFieldDraft } from '../../../hooks/field-drafts.ts';
 import { useFieldDraft } from '../../../hooks/use-field-draft.ts';
 
 export function useSkillDraft(
@@ -6,19 +7,29 @@ export function useSkillDraft(
     name: string,
     file: { content: string; hash: string } | undefined
 ) {
-    const [edited, setEdited] = React.useState<{ hash: string; name: string }>();
-    const hash = (edited?.name === name ? edited.hash : file?.hash) ?? '';
-    const draft = useFieldDraft(`skill:${agentId}:${name}:${hash}`, file?.content ?? '');
+    const key = `skill:${agentId}:${name}`;
+    const { draft, revert, value } = useFieldDraft(key, file?.content ?? '');
+    const hash = draft?.base ?? file?.hash ?? '';
     return {
-        change: (text: string) => {
-            setEdited({ hash, name });
-            draft.change(text);
-        },
-        discard: () => {
-            draft.revert();
-            setEdited(undefined);
-        },
+        change: (text: string) => writeFieldDraft(key, { base: draft ? draft.base : hash, text }),
+        discard: revert,
         hash,
-        value: draft.value,
+        settle: async (sent: Promise<unknown>) => {
+            try {
+                await sent;
+                revert();
+            } catch (refusal) {
+                const typed = readFieldDraft(key);
+                if (typed && isConflict(refusal)) {
+                    writeFieldDraft(key, { text: typed.text });
+                }
+                throw refusal;
+            }
+        },
+        value,
     };
+}
+
+function isConflict(refusal: unknown) {
+    return refusal instanceof TRPCClientError && refusal.data?.code === 'CONFLICT';
 }

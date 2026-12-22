@@ -1,11 +1,49 @@
 import { Button, Popover } from '@heroui/react';
 import * as React from 'react';
 import { useFieldDraft } from '../../hooks/use-field-draft.ts';
+import { SettingsRowError } from '../settings/layout/settings-text.tsx';
 import { ProfileTextField } from './profile-text-field.tsx';
 
 export interface ProfileDraft {
     description: string;
     displayName: string;
+}
+
+export function useProfileDraft({
+    description,
+    displayName,
+    draftKey,
+    onSave,
+}: ProfileDraft & {
+    draftKey: string;
+    onSave: (draft: ProfileDraft) => Promise<void>;
+}) {
+    const name = useFieldDraft(`${draftKey}:name`, displayName);
+    const about = useFieldDraft(`${draftKey}:description`, description);
+    const isNameChanged = name.value !== displayName;
+    const isAboutChanged = about.value !== description;
+    const discard = () => {
+        name.revert();
+        about.revert();
+    };
+
+    return {
+        about,
+        changed: isNameChanged || isAboutChanged,
+        discard,
+        error: (name.draft?.refusal ?? about.draft?.refusal)?.message,
+        name,
+        save: () => {
+            const saving = onSave({ description: about.value, displayName: name.value });
+            discard();
+            if (isNameChanged) {
+                void name.commit(name.value, () => saving);
+            }
+            if (isAboutChanged) {
+                void about.commit(about.value, () => saving);
+            }
+        },
+    };
 }
 
 export function ProfileEdit({
@@ -27,30 +65,28 @@ export function ProfileEdit({
     namePlaceholder: string;
     onSave: (draft: ProfileDraft) => Promise<void>;
 }) {
-    const name = useFieldDraft(`${draftKey}:name`, displayName);
-    const about = useFieldDraft(`${draftKey}:description`, description);
+    const { about, changed, discard, error, name, save } = useProfileDraft({
+        description,
+        displayName,
+        draftKey,
+        onSave,
+    });
     const [open, setOpen] = React.useState(false);
 
-    const changed = name.value !== displayName || about.value !== description;
     const withinLimits =
         about.value === description || about.value.trim().length <= descriptionMaxLength;
     const canSave = changed && withinLimits && name.value.trim().length > 0;
 
-    const save = () => {
-        if (!canSave) {
-            return;
+    const submit = () => {
+        if (canSave) {
+            save();
+            setOpen(false);
         }
-
-        const saving = onSave({ description: about.value, displayName: name.value });
-        void name.commit(name.value, () => saving);
-        void about.commit(about.value, () => saving);
-        setOpen(false);
     };
     const change = (next: boolean) => {
         setOpen(next);
         if (!next) {
-            name.revert();
-            about.revert();
+            discard();
         }
     };
 
@@ -67,7 +103,7 @@ export function ProfileEdit({
                         label="Name"
                         limit={{ kind: 'hard', max: 80 }}
                         onChange={name.change}
-                        onSubmit={save}
+                        onSubmit={submit}
                         placeholder={namePlaceholder}
                         value={name.value}
                     />
@@ -80,11 +116,12 @@ export function ProfileEdit({
                         placeholder="No description yet."
                         value={about.value}
                     />
+                    <SettingsRowError>{error}</SettingsRowError>
                     <div className="flex justify-end gap-2">
                         <Button onPress={() => change(false)} size="sm" variant="ghost">
                             Cancel
                         </Button>
-                        <Button isDisabled={!canSave} onPress={save} size="sm">
+                        <Button isDisabled={!canSave} onPress={submit} size="sm">
                             Save
                         </Button>
                     </div>

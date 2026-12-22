@@ -179,7 +179,7 @@ export function discardFailedChatDraft(key: string, failedId: string) {
     });
 }
 
-export function resetChatDraftsForTest() {
+export function forgetChatDrafts() {
     const keys = [...drafts.keys()];
     drafts.clear();
     for (const key of keys) {

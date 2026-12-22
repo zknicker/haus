@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import {
     addChatDraftAttachments,
     readChatDraft,
-    resetChatDraftsForTest,
+    forgetChatDrafts,
     updateChatDraftContent,
 } from '../servers/chat/chat-draft-store.ts';
 import {
@@ -15,7 +15,7 @@ import {
 const draftKey = homeDraftKey('srv_haus');
 
 afterEach(() => {
-    resetChatDraftsForTest();
+    forgetChatDrafts();
 });
 
 test('a started Task clears the Home draft', () => {

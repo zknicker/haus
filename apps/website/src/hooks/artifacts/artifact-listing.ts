@@ -9,6 +9,7 @@ import {
     artifactPathIsInside,
     artifactPathKey,
 } from '@haus/api';
+import { hashKey } from '@tanstack/react-query';
 import { artifactOrder } from './artifact-order.ts';
 
 export type ListingInput = Partial<ArtifactListInput>;
@@ -29,6 +30,14 @@ export function childAt(path: string, prefix = '') {
 
 export function isWholeListing({ creator, kind = 'all', query = '' }: ListingInput) {
     return !creator && kind === 'all' && query === '';
+}
+
+export function isSameView(a: ListingInput, b: ListingInput) {
+    return hashKey([viewOf(a)]) === hashKey([viewOf(b)]);
+}
+
+export function isEmptyPage({ artifacts, folders }: ArtifactLibraryPage) {
+    return artifacts.length === 0 && folders.length === 0;
 }
 
 export function heldItem(pages: Pages, path: string) {
@@ -119,6 +128,10 @@ export function raiseFolder(pages: Pages, path: string, item: DriveItem, input: 
         updated_at: folder.updated_at > added.updated_at ? folder.updated_at : added.updated_at,
     };
     return insertListed(removeListed(pages, { folder }, input.prefix), { folder: raised }, input);
+}
+
+function viewOf({ creator, kind = 'all', query = '', recursive = false }: ListingInput) {
+    return { creator, kind, query, recursive };
 }
 
 function folderAt(pages: Pages, path: string) {

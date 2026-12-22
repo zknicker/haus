@@ -35,23 +35,19 @@ export function useSavedField({
             void commit(text, () => save(next));
         }
     };
-    useLeaving(draftKey, (key) => {
+    const leave = (key: string) => {
         const left = readFieldDraft(key);
         if (left && !(left.sending || left.refusal)) {
             settle(left.text);
         }
-    });
+    };
+    useLeaving(draftKey, leave);
 
     return {
         error,
         field: {
             isInvalid: error !== null,
-            onBlur: () => {
-                const left = readFieldDraft(draftKey);
-                if (!left?.sending) {
-                    settle(left?.text ?? resting);
-                }
-            },
+            onBlur: () => leave(draftKey),
             onChange: (typed: string) => change(normalize(typed)),
             value,
         },
@@ -61,9 +57,14 @@ export function useSavedField({
                     return;
                 }
                 if (event.key === 'Enter') {
+                    if (!draft?.sending) {
+                        settle(value);
+                    }
                     event.currentTarget.blur();
-                } else if (event.key === 'Escape' && value !== resting) {
-                    event.stopPropagation();
+                } else if (event.key === 'Escape') {
+                    if (value !== resting || draft?.refusal) {
+                        event.stopPropagation();
+                    }
                     revert();
                 }
             },

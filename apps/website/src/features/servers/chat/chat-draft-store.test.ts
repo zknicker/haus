@@ -7,7 +7,7 @@ import {
     readChatDraft,
     readChatDraftState,
     recoverFailedChatDraft,
-    resetChatDraftsForTest,
+    forgetChatDrafts,
     restoreFailedChatDraft,
     takeChatDraftForSend,
     updateChatDraftContent,
@@ -15,7 +15,7 @@ import {
 } from './chat-draft-store.ts';
 
 afterEach(() => {
-    resetChatDraftsForTest();
+    forgetChatDrafts();
 });
 
 test('drafts persist by Chat and keep other Chats and Agent DMs separate', () => {

@@ -40,12 +40,9 @@ export function SkillDialog({
     };
     const deleteSkill = () => {
         failure.reset();
-        void remove
-            .deleteSkill(draft.hash)
-            .then(() => {
-                draft.discard();
-                close();
-            }, failure.fail)
+        void draft
+            .settle(remove.deleteSkill(draft.hash))
+            .then(close, failure.fail)
             .finally(() => setConfirmDelete(false));
     };
 
@@ -123,9 +120,9 @@ export function SkillDialog({
                                 isPending={update.isPending}
                                 onPress={() => {
                                     failure.reset();
-                                    void update
-                                        .save(draft.value, draft.hash)
-                                        .then(draft.discard, failure.fail);
+                                    draft
+                                        .settle(update.save(draft.value, draft.hash))
+                                        .catch(failure.fail);
                                 }}
                                 type="button"
                             >

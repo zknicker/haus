@@ -26,6 +26,11 @@ export function hasArtifactTextDrafts() {
     return drafts.size > 0;
 }
 
+export function forgetArtifactTextDrafts() {
+    drafts.clear();
+    notify();
+}
+
 export function findArtifactTextDraft(file: DraftFile) {
     return drafts.get(draftKey(file)) ?? null;
 }

@@ -6,7 +6,7 @@ import { installKeptChatViewTestDom } from '../../test-support/kept-chat-views-h
 import { createCallHarness, type RecordedCall } from '../../test-support/trpc-call-harness.tsx';
 import {
     readChatDraft,
-    resetChatDraftsForTest,
+    forgetChatDrafts,
     updateChatDraftContent,
 } from '../servers/chat/chat-draft-store.ts';
 import { homeDraftKey } from './home-draft.ts';
@@ -21,7 +21,7 @@ const lostResponse = () => {
 };
 
 afterEach(() => {
-    resetChatDraftsForTest();
+    forgetChatDrafts();
 });
 
 test('after a lost response the same prompt is the same request, and a new one is not', async () => {

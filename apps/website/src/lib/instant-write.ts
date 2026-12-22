@@ -243,7 +243,7 @@ function createPendingLayers(queryClient: QueryClient) {
 
     cache.subscribe((event) => {
         const answered = event.type === 'updated' && event.action.type === 'success';
-        if (answered && layers.size > 0 && !painting) {
+        if (answered && !painting) {
             paint(event.query, event.query.state.data);
         }
     });

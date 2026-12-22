@@ -6,7 +6,7 @@ import { useHeld } from '../../../hooks/use-held.ts';
 import type { TriggerSheetMode } from './agent-trigger-model.ts';
 import { TriggerCreatePanel } from './trigger-create-panel.tsx';
 import { TriggerDetailPanel } from './trigger-detail-panel.tsx';
-import type { TriggerMintedSecret } from './trigger-webhook-card.tsx';
+import { useTriggerSecret } from './trigger-secret.ts';
 
 export function TriggerSheet({
     agent,
@@ -21,16 +21,13 @@ export function TriggerSheet({
     onOpenChange: (open: boolean) => void;
     serverId: string;
 }) {
-    const [secret, setSecret] = React.useState<TriggerMintedSecret | null>(null);
+    const { reveal, secret } = useTriggerSecret(mode);
     const remove = useTriggerDelete(serverId, agent.id);
     const shown = useHeld(mode);
     const dialog = React.useRef<HTMLDivElement>(null);
     const takeFocus = () => dialog.current?.focus();
 
-    const close = () => {
-        setSecret(null);
-        onOpenChange(false);
-    };
+    const close = () => onOpenChange(false);
 
     return (
         <Sheet
@@ -52,7 +49,7 @@ export function TriggerSheet({
                                 onCancel={close}
                                 onCreated={(created, minted) => {
                                     takeFocus();
-                                    setSecret(minted);
+                                    reveal(minted);
                                     onCreated(created);
                                 }}
                                 serverId={serverId}
@@ -61,14 +58,15 @@ export function TriggerSheet({
                         {shown?.kind === 'detail' ? (
                             <TriggerDetailPanel
                                 agent={agent}
+                                isOpen={mode !== null}
                                 key={shown.trigger.id}
                                 onClose={close}
                                 onDelete={() => {
                                     void remove(shown.trigger.id);
                                     close();
                                 }}
-                                onRotated={setSecret}
-                                secret={secret?.triggerId === shown.trigger.id ? secret : null}
+                                onRotated={reveal}
+                                secret={secret}
                                 serverId={serverId}
                                 takeFocus={takeFocus}
                                 trigger={shown.trigger}
