@@ -1,4 +1,5 @@
 import { ItemCardGroup } from '@heroui-pro/react';
+import { Separator } from '@heroui/react';
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useComputers } from '../../hooks/servers/use-computers.ts';
@@ -11,6 +12,7 @@ import {
 import { ComputerUsePermissions } from './computer-use-permissions.tsx';
 import { ComputerUseStop } from './computer-use-stop.tsx';
 import { ComputerUseRow, SharedAccessRow } from './device-access-rows.tsx';
+import { LiveSetupRow } from './live-setup-dialog.tsx';
 import { computerLabel } from './presentation.ts';
 
 const accessSectionId = 'access';
@@ -53,7 +55,7 @@ export function ComputerAccessSection({
                     />
                 </ItemCardGroup>
             </ItemCardGroup>
-            {computerUse ? (
+            {computerUse || computer.canEnableComputerUse ? (
                 <div className="flex flex-col gap-3">
                     <ItemCardGroup variant="transparent">
                         <ItemCardGroup.Header>
@@ -62,25 +64,33 @@ export function ComputerAccessSection({
                                 {delay !== undefined ? <LockScreenInfo seconds={delay} /> : null}
                             </div>
                         </ItemCardGroup.Header>
-                        <ComputerUseStop
-                            computerId={computerId}
-                            deviceName={computerLabel(computer)}
-                            serverId={serverId}
-                        />
-                        <ItemCardGroup>
-                            <ComputerUseRow
-                                computer={computer}
+                        {computerUse ? (
+                            <ComputerUseStop
+                                computerId={computerId}
+                                deviceName={computerLabel(computer)}
                                 serverId={serverId}
-                                onEnabled={() => {
-                                    if (computer.health !== 'offline') {
-                                        setSetup(
-                                            missingComputerUsePermission(
-                                                computer.reportedInventory?.computerUse
-                                            )?.id ?? null
-                                        );
-                                    }
-                                }}
                             />
+                        ) : null}
+                        <ItemCardGroup>
+                            {computer.canEnableComputerUse ? (
+                                <LiveSetupRow computerId={computerId} serverId={serverId} />
+                            ) : null}
+                            {computerUse && computer.canEnableComputerUse ? <Separator /> : null}
+                            {computerUse ? (
+                                <ComputerUseRow
+                                    computer={computer}
+                                    serverId={serverId}
+                                    onEnabled={() => {
+                                        if (computer.health !== 'offline') {
+                                            setSetup(
+                                                missingComputerUsePermission(
+                                                    computer.reportedInventory?.computerUse
+                                                )?.id ?? null
+                                            );
+                                        }
+                                    }}
+                                />
+                            ) : null}
                         </ItemCardGroup>
                     </ItemCardGroup>
                     {computer.computerUseEnabled ? (

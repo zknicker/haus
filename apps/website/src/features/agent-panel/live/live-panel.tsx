@@ -3,7 +3,10 @@ import { Button } from '@heroui/react';
 import { Cancel01Icon, ComputerIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { Icon } from '../../../components/ui/icon.tsx';
+import { useComputers } from '../../../hooks/servers/use-computers.ts';
 import { cn } from '../../../lib/utils.ts';
+import { liveScreenReady } from '../../computers/computer-use-model.ts';
+import { LiveSetupDialog } from '../../computers/live-setup-dialog.tsx';
 import type { LiveTarget } from './live-state.ts';
 import { screenInput } from './screen-input.ts';
 import { useLiveScreen } from './use-live-screen.ts';
@@ -13,7 +16,28 @@ export function LivePanel({ target, onClose }: { target: LiveTarget; onClose: ()
         target.surface === 'browser' ? 'browser' : null
     );
     const [attempt, retry] = React.useReducer((value: number) => value + 1, 0);
+    const [setup, setSetup] = React.useState(false);
+    const computers = useComputers(target.serverId, { enabled: surface === null });
+    if (setup) {
+        return (
+            <LiveSetupDialog
+                computerId={target.computerId}
+                serverId={target.serverId}
+                onClose={() => {
+                    if (surface === 'desktop') {
+                        setSurface(null);
+                    }
+                    setSetup(false);
+                }}
+            />
+        );
+    }
     if (surface === null) {
+        const device = computers.data?.find((item) => item.id === target.computerId);
+        const ready =
+            device?.health !== 'offline' &&
+            device?.computerUseEnabled &&
+            liveScreenReady(device.reportedInventory?.computerUse);
         return (
             <div className="flex flex-col gap-3 p-4">
                 <div className="flex items-center justify-between">
@@ -21,15 +45,16 @@ export function LivePanel({ target, onClose }: { target: LiveTarget; onClose: ()
                     <CloseButton onClose={onClose} />
                 </div>
                 <p className="text-sm">
-                    The entire display will be visible, including other apps and notifications.
+                    {ready
+                        ? 'The entire display will be visible, including other apps and notifications.'
+                        : 'Finish setting up Live on this Mac to see other apps and sign-in windows.'}
                 </p>
                 <div className="flex flex-wrap gap-2">
                     <Button
-                        isDisabled={!target.desktop}
-                        onPress={() => setSurface('desktop')}
+                        onPress={() => (ready ? setSurface('desktop') : setSetup(true))}
                         size="sm"
                     >
-                        View entire screen
+                        {ready ? 'View entire screen' : 'Set up Live'}
                     </Button>
                     <Button onPress={() => setSurface('browser')} size="sm" variant="ghost">
                         Browser tab
@@ -45,6 +70,7 @@ export function LivePanel({ target, onClose }: { target: LiveTarget; onClose: ()
             surface={surface}
             onClose={onClose}
             onRetry={retry}
+            onSetup={() => setSetup(true)}
             onSwitch={() => setSurface(surface === 'browser' ? null : 'browser')}
         />
     );
@@ -85,12 +111,14 @@ function Viewer({
     surface,
     onClose,
     onRetry,
+    onSetup,
     onSwitch,
 }: {
     target: LiveTarget;
     surface: LiveSurface;
     onClose: () => void;
     onRetry: () => void;
+    onSetup: () => void;
     onSwitch: () => void;
 }) {
     const { canvas, control, ready, error, origin, send } = useLiveScreen(target, surface);
@@ -218,9 +246,14 @@ function Viewer({
                             </Button>
                         ) : null}
                         {error ? (
-                            <Button onPress={onRetry} size="sm" variant="secondary">
-                                Try again
-                            </Button>
+                            <div className="flex gap-2">
+                                <Button onPress={onSetup} size="sm" variant="ghost">
+                                    Check setup
+                                </Button>
+                                <Button onPress={onRetry} size="sm" variant="secondary">
+                                    Try again
+                                </Button>
+                            </div>
                         ) : (
                             <Button
                                 isDisabled={!ready}

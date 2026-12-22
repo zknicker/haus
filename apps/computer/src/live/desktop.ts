@@ -1,8 +1,7 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync } from 'node:fs';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { LiveInput } from '@haus/api';
@@ -17,10 +16,10 @@ import {
     textEvents,
 } from 'screen-relay/protocol';
 import { prepareScreen } from '../desktop/desktop-preflight.ts';
+import { liveSetup, relayEnginePath } from './setup.ts';
 import type { ScreenHost, ScreenSource } from './source.ts';
 
-export const installRelay =
-    'Install Screen Relay on this Mac with npx --yes screen-relay@0.2.0 install, then allow Screen Recording and Accessibility for Haus Computer.';
+export const installRelay = 'Finish setting up Live on this Mac to view the entire screen.';
 function localPort() {
     return new Promise<number>((resolve, reject) => {
         const socket = createServer();
@@ -37,34 +36,48 @@ function localPort() {
         });
     });
 }
+export async function relayArguments(dir: string, token: string, port: number) {
+    const file = join(dir, 'token');
+    const viewer = join(dir, 'viewer');
+    await mkdir(viewer, { mode: 0o700 });
+    // WARNING: Screen Relay requires both files even for a socket-only viewer. Keep the token outside the served directory.
+    await Promise.all([
+        writeFile(file, token, { mode: 0o600 }),
+        writeFile(join(viewer, 'index.html'), ''),
+        writeFile(join(viewer, 'viewer.js'), ''),
+    ]);
+    return [
+        '--backend',
+        'macos',
+        '--bind',
+        '127.0.0.1',
+        '--port',
+        String(port),
+        '--viewer-dir',
+        viewer,
+        '--token-file',
+        file,
+        '--fps',
+        '20',
+        '--audio-output',
+        'off',
+        '--mic',
+        'off',
+    ];
+}
+
 async function openEngine(host: ScreenHost, engine: string) {
     const port = await localPort();
     const token = randomBytes(32).toString('hex');
     const dir = await mkdtemp(join(tmpdir(), 'haus-screen-'));
     try {
-        const file = join(dir, 'token');
-        await writeFile(file, token, { mode: 0o600 });
+        const args = await relayArguments(dir, token, port);
         host.signal.throwIfAborted();
-        const child = Bun.spawn(
-            [
-                engine,
-                '--backend',
-                'macos',
-                '--bind',
-                '127.0.0.1',
-                '--port',
-                String(port),
-                '--token-file',
-                file,
-                '--fps',
-                '20',
-                '--audio-output',
-                'off',
-                '--mic',
-                'off',
-            ],
-            { stdin: 'ignore', stdout: 'ignore', stderr: 'ignore' }
-        );
+        const child = Bun.spawn([engine, ...args], {
+            stdin: 'ignore',
+            stdout: 'ignore',
+            stderr: 'ignore',
+        });
         host.signal.addEventListener('abort', () => child.kill(), { once: true });
         void child.exited.then(() =>
             host.fail(
@@ -105,15 +118,13 @@ function connectEngine(target: ReturnType<typeof socketTarget>, host: ScreenHost
 }
 
 export async function startDesktop(host: ScreenHost) {
-    const home = process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share');
-    const engine = join(home, 'screen-relay', 'engine', '0.2.0', 'relay-engine');
-    if (!existsSync(engine)) {
+    if (liveSetup.status() !== 'installed') {
         throw new Error(installRelay);
     }
     if (process.platform !== 'darwin' || (await prepareScreen(host.signal))) {
         throw new Error('The Mac needs an unlocked display.');
     }
-    const socket = await openEngine(host, engine);
+    const socket = await openEngine(host, relayEnginePath());
     let generation = 0;
     let modifiers = 0;
     let buttons = 0;

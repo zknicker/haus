@@ -25,7 +25,7 @@ import {
 import { idSchema } from './chat.ts';
 import { computerInventoryRefreshRequestSchema } from './computer-inventory-refresh.ts';
 import { computerSecretsRequestSchema } from './computer-secrets.ts';
-import { computerPermissionWatchSchema } from './computer-use.ts';
+import { computerPermissionWatchSchema, liveSetupCommandSchema } from './computer-use.ts';
 import { hostSkillFileRequestSchema } from './host-skill-file.ts';
 import { reminderScriptCommandSchema } from './reminder-script-frames.ts';
 import { repoFolderRequestSchema } from './repo-folder-requests.ts';
@@ -143,6 +143,7 @@ export type AgentSkillImportCommand = z.infer<typeof agentSkillImportCommandSche
 export const agentCommandSchema = z.discriminatedUnion('type', [
     computerInventoryRefreshRequestSchema,
     computerPermissionWatchSchema,
+    liveSetupCommandSchema,
     repoFolderRequestSchema,
     agentStartCommandSchema,
     agentStopCommandSchema,

@@ -162,6 +162,26 @@ export function desktopCommandClass(args: readonly string[]) {
     return isOneOf(actCommands, command) ? classOf('act') : classOf('refused');
 }
 
+export const liveSetupCommandSchema = z
+    .object({
+        type: z.literal('live-setup'),
+        action: z.enum(['check', 'install']),
+    })
+    .strict();
+export const liveSetupInputSchema = computerUseDeviceInputSchema.extend({
+    action: liveSetupCommandSchema.shape.action,
+});
+export const liveScreenSetupSchema = z.enum([
+    'available',
+    'installing',
+    'installed',
+    'failed',
+    'needs-node',
+    'needs-homebrew',
+    'needs-tools',
+]);
+export type LiveScreenSetup = z.infer<typeof liveScreenSetupSchema>;
+
 export const computerUsePermissionStateSchema = z.enum(['granted', 'denied', 'unknown']);
 export type ComputerUsePermissionState = z.infer<typeof computerUsePermissionStateSchema>;
 
@@ -177,6 +197,7 @@ export const computerUseReadinessSchema = z.object({
     /** The `.app` macOS charges the permissions to, for the Device page's Copy path. */
     appPath: z.string().trim().min(1).max(1024).optional(),
     installed: z.boolean(),
+    liveScreen: liveScreenSetupSchema.optional(),
     /** `sw_vers -productVersion`, which picks the pane names and steps the Device page shows. */
     macosVersion: z
         .string()

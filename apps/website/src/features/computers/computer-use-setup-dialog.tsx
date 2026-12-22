@@ -48,7 +48,12 @@ export function ComputerUseSetupDialog({
                                 : 'Allow screen recording'}
                         </Modal.Heading>
                         {onSettings ? null : (
-                            <p>{wrongMac ?? 'Open System Settings on ' + deviceName + '.'}</p>
+                            <p>
+                                {wrongMac ??
+                                    'Open System Settings on ' +
+                                        deviceName +
+                                        '. You can use Screen Sharing from another Mac.'}
+                            </p>
                         )}
                     </Modal.Header>
                     <Modal.Body>

@@ -43,6 +43,7 @@ async function readStewardedComputer(
             attachedByUserId: computersTable.attachedByUserId,
             computerUseEnabled: computersTable.computerUseEnabled,
             id: computersTable.id,
+            operatingSystem: computersTable.operatingSystem,
         })
         .from(computersTable)
         .where(

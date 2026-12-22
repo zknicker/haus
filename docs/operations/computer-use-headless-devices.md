@@ -10,16 +10,17 @@ read_when:
 Computer use drives a real macOS login session. A Mac mini in a closet needs that session to
 exist, be awake, and be unlocked.
 
-To stream the entire display in Live, run `npx --yes screen-relay@0.2.0 install` once as the
-Mac user running Haus Computer. It builds the native engine on that Mac. Allow Screen Recording
-and Accessibility for the capturing process when macOS prompts. Browser tab viewing uses the
-configured Chrome connection and needs no Screen Relay install.
+For an Agent’s Chrome tab, the configured Chrome connection is enough. For the entire display,
+the person who added the Mac can open **Settings → Devices → (the Mac) → Live view → Check setup**
+from another device. Screen Relay builds on the selected Mac as the user running Haus Computer.
+It needs Node.js 22 or later with npm, Homebrew and the Xcode Command Line Tools there. If the
+install fails, run `npx --yes screen-relay@0.2.0 install` as that user to see the installer output.
 
 1. **Turn on Screen Sharing.** System Settings → General → Sharing → Screen Sharing. macOS blocks
    synthetic clicks on permission switches, so the one-time grant needs a person, and Screen
    Sharing is how you reach the Mac's screen from elsewhere.
-2. **Grant the permissions through Screen Sharing.** Open Settings → Devices → (the Mac) → Access
-   in Haus on any machine for the steps and the bundle path. On the Mac itself, in System Settings →
+2. **Grant the permissions through Screen Sharing.** Use **View steps** in Live setup for the
+   bundle path and the pane names for the selected Mac. On the Mac itself, in System Settings →
    Privacy & Security, allow Haus Computer for System & App Protection Override (27.3 and later) and
    Screen & System Audio Recording. Haus rechecks when you come back to the App, or press **Check
    again**.

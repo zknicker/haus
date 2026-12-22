@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { ComputerUsePermissionState, ComputerUseReadiness } from '@haus/api';
 import { runningComputerApp } from '../computer-app.ts';
+import { liveSetup } from '../live/setup.ts';
 import {
     type AgentDesktopInstall,
     agentDesktopToolsRoot,
@@ -87,6 +88,7 @@ function readiness(input: Partial<ComputerUseReadiness> & { installed: boolean }
         accessibility: input.accessibility ?? 'unknown',
         ...(input.appPath ? { appPath: input.appPath } : {}),
         installed: input.installed,
+        liveScreen: liveSetup.status(),
         ...(input.macosVersion ? { macosVersion: input.macosVersion } : {}),
         ...(input.passwordDelaySeconds === undefined
             ? {}

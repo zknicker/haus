@@ -52,6 +52,14 @@ export function computerUseNeedsGrant(readiness: ComputerUseReadiness | undefine
     return computerUsePermissions(readiness).some((permission) => permission.state !== 'granted');
 }
 
+export function liveScreenReady(readiness: ComputerUseReadiness | undefined) {
+    return (
+        readiness?.installed === true &&
+        readiness.liveScreen === 'installed' &&
+        !computerUseNeedsGrant(readiness)
+    );
+}
+
 export function missingComputerUsePermission(readiness: ComputerUseReadiness | undefined) {
     return computerUsePermissions(readiness).find((permission) => permission.state === 'denied');
 }

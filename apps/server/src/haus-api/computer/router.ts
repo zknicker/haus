@@ -4,6 +4,7 @@ import { checkComputerUpdateProcedure } from './check-update.ts';
 import { desktopActivityProcedure } from './desktop-activity.ts';
 import { linkRepoFoldersProcedure } from './link-repo-folders.ts';
 import { listComputersProcedure } from './list.ts';
+import { liveSetupProcedure } from './live-setup.ts';
 import { computerLoginRouter } from './login/router.ts';
 import { onDesktopActivityProcedure } from './on-desktop-activity.ts';
 import { onComputerUpdatedProcedure } from './on-updated.ts';
@@ -30,6 +31,7 @@ export const computerRouter = createRouter({
     desktopActivity: desktopActivityProcedure,
     linkRepoFolders: linkRepoFoldersProcedure,
     list: listComputersProcedure,
+    liveSetup: liveSetupProcedure,
     login: computerLoginRouter,
     onDesktopActivity: onDesktopActivityProcedure,
     onUpdated: onComputerUpdatedProcedure,

@@ -42,7 +42,7 @@ export function ComputerUsePermissions({
     const open = permissions.find((p) => p.id === openId);
     const { granted, watch } = permissionSetupState(online, open);
     useComputerUseRecheck({
-        active: online && Boolean(next && device?.canChangeComputerUse),
+        active: online && Boolean(open && device?.canChangeComputerUse),
         permission: watch,
         computerId,
         serverId,

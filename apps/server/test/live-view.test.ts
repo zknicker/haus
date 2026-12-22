@@ -185,3 +185,26 @@ test('Live is bound to the attaching user, allowed surface and viewing session',
         client.close();
     }
 });
+
+test('only the attacher can install Live on an enabled Mac and the command carries no user arguments', async () => {
+    const device = { computerId, serverId };
+    const install = { ...device, action: 'install' as const };
+    await expect(owner.trpc.computer.liveSetup.mutate(install)).rejects.toThrow(
+        'Turn on Computer use'
+    );
+    await owner.trpc.computer.setComputerUse.mutate({ ...device, enabled: true });
+    try {
+        await expect(member.trpc.computer.liveSetup.mutate(install)).rejects.toThrow(
+            'Only the person'
+        );
+        const unexpected = { ...install, command: 'anything' };
+        await expect(owner.trpc.computer.liveSetup.mutate(unexpected)).rejects.toThrow();
+        for (const action of ['check', 'install'] as const) {
+            const next = message(socket);
+            await owner.trpc.computer.liveSetup.mutate({ ...device, action });
+            expect(await next).toEqual({ type: 'live-setup', action });
+        }
+    } finally {
+        await owner.trpc.computer.setComputerUse.mutate({ ...device, enabled: false });
+    }
+});
