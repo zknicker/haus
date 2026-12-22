@@ -119,4 +119,6 @@ client gets the update-required response. App protocol 13 is the Channels-and-Ta
 Inbox are gone from the wire, and Tasks are places. App protocol 14 removes Server onboarding
 ([ADR 0059](../adr/0059-haus-starts-empty-without-cove.md)): `ServerDetail.onboarding`,
 `Agent.factoryKind`, and `server.createCove` are gone, so a protocol-13 App gets the
-update-required response instead of failing to decode.
+update-required response instead of failing to decode. App protocol 15 makes `repo.list` the
+Server's own records and moves GitHub's answer for each repo to `repo.access`, asks
+`repo.reachable` about one GitHub account at a time, and adds `server.changes`.
