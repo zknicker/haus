@@ -3,6 +3,7 @@ import * as React from 'react';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
 import { resolveAgentColor } from '../agents/agent-color.ts';
+import { startBuddyLooks } from './buddy-looks.ts';
 
 export function WorkingBuddy({
     captainId,
@@ -24,7 +25,11 @@ export function WorkingBuddy({
         { serverId },
         { ...queryPolicy.syncedSnapshot, select }
     ).data;
-    const phase = Array.from(rowId).reduce((n, c) => (31 * n + c.charCodeAt(0)) % 6330, 0);
+    const eyes = React.useRef<SVGGElement>(null);
+    React.useEffect(
+        () => (eyes.current ? startBuddyLooks(eyes.current, rowId) : undefined),
+        [rowId]
+    );
     return (
         <svg
             aria-label="Working"
@@ -35,7 +40,7 @@ export function WorkingBuddy({
             height="16"
         >
             <circle cx="8" cy="8" fill={color ?? 'currentColor'} r="8" />
-            <g style={{ animationDelay: String(-phase) + 'ms' }}>
+            <g ref={eyes}>
                 <path
                     d="M5.54 6.345v3.31M10.46 6.345v3.31"
                     stroke="white"

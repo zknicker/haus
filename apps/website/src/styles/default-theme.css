@@ -1337,6 +1337,14 @@
         color: var(--task-buddy);
     }
 
+    .text-shimmer__text {
+        transition: color 400ms ease-out;
+    }
+
+    .text-shimmer:has(> [data-resting]) .text-shimmer__text {
+        color: currentColor;
+    }
+
     @media (prefers-reduced-motion: no-preference) {
         .working-buddy {
             transform-origin: center;
@@ -1377,13 +1385,11 @@
         }
 
         .working-buddy g {
-            animation: buddy-glance 6330ms ease-in-out infinite;
+            transition: transform 260ms ease-in-out;
         }
 
         .working-buddy path {
             transform-origin: center;
-            animation: buddy-blink 6330ms ease-in-out infinite;
-            animation-delay: inherit;
         }
     }
 
@@ -1424,18 +1430,6 @@
 
     @keyframes subtask-reveal {
         from { opacity: 0; transform: translateY(-2px); }
-    }
-
-    @keyframes buddy-glance {
-        0%, 6%, 86%, 100% { transform: translate(0, 0); }
-        15%, 33% { transform: translate(1.38px, -0.72px); }
-        42%, 53% { transform: translate(-1.25px, 0.48px); }
-        61%, 76% { transform: translate(-0.47px, -0.71px); }
-    }
-
-    @keyframes buddy-blink {
-        0%, 26%, 28.6%, 69.1%, 71.7%, 100% { transform: scaleY(1); }
-        27.3%, 70.4% { transform: scaleY(0.19); }
     }
 
     .task-disclosure__route {

@@ -1,4 +1,5 @@
-/* The frame never unmounts or uses display:none: the ghost's animation keeps its clock. */
+/* The frame never unmounts or uses display:none: the ghost's animation keeps its clock.
+   While hidden it is paused, because Chromium repaints a running animation nobody can see. */
 .activation-frame {
     position: fixed;
     inset: 0;
@@ -83,6 +84,10 @@
 .activation-mark {
     min-height: 0;
     animation: activation-mark-float 5.6s ease-in-out infinite;
+}
+
+.activation-frame:not(:has(.activation-scene)) :is(.activation-mark, .haus-ghost__blob) {
+    animation-play-state: paused;
 }
 
 .activation-step {

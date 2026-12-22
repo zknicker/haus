@@ -8,6 +8,7 @@ import { installStrayFileDropGuard } from './features/servers/chat/composer-file
 import { DesktopEditContextMenuProvider } from './features/shell/desktop-edit-context-menu.tsx';
 import { AppAuthProvider, seedDesktopAppSession } from './lib/app-auth.tsx';
 import { getDesktopBridge, isElectronDesktopApp } from './lib/desktop-bridge.ts';
+import { installShimmerPace } from './lib/shimmer-pace.ts';
 import './styles/global.css';
 
 const rootElement = document.getElementById('root');
@@ -18,6 +19,7 @@ if (!rootElement) {
 
 stampStoredAppearance();
 installStrayFileDropGuard(window);
+installShimmerPace(document);
 if (isElectronDesktopApp()) {
     seedDesktopAppSession();
 }
