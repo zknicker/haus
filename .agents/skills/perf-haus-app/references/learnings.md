@@ -18,10 +18,12 @@ looking at the data layer.
   `pointerdown` under `flushSync`, sortable sidebar rows included (Chrome tab-strip behavior).
   Their dnd-kit sensor listens in the capture phase so it arms before that synchronous render.
 - **`React.lazy` suspends on first render even when its module is already loaded**, which commits
-  the fallback and engages React's ~300 ms Suspense reveal throttle. Render a loaded module
-  directly and fall back to lazy only on a genuinely cold chunk:
-  `features/servers/chat/chat-view-module.ts` (`useChatViewModule`). Never nest a lazy boundary
-  inside a route chunk that is already split; the profile hub paid ~300 ms for exactly that.
+  the fallback and engages React's ~300 ms Suspense reveal throttle. Every page paid it: first
+  opens of Inbox, Work, Files, Activity and Task took ~500 ms with their code already loaded. Page
+  code is a `loadedModule` (`lib/loaded-module.ts`), which renders in the first commit once loaded.
+- **Removing a fallback exposes late reads.** The 300 ms hold hid lists landing one by one. Gate the
+  page on its first reads (`lib/use-reads-landed.ts`) in the same change, and warm those same reads,
+  or a faster page starts to move.
 
 ## Keep views alive
 
@@ -194,7 +196,9 @@ Second pass (Phase 1b), pinned by `features/shell/sidebar-render-isolation.test.
 ## Prefetch and warming
 
 Prefetch on hover, focus, and press (`hooks/servers/use-preload-chat.ts`), plus idle warming of
-likely next chats (`hooks/servers/use-idle-chat-warming.ts`) at ≤2 concurrent requests. Wider
+main pages, likely next chats, Settings and the newest Tasks (`hooks/servers/use-idle-warming.ts`)
+at ≤2 concurrent requests. Warm the exact inputs the page reads: a log that opens a different turn
+than the warm-up picked still waits for its first open. Wider
 fan-out wedges the Bun dev Server's SQL pool.
 
 ## Reveal as one unit
@@ -246,7 +250,8 @@ Each of these shipped green in unit tests and failed a realtime scenario:
 - One recovery owner per read on reconnect. A global "invalidate everything active" on top of
   each stream's restart catch-up refetched agent, activity, and engagement reads twice per
   reconnect. The App-wide pass is gone: each stream's start reconciles its own reads, skipping
-  any fetched after that start (`lib/start-reconciliation.ts`).
+  any fetched after that start and any the Server proves current (`server.changes`,
+  `lib/start-reconciliation.ts`). Before that proof, every cold start read 9–13 lists twice.
 - `utils.x.fetch()` honors the client's default `staleTime` (30 s). A catch-up read keyed by cursor
   must pass `staleTime: 0`, or a second gap at the same cursor gets the first gap's cached answer.
 - Idle reconnects usually mean credentials: auth token rotation must refresh the socket in place
