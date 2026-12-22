@@ -1,35 +1,65 @@
-import { useMutation } from '@tanstack/react-query';
+import { notifyManager, useMutation, useQueryClient } from '@tanstack/react-query';
+import { TRPCClientError } from '@trpc/client';
+import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUploadServerAttachment } from '../../hooks/servers/use-upload-server-attachment.ts';
 import { useStartTask } from '../../hooks/tasks/use-start-task.ts';
 import { taskRoute } from '../servers/server-routes.ts';
-import { settleHomeDraft, uploadHomeAttachment } from './home-draft.ts';
-import { type HomeAsk, homeSendErrorMessage, planHomeTask } from './home-send.ts';
+import { settleHomeDraft } from './home-draft.ts';
+import { homeRequestId } from './home-request-id.ts';
+import { type HomeAsk, homeSendErrorMessage, isHomeRefusal, planHomeTask } from './home-send.ts';
+import { markHomeUploadsTaken, uploadHomeAttachment } from './home-uploads.ts';
 
 export function useHomeSend({ draftKey, slug }: { draftKey: string; slug: string }) {
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const start = useStartTask();
     const upload = useUploadServerAttachment();
-    const send = useMutation({
+    const mutationKey = ['home-send', draftKey];
+    const { mutate } = useMutation({
         mutationFn: async (ask: HomeAsk) => {
-            const { projectChatId, serverId } = ask;
+            const { projectChatId: chatId, serverId } = ask;
             const attachmentIds = await Promise.all(
                 ask.attachments.map((attachment) =>
-                    uploadHomeAttachment(projectChatId, attachment, (file) =>
-                        upload.mutateAsync({ ...file, chatId: projectChatId, serverId })
+                    uploadHomeAttachment(ask, attachment, (file) =>
+                        upload.mutateAsync({ ...file, chatId, serverId })
                     )
                 )
             );
-            return await start.mutateAsync(planHomeTask(ask, attachmentIds));
+            try {
+                return await start.mutateAsync(planHomeTask(ask, attachmentIds));
+            } catch (error) {
+                if (!(error instanceof TRPCClientError && isHomeRefusal(error))) {
+                    markHomeUploadsTaken(ask);
+                }
+                throw error;
+            }
         },
+        mutationKey,
         onSuccess: (_started, ask) => settleHomeDraft(draftKey, ask),
     });
+    const latest = useLatestHomeSend(mutationKey);
     return {
-        error: send.error ? homeSendErrorMessage(send.error) : null,
-        isPending: send.isPending,
-        send: (ask: HomeAsk) =>
-            send.mutate(ask, {
-                onSuccess: ({ task }) => navigate(taskRoute(slug, task.shortId)),
-            }),
+        error: latest?.error ? homeSendErrorMessage(latest.error) : null,
+        isPending: latest?.status === 'pending',
+        send: (ask: Omit<HomeAsk, 'requestId'>) => {
+            if (queryClient.isMutating({ mutationKey }) > 0) {
+                return;
+            }
+            mutate(
+                { ...ask, requestId: homeRequestId(draftKey, ask) },
+                { onSuccess: ({ task }) => navigate(taskRoute(slug, task.shortId)) }
+            );
+        },
     };
+}
+
+function useLatestHomeSend(mutationKey: readonly string[]) {
+    const mutations = useQueryClient().getMutationCache();
+    const subscribe = React.useCallback(
+        (listener: () => void) => mutations.subscribe(notifyManager.batchCalls(listener)),
+        [mutations]
+    );
+    const read = () => mutations.findAll({ mutationKey }).at(-1)?.state;
+    return React.useSyncExternalStore(subscribe, read, read);
 }

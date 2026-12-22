@@ -175,7 +175,7 @@ time; nothing on the Task records it.
 | ⌥⌘N | New task: opens Home with its prompt focused |
 | ⌥⌘↓, ⌥⌘↑ | Next or previous Task, in the order the sidebar shows them, wrapping at the ends |
 
-They are Ctrl+Alt off the Mac, work while you type, and are listed in Settings → Shortcuts. A
+They are Ctrl+Alt off the Mac, work on every page and while you type, and are listed in Settings → Shortcuts. A
 folded branch counts as one row. ⌘N stays New window.
 
 ## Following and unread

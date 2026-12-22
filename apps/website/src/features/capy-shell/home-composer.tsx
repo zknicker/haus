@@ -2,7 +2,7 @@ import type { TaskReasoningEffort } from '@haus/api';
 import * as React from 'react';
 import { hasChatComposerPayload } from '../servers/chat/chat-composer-presentation.ts';
 import { useChatDraft } from '../servers/chat/use-chat-draft.ts';
-import { homeDraftKey, homeRequestId } from './home-draft.ts';
+import { homeDraftKey, homeDraftProject, keepHomeDraftProject } from './home-draft.ts';
 import { homeEffort } from './home-model-effort.ts';
 import { HomeModelPicker } from './home-model-picker.tsx';
 import { type HomeProject, HomeProjectPicker } from './home-project-picker.tsx';
@@ -27,7 +27,10 @@ export function HomeComposer({
     const draftKey = homeDraftKey(serverId);
     const draft = useChatDraft(draftKey);
     const sendHome = useHomeSend({ draftKey, slug });
-    const [projectId, setProjectId] = React.useState(initialProjectId);
+    const [projectId, setProjectId] = React.useState(
+        () => homeDraftProject(draftKey) ?? initialProjectId
+    );
+    React.useEffect(() => keepHomeDraftProject(draftKey, projectId), [draftKey, projectId]);
     const [machineId, setMachineId] = React.useState<null | string>(null);
     const [modelId, setModelId] = React.useState<null | string>(null);
     const [chosenEffort, setChosenEffort] = React.useState<null | TaskReasoningEffort>(null);
@@ -79,7 +82,7 @@ export function HomeComposer({
                 onSend={() => {
                     if (ask) {
                         draft.clearAttachmentError();
-                        sendHome.send({ ...ask, requestId: homeRequestId(draftKey) });
+                        sendHome.send(ask);
                     }
                 }}
             />

@@ -67,6 +67,22 @@ test('retries of the same failed work stay silent, and new work that fails does 
     expect(await prepare(task, next, 'failed')).not.toBeNull();
 });
 
+test('a new message that fails is reported even when older failed work rides along', async () => {
+    const task = await startTask('Fix the flaky upload');
+    const first = await recordTurn(task, { workId: 'work-old' });
+    expect(await prepare(task, first, 'failed')).not.toBeNull();
+    await fixture.owner.trpc.chat.send.mutate({
+        chatId: task.chatId,
+        content: 'Try the smaller file instead.',
+        nonce: createOpaqueId('non'),
+        serverId: fixture.serverId,
+    });
+    const together = await recordTurn(task, { workId: 'work-old' });
+    expect(await prepare(task, together, 'failed')).not.toBeNull();
+    const retry = await recordTurn(task, { workId: 'work-old' });
+    expect(await prepare(task, retry, 'failed')).toBeNull();
+});
+
 test('a turn Haus restarts in a new session, and a memory tidy, never report a failure', async () => {
     const task = await startTask('Update the changelog');
     const lost = await recordTurn(task, { failureKind: 'session-resume', workId: 'work-lost' });

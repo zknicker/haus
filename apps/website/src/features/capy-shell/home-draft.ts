@@ -1,45 +1,40 @@
-import type { ComposerAttachment } from '../servers/chat/chat-draft-attachments.ts';
-import { readChatDraft, takeChatDraftForSend } from '../servers/chat/chat-draft-store.ts';
+import {
+    readChatDraft,
+    removeChatDraftAttachment,
+    updateChatDraftContent,
+} from '../servers/chat/chat-draft-store.ts';
+import { forgetHomeRequests } from './home-request-id.ts';
+import type { HomeAsk } from './home-send.ts';
+import { forgetHomeUploads } from './home-uploads.ts';
 
-const requestIds = new Map<string, string>();
-const uploadedIds = new Map<string, string>();
+const draftProjects = new Map<string, string>();
 
 export function homeDraftKey(serverId: string) {
     return `server:${serverId}:home`;
 }
 
-export function homeRequestId(draftKey: string) {
-    const requestId = requestIds.get(draftKey) ?? crypto.randomUUID();
-    requestIds.set(draftKey, requestId);
-    return requestId;
+export function keepHomeDraftProject(draftKey: string, projectId: string) {
+    draftProjects.set(draftKey, projectId);
 }
 
-export async function uploadHomeAttachment(
-    projectChatId: string,
-    attachment: ComposerAttachment,
-    upload: (input: { file: File; nonce: string }) => Promise<{ id: string }>
-) {
-    const nonce = `${projectChatId}:${attachment.nonce}`;
-    const uploadedId =
-        uploadedIds.get(nonce) ?? (await upload({ file: attachment.file, nonce })).id;
-    uploadedIds.set(nonce, uploadedId);
-    return uploadedId;
+export function homeDraftProject(draftKey: string) {
+    const { attachments, content } = readChatDraft(draftKey);
+    const isEmpty = content.length === 0 && attachments.length === 0;
+    return isEmpty ? null : (draftProjects.get(draftKey) ?? null);
 }
 
 export function settleHomeDraft(
     draftKey: string,
-    sent: { attachments: readonly ComposerAttachment[]; projectChatId: string; text: string }
+    sent: Pick<HomeAsk, 'attachments' | 'projectChatId' | 'text'>
 ) {
-    requestIds.delete(draftKey);
-    const draft = readChatDraft(draftKey);
-    const sentNonces = new Set(sent.attachments.map((attachment) => attachment.nonce));
-    for (const nonce of sentNonces) {
-        uploadedIds.delete(`${sent.projectChatId}:${nonce}`);
+    forgetHomeRequests(draftKey);
+    forgetHomeUploads(sent);
+    for (const { nonce } of sent.attachments) {
+        removeChatDraftAttachment(draftKey, nonce);
     }
-    if (
-        draft.content === sent.text &&
-        draft.attachments.every((attachment) => sentNonces.has(attachment.nonce))
-    ) {
-        takeChatDraftForSend(draftKey);
-    }
+    updateChatDraftContent(draftKey, (content) => typedSince(sent.text, content));
+}
+
+function typedSince(sent: string, content: string) {
+    return content.startsWith(sent) ? content.slice(sent.length).trimStart() : content;
 }

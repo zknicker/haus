@@ -114,7 +114,8 @@ unread Inbox page in J4; there is no flag. The Inbox came back as the page of op
   device (`home-repo-memory.ts`); a repo that left the list reads "No repo", and a branch that is
   gone reads as the default branch. Paste, drop on the page, or **Add attachments** puts images and
   files on the prompt, as in every composer, and an attachment alone can start a Task. The unsent
-  prompt and its files stay while you visit other pages. The Project
+  prompt and its files stay while you visit other pages, and come back in the Project they were
+  written for. The Project
   chip and the pickers row start their marks on the placeholder's text edge. There is no mic. The Project chip lists only real
   Projects (`project.list`), and the Machine defaults to that Project's default Machine. Behind the composer sits the
   theme's Home background, a built-in pattern or an uploaded image picked in Settings >
@@ -155,10 +156,14 @@ Sending starts a Task with `task.start` in the chosen Project, on the picked Mac
 the picked reasoning effort, with the picked repo checked out on the picked branch (sent as
 `ref` only when it is not the default branch) before its first turn, and with the ask as its
 first message; the Server titles it (`planHomeTask` in
-`features/capy-shell/home-send.ts`). Each ask carries a `requestId`, kept until a start succeeds,
-so a retried send answers the same Task. `useHomeSend` starts the Task and then opens
-`/tasks/<shortId>`. While the start is in flight the composer shows its submitted state, and a
-failed start keeps the text and shows the error under the composer.
+`features/capy-shell/home-send.ts`). Each ask carries a `requestId` that belongs to exactly what was
+sent (`home-request-id.ts`): sending the same ask again after a lost response answers the same
+Task, and any change to it is a new request. `useHomeSend` starts the Task and then opens
+`/tasks/<shortId>`. While the start is in flight the composer shows its submitted state and sends
+nothing more, also after you leave Home and come back. A started Task takes what was sent out of
+the draft and leaves what you added since; a failed start keeps the text and shows the error under
+the composer. A file is uploaded once per Project (`home-uploads.ts`), unless a start that never
+answered may have moved it into its Task and the ask has changed since.
 
 ## Activity strip
 

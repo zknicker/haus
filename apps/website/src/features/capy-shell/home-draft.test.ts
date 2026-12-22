@@ -7,9 +7,9 @@ import {
 } from '../servers/chat/chat-draft-store.ts';
 import {
     homeDraftKey,
-    homeRequestId,
+    homeDraftProject,
+    keepHomeDraftProject,
     settleHomeDraft,
-    uploadHomeAttachment,
 } from './home-draft.ts';
 
 const draftKey = homeDraftKey('srv_haus');
@@ -18,37 +18,38 @@ afterEach(() => {
     resetChatDraftsForTest();
 });
 
-test('a started Task clears the Home draft, and the next one gets its own request id', () => {
-    const sent = writeDraft('Fix the export');
-    const requestId = homeRequestId(draftKey);
-    expect(homeRequestId(draftKey)).toBe(requestId);
-    settleHomeDraft(draftKey, sent);
+test('a started Task clears the Home draft', () => {
+    settleHomeDraft(draftKey, writeDraft('Fix the export'));
     expect(readChatDraft(draftKey)).toMatchObject({ attachments: [], content: '' });
-    expect(homeRequestId(draftKey)).not.toBe(requestId);
 });
 
-test('a draft changed while its Task was starting stays', () => {
+test('what was sent leaves the draft, and what was added since stays', () => {
     const sent = writeDraft('Fix the export');
-    updateChatDraftContent(draftKey, 'Fix the export and the import');
+    updateChatDraftContent(draftKey, 'Fix the export\nThen the import');
+    addChatDraftAttachments(draftKey, [new File(['log'], 'import.log', { type: 'text/plain' })]);
     settleHomeDraft(draftKey, sent);
-    expect(readChatDraft(draftKey).content).toBe('Fix the export and the import');
+    const { attachments, content } = readChatDraft(draftKey);
+    expect(content).toBe('Then the import');
+    expect(attachments.map(({ file }) => file.name)).toEqual(['import.log']);
 });
 
-test('trying a start again reuses each upload to that Project', async () => {
-    const { attachments } = writeDraft('Match this');
-    const [attachment] = attachments;
-    if (!attachment) {
-        throw new Error('The draft holds no attachment.');
-    }
-    const uploads: string[] = [];
-    const upload = async ({ nonce }: { nonce: string }) => {
-        uploads.push(nonce);
-        return { id: `att_${uploads.length}` };
-    };
-    expect(await uploadHomeAttachment('cht_eng', attachment, upload)).toBe('att_1');
-    expect(await uploadHomeAttachment('cht_eng', attachment, upload)).toBe('att_1');
-    expect(await uploadHomeAttachment('cht_ops', attachment, upload)).toBe('att_2');
-    expect(new Set(uploads).size).toBe(2);
+test('a prompt rewritten while its Task was starting stays whole, without the sent file', () => {
+    const sent = writeDraft('Fix the export');
+    updateChatDraftContent(draftKey, 'Speed up the import');
+    settleHomeDraft(draftKey, sent);
+    expect(readChatDraft(draftKey)).toMatchObject({
+        attachments: [],
+        content: 'Speed up the import',
+    });
+});
+
+test('a draft remembers its Project until it is empty', () => {
+    keepHomeDraftProject(draftKey, 'cht_ops');
+    expect(homeDraftProject(draftKey)).toBeNull();
+    const sent = writeDraft('Rotate the keys');
+    expect(homeDraftProject(draftKey)).toBe('cht_ops');
+    settleHomeDraft(draftKey, sent);
+    expect(homeDraftProject(draftKey)).toBeNull();
 });
 
 function writeDraft(text: string) {

@@ -36,9 +36,10 @@ interface HomeSendError {
 }
 
 export function homeSendErrorMessage(error: HomeSendError) {
+    return isHomeRefusal(error) ? error.message : homeSendFailedMessage;
+}
+
+export function isHomeRefusal(error: HomeSendError) {
     const code = error.data?.code;
-    if (code === undefined || code === 'INTERNAL_SERVER_ERROR') {
-        return homeSendFailedMessage;
-    }
-    return error.message;
+    return code !== undefined && code !== 'INTERNAL_SERVER_ERROR';
 }

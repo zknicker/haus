@@ -30,6 +30,7 @@ import { ShortcutChord } from '../settings/shortcuts/shortcut-chord.tsx';
 import { shellRailItemClassName } from '../shell/shell-rail.tsx';
 import { type RailSection, railChord } from '../shortcuts/rail-shortcuts.ts';
 import { requestHomePromptFocus } from './home-prompt-focus.ts';
+import { TaskWalkKeys } from './task-walk-keys.tsx';
 import { useRailShortcut, useTaskShortcut } from './use-window-shortcut.ts';
 
 export function CapyRailSections({ serverId, slug }: { serverId: string; slug: string }) {
@@ -48,6 +49,7 @@ export function CapyRailSections({ serverId, slug }: { serverId: string; slug: s
     const decisionCount = useOpenDecisionCount(serverId) ?? 0;
     return (
         <nav aria-label="Sections" className="contents">
+            <TaskWalkKeys serverId={serverId} slug={slug} />
             <RailLink
                 badge={decisionCount}
                 isCurrent={current(inboxRoute(slug))}

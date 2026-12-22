@@ -22,7 +22,9 @@ reply to anyone. The person who started it is notified on desktop and web when a
 at least one message, or fails, whether or not it posted. `taskTurnNotificationReason` in the same
 file is that rule, over the facts `task.onTurnSettled` carries. The Server sends the event to that
 person only, and stays silent when they stopped the turn, when it finished without posting, and
-when a retry of the same work fails again. New work that fails notifies again.
+when a retry of the same work fails again. New work that fails notifies again, also when it runs
+together with older work that had already failed (`isNewFailure` in
+`apps/server/src/tasks/task-turn-failure.ts`).
 
 - **Desktop (Electron) and web** apply the rule to the `message.created` events their Chat event
   stream delivers, and use the platform `Notification` API while the window is hidden or
