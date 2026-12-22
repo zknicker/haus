@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## v32.0.0 - 2026-12-22
+
+- Live view lets you watch an Agent’s Chrome tab or the whole Mac screen, take over to sign in, then give control back. Open Settings → Devices and choose your Mac to check setup.
+- Haus Agent 19.0.0 can ask you to take over when a site needs your help. Agent input pauses while you have control.
+- 1Password now supplies one command-line vault per Computer. Browser autofill and additional vault connections are retired. Check which vault is connected after updating and revoke unused service accounts in 1Password.
+- Haus uses a consistent close button across dialogs, panels and tabs. Escape also works while a sheet opens.
+- Update Haus Computer to 28.0.0, Haus for Mac to 8.0.0 and Haus for iPhone to 15.0.0 (98) to use this release.
+
 ## v31.39.1 - 2026-12-22
 
 - Agents on GPT, Grok, Gemini and OpenRouter models condense finished work each time they shorten a long session and drop details that no longer apply. Before, the session summary grew each time until it could no longer finish.
