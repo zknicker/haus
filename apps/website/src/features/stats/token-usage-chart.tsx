@@ -41,11 +41,11 @@ export function TokenUsageChart({ view }: { view: TokenUsageView }) {
     return (
         <Widget>
             <Widget.Header>
-                <Widget.Title>Daily processed tokens</Widget.Title>
+                <Widget.Title className="shrink-0">Daily processed tokens</Widget.Title>
                 <Widget.Legend>
                     {view.chartSeries.map((series) => (
                         <Widget.LegendItem color={series.color} key={series.id}>
-                            {series.label}
+                            <span className="block max-w-24 truncate">{series.label}</span>
                         </Widget.LegendItem>
                     ))}
                 </Widget.Legend>

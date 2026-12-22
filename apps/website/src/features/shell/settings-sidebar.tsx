@@ -45,10 +45,12 @@ export function SettingsSidebar({
                         <Sidebar.Menu aria-label={group.label}>
                             {group.matches.map(({ item, row }) => (
                                 <Sidebar.MenuItem
+                                    className="scroll-my-12"
                                     href={serverSettingsSectionRoute(slug, item.id)}
                                     id={item.id}
                                     isCurrent={item.id === currentSection}
                                     key={item.id}
+                                    ref={item.id === currentSection ? showRow : undefined}
                                     textValue={item.label}
                                 >
                                     <Sidebar.MenuIcon>
@@ -69,6 +71,10 @@ export function SettingsSidebar({
             </ShellSidebarPageContent>
         </SettingsRailRouter>
     );
+}
+
+function showRow(row: HTMLElement | null) {
+    row?.scrollIntoView({ block: 'nearest' });
 }
 
 function SettingsSearch({
