@@ -1,8 +1,9 @@
 # Haus
 
 Haus is a chat app for working with agents. Haus Server owns collaboration
-state, Haus App is the React product surface in browsers and Electron, and
-Haus Computer runs agents on an attached machine.
+state, its runner runs the agents, Haus App is the React product surface in
+browsers and Electron, and Haus Computer runs agents' tools on an attached
+machine.
 
 The repository, package namespace, API types, environment variables, and dev
 state retain the internal `haus` name.
@@ -10,7 +11,8 @@ state retain the internal `haus` name.
 ## Architecture
 
 ```text
-Haus App -> Haus Server -> Haus Computer -> Codex / Claude Code / Grok Build
+Haus App -> Haus Server -> Agent runner -> models
+                       \-> Haus Computer -> tools on a person's machine
 ```
 
 `packages/haus-api` is the cross-boundary contract package. OpenAPI is the
@@ -26,7 +28,8 @@ shape instead of a second protocol package.
 * `packages/haus-sdk`: TypeScript client wrapper for Haus API.
 * `apps/server`: Haus Server and canonical collaboration state.
 * `apps/website`: Haus App, including the React UI and Electron shell.
-* `apps/computer`: Haus Computer and machine-local Agent execution.
+* `apps/runner`: the Agent runner, beside the Server.
+* `apps/computer`: Haus Computer, which runs Agents' tools on a machine.
 
 ## Development
 
@@ -68,4 +71,5 @@ The macOS outputs are written under `apps/website/electron-dist/`.
 
 ## Docs
 
-Start with [docs/README.md](docs/README.md).
+Run `bun run docs:list` to see each doc and when to read it. Terms are in
+[CONTEXT.md](CONTEXT.md).

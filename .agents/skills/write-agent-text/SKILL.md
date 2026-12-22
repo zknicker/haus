@@ -38,11 +38,13 @@ Most drift comes from routing facts written into the prompt when they belong in 
 - **Shrink over time.** A new capability should mostly be new description. If the text grows rule by rule, it's turning into a ladder (the bitter lesson).
 - **All agent text is in scope, including passages that came from Raft.** Raft got Haus here, but Haus behaviour has diverged; Claude Code's prompt is the reference now.
 
+- **Manual aliases come from evidence.** Add one only for a lookup an Agent really tried that an existing topic answers. `packages/agent-manual/scripts/manual-misses.ts` lists the misses.
+
 ## Before you commit
 
 1. **Cold read.** Give a fresh subagent only the rendered text plus one situation the text doesn't mention, and ask what it would do. If it can't say, the description is missing something. Add the missing fact; don't add a rule.
 2. **Eval.** Prove the behaviour with `.agents/skills/tune-agent-behavior`. The **grader** holds the outcome you want; the **text** only describes the world.
-3. **Contract.** Follow the prompt contract in AGENTS.md: the cap and `bun run test:prompt-contract`.
+3. **Contract.** Follow the prompt contract in `.agents/skills/tune-agent-behavior`: the cap and `bun run test:prompt-contract`.
 
 Sources:
 - Anthropic, "Effective context engineering for AI agents": the right altitude, and against "hardcoding complex, brittle logic".

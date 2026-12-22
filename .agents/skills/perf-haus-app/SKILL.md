@@ -120,8 +120,7 @@ release check (10 min), onboarding and sign-in bounded polls, and one
 is a regression; the usual causes are reconnects (token rotation used to force one every
 30–60 s) and a recovery pass that refetches a read some event stream already recovers. A real
 socket drop should show one reconnect, one subscription start per stream, and one App-wide
-reconnect pass — never a second pass of the same read
-([realtime.md](../../../docs/api/realtime.md#recovery)).
+reconnect pass — never a second pass of the same read.
 
 Kept-alive chat views stay in the DOM while hidden, so "a fresh node appeared" detection is wrong
 for warm switches; every probe scopes to the displayed target surface. Passes: **cold** = first

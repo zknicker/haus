@@ -37,9 +37,9 @@ Start with [release targets and promotion](../../../docs/operations/releases.md)
 contract when the target is selected:
 
 - Server: [Haus Server deployment](../../../docs/operations/haus-server-deploy.md)
-- Computer: [Computer release and update spec](../../../specs/computer-release-and-update.md)
+- Computer: [Computer rules](../../../docs/operations/releases.md#computer)
 - iOS: [iOS TestFlight](../../../docs/operations/ios-testflight.md)
-- Login, setup, attachment, or protocol cutover: [Computer login cutover](../../../docs/operations/computer-login-cutover.md)
+- Login, setup, attachment, or protocol cutover: [Protocols](../../../docs/operations/releases.md#protocols)
 
 Use the repository's [testing change routing](../../../docs/operations/testing.md#change-routing) for
 local proof. Use Bun and the commands already defined by the repository; do not invent a second
@@ -80,8 +80,8 @@ After reading the impact report, ask:
 4. For every listed `review` file, does its diff affect each named target? Trace changed exports,
    dependencies, and generated inputs to their consumers. Record `affects` or `does not affect` with
    a reason; group files only when the same evidence applies.
-5. Does the change use the login cutover sequence? Plan expanded Server, Computer, and final Server
-   checkpoints and their rollback order from the cutover contract.
+5. Does the change remove an old Computer path? Plan the three releases (a Server that accepts both,
+   Computer, then the final Server) and roll back in the opposite order.
 
 Do not widen a target merely because a release is coordinated. Every target decision, publish or
 leave out, needs a short reason tied to the diff or to a prerequisite. Leaving out a target whose
@@ -144,7 +144,7 @@ Create one release PR from an up-to-date branch based on `origin/main`. Its body
 
 - the release version(s), source context, and the appended record;
 - the programmatic impact result plus publish/unchanged decisions and file-level review reasons;
-- required Computer-before-Server ordering or login-cutover checkpoints;
+- required Computer-before-Server ordering or cutover checkpoints;
 - when Server ships, the migration rehearsal result for the PR head;
 - local proof and expected target-job proof;
 - the protected Server promotion and rollback plan;

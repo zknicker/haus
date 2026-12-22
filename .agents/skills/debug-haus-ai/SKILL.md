@@ -46,9 +46,16 @@ the `haus_backup` role:
 `docker exec haus-postgres psql --username haus_backup --dbname haus_production -c "<select>"`.
 Agent turn records, the delivery ledger, and synced execution journals
 (`agent_execution_journals`, `agent_execution_journal_records`) hold the durable turn outcome,
-start and end times, and tool evidence. `docs/internals/observability.md` has the journal
-queries and `docs/api/agents.md` the turn and delivery records. Bound every query by incident
-time and Agent/run identity.
+start and end times, and tool evidence. Bound every query by incident time and Agent/run identity.
+Reading them:
+
+- A journal with an outline has settled and synced. Records without an outline mean the run is
+  still going.
+- On the runner, a journal without a `<runId>.uploaded` marker is still pending. It resends on every
+  Server connect for 30 days.
+- A completed turn with no output and no messages means the Agent chose silence. Check the delivery
+  rows to tell that from never delivered.
+- A missing turn span does not mean the turn failed: a Server restart drops spans for earlier runs.
 
 Then read the logs for the same window: `docker logs --since <window> haus-runner` for the Agent
 runner, the Server's `logs/server.log` and `logs/server.error.log` with the exact commands in the

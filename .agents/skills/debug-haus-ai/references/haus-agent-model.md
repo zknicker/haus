@@ -38,25 +38,13 @@ would erase continuity and violate the current architecture.
 
 ## Read These First
 
-Run `bun run docs:list`. For delivery, context, inbox, or session bugs, read this core set:
+`CONTEXT.md` for terms and `docs/decisions.md` for behavior that is deliberate. Then the code that
+owns each step:
 
-- `CONTEXT.md`
-- `docs/agents/domain.md`
-- `docs/adr/0011-agents-own-one-global-session.md`
-- `specs/sessions.md`
-- `specs/inbox.md`
-- `docs/internals/agent-daemon-delivery.md`
-- `docs/internals/architecture-overview.md`
-- `docs/api/agents.md`
-- `docs/api/realtime.md`
-- `docs/features/chat.md`
-- `docs/features/context-management.md`
-- `docs/operations/development.md`
-- `docs/operations/testing.md`
-
-Then use `read_when` hints and the epic index to select only the workstream notes, prompts, evals,
-recipes, or superseded ADRs implicated by the symptom. Read superseded ADRs only to understand
-history; do not restore their old contract.
+- What wakes an Agent: `apps/server/src/agent-delivery/`
+- How a turn starts and runs: `apps/runner/src/turn/` and `dispatch/`, then `claude/` or `pi/`
+- What the model reads: `packages/agent-prompt/src/`
+- What a send does: `apps/server/src/agent-api/message-send-route.ts`
 
 ## High-Value Test Oracles
 
