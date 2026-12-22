@@ -1,11 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { TRPCClientError } from '@trpc/client';
-import { normalizeProjectKey, projectKeyIssue, projectKeyRefusal } from './project-key.ts';
-
-const refused = (code: string, message: string) =>
-    TRPCClientError.from({
-        error: { code: -32_009, data: { code: 'CONFLICT', project: { code } }, message },
-    });
+import { normalizeProjectKey, projectKeyIssue } from './project-key.ts';
 
 describe('Project key field', () => {
     test('typed keys read as capitals', () => {
@@ -20,12 +14,5 @@ describe('Project key field', () => {
         );
         expect(projectKeyIssue('2OPS')).not.toBeNull();
         expect(projectKeyIssue('TOOLONG')).not.toBeNull();
-    });
-
-    test('only key refusals land on the key field', () => {
-        expect(projectKeyRefusal(refused('TASK_KEY_TAKEN', 'OPS is taken.'))).toBe('OPS is taken.');
-        expect(projectKeyRefusal(refused('PROJECT_KEY_FIXED', 'Fixed.'))).toBe('Fixed.');
-        expect(projectKeyRefusal(refused('PROJECT_NAME_FIXED', 'Always #haus.'))).toBeNull();
-        expect(projectKeyRefusal(new Error('offline'))).toBeNull();
     });
 });

@@ -2,6 +2,8 @@ import type { IssueState } from '@haus/api';
 import { Button, Form, Input, Label, Modal, TextArea, TextField } from '@heroui/react';
 import * as React from 'react';
 import { useCreateIssue } from '../../hooks/issues/use-issue-mutations.ts';
+import { useFieldDraft } from '../../hooks/use-field-draft.ts';
+import { useInlineFailure } from '../../lib/use-inline-failure.ts';
 import { ProjectSelect } from '../chats/project-select.tsx';
 import { SettingsRowError } from '../settings/layout/settings-text.tsx';
 
@@ -55,27 +57,39 @@ function NewIssueForm({
     serverId: string;
 }) {
     const create = useCreateIssue();
-    const [title, setTitle] = React.useState('');
-    const [description, setDescription] = React.useState('');
+    const { error, fail, reset } = useInlineFailure();
+    const title = useFieldDraft(`server:${serverId}:newIssue:title`, '');
+    const description = useFieldDraft(`server:${serverId}:newIssue:description`, '');
     const [projectId, setProjectId] = React.useState(initialProjectId);
     const formId = React.useId();
-    const canSubmit = title.trim().length > 0 && projectId !== null && !create.isPending;
+    const canSubmit = title.value.trim().length > 0 && projectId !== null && !create.isPending;
+    const discard = () => {
+        title.revert();
+        description.revert();
+    };
 
     const submit = (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         if (!(canSubmit && projectId)) {
             return;
         }
-        create.mutate(
-            {
-                description: description.trim(),
-                state: initialState,
-                projectId,
-                serverId,
-                title: title.trim(),
-            },
-            { onSuccess: ({ issue }) => onCreated(issue.code) }
-        );
+        reset();
+        const sent = { description: description.value, title: title.value };
+        create
+            .mutateAsync(
+                {
+                    description: sent.description.trim(),
+                    state: initialState,
+                    projectId,
+                    serverId,
+                    title: sent.title.trim(),
+                },
+                { onSuccess: ({ issue }) => onCreated(issue.code) }
+            )
+            .then(() => {
+                title.clearSent(sent.title);
+                description.clearSent(sent.description);
+            }, fail);
     };
 
     return (
@@ -85,7 +99,12 @@ function NewIssueForm({
             </Modal.Header>
             <Modal.Body>
                 <Form className="flex flex-col gap-4" id={formId} onSubmit={submit}>
-                    <TextField fullWidth onChange={setTitle} value={title} variant="secondary">
+                    <TextField
+                        fullWidth
+                        onChange={title.change}
+                        value={title.value}
+                        variant="secondary"
+                    >
                         <Label>Title</Label>
                         <Input autoFocus placeholder="What needs doing" />
                     </TextField>
@@ -98,18 +117,18 @@ function NewIssueForm({
                     />
                     <TextField
                         fullWidth
-                        onChange={setDescription}
-                        value={description}
+                        onChange={description.change}
+                        value={description.value}
                         variant="secondary"
                     >
                         <Label>Description</Label>
                         <TextArea placeholder="Add a description" rows={4} />
                     </TextField>
-                    <SettingsRowError>{create.error?.message ?? null}</SettingsRowError>
+                    <SettingsRowError>{error?.message}</SettingsRowError>
                 </Form>
             </Modal.Body>
             <Modal.Footer>
-                <Button slot="close" type="button" variant="secondary">
+                <Button onPress={discard} slot="close" type="button" variant="secondary">
                     Cancel
                 </Button>
                 <Button

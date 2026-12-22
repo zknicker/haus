@@ -1,22 +1,38 @@
-import { notifyManager } from '@tanstack/react-query';
 import * as React from 'react';
+import {
+    commitFieldDraft,
+    dropFieldDraft,
+    readFieldDraft,
+    subscribeFieldDraft,
+    writeFieldDraft,
+} from './field-drafts.ts';
+import { useLeaving } from './use-leaving.ts';
 
-export function useFieldDraft(current: string) {
-    const [draft, setDraft] = React.useState<string>();
+export function useFieldDraft(key: string, saved: string) {
+    const subscribe = React.useCallback(
+        (listener: () => void) => subscribeFieldDraft(key, listener),
+        [key]
+    );
+    const read = () => readFieldDraft(key);
+    const draft = React.useSyncExternalStore(subscribe, read, read);
+    const revert = () => dropFieldDraft(key);
+    useLeaving(key, () => {
+        if (draft?.text === saved) {
+            revert();
+        }
+    });
 
     return {
-        change: setDraft,
-        commit: async (save: () => Promise<unknown>) => {
-            const saving = save();
-            notifyManager.schedule(() => setDraft(undefined));
-            try {
-                await saving;
-            } catch {
-                setDraft((later) => later ?? draft);
+        change: (text: string) => writeFieldDraft(key, { text }),
+        clearSent: (text: string) => {
+            if (readFieldDraft(key)?.text === text) {
+                revert();
             }
         },
+        commit: (text: string, save: () => Promise<unknown>) => commitFieldDraft(key, text, save),
+        draft,
         isEditing: draft !== undefined,
-        revert: () => setDraft(undefined),
-        value: draft ?? current,
+        revert,
+        value: draft?.text ?? saved,
     };
 }

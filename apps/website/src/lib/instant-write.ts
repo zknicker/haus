@@ -9,7 +9,9 @@ import {
 import { getQueryKey } from '@trpc/react-query';
 import type { InferQueryLikeData, InferQueryLikeInput } from '@trpc/react-query/shared';
 import * as React from 'react';
+import { saveRefusal } from './save-refusal.ts';
 import { type TargetedReadCoalescer, useTargetedReadCoalescer } from './targeted-read-coalescer.ts';
+import { useInlineFailure } from './use-inline-failure.ts';
 
 export interface Shown {
     change: (data: unknown, queryKey: QueryKey) => unknown;
@@ -80,17 +82,16 @@ export function shownPages<Read extends AnyRead>(
 export function useInstantWrite(failure: InstantWriteFailure) {
     const queryClient = useQueryClient();
     const coalescer = useTargetedReadCoalescer();
-    const [error, setError] = React.useState<Error>();
-    const reset = React.useCallback(() => setError(undefined), []);
+    const { error, fail, reset } = useInlineFailure();
     const write = React.useCallback(
         <Answer>(request: InstantWrite<Answer>) => {
             reset();
             return instantWrites(queryClient, coalescer).write(
                 request,
-                failure === 'inline' ? setError : failure
+                failure === 'inline' ? fail : failure
             );
         },
-        [coalescer, failure, queryClient, reset]
+        [coalescer, fail, failure, queryClient, reset]
     );
     return { error, reset, write };
 }
@@ -171,7 +172,7 @@ function createInstantWrites(queryClient: QueryClient, coalescer: Invalidate) {
                     .execute(undefined)
                     .then(
                         (answer) => ({ answer, saved: true }) as const,
-                        (error: Error) => ({ error, saved: false }) as const
+                        (error: Error) => ({ error: saveRefusal(error), saved: false }) as const
                     );
                 const isLatest = layers.shows(key, shows);
                 const changed = isLatest ? layers.changedBy(shows) : [];

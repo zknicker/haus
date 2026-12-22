@@ -25,8 +25,7 @@ export function HumanIdentity({
     const name = humanDisplayName(member);
     const handle = humanHandle(member);
     const { setAvatar } = useHumanAvatar(serverId, member.userId);
-    const updateProfile = useHumanIdentity(serverId, member.userId);
-    const error = avatarError ?? updateProfile.error?.message ?? null;
+    const { save } = useHumanIdentity(serverId, member.userId);
 
     return (
         <RecordHeader
@@ -36,9 +35,10 @@ export function HumanIdentity({
                         description={member.description ?? ''}
                         descriptionMaxLength={500}
                         displayName={member.displayName ?? name}
+                        draftKey={`server:${serverId}:member:${member.userId}:editProfile`}
                         entityLabel="Your profile"
                         namePlaceholder="Your name"
-                        onSave={updateProfile.save}
+                        onSave={save}
                     />
                 ) : null
             }
@@ -94,7 +94,7 @@ export function HumanIdentity({
             }
             title={name}
         >
-            {error ? <p className="text-danger text-sm">{error}</p> : null}
+            {avatarError ? <p className="text-danger text-sm">{avatarError}</p> : null}
         </RecordHeader>
     );
 }

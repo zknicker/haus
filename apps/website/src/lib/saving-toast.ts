@@ -1,4 +1,5 @@
 import { toast } from '@heroui/react';
+import { saveRefusal } from './save-refusal.ts';
 
 export const nextSessionNote = "Takes effect on each Captain's next session.";
 
@@ -31,8 +32,15 @@ export async function withSaveErrorToast<T>(operation: () => Promise<T>) {
     }
 }
 
+const shownErrors = new WeakSet<Error>();
+
 export function showSaveError(error: unknown) {
-    toast.danger('Save failed', {
-        description: error instanceof Error ? error.message : 'Try saving again.',
-    });
+    if (!(error instanceof Error)) {
+        toast.danger('Save failed', { description: 'Try saving again.' });
+        return;
+    }
+    if (!shownErrors.has(error)) {
+        shownErrors.add(error);
+        toast.danger('Save failed', { description: saveRefusal(error).message });
+    }
 }

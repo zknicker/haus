@@ -39,12 +39,12 @@ export function IssuePage({ code }: { code: string }) {
                     <h2 className="issue-section__title">Properties</h2>
                     <IssueProperties issue={data.issue} />
                 </aside>
-                <div className="issue-content">
-                    <IssueDescription issue={data.issue} key={data.issue.id} />
+                <div className="issue-content" key={data.issue.id}>
+                    <IssueDescription issue={data.issue} />
                     <IssueLinkedTasks issue={data.issue} />
                     <IssuePullRequests pullRequests={data.pullRequests} />
                     <IssueSubIssues subIssues={data.subIssues} />
-                    <IssueActivity detail={data} key={data.issue.id} />
+                    <IssueActivity detail={data} />
                 </div>
             </div>
         </div>

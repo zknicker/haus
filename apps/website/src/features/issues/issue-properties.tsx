@@ -170,7 +170,10 @@ function IssueDuePicker({ issue }: { issue: Issue }) {
                 <Button
                     aria-label="Clear due date"
                     isIconOnly
-                    onPress={() => patch(issue, { dueOn: null })}
+                    onPress={() => {
+                        triggerRef.current?.focus();
+                        void patch(issue, { dueOn: null });
+                    }}
                     size="sm"
                     variant="ghost"
                 >
@@ -202,6 +205,8 @@ function DueCalendar() {
 function IssueLabelsPicker({ issue }: { issue: Issue }) {
     const labels = useTaskLabels(issue.serverId).data ?? [];
     const patch = useIssuePatch();
+    const triggerRef = React.useRef<HTMLButtonElement>(null);
+    const [openedAt, setOpenedAt] = React.useState<DOMRect>();
     if (labels.length === 0 && issue.labelIds.length === 0) {
         return null;
     }
@@ -209,10 +214,13 @@ function IssueLabelsPicker({ issue }: { issue: Issue }) {
         <InlineSelect
             aria-label="Labels"
             onChange={(keys) => patch(issue, { labelIds: (keys as React.Key[]).map(String) })}
+            onOpenChange={(isOpen) =>
+                isOpen && setOpenedAt(triggerRef.current?.getBoundingClientRect())
+            }
             selectionMode="multiple"
             value={issue.labelIds}
         >
-            <InlineSelect.Trigger className="h-auto gap-1.5">
+            <InlineSelect.Trigger className="h-auto gap-1.5" ref={triggerRef}>
                 {issue.labelIds.length > 0 ? (
                     <span className="flex min-w-0 flex-wrap items-center gap-1">
                         <IssueLabelChips labelIds={issue.labelIds} />
@@ -222,9 +230,20 @@ function IssueLabelsPicker({ issue }: { issue: Issue }) {
                 )}
                 <InlineSelect.Indicator />
             </InlineSelect.Trigger>
-            <InlineSelect.Popover className="w-56" placement="bottom start">
+            <InlineSelect.Popover
+                {...(openedAt && heldAt(openedAt))}
+                className="w-56"
+                placement="bottom start"
+            >
                 <LabelListBox labels={labels} selectionMode="multiple" />
             </InlineSelect.Popover>
         </InlineSelect>
     );
+}
+
+function heldAt(rect: DOMRect) {
+    return {
+        getTargetRect: () => rect,
+        style: { '--trigger-width': `${rect.width}px` } as React.CSSProperties,
+    };
 }

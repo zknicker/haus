@@ -84,6 +84,9 @@ export function IssueLinkedTasks({ issue }: { issue: Issue }) {
 
 export function IssuePullRequests({ pullRequests }: Pick<IssueDetail, 'pullRequests'>) {
     const openPullRequest = useOpenPullRequest();
+    const byName = new Map(
+        pullRequests.map((pull) => [`${pull.repository}#${pull.number}`, pull] as const)
+    );
     if (pullRequests.length === 0) {
         return null;
     }
@@ -95,12 +98,12 @@ export function IssuePullRequests({ pullRequests }: Pick<IssueDetail, 'pullReque
                 onAction={(key) => openPullRequest(String(key))}
                 variant="secondary"
             >
-                {pullRequests.map((pull) => (
+                {[...byName].map(([name, pull]) => (
                     <ListView.Item
                         {...opensPlace}
                         id={`https://github.com/${pull.repository}/pull/${pull.number}`}
-                        key={`${pull.repository}#${pull.number}`}
-                        textValue={`${pull.repository}#${pull.number}`}
+                        key={name}
+                        textValue={name}
                     >
                         <ListView.ItemContent>
                             <Icon
@@ -109,9 +112,7 @@ export function IssuePullRequests({ pullRequests }: Pick<IssueDetail, 'pullReque
                                 icon={GitPullRequestIcon}
                                 size={16}
                             />
-                            <ListView.Title className="min-w-0">
-                                {pull.repository}#{pull.number}
-                            </ListView.Title>
+                            <ListView.Title className="min-w-0">{name}</ListView.Title>
                         </ListView.ItemContent>
                         <ListView.ItemAction>
                             {pull.state ? (

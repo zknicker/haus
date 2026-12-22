@@ -65,7 +65,9 @@ export function IssueActivity({
                     )
                 )}
             </ol>
-            {showComposer ? <IssueCommentBox issue={detail.issue} /> : null}
+            {showComposer ? (
+                <IssueCommentBox commentCount={detail.comments.length} issue={detail.issue} />
+            ) : null}
         </section>
     );
 }

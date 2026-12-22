@@ -1,5 +1,6 @@
 import { Button, Popover } from '@heroui/react';
 import * as React from 'react';
+import { useFieldDraft } from '../../hooks/use-field-draft.ts';
 import { ProfileTextField } from './profile-text-field.tsx';
 
 export interface ProfileDraft {
@@ -12,6 +13,7 @@ export function ProfileEdit({
     descriptionInfo,
     descriptionMaxLength,
     displayName,
+    draftKey,
     entityLabel,
     namePlaceholder,
     onSave,
@@ -20,42 +22,40 @@ export function ProfileEdit({
     descriptionInfo?: React.ReactNode;
     descriptionMaxLength: number;
     displayName: string;
+    draftKey: string;
     entityLabel: string;
     namePlaceholder: string;
     onSave: (draft: ProfileDraft) => Promise<void>;
 }) {
-    const [nameDraft, setNameDraft] = React.useState(displayName);
-    const [descriptionDraft, setDescriptionDraft] = React.useState(description);
+    const name = useFieldDraft(`${draftKey}:name`, displayName);
+    const about = useFieldDraft(`${draftKey}:description`, description);
     const [open, setOpen] = React.useState(false);
-    const [isPending, startSave] = React.useTransition();
 
-    React.useEffect(() => {
-        if (!open) {
-            setNameDraft(displayName);
-            setDescriptionDraft(description);
-        }
-    }, [description, displayName, open]);
-
-    const changed = nameDraft !== displayName || descriptionDraft !== description;
+    const changed = name.value !== displayName || about.value !== description;
     const withinLimits =
-        descriptionDraft === description || descriptionDraft.trim().length <= descriptionMaxLength;
-    const canSave = changed && withinLimits && nameDraft.trim().length > 0 && !isPending;
+        about.value === description || about.value.trim().length <= descriptionMaxLength;
+    const canSave = changed && withinLimits && name.value.trim().length > 0;
 
     const save = () => {
         if (!canSave) {
             return;
         }
 
-        startSave(() =>
-            onSave({ description: descriptionDraft, displayName: nameDraft }).then(
-                () => setOpen(false),
-                () => undefined
-            )
-        );
+        const saving = onSave({ description: about.value, displayName: name.value });
+        void name.commit(name.value, () => saving);
+        void about.commit(about.value, () => saving);
+        setOpen(false);
+    };
+    const change = (next: boolean) => {
+        setOpen(next);
+        if (!next) {
+            name.revert();
+            about.revert();
+        }
     };
 
     return (
-        <Popover isOpen={open} onOpenChange={setOpen}>
+        <Popover isOpen={open} onOpenChange={change}>
             <Button size="sm" variant="secondary">
                 Edit Profile
             </Button>
@@ -66,30 +66,25 @@ export function ProfileEdit({
                         autoFocus
                         label="Name"
                         limit={{ kind: 'hard', max: 80 }}
-                        onChange={setNameDraft}
+                        onChange={name.change}
                         onSubmit={save}
                         placeholder={namePlaceholder}
-                        value={nameDraft}
+                        value={name.value}
                     />
                     <ProfileTextField
                         info={descriptionInfo}
                         label="Description"
                         limit={{ kind: 'counted', max: descriptionMaxLength }}
                         multiline={{ rows: 3 }}
-                        onChange={setDescriptionDraft}
+                        onChange={about.change}
                         placeholder="No description yet."
-                        value={descriptionDraft}
+                        value={about.value}
                     />
                     <div className="flex justify-end gap-2">
-                        <Button onPress={() => setOpen(false)} size="sm" variant="ghost">
+                        <Button onPress={() => change(false)} size="sm" variant="ghost">
                             Cancel
                         </Button>
-                        <Button
-                            isDisabled={!canSave}
-                            isPending={isPending}
-                            onPress={save}
-                            size="sm"
-                        >
+                        <Button isDisabled={!canSave} onPress={save} size="sm">
                             Save
                         </Button>
                     </div>

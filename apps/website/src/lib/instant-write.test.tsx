@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { ServerSettings } from '@haus/api';
+import { toastQueue } from '@heroui/react';
 import { getQueryKey } from '@trpc/react-query';
 import { installRealtimeTestDom } from '../test-support/realtime-stream-harness.tsx';
 import { mountCallHook, type RecordedCall } from '../test-support/trpc-call-harness.tsx';
@@ -111,6 +112,16 @@ test('a second press on a versioned record carries the version the first one mad
     await page.answer(0, { version: 8 });
     expect(page.versions).toEqual([7, 8]);
     await page.unmount();
+});
+
+test('a refusal that arrives after leaving is said in a toast', async () => {
+    const page = await mountSwitch();
+    await page.press(true);
+    await page.unmount();
+    await page.refuse(0, 'Only an Owner can do that.');
+    expect(toastQueue.visibleToasts.map(({ content }) => content.description)).toEqual([
+        'Only an Owner can do that.',
+    ]);
 });
 
 type Settle = ReturnType<typeof Promise.withResolvers<unknown>>;

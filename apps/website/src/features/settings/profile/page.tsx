@@ -6,7 +6,7 @@ import * as React from 'react';
 import { useHumanAvatar } from '../../../hooks/members/use-avatar-set.ts';
 import { useHumanIdentity } from '../../../hooks/members/use-human-identity.ts';
 import { useMembers } from '../../../hooks/servers/use-members.ts';
-import { useFieldDraft } from '../../../hooks/use-field-draft.ts';
+import { useSavedField } from '../../../hooks/use-saved-field.ts';
 import { useSignOut } from '../../auth/use-sign-out.ts';
 import { AvatarPicker } from '../../avatars/avatar-picker.tsx';
 import { humanDisplayName } from '../../servers/human-identity.ts';
@@ -52,43 +52,34 @@ export function ProfileSettings({ serverId }: { serverId: string }) {
 
 function ProfileIdentity({ serverId, viewer }: { serverId: string; viewer: ServerMember }) {
     const [avatarError, setAvatarError] = React.useState<string | null>(null);
-    const displayName = useFieldDraft(viewer.displayName ?? '');
     const [suggestedHandle] = React.useState(() =>
         suggestParticipantHandle(viewer.displayName, viewer.email?.split('@')[0])
     );
-    const handle = useFieldDraft(viewer.handle ?? suggestedHandle);
     const { setAvatar } = useHumanAvatar(serverId, viewer.userId);
-    const updateProfile = useHumanIdentity(serverId, viewer.userId);
+    const { save } = useHumanIdentity(serverId, viewer.userId);
     const description = viewer.description ?? '';
-
-    const saveDisplayName = () => {
-        const nextName = displayName.value.trim();
-
-        if (!nextName || nextName === viewer.displayName) {
-            displayName.revert();
-            return;
-        }
-
-        void displayName.commit(() => updateProfile.save({ description, displayName: nextName }));
-    };
-
-    const saveHandle = () => {
-        const parsed = participantHandleSchema.safeParse(handle.value);
-        const nextDisplayName = displayName.value.trim() || viewer.displayName;
-
-        if (!(parsed.success && nextDisplayName) || parsed.data === viewer.handle) {
-            handle.revert();
-            return;
-        }
-
-        void handle.commit(() =>
-            updateProfile.save({
-                description,
-                displayName: nextDisplayName,
-                handle: parsed.data,
-            })
-        );
-    };
+    const draftKey = `server:${serverId}:member:${viewer.userId}`;
+    const displayName = useSavedField({
+        draftKey: `${draftKey}:displayName`,
+        save: (next) => save({ description, displayName: next }),
+        saved: viewer.displayName ?? '',
+    });
+    const shownName = displayName.value.trim() || viewer.displayName;
+    const handle = useSavedField({
+        draftKey: `${draftKey}:handle`,
+        invalid: handleIssue,
+        save: async (next) => {
+            if (shownName) {
+                await save({
+                    description,
+                    displayName: shownName,
+                    handle: participantHandleSchema.parse(next),
+                });
+            }
+        },
+        saved: viewer.handle ?? '',
+        suggested: suggestedHandle,
+    });
 
     return (
         <ItemCardGroup>
@@ -119,18 +110,16 @@ function ProfileIdentity({ serverId, viewer }: { serverId: string; viewer: Serve
                     <ItemCard.Description className="whitespace-normal">
                         {displayNameDescription}
                     </ItemCard.Description>
-                    <SettingsRowError>{updateProfile.error?.message}</SettingsRowError>
+                    <SettingsRowError>{displayName.error}</SettingsRowError>
                 </ItemCard.Content>
                 <ItemCard.Action>
                     <TextField
+                        {...displayName.field}
                         aria-label="Display name"
                         isRequired
                         maxLength={80}
-                        onBlur={saveDisplayName}
-                        onChange={displayName.change}
-                        value={displayName.value}
                     >
-                        <Input placeholder="Your name" />
+                        <Input {...displayName.input} placeholder="Your name" />
                     </TextField>
                 </ItemCard.Action>
             </ItemCard>
@@ -141,28 +130,22 @@ function ProfileIdentity({ serverId, viewer }: { serverId: string; viewer: Serve
                     <ItemCard.Description className="whitespace-normal">
                         {handleDescription}
                     </ItemCard.Description>
-                    <SettingsRowError>{updateProfile.error?.message}</SettingsRowError>
+                    <SettingsRowError>{handle.error}</SettingsRowError>
                 </ItemCard.Content>
                 <ItemCard.Action>
-                    <TextField
-                        aria-label="Handle"
-                        isInvalid={
-                            handle.value.length > 0 &&
-                            !participantHandleSchema.safeParse(handle.value).success
-                        }
-                        isRequired
-                        maxLength={31}
-                        onBlur={saveHandle}
-                        onChange={handle.change}
-                        value={handle.value}
-                    >
-                        <Input placeholder="your-handle" />
+                    <TextField {...handle.field} aria-label="Handle" isRequired maxLength={31}>
+                        <Input {...handle.input} placeholder="your-handle" />
                     </TextField>
                 </ItemCard.Action>
             </ItemCard>
             <TimezoneRow serverId={serverId} timezone={viewer.timezone} userId={viewer.userId} />
         </ItemCardGroup>
     );
+}
+
+function handleIssue(typed: string) {
+    const parsed = participantHandleSchema.safeParse(typed);
+    return typed ? parsed.error?.issues[0]?.message : null;
 }
 
 function AccountSection() {
