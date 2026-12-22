@@ -22,6 +22,8 @@ const ownedReads = new Set([
     'chat.search',
     'chat.unreadPreviews',
     'chat.markRead',
+    'server.changes',
+    'task.get',
 ]);
 
 test('A: one failed stream restarts alone and recovers only its owned reads', async ({ page }) => {
