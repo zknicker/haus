@@ -3704,6 +3704,23 @@
         line-height: var(--text-sm--line-height);
     }
 
+    .modal__header--device {
+        gap: 0;
+        padding-inline: calc(var(--spacing) * 6);
+        margin-bottom: calc(var(--spacing) * 2);
+        text-align: center;
+        overflow-wrap: anywhere;
+    }
+
+    .modal__header--device > .modal__heading {
+        font-size: var(--text-base);
+        line-height: var(--text-base--line-height);
+    }
+
+    .modal__header--device > p {
+        margin-block-start: 0;
+    }
+
     .item-card-group--catalog .item-card__icon svg,
     .modal__icon--product svg,
     .connection-hero-mark svg {

@@ -58,10 +58,10 @@ export function LiveSetupDialog({
             <Modal.Container scroll="inside" size="md">
                 <Modal.Dialog>
                     <Modal.CloseTrigger />
-                    <Modal.Header>
+                    <Modal.Header className="modal__header--device">
                         <Modal.Heading>Live view</Modal.Heading>
                         {device && device.health !== 'offline' && device.canEnableComputerUse ? (
-                            <p>Watch your Agent work on {computerLabel(device)}.</p>
+                            <p>{computerLabel(device)}</p>
                         ) : null}
                     </Modal.Header>
                     <Modal.Body>
