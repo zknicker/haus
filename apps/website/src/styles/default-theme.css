@@ -1129,6 +1129,7 @@
     }
 
     .workspace-tab-row-end {
+        gap: calc(var(--spacing) * 2);
         display: flex;
         flex-shrink: 0;
         margin-inline-start: auto;
