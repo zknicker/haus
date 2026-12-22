@@ -1647,7 +1647,8 @@
 
     /*
      * The Machine, model, repo and branch chips read in full: a chip that does
-     * not fit the row starts the next one. Only a name wider than the whole
+     * not fit the row starts the next one, a repo taking its branch along so
+     * a branch never stands alone. Only a name wider than the whole
      * row truncates, never its mark. The row counts as one line in Home's
      * centering, so the prompt holds still when a branch name arrives.
      */
@@ -1660,7 +1661,8 @@
         height: calc(var(--text-sm) * var(--text-sm--line-height) + var(--spacing));
     }
 
-    .home-composer__pickers > * {
+    .home-composer__pickers > *,
+    .home-composer__repo > * {
         flex-shrink: 1;
         min-width: 0;
         max-width: 100%;
@@ -2346,9 +2348,14 @@
 
     .modal__dialog,
     .alert-dialog__dialog,
-    .drawer__dialog,
-    .sheet__dialog {
+    .drawer__dialog {
         background-color: var(--surface);
+    }
+
+    /* A closing overlay is already gone to the person using it: the next press reaches the page. */
+    :is(.modal__backdrop, .alert-dialog__backdrop, .drawer__backdrop)[data-exiting="true"],
+    :is(.modal__backdrop, .alert-dialog__backdrop, .drawer__backdrop)[data-exiting="true"] * {
+        pointer-events: none;
     }
 
     :is([data-theme="dark"], .dark)
@@ -3195,7 +3202,7 @@
         padding-inline: 0;
     }
 
-    :is(.modal__dialog, .drawer__dialog, .sheet__dialog, .settings-frame)
+    :is(.modal__dialog, .drawer__dialog, .settings-frame)
         .item-card-group--transparent
         > [data-slot='separator'] {
         background-color: var(--hairline, var(--surface-separator, var(--separator)));
@@ -3792,12 +3799,12 @@
 
     /*
      * A dialog's description is the one muted line under its heading: a plain
-     * `<p>` in a Modal, Drawer or Sheet header. Stock has no part for it, and
+     * `<p>` in a Modal or Drawer header. Stock has no part for it, and
      * HeroUI's examples style it inline, which two dozen dialogs copied in two
      * drifted variants. `haus/heroui-compound-children` keeps call sites from
      * restyling it.
      */
-    :is(.modal__header, .drawer__header, .sheet__header) > p {
+    :is(.modal__header, .drawer__header) > p {
         margin-block-start: calc(var(--spacing) * 1.5);
         color: var(--muted);
         font-size: var(--text-sm);
@@ -4402,11 +4409,24 @@
     .drawer__dialog--issue .drawer__header {
         flex-direction: row;
         align-items: center;
-        margin-inline-end: calc(var(--spacing) * 8);
     }
 
     .drawer__dialog--issue .drawer__heading {
         margin-inline-end: auto;
+    }
+
+    .drawer__dialog--issue .drawer__close-trigger {
+        position: static;
+    }
+
+    /* The panel is the Issue page: its ink, and its text on the heading's edge. */
+    .drawer__dialog--issue .drawer__body {
+        margin-inline: calc(var(--spacing) * -4 - 3px);
+        color: var(--foreground);
+    }
+
+    .drawer__dialog--issue .issue-page {
+        padding-inline: calc(var(--spacing) * 4);
     }
 
     /*

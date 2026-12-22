@@ -1,6 +1,7 @@
 import { issueCodeSchema } from '@haus/api';
 import { Drawer } from '@heroui/react';
 import { useSearchParams } from 'react-router-dom';
+import { useHeld } from '../../hooks/use-held.ts';
 import { useSetSearchParam } from './issue-filter-select.tsx';
 import { IssueBandControls, IssuePage } from './issue-page.tsx';
 
@@ -12,11 +13,12 @@ export function useInspectIssue() {
 export function IssueDrawer() {
     const [params] = useSearchParams();
     const setParam = useSetSearchParam();
-    const code = issueCodeSchema.safeParse(params.get('issue')).data;
+    const code = issueCodeSchema.safeParse(params.get('issue')).data ?? null;
+    const shown = useHeld(code);
     return (
         <Drawer.Backdrop
             isDismissable
-            isOpen={Boolean(code)}
+            isOpen={code !== null}
             onOpenChange={(open) => {
                 if (!open) {
                     setParam('issue', null);
@@ -25,15 +27,15 @@ export function IssueDrawer() {
         >
             <Drawer.Content placement="right">
                 <Drawer.Dialog className="drawer__dialog--issue" aria-label="Issue details">
-                    <Drawer.CloseTrigger />
-                    {code ? (
+                    {shown ? (
                         <>
                             <Drawer.Header>
                                 <Drawer.Heading>Issue</Drawer.Heading>
-                                <IssueBandControls code={code} />
+                                <IssueBandControls code={shown} />
+                                <Drawer.CloseTrigger />
                             </Drawer.Header>
                             <Drawer.Body>
-                                <IssuePage code={code} key={code} />
+                                <IssuePage code={shown} key={shown} />
                             </Drawer.Body>
                         </>
                     ) : null}

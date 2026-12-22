@@ -1,5 +1,5 @@
 import { type Agent, type Trigger, triggerTitleMaxLength } from '@haus/api';
-import { Button, FieldError, Form, Input, Label, Sheet, TextArea, TextField } from '@heroui/react';
+import { Button, FieldError, Form, Input, Label, Drawer, TextArea, TextField } from '@heroui/react';
 import * as React from 'react';
 import { ConfirmDialog } from '../../../components/ui/confirm-dialog.tsx';
 import { useTriggerRotate } from '../../../hooks/members/use-trigger-rotate.ts';
@@ -60,11 +60,11 @@ export function TriggerDetailPanel({
 
     return (
         <>
-            <Sheet.Header>
-                <Sheet.Heading>{trigger.title}</Sheet.Heading>
+            <Drawer.Header>
+                <Drawer.Heading>{trigger.title}</Drawer.Heading>
                 <p>{`${triggerKindLabel(trigger.kind)} trigger`}</p>
-            </Sheet.Header>
-            <Sheet.Body>
+            </Drawer.Header>
+            <Drawer.Body>
                 <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
                     {minted ? <TriggerWebhookCard secret={minted} /> : null}
                     <Form
@@ -144,8 +144,8 @@ export function TriggerDetailPanel({
                         serverId={serverId}
                     />
                 </div>
-            </Sheet.Body>
-            <Sheet.Footer>
+            </Drawer.Body>
+            <Drawer.Footer>
                 <Button onPress={() => setConfirm('delete')} type="button" variant="danger-soft">
                     Delete
                 </Button>
@@ -155,7 +155,7 @@ export function TriggerDetailPanel({
                 <Button form={TRIGGER_DETAIL_FORM_ID} isDisabled={!edit.canSave} type="submit">
                     Save
                 </Button>
-            </Sheet.Footer>
+            </Drawer.Footer>
             <ConfirmDialog
                 body="The current secret stops working immediately. Anything still using it needs the new one."
                 confirmLabel="Rotate Secret"

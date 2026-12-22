@@ -6,7 +6,7 @@ import {
     Form,
     Input,
     Label,
-    Sheet,
+    Drawer,
     TextArea,
     TextField,
 } from '@heroui/react';
@@ -110,11 +110,11 @@ export function TriggerCreatePanel({
 
     return (
         <>
-            <Sheet.Header>
-                <Sheet.Heading>New trigger</Sheet.Heading>
+            <Drawer.Header>
+                <Drawer.Heading>New trigger</Drawer.Heading>
                 <p>Wake {agent.displayName} when something outside Haus happens.</p>
-            </Sheet.Header>
-            <Sheet.Body>
+            </Drawer.Header>
+            <Drawer.Body>
                 <Form
                     className="grid gap-6"
                     id={TRIGGER_CREATE_FORM_ID}
@@ -194,8 +194,8 @@ export function TriggerCreatePanel({
                         </Alert>
                     ) : null}
                 </Form>
-            </Sheet.Body>
-            <Sheet.Footer>
+            </Drawer.Body>
+            <Drawer.Footer>
                 <Button
                     isDisabled={create.isPending}
                     onPress={() => {
@@ -215,7 +215,7 @@ export function TriggerCreatePanel({
                 >
                     Create
                 </Button>
-            </Sheet.Footer>
+            </Drawer.Footer>
         </>
     );
 }

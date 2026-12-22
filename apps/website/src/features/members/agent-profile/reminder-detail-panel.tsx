@@ -1,5 +1,5 @@
 import { REMINDER_HISTORY_RETENTION_DAYS, type Reminder } from '@haus/api';
-import { Button, Sheet } from '@heroui/react';
+import { Button, Drawer } from '@heroui/react';
 import * as React from 'react';
 import { ConfirmDialog } from '../../../components/ui/confirm-dialog.tsx';
 import { reminderDescription } from './agent-reminder-model.ts';
@@ -32,11 +32,11 @@ export function ReminderDetailPanel({
 
     return (
         <>
-            <Sheet.Header>
-                <Sheet.Heading>{reminder.title}</Sheet.Heading>
+            <Drawer.Header>
+                <Drawer.Heading>{reminder.title}</Drawer.Heading>
                 <p>{reminderKindLabel(kind)}</p>
-            </Sheet.Header>
-            <Sheet.Body>
+            </Drawer.Header>
+            <Drawer.Body>
                 <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
                     <ReminderScheduleGroup reminder={reminder} serverId={serverId} />
                     {instructions ? <ReminderInstructionsGroup text={instructions} /> : null}
@@ -53,15 +53,15 @@ export function ReminderDetailPanel({
                         />
                     ) : null}
                 </div>
-            </Sheet.Body>
-            <Sheet.Footer>
+            </Drawer.Body>
+            <Drawer.Footer>
                 <Button onPress={() => setConfirming(true)} type="button" variant="danger-soft">
                     Cancel Reminder
                 </Button>
                 <Button onPress={onClose} type="button" variant="secondary">
                     Close
                 </Button>
-            </Sheet.Footer>
+            </Drawer.Footer>
             <ConfirmDialog
                 body={
                     kind === 'once'

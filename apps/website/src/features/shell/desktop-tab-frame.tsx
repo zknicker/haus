@@ -17,6 +17,7 @@ import { NewTabPage } from './new-tab-page.tsx';
 import { ShellFrame, SidePaneProvider } from './shell-side-pane.tsx';
 import { ShellTopbar, TopbarProvider } from './shell-topbar.tsx';
 import { TabErrorBoundary } from './tab-error-boundary.tsx';
+import { TabOverlays } from './tab-overlays.tsx';
 import { IsolatedTabRouter } from './tab-router.tsx';
 import { useDesktopShell, useTabNavigator } from './use-tab-navigator.ts';
 import { useTabScrollMemory } from './use-tab-scroll-memory.ts';
@@ -44,23 +45,25 @@ export const DesktopTabFrame = React.memo(function DesktopTabFrame({
     }
     return (
         <TopbarProvider>
-            <React.Activity mode={visible ? 'visible' : 'hidden'}>
-                <TabPresenceContext value={presence}>
-                    <div
-                        className="desktop-tab-frame"
-                        data-desktop-tab-id={tabId}
-                        data-frame-pane={pane}
-                        onFocusCapture={focus}
-                        onPointerDownCapture={focus}
-                        ref={frame}
-                    >
-                        <TabIdContext value={tabId}>
-                            <ShellTopbar />
-                            <TabPage entry={entry} tabId={tabId} />
-                        </TabIdContext>
-                    </div>
-                </TabPresenceContext>
-            </React.Activity>
+            <TabOverlays visible={visible}>
+                <React.Activity mode={visible ? 'visible' : 'hidden'}>
+                    <TabPresenceContext value={presence}>
+                        <div
+                            className="desktop-tab-frame"
+                            data-desktop-tab-id={tabId}
+                            data-frame-pane={pane}
+                            onFocusCapture={focus}
+                            onPointerDownCapture={focus}
+                            ref={frame}
+                        >
+                            <TabIdContext value={tabId}>
+                                <ShellTopbar />
+                                <TabPage entry={entry} tabId={tabId} />
+                            </TabIdContext>
+                        </div>
+                    </TabPresenceContext>
+                </React.Activity>
+            </TabOverlays>
         </TopbarProvider>
     );
 });

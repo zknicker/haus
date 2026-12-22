@@ -33,7 +33,6 @@ test('no dark theme puts its menus back on its card color', () => {
 test('dialogs stand on the card color, so a menu opened in one lifts off it', () => {
     const dialogs = blockAfter('    .modal__dialog,\n    .alert-dialog__dialog,');
     expect(dialogs).toContain('.drawer__dialog');
-    expect(dialogs).toContain('.sheet__dialog');
     expect(dialogs).toContain('background-color: var(--surface);');
 });
 

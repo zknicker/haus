@@ -25,7 +25,7 @@ export function HomeRepoPickers({
     const { server } = useServerContext();
     const navigate = useNavigate();
     return (
-        <>
+        <div className="home-composer__repo flex items-center gap-2">
             <InlineSelect
                 aria-label="Repository"
                 onChange={(next) => {
@@ -97,7 +97,7 @@ export function HomeRepoPickers({
                     serverId={serverId}
                 />
             ) : null}
-        </>
+        </div>
     );
 }
 

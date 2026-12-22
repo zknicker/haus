@@ -1,5 +1,5 @@
 import type { Agent, Trigger } from '@haus/api';
-import { Sheet } from '@heroui/react';
+import { Drawer } from '@heroui/react';
 import * as React from 'react';
 import { useTriggerDelete } from '../../../hooks/members/use-trigger-delete.ts';
 import { useHeld } from '../../../hooks/use-held.ts';
@@ -24,25 +24,25 @@ export function TriggerSheet({
     const { reveal, secret } = useTriggerSecret(mode);
     const remove = useTriggerDelete(serverId, agent.id);
     const shown = useHeld(mode);
-    const dialog = React.useRef<HTMLDivElement>(null);
-    const takeFocus = () => dialog.current?.focus();
+    const content = React.useRef<HTMLDivElement>(null);
+    const takeFocus = () => content.current?.closest<HTMLElement>('[role="dialog"]')?.focus();
 
     const close = () => onOpenChange(false);
 
     return (
-        <Sheet
+        <Drawer.Backdrop
+            isDismissable
             isOpen={mode !== null}
             onOpenChange={(open) => {
                 if (!open) {
                     close();
                 }
             }}
-            placement="right"
         >
-            <Sheet.Backdrop>
-                <Sheet.Content className="w-[34rem]">
-                    <Sheet.Dialog ref={dialog}>
-                        <Sheet.CloseTrigger />
+            <Drawer.Content placement="right">
+                <Drawer.Dialog className="w-[34rem]">
+                    <Drawer.CloseTrigger />
+                    <div className="contents" ref={content}>
                         {shown?.kind === 'create' ? (
                             <TriggerCreatePanel
                                 agent={agent}
@@ -72,9 +72,9 @@ export function TriggerSheet({
                                 trigger={shown.trigger}
                             />
                         ) : null}
-                    </Sheet.Dialog>
-                </Sheet.Content>
-            </Sheet.Backdrop>
-        </Sheet>
+                    </div>
+                </Drawer.Dialog>
+            </Drawer.Content>
+        </Drawer.Backdrop>
     );
 }
