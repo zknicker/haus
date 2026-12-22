@@ -92,7 +92,7 @@ export function useCurrentAgentActivity(
             ),
         [liveState, query.data?.activities, serverId]
     );
-    return { ...query, data: query.data ? { activities } : query.data };
+    return { data: query.data ? { activities } : undefined, isSuccess: query.isSuccess };
 }
 
 export function AgentActivityProvider({

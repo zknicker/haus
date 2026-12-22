@@ -34,7 +34,7 @@ fails, cut a new release for it: the ones that worked are tagged and will not re
   it ships Server and Computer together, and Computer publishes first. Frames parse strictly, so even
   a new field needs a bump. No test catches a missed one.
 - **App**: bump `appProtocolVersion` (TypeScript) and `HausAppProtocol.version` (Swift) together. The
-  Server refuses clients that differ, and nothing compares the two.
+  Server refuses clients that differ.
 - **Removing an old Computer path** takes three releases: a Server that accepts both, the new Computer
   installed everywhere, then a Server without the old path. Roll back in the opposite order.
 

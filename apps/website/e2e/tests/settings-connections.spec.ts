@@ -45,7 +45,9 @@ test('hides added presets and allows deleting every preset account', async ({ pa
     const explore = exploreDialog(page);
     const recommendation = (description: string) =>
         explore.locator('.item-card').filter({ hasText: description });
-    const merchbase = recommendation('Query the MerchBase product catalog, designs, and sales.');
+    const merchbase = explore
+        .locator('.item-card')
+        .filter({ has: page.getByRole('button', { exact: true, name: 'Add MerchBase' }) });
     await openExplore(page);
     await merchbase.getByRole('button', { exact: true, name: 'Add MerchBase' }).click();
     await expect(merchbase).toHaveCount(0);
@@ -59,7 +61,7 @@ test('hides added presets and allows deleting every preset account', async ({ pa
     await page.reload();
     await expect(connection).toBeVisible();
     await openExplore(page);
-    await expect(recommendation('Look up Amazon products')).toHaveCount(1);
+    await expect(explore.getByRole('button', { exact: true, name: 'Add Gmail' })).toBeVisible();
     await expect(merchbase).toHaveCount(0);
     const addPreset = explore
         .locator('.item-card')

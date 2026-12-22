@@ -28,7 +28,8 @@ export function GithubUnlinkDialog({
         shown && triggers.data ? triggersOnInstallation(triggers.data, shown.id) : [];
 
     return (
-        <AlertDialog
+        <AlertDialog.Backdrop
+            isDismissable
             isOpen={installation !== null}
             onOpenChange={(open) => {
                 if (!open) {
@@ -36,40 +37,38 @@ export function GithubUnlinkDialog({
                 }
             }}
         >
-            <AlertDialog.Backdrop isDismissable>
-                <AlertDialog.Container size="sm">
-                    <AlertDialog.Dialog>
-                        <AlertDialog.Header>
-                            <AlertDialog.Icon status="danger" />
-                            <AlertDialog.Heading>Unlink {login}?</AlertDialog.Heading>
-                        </AlertDialog.Header>
-                        <AlertDialog.Body>
-                            {triggers.data ? githubUnlinkBody(dependents) : null}
-                        </AlertDialog.Body>
-                        <AlertDialog.Footer>
-                            <Button isDisabled={unbind.isPending} slot="close" variant="secondary">
-                                Cancel
-                            </Button>
-                            <Button
-                                isDisabled={!triggers.data}
-                                isPending={unbind.isPending}
-                                onPress={() => {
-                                    if (!installation) {
-                                        return;
-                                    }
-                                    void unbind
-                                        .unbind(installation.id)
-                                        .then(onClose)
-                                        .catch(() => undefined);
-                                }}
-                                variant="danger"
-                            >
-                                Unlink
-                            </Button>
-                        </AlertDialog.Footer>
-                    </AlertDialog.Dialog>
-                </AlertDialog.Container>
-            </AlertDialog.Backdrop>
-        </AlertDialog>
+            <AlertDialog.Container size="sm">
+                <AlertDialog.Dialog>
+                    <AlertDialog.Header>
+                        <AlertDialog.Icon status="danger" />
+                        <AlertDialog.Heading>Unlink {login}?</AlertDialog.Heading>
+                    </AlertDialog.Header>
+                    <AlertDialog.Body>
+                        {triggers.data ? githubUnlinkBody(dependents) : null}
+                    </AlertDialog.Body>
+                    <AlertDialog.Footer>
+                        <Button isDisabled={unbind.isPending} slot="close" variant="secondary">
+                            Cancel
+                        </Button>
+                        <Button
+                            isDisabled={!triggers.data}
+                            isPending={unbind.isPending}
+                            onPress={() => {
+                                if (!installation) {
+                                    return;
+                                }
+                                void unbind
+                                    .unbind(installation.id)
+                                    .then(onClose)
+                                    .catch(() => undefined);
+                            }}
+                            variant="danger"
+                        >
+                            Unlink
+                        </Button>
+                    </AlertDialog.Footer>
+                </AlertDialog.Dialog>
+            </AlertDialog.Container>
+        </AlertDialog.Backdrop>
     );
 }

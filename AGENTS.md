@@ -45,16 +45,13 @@ When the change is done, pick checks from
 
 ## Traps nothing catches
 
-- **App protocol**: bump `appProtocolVersion` (`packages/haus-api/src/app-protocol.ts`) and
-  `HausAppProtocol.version` (`AppConfig.swift`) together.
 - **Computer protocol**: frames parse strictly, so a new field needs a bump in
   `packages/haus-api/computer-protocol.json`.
 - **Agent API and runner payloads**: whoever receives them must tolerate new Server fields. Never parse
   them with the Server's strict schema.
 - **Swift models and fixtures are written by hand.** Changing a `haus-api` shape fails no Swift test.
-- **Dialogs**: put `isOpen` and `isDismissable` on `Modal.Backdrop` or `Drawer.Backdrop`.
-- **Hooks**: never put a tRPC utils path in a dependency array, because each access is a new object.
-  Return named fields, never a spread query result, which re-renders on every fetch.
+
+When you find a new trap, add a lint rule or a test for it. List it here only if neither can catch it.
 
 ## Agent tooling
 
