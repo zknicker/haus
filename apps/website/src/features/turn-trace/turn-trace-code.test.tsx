@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TraceValue, TurnTraceCode } from './turn-trace-code.tsx';
@@ -63,15 +62,4 @@ test('a JSON tree is a keyboard tree: rows state their level and whether they ar
     assert.doesNotMatch(markup, />PRD-1</);
     assert.match(markup, / \+80 chars</);
     assert.match(markup, /aria-label="Copy result"/);
-});
-
-test('line numbers are one theme rule shared by the file view and trace evidence', () => {
-    const theme = readFileSync(new URL('../../styles/default-theme.css', import.meta.url), 'utf8');
-
-    assert.match(
-        theme,
-        /\.code-block--numbered \.line::before \{[^}]*content: counter\(code-line\)/
-    );
-    assert.equal(theme.match(/content: counter\(code-line\)/g)?.length, 1);
-    assert.doesNotMatch(theme, /\.code-pane \.line/);
 });

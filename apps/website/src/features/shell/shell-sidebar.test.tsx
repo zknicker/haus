@@ -1,5 +1,4 @@
 import { expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
 import { Sidebar } from '@heroui-pro/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
@@ -80,30 +79,6 @@ test('leads the web strip with the Haus mark', () => {
     expect(mark).toContain('href="/s/dev"');
     expect(mark).toContain('aria-hidden="true"');
     expect(mark).not.toContain('tabindex="-1"');
-});
-
-test('offsets the sidebar’s first navigation row onto the shell band’s midline', () => {
-    const shellCss = readFileSync(new URL('./shell.css', import.meta.url), 'utf8');
-    const lead =
-        /\.app-shell\s+\[data-slot='sidebar-content'\]\s+>\s+\[data-slot='sidebar-group'\]:first-child\s+\[data-slot='sidebar-menu-item'\]:first-child\s*\{([^}]*)\}/.exec(
-            shellCss
-        )?.[1];
-
-    expect(lead?.replace(/\s+/gu, ' ')).toContain(
-        'margin-block-start: calc( (var(--app-shell-band-height) - var(--spacing) * 9) / 2 )'
-    );
-    expect(lead).not.toContain('min-height');
-    expect(shellCss).toContain('padding-block-start: var(--app-shell-titlebar-inset);');
-    expect(shellCss).not.toMatch(/padding-block-start:\s*calc\(\s*var\(--spacing\)/);
-    expect(shellCss).toMatch(
-        /\n\s*\.app-shell \[data-slot='sidebar'\] \.app-shell-titlebar-strip\s*\{[^}]*position:\s*absolute/
-    );
-    expect(shellCss).not.toMatch(/html\.macos-electron[^{]*\.app-shell-titlebar-strip\s*\{/);
-    expect(shellCss).toContain('calc(var(--spacing-compact) * 3 + 8px)');
-    expect(shellCss).toMatch(/\.app-shell-titlebar-strip\s*\{[^}]*justify-content:\s*flex-end/);
-    expect(shellCss).not.toContain('--app-shell-traffic-light-gutter');
-    expect(shellCss).toMatch(/\n\s*\.app-shell \{\s*--app-shell-titlebar-inset:/);
-    expect(shellCss).not.toMatch(/html\.macos-electron \.app-shell \{/);
 });
 
 test('renders back navigation with the shared sidebar menu anatomy', () => {

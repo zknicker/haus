@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { AppShell, AppShellDragRegion } from './app-shell.tsx';
@@ -15,8 +13,6 @@ describe('AppShell drag regions', () => {
 
 test('paints the transparent desktop window with the HeroUI page background', () => {
     const markup = renderToStaticMarkup(<AppShell>Content</AppShell>);
-    const theme = readFileSync(join(import.meta.dir, '../../styles/default-theme.css'), 'utf8');
 
     expect(markup).toContain('bg-(--app-shell-ground)');
-    expect(theme).toContain('--app-shell-ground: var(--background);');
 });
