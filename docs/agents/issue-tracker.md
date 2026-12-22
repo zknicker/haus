@@ -1,22 +1,26 @@
 ---
-summary: Track outcomes in Haus Issues and work on them in Task conversations.
+summary: Where work is tracked. Outcomes are Haus Issues, and Tasks are the conversations that do them.
 read_when:
-  - using issue-writing, PRD, or triage skills in this repo
-  - changing where Haus agent-skill issues are tracked
+  - using an issue-writing, PRD or triage skill in this repo
+  - starting, linking or closing tracked work
 ---
 
 # Issue tracker
 
-An Issue tracks an outcome. A Task is the conversation where an Agent works toward it.
-Use `haus issue list --all` to check for existing work and `haus issue show GEN-12`
-to read it. Publish a new outcome with `haus issue create --title "…"` in its Project.
-Triage labels, priorities and status belong to the Issue.
+When a skill says "issue tracker", it means Haus Issues (`haus issue`). `haus task` starts an Agent
+conversation instead.
 
-A backlog Issue can wait without a Task. To delegate a ready Issue, use
-`haus task start --issue GEN-12 --target "#channel" --from <messageId>`.
-That starts a conversation and moves the Issue to In progress. Link additional Tasks with
-`haus issue link GEN-12 --task k3mq7xta`. A standalone lookup needs no Issue.
+- Look first: `haus issue list --all`, `haus issue show GEN-12`.
+- File an outcome: `haus issue create --title "…"` in its Project. It can wait without a Task.
+- Hand it to an Agent: `haus task start --issue GEN-12 --target "#channel" --from <messageId>`. The
+  Issue moves to In progress. Link more Tasks with `haus issue link GEN-12 --task k3mq7xta`.
+- Read a Task: `haus message read --target task:k3mq7xta`. A one-off lookup needs no Issue.
+- Close it after checking the outcome: `haus issue update GEN-12 --state done`. A merge can still
+  leave a deploy or review open.
 
-Verify the outcome before `haus issue update GEN-12 --state done`. A merge alone may
-leave deployment or review outstanding. Read a Task with `haus message read --target task:k3mq7xta`.
-See [Issues](../features/issues.md) and [Tasks](../features/tasks.md).
+Triage labels go on Issues, never Tasks: `needs-triage`, `needs-info`, `ready-for-agent`,
+`ready-for-human`, `wontfix`.
+
+Skills that ask for domain docs or ADRs should read [CONTEXT.md](../../CONTEXT.md) for terms and
+[decisions](../decisions.md) for reasons. There is no ADR folder. Add to `decisions.md` only when the
+choice is live in the code and someone would undo it without the reason.

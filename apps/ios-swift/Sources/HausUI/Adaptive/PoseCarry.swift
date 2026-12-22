@@ -1,8 +1,8 @@
 import Foundation
 import SwiftUI
 
-/// What a screen holds that must outlive a pose change (specs/ios-app.md,
-/// Pose changes). Folding or unfolding the Duo moves every tab between its
+/// What a screen holds that must outlive a pose change.
+/// Folding or unfolding the Duo moves every tab between its
 /// stack and its split, which mounts its screens afresh. The shell calls
 /// `carry()` just before, while the old screens are still mounted, and each
 /// new screen takes back what the one under the same key held: a scroll

@@ -1,7 +1,7 @@
 import HausModels
 
 /// Which Server is active, decided from the Server list and the persisted
-/// choice, never from list order alone (specs/ios-app.md, Server lifecycle).
+/// choice, never from list order alone.
 public enum ServerSelection {
     /// The persisted Server while the viewer still belongs to it, else the
     /// first Server listed.

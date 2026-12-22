@@ -55,7 +55,7 @@ test("a checkout's session is a Captain, or a Task with its short id and title",
     }
 });
 
-test('a linked folder names who linked it and a Haus clone names nobody', () => {
+test('only a linked folder needs to name who linked it', () => {
     const base = {
         addedAt: '2026-11-30T12:00:00.000Z',
         computerId: 'cmp_1',
@@ -66,9 +66,6 @@ test('a linked folder names who linked it and a Haus clone names nobody', () => 
     expect(repoFolderSchema.parse({ ...base, addedBy, kind: 'linked' }).kind).toBe('linked');
     expect(repoFolderSchema.parse({ ...base, kind: 'haus-clone' }).kind).toBe('haus-clone');
     expect(repoFolderSchema.safeParse({ ...base, kind: 'linked' }).success).toBe(false);
-    expect(repoFolderSchema.safeParse({ ...base, addedBy, kind: 'haus-clone' }).success).toBe(
-        false
-    );
 });
 
 test('a checkout names its repo and ref, and only the Server sets its source', () => {

@@ -1219,8 +1219,8 @@ paths:
       tags: [Agent CLI]
       summary: Start a crew Task from an Issue or a brief.
       description: >-
-        A Captain starts a Task, a fresh agent session with its own chat, in its home Project
-        (ADR 0062). The Task gets a short id, a Machine and a model, and its first turn is queued.
+        A Captain starts a Task, a fresh agent session with its own chat, in its home Project.
+        The Task gets a short id, a Machine and a model, and its first turn is queued.
         An Issue in another Project is refused with `TASK_PROJECT_NOT_HOME`, and one someone else
         holds with `ISSUE_TAKEN`. An active Task can start a child with a brief in its own
         chat. It inherits the Project, Machine and declared checkout. Two levels and four open
@@ -1704,66 +1704,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AgentSkillViewResponse'
-        default:
-          $ref: '#/components/responses/AgentError'
-  /api/agent/skills/create:
-    post:
-      operationId: createAgentSkill
-      tags: [Agent CLI]
-      summary: Create an agent-authored skill.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AgentSkillCreateRequest'
-      responses:
-        '200':
-          description: Created skill.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AgentSkillCreateResponse'
-        default:
-          $ref: '#/components/responses/AgentError'
-  /api/agent/skills/patch:
-    post:
-      operationId: patchAgentSkill
-      tags: [Agent CLI]
-      summary: Replace an owned skill's SKILL.md.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AgentSkillPatchRequest'
-      responses:
-        '200':
-          description: Skill file change.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AgentSkillChangeResponse'
-        default:
-          $ref: '#/components/responses/AgentError'
-  /api/agent/skills/write-file:
-    post:
-      operationId: writeAgentSkillFile
-      tags: [Agent CLI]
-      summary: Write an owned skill support file.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AgentSkillWriteFileRequest'
-      responses:
-        '200':
-          description: Skill file change.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AgentSkillChangeResponse'
         default:
           $ref: '#/components/responses/AgentError'
   /api/events:
@@ -2614,7 +2554,7 @@ components:
         version: { type: integer, minimum: 1 }
     GithubTriggerEvent:
       type: object
-      description: One AND group, ORed with other groups. Event names may repeat. Name patterns accept *, **, and ?; branch @default follows the repository default branch. Exclusions override includes inside the group. Each event takes its own actions and filters; see specs/github-triggers.md#events.
+      description: One AND group, ORed with other groups. Event names may repeat. Name patterns accept *, **, and ?; branch @default follows the repository default branch. Exclusions override includes inside the group. Each event takes its own actions and filters.
       required: [event]
       properties:
         event:
@@ -3153,7 +3093,7 @@ components:
               required: [issue]
               properties: { issue: { type: string } }
       description: >-
-        A Captain starts crew in its home Project (ADR 0062). A todo or in-progress
+        A Captain starts crew in its home Project. A todo or in-progress
         Issue can start the Task alone. A brief posts as the starter's first message and
         starts the turn instead. A parked backlog Issue needs a brief to start work.
       properties:
@@ -3205,7 +3145,7 @@ components:
       additionalProperties: false
       required: [body, task]
       description: >-
-        An agent posts in a Task's chat as itself and wakes the Task (ADR 0062). It spends the
+        An agent posts in a Task's chat as itself and wakes the Task. It spends the
         automation chain.
       properties:
         body: { type: string, minLength: 1, maxLength: 20000 }
@@ -3436,11 +3376,9 @@ components:
     AgentSkillSummary:
       type: object
       additionalProperties: false
-      required: [description, editable, enabledForYou, id, name]
+      required: [description, id, name]
       properties:
         description: { type: string }
-        editable: { type: boolean }
-        enabledForYou: { type: boolean }
         id:
           $ref: '#/components/schemas/AgentSkillId'
         name: { type: string }
@@ -3456,12 +3394,10 @@ components:
     AgentSkillViewResponse:
       type: object
       additionalProperties: false
-      required: [content, description, editable, enabledForYou, hash, id, name, supportFiles]
+      required: [content, description, hash, id, name, supportFiles]
       properties:
         content: { type: string }
         description: { type: string }
-        editable: { type: boolean }
-        enabledForYou: { type: boolean }
         hash: { type: string }
         id:
           $ref: '#/components/schemas/AgentSkillId'
@@ -3475,57 +3411,6 @@ components:
             properties:
               hash: { type: string }
               path: { type: string }
-    AgentSkillCreateRequest:
-      type: object
-      additionalProperties: false
-      required: [content, description, name]
-      properties:
-        content: { type: string, minLength: 1 }
-        description: { type: string, minLength: 1 }
-        name: { type: string, minLength: 1 }
-    AgentSkillCreateResponse:
-      type: object
-      additionalProperties: false
-      required: [skill]
-      properties:
-        skill:
-          $ref: '#/components/schemas/AgentSkillSummary'
-    AgentSkillPatchRequest:
-      type: object
-      additionalProperties: false
-      required: [content, expectedHash, skillId]
-      properties:
-        content: { type: string, minLength: 1 }
-        expectedHash: { type: string, minLength: 1 }
-        skillId:
-          $ref: '#/components/schemas/AgentSkillId'
-    AgentSkillWriteFileRequest:
-      type: object
-      additionalProperties: false
-      required: [content, expectedHash, filePath, skillId]
-      properties:
-        content: { type: string }
-        expectedHash: { type: [string, 'null'], minLength: 1 }
-        filePath: { type: string, minLength: 1 }
-        skillId:
-          $ref: '#/components/schemas/AgentSkillId'
-    AgentSkillChange:
-      type: object
-      additionalProperties: false
-      required: [afterHash, beforeHash, path, skillId]
-      properties:
-        afterHash: { type: string }
-        beforeHash: { type: [string, 'null'] }
-        path: { type: string }
-        skillId:
-          $ref: '#/components/schemas/AgentSkillId'
-    AgentSkillChangeResponse:
-      type: object
-      additionalProperties: false
-      required: [change]
-      properties:
-        change:
-          $ref: '#/components/schemas/AgentSkillChange'
     Id:
       type: string
       minLength: 1

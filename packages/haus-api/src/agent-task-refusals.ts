@@ -1,15 +1,15 @@
 import * as z from 'zod';
 
 /**
- * Agent API refusal codes for Tasks as places (ADR 0053). Each rides an
+ * Agent API refusal codes for Tasks as places. Each rides an
  * `AgentApiError` `code` and carries a message saying why and what to do.
  *
  * - `TASK_PROJECT_NOT_HOME`: a non-generalist Agent started a Task outside its
  *   home Project; work for that Project goes on its board as an Issue assigned to
- *   one of its Captains (ADR 0055, ADR 0067).
+ *   one of its Captains.
  * - `TASK_RECURRING_REMINDER`: a recurring reminder was set on a Task; only a
- *   one-time reminder may anchor on one (decision 16).
- * - `TASK_PROJECT_ARCHIVED`: a Task was restored while its Project is archived (ADR 0062).
+ *   one-time reminder may anchor on one.
+ * - `TASK_PROJECT_ARCHIVED`: a Task was restored while its Project is archived.
  * - `TASK_SEND_NOT_CAPTAIN`: an agent other than a Task's starter messaged it.
  * - `TASK_START_SCOPE`: a child start exceeded its parent’s scope.
  * - `TASK_START_DRAFT_NOT_FOUND`: `sendDraft` named a target with no saved held start.

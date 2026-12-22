@@ -7,7 +7,7 @@ export const DRIVE_WRITE_MAX_BYTES = 50 * 1024 * 1024;
 
 /**
  * `POST /api/agent/drive/write` (`haus drive write`): a Task writes one deliverable under its own
- * folders (specs/tasks.md#drive). It lands as a new revision attributed to the Task, replacing
+ * folders. It lands as a new revision attributed to the Task, replacing
  * whatever revision is current. `requestId` makes a retry land once.
  */
 export const agentDriveWriteInputSchema = z
@@ -27,13 +27,11 @@ export const agentDriveWriteInputSchema = z
     })
     .strict();
 
-export const agentDriveWriteResultSchema = z
-    .object({
-        artifact: artifactMetadataSchema,
-        /** The `drive://` link to paste into a message, which cites this revision once posted. */
-        citation: z.string().min(1),
-    })
-    .strict();
+export const agentDriveWriteResultSchema = z.object({
+    artifact: artifactMetadataSchema,
+    /** The `drive://` link to paste into a message, which cites this revision once posted. */
+    citation: z.string().min(1),
+});
 
 export type AgentDriveWriteInput = z.infer<typeof agentDriveWriteInputSchema>;
 export type AgentDriveWriteResult = z.infer<typeof agentDriveWriteResultSchema>;

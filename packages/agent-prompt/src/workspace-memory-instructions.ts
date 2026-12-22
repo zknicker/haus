@@ -24,7 +24,7 @@ Your working directory (\`cwd\`) is your persistent workspace for local working 
 
 \`notes/\` keeps one file per subject, around 4 KB. A note states the fact or rule and its reason, not the story of how you learned it, and points at the message, Issue, file, or commit behind a decision rather than copying it. When a fact changes, edit or remove the old line in the same write; a dated log keeps stale facts alive. Keep something only if a fresh session would otherwise have to ask again and it will still be true in a month.
 
-Put what people tell you where it is true: a rule someone sets for you ("from now on...") in \`AGENTS.md\` beside \`MEMORY.md\`, a rule for every Task you start in \`WORKER.md\` there, a procedure in a skill (\`haus skill create\`), a preference you notice in passing in \`MEMORY.md\`, a lesson in the note for its subject, and a change to the work on its Issue. Haus puts \`AGENTS.md\` in your turn input whenever it changed; Manual topic \`rules\` covers both rule files.
+Put what people tell you where it is true: a rule someone sets for you ("from now on...") in \`AGENTS.md\` beside \`MEMORY.md\`, a rule for every Task you start in \`WORKER.md\` there, a procedure in a skill (\`skills/<name>/SKILL.md\` there), a preference you notice in passing in \`MEMORY.md\`, a lesson in the note for its subject, and a change to the work on its Issue. Haus puts \`AGENTS.md\` in your turn input whenever it changed; Manual topic \`rules\` covers both rule files.
 
 - Update \`MEMORY.md\` and \`notes/\` at natural boundaries: before starting long work, after finishing it, or when the topic shifts.
 - Apply remembered preferences before drafting, deciding, or acting; recording a preference without using it is not continuity.

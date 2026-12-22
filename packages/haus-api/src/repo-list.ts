@@ -5,8 +5,7 @@ import { repoFolderKindSchema, repoFolderPathSchema, repoNameSchema } from './re
 
 /**
  * Whether the Server's Haus GitHub App can reach a repo, so Haus can clone it
- * and a Captain can push to it and open pull requests
- * (specs/github-app-connection.md#git-on-a-computer):
+ * and a Captain can push to it and open pull requests:
  * - `ready`: a live installation on the owner reaches the repo;
  * - `app-needs-access`: the owner has no live installation (`installation`
  *   null), or the installation is suspended or does not select the repo;
@@ -34,7 +33,7 @@ export type RepoGithubAccess = z.infer<typeof repoGithubAccessSchema>;
 export type RepoGithubAccessStatus = RepoGithubAccess['status'];
 
 /**
- * `repo.list`: every repo on the Server's list (ADR 0064) and the Devices that
+ * `repo.list`: every repo on the Server's list and the Devices that
  * hold a folder for it, from the Server's own records alone. `repo.access`
  * asks GitHub about each repo, and `computer.repoFolderStates` asks a Device
  * about its folders. `canManage` is whether the viewer is an Owner or Admin,

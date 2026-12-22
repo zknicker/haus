@@ -48,6 +48,11 @@ test('Drive is the drive/ folder, synced at turn boundaries', () => {
     );
 });
 
+test('haus skill only reads; skills are written as Drive files', () => {
+    expect(prompt).toContain('13. Skills: `haus skill` (`list`, `view`).');
+    expect(prompt).not.toMatch(/haus skill (create|patch|write-file|delete)/u);
+});
+
 test('profile update also tunes the conversation style and signature emoji', () => {
     expect(prompt).toContain(
         '10. Profiles: `haus profile` (`show`, `update`), which also tunes your conversation style and signature emoji when an Owner or Admin asks.'

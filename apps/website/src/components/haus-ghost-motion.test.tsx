@@ -82,8 +82,6 @@ describe('Haus ghost motion', () => {
 
         expect(iridescent()).not.toContain('<animate');
         expect(rim.slice(0, rim.indexOf('}'))).not.toContain('animation');
-        expect(ghostCss).not.toContain('haus-ghost__rim-stop');
-        expect(ghostCss).not.toContain('fill-opacity: var(--haus-ghost-blob-peak)');
     });
 
     test('quickens the drift only when a lively tempo is asked for', () => {

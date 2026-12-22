@@ -30,11 +30,11 @@ export async function expectStaleEntityReadLoses(page: Page, scene: Scene) {
     await expect.poll(() => held !== null, { timeout: 15_000 }).toBe(true);
     await react('🎉');
     const row = visibleSurface(page).locator(`[data-message-id="${messageId}"]`);
-    await expect(row).toContainText('🎉', { timeout: 15_000 });
+    await expect(row.locator('.reaction-pile')).toContainText('🎉', { timeout: 15_000 });
     await (held as Route | null)?.continue().catch(() => undefined);
     await page.waitForTimeout(500);
-    await expect(row).toContainText('👍');
-    await expect(row).toContainText('🎉');
+    await expect(row.locator('.reaction-pile')).toContainText('👍');
+    await expect(row.locator('.reaction-pile')).toContainText('🎉');
     await page.unroute('**/trpc/**');
 }
 
@@ -60,9 +60,9 @@ export async function expectEventsConverge(page: Page, scene: Scene, proxy: Real
     await react('❤️');
     await react('👍', true);
     const row = visibleSurface(page).locator(`[data-message-id="${scene.anchorId}"]`);
-    await expect(row).toContainText('❤️', { timeout: 15_000 });
-    await expect(row).not.toContainText('👍');
-    await expect(row).toContainText('🎉');
+    await expect(row.locator('.reaction-pile')).toContainText('❤️', { timeout: 15_000 });
+    await expect(row.locator('.reaction-pile')).not.toContainText('👍');
+    await expect(row.locator('.reaction-pile')).toContainText('🎉');
 }
 
 export async function expectDeletedChatPurged(page: Page, scene: Scene) {

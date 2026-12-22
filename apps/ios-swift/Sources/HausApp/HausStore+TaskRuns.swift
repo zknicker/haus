@@ -5,7 +5,7 @@ import HausTransport
 import HausUI
 
 /// A Task chat's run steps. Any reader of the Task chat may read its agent's
-/// turns, outlines and journal (ADR 0048 amendment), so unlike turn details
+/// turns, outlines and journal, so unlike turn details
 /// there is no Owner or Admin gate. Live runs come from `CaptainsModel`, which
 /// `agent.onActivity` already feeds; `agent.onExecutionJournal` is held only
 /// while the chat is open on a live run.

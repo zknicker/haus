@@ -1,6 +1,6 @@
 import Foundation
 
-// Focused realtime payloads (specs/realtime-events.md). Each Chat-family
+// Focused realtime payloads. Each Chat-family
 // stream has its own subscription and its own payload; every payload carries
 // ids and small facts, never rows. The Store answers each one with a read, so
 // a duplicate, late, or reordered event converges on the Server's answer.

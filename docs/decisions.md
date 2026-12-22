@@ -1,0 +1,215 @@
+---
+summary: Choices the code makes on purpose but cannot explain, grouped by area. Each one looks like something to fix until you know the reason.
+read_when:
+  - about to change, simplify, or "fix" behavior that looks odd, missing, or inconsistent
+  - adding a capability Haus seems to lack (threads, private Drive folders, a search key, reactions to PR comments)
+  - touching Agent delivery, sessions, repos, MCP, realtime, Postgres access, or the iPhone transcript and keyboard
+---
+
+# Decisions
+
+Only choices that are live in the code and that someone would plausibly undo without the reason.
+Delete an entry when the code stops doing it. Ideas, history and plans do not belong here.
+
+## Messages and places
+
+- **Every Chat row is written by a human or an Agent and is visible to every reader.** Facts only an
+  Agent should see go in `agent_inbox`. Never add a hidden or Server-authored message.
+- **Every Message carries readable `content`,** whatever its `body_kind`, so older clients and unknown
+  kinds degrade to text. There are no per-kind payload versions.
+- **No Threads.** With several homes for work, Agents needed placement rules and still put results in
+  the wrong place. Channels, DMs, Captain chats and Tasks are the only places.
+- **No Agent-to-Agent DMs.** Agents reach each other where people can see it, and ask another Project
+  through an Issue.
+- **Captains hear and post only in their home Project, their own chat and `#all`.** Outsiders who
+  could be mentioned dropped out of hearing, and follow-ups reached the wrong Captain.
+- **A new Server has only `#all`:** no setup gate or built-in Agent, which would pick a model, Device
+  and role before the Owner has any.
+- **A removed member keeps a revoked membership row,** so authorship and DM history stay intact.
+  Rejoining bumps the stint and hides the old DM from them.
+- **What needs a person is an explicit Decision.** Inferring it from unanswered messages kept chatty
+  Agents' rows up. Decisions have no skip, remind, undo or edit.
+- **A stale view refuses a Decision** instead of holding a draft: an unseen message may already have
+  settled it.
+
+## Agents and sessions
+
+- **A Captain keeps one session across every chat, with no rotation.** Recycling on a cold wake meant
+  a hand-built briefing that competed with engine compaction.
+- **There are no per-chat trust domains.** An Agent may use what it learns anywhere. Hard isolation
+  means a separate Agent.
+- **A Task is a hidden `agents` row of kind `task`.** Every people list, roster, routing or access
+  query over `agents` must filter to captains.
+- **Archiving a Task never uses the runner's retire,** which bars the agent id for the runner's
+  lifetime and would break unarchive.
+- **A person merges a pull request from Haus; no Agent has a merge tool.** The press merges only the
+  head commit they were shown. GitHub's own rules decide whether it may, and it shows there as the
+  Haus bot.
+- **Whoever may message a Task may run its commands,** since they could ask its agent to. Only the
+  person who attached a Mac may open a folder on its screen.
+- **Text outside `haus message send` reaches nobody.** Silence is the default. New product actions are
+  CLI verbs, not engine tools.
+- **Unsettled deliveries replay at least once.** A duplicate effect is better than a dropped human
+  message.
+- **The runner posts the composed-drain receipt before the model streams.** Otherwise the send
+  freshness gate treats the drained message as unseen and holds the first reply.
+- **Unsent drafts live on the Server,** which is the record of what the Agent had seen.
+- **A deploy drains the runner, and a turn it has to cut continues on the same session.** A command
+  that was open ends `unknown` and never runs again. Agents answer nothing until the new runner is up.
+- **Agent read positions need no settle window.** `chats.last_message_sequence` is allocated under the
+  Chat row lock, so nobody sees N+1 before N.
+- **Typing ends only on a `--done` send or turn end,** and is not filtered by judged relevance. Ending
+  it on any send cleared it on "looking into it" while the work went on.
+- **Routing errors are asymmetric.** Wrongly excluding an addressed Agent silently drops work. Change a
+  routing question, model or threshold only with zero wrong exclusions in
+  `scripts/mention-scope-eval.ts`.
+- **No scheduled heartbeats or nightly dreams.** They cost turns for little value, and dream diffs
+  leaked what Agents learned in DMs. The memory tidy posts nothing for the same reason.
+- **A new Agent's own `#all` greeting is its only introduction.** When the creator introduced it too,
+  one creation cost 19 extra turns.
+
+## Runner and models
+
+- **Haus delivers rule files itself.** No runtime may load `AGENTS.md` or `CLAUDE.md` from the
+  workspace, its ancestors or the operator's home (`settingSources: []`).
+- **Claude launches pass `snapshot: false`.** Claude Code otherwise resends the first system prompt on
+  every resume and ignores updated instructions.
+- **Haus runs idle compaction itself,** because Claude Code's never arms for the SDK entrypoint.
+- **Claude gets PDFs as text and page images.** A PDF returned from an MCP tool is saved to disk and
+  the model sees only a filename.
+- **Gemini web search is a separate grounded request.** Pi's Gemini adapter drops the `toolCall` parts
+  a hosted search needs back.
+- **Web search uses the model connection's own provider.** There is no separate search key.
+- **A runtime that cannot steer mid-turn needs its own prompt variant** before it joins the harness
+  map, because the system prompt promises mid-turn notices.
+- **Provider citation markers are stripped, not mapped to URLs.** Their ids cannot be resolved
+  reliably, and a wrong link is worse than none. Citations are Markdown links in the body.
+- **Never read runtime transcripts for usage.** A 30-day scan read gigabytes and exhausted memory.
+- **Thoughts are volatile and never stored,** because raw reasoning can quote anything the Agent read.
+  Only web-search results feed their phrasing; shell and fetch output leaked local content.
+- **Images use the Server Owner's own provider keys,** never the deployment's. There is no
+  draft-then-finalize or upscale, because a higher quality setting renders a different picture.
+
+## Computers and repos
+
+- **None of these is a sandbox:** the per-Agent `HOME`, browser tab labels, login origin checks,
+  Computer Secrets, or the Computer use switch. An Agent runs as the machine's user. Never present or
+  rely on them as isolation.
+- **So only the person who attached a Computer can widen its access or turn on Computer use.** Admins
+  can only narrow it.
+- **Machine tools take a `computer` target per call.** One session spans every chat, so a sticky
+  "current machine" would leak between them.
+- **A tool call with an unknown outcome is never rerun.** Shell commands are not idempotent.
+- **Install, update and rollback never touch `~/.haus`,** which holds identity, queues and workspaces.
+- **Haus never launches, restarts or closes Chrome.** Someone else owns the browser.
+- **Workspaces are plain directories with no disk cap.** Low disk is a warning, never a gate.
+- **Agent checkouts are git worktrees that share the person's `.git`.** The tampering risk was
+  accepted; do not go back to clones. Changing the Repos folder never moves clones, because worktrees
+  point into them.
+- **Cleanup never removes uncommitted or unpushed work.**
+- **Haus runs only the setup and run commands a repo already declares** (`conductor.json`, Codex's
+  `environment.toml`, `.claude/launch.json`). It has no format of its own and never guesses from
+  `package.json`, because a wrong guess runs something.
+- **A running app is found by the ports its processes listen on,** because some repos pin one. Haus
+  never ends a process it did not start, even one on a Task's port.
+- **Repos belong to the Server, not a Project,** because work crosses Projects.
+- **Clones and pushes use the Haus GitHub App, never the machine's login.** That login would let any
+  member reach any private repo the person can.
+
+## Connections and Triggers
+
+- **Integrations are MCP connections the Server brokers.** Credentials never reach a prompt, tool
+  argument, audit record or Computer.
+- **Upstream MCP failures return 424, never 5xx.** The production edge replaces 5xx bodies with HTML
+  and loses the typed error.
+- **Only catalog presets can use a hosted connector's private transport.** A custom URL must never
+  select a connector process.
+- **CoinGecko uses SSE** because the HTTP client loses its session when CoinGecko rejects the optional
+  inbound stream.
+- **No GitHub Actions secret tools.** The value would be written into execution journals.
+- **No GitHub Notifications.** That API refuses GitHub App tokens.
+- **No PR or issue comment Triggers.** An Agent that replies through MCP writes as its human and would
+  wake itself.
+- **GitHub Triggers have no self-event filter,** because a payload cannot identify an Agent. The chain
+  budget bounds loops.
+- **Delivery recovery ignores GitHub's `status=failure` filter,** which misses timeouts and connection
+  errors.
+- **Binding a GitHub installation needs a Haus Owner or Admin who also owns the GitHub account.**
+  Seeing an installation is not authority.
+- **The Server never interprets a webhook payload or a reminder script.** It bounds, stores and
+  relays them. Only the Agent's machine runs a script.
+- **`message_causes` has no foreign key** and snapshots the title, so a cause outlives its deleted
+  Reminder or Trigger.
+- **The Server never guesses a reminder's timezone** from the requester, since the message is often
+  someone else's. `sender_tz` stays on message headers because Agents skip the lookup and answer in
+  UTC.
+
+## Storage and access
+
+- **Queries and transactions use separate Postgres pools.** Bun can hand a transaction's connection to
+  a plain query, which strands the Server row lock and wedges writes.
+- **Keep prepared statements on.** Turning them off changes how JSON parameters are encoded.
+- **No row-level security.** Services and `server_id` constraints enforce tenancy.
+- **Drive pulls at turn start and pushes after the reply.** Mounts, continuous sync and git backing
+  were each a second history. Drive has no private folders: everyone can read every Agent's memory.
+- **The private R2 bucket has no CORS policy,** so the App previews text through `artifact.text`.
+- **Public `/f/` links serve HTML as plain text and have no preview page.** User content must not run
+  on the App's origin. PDFs omit the CSP because browser viewers refuse to render under it.
+- **`GET /api/avatars/:id` is unauthenticated,** because an `<img>` cannot send a token. Ids are
+  opaque and each upload mints a new one. The table allows 2 MiB, above the 512 KiB upload cap,
+  because an older avatar is that large.
+- **Execution evidence is pushed by the executor and read from the Server,** never fetched from a
+  person's machine. Task readers can see a Task's steps; Captain journals stay with Owners and Admins.
+- **Telemetry carries allowlisted identifiers only,** never prompts, arguments, URLs or raw errors.
+
+## App and realtime
+
+- **One tRPC client per WebSocket.** Request ids are per client, so a second client silently replaces
+  a live subscription.
+- **Events carry ids and each read owns its state.** One union stream with replay froze every chat
+  when a single subscription failed.
+- **After a stream starts, a read is repeated only if the Server says it changed.** Each answer
+  carries the Server's mark and `server.changes` compares it. A stream that skips
+  `noteRealtimeStream` is read again every time.
+- **`repo.list` never asks GitHub or a Mac.** One slow Mac held the whole page for five seconds.
+  `repo.access` and `computer.repoFolderStates` ask separately.
+- **Anything that can revoke membership must also publish `server.updated`.** Streams recheck
+  membership only when their own topic delivers.
+- **The Server shell stays mounted through token refresh and reconnects.** Only a change of person is a
+  React key.
+- **The five kept chat views stay alive while hidden.** Code that relied on remounting must gate on tab
+  presence or `useViewShown`. A component that builds DOM from props must rebuild from the latest ones.
+- **Page code never sits behind `React.lazy`.** It suspends even when loaded, and React then holds the
+  blank fallback for about 300 ms. Use `loadedModule`.
+- **Never set `refetchOnMount: false`** on a query that navigation unmounts. Events that marked it
+  stale would never be fetched.
+- **The transcript window is not TanStack Virtual.** Absolute positioning breaks prepend, restore and
+  visibility tracking.
+- **Turn journals bypass React Query.** They are neither canonical state nor cache.
+- **Source pills show no favicons,** which would send every visited host to an icon service.
+- **Visuals have no charting library.** Chart.js brought its own styling and blocked streaming. The old
+  widget activity rows are replay only.
+- **A new sandbox resource needs** an exact version and path, CSP pin tests on web and iPhone, and a
+  visuals skill update.
+
+## iPhone
+
+- **The transcript is a flipped `UITableView`.** SwiftUI scroll positioning failed three times on
+  device.
+- **The keyboard is read through `KeyboardInset`,** not SwiftUI's safe area, which floated the
+  composer, went stale after a pop and lagged a drag. It also trusts the last keyboard notification,
+  because Duo's layout guide reports none after the columns change.
+- **Never feed the composer's measured height back through state.** The transcript sees it a layout
+  pass early.
+- **Transcript cells are `UIHostingConfiguration`.** They inherit no custom environment and keep their
+  first height, so pass closures and report later size changes through `rowRevision`.
+- **The 200-message window is deliberate.** The web keeps loaded pages; the phone bounds memory.
+- **Realtime recovery is a hand-written copy of the web's rules.** Change both.
+- **Layout follows size class and where the system puts its bars,** never orientation or screen size.
+- **Tab bar visibility goes on tab content.** A pushed screen's never reaches Duo's rail.
+- **The list rail is Haus content outside the split,** because a system column stops near 280 pt. Its
+  handle takes the touch at zero distance, or the system drag steals it.
+- **Tab stacks rebuild when the bars change,** or folding leaves a hidden navigation bar with no Back.
+- **Do not use `toolbar(removing: .title)` on the Task screen.** It crashed on iOS 27.2.
+- **Voice audio callbacks stay `@Sendable`.** Otherwise Swift assumes the main actor and traps on the
+  audio thread.

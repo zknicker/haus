@@ -29,27 +29,28 @@ const manualTopicCommonFields = {
     title: z.string().min(1).max(300),
 };
 
-const agentManualIndexTopicSchema = z
-    .object({ ...manualTopicCommonFields, kind: z.literal('index') })
-    .strict();
-const agentManualOverviewTopicSchema = z
-    .object({ ...manualTopicCommonFields, kind: z.literal('overview') })
-    .strict();
-const agentManualRecipeIndexTopicSchema = z
-    .object({ ...manualTopicCommonFields, kind: z.literal('recipe-index') })
-    .strict();
-const agentManualRecipeTopicSchema = z
-    .object({
-        ...manualTopicCommonFields,
-        class: agentManualRecipeClassSchema,
-        evidence: z.literal('verified'),
-        industries: z.array(z.string().min(1)),
-        kind: z.literal('recipe'),
-        prereqs: z.array(z.string().min(1)),
-        tier: agentManualDeliveryTierSchema,
-        triggers: z.array(z.string().min(1)),
-    })
-    .strict();
+const agentManualIndexTopicSchema = z.object({
+    ...manualTopicCommonFields,
+    kind: z.literal('index'),
+});
+const agentManualOverviewTopicSchema = z.object({
+    ...manualTopicCommonFields,
+    kind: z.literal('overview'),
+});
+const agentManualRecipeIndexTopicSchema = z.object({
+    ...manualTopicCommonFields,
+    kind: z.literal('recipe-index'),
+});
+const agentManualRecipeTopicSchema = z.object({
+    ...manualTopicCommonFields,
+    class: agentManualRecipeClassSchema,
+    evidence: z.literal('verified'),
+    industries: z.array(z.string().min(1)),
+    kind: z.literal('recipe'),
+    prereqs: z.array(z.string().min(1)),
+    tier: agentManualDeliveryTierSchema,
+    triggers: z.array(z.string().min(1)),
+});
 
 export const agentManualTopicSchema = z.discriminatedUnion('kind', [
     agentManualIndexTopicSchema,
@@ -58,22 +59,26 @@ export const agentManualTopicSchema = z.discriminatedUnion('kind', [
     agentManualRecipeTopicSchema,
 ]);
 
-export const agentManualGetResponseSchema = z.object({ topic: agentManualTopicSchema }).strict();
+export const agentManualGetResponseSchema = z.object({ topic: agentManualTopicSchema });
 
 export const agentManualSearchScopeSchema = z.enum(['all', 'recipes']);
 
-const agentManualIndexSearchResultSchema = agentManualIndexTopicSchema
-    .omit({ body: true, related: true })
-    .strict();
-const agentManualOverviewSearchResultSchema = agentManualOverviewTopicSchema
-    .omit({ body: true, related: true })
-    .strict();
-const agentManualRecipeIndexSearchResultSchema = agentManualRecipeIndexTopicSchema
-    .omit({ body: true, related: true })
-    .strict();
-const agentManualRecipeSearchResultSchema = agentManualRecipeTopicSchema
-    .omit({ body: true, related: true })
-    .strict();
+const agentManualIndexSearchResultSchema = agentManualIndexTopicSchema.omit({
+    body: true,
+    related: true,
+});
+const agentManualOverviewSearchResultSchema = agentManualOverviewTopicSchema.omit({
+    body: true,
+    related: true,
+});
+const agentManualRecipeIndexSearchResultSchema = agentManualRecipeIndexTopicSchema.omit({
+    body: true,
+    related: true,
+});
+const agentManualRecipeSearchResultSchema = agentManualRecipeTopicSchema.omit({
+    body: true,
+    related: true,
+});
 
 export const agentManualSearchResultSchema = z.discriminatedUnion('kind', [
     agentManualIndexSearchResultSchema,
@@ -82,13 +87,11 @@ export const agentManualSearchResultSchema = z.discriminatedUnion('kind', [
     agentManualRecipeSearchResultSchema,
 ]);
 
-export const agentManualSearchResponseSchema = z
-    .object({
-        query: z.string().min(1).max(500),
-        results: z.array(agentManualSearchResultSchema).max(20),
-        scope: agentManualSearchScopeSchema,
-    })
-    .strict();
+export const agentManualSearchResponseSchema = z.object({
+    query: z.string().min(1).max(500),
+    results: z.array(agentManualSearchResultSchema).max(20),
+    scope: agentManualSearchScopeSchema,
+});
 
 export type AgentManualTopic = z.infer<typeof agentManualTopicSchema>;
 export type AgentManualSearchResult = z.infer<typeof agentManualSearchResultSchema>;

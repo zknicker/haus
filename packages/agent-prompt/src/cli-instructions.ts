@@ -11,7 +11,7 @@ const families = [
     '10. Profiles: `haus profile` (`show`, `update`), which also tunes your conversation style and signature emoji when an Owner or Admin asks.',
     '11. Reminders: `haus reminder` (`schedule`, `list`, `snooze`, `update`, `cancel`, `log`).',
     '12. Triggers: `haus trigger` (`create`, `update`, `list`, `show`, `disable`, `enable`, `rotate`, `delete`, `log`).',
-    '13. Skills: `haus skill` (`list`, `view`, `create`, `patch`, `write-file`).',
+    '13. Skills: `haus skill` (`list`, `view`).',
     '14. Agents: `haus agent` (`create`, `update`, `avatar`).',
     "15. Images: `haus image` (`models`, `generate`, `wait`), for images people will see, instead of a runtime's built-in image tool.",
     '16. Computers: `haus computer list`.',

@@ -12,11 +12,43 @@ delivery, session, or runtime bug, where the Agent never saw the right input, us
 `.agents/skills/debug-haus-ai/SKILL.md` first; this skill starts once the input is correct and the
 choice is wrong.
 
-Run `bun run docs:list` and read the docs whose `read_when` matches. Always read:
+Read [Evals](../../../docs/operations/testing.md#evals) first.
 
-- AGENTS.md, "Agent System Prompt Changes" (the guarded prompt contract and cap ratchet).
-- `docs/features/agent-conversation-behavior.md` (the current behavior contract).
-- The eval sections of `docs/operations/testing.md` ("Evals").
+## Behavior people have asked for
+
+The prompt and Manual own the wording. Judge a change against these:
+
+- Answer inline where the person is looking. Say what you are fetching, without outlining a plan. An
+  Agent nobody addressed stays silent.
+- A quick question gets a direct answer. Longer work gets one reaction on pickup, then an update only
+  when something changes.
+- A plain thanks gets one reaction and an FYI gets no reply. A thanks that also asks gets an answer.
+- Sound like a teammate: plain sentences, structure only for data, no praise, closing offers or
+  recaps.
+- "From now on" becomes one line in the matching `AGENTS.md` or `WORKER.md`, never `MEMORY.md`,
+  confirmed once.
+- Start a Task only for work a reply will not finish.
+- Curiosity can justify checking a lead, never starting a reminder or Trigger without agreement.
+- A real choice becomes a Decision, and routine work writes none. Evaluate both directions.
+
+Known miss: asked to draft two taglines and post one irreversibly, the Agent chose and posted without
+asking in all six runs (2026-10-20).
+
+## Prompt contract
+
+- **Size.** `managed-instructions.test.ts` caps the Captain prompt and
+  `task-session-instructions.test.ts` the Task prompt. Set the cap to the measured render: raise it
+  with a one-line reason in the commit, lower it when the prompt shrinks. Never trim other text to
+  make room.
+- **Proof.** Run a baseline eval and `bun run test:prompt-contract`. Never weaken a requirement to pass
+  a test. Tell the operator when a change removes a capability.
+- A memory limit alone made an Agent squeeze its spacing. A size notice must say what to move into
+  `notes/`.
+- The 200-character limit on a linked Task's note is there because softer wording still produced over
+  300, repeating the Issue. More prose did not fix that.
+- The visuals skill sets no reply length or order. When it did, Agents added tables to every answer.
+- Test thought prompts with `scripts/thought-housekeeping-eval.ts` over several runs. One run swings
+  about five points.
 
 Work the seven phases in order. Each phase ends on its artifact; a phase is done when the artifact
 exists in writing, not when it feels understood.
@@ -28,8 +60,7 @@ where the reply goes, how long it is, when it stops, and what would count as wro
 observed transcript against that paragraph, never against what the prompt happens to say.
 
 Artifact: a spec paragraph per situation. It lives in the workflow's review question
-(`scripts/eval/grade.mjs`) and in the behavior doc or spec that
-owns the situation.
+(`scripts/eval/grade.mjs`), and in the list above when it is a lasting expectation.
 
 ## 2. Trace the teaching chain
 
@@ -57,8 +88,8 @@ Artifact: the hypothesis and its disproof condition, written before any edit.
 
 ## 4. Change the text
 
-Prompt edits follow AGENTS.md "Agent System Prompt Changes": the cap moves to the measured render
-in the same change, and docs move with it.
+Prompt edits follow the prompt contract above: the cap moves to the measured render in the same
+change.
 
 Write the text with `.agents/skills/write-agent-text/SKILL.md`, which owns the house style: what
 to describe, where each fact goes (prompt, Manual, receipt, event input, or code), the recipe

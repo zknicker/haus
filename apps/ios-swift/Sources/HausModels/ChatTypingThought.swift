@@ -1,6 +1,6 @@
 import Foundation
 
-/// One Agent thought shown in the Chat header (ADR 0036); `id` keys its
+/// One Agent thought shown in the Chat header; `id` keys its
 /// enter and exit.
 public struct ChatTypingThought: Sendable, Equatable, Identifiable {
     public let id: Int

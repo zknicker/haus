@@ -7,7 +7,7 @@ export const herouiDialogForm = {
         type: 'problem',
         messages: {
             formWrapsDialog:
-                'Form wraps dialog compound parts. Put the Form inside the Body slot so the header and footer keep the dialog layout. See docs/internals/react.md.',
+                'Form wraps dialog compound parts. Put the Form inside the Body slot so the header and footer keep the dialog layout. See .design/guidelines.md.',
         },
     },
     create(context) {

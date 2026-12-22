@@ -3,7 +3,7 @@ import HausModels
 import HausTransport
 import HausUI
 
-/// The header engagement row's live connection for one open Chat (ADR 0035, 0036).
+/// The header engagement row's live connection for one open Chat.
 ///
 /// Engagement and thoughts are Chat-scoped streams, unlike the Server-wide
 /// streams in `HausStoreEventStreams.swift`, so they live exactly as long as

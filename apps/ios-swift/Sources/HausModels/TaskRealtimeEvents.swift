@@ -1,6 +1,5 @@
 import Foundation
-
-// (specs/realtime-events.md). Ids and small facts only, like the Chat family's.
+// Ids and small facts only, like the Chat family's.
 
 public enum ClaimChangeKind: String, Decodable, Sendable, Equatable {
     case created

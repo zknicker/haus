@@ -52,7 +52,7 @@ test('a DM reaches its Agent wherever it lives', async () => {
     expect(await heard(sent.message.id)).toEqual(['bex']);
 });
 
-test('ADR 0030 judges only among the Project home Agents', async () => {
+test('hearing judges only among the Project home Agents', async () => {
     const message = await send(project('web'), 'Who wants this one?');
 
     expect(await routingHandles('web')).toEqual(['ari', 'cyl']);

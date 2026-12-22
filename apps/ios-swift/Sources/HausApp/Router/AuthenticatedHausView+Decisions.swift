@@ -3,9 +3,9 @@ import HausModels
 import HausUI
 import SwiftUI
 
-/// The Inbox tab's root and one Decision full screen (specs/ios-app.md,
-/// Inbox). One and done: an answered Decision leaves, and the next one opens
-/// in its place.
+/// The Inbox tab's root and one Decision full screen.
+/// One and done: an answered Decision leaves, and the next one opens in its
+/// place.
 extension AuthenticatedHausView {
     var inboxRoot: some View {
         DecisionsInboxView(

@@ -1,7 +1,7 @@
 extension HausRouter {
     /// Starting a Task: beside a split tab's list, the New Task screen
     /// becomes the selection; stacked, the Ask anything sheet opens over
-    /// the tab (specs/ios-app.md, iPhone Duo).
+    /// the tab.
     public func composeTask() {
         if layout == .split {
             open(.newTask)

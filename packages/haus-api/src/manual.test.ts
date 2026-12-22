@@ -30,15 +30,12 @@ const navigationTopic = {
     title: 'Haus Manual',
 };
 
-test('Manual topic schemas require recipe metadata and reject it on navigation topics', () => {
+test('Manual topic schemas require recipe metadata on recipes only', () => {
     expect(agentManualTopicSchema.safeParse(recipeTopic).success).toBe(true);
     expect(agentManualTopicSchema.safeParse(navigationTopic).success).toBe(true);
     expect(agentManualTopicSchema.safeParse({ ...recipeTopic, triggers: undefined }).success).toBe(
         false
     );
-    expect(
-        agentManualTopicSchema.safeParse({ ...navigationTopic, class: 'technique' }).success
-    ).toBe(false);
 });
 
 test('Manual get and search schemas preserve the same discriminated contract', () => {
@@ -55,9 +52,6 @@ test('Manual get and search schemas preserve the same discriminated contract', (
     expect(agentManualSearchResultSchema.safeParse(navigationResult).success).toBe(true);
     expect(
         agentManualSearchResultSchema.safeParse({ ...recipeResult, class: undefined }).success
-    ).toBe(false);
-    expect(
-        agentManualSearchResultSchema.safeParse({ ...navigationResult, tier: 'seeded' }).success
     ).toBe(false);
     expect(
         agentManualSearchResponseSchema.safeParse({

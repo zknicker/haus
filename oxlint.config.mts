@@ -3,6 +3,7 @@ import core from 'ultracite/oxlint/core';
 import landmines from 'ultracite/oxlint/landmines';
 import react from 'ultracite/oxlint/react';
 import { landminesOverrides, landminesRules } from './scripts/lint/landmines.mts';
+import { queryRules } from './scripts/lint/query-rules.mts';
 
 export default defineConfig({
     extends: [core, react, landmines],
@@ -29,8 +30,10 @@ export default defineConfig({
         'haus/runner-boundary': 'error',
         'haus/heroui-compound-children': 'error',
         'haus/heroui-dialog-form': 'error',
+        'haus/heroui-overlay-state': 'error',
         'haus/hugeicons-pro-only': 'error',
         'haus/loading-mark-only': 'error',
+        'haus/query-result-spread': 'error',
         'haus/update-required-code': 'error',
 
         'default-case': 'off',
@@ -193,6 +196,11 @@ export default defineConfig({
             rules: {
                 'haus/heroui-spacing-override': ['error', { allow: {} }],
             },
+        },
+        {
+            files: ['apps/website/src/**/*.{ts,tsx}'],
+            excludeFiles: ['**/*.test.{ts,tsx}', 'apps/website/src/test-support/**'],
+            rules: queryRules,
         },
         {
             files: ['apps/computer/**'],

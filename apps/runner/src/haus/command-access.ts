@@ -84,14 +84,7 @@ const commandTable: Readonly<Record<string, Readonly<Record<string, CommandAcces
         update: serverOnly,
     },
     server: { info: serverOnly },
-    skill: {
-        create: serverOnly,
-        delete: serverOnly,
-        list: serverOnly,
-        patch: serverOnly,
-        view: serverOnly,
-        'write-file': serverOnly,
-    },
+    skill: { list: serverOnly, view: serverOnly },
     task: {
         archive: serverOnly,
         'attach-pr': serverOnly,

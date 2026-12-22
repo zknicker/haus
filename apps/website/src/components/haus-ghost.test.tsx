@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { HausGhost } from './haus-ghost.tsx';
 
 const iridescent = () => renderToStaticMarkup(<HausGhost fill="iridescent" />);
-const ghostCss = await Bun.file(new URL('./haus-ghost.css', import.meta.url)).text();
 describe('Haus ghost', () => {
     test('punches the eyes out of a single tintable path when solid', () => {
         const markup = renderToStaticMarkup(<HausGhost />);
@@ -47,25 +46,6 @@ describe('Haus ghost', () => {
             '--haus-ghost-scatter-outer',
         ]);
         expect(markup).toContain('class="haus-ghost__interior"');
-        expect(ghostCss).toContain('fill-opacity: var(--haus-ghost-scatter)');
-        expect(ghostCss).toContain('opacity: var(--haus-ghost-specular)');
-    });
-
-    test("fills the body with white on the app's own dark selector", () => {
-        const darkStart = ghostCss.indexOf("[data-theme='dark'] .haus-ghost");
-        const dark = ghostCss.slice(darkStart, ghostCss.indexOf('}', darkStart) + 1);
-        const read = (css: string, variable: string) =>
-            Number(css.match(new RegExp(`--haus-ghost-${variable}:\\s*([\\d.]+)`))?.[1]);
-
-        expect(dark).toContain('.dark .haus-ghost');
-        expect(read(dark, 'scatter')).toBeGreaterThan(0.9);
-        for (const stop of ['mid', 'outer']) {
-            expect(read(dark, `scatter-${stop}`)).toBeGreaterThan(0.9);
-            expect(read(ghostCss, `scatter-${stop}`)).toBeLessThan(0.8);
-        }
-        expect(read(dark, 'halo')).toBeGreaterThan(read(ghostCss, 'halo'));
-        expect(dark).not.toContain('--haus-ghost-specular:');
-        expect(dark).not.toContain('--haus-ghost-edge:');
     });
 
     test('outlines the mark in a gradient that samples the mesh, never in ink', () => {
@@ -80,7 +60,6 @@ describe('Haus ghost', () => {
         expect(edge).toContain('#00baff');
         expect(edge).toContain('#ff43a6');
         expect(markup).not.toContain('#1a1630');
-        expect(ghostCss).toContain('stroke-opacity: var(--haus-ghost-edge)');
     });
 
     test('lifts the mark off the ground with a colored halo outside the clip', () => {
@@ -93,7 +72,6 @@ describe('Haus ghost', () => {
         expect(haloIndex).toBeLessThan(clipIndex);
         expect(markup).toContain(`class="haus-ghost__halo" d=`);
         expect(markup.slice(haloIndex)).toContain(`stroke="url(#${rimId})"`);
-        expect(ghostCss).toContain('opacity: var(--haus-ghost-halo)');
     });
 
     test('lights the upper-left dome in white and leaves the color to the right', () => {

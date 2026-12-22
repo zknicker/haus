@@ -75,7 +75,7 @@ extension HausStore {
     }
 
     /// The words Server refused a send with, when they are meant for the
-    /// reader: a Project lane refusal (ADR 0067) says what was refused and
+    /// reader: a Project lane refusal says what was refused and
     /// where the work goes instead.
     static func refusal(_ error: any Error) -> String? {
         guard let error = error as? TRPCError, error.chatLaneRefusalCode != nil else { return nil }

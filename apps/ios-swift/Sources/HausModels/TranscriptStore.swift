@@ -61,7 +61,7 @@ public enum TranscriptWrite: Sendable, Equatable {
 }
 
 /// The normalized transcript cache: one entity per message id, and an ordered
-/// id list per open transcript (specs/realtime-events.md, iPhone impact).
+/// id list per open transcript.
 ///
 /// Only canonical `chat.messages` and `chat.message` projections write
 /// entities, so one entity read answers every list that shows the message.

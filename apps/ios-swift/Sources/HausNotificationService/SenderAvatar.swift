@@ -7,7 +7,7 @@ import UIKit
 /// The sender's face for the banner: the fetched avatar, downscaled, or an
 /// initials monogram when there is no avatar or it cannot be fetched.
 enum SenderAvatar {
-    /// Avatars are at most 2 MiB (docs/internals/avatars.md).
+    /// Avatars are at most 2 MiB.
     static let maxBytes = 2 * 1024 * 1024
     static let timeout: TimeInterval = 8
     /// Banner avatars render well under this; decoding the full image would

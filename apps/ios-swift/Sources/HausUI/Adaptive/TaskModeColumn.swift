@@ -1,7 +1,7 @@
 import HausModels
 
-/// The list column while a Task sits beside its conversation (specs/ios-app.md,
-/// Task mode): it steps aside to the rail, or hides on a tab with no rail.
+/// The list column while a Task sits beside its conversation:
+/// it steps aside to the rail, or hides on a tab with no rail.
 /// The reader can still drag it while the Task is open, and closing the Task
 /// brings back the column the tab had, which the Task never wrote. Half open
 /// like a book the column stays aside whatever the reader chose: a full list

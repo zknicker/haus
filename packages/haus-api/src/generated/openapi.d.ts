@@ -875,7 +875,7 @@ export interface paths {
         put?: never;
         /**
          * Start a crew Task from an Issue or a brief.
-         * @description A Captain starts a Task, a fresh agent session with its own chat, in its home Project (ADR 0062). The Task gets a short id, a Machine and a model, and its first turn is queued. An Issue in another Project is refused with `TASK_PROJECT_NOT_HOME`, and one someone else holds with `ISSUE_TAKEN`. An active Task can start a child with a brief in its own chat. It inherits the Project, Machine and declared checkout. Two levels and four open children per parent are supported. Only Captains can pass an Issue or choose a Machine.
+         * @description A Captain starts a Task, a fresh agent session with its own chat, in its home Project. The Task gets a short id, a Machine and a model, and its first turn is queued. An Issue in another Project is refused with `TASK_PROJECT_NOT_HOME`, and one someone else holds with `ISSUE_TAKEN`. An active Task can start a child with a brief in its own chat. It inherits the Project, Machine and declared checkout. Two levels and four open children per parent are supported. Only Captains can pass an Issue or choose a Machine.
          */
         post: operations["startAgentTask"];
         delete?: never;
@@ -1233,57 +1233,6 @@ export interface paths {
         get: operations["viewAgentSkill"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/agent/skills/create": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create an agent-authored skill. */
-        post: operations["createAgentSkill"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/agent/skills/patch": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Replace an owned skill's SKILL.md. */
-        post: operations["patchAgentSkill"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/agent/skills/write-file": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Write an owned skill support file. */
-        post: operations["writeAgentSkillFile"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1775,7 +1724,7 @@ export interface components {
             updatedAt: string;
             version: number;
         };
-        /** @description One AND group, ORed with other groups. Event names may repeat. Name patterns accept *, **, and ?; branch @default follows the repository default branch. Exclusions override includes inside the group. Each event takes its own actions and filters; see specs/github-triggers.md#events. */
+        /** @description One AND group, ORed with other groups. Event names may repeat. Name patterns accept *, **, and ?; branch @default follows the repository default branch. Exclusions override includes inside the group. Each event takes its own actions and filters. */
         GithubTriggerEvent: {
             /** @enum {string} */
             event: "workflow_run" | "workflow_job" | "check_suite" | "check_run" | "deployment_status" | "pull_request" | "pull_request_review" | "push" | "issues" | "release";
@@ -2042,7 +1991,7 @@ export interface components {
             sendDraft: true;
             target: string;
         };
-        /** @description A Captain starts crew in its home Project (ADR 0062). A todo or in-progress Issue can start the Task alone. A brief posts as the starter's first message and starts the turn instead. A parked backlog Issue needs a brief to start work. */
+        /** @description A Captain starts crew in its home Project. A todo or in-progress Issue can start the Task alone. A brief posts as the starter's first message and starts the turn instead. A parked backlog Issue needs a brief to start work. */
         AgentTaskStartBriefRequest: {
             brief?: string;
             /** @constant */
@@ -2069,7 +2018,7 @@ export interface components {
         } | {
             issue: string;
         });
-        /** @description An agent posts in a Task's chat as itself and wakes the Task (ADR 0062). It spends the automation chain. */
+        /** @description An agent posts in a Task's chat as itself and wakes the Task. It spends the automation chain. */
         AgentTaskSendRequest: {
             body: string;
             /**
@@ -2207,8 +2156,6 @@ export interface components {
         AgentSkillId: string;
         AgentSkillSummary: {
             description: string;
-            editable: boolean;
-            enabledForYou: boolean;
             id: components["schemas"]["AgentSkillId"];
             name: string;
         };
@@ -2218,8 +2165,6 @@ export interface components {
         AgentSkillViewResponse: {
             content: string;
             description: string;
-            editable: boolean;
-            enabledForYou: boolean;
             hash: string;
             id: components["schemas"]["AgentSkillId"];
             name: string;
@@ -2227,34 +2172,6 @@ export interface components {
                 hash: string;
                 path: string;
             }[];
-        };
-        AgentSkillCreateRequest: {
-            content: string;
-            description: string;
-            name: string;
-        };
-        AgentSkillCreateResponse: {
-            skill: components["schemas"]["AgentSkillSummary"];
-        };
-        AgentSkillPatchRequest: {
-            content: string;
-            expectedHash: string;
-            skillId: components["schemas"]["AgentSkillId"];
-        };
-        AgentSkillWriteFileRequest: {
-            content: string;
-            expectedHash: string | null;
-            filePath: string;
-            skillId: components["schemas"]["AgentSkillId"];
-        };
-        AgentSkillChange: {
-            afterHash: string;
-            beforeHash: string | null;
-            path: string;
-            skillId: components["schemas"]["AgentSkillId"];
-        };
-        AgentSkillChangeResponse: {
-            change: components["schemas"]["AgentSkillChange"];
         };
         Id: string;
         ChatId: string;
@@ -4793,81 +4710,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentSkillViewResponse"];
-                };
-            };
-            default: components["responses"]["AgentError"];
-        };
-    };
-    createAgentSkill: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AgentSkillCreateRequest"];
-            };
-        };
-        responses: {
-            /** @description Created skill. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentSkillCreateResponse"];
-                };
-            };
-            default: components["responses"]["AgentError"];
-        };
-    };
-    patchAgentSkill: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AgentSkillPatchRequest"];
-            };
-        };
-        responses: {
-            /** @description Skill file change. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentSkillChangeResponse"];
-                };
-            };
-            default: components["responses"]["AgentError"];
-        };
-    };
-    writeAgentSkillFile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AgentSkillWriteFileRequest"];
-            };
-        };
-        responses: {
-            /** @description Skill file change. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentSkillChangeResponse"];
                 };
             };
             default: components["responses"]["AgentError"];

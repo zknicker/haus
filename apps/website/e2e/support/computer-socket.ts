@@ -26,17 +26,6 @@ export function socketMessage(socket: AttachmentSocket) {
     });
 }
 
-export function bootstrapAnswer(socket: AttachmentSocket) {
-    return new Promise<unknown>((resolve) => {
-        socket.addEventListener('message', (event) => {
-            const frame = JSON.parse(String(event.data)) as { mode?: unknown };
-            if (frame.mode !== undefined) {
-                resolve(frame);
-            }
-        });
-    });
-}
-
 export function sendBootstrap(
     socket: AttachmentSocket,
     credential: string,

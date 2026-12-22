@@ -9,9 +9,7 @@ const managedSkillReleasesSchema = z.record(
  * `GET /api/agent/managed-skills/notice`: the managed skills Haus updated in the caller's Drive
  * area that no completed turn has announced yet, each by the release that updated it.
  */
-export const agentManagedSkillNoticeSchema = z
-    .object({ pending: managedSkillReleasesSchema })
-    .strict();
+export const agentManagedSkillNoticeSchema = z.object({ pending: managedSkillReleasesSchema });
 
 export type AgentManagedSkillNotice = z.infer<typeof agentManagedSkillNoticeSchema>;
 

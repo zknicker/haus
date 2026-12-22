@@ -31,7 +31,7 @@ export const agentTurnSummarySchema = z
         /** Older settled Computer run markers replay with an empty aggregate. */
         activity: agentTurnActivitySummarySchema.default({ operations: [] }),
         agentId: idSchema,
-        /** The session compacted during this turn; the Server may queue a memory tidy (ADR 0065). */
+        /** The session compacted during this turn; the Server may queue a memory tidy. */
         compacted: z.literal(true).optional(),
         endedAt: timestampSchema,
         failureCode: agentTurnFailureCodeSchema.optional(),
@@ -39,7 +39,7 @@ export const agentTurnSummarySchema = z
         failureKind: agentTurnFailureKindSchema.optional(),
         /**
          * The MEMORY.md this turn read is over the warning size and the one this session read
-         * before it was not; the Server may queue a memory tidy (ADR 0065).
+         * before it was not; the Server may queue a memory tidy.
          */
         memoryCrossedWarning: z.literal(true).optional(),
         messageCount: z.number().int().nonnegative().max(10_000),

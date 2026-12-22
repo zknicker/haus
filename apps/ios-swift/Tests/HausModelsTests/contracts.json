@@ -1,0 +1,934 @@
+{
+    "agentActivityEventSchema": {
+        "agentId": "agentId",
+        "category": "starting_work",
+        "id": "id",
+        "occurredAt": "2026-12-22T09:00:00.000Z",
+        "operationId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "phase": "started",
+        "position": 1,
+        "producer": "server",
+        "producerId": "producerId",
+        "producerSequence": 1,
+        "runId": "runId",
+        "serverId": "serverId",
+        "toolRef": "1.0.0"
+    },
+    "agentActivityHistoryPageSchema": {
+        "events": [
+            {
+                "agentId": "agentId",
+                "category": "starting_work",
+                "id": "id",
+                "occurredAt": "2026-12-22T09:00:00.000Z",
+                "operationId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "phase": "started",
+                "position": 1,
+                "producer": "server",
+                "producerId": "producerId",
+                "producerSequence": 1,
+                "runId": "runId",
+                "serverId": "serverId",
+                "toolRef": "1.0.0"
+            }
+        ],
+        "nextBefore": { "position": 1, "runId": "runId" },
+        "runTriggers": [
+            {
+                "runId": "runId",
+                "trigger": {
+                    "author": "agent",
+                    "chatId": "chatId",
+                    "kind": "message",
+                    "messageId": "messageId",
+                    "preview": { "attachmentCount": 1, "content": "content" }
+                }
+            }
+        ]
+    },
+    "agentConversationStyleSchema": {
+        "conversationStyle": "conversationStyle",
+        "signatureEmoji": "signatureEmoji"
+    },
+    "agentDeliveryStateSchema": {
+        "agentId": "agentId",
+        "pending": 1,
+        "running": true,
+        "stopped": true
+    },
+    "agentExecutionJournalResultSchema": {
+        "agentId": "agentId",
+        "journal": {
+            "endedAt": "2026-12-22T09:00:00.000Z",
+            "error": null,
+            "failure": { "exitCode": 1, "message": "message" },
+            "reasoning": [
+                {
+                    "endedAt": "2026-12-22T09:00:00.000Z",
+                    "id": "id",
+                    "startedAt": "2026-12-22T09:00:00.000Z",
+                    "text": "text",
+                    "truncated": true
+                }
+            ],
+            "runId": "runId",
+            "startedAt": "2026-12-22T09:00:00.000Z",
+            "status": "completed",
+            "tools": [
+                {
+                    "durationMs": 1,
+                    "endedAt": "2026-12-22T09:00:00.000Z",
+                    "error": null,
+                    "failure": { "exitCode": 1, "message": "message" },
+                    "final": {
+                        "error": null,
+                        "observedAt": "2026-12-22T09:00:00.000Z",
+                        "output": null
+                    },
+                    "input": null,
+                    "interruptions": [
+                        { "at": "2026-12-22T09:00:00.000Z", "reason": "computer_restart" }
+                    ],
+                    "nativeName": "nativeName",
+                    "output": null,
+                    "parentToolCallId": "parentToolCallId",
+                    "preliminary": {
+                        "error": null,
+                        "observedAt": "2026-12-22T09:00:00.000Z",
+                        "output": null
+                    },
+                    "startedAt": "2026-12-22T09:00:00.000Z",
+                    "status": "completed",
+                    "subagent": {
+                        "backgrounded": true,
+                        "endedAt": "2026-12-22T09:00:00.000Z",
+                        "failedToolCount": 1,
+                        "label": "label",
+                        "latestAction": "latestAction",
+                        "startedAt": "2026-12-22T09:00:00.000Z",
+                        "status": "completed",
+                        "subagentType": "subagentType",
+                        "usage": { "durationMs": 1, "toolUses": 1, "totalTokens": 1 }
+                    },
+                    "toolCallId": "toolCallId",
+                    "toolName": "toolName"
+                }
+            ]
+        },
+        "runId": "runId",
+        "status": "available"
+    },
+    "agentExecutionOutlinesSchema": {
+        "outlines": [
+            {
+                "outline": {
+                    "durationMs": 1,
+                    "omittedSteps": 1,
+                    "runId": "runId",
+                    "startedAt": "2026-12-22T09:00:00.000Z",
+                    "status": "completed",
+                    "steps": [
+                        {
+                            "depth": 1,
+                            "durationMs": 1,
+                            "id": "id",
+                            "kind": "tool",
+                            "label": "label",
+                            "parentId": "parentId",
+                            "startOffsetMs": 1,
+                            "status": "completed",
+                            "subagent": { "failedToolCount": 1, "label": "label" },
+                            "toolKind": "generic"
+                        }
+                    ]
+                },
+                "runId": "runId",
+                "status": "available"
+            },
+            { "runId": "runId", "status": "missing" }
+        ]
+    },
+    "agentHomeSchema": {
+        "agentId": "agentId",
+        "homeProjectId": "homeProjectId",
+        "previousProjectId": "previousProjectId"
+    },
+    "agentLifecycleEventSchema": {
+        "agentId": "agentId",
+        "chatId": "chatId",
+        "emittedAt": "2026-12-22T09:00:00.000Z",
+        "runId": "runId",
+        "serverId": "serverId",
+        "phase": "working"
+    },
+    "agentMachineSchema": { "agentId": "agentId", "change": null, "computerId": "computerId" },
+    "agentSchema": {
+        "availability": "error",
+        "avatarColor": null,
+        "avatarUrl": "avatarUrl",
+        "backgroundSubagents": 1,
+        "captainChatId": "captainChatId",
+        "color": null,
+        "computerId": "computerId",
+        "connectionAdmin": true,
+        "proactiveWork": true,
+        "createdAt": "2026-12-22T09:00:00.000Z",
+        "createdByAgentId": "createdByAgentId",
+        "createdByUserId": "createdByUserId",
+        "crewComputerId": "crewComputerId",
+        "crewModel": "crewModel",
+        "description": "description",
+        "desiredModelId": "desiredModelId",
+        "desiredReasoningEffort": "default",
+        "desiredRuntimeId": "desiredRuntimeId",
+        "displayName": "displayName",
+        "effectiveModelId": "effectiveModelId",
+        "effectiveReasoningEffort": "default",
+        "effectiveReportedAt": "2026-12-22T09:00:00.000Z",
+        "effectiveRuntimeId": "effectiveRuntimeId",
+        "hausAgent": {
+            "appliedAt": "2026-12-22T09:00:00.000Z",
+            "appliedVersion": "1.0.0",
+            "currentVersion": "1.0.0",
+            "status": "current"
+        },
+        "handle": "handle",
+        "id": "id",
+        "missingResources": ["missingResources"],
+        "modelConnectionId": null,
+        "ownerUserId": "ownerUserId",
+        "serverId": "serverId",
+        "status": "applied",
+        "wakePause": null
+    },
+    "agentThoughtEventSchema": {
+        "agentId": "agentId",
+        "at": "2026-12-22T09:00:00.000Z",
+        "chatId": "chatId",
+        "runId": "runId",
+        "serverId": "serverId",
+        "text": "text"
+    },
+    "agentTurnSchema": {
+        "activity": {
+            "operations": [
+                { "category": "browsing", "completed": 1, "failed": 1, "interrupted": 1 }
+            ]
+        },
+        "agentId": "agentId",
+        "endedAt": "2026-12-22T09:00:00.000Z",
+        "failureKind": "failureKind",
+        "messageCount": 1,
+        "outputProduced": true,
+        "runId": "runId",
+        "startedAt": "2026-12-22T09:00:00.000Z",
+        "status": "completed",
+        "summary": "summary",
+        "totalTokens": 1,
+        "trigger": {
+            "author": "agent",
+            "chatId": "chatId",
+            "kind": "message",
+            "messageId": "messageId",
+            "preview": { "attachmentCount": 1, "content": "content" }
+        }
+    },
+    "agentUpdatedEventSchema": { "agentId": "agentId", "serverId": "serverId" },
+    "artifactDownloadResultSchema": {
+        "artifact": {
+            "artifact_id": "artifact_id",
+            "content_type": "content_type",
+            "created_at": "2026-12-22T09:00:00.000Z",
+            "creator": { "type": "agent", "agent_id": "agent_id" },
+            "filename": "filename",
+            "path": "/sample",
+            "revision_id": "revision_id",
+            "revision_number": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "stable_url": "stable_url",
+            "title": "title",
+            "updated_at": "2026-12-22T09:00:00.000Z",
+            "version_url": "version_url"
+        },
+        "download_url": "https://haus.test/sample",
+        "expires_at": "2026-12-22T09:00:00.000Z"
+    },
+    "artifactLibraryPageSchema": {
+        "artifacts": [
+            {
+                "artifact_id": "artifact_id",
+                "content_type": "content_type",
+                "created_at": "2026-12-22T09:00:00.000Z",
+                "creator": { "type": "agent", "agent_id": "agent_id" },
+                "filename": "filename",
+                "path": "/sample",
+                "revision_id": "revision_id",
+                "revision_number": 1,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "size_bytes": 1,
+                "stable_url": "stable_url",
+                "title": "title",
+                "updated_at": "2026-12-22T09:00:00.000Z",
+                "version_url": "version_url",
+                "author": { "type": "agent", "agent_id": "agent_id" },
+                "base_revision_id": "base_revision_id",
+                "image": { "dpi": 1, "height": 1, "width": 1 },
+                "parent_revision_id": "parent_revision_id",
+                "task_id": "task_id"
+            }
+        ],
+        "folders": [
+            {
+                "file_count": 1,
+                "name": "name",
+                "path": "/sample",
+                "size_bytes": 1,
+                "updated_at": "2026-12-22T09:00:00.000Z"
+            }
+        ],
+        "next_offset": 1,
+        "summary": { "folders": 1, "files_in_folders": 1, "files": 1, "size_bytes": 1 },
+        "public_links": {
+            "sample": {
+                "created_at": "2026-12-22T09:00:00.000Z",
+                "creator": { "type": "agent", "agent_id": "agent_id" },
+                "can_disable": true,
+                "url": "https://haus.test/sample"
+            }
+        }
+    },
+    "artifactRecordResultSchema": {
+        "artifact": {
+            "artifact_id": "artifact_id",
+            "content_type": "content_type",
+            "created_at": "2026-12-22T09:00:00.000Z",
+            "creator": { "type": "agent", "agent_id": "agent_id" },
+            "filename": "filename",
+            "path": "/sample",
+            "revision_id": "revision_id",
+            "revision_number": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "size_bytes": 1,
+            "stable_url": "stable_url",
+            "title": "title",
+            "updated_at": "2026-12-22T09:00:00.000Z",
+            "version_url": "version_url",
+            "author": { "type": "agent", "agent_id": "agent_id" },
+            "base_revision_id": "base_revision_id",
+            "image": { "dpi": 1, "height": 1, "width": 1 },
+            "parent_revision_id": "parent_revision_id",
+            "task_id": "task_id"
+        }
+    },
+    "artifactTextResultSchema": { "status": "text", "text": "text" },
+    "artifactUpdatedEventSchema": { "artifactId": "artifactId", "serverId": "serverId" },
+    "captainFoldersSchema": {
+        "folders": [{ "agentIds": ["agentIds"], "id": "id", "name": "name" }]
+    },
+    "chatEngagementEventSchema": {
+        "agentId": "agentId",
+        "chatId": "chatId",
+        "emittedAt": "2026-12-22T09:00:00.000Z",
+        "runId": "runId",
+        "serverId": "serverId",
+        "type": "chat.engagement.started"
+    },
+    "chatEngagementsSchema": {
+        "engagements": [
+            {
+                "agentId": "agentId",
+                "chatId": "chatId",
+                "runId": "runId",
+                "startedAt": "2026-12-22T09:00:00.000Z"
+            }
+        ]
+    },
+    "chatLifecycleEventSchema": {
+        "action": "archived",
+        "chatId": "chatId",
+        "serverId": "serverId"
+    },
+    "chatMessagePageSchema": {
+        "messages": [
+            {
+                "attachments": [
+                    {
+                        "filename": "filename",
+                        "id": "id",
+                        "mediaType": "owner/repo",
+                        "sizeBytes": 1
+                    }
+                ],
+                "author": {
+                    "agentId": "agentId",
+                    "kind": "agent",
+                    "profile": {
+                        "avatarUrl": "avatarUrl",
+                        "deleted": true,
+                        "description": "description",
+                        "displayName": "displayName"
+                    }
+                },
+                "body": { "kind": "text" },
+                "cause": {
+                    "attribution": "explicit",
+                    "automationId": "automationId",
+                    "description": "description",
+                    "firedAt": "2026-12-22T09:00:00.000Z",
+                    "fireId": "fireId",
+                    "kind": "reminder",
+                    "live": {
+                        "fireCount": 1,
+                        "instruction": "instruction",
+                        "lastFiredAt": "2026-12-22T09:00:00.000Z",
+                        "status": "armed"
+                    },
+                    "ownerAgentId": "ownerAgentId",
+                    "summary": "summary",
+                    "title": "title"
+                },
+                "chatId": "chatId",
+                "claim": {
+                    "assigneeAgentId": "assigneeAgentId",
+                    "chatId": "chatId",
+                    "claimedAt": "2026-12-22T09:00:00.000Z",
+                    "createdAt": "2026-12-22T09:00:00.000Z",
+                    "createdByAgentId": "createdByAgentId",
+                    "createdByUserId": "createdByUserId",
+                    "live": true,
+                    "messageId": "messageId",
+                    "number": 1,
+                    "origin": "composed",
+                    "status": "todo",
+                    "tier": "background",
+                    "updatedAt": "2026-12-22T09:00:00.000Z",
+                    "version": 1
+                },
+                "content": "content",
+                "createdAt": "2026-12-22T09:00:00.000Z",
+                "driveCitations": [
+                    { "artifactId": "artifactId", "path": "/sample", "revisionId": "revisionId" }
+                ],
+                "id": "id",
+                "imageGenerations": [
+                    {
+                        "agentId": "agentId",
+                        "computerId": "computerId",
+                        "createdAt": "2026-12-22T09:00:00.000Z",
+                        "id": "id",
+                        "model": "model",
+                        "modelDisplayName": "modelDisplayName",
+                        "prompt": "prompt",
+                        "provider": "openai",
+                        "request": {
+                            "aspectRatio": { "height": 1, "width": 1 },
+                            "aspect": "1:1",
+                            "background": "opaque",
+                            "quality": "quality",
+                            "referenceAttachmentIds": ["referenceAttachmentIds"],
+                            "resolution": "1K",
+                            "size": { "height": 1, "width": 1 }
+                        },
+                        "result": { "state": "pending" },
+                        "updatedAt": "2026-12-22T09:00:00.000Z"
+                    }
+                ],
+                "nonce": "nonce",
+                "reactions": [
+                    {
+                        "actors": [{ "handle": "handle", "id": "id", "kind": "agent" }],
+                        "emoji": "emoji"
+                    }
+                ],
+                "reply": null,
+                "runId": "runId",
+                "sequence": 1,
+                "sessionGeneration": null,
+                "serverId": "serverId",
+                "taskLinks": [{ "shortId": "k3mq7xta", "taskId": "taskId", "text": "text" }]
+            }
+        ],
+        "nextBeforeSequence": 1,
+        "nextAfterSequence": 1,
+        "scannedThroughSequence": 1,
+        "tasks": [
+            {
+                "agentId": "agentId",
+                "archivedAt": "2026-12-22T09:00:00.000Z",
+                "chatId": "chatId",
+                "followed": true,
+                "messageCount": 1,
+                "model": "model",
+                "originMessageId": "originMessageId",
+                "parentTaskId": "parentTaskId",
+                "recentMessages": [
+                    {
+                        "authorAgentId": "authorAgentId",
+                        "authorLabel": "authorLabel",
+                        "authorUserId": "authorUserId",
+                        "content": "content",
+                        "createdAt": "2026-12-22T09:00:00.000Z",
+                        "id": "id"
+                    }
+                ],
+                "shortId": "k3mq7xta",
+                "taskId": "taskId",
+                "title": "title",
+                "unreadCount": 1
+            }
+        ]
+    },
+    "chatReadEventSchema": {
+        "chatId": "chatId",
+        "sequence": 1,
+        "serverId": "serverId",
+        "taskId": "taskId"
+    },
+    "chatReadReceiptSchema": {
+        "advanced": true,
+        "chatId": "chatId",
+        "sequence": 1,
+        "serverId": "serverId"
+    },
+    "chatSchema": {
+        "archivedAt": "2026-12-22T09:00:00.000Z",
+        "archivedByUserId": "archivedByUserId",
+        "captainChat": { "member": true, "subscribed": true },
+        "color": "color",
+        "createdAt": "2026-12-22T09:00:00.000Z",
+        "description": "description",
+        "icon": "HashIcon",
+        "id": "id",
+        "isAll": true,
+        "kind": "channel",
+        "lastActivityAt": "2026-12-22T09:00:00.000Z",
+        "lastMessage": {
+            "authorDisplayName": "authorDisplayName",
+            "content": "content",
+            "createdAt": "2026-12-22T09:00:00.000Z"
+        },
+        "lastMessageSequence": 1,
+        "name": "name",
+        "participantAgentIds": ["participantAgentIds"],
+        "participantUserIds": ["participantUserIds"],
+        "peerAgentDisplayName": "peerAgentDisplayName",
+        "peerAgentId": "peerAgentId",
+        "peerAgentRetired": true,
+        "peerUserId": "peerUserId",
+        "serverId": "serverId",
+        "unreadCount": 1
+    },
+    "claimChangedEventSchema": {
+        "chatId": "chatId",
+        "kind": "created",
+        "messageId": "messageId",
+        "serverId": "serverId"
+    },
+    "computerUpdatedEventSchema": { "computerId": "computerId", "serverId": "serverId" },
+    "decisionChangedEventSchema": {
+        "addresseeUserId": "addresseeUserId",
+        "change": "opened",
+        "chatId": "chatId",
+        "decisionId": "decisionId",
+        "messageId": "messageId",
+        "serverId": "serverId"
+    },
+    "mentionOptionsSchema": {
+        "options": [
+            {
+                "description": "description",
+                "id": "id",
+                "insertText": "insertText",
+                "kind": "agent",
+                "label": "label",
+                "metadata": { "sample": null },
+                "projection": "agent-reference",
+                "sourceLabel": "Agents"
+            }
+        ]
+    },
+    "messageCreatedEventSchema": {
+        "authorUserId": "authorUserId",
+        "chatId": "chatId",
+        "conversationKind": "channel",
+        "mentionedUserIds": ["mentionedUserIds"],
+        "messageId": "messageId",
+        "replyToAuthorUserId": "replyToAuthorUserId",
+        "sequence": 1,
+        "serverId": "serverId",
+        "taskId": "taskId",
+        "taskOriginAuthorUserId": "taskOriginAuthorUserId"
+    },
+    "messageReactionUpdatedEventSchema": {
+        "chatId": "chatId",
+        "messageId": "messageId",
+        "serverId": "serverId"
+    },
+    "modelConnectionsReadSchema": {
+        "connections": [
+            {
+                "authKind": "setup-token",
+                "capacity": [
+                    {
+                        "id": "id",
+                        "label": "label",
+                        "resetsAt": "2026-12-22T09:00:00.000Z",
+                        "usedPercent": 1
+                    }
+                ],
+                "enabled": true,
+                "id": "id",
+                "isDefault": true,
+                "label": "label",
+                "position": 1,
+                "provider": "claude",
+                "status": "ready",
+                "statusDetail": "statusDetail",
+                "updatedAt": "2026-12-22T09:00:00.000Z",
+                "webSearch": true
+            }
+        ],
+        "runnerModels": [
+            {
+                "id": "id",
+                "label": "label",
+                "models": [
+                    {
+                        "id": "id",
+                        "label": "label",
+                        "contextWindow": 1,
+                        "defaultReasoningEffort": "default",
+                        "reasoningEfforts": ["default"],
+                        "features": ["subagents"]
+                    }
+                ]
+            }
+        ]
+    },
+    "modelConnectionsUpdatedEventSchema": { "serverId": "serverId" },
+    "openDecisionSchema": {
+        "decision": {
+            "addresseeUserId": "addresseeUserId",
+            "askerAgentId": "askerAgentId",
+            "chatId": "chatId",
+            "createdAt": "2026-12-22T09:00:00.000Z",
+            "dueAt": "2026-12-22T09:00:00.000Z",
+            "evidence": "evidence",
+            "id": "id",
+            "messageId": "messageId",
+            "options": ["Option 1", "Option 2"],
+            "question": "question",
+            "recommendedIndex": 1,
+            "status": "open"
+        },
+        "message": {
+            "attachments": [
+                { "filename": "filename", "id": "id", "mediaType": "owner/repo", "sizeBytes": 1 }
+            ],
+            "author": {
+                "agentId": "agentId",
+                "kind": "agent",
+                "profile": {
+                    "avatarUrl": "avatarUrl",
+                    "deleted": true,
+                    "description": "description",
+                    "displayName": "displayName"
+                }
+            },
+            "body": { "kind": "text" },
+            "cause": {
+                "attribution": "explicit",
+                "automationId": "automationId",
+                "description": "description",
+                "firedAt": "2026-12-22T09:00:00.000Z",
+                "fireId": "fireId",
+                "kind": "reminder",
+                "live": {
+                    "fireCount": 1,
+                    "instruction": "instruction",
+                    "lastFiredAt": "2026-12-22T09:00:00.000Z",
+                    "status": "armed"
+                },
+                "ownerAgentId": "ownerAgentId",
+                "summary": "summary",
+                "title": "title"
+            },
+            "chatId": "chatId",
+            "claim": {
+                "assigneeAgentId": "assigneeAgentId",
+                "chatId": "chatId",
+                "claimedAt": "2026-12-22T09:00:00.000Z",
+                "createdAt": "2026-12-22T09:00:00.000Z",
+                "createdByAgentId": "createdByAgentId",
+                "createdByUserId": "createdByUserId",
+                "live": true,
+                "messageId": "messageId",
+                "number": 1,
+                "origin": "composed",
+                "status": "todo",
+                "tier": "background",
+                "updatedAt": "2026-12-22T09:00:00.000Z",
+                "version": 1
+            },
+            "content": "content",
+            "createdAt": "2026-12-22T09:00:00.000Z",
+            "driveCitations": [
+                { "artifactId": "artifactId", "path": "/sample", "revisionId": "revisionId" }
+            ],
+            "id": "id",
+            "imageGenerations": [
+                {
+                    "agentId": "agentId",
+                    "computerId": "computerId",
+                    "createdAt": "2026-12-22T09:00:00.000Z",
+                    "id": "id",
+                    "model": "model",
+                    "modelDisplayName": "modelDisplayName",
+                    "prompt": "prompt",
+                    "provider": "openai",
+                    "request": {
+                        "aspectRatio": { "height": 1, "width": 1 },
+                        "aspect": "1:1",
+                        "background": "opaque",
+                        "quality": "quality",
+                        "referenceAttachmentIds": ["referenceAttachmentIds"],
+                        "resolution": "1K",
+                        "size": { "height": 1, "width": 1 }
+                    },
+                    "result": { "state": "pending" },
+                    "updatedAt": "2026-12-22T09:00:00.000Z"
+                }
+            ],
+            "nonce": "nonce",
+            "reactions": [
+                {
+                    "actors": [{ "handle": "handle", "id": "id", "kind": "agent" }],
+                    "emoji": "emoji"
+                }
+            ],
+            "reply": null,
+            "runId": "runId",
+            "sequence": 1,
+            "sessionGeneration": null,
+            "serverId": "serverId",
+            "taskLinks": [{ "shortId": "k3mq7xta", "taskId": "taskId", "text": "text" }]
+        },
+        "source": { "chatId": "chatId", "issueCode": "SAM-1", "kind": "channel", "name": "name" }
+    },
+    "projectSchema": {
+        "archived": true,
+        "chatId": "chatId",
+        "defaultMachine": { "computerId": "computerId", "computerName": "computerName" },
+        "homeAgentIds": ["homeAgentIds"],
+        "isHaus": true,
+        "key": "SAM",
+        "keyEditable": true,
+        "name": "name",
+        "serverId": "serverId",
+        "taskKeyId": "taskKeyId"
+    },
+    "projectUpdatedEventSchema": { "projectId": "projectId", "serverId": "serverId" },
+    "reminderFireSchema": {
+        "durationMs": null,
+        "firedAt": "2026-12-22T09:00:00.000Z",
+        "id": "id",
+        "outcome": null,
+        "reminderId": "reminderId",
+        "scheduledFor": "2026-12-22T09:00:00.000Z",
+        "scriptExitCode": null,
+        "wakeTotalTokens": null
+    },
+    "reminderSchema": {
+        "anchorChatId": "anchorChatId",
+        "anchorMessageId": "anchorMessageId",
+        "createdAt": "2026-12-22T09:00:00.000Z",
+        "description": null,
+        "failAfter": null,
+        "fireAt": "2026-12-22T09:00:00.000Z",
+        "hasScript": true,
+        "id": "id",
+        "ownerAgentId": "ownerAgentId",
+        "ownerHandle": "ownerHandle",
+        "repeat": "repeat",
+        "scriptBytes": 1,
+        "status": "canceled",
+        "timezone": "timezone",
+        "title": "title",
+        "updatedAt": "2026-12-22T09:00:00.000Z",
+        "version": 1,
+        "wakeOnChange": true
+    },
+    "repoBranchesSchema": {
+        "branches": ["branches"],
+        "defaultBranch": "defaultBranch",
+        "status": "ready",
+        "truncated": true
+    },
+    "repoListSchema": {
+        "canManage": true,
+        "repos": [
+            {
+                "devices": [
+                    {
+                        "computerId": "computerId",
+                        "computerName": "computerName",
+                        "kind": "linked",
+                        "path": "/sample"
+                    }
+                ],
+                "repository": "owner/repo"
+            }
+        ]
+    },
+    "serverMemberDirectorySchema": {
+        "members": [
+            {
+                "avatarUrl": "avatarUrl",
+                "description": "description",
+                "displayName": "displayName",
+                "email": "email",
+                "handle": "handle",
+                "joinedAt": "2026-12-22T09:00:00.000Z",
+                "role": "owner",
+                "timezone": "timezone",
+                "userId": "userId"
+            }
+        ],
+        "viewerRole": "owner",
+        "viewerUserId": "viewerUserId"
+    },
+    "serverUpdatedEventSchema": { "serverId": "serverId" },
+    "taskDetailSchema": {
+        "activity": "working",
+        "agentId": "agentId",
+        "archivedAt": "2026-12-22T09:00:00.000Z",
+        "captainId": "captainId",
+        "chatId": "chatId",
+        "computerId": "computerId",
+        "createdAt": "2026-12-22T09:00:00.000Z",
+        "createdBy": { "kind": "user", "userId": "userId" },
+        "description": "description",
+        "followed": true,
+        "id": "id",
+        "lastActivityAt": "2026-12-22T09:00:00.000Z",
+        "model": "model",
+        "origin": { "chatId": "chatId", "messageId": "messageId" },
+        "parentTask": { "id": "id", "shortId": "k3mq7xta", "title": "title", "originSequence": 1 },
+        "projectId": "projectId",
+        "serverId": "serverId",
+        "shortId": "k3mq7xta",
+        "title": "title",
+        "titleCustom": true,
+        "updatedAt": "2026-12-22T09:00:00.000Z",
+        "version": 1,
+        "activeRunId": "activeRunId",
+        "descriptionContent": "descriptionContent",
+        "descriptionTaskLinks": [{ "shortId": "k3mq7xta", "taskId": "taskId", "text": "text" }],
+        "mentions": [
+            {
+                "authorLabel": "authorLabel",
+                "chatId": "chatId",
+                "createdAt": "2026-12-22T09:00:00.000Z",
+                "excerpt": "excerpt",
+                "messageId": "messageId",
+                "place": { "chatId": "chatId", "chatKind": "channel", "chatName": "chatName" }
+            }
+        ],
+        "pullRequests": [
+            {
+                "additions": 1,
+                "changedFiles": 1,
+                "checks": "none",
+                "deletions": 1,
+                "headSha": "headSha",
+                "number": 1,
+                "observedAt": "2026-12-22T09:00:00.000Z",
+                "repository": "repository",
+                "review": "none",
+                "settledAt": "2026-12-22T09:00:00.000Z",
+                "source": "computer",
+                "state": "draft",
+                "title": "title",
+                "url": "https://haus.test/sample"
+            }
+        ],
+        "reminders": [
+            {
+                "anchorChatId": "anchorChatId",
+                "kind": "once",
+                "nextFireAt": "2026-12-22T09:00:00.000Z",
+                "reminderId": "reminderId",
+                "setBy": { "agentId": "agentId", "displayName": "displayName" },
+                "title": "title"
+            }
+        ],
+        "unreadCount": 1
+    },
+    "taskFollowReceiptSchema": { "followed": true, "serverId": "serverId", "taskId": "taskId" },
+    "taskFollowUpdatedEventSchema": {
+        "chatId": "chatId",
+        "followed": true,
+        "serverId": "serverId",
+        "taskId": "taskId"
+    },
+    "taskSchema": {
+        "activity": "working",
+        "agentId": "agentId",
+        "archivedAt": "2026-12-22T09:00:00.000Z",
+        "captainId": "captainId",
+        "chatId": "chatId",
+        "computerId": "computerId",
+        "createdAt": "2026-12-22T09:00:00.000Z",
+        "createdBy": { "kind": "user", "userId": "userId" },
+        "description": "description",
+        "followed": true,
+        "id": "id",
+        "lastActivityAt": "2026-12-22T09:00:00.000Z",
+        "model": "model",
+        "origin": { "chatId": "chatId", "messageId": "messageId" },
+        "parentTask": { "id": "id", "shortId": "k3mq7xta", "title": "title", "originSequence": 1 },
+        "projectId": "projectId",
+        "serverId": "serverId",
+        "shortId": "k3mq7xta",
+        "title": "title",
+        "titleCustom": true,
+        "updatedAt": "2026-12-22T09:00:00.000Z",
+        "version": 1
+    },
+    "taskUpdatedEventSchema": {
+        "chatId": "chatId",
+        "serverId": "serverId",
+        "taskId": "taskId",
+        "version": 1
+    },
+    "triggerFireSchema": {
+        "contentType": "contentType",
+        "dedupeKey": "dedupeKey",
+        "id": "id",
+        "payloadBytes": 1,
+        "receivedAt": "2026-12-22T09:00:00.000Z",
+        "triggerId": "triggerId"
+    },
+    "triggerSchema": {
+        "anchorChatId": "anchorChatId",
+        "anchorMessageId": "anchorMessageId",
+        "createdAt": "2026-12-22T09:00:00.000Z",
+        "createdByHandle": "createdByHandle",
+        "createdByUserId": "createdByUserId",
+        "disabledAt": "2026-12-22T09:00:00.000Z",
+        "fireCount": 1,
+        "id": "id",
+        "instruction": "instruction",
+        "lastFiredAt": "2026-12-22T09:00:00.000Z",
+        "ownerAgentId": "ownerAgentId",
+        "ownerHandle": "ownerHandle",
+        "status": "armed",
+        "title": "title",
+        "updatedAt": "2026-12-22T09:00:00.000Z",
+        "version": 1,
+        "kind": "webhook",
+        "url": "url"
+    },
+    "unreadChatCountSchema": { "count": 1 }
+}

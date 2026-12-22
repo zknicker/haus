@@ -12,31 +12,33 @@ export function ConnectionTrustDialog({
     request: { connection: McpConnection; origin: string } | null;
 }) {
     return (
-        <AlertDialog isOpen={request !== null} onOpenChange={(open) => !open && onClose()}>
-            <AlertDialog.Backdrop isDismissable>
-                <AlertDialog.Container size="sm">
-                    <AlertDialog.Dialog>
-                        <AlertDialog.Header>
-                            <AlertDialog.Icon status="warning" />
-                            <AlertDialog.Heading>Trust this sign-in service?</AlertDialog.Heading>
-                        </AlertDialog.Header>
-                        <AlertDialog.Body>
-                            {request?.connection.name} uses{' '}
-                            <span className="font-mono">{request?.origin}</span> for sign-in.
-                            Continue only if you recognize this service.
-                        </AlertDialog.Body>
-                        <AlertDialog.Footer>
-                            <Button slot="close" variant="secondary">
-                                Cancel
-                            </Button>
-                            <Button onPress={onConfirm} slot="close">
-                                Trust and continue
-                            </Button>
-                        </AlertDialog.Footer>
-                    </AlertDialog.Dialog>
-                </AlertDialog.Container>
-            </AlertDialog.Backdrop>
-        </AlertDialog>
+        <AlertDialog.Backdrop
+            isDismissable
+            isOpen={request !== null}
+            onOpenChange={(open) => !open && onClose()}
+        >
+            <AlertDialog.Container size="sm">
+                <AlertDialog.Dialog>
+                    <AlertDialog.Header>
+                        <AlertDialog.Icon status="warning" />
+                        <AlertDialog.Heading>Trust this sign-in service?</AlertDialog.Heading>
+                    </AlertDialog.Header>
+                    <AlertDialog.Body>
+                        {request?.connection.name} uses{' '}
+                        <span className="font-mono">{request?.origin}</span> for sign-in. Continue
+                        only if you recognize this service.
+                    </AlertDialog.Body>
+                    <AlertDialog.Footer>
+                        <Button slot="close" variant="secondary">
+                            Cancel
+                        </Button>
+                        <Button onPress={onConfirm} slot="close">
+                            Trust and continue
+                        </Button>
+                    </AlertDialog.Footer>
+                </AlertDialog.Dialog>
+            </AlertDialog.Container>
+        </AlertDialog.Backdrop>
     );
 }
 

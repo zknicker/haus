@@ -3,7 +3,7 @@ import { idSchema } from './chat-contract-primitives.ts';
 import { taskShortIdSchema } from './task-short-id.ts';
 
 /**
- * A repo on the Server's list (ADR 0060): a GitHub `owner/name`, lower-cased at
+ * A repo on the Server's list: a GitHub `owner/name`, lower-cased at
  * the boundary so the same repo never lists twice.
  */
 export const repoNameSchema = z
@@ -27,12 +27,13 @@ export const repoFolderPathSchema = z
     .refine((value) => value.startsWith('/'), { message: 'A folder path is absolute.' });
 
 /** Who linked a folder. */
-export const repoFolderAdderSchema = z
-    .object({ name: z.string().trim().min(1).max(200), userId: idSchema })
-    .strict();
+export const repoFolderAdderSchema = z.object({
+    name: z.string().trim().min(1).max(200),
+    userId: idSchema,
+});
 
 /**
- * How a folder came to be (ADR 0064): `linked` is a person's own checkout,
+ * How a folder came to be: `linked` is a person's own checkout,
  * linked by the Device's attacher; `haus-clone` is a clone Haus made in the
  * Device's Repos folder when a checkout needed the repo.
  */
@@ -48,14 +49,12 @@ const repoFolderFields = {
 
 /** One repo folder: where a repo lives on one Computer. One per repo per Computer. */
 export const repoFolderSchema = z.discriminatedUnion('kind', [
-    z
-        .object({
-            ...repoFolderFields,
-            addedBy: repoFolderAdderSchema,
-            kind: z.literal('linked'),
-        })
-        .strict(),
-    z.object({ ...repoFolderFields, kind: z.literal('haus-clone') }).strict(),
+    z.object({
+        ...repoFolderFields,
+        addedBy: repoFolderAdderSchema,
+        kind: z.literal('linked'),
+    }),
+    z.object({ ...repoFolderFields, kind: z.literal('haus-clone') }),
 ]);
 export type RepoFolder = z.infer<typeof repoFolderSchema>;
 
@@ -74,13 +73,14 @@ export const repoFolderStatesSchema = z
 export type RepoFolderStates = z.infer<typeof repoFolderStatesSchema>;
 
 /** A git checkout a scan found: its real path and the GitHub repo its `origin` names. */
-export const repoCheckoutFoundSchema = z
-    .object({ path: repoFolderPathSchema, repository: repoNameSchema })
-    .strict();
+export const repoCheckoutFoundSchema = z.object({
+    path: repoFolderPathSchema,
+    repository: repoNameSchema,
+});
 export type RepoCheckoutFound = z.infer<typeof repoCheckoutFoundSchema>;
 
 /**
- * Where a `repo-checkout` gets its repo on the Computer (ADR 0064): `folder` is
+ * Where a `repo-checkout` gets its repo on the Computer: `folder` is
  * the Computer's folder for it; `clone` has the Computer clone it as the Haus
  * GitHub App into `<reposFolder>/<owner>/<name>`, or reuse a clone already
  * there, with a null `reposFolder` naming the Computer's default.
@@ -120,8 +120,7 @@ export type AgentRepoList = z.infer<typeof agentRepoListSchema>;
 /**
  * Whose session a `repo-checkout` is for, which names its branch. The Server's
  * gate sets it, like `source`: a Captain works on `haus/<agent-id>/<name>`, a
- * Task on `haus/<short-id>-<slug>` with the slug of its title at first checkout
- * (ADR 0062).
+ * Task on `haus/<short-id>-<slug>` with the slug of its title at first checkout.
  */
 export const repoCheckoutSessionSchema = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('captain') }).strict(),
@@ -136,7 +135,7 @@ export const repoCheckoutSessionSchema = z.discriminatedUnion('kind', [
 export type RepoCheckoutSession = z.infer<typeof repoCheckoutSessionSchema>;
 
 /**
- * `haus repo checkout` (ADR 0060): the runner never sends `source` or
+ * `haus repo checkout`: the runner never sends `source` or
  * `session`; the Server's gate sets them, and refuses a repo that is not on the
  * Server's list.
  */

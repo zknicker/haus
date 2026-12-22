@@ -11,8 +11,8 @@ import { repoCheckoutFoundSchema, repoCheckoutOperationSchema } from './repos.ts
 
 /**
  * A machine tool call's optional `computer` field: a Computer id or a unique
- * name, sent as the model wrote it. Only the Server resolves it (ADR 0057
- * decision 4); a call without one runs on the Agent's Machine.
+ * name, sent as the model wrote it. Only the Server resolves it;
+ * a call without one runs on the Agent's Machine.
  */
 export const invocationComputerTargetSchema = z.string().trim().min(1).max(200);
 
@@ -20,8 +20,8 @@ export const invocationComputerTargetSchema = z.string().trim().min(1).max(200);
  * Why the Server or the Computer refused an invocation, kept in the ledger so
  * a replay re-renders the same text. `not-found` names no Computer on the
  * Server, `no-access` is the Computer's Agent access list, `moved` is a call
- * that names no Computer from a run started before the Agent's Machine changed
- * (ADR 0057 decision 7), `desktop-busy` is another session's desktop lease,
+ * that names no Computer from a run started before the Agent's Machine changed,
+ * `desktop-busy` is another session's desktop lease,
  * `task-machine-only` is retained for historical ledger rows (active Tasks can now target Shared Computers), and the rest
  * are the computer use causes of `desktop` calls.
  */

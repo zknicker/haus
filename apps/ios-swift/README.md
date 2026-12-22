@@ -2,9 +2,8 @@
 
 The native SwiftUI client of Haus Server. It uses the existing Server,
 Cloudflare Access Google sign-in, and tRPC API; there is no mobile backend.
-[`specs/ios-app.md`](../../specs/ios-app.md) is the app contract, and
-[the rearchitecture plan](../../docs/plans/ios-rearchitecture.md) orders the
-work in flight.
+Reasons for the odd parts are in [decisions](../../docs/decisions.md#iphone), and
+design rules in [the design guide](../../.design/guidelines.md#iphone).
 
 The package targets iOS 26 (macOS 26 for `swift test`) and uses Swift 6.2. The
 XcodeGen app specification uses Apple AuthenticationServices and Keychain APIs
@@ -44,7 +43,7 @@ headers and performs typed tRPC HTTP operations and SSE subscriptions directly.
 
 A Debug build signs in automatically through the local Haus Server's fixture
 endpoint, so Simulator needs no Google account. See
-[Haus For iPhone In Simulator](../../docs/operations/development.md#haus-for-iphone-in-simulator)
+[iPhone in Simulator](../../docs/operations/development.md#iphone-in-simulator)
 for the stack, build, install, and launch commands. Release builds always use the
 production Server and its Google sign-in.
 
@@ -125,6 +124,12 @@ and the app icon script reads the names the App's own source imports plus the
 raw values of `HausIconName`, so the curation lives in one place and the two
 clients cannot offer different icons. The app icon script fails if a name
 `HausIconName` asks for is not in the stroke-rounded family.
+
+Copied by hand, with nothing to catch drift:
+
+- Channel colours come from the web's `channel-color-options.ts`. Change both.
+- Re-render the `LaunchGhost` images when the ghost's art or palette changes, or launch pops.
+- `bun run gen:ios-tokens` snapshots the web's visual tokens.
 
 SwiftUI previews use `HausPreviewFixtures` and `SettingsFixtures`, which
 mirror the demo Server's Captains, without a Server or app session.

@@ -15,10 +15,9 @@ import Foundation
 /// source to an exact CDN file.
 public enum VisualSandboxDocument {
     /// The allowed external scripts, pinned by version. Charts are hand-drawn
-    /// SVG with no library (ADR 0033), so these two exist only for maps.
+    /// SVG with no library, so these two exist only for maps.
     /// Bumping a pin — or adding one — is a deliberate supply-chain decision
-    /// shared with the web card and the seeded skill guidance
-    /// (docs/internals/widgets.md).
+    /// shared with the web card and the seeded skill guidance.
     public static let d3URL = "https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"
     public static let topojsonClientURL =
         "https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"

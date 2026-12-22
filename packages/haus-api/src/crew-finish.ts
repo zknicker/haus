@@ -16,7 +16,7 @@ export const crewFinishEndingSchema = z.enum(crewFinishEndings);
 export type CrewFinishEnding = z.infer<typeof crewFinishEndingSchema>;
 
 /**
- * One crew Task turn that settled, for its Captain (specs/inbox.md#crew-finishes). It names the
+ * One crew Task turn that settled, for its Captain. It names the
  * Task, with the codes of the Issues it works, and optionally carries a bounded non-consuming
  * preview of the Task's latest message from that turn (which does not mark the Task chat read).
  * `id` is its inbox identity, `crew-finish:<taskId>:<runId>`.

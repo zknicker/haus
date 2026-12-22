@@ -1,5 +1,4 @@
 import { expect, test } from 'bun:test';
-import { artifactPublishResultSchema } from '@haus/api';
 import {
     artifactDownloadResultResponseSchema,
     artifactPublishResultResponseSchema,
@@ -23,12 +22,6 @@ const artifactWithUnknownFields = {
     updated_at: '2026-09-04T12:00:00.000Z',
     version_url: 'https://example.com/report.html?v=1',
 };
-
-test('the canonical strict artifact publish result schema rejects a field it does not know', () => {
-    expect(() =>
-        artifactPublishResultSchema.parse({ artifact: artifactWithUnknownFields })
-    ).toThrow(/futureArtifactField/);
-});
 
 test('the Computer response schema parses artifact metadata carrying fields from a newer Server, at every nesting level', () => {
     const parsed = artifactDownloadResultResponseSchema.parse({

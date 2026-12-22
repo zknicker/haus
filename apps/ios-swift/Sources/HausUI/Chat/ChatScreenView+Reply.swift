@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// An inline reply and a Task's chip never share the composer (specs/ios-app.md,
-/// Task mode): choosing Reply lets go of the chip, so the reply goes to the
+/// An inline reply and a Task's chip never share the composer:
+/// choosing Reply lets go of the chip, so the reply goes to the
 /// conversation, and aiming the composer at a Task drops the reply.
 extension ChatScreenView {
     func selectInlineReply(_ message: MessagePresentation) {

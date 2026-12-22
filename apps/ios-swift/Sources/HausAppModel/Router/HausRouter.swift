@@ -1,7 +1,7 @@
 import HausModels
 import Observation
 
-/// The one owner of navigation (specs/ios-app.md, Router): the selected tab,
+/// The one owner of navigation: the selected tab,
 /// a route stack per tab, and at most one sheet. Every open goes through
 /// `open(_:from:)`.
 @MainActor

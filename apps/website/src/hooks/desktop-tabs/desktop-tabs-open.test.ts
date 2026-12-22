@@ -6,7 +6,7 @@ import { openNewTabPage } from './use-desktop-tab-shortcuts.ts';
 const open = (location: TabLocation, fromTabId: string | null = 't0', newId?: string) =>
     ({ fromTabId, kind: 'open', location, ...(newId ? { newId } : {}) }) as const;
 
-describe('Open: anything activated inside a page (ADR 0039)', () => {
+describe('Open: anything activated inside a page', () => {
     test('from a one-pane window: a selected tab after the source, never a right pane', () => {
         const state = run(start('chats/a'), open(app('chats/b')));
         expect(describeTabs(state)).toEqual({

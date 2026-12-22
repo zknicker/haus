@@ -9,8 +9,8 @@ public enum TailPlan: Equatable, Sendable {
     case read(afterSequence: Int)
 }
 
-/// The bookkeeping that keeps targeted reads converging (specs/realtime-events.md,
-/// iPhone impact): the `tailNeeded` bits, and the per-Chat dirty sets with the
+/// The bookkeeping that keeps targeted reads converging:
+/// the `tailNeeded` bits, and the per-Chat dirty sets with the
 /// list reads in flight that could seed an older copy over a refreshed entity.
 ///
 /// List reads themselves stay serialized by their own owners (Chat history

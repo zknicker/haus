@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A list column at rail width (specs/ios-app.md, iPhone Duo): 52 pt docked
+/// A list column at rail width: 52 pt docked
 /// to the leading edge, compose in the 48 pt header band, the tab's marks in
 /// groups split by a 20 pt hairline, and the Haus ghost at the bottom, which
 /// brings back the full list (`\.revealListColumn`). The marks sit 42 pt

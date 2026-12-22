@@ -20,11 +20,10 @@ export const pullRequestReviewStates = [
 ] as const;
 
 /**
- * The Server's live reading of a pull request a Task or Issue names
- * (ADR 0053 decision 6). It stays evidence: only a person merges, from the
- * pull request's page (ADR 0068). A `github` reading is kept current by
- * webhooks; a `computer` one is a snapshot a Computer took before ADR 0062,
- * which GitHub refreshes.
+ * The Server's live reading of a pull request a Task or Issue names. It stays
+ * evidence: only a person merges, from the pull request's page. A `github`
+ * reading is kept current by webhooks; a `computer` one is a snapshot a
+ * Computer took earlier, which GitHub refreshes.
  * `observedAt` dates the reading, so a newer one replaces an older one.
  */
 export const pullRequestReadingSchema = z

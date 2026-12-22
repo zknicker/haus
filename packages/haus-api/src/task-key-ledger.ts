@@ -2,9 +2,9 @@ import * as z from 'zod';
 import { idSchema, timestampSchema } from './chat-contract-primitives.ts';
 
 /**
- * The Server's ledger of Task keys (ADR 0053 decision 11). Each entry is a
- * prefix like `SEC`, numbered on its own. Each Project holds exactly one entry
- * (specs/projects.md). A Task takes its Project's entry and keeps it.
+ * The Server's ledger of Task keys. Each entry is a
+ * prefix like `SEC`, numbered on its own. Each Project holds exactly one entry.
+ * A Task takes its Project's entry and keeps it.
  */
 export const TASK_KEY_PREFIX_PATTERN = /^[A-Z][A-Z0-9]{1,4}$/u;
 

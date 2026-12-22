@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { getManualTopic, manualTopics } from './index.ts';
 
-test('the tasks topic says a Task is crew with its own chat (ADR 0062)', () => {
+test('the tasks topic says a Task is crew with its own chat', () => {
     const body = getManualTopic('tasks')?.body ?? '';
     expect(body).toContain('A standalone Task needs no Issue.');
     expect(body).not.toContain('When to start one');
@@ -90,7 +90,7 @@ test('no Manual topic teaches boards, columns, pickup-note threads, or work thre
     }
 });
 
-test('the issues topic teaches the queue, claiming, and explicit state edits (ADR 0062)', () => {
+test('the issues topic teaches the queue, claiming, and explicit state edits', () => {
     const topic = getManualTopic('issues');
     expect(topic?.id).toBe('issues');
     expect(topic?.body).toContain(
@@ -109,7 +109,7 @@ test('the issues topic teaches the queue, claiming, and explicit state edits (AD
     expect(getManualTopic('inbox')?.body).toContain("You hear when your crew's turns end");
 });
 
-test('another Project is asked by an assigned Issue on its board, with no @mention (ADR 0067)', () => {
+test('another Project is asked by an assigned Issue on its board, with no @mention', () => {
     const body = getManualTopic('issues')?.body ?? '';
     expect(body).toContain('haus issue create --project TECH --assignee @forge');
     expect(body).toContain('`haus channel members "#tech"` lists its Captains with what each owns');

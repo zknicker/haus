@@ -22,89 +22,77 @@ export function formatImageGenerationLink(generationId: string) {
     return `[${imageGenerationLinkLabel}](${formatImageGenerationReferenceTarget(generationId)})`;
 }
 
-export const imageGenerationCostSchema = z
-    .object({
-        /** `usage`: computed from provider-reported usage. `estimate`: the registry price table. */
-        basis: z.enum(['usage', 'estimate']),
-        usd: z.number().nonnegative(),
-    })
-    .strict();
+export const imageGenerationCostSchema = z.object({
+    /** `usage`: computed from provider-reported usage. `estimate`: the registry price table. */
+    basis: z.enum(['usage', 'estimate']),
+    usd: z.number().nonnegative(),
+});
 export type ImageGenerationCost = z.infer<typeof imageGenerationCostSchema>;
 
 /** What was asked for. Every state carries it, so a pending or failed card can size itself. */
-export const imageGenerationRequestSchema = z
-    .object({
-        /** The requested aspect as a ratio, derived from `size` or `aspect`; card sizing reads only this. */
-        aspectRatio: z
-            .object({
-                height: z.number().int().positive(),
-                width: z.number().int().positive(),
-            })
-            .strict(),
-        aspect: imageGenerationAspectSchema.nullable(),
-        background: imageGenerationBackgroundSchema,
-        quality: z.string().trim().min(1).max(40).nullable(),
-        referenceAttachmentIds: z.array(idSchema).max(16),
-        resolution: imageGenerationResolutionSchema.nullable(),
-        size: imageGenerationSizeSchema.nullable(),
-    })
-    .strict();
+export const imageGenerationRequestSchema = z.object({
+    /** The requested aspect as a ratio, derived from `size` or `aspect`; card sizing reads only this. */
+    aspectRatio: z.object({
+        height: z.number().int().positive(),
+        width: z.number().int().positive(),
+    }),
+    aspect: imageGenerationAspectSchema.nullable(),
+    background: imageGenerationBackgroundSchema,
+    quality: z.string().trim().min(1).max(40).nullable(),
+    referenceAttachmentIds: z.array(idSchema).max(16),
+    resolution: imageGenerationResolutionSchema.nullable(),
+    size: imageGenerationSizeSchema.nullable(),
+});
 export type ImageGenerationRequest = z.infer<typeof imageGenerationRequestSchema>;
 
 /** `pending → generating → ready | failed`. */
 export const imageGenerationResultSchema = z.discriminatedUnion('state', [
-    z.object({ state: z.literal('pending') }).strict(),
-    z.object({ state: z.literal('generating') }).strict(),
-    z
-        .object({
-            attachmentId: idSchema,
-            cost: imageGenerationCostSchema,
-            durationMs: z.number().int().nonnegative(),
-            height: z.number().int().positive(),
-            resolution: imageGenerationResolutionSchema,
-            state: z.literal('ready'),
-            width: z.number().int().positive(),
-        })
-        .strict(),
-    z
-        .object({
-            /** A provider-billed failure records its cost; otherwise null. */
-            cost: imageGenerationCostSchema.nullable(),
-            durationMs: z.number().int().nonnegative().nullable(),
-            errorCode: z.string().trim().min(1).max(120),
-            reason: z.string().trim().min(1).max(1000),
-            state: z.literal('failed'),
-        })
-        .strict(),
+    z.object({ state: z.literal('pending') }),
+    z.object({ state: z.literal('generating') }),
+    z.object({
+        attachmentId: idSchema,
+        cost: imageGenerationCostSchema,
+        durationMs: z.number().int().nonnegative(),
+        height: z.number().int().positive(),
+        resolution: imageGenerationResolutionSchema,
+        state: z.literal('ready'),
+        width: z.number().int().positive(),
+    }),
+    z.object({
+        /** A provider-billed failure records its cost; otherwise null. */
+        cost: imageGenerationCostSchema.nullable(),
+        durationMs: z.number().int().nonnegative().nullable(),
+        errorCode: z.string().trim().min(1).max(120),
+        reason: z.string().trim().min(1).max(1000),
+        state: z.literal('failed'),
+    }),
 ]);
 export type ImageGenerationResult = z.infer<typeof imageGenerationResultSchema>;
 export type ImageGenerationState = ImageGenerationResult['state'];
 
 /** One durable image generation: one image, owned by the requesting Agent, linked from Messages. */
-export const imageGenerationSchema = z
-    .object({
-        agentId: idSchema,
-        computerId: idSchema,
-        createdAt: timestampSchema,
-        /** `img_…` */
-        id: idSchema,
-        /** Registry id at request time. */
-        model: imageGenerationModelIdSchema,
-        /** Registry display name at request time. */
-        modelDisplayName: z.string().trim().min(1).max(80),
-        prompt: z.string().min(1).max(imageGenerationPromptMaxLength),
-        provider: imageGenerationProviderSchema,
-        request: imageGenerationRequestSchema,
-        result: imageGenerationResultSchema,
-        updatedAt: timestampSchema,
-    })
-    .strict();
+export const imageGenerationSchema = z.object({
+    agentId: idSchema,
+    computerId: idSchema,
+    createdAt: timestampSchema,
+    /** `img_…` */
+    id: idSchema,
+    /** Registry id at request time. */
+    model: imageGenerationModelIdSchema,
+    /** Registry display name at request time. */
+    modelDisplayName: z.string().trim().min(1).max(80),
+    prompt: z.string().min(1).max(imageGenerationPromptMaxLength),
+    provider: imageGenerationProviderSchema,
+    request: imageGenerationRequestSchema,
+    result: imageGenerationResultSchema,
+    updatedAt: timestampSchema,
+});
 export type ImageGeneration = z.infer<typeof imageGenerationSchema>;
 
 /**
  * `imageGeneration.onUpdated`: a generation was created, changed state, or was
- * newly linked. One event per linking Message in a live Chat (ADR 0044
- * pattern), Chat access scoped. Ids only: the App invalidates that Message
+ * newly linked. One event per linking Message in a live Chat,
+ * Chat access scoped. Ids only: the App invalidates that Message
  * (`chat.message`).
  */
 export const imageGenerationUpdatedEventSchema = z
@@ -118,9 +106,9 @@ export const imageGenerationUpdatedEventSchema = z
 export type ImageGenerationUpdatedEvent = z.infer<typeof imageGenerationUpdatedEventSchema>;
 
 /** `haus image models` — the Agent-scoped registry read. */
-export const agentImageGenerationModelsReceiptSchema = z
-    .object({ models: z.array(imageGenerationModelStatusSchema) })
-    .strict();
+export const agentImageGenerationModelsReceiptSchema = z.object({
+    models: z.array(imageGenerationModelStatusSchema),
+});
 export type AgentImageGenerationModelsReceipt = z.infer<
     typeof agentImageGenerationModelsReceiptSchema
 >;
@@ -142,7 +130,7 @@ export const agentImageGenerationCreateInputSchema = z
         quality: z.string().trim().min(1).max(40).nullable().default(null),
         referenceAttachmentIds: z.array(idSchema).max(imageGenerationMaxReferences).default([]),
         resolution: imageGenerationResolutionSchema.nullable().default(null),
-        size: imageGenerationSizeSchema.nullable().default(null),
+        size: imageGenerationSizeSchema.strict().nullable().default(null),
     })
     .strict()
     .refine((value) => !(value.size && (value.aspect || value.resolution)), {
@@ -152,21 +140,17 @@ export const agentImageGenerationCreateInputSchema = z
 export type AgentImageGenerationCreateInput = z.input<typeof agentImageGenerationCreateInputSchema>;
 
 /** The record exists and generation is queued; the CLI prints `link` at once, then polls. */
-export const agentImageGenerationCreateReceiptSchema = z
-    .object({
-        generation: imageGenerationSchema,
-        idempotent: z.boolean(),
-        /** `[Generated image](image-generation://<id>)`, ready to paste into `haus message send`. */
-        link: z.string().min(1),
-    })
-    .strict();
+export const agentImageGenerationCreateReceiptSchema = z.object({
+    generation: imageGenerationSchema,
+    idempotent: z.boolean(),
+    /** `[Generated image](image-generation://<id>)`, ready to paste into `haus message send`. */
+    link: z.string().min(1),
+});
 export type AgentImageGenerationCreateReceipt = z.infer<
     typeof agentImageGenerationCreateReceiptSchema
 >;
 
 /** `GET /api/agent/image-generation?generationId=` — the CLI's poll until `ready` or `failed`. */
 export const agentImageGenerationGetInputSchema = z.object({ generationId: idSchema }).strict();
-export const agentImageGenerationGetReceiptSchema = z
-    .object({ generation: imageGenerationSchema })
-    .strict();
+export const agentImageGenerationGetReceiptSchema = z.object({ generation: imageGenerationSchema });
 export type AgentImageGenerationGetReceipt = z.infer<typeof agentImageGenerationGetReceiptSchema>;

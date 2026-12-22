@@ -1,7 +1,7 @@
 import * as z from 'zod';
 import { idSchema, timestampSchema } from './chat-contract-primitives.ts';
 
-/** At most one memory tidy is queued per Agent in this window (ADR 0065). */
+/** At most one memory tidy is queued per Agent in this window. */
 export const memoryTidyIntervalMs = 24 * 60 * 60 * 1000;
 
 /**
@@ -13,7 +13,7 @@ export const memoryTidyCauseSchema = z.enum(['compaction', 'memory-warning']);
 export type MemoryTidyCause = z.infer<typeof memoryTidyCauseSchema>;
 
 /**
- * A memory tidy run's attention (ADR 0065): a short run in its own throwaway session whose only
+ * A memory tidy run's attention: a short run in its own throwaway session whose only
  * job is tidying the Agent's MEMORY.md and notes/. It carries no chat, sender, or body. `id` is
  * its inbox identity (`memory-tidy:<agentId>:<opaque id>`).
  */

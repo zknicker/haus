@@ -265,7 +265,7 @@
     }
 
     /*
-     * Desktop panes (features/shell/desktop-panes.tsx, ADR 0039). Layout only:
+     * Desktop panes (features/shell/desktop-panes.tsx). Layout only:
      * the body is a stage holding the pane group (empty pane rects and the
      * divider) and, above it, one layer of every mounted tab frame. Each frame
      * sits over its pane's rect, published as custom properties by

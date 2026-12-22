@@ -46,7 +46,7 @@ test('an Agent posting in #all is not among its own hearers', async () => {
     );
 });
 
-test('ADR 0030 candidates in #all are every active Agent', async () => {
+test('candidates in #all are every active Agent', async () => {
     const message = await send(hearing.hausId, 'Who can take the release?');
     const routing = await readRoutingAgents(connection.db, fixture.serverId, hearing.hausId);
 

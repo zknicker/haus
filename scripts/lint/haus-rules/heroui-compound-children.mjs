@@ -17,7 +17,7 @@ export const herouiCompoundChildren = {
         type: 'problem',
         messages: {
             layoutChild:
-                'Layout element as a direct child of a HeroUI compound header/footer. Compose the compound parts instead; custom layout belongs in the Body slot. See docs/internals/react.md.',
+                'Layout element as a direct child of a HeroUI compound header/footer. Compose the compound parts instead; custom layout belongs in the Body slot. See .design/guidelines.md.',
             styledDescription:
                 "A dialog header's description is a plain <p>; the theme styles it. Drop the className.",
         },

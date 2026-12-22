@@ -1,7 +1,7 @@
 import Foundation
 
-// Focused realtime payloads about the Server itself, not any one Chat
-// (specs/realtime-events.md). The Store answers each with a read of its own, so
+// Focused realtime payloads about the Server itself, not any one Chat.
+// The Store answers each with a read of its own, so
 // these never pass through the Chat event batch.
 
 /// `server.onUpdated`: the Server's name or membership changed. The stream is

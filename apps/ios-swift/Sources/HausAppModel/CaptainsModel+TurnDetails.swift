@@ -3,8 +3,7 @@ import HausModels
 import HausTransport
 
 /// Turn details reads: each Captain's live run (kept from `agent.onActivity` and the active
-/// snapshot), settled turns for everyone, and execution evidence for Owners and Admins
-/// (`specs/ios-app.md`, "Live work and turn details").
+/// snapshot), settled turns for everyone, and execution evidence for Owners and Admins.
 extension CaptainsModel {
     // MARK: - Live runs
 

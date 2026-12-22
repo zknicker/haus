@@ -32,7 +32,7 @@ const noticeGuidance = [
     'Their bodies are withheld to avoid flooding you, not absent. The notice is not itself a request, so do not acknowledge it. If what you read is higher priority, pivot to it; otherwise continue your current work. Deferral needs no visible reply and the messages remain queryable; read them before you stop.',
 ].join('\n');
 
-/** Exact model-visible drain shape from specs/inbox.md. */
+/** Exact model-visible drain shape. */
 export function composeInboxDrain(
     items: AgentInboxItem[],
     recipient: 'captain' | 'task' | null = null

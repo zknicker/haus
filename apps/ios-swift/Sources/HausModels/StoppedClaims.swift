@@ -1,7 +1,7 @@
 import Foundation
 
 /// Claims an Agent took and did not finish, which a person finds on that
-/// Agent's profile (ADR 0051).
+/// Agent's profile.
 public enum StoppedClaims {
     public static let title = "Stopped before finishing"
 

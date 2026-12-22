@@ -70,7 +70,7 @@ const agentThoughtFrameFields = {
 };
 
 /**
- * The frame a Computer sends while its accepted run works (ADR 0036).
+ * The frame a Computer sends while its accepted run works.
  * `phrase` carries a Codex title finished on the Computer, `reasoning` a
  * scrubbed excerpt, and `action` a scrubbed description of a tool action —
  * when it has finished, with a scrubbed `result` excerpt of what it returned.
@@ -111,7 +111,7 @@ export type AgentThoughtContent =
     | { action: string; at: string; kind: 'action'; result?: string };
 
 /**
- * A volatile thought, announced once per Chat its run engages (ADR 0035) and
+ * A volatile thought, announced once per Chat its run engages and
  * delivered only to readers of that Chat. Never persisted or replayed.
  */
 export const agentThoughtEventSchema = z

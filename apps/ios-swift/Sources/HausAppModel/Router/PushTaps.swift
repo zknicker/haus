@@ -1,7 +1,7 @@
 import HausModels
 import Observation
 
-/// The push route table (specs/ios-app.md): where each payload's tap lands.
+/// The push route table: where each payload's tap lands.
 public enum PushRouteTable {
     /// A message push for an open Decision the app holds opens that Decision
     /// in the Inbox; any other lands on its message in the conversation, where

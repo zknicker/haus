@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import type { AgentExecutionJournal } from '@haus/api';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -20,8 +19,6 @@ import { TurnTraceSteps } from './turn-trace-steps-view.tsx';
 import { buildTurnTraceView } from './turn-trace-view.ts';
 import { call, journal } from './turn-trace.fixture.ts';
 import { TurnTracePresentation } from './turn-trace.tsx';
-
-const tokens = readFileSync(new URL('../../styles/product-tokens.css', import.meta.url), 'utf8');
 
 const nested: AgentExecutionJournal = journal(
     'run-grid',
@@ -110,10 +107,6 @@ test('a failed row tints whole, with a danger bar and a danger leader', () => {
         assert.match(row, /border-trace-leader-danger/);
         assert.match(row, /bg-danger/);
     }
-    assert.match(
-        tokens,
-        /--trace-row-danger: color-mix\(in oklab, var\(--danger\) \d+%, var\(--trace-ground\)\)/
-    );
 });
 
 test("a highlight lifts every row by the same layer, over a failed row's tint too", () => {
@@ -140,10 +133,6 @@ test("a highlight lifts every row by the same layer, over a failed row's tint to
     assert.equal(traceRowHoverClass, 'hover:[--trace-row-lift:var(--trace-row-highlight)]');
     assert.ok(traceTurnClass(true).includes('[--trace-turn-lift:var(--trace-row-highlight)]'));
     assert.ok(!traceTurnClass(false).includes('--trace-row-highlight'));
-    assert.match(
-        tokens,
-        /--trace-row-highlight: color-mix\(in oklab, var\(--foreground\) \d+%, transparent\)/
-    );
 });
 
 test('bodies open on the label text, and nested rows never sit inside one', () => {

@@ -1,7 +1,7 @@
 import Foundation
 import HausModels
 
-/// The Task beside its conversation (specs/ios-app.md, Task mode): its title,
+/// The Task beside its conversation: its title,
 /// its Details, and the agent whose turns and files the pane reads.
 public struct TaskPanePresentation: Hashable, Sendable {
     public let taskID: String

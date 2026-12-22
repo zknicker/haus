@@ -2,7 +2,7 @@ import * as z from 'zod';
 import { idSchema } from './chat-contract-primitives.ts';
 
 /**
- * An Agent's Machine (ADR 0057 decision 7, amended 2026-11-23): the Computer its machine tools
+ * An Agent's Machine: the Computer its machine tools
  * run on when a call names no target, and where its `drive/` folder syncs. Storage and the Agent
  * contract keep the field name `computerId`.
  */

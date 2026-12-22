@@ -106,81 +106,73 @@ export const agentIssueSubscriptionInputSchema = z
     .object({ code: issueCodeSchema, subscribed: z.boolean() })
     .strict();
 
-export const agentIssueSubscriptionResponseSchema = z
-    .object({ code: issueCodeSchema, subscribed: z.boolean() })
-    .strict();
+export const agentIssueSubscriptionResponseSchema = z.object({
+    code: issueCodeSchema,
+    subscribed: z.boolean(),
+});
 
 export const agentIssueActorSchema = z.discriminatedUnion('kind', [
-    z.object({ handle: z.string().nullable(), kind: z.literal('user') }).strict(),
-    z.object({ handle: z.string().nullable(), kind: z.literal('captain') }).strict(),
-    z.object({ kind: z.literal('task'), taskId: idSchema, title: z.string() }).strict(),
+    z.object({ handle: z.string().nullable(), kind: z.literal('user') }),
+    z.object({ handle: z.string().nullable(), kind: z.literal('captain') }),
+    z.object({ kind: z.literal('task'), taskId: idSchema, title: z.string() }),
 ]);
 
-export const agentIssueRowSchema = z
-    .object({
-        assignee: agentIssueActorSchema.nullable(),
-        closedSubIssueCount: z.number().int().nonnegative(),
-        code: issueCodeSchema,
-        createdAt: timestampSchema,
-        creator: agentIssueActorSchema,
-        dueOn: z.string().nullable(),
-        labels: z.array(z.string()),
-        parent: issueCodeSchema.nullable(),
-        priority: issuePrioritySchema,
-        state: issueStateSchema,
-        subIssueCount: z.number().int().nonnegative(),
-        taskIds: z.array(idSchema),
-        title: z.string(),
-        updatedAt: timestampSchema,
-        version: z.number().int().positive(),
-    })
-    .strict();
+export const agentIssueRowSchema = z.object({
+    assignee: agentIssueActorSchema.nullable(),
+    closedSubIssueCount: z.number().int().nonnegative(),
+    code: issueCodeSchema,
+    createdAt: timestampSchema,
+    creator: agentIssueActorSchema,
+    dueOn: z.string().nullable(),
+    labels: z.array(z.string()),
+    parent: issueCodeSchema.nullable(),
+    priority: issuePrioritySchema,
+    state: issueStateSchema,
+    subIssueCount: z.number().int().nonnegative(),
+    taskIds: z.array(idSchema),
+    title: z.string(),
+    updatedAt: timestampSchema,
+    version: z.number().int().positive(),
+});
 
-export const agentIssueCommentRowSchema = z
-    .object({
-        author: agentIssueActorSchema,
-        body: z.string(),
-        createdAt: timestampSchema,
-        id: idSchema,
-        parentCommentId: idSchema.nullable(),
-        replyToCommentId: idSchema.nullable(),
-    })
-    .strict();
+export const agentIssueCommentRowSchema = z.object({
+    author: agentIssueActorSchema,
+    body: z.string(),
+    createdAt: timestampSchema,
+    id: idSchema,
+    parentCommentId: idSchema.nullable(),
+    replyToCommentId: idSchema.nullable(),
+});
 
-export const agentIssueActivityRowSchema = z
-    .object({
-        actor: agentIssueActorSchema.nullable(),
-        createdAt: timestampSchema,
-        from: z.string().nullable(),
-        kind: z.enum(issueEventKinds),
-        to: z.string().nullable(),
-    })
-    .strict();
+export const agentIssueActivityRowSchema = z.object({
+    actor: agentIssueActorSchema.nullable(),
+    createdAt: timestampSchema,
+    from: z.string().nullable(),
+    kind: z.enum(issueEventKinds),
+    to: z.string().nullable(),
+});
 
-export const agentIssueListResponseSchema = z
-    .object({ issues: z.array(agentIssueRowSchema), omitted: z.number().int().nonnegative() })
-    .strict();
+export const agentIssueListResponseSchema = z.object({
+    issues: z.array(agentIssueRowSchema),
+    omitted: z.number().int().nonnegative(),
+});
 
-export const agentIssueSingleResponseSchema = z.object({ issue: agentIssueRowSchema }).strict();
+export const agentIssueSingleResponseSchema = z.object({ issue: agentIssueRowSchema });
 
-export const agentIssueShowResponseSchema = z
-    .object({
-        activity: z.array(agentIssueActivityRowSchema),
-        comments: z.array(agentIssueCommentRowSchema),
-        description: z.string(),
-        issue: agentIssueRowSchema,
-        pullRequests: z.array(
-            z
-                .object({
-                    number: z.number().int().positive(),
-                    repository: z.string(),
-                    state: z.enum(pullRequestStates).nullable(),
-                })
-                .strict()
-        ),
-        subIssues: z.array(agentIssueRowSchema),
-    })
-    .strict();
+export const agentIssueShowResponseSchema = z.object({
+    activity: z.array(agentIssueActivityRowSchema),
+    comments: z.array(agentIssueCommentRowSchema),
+    description: z.string(),
+    issue: agentIssueRowSchema,
+    pullRequests: z.array(
+        z.object({
+            number: z.number().int().positive(),
+            repository: z.string(),
+            state: z.enum(pullRequestStates).nullable(),
+        })
+    ),
+    subIssues: z.array(agentIssueRowSchema),
+});
 
 export const agentIssueCommentReceiptQuerySchema = z.object({ receipt: z.literal('mentions') });
 

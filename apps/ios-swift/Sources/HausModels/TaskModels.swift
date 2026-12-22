@@ -47,7 +47,7 @@ public enum TaskActor: Codable, Hashable, Sendable {
     }
 }
 
-/// Capy's thread status, derived from the Task's session (ADR 0062): a turn
+/// Capy's thread status, derived from the Task's session: a turn
 /// is running, it waits on a person or an offline Machine, its last turn
 /// settled, or its last turn failed.
 public enum TaskActivity: String, Codable, Hashable, Sendable {
@@ -86,7 +86,7 @@ public enum TaskActivityStatus: Hashable, Sendable, CaseIterable {
     }
 }
 
-/// A Task: one agent session with its own chat (ADR 0062). It is active or
+/// A Task: one agent session with its own chat. It is active or
 /// archived and carries no backlog fields; Issues hold those.
 public struct TaskRecord: Decodable, Identifiable, Hashable, Sendable {
     public let id: String

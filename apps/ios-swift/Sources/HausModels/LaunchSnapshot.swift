@@ -8,7 +8,7 @@ import Foundation
 /// (`LaunchSnapshotStore`), and a cold launch paints only the active Server's.
 public struct LaunchSnapshot: Codable, Sendable, Equatable {
     /// Bump whenever a carried model's encoding changes shape. Version 5
-    /// carries ADR 0062's Captain chats and Task short ids.
+    /// carries the Captain chats and Task short ids.
     public static let currentVersion = 5
     /// Pages beyond this many messages are not worth a cold-launch paint.
     public static let maximumPageMessages = 200

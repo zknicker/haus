@@ -3,10 +3,10 @@ import { idSchema } from './chat-contract-primitives.ts';
 
 /**
  * `computer.setComputerUse` turns a Device's **Computer use** switch
- * (specs/computer-use.md) on or off. On lets every Agent that Agent access
+ * on or off. On lets every Agent that Agent access
  * allows there use `desktop`; off refuses every `desktop` call. Only the
- * attacher turns it on; the attacher, an Owner, or an Admin turns it off
- * (ADR 0057, amended 2026-11-23). Publishes `computer.updated`.
+ * attacher turns it on; the attacher, an Owner, or an Admin turns it off.
+ * Publishes `computer.updated`.
  */
 export const computerSetComputerUseInputSchema = z
     .object({ computerId: idSchema, enabled: z.boolean(), serverId: idSchema })

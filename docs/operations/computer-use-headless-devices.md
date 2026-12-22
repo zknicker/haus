@@ -8,7 +8,7 @@ read_when:
 # Computer use on headless Devices
 
 Computer use drives a real macOS login session. A Mac mini in a closet needs that session to
-exist, be awake, and be unlocked. The contract is [specs/computer-use.md](../../specs/computer-use.md).
+exist, be awake, and be unlocked.
 
 1. **Turn on Screen Sharing.** System Settings → General → Sharing → Screen Sharing. macOS blocks
    synthetic clicks on permission switches, so the one-time grant needs a person, and Screen
@@ -32,3 +32,10 @@ exist, be awake, and be unlocked. The contract is [specs/computer-use.md](../../
    off. Fast user switching to another account also refuses until you switch back.
 
 Stop Agent Input on the Device page works from any machine, because Stop goes through the Server.
+
+Two traps:
+
+- Never use agent-desktop's `permissions --guide`. Its drag-to-add panel has nowhere to drop on macOS
+  27.3's override list.
+- agent-desktop 1.3.1 cannot release held input outside a session. A drag cancelled midway can leave
+  the mouse button down until a real mouse event.

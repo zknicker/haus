@@ -4,7 +4,7 @@ import HausUI
 import SwiftUI
 
 /// The list column's state, kept per Server, and the rail each tab draws in
-/// its place (specs/ios-app.md, iPhone Duo). Every rail leads with the
+/// its place. Every rail leads with the
 /// Captains; Search has no rail.
 extension AuthenticatedHausView {
     /// Each tab's own column: one value per tab, so a tab with no rail never

@@ -3,7 +3,7 @@ import HausModels
 import Testing
 @testable import HausTransport
 
-/// A send refused for leaving its Project's lane (ADR 0067) carries the
+/// A send refused for leaving its Project's lane carries the
 /// refusal code under `data.chatLane`, beside tRPC's own code.
 struct ChatLaneRefusalTests {
     @Test func readsTheLaneRefusalFromTheErrorData() throws {

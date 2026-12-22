@@ -254,15 +254,3 @@ export const agentSkillViewResponseSchema = agentSkillSummarySchema.extend({
     hash: z.string(),
     supportFiles: z.array(z.object({ hash: z.string(), path: z.string() })),
 });
-export const agentSkillCreateResponseSchema = z.object({ skill: agentSkillSummarySchema });
-export const agentSkillChangeResponseSchema = z.object({
-    change: z.object({
-        afterHash: z.string(),
-        beforeHash: z.string().nullable(),
-        path: z.string(),
-        skillId: z.string(),
-    }),
-});
-export const agentSkillDeleteResponseSchema = z.object({
-    deleted: z.object({ agentId: z.string(), skillId: z.string() }),
-});

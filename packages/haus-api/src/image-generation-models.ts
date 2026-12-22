@@ -27,12 +27,10 @@ export const imageGenerationAspectSchema = z
     .trim()
     .regex(/^\d{1,2}:\d{1,2}$/u, 'An aspect reads as W:H.');
 
-export const imageGenerationSizeSchema = z
-    .object({
-        height: z.number().int().positive().max(8192),
-        width: z.number().int().positive().max(8192),
-    })
-    .strict();
+export const imageGenerationSizeSchema = z.object({
+    height: z.number().int().positive().max(8192),
+    width: z.number().int().positive().max(8192),
+});
 export type ImageGenerationSize = z.infer<typeof imageGenerationSizeSchema>;
 
 /**
@@ -43,54 +41,46 @@ export type ImageGenerationSize = z.infer<typeof imageGenerationSizeSchema>;
  * one listed resolution.
  */
 export const imageGenerationSizingSchema = z.discriminatedUnion('kind', [
-    z
-        .object({
-            experimentalAbovePixels: z.number().int().positive().nullable(),
-            kind: z.literal('exact-pixels'),
-            maxEdge: z.number().int().positive(),
-            maxRatio: z.number().positive(),
-            multipleOf: z.number().int().positive(),
-        })
-        .strict(),
-    z
-        .object({
-            aspects: z.array(imageGenerationAspectSchema).min(1),
-            kind: z.literal('aspect-resolution'),
-            resolutions: z.array(imageGenerationResolutionSchema).min(1),
-        })
-        .strict(),
+    z.object({
+        experimentalAbovePixels: z.number().int().positive().nullable(),
+        kind: z.literal('exact-pixels'),
+        maxEdge: z.number().int().positive(),
+        maxRatio: z.number().positive(),
+        multipleOf: z.number().int().positive(),
+    }),
+    z.object({
+        aspects: z.array(imageGenerationAspectSchema).min(1),
+        kind: z.literal('aspect-resolution'),
+        resolutions: z.array(imageGenerationResolutionSchema).min(1),
+    }),
 ]);
 export type ImageGenerationSizing = z.infer<typeof imageGenerationSizingSchema>;
 
 /** One registry price estimate, per resolution and quality where the model prices by them. */
-export const imageGenerationPriceEstimateSchema = z
-    .object({
-        quality: z.string().trim().min(1).max(40).nullable(),
-        resolution: imageGenerationResolutionSchema.nullable(),
-        usd: z.number().nonnegative(),
-    })
-    .strict();
+export const imageGenerationPriceEstimateSchema = z.object({
+    quality: z.string().trim().min(1).max(40).nullable(),
+    resolution: imageGenerationResolutionSchema.nullable(),
+    usd: z.number().nonnegative(),
+});
 export type ImageGenerationPriceEstimate = z.infer<typeof imageGenerationPriceEstimateSchema>;
 
 /** One curated model as `haus image models` and the Settings list describe it. */
-export const imageGenerationModelSchema = z
-    .object({
-        displayName: z.string().trim().min(1).max(80),
-        id: imageGenerationModelIdSchema,
-        /** Whether this model is the registry default. Exactly one model is. */
-        isDefault: z.boolean(),
-        /** Reference images a request may carry; 0 means the model takes none. */
-        maxReferences: z.number().int().nonnegative(),
-        /** Estimates, labeled as such wherever shown. */
-        priceEstimates: z.array(imageGenerationPriceEstimateSchema).min(1),
-        provider: imageGenerationProviderSchema,
-        qualityLevels: z.array(z.string().trim().min(1).max(40)),
-        sizing: imageGenerationSizingSchema,
-        /** What the model is good at, one or two plain sentences. */
-        strengths: z.string().trim().min(1).max(300),
-        supportsTransparency: z.boolean(),
-    })
-    .strict();
+export const imageGenerationModelSchema = z.object({
+    displayName: z.string().trim().min(1).max(80),
+    id: imageGenerationModelIdSchema,
+    /** Whether this model is the registry default. Exactly one model is. */
+    isDefault: z.boolean(),
+    /** Reference images a request may carry; 0 means the model takes none. */
+    maxReferences: z.number().int().nonnegative(),
+    /** Estimates, labeled as such wherever shown. */
+    priceEstimates: z.array(imageGenerationPriceEstimateSchema).min(1),
+    provider: imageGenerationProviderSchema,
+    qualityLevels: z.array(z.string().trim().min(1).max(40)),
+    sizing: imageGenerationSizingSchema,
+    /** What the model is good at, one or two plain sentences. */
+    strengths: z.string().trim().min(1).max(300),
+    supportsTransparency: z.boolean(),
+});
 export type ImageGenerationModel = z.infer<typeof imageGenerationModelSchema>;
 
 /**
@@ -110,7 +100,6 @@ export const imageGenerationModelStatusSchema = z
         model: imageGenerationModelSchema,
         unavailableReason: imageGenerationUnavailableReasonSchema.nullable(),
     })
-    .strict()
     .refine((value) => value.available !== Boolean(value.unavailableReason), {
         message: 'An available model carries no reason, and an unavailable one names its reason.',
         path: ['unavailableReason'],

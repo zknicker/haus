@@ -1,4 +1,4 @@
-/// How tabs lay out their stacks (specs/ios-app.md, iPhone Duo). Compact
+/// How tabs lay out their stacks. Compact
 /// width stacks every screen in one column; regular width splits every tab
 /// into a list pane and a content pane.
 public enum TabLayout: Hashable, Sendable {

@@ -22,31 +22,29 @@ export function ConfirmDialog({
     status?: 'danger' | 'warning';
 }) {
     return (
-        <AlertDialog isOpen={isOpen} onOpenChange={onOpenChange}>
-            <AlertDialog.Backdrop isDismissable>
-                <AlertDialog.Container size="sm">
-                    <AlertDialog.Dialog>
-                        <AlertDialog.Header>
-                            <AlertDialog.Icon status={status} />
-                            <AlertDialog.Heading>{heading}</AlertDialog.Heading>
-                        </AlertDialog.Header>
-                        <AlertDialog.Body>{body}</AlertDialog.Body>
-                        <AlertDialog.Footer>
-                            <Button isDisabled={isPending} slot="close" variant="secondary">
-                                {dismissLabel}
-                            </Button>
-                            <Button
-                                isPending={isPending}
-                                onPress={onConfirm}
-                                type="button"
-                                variant={status === 'danger' ? 'danger' : 'primary'}
-                            >
-                                {confirmLabel}
-                            </Button>
-                        </AlertDialog.Footer>
-                    </AlertDialog.Dialog>
-                </AlertDialog.Container>
-            </AlertDialog.Backdrop>
-        </AlertDialog>
+        <AlertDialog.Backdrop isDismissable isOpen={isOpen} onOpenChange={onOpenChange}>
+            <AlertDialog.Container size="sm">
+                <AlertDialog.Dialog>
+                    <AlertDialog.Header>
+                        <AlertDialog.Icon status={status} />
+                        <AlertDialog.Heading>{heading}</AlertDialog.Heading>
+                    </AlertDialog.Header>
+                    <AlertDialog.Body>{body}</AlertDialog.Body>
+                    <AlertDialog.Footer>
+                        <Button isDisabled={isPending} slot="close" variant="secondary">
+                            {dismissLabel}
+                        </Button>
+                        <Button
+                            isPending={isPending}
+                            onPress={onConfirm}
+                            type="button"
+                            variant={status === 'danger' ? 'danger' : 'primary'}
+                        >
+                            {confirmLabel}
+                        </Button>
+                    </AlertDialog.Footer>
+                </AlertDialog.Dialog>
+            </AlertDialog.Container>
+        </AlertDialog.Backdrop>
     );
 }

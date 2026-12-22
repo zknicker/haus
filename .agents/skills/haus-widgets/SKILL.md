@@ -11,10 +11,8 @@ as replay compatibility, not an extension point.
 
 ## Start
 
-1. Read repo `AGENTS.md` and run `bun run docs:list`.
-2. Read `docs/internals/widgets.md`, `docs/internals/pages.md`, and
-   `docs/adr/0010-widgets-use-tagged-fences.md`.
-3. Follow the current source paths from those docs before editing; preserve unrelated dirty work.
+1. Read repo `AGENTS.md`, and the visuals entries in `docs/decisions.md`.
+2. Follow the source paths below before editing; preserve unrelated dirty work.
 
 ## Current ownership
 
@@ -25,7 +23,7 @@ as replay compatibility, not an extension point.
 - `apps/website/src/features/chats/`: transcript splitting, visual cards, page cards, and pane
   rendering.
 - `apps/website/src/agent-html/`: iframe sandbox and injected theme-token contract.
-- `apps/server/src/widgets/`: dormant historical row projection only.
+- `apps/website/src/features/chats/legacy-widget-row.tsx`: replay of old Widget rows only.
 
 ## Change checklist
 
@@ -42,8 +40,8 @@ as replay compatibility, not an extension point.
    prompt as a small pointer to that skill.
 5. Preserve historical Widget fallback rendering. Do not restore catalog schemas or renderers to
    support new output.
-6. Update `docs/internals/widgets.md` or `docs/internals/pages.md` whenever the durable fence,
-   sandbox, rendering, or ownership contract changes.
+6. A new sandbox resource needs an exact version and path, CSP pin tests on web and iPhone
+   (`VisualSandboxDocument.swift`), and a visuals skill update.
 
 ## Verify
 

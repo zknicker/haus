@@ -7,7 +7,7 @@ import { taskShortIdSchema } from './task-short-id.ts';
 /**
  * iPhone push (APNs). A device registers its token for the signed-in human;
  * Server sends one alert per message that notifies that human under
- * `messageNotificationReason` (ADR 0038), and one per Issue assignment or subscribed
+ * `messageNotificationReason`, and one per Issue assignment or subscribed
  * comment (`issue-notification.ts`). Registration is per human, not per
  * Server: a device receives pushes from every Server the human belongs to.
  */
@@ -81,8 +81,8 @@ export const pushNotificationConversationSchema = z.discriminatedUnion('kind', [
  * Notification Service extension turn the alert into a Communication
  * Notification from `sender` and `conversation`; the plain alert is the
  * fallback when it cannot. `taskId` and
- * `taskShortId` are non-null exactly when the message is in a Task's own Chat
- * (ADR 0053), which is then `chatId` under its origin Channel
+ * `taskShortId` are non-null exactly when the message is in a Task's own Chat,
+ * which is then `chatId` under its origin Channel
  * `conversationChatId`, so a tap opens the Task. `reason` is
  * why the message notifies the human (`messageNotificationReason`); the
  * extension maps it to Focus donation metadata (`mention`, `reply`).
@@ -124,7 +124,7 @@ export const pushNotificationPayloadSchema = z
     });
 
 /**
- * The JSON body of one Issue push (specs/issues.md#assignee-and-wakes): an assignment to the
+ * The JSON body of one Issue push: an assignment to the
  * person, or a comment on an Issue they subscribe to. The actor and code are the title, the
  * Issue's title or the comment the body, and the ids a tap routes by. It has no sender or
  * conversation, so it is a plain alert the Notification Service extension never rewrites.

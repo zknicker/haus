@@ -12,7 +12,7 @@ const prompt = renderAgentInstructions({
     workspacePath: '/workspace',
 });
 
-test('memory arrives in the turn input under a limit, with no re-read ritual (ADR 0052)', () => {
+test('memory arrives in the turn input under a limit, with no re-read ritual', () => {
     expect(prompt).toContain(
         '1. Read the input supplied for this turn. `MEMORY.md` (in `drive/agents/Marlow/`) arrives in your turn input whenever it changed'
     );
@@ -25,7 +25,7 @@ test('memory arrives in the turn input under a limit, with no re-read ritual (AD
     expect(prompt).not.toContain('Re-read MEMORY.md');
 });
 
-test('MEMORY.md is an index of one-line pointers, and notes hold one subject each (ADR 0065)', () => {
+test('MEMORY.md is an index of one-line pointers, and notes hold one subject each', () => {
     expect(prompt).toContain('`MEMORY.md` is the index every session starts from.');
     expect(prompt).toContain(
         "one-line pointers that say when to read each note, never the note's content"
@@ -40,9 +40,9 @@ test('MEMORY.md is an index of one-line pointers, and notes hold one subject eac
     expect(prompt).not.toContain('terse');
 });
 
-test('routes what people say to the file or record where it is true (ADR 0054 decisions 7 and 10)', () => {
+test('routes what people say to the file or record where it is true', () => {
     expect(prompt).toContain(
-        'Put what people tell you where it is true: a rule someone sets for you ("from now on...") in `AGENTS.md` beside `MEMORY.md`, a rule for every Task you start in `WORKER.md` there, a procedure in a skill (`haus skill create`), a preference you notice in passing in `MEMORY.md`, a lesson in the note for its subject, and a change to the work on its Issue.'
+        'Put what people tell you where it is true: a rule someone sets for you ("from now on...") in `AGENTS.md` beside `MEMORY.md`, a rule for every Task you start in `WORKER.md` there, a procedure in a skill (`skills/<name>/SKILL.md` there), a preference you notice in passing in `MEMORY.md`, a lesson in the note for its subject, and a change to the work on its Issue.'
     );
     expect(prompt).toContain('Manual topic `rules` covers both rule files.');
     expect(prompt).toContain(

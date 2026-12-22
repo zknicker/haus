@@ -1,7 +1,7 @@
 import HausModels
 import SwiftUI
 
-/// Mail's pattern for regular width (specs/ios-app.md, iPhone Duo): a
+/// Mail's pattern for regular width: a
 /// narrower list column leads and a wider content column trails. The list
 /// column is the full list, the tab's 76 pt rail, or hidden (`ListColumn`).
 /// The system's column holds the full list at one fixed width, so the system

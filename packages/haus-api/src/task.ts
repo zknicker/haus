@@ -77,7 +77,7 @@ const taskFields = {
 
 /**
  * A Task as one reader sees it. `activity` is the Task's own; `followed` (the reader follows it,
- * which is My tasks) is the reader's (specs/tasks.md#activity-status).
+ * which is My tasks) is the reader's.
  */
 export const taskSchema = z.object(taskFields).strict();
 
@@ -119,8 +119,8 @@ export const taskMentionSchema = z
     .strict();
 
 /**
- * A Reminder on the Task: set on it (anchored in its own Chat, ADR 0053
- * decision 16) or one whose description references it. Its **Reminders**.
+ * A Reminder on the Task: set on it (anchored in its own Chat)
+ * or one whose description references it. Its **Reminders**.
  */
 export const taskReminderRefSchema = z
     .object({

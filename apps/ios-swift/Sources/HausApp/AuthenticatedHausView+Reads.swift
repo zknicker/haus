@@ -4,8 +4,8 @@ import SwiftUI
 
 /// Read acknowledgement and push suppression follow the router: only the
 /// Chats on screen (the selected tab's top route, and beside a Task the
-/// conversation under it) may mark read or hold back a banner
-/// (specs/ios-app.md, Server lifecycle). A Chat mounted lower in a stack, or
+/// conversation under it) may mark read or hold back a banner.
+/// A Chat mounted lower in a stack, or
 /// in another tab, reports its viewport but never acknowledges, because the
 /// Store gates reads on `openChatIDs`.
 extension AuthenticatedHausView {

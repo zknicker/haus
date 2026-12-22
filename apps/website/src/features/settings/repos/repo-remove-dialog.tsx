@@ -20,7 +20,8 @@ export function RepoRemoveDialog({
     const shown = repository ?? held.current ?? '';
 
     return (
-        <AlertDialog
+        <AlertDialog.Backdrop
+            isDismissable
             isOpen={repository !== null}
             onOpenChange={(open) => {
                 if (!open) {
@@ -28,37 +29,35 @@ export function RepoRemoveDialog({
                 }
             }}
         >
-            <AlertDialog.Backdrop isDismissable>
-                <AlertDialog.Container size="sm">
-                    <AlertDialog.Dialog>
-                        <AlertDialog.Header>
-                            <AlertDialog.Icon status="danger" />
-                            <AlertDialog.Heading>Remove from Haus?</AlertDialog.Heading>
-                        </AlertDialog.Header>
-                        <AlertDialog.Body>
-                            <SettingsDialogSubject name={shown} />
-                            Captains and Tasks can no longer check it out. Its folders stay on each
-                            device.
-                        </AlertDialog.Body>
-                        <AlertDialog.Footer>
-                            <Button slot="close" variant="secondary">
-                                Cancel
-                            </Button>
-                            <Button
-                                onPress={() => {
-                                    if (repository) {
-                                        void remove(repository);
-                                        onClose();
-                                    }
-                                }}
-                                variant="danger"
-                            >
-                                Remove
-                            </Button>
-                        </AlertDialog.Footer>
-                    </AlertDialog.Dialog>
-                </AlertDialog.Container>
-            </AlertDialog.Backdrop>
-        </AlertDialog>
+            <AlertDialog.Container size="sm">
+                <AlertDialog.Dialog>
+                    <AlertDialog.Header>
+                        <AlertDialog.Icon status="danger" />
+                        <AlertDialog.Heading>Remove from Haus?</AlertDialog.Heading>
+                    </AlertDialog.Header>
+                    <AlertDialog.Body>
+                        <SettingsDialogSubject name={shown} />
+                        Captains and Tasks can no longer check it out. Its folders stay on each
+                        device.
+                    </AlertDialog.Body>
+                    <AlertDialog.Footer>
+                        <Button slot="close" variant="secondary">
+                            Cancel
+                        </Button>
+                        <Button
+                            onPress={() => {
+                                if (repository) {
+                                    void remove(repository);
+                                    onClose();
+                                }
+                            }}
+                            variant="danger"
+                        >
+                            Remove
+                        </Button>
+                    </AlertDialog.Footer>
+                </AlertDialog.Dialog>
+            </AlertDialog.Container>
+        </AlertDialog.Backdrop>
     );
 }

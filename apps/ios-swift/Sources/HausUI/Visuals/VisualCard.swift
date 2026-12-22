@@ -3,7 +3,7 @@ import SwiftUI
 /// One ```visual fence, rendered inline under the message that wrote it.
 ///
 /// There is no shell: the visual is a transparent block in the message column,
-/// exactly as on the web (ADR 0031), so the conversation is its container and
+/// exactly as on the web, so the conversation is its container and
 /// a tile inside it reads as a plate rather than a card in a card. No title bar
 /// (the title is accessibility only), no padding of its own (the frame body
 /// insets 8px vertically, nothing horizontally, because the column already

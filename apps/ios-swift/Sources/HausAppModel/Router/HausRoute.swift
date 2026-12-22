@@ -1,7 +1,7 @@
 import HausModels
 
-/// The six root tabs, in tab-bar order, after the desktop rail
-/// (docs/plans/ios-desktop-parity.md, A4). Projects live in Home; the Inbox
+/// The six root tabs, in tab-bar order, after the desktop rail.
+/// Projects live in Home; the Inbox
 /// is its own tab; Settings open from the viewer's avatar as a sheet.
 public enum HausTab: String, CaseIterable, Hashable, Sendable {
     case home
@@ -36,7 +36,7 @@ extension HausConversation {
     }
 }
 
-/// Every screen a tab's stack can hold (specs/ios-app.md, Routes).
+/// Every screen a tab's stack can hold.
 public enum HausRoute: Hashable, Sendable {
     /// A Captain's one shared chat, by its Captain (the web App's `/captain/<agentId>`).
     case captain(agentID: String, messageID: String? = nil)
@@ -125,8 +125,7 @@ public enum HausSheet: Hashable, Identifiable, Sendable {
     /// Settings on their own stack (`HausRouter.settingsPath`), opened from
     /// the viewer's avatar or a settings link.
     case settings
-    /// One Captain's profile, the only profile editor
-    /// (docs/plans/ios-desktop-parity.md, B1).
+    /// One Captain's profile, the only profile editor.
     case captainProfile(agentID: String)
 
     public var id: Self { self }
@@ -144,7 +143,7 @@ public enum RouterRequest: Hashable, Sendable {
 public enum RouteOrigin: Sendable {
     case inside
     /// Opens the Task over the conversation its card sits in, never in
-    /// place of the selection (specs/ios-app.md, Task mode).
+    /// place of the selection.
     case taskCard
     case outside
 }

@@ -1,8 +1,8 @@
 import HausModels
 import SwiftUI
 
-/// The detail column's bar while a Task sits beside its conversation
-/// (specs/ios-app.md, Task mode): the Task's More menu takes the place of the
+/// The detail column's bar while a Task sits beside its conversation:
+/// the Task's More menu takes the place of the
 /// conversation's own items. There is no Stop, as on the web App.
 public struct TaskModeChromePresentation {
     public let editing: TaskChatEditing?

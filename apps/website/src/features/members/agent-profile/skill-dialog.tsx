@@ -123,45 +123,47 @@ export function SkillDialog({
                     </Modal.Dialog>
                 </Modal.Container>
             </Modal.Backdrop>
-            <AlertDialog isOpen={confirmDelete} onOpenChange={setConfirmDelete}>
-                <AlertDialog.Backdrop isDismissable>
-                    <AlertDialog.Container size="sm">
-                        <AlertDialog.Dialog>
-                            <AlertDialog.Header>
-                                <AlertDialog.Icon status="danger" />
-                                <AlertDialog.Heading>
-                                    Delete {skill?.name ?? 'this skill'}?
-                                </AlertDialog.Heading>
-                            </AlertDialog.Header>
-                            <AlertDialog.Body>
-                                This permanently removes this Captain’s independent skill bundle.
-                                The original host skill is not changed.
-                            </AlertDialog.Body>
-                            <AlertDialog.Footer>
-                                <Button slot="close" variant="secondary">
-                                    Keep Skill
-                                </Button>
-                                <Button
-                                    isPending={remove.isPending}
-                                    onPress={() => {
-                                        if (!skill) {
-                                            return;
-                                        }
-                                        void remove.deleteSkill(hash).then(() => {
-                                            setConfirmDelete(false);
-                                            onOpenChange(false);
-                                        });
-                                    }}
-                                    type="button"
-                                    variant="danger"
-                                >
-                                    Delete Skill
-                                </Button>
-                            </AlertDialog.Footer>
-                        </AlertDialog.Dialog>
-                    </AlertDialog.Container>
-                </AlertDialog.Backdrop>
-            </AlertDialog>
+            <AlertDialog.Backdrop
+                isDismissable
+                isOpen={confirmDelete}
+                onOpenChange={setConfirmDelete}
+            >
+                <AlertDialog.Container size="sm">
+                    <AlertDialog.Dialog>
+                        <AlertDialog.Header>
+                            <AlertDialog.Icon status="danger" />
+                            <AlertDialog.Heading>
+                                Delete {skill?.name ?? 'this skill'}?
+                            </AlertDialog.Heading>
+                        </AlertDialog.Header>
+                        <AlertDialog.Body>
+                            This permanently removes this Captain’s independent skill bundle. The
+                            original host skill is not changed.
+                        </AlertDialog.Body>
+                        <AlertDialog.Footer>
+                            <Button slot="close" variant="secondary">
+                                Keep Skill
+                            </Button>
+                            <Button
+                                isPending={remove.isPending}
+                                onPress={() => {
+                                    if (!skill) {
+                                        return;
+                                    }
+                                    void remove.deleteSkill(hash).then(() => {
+                                        setConfirmDelete(false);
+                                        onOpenChange(false);
+                                    });
+                                }}
+                                type="button"
+                                variant="danger"
+                            >
+                                Delete Skill
+                            </Button>
+                        </AlertDialog.Footer>
+                    </AlertDialog.Dialog>
+                </AlertDialog.Container>
+            </AlertDialog.Backdrop>
         </>
     );
 }

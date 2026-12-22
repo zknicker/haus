@@ -15,38 +15,40 @@ export function MergePullRequestButton({ page }: { page: PullRequestPage }) {
                     Merge
                 </Button>
             ) : null}
-            <AlertDialog isOpen={dialog.isOpen} onOpenChange={dialog.setIsOpen}>
-                <AlertDialog.Backdrop isDismissable={!isPending}>
-                    <AlertDialog.Container size="sm">
-                        <AlertDialog.Dialog>
-                            <AlertDialog.Header>
-                                <AlertDialog.Heading>
-                                    Merge #{page.reading.number} into {page.baseRef}?
-                                </AlertDialog.Heading>
-                            </AlertDialog.Header>
-                            <AlertDialog.Body className="flex flex-col gap-4">
-                                {method && methods.length > 1 ? (
-                                    <MergeMethods
-                                        method={method}
-                                        methods={methods}
-                                        onChange={dialog.choose}
-                                    />
-                                ) : null}
-                                {method && methods.length === 1 ? mergeMethodLabels[method] : null}
-                                {failure ? <MergeFailure reason={failure} /> : null}
-                            </AlertDialog.Body>
-                            <AlertDialog.Footer>
-                                <Button isDisabled={isPending} slot="close" variant="secondary">
-                                    Cancel
-                                </Button>
-                                <Button isPending={isPending} onPress={dialog.confirm}>
-                                    Merge
-                                </Button>
-                            </AlertDialog.Footer>
-                        </AlertDialog.Dialog>
-                    </AlertDialog.Container>
-                </AlertDialog.Backdrop>
-            </AlertDialog>
+            <AlertDialog.Backdrop
+                isDismissable={!isPending}
+                isOpen={dialog.isOpen}
+                onOpenChange={dialog.setIsOpen}
+            >
+                <AlertDialog.Container size="sm">
+                    <AlertDialog.Dialog>
+                        <AlertDialog.Header>
+                            <AlertDialog.Heading>
+                                Merge #{page.reading.number} into {page.baseRef}?
+                            </AlertDialog.Heading>
+                        </AlertDialog.Header>
+                        <AlertDialog.Body className="flex flex-col gap-4">
+                            {method && methods.length > 1 ? (
+                                <MergeMethods
+                                    method={method}
+                                    methods={methods}
+                                    onChange={dialog.choose}
+                                />
+                            ) : null}
+                            {method && methods.length === 1 ? mergeMethodLabels[method] : null}
+                            {failure ? <MergeFailure reason={failure} /> : null}
+                        </AlertDialog.Body>
+                        <AlertDialog.Footer>
+                            <Button isDisabled={isPending} slot="close" variant="secondary">
+                                Cancel
+                            </Button>
+                            <Button isPending={isPending} onPress={dialog.confirm}>
+                                Merge
+                            </Button>
+                        </AlertDialog.Footer>
+                    </AlertDialog.Dialog>
+                </AlertDialog.Container>
+            </AlertDialog.Backdrop>
         </>
     );
 }

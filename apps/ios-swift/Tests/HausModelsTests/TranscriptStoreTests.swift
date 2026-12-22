@@ -132,7 +132,7 @@ final class TranscriptStoreTests: XCTestCase {
     }
 }
 
-/// The tail bits and dirty sets (specs/realtime-events.md race cases).
+/// The tail bits and dirty sets.
 final class TranscriptReadsTests: XCTestCase {
     private let chat = TranscriptKey.chat("chat_1")
 

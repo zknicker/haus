@@ -1,3 +1,4 @@
+import { allowance, allowanceSchema, staleAllowance } from './allowance.mjs';
 import { jsxName } from './jsx-name.mjs';
 
 const spacingOwners = new Set([
@@ -14,24 +15,15 @@ const cancelledSpacing = /(?<![\w-])(?:gap-0|m-0|p-0|pb-0|pe-0|ps-0|pt-0|px-0|py
 export const herouiSpacingOverride = {
     meta: {
         type: 'problem',
-        schema: [
-            {
-                type: 'object',
-                properties: { allow: { type: 'object', additionalProperties: { type: 'string' } } },
-                additionalProperties: false,
-            },
-        ],
+        schema: allowanceSchema,
         messages: {
             cancelledSpacing:
-                'className cancels a HeroUI component’s own spacing. Compose with the component instead; see docs/internals/react.md.',
-            staleAllowance:
-                'This file is allowlisted for haus/heroui-spacing-override but no longer overrides HeroUI spacing; remove its entry.',
+                'className cancels a HeroUI component’s own spacing. Compose with the component instead; see .design/guidelines.md.',
+            staleAllowance,
         },
     },
     create(context) {
-        const allow = Object.keys(context.options[0]?.allow ?? {});
-        const allowed = allow.some((path) => context.filename.endsWith(`/${path}`));
-        let overrides = 0;
+        const { report, reportStale } = allowance(context);
         return {
             JSXOpeningElement(node) {
                 const owner = jsxName({ openingElement: node })?.split('.')[0];
@@ -42,16 +34,9 @@ export const herouiSpacingOverride = {
                 if (className === null || !cancelledSpacing.test(className)) {
                     return;
                 }
-                overrides += 1;
-                if (!allowed) {
-                    context.report({ messageId: 'cancelledSpacing', node });
-                }
+                report({ messageId: 'cancelledSpacing', node });
             },
-            'Program:exit'(node) {
-                if (allowed && overrides === 0) {
-                    context.report({ messageId: 'staleAllowance', node });
-                }
-            },
+            'Program:exit': reportStale,
         };
     },
 };

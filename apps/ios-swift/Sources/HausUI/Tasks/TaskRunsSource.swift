@@ -16,8 +16,7 @@ public struct TaskRunsRequest: Hashable, Sendable {
 
 /// A Task chat's run reads: the agent's settled turns, their outlines, the
 /// live run's journal, and each opened run's journal, filled by the App while
-/// the chat is open. Any reader of the Task chat may read them (ADR 0048
-/// amendment).
+/// the chat is open. Any reader of the Task chat may read them.
 @MainActor
 @Observable
 public final class TaskRunsContent {

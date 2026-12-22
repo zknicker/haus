@@ -32,7 +32,3 @@ Run one file while repairing a focused surface:
 ```bash
 bun e2e/run-playwright.ts e2e/tests/messaging.spec.ts
 ```
-
-The default lane starts no local sidecar, Runtime, Computer, or model. Chat, task, membership,
-reminder, Agent, Computer, settings, and reconnect coverage all use the same isolated hosted
-architecture.

@@ -7,22 +7,21 @@ const id = z.string().trim().min(1).max(128);
 /** 24 random bytes in base64url: 192 bits, unrelated to any id. */
 export const artifactPublicTokenPattern = /^[A-Za-z0-9_-]{32}$/u;
 
-export const artifactPublicLinkSchema = z
-    .object({
-        created_at: z.string(),
-        /** Who created the link, not the file. */
-        creator: artifactCreatorSchema,
-        /** Whether the caller may disable it: the link's creator or a human Owner/Admin. */
-        can_disable: z.boolean(),
-        url: z.string().url(),
-    })
-    .strict();
+export const artifactPublicLinkSchema = z.object({
+    created_at: z.string(),
+    /** Who created the link, not the file. */
+    creator: artifactCreatorSchema,
+    /** Whether the caller may disable it: the link's creator or a human Owner/Admin. */
+    can_disable: z.boolean(),
+    url: z.string().url(),
+});
 export type ArtifactPublicLink = z.infer<typeof artifactPublicLinkSchema>;
 
 export const artifactPublicLinkInputSchema = z.object({ artifact_id: id, serverId: id }).strict();
-export const artifactPublicLinkResultSchema = z
-    .object({ artifact_id: id, link: artifactPublicLinkSchema.nullable() })
-    .strict();
+export const artifactPublicLinkResultSchema = z.object({
+    artifact_id: id,
+    link: artifactPublicLinkSchema.nullable(),
+});
 export type ArtifactPublicLinkResult = z.infer<typeof artifactPublicLinkResultSchema>;
 
 /**

@@ -5,7 +5,7 @@ import { driveConflictFileSchema } from './drive.ts';
 import { humanTimezoneSchema } from './membership.ts';
 const timestampSchema = z.iso.datetime({ offset: true });
 
-/** What a pull request did, on a `pull_request` notice (ADR 0053). */
+/** What a pull request did, on a `pull_request` notice. */
 export const pullRequestChangeSchema = z
     .object({
         change: z.enum(['ready_for_review', 'checks_passing', 'checks_failing']),
@@ -124,7 +124,7 @@ export const agentInboxItemSchema = z
 export type AgentInboxItem = z.infer<typeof agentInboxItemSchema>;
 
 /**
- * One Drive push's conflicts for the Agent that pushed (specs/inbox.md). It lists every kept-both, kept-edit, or refused file of the push,
+ * One Drive push's conflicts for the Agent that pushed. It lists every kept-both, kept-edit, or refused file of the push,
  * uncapped because conflicts are rare.
  */
 export const driveConflictAttentionSchema = z

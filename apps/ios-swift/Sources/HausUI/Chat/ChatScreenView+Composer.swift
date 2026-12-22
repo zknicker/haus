@@ -74,7 +74,7 @@ extension ChatKind {
         if case .channel = self { true } else { false }
     }
 
-    /// Every chat reads as bubbles (`specs/ios-app.md`, "Places and transcripts"). A Captain's
+    /// Every chat reads as bubbles. A Captain's
     /// chat fills the viewer's bubbles with its colour and leaves its Captain's bubbles
     /// unlabeled; elsewhere they take the accent. A DM with a person names nobody, since the
     /// peer is the title.

@@ -1,7 +1,7 @@
 import CoreGraphics
 
-/// Where the detail column puts its panes (specs/ios-app.md, Task mode and
-/// Half-open). A Task beside its conversation splits along the fold: side by
+/// Where the detail column puts its panes.
+/// A Task beside its conversation splits along the fold: side by
 /// side when it runs top to bottom, above and below when it runs across,
 /// meeting at its midline fully open and keeping 28 pt clear of it half open.
 /// With no fold the two split the column evenly side by side, and so they do

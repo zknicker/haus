@@ -25,6 +25,7 @@ export const computerReportSchema = z
     .object({
         agents: z.array(agentEffectiveStateSchema).max(500).default([]),
         inventory: computerInventorySchema,
+        type: z.literal('report'),
     })
     .strict();
 

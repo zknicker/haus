@@ -192,7 +192,7 @@ export const chatMessagePageSchema = z
         /**
          * The highest Chat sequence this read examined. A filtered read
          * (`replyRootMessageId`) can scan past its last match; the next tail read
-         * starts here instead of rescanning (specs/realtime-events.md).
+         * starts here instead of rescanning.
          */
         scannedThroughSequence: z.number().int().nonnegative(),
         tasks: z.array(taskPreviewSchema).default([]),

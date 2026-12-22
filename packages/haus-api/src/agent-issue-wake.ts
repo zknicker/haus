@@ -31,7 +31,7 @@ const issuePickupSchema = z
 
 /**
  * One Issue assigned to the agent, or moved out of Backlog while assigned to it, as it stood
- * then (specs/issues.md). `id` is its inbox identity (`issue-assign:<issueId>:<version>`).
+ * then. `id` is its inbox identity (`issue-assign:<issueId>:<version>`).
  */
 export const agentIssueAssignmentSchema = z
     .object({

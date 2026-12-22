@@ -17,16 +17,14 @@ const idSchema = z.string().trim().min(1).max(200);
  * it: identity, current profile, and whether the Agent still exists. Agents
  * are retired rather than deleted, so `retired` is the whole lifecycle story.
  */
-export const createdAgentSummarySchema = z
-    .object({
-        agentId: idSchema,
-        avatarUrl: z.string().nullable(),
-        description: z.string().max(500).nullable(),
-        displayName: z.string().min(1).max(80),
-        handle: participantHandleSchema,
-        retired: z.boolean(),
-    })
-    .strict();
+export const createdAgentSummarySchema = z.object({
+    agentId: idSchema,
+    avatarUrl: z.string().nullable(),
+    description: z.string().max(500).nullable(),
+    displayName: z.string().min(1).max(80),
+    handle: participantHandleSchema,
+    retired: z.boolean(),
+});
 
 export type CreatedAgentSummary = z.infer<typeof createdAgentSummarySchema>;
 
@@ -86,34 +84,30 @@ export type AgentCreateAgentInput = z.infer<typeof agentCreateAgentInputSchema>;
  * whole request instead and never reach a receipt.
  */
 export const agentCreatedAvatarOutcomeSchema = z.discriminatedUnion('status', [
-    z.object({ status: z.literal('none') }).strict(),
-    z.object({ byteSize: z.number().int().positive(), status: z.literal('generated') }).strict(),
-    z
-        .object({
-            code: z.literal('AVATAR_PROVIDER_UNAVAILABLE'),
-            note: z.string().min(1),
-            status: z.literal('unavailable'),
-        })
-        .strict(),
+    z.object({ status: z.literal('none') }),
+    z.object({ byteSize: z.number().int().positive(), status: z.literal('generated') }),
+    z.object({
+        code: z.literal('AVATAR_PROVIDER_UNAVAILABLE'),
+        note: z.string().min(1),
+        status: z.literal('unavailable'),
+    }),
 ]);
 
 export type AgentCreatedAvatarOutcome = z.infer<typeof agentCreatedAvatarOutcomeSchema>;
 
-export const agentCreateAgentReceiptSchema = z
-    .object({
-        agent: createdAgentSummarySchema,
-        avatar: agentCreatedAvatarOutcomeSchema,
-        chatId: idSchema,
-        computerId: idSchema,
-        idempotent: z.boolean(),
-        modelId: z.string(),
-        /** The key of the new Agent's home Project. */
-        project: z.string().regex(TASK_KEY_PREFIX_PATTERN),
-        reasoningEffort: agentReasoningEffortSchema,
-        runtimeId: z.string(),
-        target: z.string().min(1),
-    })
-    .strict();
+export const agentCreateAgentReceiptSchema = z.object({
+    agent: createdAgentSummarySchema,
+    avatar: agentCreatedAvatarOutcomeSchema,
+    chatId: idSchema,
+    computerId: idSchema,
+    idempotent: z.boolean(),
+    modelId: z.string(),
+    /** The key of the new Agent's home Project. */
+    project: z.string().regex(TASK_KEY_PREFIX_PATTERN),
+    reasoningEffort: agentReasoningEffortSchema,
+    runtimeId: z.string(),
+    target: z.string().min(1),
+});
 
 export type AgentCreateAgentReceipt = z.infer<typeof agentCreateAgentReceiptSchema>;
 
@@ -131,9 +125,7 @@ export const agentUpdateAgentInputSchema = z
 
 export type AgentUpdateAgentInput = z.infer<typeof agentUpdateAgentInputSchema>;
 
-export const agentUpdateAgentReceiptSchema = z
-    .object({ agent: createdAgentSummarySchema })
-    .strict();
+export const agentUpdateAgentReceiptSchema = z.object({ agent: createdAgentSummarySchema });
 
 export type AgentUpdateAgentReceipt = z.infer<typeof agentUpdateAgentReceiptSchema>;
 
@@ -146,18 +138,14 @@ export const agentSetAgentAvatarInputSchema = z
 
 export type AgentSetAgentAvatarInput = z.infer<typeof agentSetAgentAvatarInputSchema>;
 
-export const agentSetAgentAvatarReceiptSchema = z
-    .object({
-        agent: createdAgentSummarySchema,
-        avatar: z
-            .object({
-                byteSize: z.number().int().positive(),
-                height: z.number().int().positive(),
-                mediaType: avatarMediaTypeSchema,
-                width: z.number().int().positive(),
-            })
-            .strict(),
-    })
-    .strict();
+export const agentSetAgentAvatarReceiptSchema = z.object({
+    agent: createdAgentSummarySchema,
+    avatar: z.object({
+        byteSize: z.number().int().positive(),
+        height: z.number().int().positive(),
+        mediaType: avatarMediaTypeSchema,
+        width: z.number().int().positive(),
+    }),
+});
 
 export type AgentSetAgentAvatarReceipt = z.infer<typeof agentSetAgentAvatarReceiptSchema>;

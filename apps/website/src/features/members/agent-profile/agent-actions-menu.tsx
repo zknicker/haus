@@ -113,44 +113,46 @@ export function AgentActions({
             }}
         >
             {children}
-            <AlertDialog isOpen={fullResetOpen} onOpenChange={setFullResetOpen}>
-                <AlertDialog.Backdrop isDismissable>
-                    <AlertDialog.Container size="sm">
-                        <AlertDialog.Dialog>
-                            <AlertDialog.Header>
-                                <AlertDialog.Icon status="danger" />
-                                <AlertDialog.Heading>Full Reset?</AlertDialog.Heading>
-                            </AlertDialog.Header>
-                            <AlertDialog.Body>
-                                {fullResetConfirmation(agent.displayName)}
-                            </AlertDialog.Body>
-                            <AlertDialog.Footer>
-                                <Button
-                                    isDisabled={reset.isPending}
-                                    slot="close"
-                                    type="button"
-                                    variant="secondary"
-                                >
-                                    Cancel
-                                </Button>
-                                <Button
-                                    isPending={reset.isPending}
-                                    onPress={() =>
-                                        reset
-                                            .reset('full')
-                                            .then(() => setFullResetOpen(false))
-                                            .catch(() => undefined)
-                                    }
-                                    type="button"
-                                    variant="danger"
-                                >
-                                    Full Reset
-                                </Button>
-                            </AlertDialog.Footer>
-                        </AlertDialog.Dialog>
-                    </AlertDialog.Container>
-                </AlertDialog.Backdrop>
-            </AlertDialog>
+            <AlertDialog.Backdrop
+                isDismissable
+                isOpen={fullResetOpen}
+                onOpenChange={setFullResetOpen}
+            >
+                <AlertDialog.Container size="sm">
+                    <AlertDialog.Dialog>
+                        <AlertDialog.Header>
+                            <AlertDialog.Icon status="danger" />
+                            <AlertDialog.Heading>Full Reset?</AlertDialog.Heading>
+                        </AlertDialog.Header>
+                        <AlertDialog.Body>
+                            {fullResetConfirmation(agent.displayName)}
+                        </AlertDialog.Body>
+                        <AlertDialog.Footer>
+                            <Button
+                                isDisabled={reset.isPending}
+                                slot="close"
+                                type="button"
+                                variant="secondary"
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                isPending={reset.isPending}
+                                onPress={() =>
+                                    reset
+                                        .reset('full')
+                                        .then(() => setFullResetOpen(false))
+                                        .catch(() => undefined)
+                                }
+                                type="button"
+                                variant="danger"
+                            >
+                                Full Reset
+                            </Button>
+                        </AlertDialog.Footer>
+                    </AlertDialog.Dialog>
+                </AlertDialog.Container>
+            </AlertDialog.Backdrop>
             {deleteOpen ? (
                 <DeleteDialog
                     confirmation={agent.displayName}

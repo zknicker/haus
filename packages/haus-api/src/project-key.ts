@@ -1,6 +1,6 @@
 /**
- * The base of the key rule a new Project's key follows (specs/projects.md,
- * "Allocating a key", steps 1 and 2). Null when the name has no letter or digit:
+ * The base of the key rule a new Project's key follows.
+ * Null when the name has no letter or digit:
  * the Server then takes the next free `P2`, `P3`, ... from the ledger.
  */
 export function suggestProjectKey(name: string) {
