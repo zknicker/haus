@@ -40,18 +40,10 @@ When the change is done, pick checks from
 - Optimistic chat rows stay in the App and never patch durable history.
 - When a dependency misbehaves, reproduce it there and check upstream. Prefer an upgrade or a small
   tested patch to rebuilding it ([patches](docs/operations/dependency-patches.md)).
+- When you find a trap the code doesn't show, add a lint rule or a test that catches it. Write it down
+  only if neither can.
 - Never add a `.env`. `.env.schema` is the contract and 1Password holds the values
   ([environment](docs/operations/environment.md)).
-
-## Traps nothing catches
-
-- **Computer protocol**: frames parse strictly, so a new field needs a bump in
-  `packages/haus-api/computer-protocol.json`.
-- **Agent API and runner payloads**: whoever receives them must tolerate new Server fields. Never parse
-  them with the Server's strict schema.
-- **Swift models and fixtures are written by hand.** Changing a `haus-api` shape fails no Swift test.
-
-When you find a new trap, add a lint rule or a test for it. List it here only if neither can catch it.
 
 ## Agent tooling
 

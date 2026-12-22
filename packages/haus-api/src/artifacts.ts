@@ -83,8 +83,8 @@ export const artifactThumbnailResultSchema = z.discriminatedUnion('status', [
 export type ArtifactThumbnailResult = z.infer<typeof artifactThumbnailResultSchema>;
 /** Who created the artifact (its first revision). Exactly one Agent or one Server member. */
 export const artifactCreatorSchema = z.discriminatedUnion('type', [
-    z.object({ type: z.literal('agent'), agent_id: id }).strict(),
-    z.object({ type: z.literal('user'), user_id: id }).strict(),
+    z.object({ type: z.literal('agent'), agent_id: id }),
+    z.object({ type: z.literal('user'), user_id: id }),
 ]);
 export type ArtifactCreator = z.infer<typeof artifactCreatorSchema>;
 /**
@@ -96,28 +96,26 @@ export const artifactAuthorSchema = z.discriminatedUnion('type', [
     z.object({ type: z.literal('haus') }).strict(),
 ]);
 export type ArtifactAuthor = z.infer<typeof artifactAuthorSchema>;
-export const artifactMetadataSchema = z
-    .object({
-        artifact_id: id,
-        content_type: z.string(),
-        /** When the artifact identity was created (its first publish). */
-        created_at: z.string(),
-        creator: artifactCreatorSchema,
-        /** The file name: the last segment of `path`. */
-        filename: z.string(),
-        /** Canonical drive path, unique among the Server's live artifacts. */
-        path: z.string(),
-        revision_id: id,
-        revision_number: z.number().int().positive(),
-        sha256: z.string().regex(/^[a-f0-9]{64}$/u),
-        size_bytes: z.number().int().nonnegative(),
-        stable_url: z.string(),
-        title: z.string(),
-        /** When this revision was published; for current metadata, the latest revision time. */
-        updated_at: z.string(),
-        version_url: z.string(),
-    })
-    .strict();
+export const artifactMetadataSchema = z.object({
+    artifact_id: id,
+    content_type: z.string(),
+    /** When the artifact identity was created (its first publish). */
+    created_at: z.string(),
+    creator: artifactCreatorSchema,
+    /** The file name: the last segment of `path`. */
+    filename: z.string(),
+    /** Canonical drive path, unique among the Server's live artifacts. */
+    path: z.string(),
+    revision_id: id,
+    revision_number: z.number().int().positive(),
+    sha256: z.string().regex(/^[a-f0-9]{64}$/u),
+    size_bytes: z.number().int().nonnegative(),
+    stable_url: z.string(),
+    title: z.string(),
+    /** When this revision was published; for current metadata, the latest revision time. */
+    updated_at: z.string(),
+    version_url: z.string(),
+});
 export type ArtifactMetadata = z.infer<typeof artifactMetadataSchema>;
 /** A raster revision's pixel size, and its print density when the file records one (PNG `pHYs`). */
 export const artifactImageFactsSchema = z
@@ -186,7 +184,7 @@ export const artifactListDeletedResultSchema = z
         next_offset: z.number().int().nonnegative().nullable(),
     })
     .strict();
-export const artifactPublishResultSchema = z.object({ artifact: artifactMetadataSchema }).strict();
+export const artifactPublishResultSchema = z.object({ artifact: artifactMetadataSchema });
 export const artifactVersionsResultSchema = z
     .object({ versions: z.array(artifactMetadataSchema) })
     .strict();

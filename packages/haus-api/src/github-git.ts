@@ -30,9 +30,10 @@ export const computerGitCredentialRequestSchema = z.discriminatedUnion('access',
 ]);
 export type ComputerGitCredentialRequest = z.infer<typeof computerGitCredentialRequestSchema>;
 
-export const computerGitCredentialSchema = z
-    .object({ expiresAt: z.iso.datetime({ offset: true }), token: z.string().min(1) })
-    .strict();
+export const computerGitCredentialSchema = z.object({
+    expiresAt: z.iso.datetime({ offset: true }),
+    token: z.string().min(1),
+});
 export type ComputerGitCredential = z.infer<typeof computerGitCredentialSchema>;
 
 export const computerGitRefusalCodeSchema = z.enum([
@@ -49,9 +50,10 @@ export const computerGitRefusalSchema = z
     .strict();
 
 /** The bot's git author and committer: `<slug>[bot]` and its GitHub noreply address. */
-export const gitIdentitySchema = z
-    .object({ email: z.string().min(3).max(320), name: z.string().min(1).max(200) })
-    .strict();
+export const gitIdentitySchema = z.object({
+    email: z.string().min(3).max(320),
+    name: z.string().min(1).max(200),
+});
 export type GitIdentity = z.infer<typeof gitIdentitySchema>;
 
 export function githubBotIdentity(slug: string, userId: number) {
@@ -64,16 +66,10 @@ export function githubBotIdentity(slug: string, userId: number) {
 export const agentCoAuthorInputSchema = z
     .object({ people: z.array(z.string().trim().min(1).max(64)).min(1).max(20) })
     .strict();
-export const agentCoAuthorSchema = z
-    .object({
-        coAuthors: z
-            .array(z.object({ handle: z.string(), trailer: z.string().min(1) }).strict())
-            .max(20),
-        missing: z
-            .array(
-                z.object({ handle: z.string(), reason: z.enum(['unknown', 'no-email']) }).strict()
-            )
-            .max(20),
-    })
-    .strict();
+export const agentCoAuthorSchema = z.object({
+    coAuthors: z.array(z.object({ handle: z.string(), trailer: z.string().min(1) })).max(20),
+    missing: z
+        .array(z.object({ handle: z.string(), reason: z.enum(['unknown', 'no-email']) }))
+        .max(20),
+});
 export type AgentCoAuthors = z.infer<typeof agentCoAuthorSchema>;

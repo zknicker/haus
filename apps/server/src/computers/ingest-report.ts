@@ -1,12 +1,11 @@
 import {
-    agentEffectiveStateSchema,
     agentSkillFileResultSchema,
     agentSkillImportResultSchema,
     agentWorkspaceResultSchema,
     browserResultSchema,
     computerDiskReportSchema,
     computerInventoryRefreshResultSchema,
-    computerInventorySchema,
+    computerReportSchema,
     computerSecretsResultSchema,
     computerSystemEventReportSchema,
     computerUpdateProgressFrameSchema,
@@ -16,7 +15,6 @@ import {
     repoFolderResultSchema,
     usageReportSchema,
 } from '@haus/api';
-import { z } from 'zod';
 import type { AgentDelivery } from '../agent-delivery/delivery.ts';
 import type { InvocationRouter } from '../agent-invocations/invocation-router.ts';
 import { ingestProcessExit } from '../agent-invocations/process-exits.ts';
@@ -34,14 +32,6 @@ import { ingestBackgroundWorkFrame } from './ingest-background-work.ts';
 import { ingestExecutionJournalUpload } from './ingest-execution-journal.ts';
 import { recordComputerInventory, recordInvalidComputerInventory } from './record-inventory.ts';
 import { recordComputerManagementEvents, reportComputerUpdateProgress } from './service.ts';
-
-const reportSchema = z
-    .object({
-        agents: z.array(agentEffectiveStateSchema).max(500).default([]),
-        inventory: computerInventorySchema.optional(),
-        type: z.literal('report'),
-    })
-    .strict();
 
 export async function ingestReport(
     db: HausDatabase,
@@ -164,7 +154,7 @@ async function recordStateReport(
         return await recordHausAgentState(db, computerId, hausAgentReport.data.agents);
     }
 
-    const report = reportSchema.safeParse(frame);
+    const report = computerReportSchema.safeParse(frame);
     if (!report.success) {
         if (
             typeof frame === 'object' &&
@@ -177,9 +167,7 @@ async function recordStateReport(
         }
         return false;
     }
-    return report.data.inventory
-        ? await recordComputerInventory(db, computerId, report.data.inventory)
-        : false;
+    return await recordComputerInventory(db, computerId, report.data.inventory);
 }
 
 function acceptComputerReply(connections: ComputerConnections, computerId: string, frame: unknown) {

@@ -27,9 +27,10 @@ export const repoFolderPathSchema = z
     .refine((value) => value.startsWith('/'), { message: 'A folder path is absolute.' });
 
 /** Who linked a folder. */
-export const repoFolderAdderSchema = z
-    .object({ name: z.string().trim().min(1).max(200), userId: idSchema })
-    .strict();
+export const repoFolderAdderSchema = z.object({
+    name: z.string().trim().min(1).max(200),
+    userId: idSchema,
+});
 
 /**
  * How a folder came to be: `linked` is a person's own checkout,
@@ -48,14 +49,12 @@ const repoFolderFields = {
 
 /** One repo folder: where a repo lives on one Computer. One per repo per Computer. */
 export const repoFolderSchema = z.discriminatedUnion('kind', [
-    z
-        .object({
-            ...repoFolderFields,
-            addedBy: repoFolderAdderSchema,
-            kind: z.literal('linked'),
-        })
-        .strict(),
-    z.object({ ...repoFolderFields, kind: z.literal('haus-clone') }).strict(),
+    z.object({
+        ...repoFolderFields,
+        addedBy: repoFolderAdderSchema,
+        kind: z.literal('linked'),
+    }),
+    z.object({ ...repoFolderFields, kind: z.literal('haus-clone') }),
 ]);
 export type RepoFolder = z.infer<typeof repoFolderSchema>;
 
@@ -74,9 +73,10 @@ export const repoFolderStatesSchema = z
 export type RepoFolderStates = z.infer<typeof repoFolderStatesSchema>;
 
 /** A git checkout a scan found: its real path and the GitHub repo its `origin` names. */
-export const repoCheckoutFoundSchema = z
-    .object({ path: repoFolderPathSchema, repository: repoNameSchema })
-    .strict();
+export const repoCheckoutFoundSchema = z.object({
+    path: repoFolderPathSchema,
+    repository: repoNameSchema,
+});
 export type RepoCheckoutFound = z.infer<typeof repoCheckoutFoundSchema>;
 
 /**

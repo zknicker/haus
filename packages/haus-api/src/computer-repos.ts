@@ -14,8 +14,8 @@ import {
  * `chosen` is a path the attacher picked. A change applies to new clones only.
  */
 export const reposFolderSchema = z.discriminatedUnion('kind', [
-    z.object({ kind: z.literal('default'), path: repoFolderPathSchema.nullable() }).strict(),
-    z.object({ kind: z.literal('chosen'), path: repoFolderPathSchema }).strict(),
+    z.object({ kind: z.literal('default'), path: repoFolderPathSchema.nullable() }),
+    z.object({ kind: z.literal('chosen'), path: repoFolderPathSchema }),
 ]);
 export type ReposFolder = z.infer<typeof reposFolderSchema>;
 
@@ -48,32 +48,26 @@ export const computerRepoFolderStatesInputSchema = deviceInputSchema;
 export const computerSetReposFolderInputSchema = deviceInputSchema
     .extend({ path: repoFolderPathSchema.nullable() })
     .strict();
-export const computerReposFolderResultSchema = z
-    .object({ reposFolder: reposFolderSchema })
-    .strict();
+export const computerReposFolderResultSchema = z.object({ reposFolder: reposFolderSchema });
 
 /**
  * A checkout a scan found, with whether its repo is on the Server and this
  * Device's folder for that repo, if it has one.
  */
-export const repoScanCheckoutSchema = repoCheckoutFoundSchema
-    .extend({
-        deviceFolder: z
-            .object({ kind: repoFolderKindSchema, path: repoFolderPathSchema })
-            .strict()
-            .nullable(),
-        onServer: z.boolean(),
-    })
-    .strict();
+export const repoScanCheckoutSchema = repoCheckoutFoundSchema.extend({
+    deviceFolder: z.object({ kind: repoFolderKindSchema, path: repoFolderPathSchema }).nullable(),
+    onServer: z.boolean(),
+});
 export type RepoScanCheckout = z.infer<typeof repoScanCheckoutSchema>;
 
 /** `computer.scanRepoFolders`: the attacher scans a path on the online Computer for checkouts. */
 export const computerScanRepoFoldersInputSchema = deviceInputSchema
     .extend({ path: repoFolderPathSchema })
     .strict();
-export const computerRepoScanSchema = z
-    .object({ checkouts: z.array(repoScanCheckoutSchema).max(500), path: repoFolderPathSchema })
-    .strict();
+export const computerRepoScanSchema = z.object({
+    checkouts: z.array(repoScanCheckoutSchema).max(500),
+    path: repoFolderPathSchema,
+});
 export type ComputerRepoScan = z.infer<typeof computerRepoScanSchema>;
 
 /**
@@ -87,18 +81,14 @@ export type ComputerRepoScan = z.infer<typeof computerRepoScanSchema>;
  *   not read it as a GitHub checkout), with text a person can read.
  */
 export const repoLinkOutcomeSchema = z.discriminatedUnion('status', [
-    repoCheckoutFoundSchema
-        .extend({ addedToServer: z.boolean(), status: z.literal('linked') })
-        .strict(),
-    repoCheckoutFoundSchema.extend({ status: z.literal('unchanged') }).strict(),
-    z
-        .object({
-            message: z.string().trim().min(1).max(500),
-            path: repoFolderPathSchema,
-            reason: z.enum(['not-on-server', 'conflict', 'failed']),
-            status: z.literal('refused'),
-        })
-        .strict(),
+    repoCheckoutFoundSchema.extend({ addedToServer: z.boolean(), status: z.literal('linked') }),
+    repoCheckoutFoundSchema.extend({ status: z.literal('unchanged') }),
+    z.object({
+        message: z.string().trim().min(1).max(500),
+        path: repoFolderPathSchema,
+        reason: z.enum(['not-on-server', 'conflict', 'failed']),
+        status: z.literal('refused'),
+    }),
 ]);
 export type RepoLinkOutcome = z.infer<typeof repoLinkOutcomeSchema>;
 
@@ -136,9 +126,10 @@ export const computerChangeRepoFolderResultSchema = repoCheckoutFoundSchema
 export const computerRemoveRepoFolderInputSchema = deviceInputSchema
     .extend({ repository: repoNameSchema })
     .strict();
-export const computerRemoveRepoFolderResultSchema = z
-    .object({ removed: z.boolean(), repository: repoNameSchema })
-    .strict();
+export const computerRemoveRepoFolderResultSchema = z.object({
+    removed: z.boolean(),
+    repository: repoNameSchema,
+});
 
 /**
  * `POST /computer/repos/{add,remove,list,scan,folder}`: `haus-computer repo`
@@ -163,13 +154,11 @@ export const computerCliRepoRemoveInputSchema = cliScopeSchema.extend({
     repository: repoNameSchema,
 });
 export const computerCliRepoListInputSchema = cliScopeSchema;
-export const computerCliRepoListSchema = z
-    .object({
-        computerName: z.string().trim().min(1).max(100),
-        folders: z.array(repoFolderSchema).max(500),
-        reposFolder: reposFolderSchema,
-    })
-    .strict();
+export const computerCliRepoListSchema = z.object({
+    computerName: z.string().trim().min(1).max(100),
+    folders: z.array(repoFolderSchema).max(500),
+    reposFolder: reposFolderSchema,
+});
 export type ComputerCliRepoList = z.infer<typeof computerCliRepoListSchema>;
 export const computerCliRepoScanInputSchema = cliScopeSchema.extend({
     checkouts: z.array(repoCheckoutFoundSchema).max(500),

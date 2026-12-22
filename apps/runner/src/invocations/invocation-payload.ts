@@ -9,7 +9,7 @@ import {
 } from '@haus/api';
 import type { RunAuthority } from '../run-context.ts';
 
-const storedPayloadSchema = invocationPayloadReferenceSchema.omit({ kind: true });
+const storedPayloadSchema = invocationPayloadReferenceSchema.omit({ kind: true }).strip();
 
 export async function readInvocationPayload(
     authority: RunAuthority,

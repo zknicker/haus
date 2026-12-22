@@ -139,13 +139,11 @@ export type ArtifactErrorCode = z.infer<typeof artifactErrorCodeSchema>;
  * The 409 body of a stale write: `current` is the live head the write lost to (the artifact
  * `base_revision_id` belongs to, wherever it now lives), or null when nothing has published yet.
  */
-export const artifactRevisionConflictSchema = z
-    .object({
-        code: z.literal('REVISION_CONFLICT'),
-        current: artifactMetadataSchema.nullable(),
-        message: z.string(),
-    })
-    .strict();
+export const artifactRevisionConflictSchema = z.object({
+    code: z.literal('REVISION_CONFLICT'),
+    current: artifactMetadataSchema.nullable(),
+    message: z.string(),
+});
 export type ArtifactRevisionConflict = z.infer<typeof artifactRevisionConflictSchema>;
 /** Artifact failure details tRPC errors carry as `data.artifact`. */
 export const artifactErrorDataSchema = z

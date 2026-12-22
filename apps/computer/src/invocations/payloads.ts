@@ -6,7 +6,7 @@ import {
 } from '@haus/api';
 import { type InvocationPayloads, inlinePayloads } from './operation.ts';
 
-const storedPayloadSchema = invocationPayloadReferenceSchema.omit({ kind: true });
+const storedPayloadSchema = invocationPayloadReferenceSchema.omit({ kind: true }).strip();
 
 export function createInvocationPayloads(input: {
     credential: string;

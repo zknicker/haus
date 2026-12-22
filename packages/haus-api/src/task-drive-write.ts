@@ -27,13 +27,11 @@ export const agentDriveWriteInputSchema = z
     })
     .strict();
 
-export const agentDriveWriteResultSchema = z
-    .object({
-        artifact: artifactMetadataSchema,
-        /** The `drive://` link to paste into a message, which cites this revision once posted. */
-        citation: z.string().min(1),
-    })
-    .strict();
+export const agentDriveWriteResultSchema = z.object({
+    artifact: artifactMetadataSchema,
+    /** The `drive://` link to paste into a message, which cites this revision once posted. */
+    citation: z.string().min(1),
+});
 
 export type AgentDriveWriteInput = z.infer<typeof agentDriveWriteInputSchema>;
 export type AgentDriveWriteResult = z.infer<typeof agentDriveWriteResultSchema>;

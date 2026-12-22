@@ -32,7 +32,7 @@ fails, cut a new release for it: the ones that worked are tagged and will not re
 
 - **Computer**: the Server accepts only its exact `packages/haus-api/computer-protocol.json`. Changing
   it ships Server and Computer together, and Computer publishes first. Frames parse strictly, so even
-  a new field needs a bump. No test catches a missed one.
+  a new field needs a bump. `scripts/wire-contracts.test.ts` fails when a frame changes.
 - **App**: bump `appProtocolVersion` (TypeScript) and `HausAppProtocol.version` (Swift) together. The
   Server refuses clients that differ.
 - **Removing an old Computer path** takes three releases: a Server that accepts both, the new Computer
