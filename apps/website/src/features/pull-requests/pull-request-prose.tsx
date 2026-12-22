@@ -1,11 +1,18 @@
 import * as React from 'react';
 import Markdown, { type ExtraProps } from 'react-markdown';
 import { ImageLightbox } from '../../components/chats/image-lightbox.tsx';
+import { MarkdownCodeBlock } from '../../components/code/markdown-code-block.tsx';
 import { WideTable } from '../mentions/reference-link.tsx';
 import { pullRequestHtmlPlugins } from './pull-request-html.ts';
 import { PullRequestLink } from './pull-request-link.tsx';
 
-const components = { a: ProseLink, img: ProseImage, table: WideTable, video: ProseVideo };
+const components = {
+    a: ProseLink,
+    img: ProseImage,
+    pre: MarkdownCodeBlock,
+    table: WideTable,
+    video: ProseVideo,
+};
 
 export const PullRequestProse = React.memo(function PullRequestProse({ html }: { html: string }) {
     const plugins = React.useMemo(() => pullRequestHtmlPlugins(html), [html]);

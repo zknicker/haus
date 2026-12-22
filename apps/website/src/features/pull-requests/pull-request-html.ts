@@ -11,6 +11,7 @@ export function pullRequestHtmlPlugins(html: string) {
     return [
         insertHtml,
         defaultRehypePlugins.raw,
+        () => fenceCode,
         sanitizeWithVideo,
         () => dropUnsafeMedia,
     ] as RehypePlugins;
@@ -40,6 +41,34 @@ const sanitizeWithVideo = [
         tagNames: [...schema.tagNames.filter((name) => !themedPictures.has(name)), 'video'],
     },
 ];
+
+function fenceCode(node: HtmlNode, parent?: HtmlNode) {
+    if (node.tagName === 'pre') {
+        const language = githubLanguage(parent);
+        node.children = [
+            {
+                children: [{ type: 'text', value: textOf(node) }],
+                properties: language ? { className: [`language-${language}`] } : {},
+                tagName: 'code',
+                type: 'element',
+            },
+        ];
+        return;
+    }
+    for (const child of node.children ?? []) {
+        fenceCode(child, node);
+    }
+}
+
+function githubLanguage(parent: HtmlNode | undefined) {
+    return [parent?.properties?.className]
+        .flat()
+        .join(' ')
+        .match(/highlight-(?:source|text)-(\w+)/u)?.[1];
+}
+
+const textOf: (node: HtmlNode) => string = (node) =>
+    node.value ?? (node.children ?? []).map(textOf).join('');
 
 const allowedMedia: Record<string, (url: URL) => boolean> = {
     img: () => true,

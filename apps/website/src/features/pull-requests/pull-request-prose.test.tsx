@@ -27,6 +27,17 @@ test('a badge keeps the link it was given', () => {
     expect(markup).not.toContain('<button');
 });
 
+test('code GitHub already colored is drawn by the code block a chat uses', () => {
+    const markup = render(
+        '<div class="highlight highlight-source-json"><pre class="notranslate">{<span class="pl-ent">"app"</span>:<span class="pl-c1">null</span>}</pre></div>'
+    );
+
+    expect(markup).toContain('code-block--compact');
+    expect(markup).toContain('JSON');
+    expect(markup).toContain('{&quot;app&quot;:null}');
+    expect(markup).not.toContain('pl-ent');
+});
+
 test('scripts, handlers, frames and script links never reach the page', () => {
     const markup = render(
         [

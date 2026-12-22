@@ -18,7 +18,7 @@ export function PullRequestHeader({ page }: { page: PullRequestPage }) {
                 <RelativeTime value={page.createdAt} />
             </p>
             <h1 className="issue-header__title">{reading.title}</h1>
-            <div className="text-muted flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <div className="text-muted flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
                 <Chip color={chip.color} size="sm" variant="soft">
                     <Chip.Label>{chip.label}</Chip.Label>
                 </Chip>
