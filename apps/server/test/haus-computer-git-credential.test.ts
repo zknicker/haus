@@ -102,6 +102,35 @@ test('git needs no Project grant of the GitHub connection, and a listed repo nee
     });
 });
 
+test('a write token carries workflows once the installation has granted it, and a read token never does', async () => {
+    await setPermissions({ contents: 'write', metadata: 'read', workflows: 'write' });
+    const write = await requestCredential({
+        access: 'write',
+        invocationId: 'inv_gitcredopen00000',
+        repository: 'acme/widgets',
+    });
+    const writeBody = fixture.fake.mints.at(-1)?.body;
+    const mintsAfterWrite = fixture.fake.mints.length;
+    const read = await requestCredential({
+        access: 'read',
+        agentId: fixture.agentId,
+        repository: 'acme/widgets',
+    });
+    await setPermissions({ contents: 'write', metadata: 'read' });
+
+    expect(write.status).toBe(200);
+    expect(writeBody).toEqual({
+        permissions: { contents: 'write', workflows: 'write' },
+        repositories: ['widgets'],
+    });
+    expect(read.status).toBe(200);
+    expect(
+        fixture.fake.mints
+            .slice(mintsAfterWrite)
+            .some((mint) => JSON.stringify(mint.body).includes('workflows'))
+    ).toBe(false);
+});
+
 test('the App without access to a repo is refused by name', async () => {
     const unselected = await requestCredential({
         access: 'write',
@@ -163,6 +192,13 @@ function requestCredential(body: object, credential = secret) {
         headers: { authorization: `Bearer ${credential}`, 'content-type': 'application/json' },
         method: 'POST',
     });
+}
+
+async function setPermissions(permissions: Record<string, string>) {
+    await fixture.harness.sql`
+        update github_installations set permissions = ${permissions}::jsonb
+        where installation_id = ${installationId}
+    `;
 }
 
 async function insertInvocation(id: string, state: 'finished' | 'sent') {

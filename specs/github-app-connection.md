@@ -233,7 +233,10 @@ An Agent commits, pushes and opens pull requests itself, as the bot
   `POST /computer/github/git-credential`. The Server mints an installation token with
   `repositories: [<name>]` and `permissions: { contents: write }` for an open Agent invocation
   on that Computer, or `contents: read` for the Computer's own cleanup fetch, and caches it per
-  installation, repo and access, replaced five minutes before expiry. The helper writes it to
+  installation, repo and permissions, replaced five minutes before expiry. A write token adds
+  `workflows: write` once the installation has granted it, so a push may change
+  `.github/workflows/`. GitHub refuses a whole token that asks for a permission it was not granted,
+  so the Server asks only for what the installation's stored `permissions` hold. The helper writes it to
   git's stdin pipe only: it is not in the environment, the command line, a tool result or a log.
 - **Which installation.** A repo `owner/name` maps to the live (`active`) installation on the
   Server whose account login is `owner`. GitHub allows one installation per account, so there is
@@ -242,8 +245,9 @@ An Agent commits, pushes and opens pull requests itself, as the bot
   stops there. The Server refuses when the App is not installed on the owner or its token cannot
   reach the repo ("The Haus GitHub App needs access to owner/name."), when the repo is not on the
   Server's list (`repo_not_on_server`), when the Agent is not allowed on the Computer, and when the
-  invocation is no longer open. A Project grant of the GitHub connection is not needed. The App
-  holds no Workflows permission, so GitHub refuses a push that changes `.github/workflows/`.
+  invocation is no longer open. A Project grant of the GitHub connection is not needed. Until an
+  installation accepts the Workflows permission, GitHub refuses a push that changes
+  `.github/workflows/`.
 - **Identity.** `GET /computer/github/bot` answers `<slug>[bot]` and
   `<id>+<slug>[bot]@users.noreply.github.com`. The Server reads the bot's user id once per process
   from `GET /users/<slug>[bot]`; the Computer keeps the answer an hour and sets

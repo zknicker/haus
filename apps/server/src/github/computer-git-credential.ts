@@ -2,6 +2,7 @@ import type {
     ComputerGitCredential,
     ComputerGitCredentialRequest,
     ComputerGitRefusalCode,
+    GithubInstallationPermissions,
 } from '@haus/api';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { isAgentAllowedOn } from '../computer-access/agent-access.ts';
@@ -57,7 +58,7 @@ export async function issueComputerGitCredential(
     }
     try {
         const token = await tokens.read(installation.installationId, {
-            permissions: { contents: request.access },
+            permissions: gitPermissions(request.access, installation.permissions),
             repositories: [name],
         });
         const credential: ComputerGitCredential = {
@@ -71,6 +72,18 @@ export async function issueComputerGitCredential(
         }
         throw cause;
     }
+}
+
+function gitPermissions(
+    access: ComputerGitCredentialRequest['access'],
+    granted: GithubInstallationPermissions
+) {
+    return {
+        contents: access,
+        ...(access === 'write' && granted.workflows === 'write'
+            ? { workflows: 'write' as const }
+            : {}),
+    };
 }
 
 function needsAccess(repository: string) {
@@ -116,7 +129,10 @@ async function serverAgent(db: Reader, serverId: string, agentId: string) {
 
 async function liveInstallation(db: Reader, serverId: string, owner: string) {
     const [installation] = await db
-        .select({ installationId: githubInstallationsTable.installationId })
+        .select({
+            installationId: githubInstallationsTable.installationId,
+            permissions: githubInstallationsTable.permissions,
+        })
         .from(githubInstallationsTable)
         .where(
             and(
