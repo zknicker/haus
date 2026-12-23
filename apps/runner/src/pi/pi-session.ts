@@ -25,6 +25,7 @@ const context = BACKGROUND_CONTEXT;
 
 export const piSettings = {
     progress: { partialIntervalMs: 50 },
+    stream: { transport: 'auto' },
 } as const satisfies HarnessSettings;
 
 export type PiSessionHandle = Awaited<ReturnType<typeof openPiSessionHandle>>;
