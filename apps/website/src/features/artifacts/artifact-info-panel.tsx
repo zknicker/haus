@@ -1,8 +1,6 @@
 import type { ArtifactRecord } from '@haus/api';
-import { Button, Tabs, Tooltip } from '@heroui/react';
-import { Cancel01Icon } from '@hugeicons-pro/core-stroke-rounded';
+import { CloseButton, Tabs, Tooltip } from '@heroui/react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Icon } from '../../components/ui/icon.tsx';
 import type { RevisionView } from './artifact-compare-url.ts';
 import { ArtifactHistory } from './artifact-history.tsx';
 import { ArtifactInspector } from './artifact-inspector.tsx';
@@ -67,16 +65,11 @@ export function ArtifactInfoPanel({
                         </Tabs.List>
                     </Tabs.ListContainer>
                     <Tooltip delay={0}>
-                        <Button
+                        <CloseButton
                             aria-label="Close file details"
                             className="ms-auto"
-                            isIconOnly
                             onPress={onClose}
-                            size="sm"
-                            variant="ghost"
-                        >
-                            <Icon icon={Cancel01Icon} size={16} />
-                        </Button>
+                        />
                         <Tooltip.Content>Close</Tooltip.Content>
                     </Tooltip>
                 </div>

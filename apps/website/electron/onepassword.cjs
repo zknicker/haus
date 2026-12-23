@@ -73,12 +73,9 @@ async function createServiceAccount(run, request) {
     if (!(isAccount(account) && isOpId(vault?.id) && isGrantableVaultName(vault?.name))) {
         return unavailable('invalid-request', 'Choose a vault again.');
     }
-    const name = serviceAccountName(request?.computerName, vault);
+    const name = serviceAccountName(request?.computerName);
     try {
-        const { items, secondaryFields } =
-            request.use === 'browser'
-                ? { items: [], secondaryFields: [] }
-                : await readItems(run, account, vault.id);
+        const { items, secondaryFields } = await readItems(run, account, vault.id);
         const current = parseJsonArray(
             await run(['vault', 'list', '--account', account, '--format', 'json'])
         ).filter((entry) => entry?.name === vault.name);
@@ -215,7 +212,7 @@ function isGrantableVaultName(name) {
     );
 }
 
-function serviceAccountName(computerName, vault) {
+function serviceAccountName(computerName) {
     const label =
         typeof computerName === 'string'
             ? computerName
@@ -224,8 +221,7 @@ function serviceAccountName(computerName, vault) {
                   .slice(0, 60)
             : '';
     const date = new Date().toISOString().slice(0, 10);
-    const suffix = vault ? ` ${vault.name.slice(0, 23)} ${crypto.randomUUID().slice(0, 8)}` : '';
-    return `Haus Computer ${label || 'Secrets'} ${date}${suffix}`;
+    return `Haus Computer ${label || 'Secrets'} ${date}`;
 }
 
 module.exports = {

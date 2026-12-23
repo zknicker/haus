@@ -133,6 +133,20 @@ describe('run tools', () => {
         });
     });
 
+    test('a browser or desktop handoff waits for the person for up to ten minutes', async () => {
+        const { run, server } = await startedRun();
+        for (const kind of ['browser', 'desktop'] as const) {
+            const toolCallId = 'handoff_' + kind;
+            const result = run.tools[kind](toolCallId, { args: ['handoff'] }, live());
+            expect(await server.frame('invocation-request')).toMatchObject({
+                operation: { kind, args: ['handoff'] },
+                toolCallId,
+                timeoutMs: 600_000,
+            });
+            server.answer({ outcome: 'offline', runId: 'run_1', seq: 0, toolCallId });
+            await result;
+        }
+    });
     test('execute keys MCP calls and directs browser/desktop callers to the top-level tools', async () => {
         const { run, server } = await startedRun({
             '/api/agent/mcp/invoke': () =>

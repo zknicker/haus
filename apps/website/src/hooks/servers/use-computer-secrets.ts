@@ -1,4 +1,3 @@
-import type { ComputerVault, VaultUse } from '@haus/api';
 import { useState } from 'react';
 import { getDesktopBridge } from '../../lib/desktop-bridge.ts';
 import { parseOnePasswordItemsReply } from '../../lib/desktop-onepassword.ts';
@@ -22,18 +21,14 @@ export function useComputerSecretsRefresh(target: ComputerSecretsTarget) {
         },
     });
 
-    const refresh = async (entry: ComputerVault, use?: VaultUse) => {
+    const refresh = async (connection: { account: string; vaultId: string }) => {
         const bridge = getDesktopBridge();
         if (!bridge?.onePasswordItems) {
             throw new Error('Open Haus for Mac to refresh 1Password items.');
         }
         setIsListing(true);
         try {
-            const connection = { account: entry.account, vaultId: entry.vault.id };
-            const reply =
-                (use ?? entry.use) === 'browser'
-                    ? { status: 'ok' as const, items: [], secondaryFields: [] }
-                    : parseOnePasswordItemsReply(await bridge.onePasswordItems(connection));
+            const reply = parseOnePasswordItemsReply(await bridge.onePasswordItems(connection));
             if (reply.status !== 'ok') {
                 throw new Error(reply.message);
             }
@@ -42,7 +37,6 @@ export function useComputerSecretsRefresh(target: ComputerSecretsTarget) {
                 items: reply.items,
                 secondaryFields: reply.secondaryFields,
                 vaultId: connection.vaultId,
-                use,
             });
         } finally {
             setIsListing(false);

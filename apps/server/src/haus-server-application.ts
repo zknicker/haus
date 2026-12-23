@@ -11,6 +11,7 @@ import { openAttachmentRoot } from './attachments/attachment-root.ts';
 import { reconcileAttachments } from './attachments/reconcile-attachments.ts';
 import { AvatarImageService, OpenAiAvatarImageProvider } from './avatar-generation/index.ts';
 import { purgeDeletedChannels } from './chats/channel-lifecycle.ts';
+import { startLiveSocket } from './computer-use/live-socket.ts';
 import { ComputerConnections } from './computers/connections.ts';
 import { startComputerAttachmentSocket } from './computers/socket.ts';
 import { productionComputerManifestUrl } from './computers/update.ts';
@@ -200,6 +201,7 @@ export async function createHausServerApplication(options: HausServerApplication
         });
 
         const startedWebSocketServer = startHausWebSocketServer(startedApp.server, {
+            closeLive: startLiveSocket(startedApp.server, { createContext, isAllowedOrigin }),
             createContext,
             isAllowedOrigin,
         });

@@ -11,6 +11,7 @@ import { isUnexpectedError, unexpectedErrorDetail } from './unexpected-errors.ts
 const trpcWebSocketPath = '/trpc';
 
 interface HausWebSocketServerOptions {
+    closeLive?: () => void;
     createContext(opts: CreateWSSContextFnOptions): HausContext;
     isAllowedOrigin(origin: string | undefined): boolean;
 }
@@ -72,6 +73,7 @@ export function startHausWebSocketServer(server: Server, options: HausWebSocketS
         },
         close() {
             isClosing = true;
+            options.closeLive?.();
             server.off('upgrade', handleUpgrade);
             for (const client of wss.clients) {
                 client.terminate();

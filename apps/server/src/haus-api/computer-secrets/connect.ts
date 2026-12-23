@@ -1,6 +1,5 @@
 import {
     computerSecretsStatusSchema,
-    vaultUseSchema,
     onePasswordAccountSchema,
     onePasswordItemListSchema,
     onePasswordSecondaryFieldListSchema,
@@ -17,7 +16,6 @@ export const connectComputerSecretsProcedure = memberProcedure
             .extend({
                 account: onePasswordAccountSchema,
                 items: onePasswordItemListSchema,
-                use: vaultUseSchema,
                 secondaryFields: onePasswordSecondaryFieldListSchema,
                 serviceAccountName: onePasswordServiceAccountNameSchema,
                 token: onePasswordServiceAccountTokenSchema,

@@ -1,5 +1,6 @@
 import { arch, platform } from 'node:os';
 import { join } from 'node:path';
+import { liveSetupCommandSchema } from '@haus/api';
 import * as commandFrames from './agent-command-frames.ts';
 import { handleAttachmentAgentFrame } from './attachment-agent-frames.ts';
 import { AttachmentConnectionWork } from './attachment-connection-work.ts';
@@ -22,6 +23,8 @@ import type { DaemonRuntime } from './daemon-runtime.ts';
 import { listAcceptedHostSkillImports } from './host-skills.ts';
 import { handleInventoryRefresh } from './inventory-refresh.ts';
 import { attachmentInvocations } from './invocations/attachment-invocations.ts';
+import { disconnectScreen, handleLiveCommand } from './live/session.ts';
+import { liveSetup } from './live/setup.ts';
 import { startAgentWorktreeSweep } from './repos/agent-worktree-sweep.ts';
 import { deleteServerPartition } from './server-partition-purge.ts';
 import {
@@ -96,6 +99,7 @@ export async function connect(
     let opened = false;
     return await new Promise<AttachmentConnectionOutcome>((resolve) => {
         socket.addEventListener('close', () => {
+            disconnectScreen(attachment.serverId);
             invocations.disconnected();
             detachSender();
             heartbeat?.dispose();
@@ -139,6 +143,27 @@ export async function connect(
                 return;
             }
             if (deleting) {
+                return;
+            }
+            if (frame.type === 'live-setup' && process.platform === 'darwin') {
+                const command = liveSetupCommandSchema.safeParse(frame);
+                if (command.success) {
+                    void trackWriter(
+                        liveSetup
+                            .request(command.data.action, reportComputer)
+                            .catch(reportStateError)
+                    );
+                }
+                return;
+            }
+            if (frame.type === 'live-command') {
+                handleLiveCommand(frame, {
+                    browserRoot,
+                    serverId: attachment.serverId,
+                    send: (result) =>
+                        (result.event.kind !== 'frame' || socket.bufferedAmount < 4_000_000) &&
+                        sendFrame(result),
+                });
                 return;
             }
             const bootstrap = parseBootstrapAccepted(frame);

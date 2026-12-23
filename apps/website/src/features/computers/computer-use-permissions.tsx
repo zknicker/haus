@@ -17,6 +17,8 @@ import { ComputerUseWarning } from './computer-use-warning.tsx';
 import { computerLabel } from './presentation.ts';
 
 export function ComputerUsePermissions({
+    recheck,
+    children,
     computerId,
     deviceName,
     onOpenChange,
@@ -25,6 +27,8 @@ export function ComputerUsePermissions({
     readiness,
     serverId,
 }: {
+    recheck?: React.ReactNode;
+    children?: (permission: ComputerUsePermission, local: boolean) => React.ReactNode;
     computerId: string;
     deviceName: string;
     onOpenChange: (id: ComputerUsePermission['id'] | null) => void;
@@ -42,7 +46,7 @@ export function ComputerUsePermissions({
     const open = permissions.find((p) => p.id === openId);
     const { granted, watch } = permissionSetupState(online, open);
     useComputerUseRecheck({
-        active: online && Boolean(next && device?.canChangeComputerUse),
+        active: online && Boolean(open && device?.canChangeComputerUse),
         permission: watch,
         computerId,
         serverId,
@@ -64,16 +68,21 @@ export function ComputerUsePermissions({
     }, [granted, id, nextId, onOpenChange, openId]);
     return (
         <>
-            <ComputerUseWarning
-                readiness={readiness}
-                online={online}
-                permission={next}
-                local={here}
-                onSetup={onOpenChange}
-            />
+            {children && next ? (
+                children(next, here)
+            ) : (
+                <ComputerUseWarning
+                    readiness={readiness}
+                    online={online}
+                    permission={next}
+                    local={here}
+                    onSetup={onOpenChange}
+                />
+            )}
             {open && !native && !granted ? (
                 <ComputerUseSetupDialog
                     key={open.id}
+                    recheck={recheck}
                     appPath={appPath}
                     deviceName={deviceName}
                     online={online}

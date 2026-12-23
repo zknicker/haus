@@ -1,5 +1,5 @@
 {
-  "id": "6db2de29-8c00-48c1-9eec-ecc0dbcb2c60",
+  "id": "b315eb28-3f71-4a37-99aa-f8d1732c268a",
   "prevId": "a5cc00c5-c297-4c00-b856-3b4e045c3d0b",
   "version": "7",
   "dialect": "postgresql",
@@ -1784,7 +1784,7 @@
         },
         "agent_inbox_chat": {
           "name": "agent_inbox_chat",
-          "value": "(\"agent_inbox\".\"chat_id\" is null) = (\"agent_inbox\".\"source\" in ('subagent', 'drive_conflict', 'process_exit', 'issue_assignment', 'issue_event', 'crew_finish', 'memory_tidy', 'turn_cut'))"
+          "value": "(\"agent_inbox\".\"chat_id\" is null) = (\"agent_inbox\".\"source\" in ('subagent', 'drive_conflict', 'process_exit', 'issue_assignment', 'issue_event', 'crew_finish', 'memory_tidy'))"
         },
         "agent_inbox_delivery": {
           "name": "agent_inbox_delivery",
@@ -3194,7 +3194,7 @@
       "checkConstraints": {
         "agent_run_triggers_chat": {
           "name": "agent_run_triggers_chat",
-          "value": "(\"agent_run_triggers\".\"chat_id\" is null) = (\"agent_run_triggers\".\"source\" in ('subagent', 'drive_conflict', 'process_exit', 'issue_assignment', 'issue_event', 'crew_finish', 'memory_tidy', 'turn_cut'))"
+          "value": "(\"agent_run_triggers\".\"chat_id\" is null) = (\"agent_run_triggers\".\"source\" in ('subagent', 'drive_conflict', 'process_exit', 'issue_assignment', 'issue_event', 'crew_finish', 'memory_tidy'))"
         }
       },
       "isRLSEnabled": false

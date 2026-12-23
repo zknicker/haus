@@ -5,42 +5,14 @@ import { Icon } from '../../components/ui/icon.tsx';
 import type { SecretsCapabilityView } from './secrets-capability-model.ts';
 
 export function SecretsCapabilityRow({
-    count,
-    detail,
-    onConnect,
-}: {
-    count: number;
-    detail: string;
-    onConnect?: (() => void) | undefined;
-}) {
-    return (
-        <ItemCard>
-            <ItemCard.Content>
-                <ItemCard.Title>1Password</ItemCard.Title>
-                {count === 0 ? <ItemCard.Description>{detail}</ItemCard.Description> : null}
-            </ItemCard.Content>
-            {onConnect ? (
-                <ItemCard.Action>
-                    <Button onPress={onConnect} size="sm" variant="secondary">
-                        {count ? 'Add vault' : 'Connect'}
-                    </Button>
-                </ItemCard.Action>
-            ) : null}
-        </ItemCard>
-    );
-}
-
-export function VaultRow({
     isBusy,
-    name,
-    onEdit,
+    onConnect,
     onDisconnect,
     onRefresh,
     view,
 }: {
     isBusy: boolean;
-    name: string;
-    onEdit: () => void;
+    onConnect: () => void;
     onDisconnect: () => void;
     onRefresh: () => void;
     view: SecretsCapabilityView;
@@ -48,7 +20,7 @@ export function VaultRow({
     return (
         <ItemCard>
             <ItemCard.Content>
-                <ItemCard.Title>{name}</ItemCard.Title>
+                <ItemCard.Title>1Password</ItemCard.Title>
                 {view.status === 'ready' ? (
                     <ItemCard.Description>{view.detail}</ItemCard.Description>
                 ) : (
@@ -57,11 +29,18 @@ export function VaultRow({
                     </ItemCard.Description>
                 )}
             </ItemCard.Content>
+            {view.canConnect ? (
+                <ItemCard.Action>
+                    <Button onPress={onConnect} size="sm" variant="secondary">
+                        Connect
+                    </Button>
+                </ItemCard.Action>
+            ) : null}
             {view.canDisconnect ? (
                 <ItemCard.Action>
                     <Dropdown>
                         <Button
-                            aria-label={`Actions for ${name}`}
+                            aria-label="1Password actions"
                             isIconOnly
                             isPending={isBusy}
                             size="sm"
@@ -72,20 +51,13 @@ export function VaultRow({
                         <Dropdown.Popover placement="bottom end">
                             <Dropdown.Menu
                                 onAction={(key) => {
-                                    if (key === 'edit') {
-                                        onEdit();
-                                    } else if (key === 'refresh') {
+                                    if (key === 'refresh') {
                                         onRefresh();
                                     } else if (key === 'disconnect') {
                                         onDisconnect();
                                     }
                                 }}
                             >
-                                {view.canRefresh ? (
-                                    <Dropdown.Item id="edit" textValue="Edit access">
-                                        <Label>Edit access</Label>
-                                    </Dropdown.Item>
-                                ) : null}
                                 {view.canRefresh ? (
                                     <Dropdown.Item
                                         id="refresh"
@@ -98,10 +70,10 @@ export function VaultRow({
                                 <Dropdown.Item
                                     id="disconnect"
                                     isDisabled={isBusy}
-                                    textValue="Disconnect vault"
+                                    textValue="Disconnect 1Password"
                                     variant="danger"
                                 >
-                                    <Label>Disconnect vault</Label>
+                                    <Label>Disconnect 1Password</Label>
                                 </Dropdown.Item>
                             </Dropdown.Menu>
                         </Dropdown.Popover>

@@ -1,7 +1,5 @@
-import { Button, Tooltip } from '@heroui/react';
-import { Cancel01Icon } from '@hugeicons-pro/core-stroke-rounded';
+import { Button, CloseButton, Tooltip } from '@heroui/react';
 import * as React from 'react';
-import { Icon } from '../../components/ui/icon.tsx';
 import { useDesktopTabs } from '../../hooks/desktop-tabs/desktop-tabs-context.ts';
 import { currentLocation, type TabLocation } from '../../hooks/desktop-tabs/desktop-tabs-model.ts';
 import { isTabSelected } from '../../hooks/desktop-tabs/desktop-tabs-selection.ts';
@@ -111,15 +109,10 @@ function PaneTabView({
         <WorkspaceTab
             action={
                 <WorkspaceTabAction>
-                    <Button
+                    <CloseButton
                         aria-label={label ? `Close ${label}` : 'Close tab'}
-                        isIconOnly
                         onPress={() => tabs.close([tabId])}
-                        size="sm"
-                        variant="ghost"
-                    >
-                        <Icon aria-hidden="true" icon={Cancel01Icon} size={14} />
-                    </Button>
+                    />
                 </WorkspaceTabAction>
             }
             active={active}

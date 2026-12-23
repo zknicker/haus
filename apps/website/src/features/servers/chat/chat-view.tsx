@@ -20,6 +20,7 @@ import {
     agentPanelSubject,
 } from '../../agent-panel/agent-panel-model.ts';
 import { AgentPanel } from '../../agent-panel/agent-panel.tsx';
+import { LiveRequest } from '../../agent-panel/live/live-toggle.tsx';
 import { CaptainTabs } from '../../captain-tabs/captain-tabs.tsx';
 import { useCaptainTranscriptReady } from '../../captain-tabs/use-captain-transcript-ready.ts';
 import { ChatDetailFrame } from '../../chats/chat-detail-frame.tsx';
@@ -156,6 +157,7 @@ export function ChatView({
                                 serverId={messages.data ? chat.serverId : undefined}
                                 visibleSequence={visibleSequence}
                             />
+                            <LiveRequest subject={panelSubject} serverId={server.id} />
                             <ChatViewFooter
                                 chat={chat}
                                 chatName={chatName}

@@ -1,13 +1,11 @@
 import type { ChatMessage } from '@haus/api';
-import { Button, Description, Label, ListBox, Tooltip } from '@heroui/react';
-import { PlusSignIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { CloseButton, Description, Label, ListBox, Tooltip } from '@heroui/react';
 import { identityMarkRadius } from '../../../components/ui/entity-avatar.tsx';
-import { Icon } from '../../../components/ui/icon.tsx';
 import { useAttachmentDownload } from '../../../hooks/servers/use-attachment-download.ts';
 import { useAttachmentImage } from '../../../hooks/servers/use-attachment-image.ts';
 import { ArtifactFileIcon } from '../../artifacts/icons/artifact-file-icon.tsx';
 import { ChatSidePaneShell } from '../../chats/chat-side-pane-shell.tsx';
-import { bandHeightClassName, shellBandIconSize } from '../../shell/section-header.tsx';
+import { bandHeightClassName } from '../../shell/section-header.tsx';
 import {
     describeAttachment,
     hostedAttachmentItems,
@@ -39,19 +37,7 @@ export function ChatFilesPanel({
                             Attachments
                         </h2>
                         <Tooltip>
-                            <Button
-                                aria-label="Close attachments"
-                                isIconOnly
-                                onPress={onClose}
-                                size="sm"
-                                variant="ghost"
-                            >
-                                <Icon
-                                    className="rotate-45"
-                                    icon={PlusSignIcon}
-                                    size={shellBandIconSize}
-                                />
-                            </Button>
+                            <CloseButton aria-label="Close attachments" onPress={onClose} />
                             <Tooltip.Content>Close attachments</Tooltip.Content>
                         </Tooltip>
                     </header>

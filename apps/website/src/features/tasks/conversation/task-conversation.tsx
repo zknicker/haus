@@ -16,6 +16,7 @@ import {
 } from '../../../hooks/servers/use-chat-message-navigation.ts';
 import { useChatMessages } from '../../../hooks/servers/use-chat-messages.ts';
 import { usePendingMessageReveal } from '../../../hooks/servers/use-pending-message-reveal.ts';
+import { LiveRequest } from '../../agent-panel/live/live-toggle.tsx';
 import { openDesktopArtifact } from '../../chats/artifact-panel-context.tsx';
 import { ChatDetailFrame } from '../../chats/chat-detail-frame.tsx';
 import type { HausResourceTarget } from '../../chats/haus-resource-link.ts';
@@ -49,6 +50,7 @@ export function TaskConversation({
     origin,
     parentTask,
     taskId,
+    shortId,
     title,
 }: {
     agent: {
@@ -63,6 +65,7 @@ export function TaskConversation({
     origin: TaskOriginRecord | null;
     parentTask: Task['parentTask'];
     taskId: string;
+    shortId: string;
     title: string;
 }) {
     const { server } = useServerContext();
@@ -147,6 +150,7 @@ export function TaskConversation({
                             serverId={messages.data ? server.id : undefined}
                             visibleSequence={visibleSequence}
                         />
+                        <LiveRequest subject={{ kind: 'task', shortId }} serverId={server.id} />
                         <TaskComposer
                             agent={agent}
                             chatId={chatId}

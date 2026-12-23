@@ -21,17 +21,6 @@
         }
     },
     "lifecycleCandidates": {
-        "apps/computer/src/browser/fill-login.ts": {
-            "disposition": "finite-cleanup",
-            "reason": "A single bounded autofill removes its temporary tab marker in finally and awaits every Chrome call.",
-            "risks": {
-                "abortController": 0,
-                "catchAndIgnore": 0,
-                "finallyBlock": 1,
-                "manualPromise": 0,
-                "timer": 0
-            }
-        },
         "apps/computer/src/browser/linux-chrome-detection.ts": {
             "disposition": "finite-cleanup",
             "reason": "Detection awaits each bounded --version probe and closes the ELF header file descriptor in lexical finally; it owns no detached work.",
@@ -40,17 +29,6 @@
                 "catchAndIgnore": 0,
                 "finallyBlock": 1,
                 "manualPromise": 0,
-                "timer": 0
-            }
-        },
-        "apps/computer/src/browser/login-page.ts": {
-            "disposition": "external-adapter",
-            "reason": "The adapter translates Chrome WebSocket open and reply events into sequential requests. It closes the socket on abort and releases the listener and socket in finally.",
-            "risks": {
-                "abortController": 0,
-                "catchAndIgnore": 0,
-                "finallyBlock": 1,
-                "manualPromise": 2,
                 "timer": 0
             }
         },
@@ -1174,6 +1152,83 @@
                 "finallyBlock": 1,
                 "manualPromise": 1,
                 "timer": 0
+            }
+        },
+        "apps/computer/src/live/control.ts": {
+            "disposition": "external-adapter",
+            "reason": "A handoff resolves on explicit return, loss of control or invocation abort. Its finally block removes the listener and clears the pending request.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 2,
+                "manualPromise": 1,
+                "timer": 0
+            }
+        },
+        "apps/computer/src/live/desktop.ts": {
+            "disposition": "external-adapter",
+            "reason": "The viewer abort signal closes the loopback socket and kills its own relay child. Engine discovery uses bounded retries and removes its temporary token directory.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 1,
+                "finallyBlock": 1,
+                "manualPromise": 2,
+                "timer": 1
+            }
+        },
+        "apps/computer/src/live/page.ts": {
+            "disposition": "finite-cleanup",
+            "reason": "The browser queue checks a tab under the viewer abort signal. A finally block clears its temporary marker and unrelated sockets close immediately.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 1,
+                "manualPromise": 1,
+                "timer": 0
+            }
+        },
+        "apps/computer/src/live/session.ts": {
+            "disposition": "external-adapter",
+            "reason": "A single attached viewer owns the screen lease and timer. Disconnect, handshake timeout or stream failure aborts both capture and input.",
+            "risks": {
+                "abortController": 1,
+                "catchAndIgnore": 0,
+                "finallyBlock": 0,
+                "manualPromise": 0,
+                "timer": 1
+            }
+        },
+        "apps/computer/src/live/source.ts": {
+            "disposition": "external-adapter",
+            "reason": "The WebSocket handshake settles on open, error, close or abort and the socket drops its abort listener on close.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 0,
+                "manualPromise": 1,
+                "timer": 0
+            }
+        },
+        "apps/server/src/computer-use/live-socket.ts": {
+            "disposition": "external-adapter",
+            "reason": "The authenticated WebSocket owns its liveness and authorization check. Closing the socket clears the timer and releases the Computer session.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 0,
+                "manualPromise": 0,
+                "timer": 1
+            }
+        },
+        "apps/server/src/computers/live-screens.ts": {
+            "disposition": "external-adapter",
+            "reason": "The attachment owns the live target, expiring idle targets and clearing timers on disconnect. Subscription iterators detach on cancellation.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 1,
+                "manualPromise": 0,
+                "timer": 2
             }
         }
     },

@@ -8,9 +8,6 @@ importers:
 
   .:
     dependencies:
-      '@1password/sdk':
-        specifier: 0.6.0
-        version: 0.6.0
       '@varlock/1password-plugin':
         specifier: 2.0.3
         version: 2.0.3(varlock@1.16.1)
@@ -19,12 +16,6 @@ importers:
         version: 1.16.1
 
 packages:
-
-  '@1password/sdk-core@0.6.0':
-    resolution: {integrity: sha512-2I+0iM+J3vbYeFMWnErO6nNImDt5lf+4vzpSIzmvYNb6zMgW+PcKUoUgqy5aDkM905aHgDKEp0DWG3kSBnGJ6g==}
-
-  '@1password/sdk@0.6.0':
-    resolution: {integrity: sha512-DepkV5h/qW0WtZIDrLJkBvbHnu+Fow80k0Ap3OJil+8C72EF7nRtHDmTgv8+HtQgohUf81k7D6MTw7mx9bR8qA==}
 
   '@varlock/1password-plugin@2.0.3':
     resolution: {integrity: sha512-XmhxX9H3ZXbWJlR0g97uqxellKSoeXVwKKTmMPWQov7SxN718RedE2pKRIzO+WB/N8mS14IxiNNwxtRlkTJWow==}
@@ -38,12 +29,6 @@ packages:
     hasBin: true
 
 snapshots:
-
-  '@1password/sdk-core@0.6.0': {}
-
-  '@1password/sdk@0.6.0':
-    dependencies:
-      '@1password/sdk-core': 0.6.0
 
   '@varlock/1password-plugin@2.0.3(varlock@1.16.1)':
     dependencies:

@@ -22,6 +22,7 @@ import { BrowserReplyOffice } from './browser-reply-office.ts';
 import { ComputerReplies } from './computer-replies.ts';
 import { HostSkillFileReplies } from './host-skill-file-replies.ts';
 import { InventoryRefreshReplies } from './inventory-refresh-replies.ts';
+import { LiveScreens } from './live-screens.ts';
 import { RuntimeSettingsSends } from './runtime-settings-sends.ts';
 import { SecretsReplyOffice } from './secrets-reply-office.ts';
 
@@ -49,6 +50,7 @@ export class ComputerConnections implements DeliveryTransport {
     readonly inventoryRefresh: InventoryRefreshReplies;
     readonly repoFolders: ComputerReplies<RepoFolderOperation, RepoFolderAnswer>;
     readonly runtimeSettings = new RuntimeSettingsSends(this);
+    readonly screens = new LiveScreens((computerId, frame) => this.send(computerId, frame));
     readonly secrets: SecretsReplyOffice;
     readonly taskWorkspaces: ComputerReplies<TaskWorkspaceOperation, TaskWorkspaceAnswer>;
     private readonly attached = new Map<string, AttachedComputer>();
@@ -79,6 +81,7 @@ export class ComputerConnections implements DeliveryTransport {
     }
 
     unregister(computerId: string) {
+        this.screens.disconnect(computerId);
         this.hostSkillFiles.disconnect(computerId);
         this.inventoryRefresh.disconnect(computerId);
         this.repoFolders.disconnect(computerId);

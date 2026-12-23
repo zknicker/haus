@@ -5,6 +5,7 @@ import { invocationCommandSchemas } from './agent-invocations.ts';
 import { agentStopBackgroundCommandSchema, agentStopCommandSchema } from './agent-stop-commands.ts';
 import { agentSubagentWakeResultSchema } from './agent-subagent-wake-frames.ts';
 import { browserRequestSchema } from './browser-frames.ts';
+import { liveCommandSchema } from './live-screen.ts';
 
 export * from './agent-delivery-frames.ts';
 export * from './agent-execution-journal.ts';
@@ -24,7 +25,7 @@ import {
 import { idSchema } from './chat.ts';
 import { computerInventoryRefreshRequestSchema } from './computer-inventory-refresh.ts';
 import { computerSecretsRequestSchema } from './computer-secrets.ts';
-import { computerPermissionWatchSchema } from './computer-use.ts';
+import { computerPermissionWatchSchema, liveSetupCommandSchema } from './computer-use.ts';
 import { hostSkillFileRequestSchema } from './host-skill-file.ts';
 import { reminderScriptCommandSchema } from './reminder-script-frames.ts';
 import { repoFolderRequestSchema } from './repo-folder-requests.ts';
@@ -143,6 +144,7 @@ export type AgentSkillImportCommand = z.infer<typeof agentSkillImportCommandSche
 export const agentCommandSchema = z.discriminatedUnion('type', [
     computerInventoryRefreshRequestSchema,
     computerPermissionWatchSchema,
+    liveSetupCommandSchema,
     repoFolderRequestSchema,
     taskWorkspaceRequestSchema,
     agentStartCommandSchema,
@@ -160,6 +162,7 @@ export const agentCommandSchema = z.discriminatedUnion('type', [
     agentWorkspaceRequestSchema,
     agentExecutionJournalAckSchema,
     browserRequestSchema,
+    liveCommandSchema,
     computerSecretsRequestSchema,
     reminderScriptCommandSchema,
     agentNoticeCommandSchema,

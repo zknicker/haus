@@ -3,6 +3,8 @@ import {
     agentSkillImportResultSchema,
     agentWorkspaceResultSchema,
     browserResultSchema,
+    liveActivitySchema,
+    liveResultSchema,
     computerDiskReportSchema,
     computerInventoryRefreshResultSchema,
     computerReportSchema,
@@ -35,6 +37,30 @@ import { ingestUpdateProgress } from './ingest-update-progress.ts';
 import { recordComputerInventory, recordInvalidComputerInventory } from './record-inventory.ts';
 import { recordComputerManagementEvents } from './service.ts';
 
+function handleLiveReport(
+    connections: ComputerConnections,
+    computerId: string,
+    serverId: string,
+    frame: unknown
+) {
+    if (frame && typeof frame === 'object' && 'type' in frame) {
+        if (frame.type === 'live-result') {
+            const result = liveResultSchema.safeParse(frame);
+            if (result.success) {
+                connections.screens.accept(computerId, result.data);
+            }
+            return true;
+        }
+        if (frame.type === 'live-activity') {
+            const activity = liveActivitySchema.safeParse(frame);
+            if (activity.success) {
+                connections.screens.report(serverId, computerId, activity.data);
+            }
+            return true;
+        }
+    }
+    return false;
+}
 export async function ingestReport(
     db: HausDatabase,
     connections: ComputerConnections,
@@ -54,6 +80,9 @@ export async function ingestReport(
         return;
     }
 
+    if (ordinary && handleLiveReport(connections, computerId, serverId, frame)) {
+        return;
+    }
     if (await ingestUpdateProgress(db, connections, { computerId, frame, serverId })) {
         return;
     }

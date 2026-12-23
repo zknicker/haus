@@ -56,6 +56,9 @@ test('only the attacher can turn Shared or computer use on; a steward can turn b
         canEnableComputerUse: true,
         canShareAgentAccess: true,
     });
+    expect(attacher).toContain('Live view');
+    expect(attacher).toContain('Check setup');
+    expect(widened).not.toContain('Check setup');
     expect(disabled(attacher, 'Shared')).toBe(false);
     expect(disabled(attacher, 'Computer use')).toBe(false);
 

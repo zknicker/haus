@@ -6,7 +6,7 @@ import {
     agentPanelStateSchema,
     defaultAgentPanelState,
 } from './agent-panel-model.ts';
-
+import { setLiveOpen } from './live/live-state.ts';
 const storageKey = 'haus.agentPanel.v1';
 const storedSchema = z.record(z.string(), agentPanelStateSchema);
 
@@ -30,6 +30,7 @@ export function setAgentPanelOpen(key: string, open: boolean) {
 }
 
 export function toggleAgentPanel(key: string) {
+    setLiveOpen(key, false);
     setAgentPanelOpen(key, !readAgentPanelState(key).open);
 }
 

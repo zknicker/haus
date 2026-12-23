@@ -26,9 +26,11 @@ test('artifact tabs expose selection state and a labelled close control per tab'
     expect(markup).toContain('aria-label="Open workspace items"');
     expect(markup.match(/role="tab"/gu)).toHaveLength(2);
     expect(markup).toContain('aria-selected="true"');
-    expect(markup).toContain('aria-label="Close Workspace"');
-    expect(markup).toContain('aria-label="Close NOTES.md"');
-    expect(markup.match(/width="20" height="20"/gu)).toHaveLength(2);
+    const closeLabels = Array.from(
+        markup.matchAll(/<button\b[^>]*aria-label="(Close [^"]+)"/gu),
+        (match) => match[1]
+    );
+    expect(closeLabels).toEqual(['Close Workspace', 'Close NOTES.md']);
     expect(markup).toContain('title="notes/NOTES.md"');
 });
 

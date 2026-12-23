@@ -132,6 +132,7 @@ export * from './repo-folder-requests.ts';
 export * from './repo-list.ts';
 export * from './repos.ts';
 export * from './computer-use.ts';
+export * from './live-screen.ts';
 export * from './computer-agent-access.ts';
 export * from './agent-machine.ts';
 export * from './computer-disk.ts';

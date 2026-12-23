@@ -10,11 +10,17 @@ read_when:
 Computer use drives a real macOS login session. A Mac mini in a closet needs that session to
 exist, be awake, and be unlocked.
 
+For an Agent’s Chrome tab, the configured Chrome connection is enough. For the entire display,
+the person who added the Mac can open **Settings → Devices → (the Mac) → Live view → Check setup**
+from another device. Screen Relay builds on the selected Mac as the user running Haus Computer.
+It needs Node.js 22 or later with npm, Homebrew and the Xcode Command Line Tools there. If the
+install fails, run `npx --yes screen-relay@0.2.0 install` as that user to see the installer output.
+
 1. **Turn on Screen Sharing.** System Settings → General → Sharing → Screen Sharing. macOS blocks
    synthetic clicks on permission switches, so the one-time grant needs a person, and Screen
    Sharing is how you reach the Mac's screen from elsewhere.
-2. **Grant the permissions through Screen Sharing.** Open Settings → Devices → (the Mac) → Access
-   in Haus on any machine for the steps and the bundle path. On the Mac itself, in System Settings →
+2. **Grant the permissions through Screen Sharing.** Use **View steps** in Live setup for the
+   bundle path and the pane names for the selected Mac. On the Mac itself, in System Settings →
    Privacy & Security, allow Haus Computer for System & App Protection Override (27.3 and later) and
    Screen & System Audio Recording. Haus rechecks when you come back to the App, or press **Check
    again**.
@@ -24,12 +30,12 @@ exist, be awake, and be unlocked.
    Computer is a LaunchAgent and runs only while its user is logged in, so after a reboot without
    auto-login every command is refused "nobody is logged in".
 5. **Never sleep.** System Settings → Energy: prevent automatic sleeping and turn off "Put hard
-   disks to sleep". Haus holds the display awake only while an act command runs and wakes a
-   sleeping display first, but it can't wake a Mac that is asleep. There is no Keep awake setting.
-6. **Choose a lock policy.** A locked screen refuses every command, look or act, with "the screen is
-   locked; ask @you to unlock it". If Captains should work unattended, set "Require password after
-   screen saver begins or display is turned off" to a long delay or Never, and keep the screen saver
-   off. Fast user switching to another account also refuses until you switch back.
+   disks to sleep". Haus keeps the display awake during full-screen Live and while an act command
+   runs. It can wake a display on a running Mac. It can’t wake a sleeping Mac.
+6. **Choose a lock policy.** macOS can report a dimmed display as locked even when it won’t
+   ask for a password on wake. Haus wakes the display and checks the console again. If it stays
+   locked, unlock it locally or through Screen Sharing. Fast user switching to another account
+   also blocks access until you switch back.
 
 Stop Agent Input on the Device page works from any machine, because Stop goes through the Server.
 

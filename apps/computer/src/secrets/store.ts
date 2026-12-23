@@ -1,22 +1,23 @@
-import { rm } from 'node:fs/promises';
+import { chmod, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import {
+    type ComputerSecretsIssue,
     type ComputerSecretsOperation,
     type ComputerSecretsStatus,
-    type ComputerVault,
-    maxComputerVaults,
+    computerSecretItemSchema,
+    onePasswordAccountSchema,
+    onePasswordServiceAccountNameSchema,
+    onePasswordVaultSchema,
 } from '@haus/api';
-import type { SecretsKeychain } from './keychain.ts';
-import { secretBindings } from './render.ts';
-import { isSecretsRuntimeInstalled } from './runtime.ts';
+import { z } from 'zod';
+import { KeychainLockedError, type SecretsKeychain, secretsKeychainService } from './keychain.ts';
 import {
-    readVaults,
-    saveVaults,
-    type SavedVault,
-    secretsPaths,
-    tokenAccount,
-} from './vault-state.ts';
-
-export { secretsPaths } from './vault-state.ts';
+    renderSecretsSchema,
+    renderSecretsWrapper,
+    secretBindings,
+    type SecretBinding,
+} from './render.ts';
+import { isSecretsRuntimeInstalled, secretsVarlockBin } from './runtime.ts';
 
 export interface SecretsHost {
     dataRoot: string;
@@ -28,72 +29,73 @@ export interface SecretsHost {
 type ConnectOperation = Extract<ComputerSecretsOperation, { kind: 'connect' }>;
 type RefreshOperation = Extract<ComputerSecretsOperation, { kind: 'refresh-items' }>;
 
-export async function readSecretsStatus(host: Omit<SecretsHost, 'installRuntime'>) {
-    const paths = secretsPaths(host.dataRoot, host.serverId);
-    const entries = await readVaults(paths);
-    const vaults = await Promise.all(
-        entries.map(async (entry) => {
-            const {
-                bindings,
-                account,
-                connectedAt,
-                itemsRefreshedAt,
-                serviceAccountName,
-                use,
-                vault,
-            } = entry;
-            const issue = isSecretsRuntimeInstalled(paths.root)
-                ? await host.keychain.probe(tokenAccount(host.serverId, entry))
-                : 'runtime-missing';
-            return {
-                account,
-                connectedAt,
-                itemsRefreshedAt,
-                serviceAccountName,
-                use,
-                vault,
-                items: bindings.map(({ envName, title }) => ({ envName, title })),
-                issue: vaultIssues[issue],
-            } satisfies ComputerVault;
-        })
-    );
-    return { provider: '1password', vaults } satisfies ComputerSecretsStatus;
+const timestampSchema = z.iso.datetime({ offset: true });
+const stateSchema = z
+    .object({
+        account: onePasswordAccountSchema,
+        connectedAt: timestampSchema,
+        items: z.array(computerSecretItemSchema).max(200),
+        itemsRefreshedAt: timestampSchema,
+        serviceAccountName: onePasswordServiceAccountNameSchema,
+        vault: onePasswordVaultSchema,
+    })
+    .strict();
+type SecretsState = z.infer<typeof stateSchema>;
+
+export function secretsPaths(dataRoot: string, serverId: string) {
+    const root = join(dataRoot, 'servers', serverId, 'secrets');
+    return {
+        binDir: join(root, 'bin'),
+        root,
+        schemaDir: join(root, 'schema'),
+        state: join(root, 'state.json'),
+        wrapper: join(root, 'bin', 'haus-secrets'),
+    };
 }
 
-const vaultIssues = {
-    present: null,
-    'runtime-missing': 'runtime-missing',
-    missing: 'token-missing',
-    locked: 'keychain-locked',
-} as const;
+export async function readSecretsStatus(
+    host: Pick<SecretsHost, 'dataRoot' | 'keychain' | 'serverId'>
+) {
+    const paths = secretsPaths(host.dataRoot, host.serverId);
+    const blocked = await migrateVaults(host, paths).catch((error: unknown) => {
+        if (error instanceof LockedMigration) {
+            return error.state;
+        }
+        throw error;
+    });
+    const state = blocked ?? (await readState(paths.state));
+    if (!state) {
+        return { connected: false, provider: '1password' } satisfies ComputerSecretsStatus;
+    }
+    return {
+        ...state,
+        connected: true,
+        issue: blocked ? 'keychain-locked' : await readIssue(host, paths.root),
+        provider: '1password',
+    } satisfies ComputerSecretsStatus;
+}
 
 export async function connectSecrets(host: SecretsHost, operation: ConnectOperation) {
     const paths = secretsPaths(host.dataRoot, host.serverId);
-    const entries = await readVaults(paths);
-    if (entries.some((entry) => entry.vault.id === operation.vault.id)) {
-        throw new Error('That vault is already connected.');
+    await migrateVaults(host, paths);
+    if (await readState(paths.state)) {
+        throw new Error('Disconnect the current vault first.');
     }
-    if (entries.length >= maxComputerVaults) {
-        throw new Error('Disconnect a vault before adding another.');
-    }
-    const now = new Date().toISOString();
-    const entry: SavedVault = {
-        account: operation.account,
-        connectedAt: now,
-        itemsRefreshedAt: now,
-        bindings: commandBindings(operation, operation.vault.id, operation.use),
-        serviceAccountName: operation.serviceAccountName,
-        vault: operation.vault,
-        use: operation.use,
-        legacyKey: false,
-    };
     await host.installRuntime(paths.root);
-    const account = tokenAccount(host.serverId, entry);
-    await host.keychain.write(account, operation.token);
+    await host.keychain.write(host.serverId, operation.token);
+    const now = new Date().toISOString();
     try {
-        await saveVaults(paths, host, [...entries, entry]);
+        await writeConnection(host, operation.items, operation.secondaryFields, {
+            account: operation.account,
+            connectedAt: now,
+            items: [],
+            itemsRefreshedAt: now,
+            serviceAccountName: operation.serviceAccountName,
+            vault: operation.vault,
+        });
     } catch (error) {
-        await host.keychain.delete(account);
+        await host.keychain.delete(host.serverId);
+        await rm(paths.state, { force: true });
         throw error;
     }
     return readSecretsStatus(host);
@@ -101,49 +103,177 @@ export async function connectSecrets(host: SecretsHost, operation: ConnectOperat
 
 export async function refreshSecretItems(host: SecretsHost, operation: RefreshOperation) {
     const paths = secretsPaths(host.dataRoot, host.serverId);
-    const entries = await readVaults(paths);
-    const entry = connectedVault(entries, operation.vaultId);
-    const use = operation.use ?? entry.use;
+    await migrateVaults(host, paths);
+    const state = await readState(paths.state);
+    if (!state) {
+        throw new Error('1Password is not connected on this Computer.');
+    }
+    if (state.vault.id !== operation.vaultId) {
+        throw new Error('That vault is not the one connected on this Computer.');
+    }
     await host.installRuntime(paths.root);
-    const updated = {
-        ...entry,
-        use,
-        bindings: commandBindings(operation, entry.vault.id, use),
+    await writeConnection(host, operation.items, operation.secondaryFields, {
+        ...state,
         itemsRefreshedAt: new Date().toISOString(),
-    };
-    await saveVaults(
-        paths,
-        host,
-        entries.map((v) => (v === entry ? updated : v))
-    );
+    });
     return readSecretsStatus(host);
 }
 
-export async function disconnectSecrets(host: SecretsHost, vaultId: string) {
-    const paths = secretsPaths(host.dataRoot, host.serverId);
-    const entries = await readVaults(paths);
-    const entry = connectedVault(entries, vaultId);
-    const remaining = entries.filter((v) => v !== entry);
-    await host.keychain.delete(tokenAccount(host.serverId, entry));
-    if (remaining.length) {
-        await saveVaults(paths, host, remaining);
-    } else {
-        await rm(paths.root, { force: true, recursive: true });
-    }
+export async function disconnectSecrets(host: SecretsHost) {
+    await migrateVaults(host, secretsPaths(host.dataRoot, host.serverId));
+    await host.keychain.delete(host.serverId);
+    await rm(secretsPaths(host.dataRoot, host.serverId).root, { force: true, recursive: true });
     return readSecretsStatus(host);
 }
 
-function connectedVault(entries: SavedVault[], id: string) {
-    const entry = entries.find((v) => v.vault.id === id);
-    if (!entry) {
-        throw new Error('That vault is not connected on this Computer.');
-    }
-    return entry;
-}
-function commandBindings(
-    operation: ConnectOperation | RefreshOperation,
-    id: string,
-    use: SavedVault['use']
+async function writeConnection(
+    host: SecretsHost,
+    items: ConnectOperation['items'],
+    secondaryFields: ConnectOperation['secondaryFields'],
+    state: SecretsState
 ) {
-    return use === 'browser' ? [] : secretBindings(id, operation.items, operation.secondaryFields);
+    const paths = secretsPaths(host.dataRoot, host.serverId);
+    const bindings = secretBindings(state.vault.id, items, secondaryFields);
+    await writeBindings(host, paths, state, bindings);
+}
+
+type Paths = ReturnType<typeof secretsPaths>;
+type LocalHost = Omit<SecretsHost, 'installRuntime'>;
+
+async function writeBindings(
+    host: LocalHost,
+    paths: Paths,
+    state: SecretsState,
+    bindings: SecretBinding[]
+) {
+    await mkdir(paths.schemaDir, { mode: 0o700, recursive: true });
+    await mkdir(paths.binDir, { mode: 0o700, recursive: true });
+    await writeFile(join(paths.schemaDir, '.env.schema'), renderSecretsSchema(bindings), {
+        mode: 0o600,
+    });
+    const wrapper = join(paths.binDir, crypto.randomUUID());
+    await writeFile(
+        wrapper,
+        renderSecretsWrapper({
+            account: host.serverId,
+            bindings,
+            keychainPath: host.keychain.path,
+            schemaDir: paths.schemaDir,
+            service: secretsKeychainService,
+            varlockPath: secretsVarlockBin(paths.root),
+        }),
+        { mode: 0o700 }
+    );
+    await chmod(wrapper, 0o700);
+    await rename(wrapper, paths.wrapper);
+    const next: SecretsState = {
+        ...state,
+        items: bindings.map(({ envName, title }) => ({ envName, title })),
+    };
+    await writeFile(paths.state, `${JSON.stringify(next, null, 2)}\n`, { mode: 0o600 });
+}
+
+const migrating = new Map<string, Promise<void>>();
+function migrateVaults(host: LocalHost, paths: Paths) {
+    let work = migrating.get(paths.root);
+    if (!work) {
+        work = migrateVaultFile(host, paths).finally(() => migrating.delete(paths.root));
+        migrating.set(paths.root, work);
+    }
+    return work;
+}
+
+const previousVault = stateSchema.omit({ items: true }).extend({
+    legacyKey: z.boolean(),
+    use: z.enum(['browser', 'commands', 'both']),
+    bindings: z
+        .array(
+            computerSecretItemSchema.extend({
+                reference: z.string().regex(/^op:\/\/[a-z0-9]+\/[a-z0-9]+\/[A-Za-z0-9_-]+$/),
+            })
+        )
+        .max(200),
+});
+
+class LockedMigration extends KeychainLockedError {
+    constructor(readonly state: SecretsState) {
+        super();
+    }
+}
+async function restoreCommandVault(
+    host: LocalHost,
+    paths: Paths,
+    entry: z.infer<typeof previousVault>
+) {
+    const { legacyKey, bindings, use: _, ...state } = entry;
+    if (!legacyKey) {
+        const token = await host.keychain
+            .read(host.serverId + '_' + state.vault.id)
+            .catch((error: unknown) => {
+                if (error instanceof KeychainLockedError) {
+                    throw new LockedMigration({
+                        ...state,
+                        items: bindings.map(({ envName, title }) => ({ envName, title })),
+                    });
+                }
+                throw error;
+            });
+        if (!token) {
+            return false;
+        }
+        await host.keychain.write(host.serverId, token);
+    }
+    await writeBindings(host, paths, { ...state, items: [] }, bindings);
+    return true;
+}
+
+async function migrateVaultFile(host: LocalHost, paths: Paths) {
+    const current = join(paths.root, 'current');
+    const raw = await readFile(join(current, 'state.json'), 'utf8').catch(
+        (cause: NodeJS.ErrnoException) => {
+            if (cause.code === 'ENOENT') {
+                return null;
+            }
+            throw cause;
+        }
+    );
+    if (raw === null) {
+        return;
+    }
+    const entries = z.array(previousVault).parse(JSON.parse(raw));
+    const commands = entries.filter((v) => v.use !== 'browser');
+    const primary = commands.find((entry) => entry.legacyKey) ?? commands[0];
+    const restored = primary && (await restoreCommandVault(host, paths, primary));
+    if (!restored) {
+        await rm(paths.wrapper, { force: true });
+        await rm(paths.state, { force: true });
+    }
+    await rename(current, join(paths.root, 'retired-' + crypto.randomUUID()));
+    for (const entry of entries) {
+        if (!entry.legacyKey) {
+            await host.keychain.delete(host.serverId + '_' + entry.vault.id);
+        } else if (!restored) {
+            await host.keychain.delete(host.serverId);
+        }
+    }
+}
+
+async function readIssue(host: Pick<SecretsHost, 'keychain' | 'serverId'>, root: string) {
+    if (!isSecretsRuntimeInstalled(root)) {
+        return 'runtime-missing' satisfies ComputerSecretsIssue | null;
+    }
+    return (await host.keychain.probe(host.serverId)) === 'locked' ? 'keychain-locked' : null;
+}
+
+async function readState(path: string) {
+    let raw: string;
+    try {
+        raw = await readFile(path, 'utf8');
+    } catch (error) {
+        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+            return null;
+        }
+        throw error;
+    }
+    return stateSchema.parse(JSON.parse(raw));
 }

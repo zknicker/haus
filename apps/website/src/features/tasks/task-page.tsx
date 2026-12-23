@@ -37,6 +37,7 @@ export function TaskPlace({ children, shortId }: { children?: React.ReactNode; s
         return task.data.chatId ? (
             <div className="relative flex min-h-0 flex-1" key={task.data.id}>
                 <TaskConversation
+                    shortId={shortId}
                     agent={
                         task.data.agentId
                             ? {

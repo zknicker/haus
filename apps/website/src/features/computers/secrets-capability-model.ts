@@ -1,4 +1,4 @@
-import type { ComputerVault } from '@haus/api';
+import type { ComputerSecretsStatus } from '@haus/api';
 
 export interface SecretsCapabilityView {
     canConnect: boolean;
@@ -12,29 +12,23 @@ export interface SecretsCapabilityView {
 export function secretsCapabilityView(input: {
     canUseOnePassword: boolean;
     isOffline: boolean;
-    status: ComputerVault | null | 'empty';
+    status: ComputerSecretsStatus | null;
 }) {
     const { status } = input;
-    if (status && status !== 'empty') {
+    if (status?.connected) {
         const manageable = !input.isOffline;
         const items = status.items.length === 1 ? '1 item' : `${status.items.length} items`;
         const actions = {
             canConnect: false,
             canDisconnect: manageable,
             canRefresh: manageable && input.canUseOnePassword,
-            detail:
-                status.use === 'browser'
-                    ? 'Browser autofill'
-                    : status.use === 'both'
-                      ? `Command-line secrets · ${items} · Browser autofill`
-                      : `Command-line secrets · ${items}`,
+            detail: `“${status.vault.name}” · ${items}`,
         };
-        if (status.issue === 'runtime-missing' || status.issue === 'token-missing') {
+        if (status.issue === 'runtime-missing') {
             return {
                 ...actions,
                 status: 'needs-attention',
-                statusLabel:
-                    status.issue === 'token-missing' ? 'Reconnect vault' : 'Needs attention',
+                statusLabel: 'Needs attention',
             } satisfies SecretsCapabilityView;
         }
         if (status.issue === 'keychain-locked') {

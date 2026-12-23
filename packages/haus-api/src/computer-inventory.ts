@@ -1,7 +1,7 @@
 import * as z from 'zod';
 import { agentReasoningEffortSchema } from './agent-execution.ts';
 import { idSchema } from './chat.ts';
-import { computerSecretsStatusSchema, legacySecretsReportSchema } from './computer-secrets.ts';
+import { computerSecretsStatusSchema } from './computer-secrets.ts';
 import { computerUseReadinessSchema } from './computer-use.ts';
 import { repoFolderPathSchema } from './repos.ts';
 
@@ -137,8 +137,7 @@ export const computerInventorySchema = z
             .optional(),
         runtimes: z.array(computerRuntimeSchema).max(50),
         /** The Computer's 1Password vault connection (Computer Secrets), names only. */
-        onePassword: computerSecretsStatusSchema.optional(),
-        secrets: legacySecretsReportSchema.optional(),
+        secrets: computerSecretsStatusSchema.optional(),
     })
     .strict();
 

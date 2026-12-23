@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import {
     computerUseNeedsGrant,
+    liveScreenReady,
     permissionSetupState,
     computerUsePermissions,
     missingComputerUsePermission,
@@ -114,4 +115,15 @@ test('only a confirmed online grant closes setup for the selected permission', (
         watch: undefined,
     });
     expect(permissionSetupState(true, undefined).watch).toBeUndefined();
+});
+
+test('Live requires both the native screen tools and confirmed permission grants', () => {
+    expect(liveScreenReady(undefined)).toBe(false);
+    expect(liveScreenReady(ready)).toBe(false);
+    const installed = { ...ready, liveScreen: 'installed' } as const;
+    expect(liveScreenReady(installed)).toBe(true);
+    expect(liveScreenReady({ ...installed, installed: false })).toBe(false);
+    expect(liveScreenReady({ ...installed, screenRecording: 'unknown' })).toBe(false);
+    expect(liveScreenReady({ ...installed, accessibility: 'denied' })).toBe(false);
+    expect(liveScreenReady({ ...ready, liveScreen: 'installing' })).toBe(false);
 });

@@ -1,10 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { StreamedCommand } from '../invocations/stream-process.ts';
 import { runtimeSearchPath } from '../runtime-discovery.ts';
-import { browserVaults } from '../secrets/login-items.ts';
 import { SystemCdpProber } from './cdp-probe.ts';
-import { fillLogin } from './fill-login.ts';
-import { browserLogin } from './logins.ts';
 import { getBrowserService } from './service.ts';
 import { planBrowserInvocation, validateBrowserCommand, readTabList } from './tab-plan.ts';
 const closeTabTimeoutMs = 5_000;
@@ -17,41 +14,23 @@ export interface AgentBrowserCommand {
     signal: AbortSignal;
 }
 
-export interface AgentBrowserIdentity {
-    readonly label: string;
-    readonly session: string;
-}
-
-export function agentBrowserIdentity(browserRoot: string, agentId: string) {
+export function agentBrowserSession(browserRoot: string, agentId: string) {
     const hash = createHash('sha256').update(`${browserRoot}:${agentId}`).digest('hex');
-    return {
-        label: `haus-${hash.slice(0, 8)}`,
-        session: `haus-${hash.slice(0, 20)}`,
-    } satisfies AgentBrowserIdentity;
+    return `haus-${hash.slice(0, 20)}`;
 }
 
 export async function runAgentBrowserCommand<Result extends { outcome: string; exitCode?: number }>(
     command: AgentBrowserCommand,
-    run: (process: StreamedCommand) => Promise<Result>,
-    complete: (message: string) => Result
+    run: (process: StreamedCommand) => Promise<Result>
 ) {
     validateBrowserCommand(command.args);
-    const [verb, site] = command.args;
-    if (verb === 'logins' && site) {
-        return complete(
-            await browserLogin(
-                command.args,
-                await browserVaults(command.browserRoot, command.signal)
-            )
-        );
-    }
     const service = getBrowserService();
     if (!service || service.root !== command.browserRoot) {
         throw new Error(
             'Browser is disabled or unavailable. Configure it in this Computer’s settings.'
         );
     }
-    const identity = agentBrowserIdentity(command.browserRoot, command.agentId);
+    const session = agentBrowserSession(command.browserRoot, command.agentId);
     return await service.commandQueue.run(async () => {
         command.signal.throwIfAborted();
         if (
@@ -66,49 +45,21 @@ export async function runAgentBrowserCommand<Result extends { outcome: string; e
         if (!executable) {
             throw new Error('Install agent-browser on this Computer to use Browser commands.');
         }
-        const { webSocketDebuggerUrl, port } = await new SystemCdpProber().attachment(
+        const { webSocketDebuggerUrl } = await new SystemCdpProber().attachment(
             service.contract.userDataDir
         );
-        const baseArgs = ['--session', identity.session, '--cdp', webSocketDebuggerUrl];
-        const owned = service.ownedTabs.get(identity.session) ?? [];
+        const baseArgs = ['--session', session, '--cdp', webSocketDebuggerUrl];
+        const owned = service.ownedTabs.get(session) ?? [];
         const prepare = (args: readonly string[]) =>
             runPreamble(executable, [...baseArgs, ...args], command.cwd, command.signal);
         const inspect =
             owned.length &&
             !(command.args[0] === 'tab' && ['new', 'list'].includes(command.args[1] ?? 'list'));
         const live = inspect ? readTabList(await prepare(['--json', 'tab', 'list'])) : [];
-        const plan = planBrowserInvocation(command.args, identity, owned, live);
+        const plan = planBrowserInvocation(command.args, owned, live);
         if (plan.preambleArgs) {
             await prepare(plan.preambleArgs);
-            service.ownedTabs.set(identity.session, plan.nextTabs);
-        }
-        if (verb === 'logins' || verb === 'autofill') {
-            const selected = readTabList(await prepare(['--json', 'tab', 'list'])).find(
-                (tab) => tab.active && tab.label === plan.nextTabs.at(-1)
-            );
-            if (!selected?.url) {
-                throw new Error('Open the sign-in page in this Agent’s tab first.');
-            }
-            const vaults = await browserVaults(command.browserRoot, command.signal);
-            return complete(
-                await browserLogin(command.args, vaults, {
-                    url: selected.url,
-                    fill: async (origin, login) => {
-                        const active = readTabList(await prepare(['--json', 'tab', 'list'])).find(
-                            (tab) => tab.active
-                        );
-                        if (
-                            getBrowserService() !== service ||
-                            active?.label !== selected.label ||
-                            active?.tabId !== selected.tabId ||
-                            active?.url !== selected.url
-                        ) {
-                            throw new Error('The browser connection changed.');
-                        }
-                        return fillLogin({ signal: command.signal, prepare, port, origin, login });
-                    },
-                })
-            );
+            service.ownedTabs.set(session, plan.nextTabs);
         }
         const result = await run({
             args: [...baseArgs, ...plan.runArgs],
@@ -117,7 +68,7 @@ export async function runAgentBrowserCommand<Result extends { outcome: string; e
             signal: command.signal,
         });
         if (result.outcome === 'completed' && !result.exitCode) {
-            service.ownedTabs.set(identity.session, plan.nextTabs);
+            service.ownedTabs.set(session, plan.nextTabs);
         }
         return result;
     });
@@ -128,12 +79,12 @@ export async function closeAgentBrowserSession(input: { agentId: string; browser
     if (!service || service.root !== input.browserRoot) {
         return;
     }
-    const identity = agentBrowserIdentity(input.browserRoot, input.agentId);
+    const session = agentBrowserSession(input.browserRoot, input.agentId);
 
     try {
         await service.commandQueue.run(async () => {
-            const labels = service.ownedTabs.get(identity.session);
-            service.ownedTabs.delete(identity.session);
+            const labels = service.ownedTabs.get(session);
+            service.ownedTabs.delete(session);
             if (!labels?.length) {
                 return;
             }
@@ -155,7 +106,7 @@ export async function closeAgentBrowserSession(input: { agentId: string; browser
                     [
                         executable,
                         '--session',
-                        identity.session,
+                        session,
                         '--cdp',
                         webSocketDebuggerUrl,
                         'tab',
@@ -176,7 +127,7 @@ export async function closeAgentBrowserSession(input: { agentId: string; browser
     }
 }
 
-async function runPreamble(
+export async function runPreamble(
     executable: string,
     args: readonly string[],
     cwd: string | undefined,

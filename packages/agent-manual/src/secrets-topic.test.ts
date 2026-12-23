@@ -16,8 +16,6 @@ test('an Agent looking for a key finds the secrets topic', () => {
     expect(resolveManualTopic('secret')?.id).toBe('secrets');
     for (const query of [
         'API key',
-        'browser autofill',
-        'website logins',
         'haus-secrets',
         'API key environment variable',
         'use a secret token',
