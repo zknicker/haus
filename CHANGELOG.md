@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## v33.0.0 - 2026-12-23
+
+- Pull requests open inside Haus. Read the summary, checks, files and comments, then squash, merge or rebase on the same page. Send to Task hands a conflict, failing check or comment to the Agent that owns the work.
+- Haus opens most pages 3 to 17 times faster. In our tests Drive, Inbox, Activity and Work went from about half a second to 50 ms or less.
+- ⌘K finds Tasks by title, including archived ones. Press ⌥⌘N to start a Task, and ⌥⌘↑ or ⌥⌘↓ to move between them.
+- Haus notifies you when a Task you started from Home or a Project replies or fails. Home remembers the repo and branch you last used in each Project.
+- GitHub settings put each + beside the account or organization it adds to, and new repos appear at once. You can also add a repo from Home.
+- Issue due dates open a calendar, the Work board fits all five columns, and a failed run says what went wrong before showing the full error.
+- Haus keeps text you were typing when you leave a page, and keeps you signed in while the Server restarts.
+- Agents finish running turns through a Haus release, or continue them after it. Haus Agent 19.1.0 is told when an update cut a turn short, so it doesn’t repeat finished work. This starts with the release after this one.
+- Agents can push GitHub workflow files once you approve that permission on GitHub.
+- Agents on ChatGPT send only what is new after each tool call. A long test session took 92 seconds instead of 110.
+- Update Haus Computer to 29.0.0 and Haus for iPhone to 16.0.0 (99) to keep using them. Haus for Mac 8.0.1 opens GitHub links in your browser.
+
 ## v32.0.1 - 2026-12-22
 
 - Haus Computer 28.0.1 wakes a dimmed Mac display and checks the lock again before allowing access. Live view keeps the display awake while you watch the entire screen and tells you when the Mac needs unlocking.
