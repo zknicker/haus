@@ -40,22 +40,6 @@ export function computerPlatformIcon(computer: Pick<ComputerPresentation, 'opera
     }
 }
 
-export function agentExecutionLabels(
-    agent: Pick<Agent, 'desiredModelId' | 'desiredRuntimeId'>,
-    inventory: ComputerInventory | null
-) {
-    const runtime = inventory?.runtimes?.find(
-        (candidate) => candidate.id === agent.desiredRuntimeId
-    );
-    const model = runtime?.models.find((candidate) => candidate.id === agent.desiredModelId);
-    return {
-        model: model?.label ?? agent.desiredModelId,
-        modelAvailable: Boolean(model),
-        runtime: runtime?.label ?? agent.desiredRuntimeId,
-        runtimeAvailable: Boolean(runtime),
-    };
-}
-
 export function computerRuntimePresentations(inventory: ComputerInventory | null) {
     const detectedRuntimes = new Map(
         inventory?.runtimes?.map((runtime) => [runtime.id, runtime] as const) ?? []

@@ -5,7 +5,6 @@ import { useComputers } from '../../hooks/servers/use-computers.ts';
 import { useModelConnections } from '../../hooks/servers/use-model-connections.ts';
 import { contextUsageView } from '../agent-context/context-usage-model.ts';
 import { ContextUsagePanel } from '../agent-context/context-usage-panel.tsx';
-import { agentExecutionLabels } from '../computers/presentation.ts';
 import {
     ReferencePreviewHeader,
     ReferencePreviewText,
@@ -22,6 +21,7 @@ import {
     resolveAgentHoverExecution,
     resolveAgentHoverModelChange,
 } from './agent-hover-execution.ts';
+import { resolveRuntimeConfig } from './agent-profile/runtime-model.ts';
 
 export function AgentHoverCardContent({
     agentId,
@@ -53,19 +53,20 @@ export function AgentHoverCardContent({
 
     const value = agent.data;
     const computer = computers.data?.find((candidate) => candidate.id === value.computerId);
+    const catalog = connections.data?.runnerModels ?? [];
     const effectiveExecution = resolveAgentHoverExecution(value);
     const execution =
         effectiveExecution.kind === 'effective'
-            ? agentExecutionLabels(
+            ? resolveRuntimeConfig(
                   {
                       desiredModelId: effectiveExecution.modelId,
                       desiredRuntimeId: effectiveExecution.runtimeId,
                   },
-                  computer?.reportedInventory ?? null
+                  catalog
               )
             : null;
     const modelChange = resolveAgentHoverModelChange(value);
-    const desiredExecution = agentExecutionLabels(value, computer?.reportedInventory ?? null);
+    const desiredExecution = resolveRuntimeConfig(value, catalog);
     const attention = agentHoverAttention(value, computer ?? null, connections.data);
     const banner = attention.banner ? <AgentWakePauseBanner wakePause={attention.banner} /> : null;
 
@@ -93,10 +94,10 @@ export function AgentHoverCardContent({
         <>
             {effectiveExecution.kind === 'effective' && execution ? (
                 <AgentExecutionChips
-                    modelLabel={execution.model}
+                    modelLabel={execution.modelLabel}
                     reasoningEffort={effectiveExecution.reasoningEffort}
                     runtimeId={effectiveExecution.runtimeId}
-                    runtimeLabel={execution.runtime}
+                    runtimeLabel={execution.runtimeLabel}
                 />
             ) : (
                 <span className="text-muted text-xs">
@@ -106,7 +107,7 @@ export function AgentHoverCardContent({
             <AgentAttentionLine agent={value} line={attention.line} />
             {modelChange ? (
                 <p className="text-muted text-xs">
-                    Switching to {desiredExecution.runtime} · {desiredExecution.model} ·{' '}
+                    Switching to {desiredExecution.runtimeLabel} · {desiredExecution.modelLabel} ·{' '}
                     {modelChange}
                 </p>
             ) : null}

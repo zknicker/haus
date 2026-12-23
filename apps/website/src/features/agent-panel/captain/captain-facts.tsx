@@ -17,6 +17,7 @@ import { Icon } from '../../../components/ui/icon.tsx';
 import { useAgentReminders } from '../../../hooks/members/use-agent-reminders.ts';
 import { useAgentTriggers } from '../../../hooks/members/use-agent-triggers.ts';
 import { useComputers } from '../../../hooks/servers/use-computers.ts';
+import { useModelConnections } from '../../../hooks/servers/use-model-connections.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import {
     computerHealthColor,
@@ -115,7 +116,8 @@ export function useCaptainFacts(agent: Agent, server: ServerDetail) {
     const triggers = useAgentTriggers(server.id, agent.id, canView);
     const computer = computers.data?.find((candidate) => candidate.id === agent.computerId);
     const inventory = computer?.reportedInventory;
-    const execution = resolveRuntimeConfig(agent, inventory?.runtimes ?? []);
+    const catalog = useModelConnections(server.id).data?.runnerModels;
+    const execution = resolveRuntimeConfig(agent, catalog ?? []);
     const settled = computers.data !== undefined;
     const skills = agentSkillNames(inventory?.agentSkills, agent.id);
     const automations =
@@ -131,7 +133,7 @@ export function useCaptainFacts(agent: Agent, server: ServerDetail) {
         },
         model: {
             drill: 'model',
-            value: settled
+            value: catalog
                 ? execution.model
                     ? `${execution.modelLabel} · ${agentReasoningEffortLabels[agent.desiredReasoningEffort]}`
                     : `${execution.modelLabel} not installed`

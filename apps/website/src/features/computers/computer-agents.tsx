@@ -7,11 +7,13 @@ import { Icon } from '../../components/ui/icon.tsx';
 import { useOpenCaptain } from '../../hooks/agents/use-open-captain.ts';
 import { useAgents } from '../../hooks/members/use-agents.ts';
 import { useComputers } from '../../hooks/servers/use-computers.ts';
+import { useModelConnections } from '../../hooks/servers/use-model-connections.ts';
 import type { HausOutputs } from '../../lib/haus-server.tsx';
+import { resolveRuntimeConfig } from '../members/agent-profile/runtime-model.ts';
 import { SettingsEmptyRow } from '../settings/layout/settings-empty.tsx';
 import { SettingsStatusChip, SettingsStatusTitle } from '../settings/layout/settings-row-title.tsx';
 import { SettingsFact } from '../settings/layout/settings-text.tsx';
-import { agentExecutionLabels, availabilityLabel } from './presentation.ts';
+import { availabilityLabel } from './presentation.ts';
 
 type Agent = HausOutputs['agent']['list'][number];
 
@@ -28,9 +30,10 @@ export function ComputerAgents({ computerId, serverId }: { computerId: string; s
     const openAgentProfile = useOpenCaptain();
     const agents = useAgents(serverId);
     const computers = useComputers(serverId);
+    const connections = useModelConnections(serverId);
     const computer = computers.data?.find((candidate) => candidate.id === computerId);
 
-    if (!computer || agents.isPending) {
+    if (!computer || agents.isPending || connections.isPending) {
         return null;
     }
 
@@ -45,7 +48,9 @@ export function ComputerAgents({ computerId, serverId }: { computerId: string; s
                         onOpenAgent={openAgentProfile}
                         rows={agents.data
                             .filter((agent) => agent.computerId === computerId)
-                            .map((agent) => homeCaptainRow(agent, computer.reportedInventory))}
+                            .map((agent) =>
+                                homeCaptainRow(agent, connections.data?.runnerModels ?? [])
+                            )}
                     />
                 ) : agents.isError ? (
                     <ItemCardGroup>
@@ -132,16 +137,13 @@ function attentionColor(row: HomeCaptainRow) {
     return row.wakePause || row.availability === 'error' ? 'warning' : 'default';
 }
 
-function homeCaptainRow(
-    agent: Agent,
-    inventory: HausOutputs['computer']['list'][number]['reportedInventory']
-) {
+function homeCaptainRow(agent: Agent, catalog: Parameters<typeof resolveRuntimeConfig>[1]) {
     return {
         availability: agent.availability,
         avatarUrl: agent.avatarUrl,
         displayName: agent.displayName,
         id: agent.id,
-        model: agentExecutionLabels(agent, inventory).model,
+        model: resolveRuntimeConfig(agent, catalog).modelLabel,
         wakePause: agent.wakePause,
     } satisfies HomeCaptainRow;
 }

@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test';
 import { AppleIcon, ComputerIcon, WindowsNewIcon } from '@hugeicons-pro/core-solid-rounded';
 import {
-    agentExecutionLabels,
     computerHealthColor,
     computerLabel,
     computerPlatformIcon,
@@ -19,7 +18,7 @@ const inventory = {
     ],
 };
 
-test('presents Computer and execution ids as customer-facing labels', () => {
+test('presents Computer ids as customer-facing labels', () => {
     const computer = {
         architecture: 'arm64',
         id: 'cmp_12345678',
@@ -29,17 +28,6 @@ test('presents Computer and execution ids as customer-facing labels', () => {
 
     expect(computerLabel(computer)).toBe("Zach's MacBook Pro");
     expect(computerSystemLabel(computer)).toBe('Mac · Apple Silicon');
-    expect(
-        agentExecutionLabels(
-            { desiredModelId: 'gpt-5.6-sol', desiredRuntimeId: 'codex' },
-            inventory
-        )
-    ).toEqual({
-        model: 'GPT-5.6 Sol',
-        modelAvailable: true,
-        runtime: 'Codex',
-        runtimeAvailable: true,
-    });
 });
 
 test('Computer health maps onto HeroUI status colors', () => {
@@ -60,36 +48,11 @@ test('uses a neutral platform label before a Computer reports its name', () => {
     ).toBe('Mac Device');
 });
 
-test('does not silently substitute another runtime or model', () => {
-    expect(
-        agentExecutionLabels(
-            { desiredModelId: 'missing-model', desiredRuntimeId: 'missing-runtime' },
-            inventory
-        )
-    ).toEqual({
-        model: 'missing-model',
-        modelAvailable: false,
-        runtime: 'missing-runtime',
-        runtimeAvailable: false,
-    });
-});
-
 test('tolerates an inventory payload without runtimes', () => {
     const malformed = {} as Parameters<typeof computerRuntimePresentations>[0];
     const runtimes = computerRuntimePresentations(malformed);
     expect(runtimes.length).toBeGreaterThan(0);
     expect(runtimes.every((runtime) => runtime.detected === false)).toBe(true);
-    expect(
-        agentExecutionLabels(
-            { desiredModelId: 'model-x', desiredRuntimeId: 'runtime-y' },
-            malformed
-        )
-    ).toEqual({
-        model: 'model-x',
-        modelAvailable: false,
-        runtime: 'runtime-y',
-        runtimeAvailable: false,
-    });
 });
 
 test('presents every supported runtime and preserves newly reported runtimes', () => {
