@@ -1,6 +1,6 @@
 {
     "name": "@haus/computer",
-    "version": "28.0.1",
+    "version": "29.0.0",
     "private": true,
     "bin": {
         "haus-computer": "src/index.ts"
