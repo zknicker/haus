@@ -6,6 +6,7 @@ import {
     isMacPlatform,
     parseBrowserShortcut,
 } from '../browser/browser-shortcut-keys.ts';
+import { isInDialog } from '../browser/is-in-dialog.ts';
 import { useDesktopTabPane } from '../desktop/use-desktop-window-commands.ts';
 import type { DesktopTabsApi } from './desktop-tabs-context.ts';
 import { newTabLocation } from './desktop-tabs-model.ts';
@@ -86,11 +87,4 @@ export function runTabShortcut(
 
 function rowLength(state: DesktopTabsApi['state']) {
     return state[state.focusedPane]?.tabIds.length ?? 0;
-}
-
-function isInDialog(target: EventTarget | null) {
-    return (
-        target instanceof Element &&
-        target.closest('[role="dialog"], [role="alertdialog"], [aria-modal="true"]') !== null
-    );
 }

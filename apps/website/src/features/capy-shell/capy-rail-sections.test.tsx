@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { SidebarNavigateProvider } from '../../hooks/shell/sidebar-navigate.tsx';
 import { hausTrpc } from '../../lib/haus-server.tsx';
+import { CommandMenuProvider } from '../shell/command-menu-provider.tsx';
 import { CapyRailSections } from './capy-rail-sections.tsx';
 
 function render(path: string) {
@@ -17,7 +18,9 @@ function render(path: string) {
             <hausTrpc.Provider client={client} queryClient={queryClient}>
                 <MemoryRouter initialEntries={[path]}>
                     <SidebarNavigateProvider>
-                        <CapyRailSections serverId="srv_render" slug="render" />
+                        <CommandMenuProvider>
+                            <CapyRailSections serverId="srv_render" slug="render" />
+                        </CommandMenuProvider>
                     </SidebarNavigateProvider>
                 </MemoryRouter>
             </hausTrpc.Provider>

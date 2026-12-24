@@ -171,12 +171,13 @@ function installMenu() {
     appMenu = installAppMenu({
         actions: {
             history: (direction) => sendToFocusedWindow('desktop:window:history', direction),
+            newTask: () => runFrontWindowAction('new-task'),
             newWindow: () => createWindow({ opener: BrowserWindow.getFocusedWindow() }),
             openDevtools: () =>
                 (BrowserWindow.getFocusedWindow() ?? mainWindow)?.webContents.openDevTools({
                     mode: 'detach',
                 }),
-            openSettings: () => openSettingsWindow(),
+            openSettings: () => runFrontWindowAction('settings', '/settings'),
             openWebsite: () => shell.openExternal(productionAppUrl),
             run: runFocusedWindowAction,
             toggleDevMode: () => {
@@ -192,14 +193,14 @@ function installMenu() {
     });
 }
 
-function openSettingsWindow() {
+function runFrontWindowAction(action, route) {
     const window = BrowserWindow.getFocusedWindow() ?? mainWindow;
     if (!window) {
-        createWindow({ route: '/settings' });
+        createWindow({ route });
         return;
     }
     showWindow(app, window);
-    window.webContents.send('desktop:settings:open');
+    runBrowserWindowAction(window, browserWorkspaces?.forWindow(window), action);
 }
 
 function runFocusedWindowAction(action) {

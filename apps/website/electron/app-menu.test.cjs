@@ -32,7 +32,8 @@ function harness(platform = 'darwin') {
 function actionsWith(runs) {
     return {
         history: () => undefined,
-        newWindow: () => undefined,
+        newTask: () => runs.push('new-task'),
+        newWindow: () => runs.push('new-window'),
         openDevtools: () => undefined,
         openSettings: () => undefined,
         openWebsite: () => undefined,
@@ -81,6 +82,16 @@ test('the Tab menu sits between Go and Window and runs shared window actions', (
         'move-tab-to-new-window',
         'move-tab-to-other-pane',
     ]);
+});
+
+test('⌘N starts a task and ⇧⌘N opens a window', () => {
+    const h = harness();
+    const task = h.item('File', 'New Task');
+    const window = h.item('File', 'New Window');
+    expect([task.accelerator, window.accelerator]).toEqual(['CmdOrCtrl+N', 'CmdOrCtrl+Shift+N']);
+    task.click();
+    window.click();
+    expect(h.runs).toEqual(['new-task', 'new-window']);
 });
 
 test('Tab items follow the focused window’s report and stay disabled before one', () => {

@@ -45,6 +45,12 @@ function appMenuTemplate({ actions, appName, platform, state }) {
             submenu: [
                 {
                     accelerator: 'CmdOrCtrl+N',
+                    click: actions.newTask,
+                    id: 'new-task',
+                    label: 'New Task',
+                },
+                {
+                    accelerator: 'CmdOrCtrl+Shift+N',
                     click: actions.newWindow,
                     id: 'new-window',
                     label: 'New Window',

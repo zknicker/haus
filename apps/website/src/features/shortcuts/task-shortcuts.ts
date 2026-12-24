@@ -13,6 +13,13 @@ export function taskChord(key: (typeof taskShortcuts)[number]['key']) {
     return { key, modifiers: ['command', 'option'] } satisfies KeyChord;
 }
 
+export function newTaskShortcutText({ isDesktop, isMac }: { isDesktop: boolean; isMac: boolean }) {
+    if (isDesktop) {
+        return isMac ? '⌘N' : 'Ctrl+N';
+    }
+    return isMac ? '⌥⌘N' : 'Ctrl+Alt+N';
+}
+
 export function taskShortcut(event: ShortcutPress, isMac: boolean) {
     if (!hasOptionCommand(event, isMac)) {
         return null;
