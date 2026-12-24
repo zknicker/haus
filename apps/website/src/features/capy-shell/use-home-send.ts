@@ -3,7 +3,10 @@ import { TRPCClientError } from '@trpc/client';
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUploadServerAttachment } from '../../hooks/servers/use-upload-server-attachment.ts';
+import { preloadTaskReads } from '../../hooks/tasks/use-preload-task.ts';
 import { useStartTask } from '../../hooks/tasks/use-start-task.ts';
+import { hausTrpc } from '../../lib/haus-server.tsx';
+import { serverRouteModules } from '../../routes/app/server-route-modules.ts';
 import { taskRoute } from '../servers/server-routes.ts';
 import { settleHomeDraft } from './home-draft.ts';
 import { homeRequestId } from './home-request-id.ts';
@@ -13,6 +16,7 @@ import { markHomeUploadsTaken, uploadHomeAttachment } from './home-uploads.ts';
 export function useHomeSend({ draftKey, slug }: { draftKey: string; slug: string }) {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
+    const utils = hausTrpc.useUtils();
     const start = useStartTask();
     const upload = useUploadServerAttachment();
     const mutationKey = ['home-send', draftKey];
@@ -27,7 +31,10 @@ export function useHomeSend({ draftKey, slug }: { draftKey: string; slug: string
                 )
             );
             try {
-                return await start.mutateAsync(planHomeTask(ask, attachmentIds));
+                serverRouteModules.task.preload();
+                const started = await start.mutateAsync(planHomeTask(ask, attachmentIds));
+                await preloadTaskReads({ queryClient, serverId, task: started.task, utils });
+                return started;
             } catch (error) {
                 if (!(error instanceof TRPCClientError && isHomeRefusal(error))) {
                     markHomeUploadsTaken(ask);

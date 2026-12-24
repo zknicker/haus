@@ -5,6 +5,8 @@ import {
     ArrowRight01Icon,
     Asterisk02Icon,
     ComputerIcon,
+    GitBranchIcon,
+    SourceCodeSquareIcon,
     UserCircleIcon,
 } from '@hugeicons-pro/core-stroke-rounded';
 import type * as React from 'react';
@@ -47,6 +49,24 @@ export function TaskFacts({ server, task }: { server: ServerDetail; task: TaskDe
             note: null,
             value: task.model ? (models.get(task.model) ?? task.model) : 'No model',
         },
+        ...(task.repo
+            ? [
+                  {
+                      icon: SourceCodeSquareIcon,
+                      id: 'repo',
+                      label: 'Repo',
+                      note: null,
+                      value: task.repo.name,
+                  },
+                  {
+                      icon: GitBranchIcon,
+                      id: 'branch',
+                      label: 'Branch',
+                      note: null,
+                      value: task.repo.ref ?? 'Default branch',
+                  },
+              ]
+            : []),
     ] satisfies TaskFact[];
     return (
         <CaptainListGroup title="Details">

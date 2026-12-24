@@ -65,6 +65,7 @@ function seed() {
         mentions: [],
         pullRequests: [],
         reminders: [],
+        repo: null,
         unreadCount: 0,
     };
     queryClient.setQueryData(detailByKey, detail);

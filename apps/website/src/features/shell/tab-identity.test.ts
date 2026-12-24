@@ -119,12 +119,12 @@ test('a pull request tab shows its repository name and number', () => {
     });
 });
 
-test('a Task tab shows its title, with the short id standing in until it loads', () => {
+test('a Task tab shows its title, and never its short id while it loads', () => {
     const task = parseTabPage(app('/s/acme/tasks/k3mq7xta'));
     expect(task).toEqual({ kind: 'task', shortId: 'k3mq7xta' });
     expect(parseTabPage(app('/s/acme/tasks/SEC-12'))).not.toMatchObject({ kind: 'task' });
     expect(resolveTabIdentity(task, records)).toEqual({
-        label: 'k3mq7xta',
+        label: 'Task',
         mark: { glyph: 'task', kind: 'glyph' },
         place: null,
     });

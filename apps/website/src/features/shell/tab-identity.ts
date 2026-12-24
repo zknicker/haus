@@ -117,7 +117,7 @@ export function resolveTabIdentity(page: TabPage, records: TabIdentityRecords) {
             } satisfies TabIdentity;
         case 'task':
             return {
-                label: records.taskTitle ?? page.shortId,
+                label: records.taskTitle ?? 'Task',
                 mark: { kind: 'glyph', glyph: 'task' },
                 place: records.taskTitle ? page.shortId : null,
             } satisfies TabIdentity;

@@ -154,6 +154,8 @@ export const taskDetailSchema = z
         mentions: z.array(taskMentionSchema),
         pullRequests: z.array(pullRequestReadingSchema),
         reminders: z.array(taskReminderRefSchema),
+        /** The repo Haus checks out for the Task and the branch it starts from; null `ref` is the default branch. */
+        repo: z.object({ name: z.string(), ref: z.string().nullable() }).strict().nullable(),
         unreadCount: z.number().int().nonnegative(),
     })
     .strict();
