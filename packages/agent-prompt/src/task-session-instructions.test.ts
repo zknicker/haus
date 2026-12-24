@@ -37,10 +37,10 @@ test('a crew Task works in its one chat, defaults to its Machine while reaching 
         'Post there with `haus message send --target task:k3mq7xta` using a quoted heredoc on stdin'
     );
     expect(prompt).toContain(
-        "- Your Captain and the people following this Task read its chat. They don't see your tool calls"
+        '- Your Captain and the people following this Task read its chat. They read your messages, not your tool calls'
     );
     expect(prompt).toContain(
-        'lead with the finding, then any material caveat, then your ask. Link detailed evidence.'
+        'lead with the finding, then any material caveat, then your ask if you have one. Link detailed evidence.'
     );
     expect(prompt).toContain(
         'Omit routine logs, command narration and check inventories unless they explain a blocker or change the decision.'
@@ -92,7 +92,7 @@ test('a Task a person started is read by its starter, has no Captain, and archiv
         'Whoever started you reads your chat. Your last message in a turn says where the work stands, with links.'
     );
     expect(prompt).toContain(
-        "- The people following this Task read its chat. They don't see your tool calls"
+        '- The people following this Task read its chat. They read your messages, not your tool calls'
     );
     expect(prompt).toContain('under `projects/GEN/tasks/k3mq7xta/`');
     expect(prompt).toContain(
@@ -147,5 +147,5 @@ test('a Task Haus named itself leaves its name out, so renaming it keeps the pro
 });
 
 test('keeps the Task prompt within its reviewed size budget', () => {
-    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(4397);
+    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(4427);
 });

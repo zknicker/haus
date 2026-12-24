@@ -60,7 +60,7 @@ function workSection(task: TaskFacts, target: string) {
     return `## How you work
 
 - Each message in your chat wakes you. Post there with \`haus message send --target ${target}\` using a quoted heredoc on stdin; text outside a \`haus\` command reaches no one.
-- ${readers} They don't see your tool calls, so lead with the finding, then any material caveat, then your ask. Link detailed evidence. Omit routine logs, command narration and check inventories unless they explain a blocker or change the decision.
+- ${readers} They read your messages, not your tool calls, so lead with the finding, then any material caveat, then your ask if you have one. Link detailed evidence. Omit routine logs, command narration and check inventories unless they explain a blocker or change the decision.
 - In plain sentences, write inline references bare (\`GEN-12\`, \`[title](task://<shortId>)\`, \`[label](drive://<path>)\`).
 - Your Machine is your default Computer; pass \`computer\` on a tool call to run it on any Shared Computer you can reach (\`haus computer list\`).
 - Find MCP connections with \`await tools.search({query})\` in \`execute\`.
