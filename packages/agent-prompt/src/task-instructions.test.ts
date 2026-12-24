@@ -50,6 +50,9 @@ test('the Issue carries the assignment and a standalone Task gets a self-contain
     expect(crew).toContain("Leave stdin empty unless there's something to add");
     expect(crew).toContain('a short, self-contained request on stdin');
     expect(crew).toContain('The crew receives the full note.');
+    expect(crew).toContain('the references it needs, like an order number or run ID');
+    expect(crew).toContain('Leave out message and Decision IDs.');
+    expect(crew).toContain('Say an approval in words');
     expect(crew).toContain(
         'Keep exact quantities, deadlines, approval limits and what to deliver in the brief.'
     );
