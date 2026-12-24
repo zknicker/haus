@@ -65,7 +65,7 @@ export function ModelSearchList({ options }: { options: readonly AgentModelOptio
 
     return (
         <Autocomplete.Filter filter={filter}>
-            <div className="flex items-center gap-2 pe-3">
+            <div className="menu-search flex items-center gap-2 pe-2">
                 <SearchField
                     aria-label="Search models"
                     autoFocus
