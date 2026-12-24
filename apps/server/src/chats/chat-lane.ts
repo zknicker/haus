@@ -64,10 +64,18 @@ export async function requireMentionsInLane(
 
 export async function requireAgentMessageInLane(
     db: Reader,
-    input: { agentId: string; chatId: string; content: string; serverId: string }
+    input: {
+        agentId: string;
+        chatId: string;
+        content: string;
+        serverId: string;
+        spoken?: boolean;
+    }
 ) {
     await requireAgentPostsInLane(db, input);
-    await requireMentionsInLane(db, input);
+    if (!input.spoken) {
+        await requireMentionsInLane(db, input);
+    }
 }
 
 export async function requireAgentPostsInLane(

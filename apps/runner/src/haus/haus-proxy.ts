@@ -1,4 +1,5 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { runnerWordsAlreadyPosted } from '@haus/agent-prompt';
 import {
     AGENT_DISPATCH_ID_HEADER,
     AGENT_DISPATCH_OUTCOME_UNKNOWN,
@@ -7,6 +8,7 @@ import {
 } from '@haus/api';
 import type { RunDispatches } from '../dispatch/dispatch-id.ts';
 import type { CommittedSend, RunAuthority } from '../run-context.ts';
+import type { TaskTextPosts } from './task-text-posts.ts';
 import {
     attestVisibleMessages,
     committedSendIn,
@@ -19,7 +21,13 @@ export type HausProxy = ReturnType<typeof startHausProxy>;
 
 const mutationPaths = new Set(['/api/agent/messages/react', '/api/agent/messages/send']);
 
-export function startHausProxy(input: { authority: RunAuthority; dispatches: RunDispatches }) {
+const readMethods = new Set(['GET', 'HEAD']);
+
+export function startHausProxy(input: {
+    authority: RunAuthority;
+    dispatches: RunDispatches;
+    taskText: Pick<TaskTextPosts, 'commanded' | 'repeats'>;
+}) {
     const calls = new Map<string, string>();
     const visible = new Map<string, VisibleMessage>();
     const servedAutomationIds = new Set<string>();
@@ -44,6 +52,7 @@ export function startHausProxy(input: { authority: RunAuthority; dispatches: Run
                 visible.set(message.id, message);
             }
         },
+        taskText: input.taskText,
     };
     const server = Bun.serve({
         fetch: async (request) => {
@@ -89,11 +98,15 @@ async function forward(
         dispatches: RunDispatches;
         recordServed(ids: readonly string[]): void;
         recordVisible(messages: readonly VisibleMessage[]): void;
+        taskText: Pick<TaskTextPosts, 'commanded' | 'repeats'>;
     }
 ) {
     const isSend = url.pathname === '/api/agent/messages/send';
-    const mutating = !(request.method === 'GET' || request.method === 'HEAD');
+    const mutating = !readMethods.has(request.method);
     const body = mutating ? await request.text() : '';
+    if (state.taskText.repeats(url.pathname, body)) {
+        return failure(409, 'ALREADY_POSTED', runnerWordsAlreadyPosted);
+    }
     const key = mutating ? await state.dispatches.open(toolCallId, 'agent-api') : null;
     const finish = async (outcome: InvocationOutcome) => {
         if (key) {
@@ -143,7 +156,8 @@ async function forward(
         const committed = committedSendIn(url.pathname, body, parsed);
         if (committed) {
             state.countSend();
-            state.commitSend(committed);
+            state.commitSend(committed.send);
+            state.taskText.commanded(body, committed.content);
         }
         state.recordServed(servedAutomationIdsIn(url.pathname, parsed));
         const shown = visibleMessagesIn(url.pathname, parsed);

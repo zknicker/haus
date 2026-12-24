@@ -76,6 +76,7 @@ function launchOptions(instructions: string, session: { resume?: string; session
             },
             instructions,
             modelId: 'claude-sonnet-4-5',
+            prompt: 'haus',
             reasoningEffort: 'default',
         },
         { cwd: root, ...session }

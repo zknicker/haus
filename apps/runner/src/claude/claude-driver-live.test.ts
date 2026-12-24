@@ -158,6 +158,7 @@ function localTools() {
         execute: () => Promise.resolve(refused),
         processKill: () => Promise.resolve(refused),
         processRead: () => Promise.resolve(refused),
+        postText: () => Promise.resolve(),
         settle: () =>
             Promise.resolve({
                 sendCount: 0,

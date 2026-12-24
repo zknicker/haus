@@ -1,0 +1,60 @@
+import { expect, test } from 'bun:test';
+import { renderClaudeTaskNote } from './claude-task-note.ts';
+
+const task = {
+    captainHandle: 'orbit',
+    driveFolders: ['agents/orbit/reports/k3mq7xta', 'agents/orbit/handoffs/k3mq7xta'],
+    issues: [],
+    repo: null,
+    shortId: 'k3mq7xta',
+    title: 'Rotate the signing key',
+};
+const render = (facts: Partial<Parameters<typeof renderClaudeTaskNote>[0]> = {}) =>
+    renderClaudeTaskNote({ ...task, ...facts });
+
+test('says the text a Task writes is its chat, and that its Captain hears each turn end', () => {
+    const note = render();
+    expect(note).toContain(
+        'The text you write, between tool calls and at the end of your turn, is posted to that chat as you finish it, and it is what the people following this Task read.'
+    );
+    expect(note).toContain(
+        'Your Captain, the agent @orbit, started you, hears when each of your turns ends and reads this chat for the result.'
+    );
+    expect(note).toContain('Whoever started you archives this Task once the work is verified.');
+    expect(note).not.toContain('reaches no one');
+    expect(note).not.toContain('HAUSMSG');
+});
+
+test('names the starter: a person, or the parent Task', () => {
+    const started = render({ captainHandle: null });
+    expect(started).toContain('A person started you with the first message in the chat.');
+    expect(started).toContain('`haus task archive` ends this Task');
+    expect(started).not.toContain('Captain');
+    expect(render({ captainHandle: null, parentTaskShortId: '7krm934t' })).toContain(
+        'Your parent Task `task:7krm934t` started you'
+    );
+});
+
+test('asks only an unnamed Task to name itself', () => {
+    const unnamed = render({ title: null });
+    expect(unnamed).toContain('- You name this Task.');
+    expect(unnamed).toContain('`haus task rename k3mq7xta "<name>"`');
+    expect(render()).not.toContain('You name this Task');
+});
+
+test('carries the branch, the commit trailers, the Drive folders and the linked Issues', () => {
+    const note = render({
+        issues: [{ code: 'GEN-12', description: 'The key leaked.', title: 'Rotate it' }],
+    });
+    expect(note).toContain('the branch you create is named `haus/k3mq7xta-<slug>`');
+    expect(note).toContain(
+        '`Haus-Task: k3mq7xta`, `Haus-Issue: GEN-12`, a `Co-authored-by:` trailer from `haus repo co-author @handle`'
+    );
+    expect(note).toContain('`agents/orbit/reports/k3mq7xta/`, `agents/orbit/handoffs/k3mq7xta/`');
+    expect(note).toContain('## GEN-12: Rotate it\n\nThe key leaked.');
+});
+
+test('keeps the note within its reviewed size budget', () => {
+    expect(render().length).toBeLessThanOrEqual(2386);
+    expect(render({ title: null }).length).toBeLessThanOrEqual(2595);
+});

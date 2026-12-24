@@ -81,6 +81,24 @@ test('a delivered message the Agent has not seen holds once; undelivered chatter
     });
 });
 
+test('text a Task writes posts past an unseen message, which still holds its next send', async () => {
+    const db = connection.db;
+    const seed = await seedReader(db);
+    const anchor = await postMessage(db, seed, { chatId: seed.channelId });
+    const { chatId } = await addTask(db, seed, {
+        anchorId: anchor.id,
+        followed: true,
+        parentChatId: seed.channelId,
+    });
+    const runner = readerRunner(seed, 'run_spoken');
+    const unseen = await postMessage(db, seed, { chatId, content: 'Also add a flag.' });
+
+    expect(await send(runner, chatId, 'Now the tests.', { spoken: true })).toMatchObject({
+        kind: 'send',
+    });
+    expect(shownIds(await send(runner, chatId, 'All done.'))).toEqual([unseen.id]);
+});
+
 test('a Task holds for every unseen message, delivered or not, as Raft counts it', async () => {
     const db = connection.db;
     const seed = await seedReader(db);

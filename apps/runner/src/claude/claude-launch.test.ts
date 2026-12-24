@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { RunnerModelConnection } from '@haus/api';
+import type { RunnerModelConnection, RunnerSessionPolicy } from '@haus/api';
 import { claudeLaunchFacts, claudeLaunchKey, claudeQueryOptions } from './claude-launch.ts';
 
 const plan: RunnerModelConnection = {
@@ -10,6 +10,22 @@ const plan: RunnerModelConnection = {
     provider: 'claude',
     serverId: 'srv_1',
     webSearch: true,
+};
+
+const taskPolicy: RunnerSessionPolicy = {
+    idleCompaction: false,
+    kind: 'task',
+    memoryPath: null,
+    rulePaths: [],
+    task: {
+        captainHandle: null,
+        driveFolders: ['projects/GEN/tasks/k3mq7xta'],
+        issues: [],
+        repo: null,
+        shortId: 'k3mq7xta',
+        title: null,
+    },
+    warmIdleMs: 300_000,
 };
 
 function launch(connection: RunnerModelConnection) {
@@ -54,6 +70,22 @@ describe('Claude launch per connection', () => {
         ).toMatchObject({
             resume: 'native-1',
             systemPrompt: { prompt: 'You are Blippy, renamed.\n', snapshot: false, type: 'custom' },
+        });
+    });
+
+    test('a Task runs on Claude Code’s own prompt with Haus’s note appended, without its local memory', () => {
+        const captain = claudeLaunchFacts(launch(plan), 'fingerprint');
+        const facts = claudeLaunchFacts({ ...launch(plan), policy: taskPolicy }, 'fingerprint');
+
+        expect(claudeLaunchKey(facts)).not.toBe(claudeLaunchKey(captain));
+        expect(facts.environment.CLAUDE_CODE_DISABLE_AUTO_MEMORY).toBe('1');
+        expect(
+            claudeQueryOptions(facts, { cwd: '/home', sessionId: 'native-1' }).systemPrompt
+        ).toEqual({
+            append: 'You are Blippy.\n',
+            preset: 'claude_code',
+            snapshot: false,
+            type: 'preset',
         });
     });
 

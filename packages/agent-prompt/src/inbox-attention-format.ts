@@ -1,11 +1,17 @@
 import { TASK_TARGET_PATTERN } from '@haus/api';
 import type { PullRequestChange } from './agent-inbox-item.ts';
 
-export function formatPullRequestNotice(notice: PullRequestChange, target: string) {
+export function formatPullRequestNotice(
+    notice: PullRequestChange,
+    target: string,
+    postsOwnText: boolean
+) {
     return [
         `[pull request · ${subjectOf(target)} · ${describeChange(notice.change)}]`,
         `The pull request attached to ${subjectOf(target)} ${describeChange(notice.change)}: ${notice.url}`,
-        `Post what you learn in the Task: haus message send --target ${target}`,
+        ...(postsOwnText
+            ? []
+            : [`Post what you learn in the Task: haus message send --target ${target}`]),
     ].join('\n');
 }
 

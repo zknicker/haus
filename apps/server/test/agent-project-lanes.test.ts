@@ -64,6 +64,23 @@ test('an Agent @mentioning a Captain from another Project is refused with its co
     expect(sent).toMatchObject({ body: { code: 'MENTION_OUTSIDE_PROJECT' }, status: 403 });
 });
 
+test('text an Agent writes may name a Captain from another Project, who does not hear it', async () => {
+    const ari = await fixture.mintRunner(createOpaqueId('run'), agents.ari, project('web'));
+    const nonce = createOpaqueId('n');
+    const sent = await sendAgentMessage(ari.token, {
+        content: '@bex wrote this check.',
+        nonce,
+        spoken: true,
+        target: '#web',
+    });
+
+    expect(sent.status).toBe(200);
+    const [message] = (await fixture.harness.sql`
+        select id from chat_messages where nonce = ${nonce}
+    `) as { id: string }[];
+    expect(await heard(message?.id ?? '')).not.toContain('bex');
+});
+
 test('#all reaches every Captain and accepts a mention of any of them', async () => {
     const message = await send(hearing.hausId, 'Can @bex check the API?');
     const [bex] = (await fixture.harness.sql`

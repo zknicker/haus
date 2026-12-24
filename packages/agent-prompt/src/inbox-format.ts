@@ -35,7 +35,8 @@ const noticeGuidance = [
 /** Exact model-visible drain shape. */
 export function composeInboxDrain(
     items: AgentInboxItem[],
-    recipient: 'captain' | 'task' | null = null
+    recipient: 'captain' | 'task' | null = null,
+    postsOwnText = false
 ) {
     if (items.length === 0) {
         return 'Start.';
@@ -43,7 +44,7 @@ export function composeInboxDrain(
     return [
         items.length === 1 ? 'New message received:' : 'New messages received:',
         '',
-        ...items.map(formatEnvelope),
+        ...items.map((item) => formatEnvelope(item, postsOwnText)),
         '',
         ...openClaimLines(items),
         deliveryTrailer(recipient),
@@ -138,9 +139,9 @@ function plural(count: number, singular: string) {
     return count === 1 ? singular : `${singular}s`;
 }
 
-function formatEnvelope(item: AgentInboxItem) {
+function formatEnvelope(item: AgentInboxItem, postsOwnText: boolean) {
     if (item.pullRequestNotice) {
-        return formatPullRequestNotice(item.pullRequestNotice, item.target);
+        return formatPullRequestNotice(item.pullRequestNotice, item.target, postsOwnText);
     }
     const sender = formatSenderLabel(item.senderHandle, item.senderDescription);
     const claim = item.claim

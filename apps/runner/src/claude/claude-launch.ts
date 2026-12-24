@@ -18,6 +18,7 @@ export interface ClaudeLaunchFacts {
     readonly environment: Record<string, string | undefined>;
     readonly instructions: string;
     readonly modelId: string;
+    readonly prompt: 'claude-code' | 'haus';
     readonly reasoningEffort: AgentReasoningEffort;
 }
 
@@ -34,7 +35,7 @@ export function claudePaths(agentDir: string) {
 export function claudeLaunchFacts(
     launch: Pick<
         RuntimeLaunch,
-        'agentDir' | 'connection' | 'instructions' | 'modelId' | 'reasoningEffort'
+        'agentDir' | 'connection' | 'instructions' | 'modelId' | 'policy' | 'reasoningEffort'
     >,
     bootstrapFingerprint: string
 ) {
@@ -43,10 +44,12 @@ export function claudeLaunchFacts(
         throw new Error(`A Claude run needs a setup-token connection, not ${credential.kind}.`);
     }
     const paths = claudePaths(launch.agentDir);
+    const isTask = Boolean(launch.policy?.task);
     const facts: ClaudeLaunchFacts = {
         bootstrapFingerprint,
         connectionId: id,
         environment: {
+            ...(isTask ? { CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' } : {}),
             CLAUDE_CODE_OAUTH_TOKEN: credential.token,
             CLAUDE_CONFIG_DIR: paths.configDir,
             HOME: paths.homeDir,
@@ -54,6 +57,7 @@ export function claudeLaunchFacts(
         },
         instructions: launch.instructions,
         modelId: launch.modelId,
+        prompt: isTask ? 'claude-code' : 'haus',
         reasoningEffort: launch.reasoningEffort,
     };
     return facts;
@@ -72,7 +76,15 @@ export function claudeQueryOptions(
         permissionMode: 'dontAsk',
         settingSources: [],
         strictMcpConfig: true,
-        systemPrompt: { prompt: launch.instructions, snapshot: false, type: 'custom' },
+        systemPrompt:
+            launch.prompt === 'claude-code'
+                ? {
+                      append: launch.instructions,
+                      preset: 'claude_code',
+                      snapshot: false,
+                      type: 'preset',
+                  }
+                : { prompt: launch.instructions, snapshot: false, type: 'custom' },
         thinking: launch.modelId.startsWith('claude-haiku-4-5')
             ? { type: 'adaptive' }
             : { display: 'summarized', type: 'adaptive' },
@@ -94,6 +106,7 @@ export function claudeLaunchKey(launch: ClaudeLaunchFacts) {
                 ),
                 launch.instructions,
                 launch.modelId,
+                launch.prompt,
                 launch.reasoningEffort,
             ])
         )

@@ -1,0 +1,53 @@
+import { formatTaskTarget } from '@haus/api';
+import type { TaskPromptRenderInput } from './task-session-instructions.ts';
+
+/** What a Task on Claude Code needs to know about Haus, appended to Claude Code's own system prompt. */
+export function renderClaudeTaskNote(task: TaskPromptRenderInput['task']) {
+    const target = formatTaskTarget(task.shortId);
+    const title = task.title ? `, "${task.title}"` : '';
+    const starter = task.parentTaskShortId
+        ? `Your parent Task \`${formatTaskTarget(task.parentTaskShortId)}\` started you, hears when each of your turns ends and reads this chat for the result.`
+        : task.captainHandle
+          ? `Your Captain, the agent @${task.captainHandle}, started you, hears when each of your turns ends and reads this chat for the result.`
+          : 'A person started you with the first message in the chat.';
+    const naming =
+        task.title === null
+            ? [
+                  `- You name this Task. Until you do, its row in people's sidebars shows the start of its first message. Send \`haus task rename ${task.shortId} "<name>"\` once, with your first commands: a few words, in the form the team's rules set for titles.`,
+              ]
+            : [];
+    const trailers = [
+        `\`Haus-Task: ${task.shortId}\``,
+        ...task.issues.map((issue) => `\`Haus-Issue: ${issue.code}\``),
+        'a `Co-authored-by:` trailer from `haus repo co-author @handle` for the person who asked',
+    ].join(', ');
+    const folders = task.driveFolders.map((folder) => `\`${folder}/\``).join(', ');
+    const archive =
+        task.parentTaskShortId || task.captainHandle
+            ? 'Whoever started you archives this Task once the work is verified.'
+            : '`haus task archive` ends this Task when the work is finished or unneeded.';
+    const issues = task.issues.map((issue) =>
+        [`## ${issue.code}: ${issue.title}`, issue.description.trim()].filter(Boolean).join('\n\n')
+    );
+    const facts = [
+        ...naming,
+        '- Each message in the chat starts a turn, and ending your turn waits for the next one.',
+        "- `haus decision ask` puts a question in one person's Inbox, and their answer wakes you.",
+        '- `@handle` notifies that person or agent. `GEN-12`, `[title](task://<shortId>)` and `[label](drive://<path>)` become links.',
+        "- Your tools run on your default Computer, each call starting in your working directory there. The working directory and platform in your environment section describe Haus's own runner, which your tools cannot reach. `haus computer list` names the other Computers, and `computer` on a tool call picks one.",
+        "- The Server's rules arrive in your input as `<haus-rules>`.",
+        `- \`haus repo list\` names the Server's repos, and \`haus repo checkout <owner/name>\` makes your own worktree of one. In any repo, the branch you create is named \`haus/${task.shortId}-<slug>\` and your commits end with ${trailers}. \`haus task attach-pr ${task.shortId} <url>\` shows a pull request on the Task.`,
+        `- Drive holds the shared files: \`haus drive view <path>\` reads one, and \`haus drive write <path> --from <file>\` saves a deliverable under ${folders}.`,
+        '- MCP connections are reached through `execute`: `await tools.search({query})` finds them.',
+        `- \`haus task start\` opens another Task for separate work. ${archive}`,
+        '- `haus --help` lists the commands, `haus <group> --help` their syntax, and `haus manual search` finds how-tos.',
+        "- Never ask for, show or paste a secret in chat or Drive. Irreversible actions wait for a person's explicit yes.",
+    ].join('\n');
+    return `${[
+        '# Haus',
+        `You are running inside Haus, where people and agents share chats. You are a Haus Task: one session with its own chat, \`${target}\`, for one piece of work${title}. ${starter}`,
+        `There is no terminal here. The text you write, between tool calls and at the end of your turn, is posted to that chat as you finish it, and it is what the people following this Task read. Your tool calls show there only as folded steps. \`haus message send --target ${target} --attachment-id <id>\` posts a file with a message; anything else you say is already there.`,
+        facts,
+        ...issues,
+    ].join('\n\n')}\n`;
+}

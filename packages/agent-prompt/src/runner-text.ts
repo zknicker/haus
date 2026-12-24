@@ -54,6 +54,10 @@ export const runnerUnsentWrite = {
         `The bytes could not reach the Server, so nothing was written. ${reason}`,
 } as const;
 
+/** Refuses a `haus message send` whose words a Task's own text already posted. */
+export const runnerWordsAlreadyPosted =
+    'These words are already in the chat, because the text you write is posted there. A file needs a different line with it.';
+
 /** One page of a PDF in `view`: its extracted text under its page marker. */
 export function composePdfPage(page: number, total: number, text: string) {
     return `[Page ${page} of ${total}]\n${text.trim() || '(No text on this page.)'}`;

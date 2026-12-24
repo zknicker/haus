@@ -15,6 +15,7 @@ import type { AgentStartCommand, RunnerSessionPolicy } from '@haus/api';
 
 export interface TurnSessionView {
     readonly isColdStart: boolean;
+    readonly postsOwnText?: boolean;
     readonly resumesInterruptedTurn: boolean;
     readonly sessionGeneration: number;
     readonly sessionKind: 'captain' | 'task' | null;
@@ -68,7 +69,9 @@ function composeOpening(start: AgentStartCommand, session: TurnSessionView) {
     );
     const body =
         drained.length > 0
-            ? [composeInboxDrain(drained, session.sessionKind), notice].filter(Boolean).join('\n\n')
+            ? [composeInboxDrain(drained, session.sessionKind, session.postsOwnText), notice]
+                  .filter(Boolean)
+                  .join('\n\n')
             : notice;
     const input: TurnInput = {
         drained,

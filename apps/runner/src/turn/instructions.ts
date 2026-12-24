@@ -4,6 +4,7 @@ import {
     memoryWarningCharacters,
     type planRulesDelivery,
     renderAgentInstructions,
+    renderClaudeTaskNote,
     renderSkillListing,
     renderTaskInstructions,
     runnerMachineFacts,
@@ -24,19 +25,28 @@ export function composeInstructions(
     const task = policy?.kind === 'task' ? policy.task : null;
     const instructions = [
         task
-            ? renderTaskInstructions({
-                  machine: runnerMachineFacts.machine,
-                  workspacePath: runnerMachineFacts.workspacePath,
-                  agentId: start.agentId,
-                  runtimeVersion: runnerRuntimeVersions[harness],
-                  task,
-              }).trimEnd()
+            ? renderTask(start, harness, task).trimEnd()
             : renderCaptainInstructions(start, harness),
         skillListing,
     ]
         .filter(Boolean)
         .join('\n\n');
     return { instructions: `${instructions}\n`, skillListing };
+}
+
+function renderTask(
+    start: AgentStartCommand,
+    harness: HarnessId,
+    task: NonNullable<RunnerSessionPolicy['task']>
+) {
+    return harness === 'claude-agent-sdk'
+        ? renderClaudeTaskNote(task)
+        : renderTaskInstructions({
+              ...runnerMachineFacts,
+              task,
+              agentId: start.agentId,
+              runtimeVersion: runnerRuntimeVersions[harness],
+          });
 }
 
 function renderCaptainInstructions(start: AgentStartCommand, harness: HarnessId) {

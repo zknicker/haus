@@ -55,7 +55,7 @@ export function servedAutomationIdsIn(pathname: string, body: unknown) {
 }
 
 const committedSendSchema = z.object({
-    message: z.object({ chat_id: z.string().min(1) }).optional(),
+    message: z.object({ chat_id: z.string().min(1), content: z.string().optional() }).optional(),
     state: z.literal('sent'),
 });
 
@@ -65,7 +65,14 @@ export function committedSendIn(pathname: string, requestBody: string, body: unk
         return null;
     }
     const done = z.object({ done: z.literal(true) }).safeParse(parseRequest(requestBody)).success;
-    return { chatId: committed.data.message?.chat_id ?? null, done };
+    const { message } = committed.data;
+    return { content: message?.content, send: { chatId: message?.chat_id ?? null, done } };
+}
+
+const requestedWordsSchema = z.object({ content: z.string().optional(), target: z.string() });
+
+export function requestedWordsIn(requestBody: string) {
+    return requestedWordsSchema.safeParse(parseRequest(requestBody)).data ?? null;
 }
 
 export async function attestVisibleMessages(

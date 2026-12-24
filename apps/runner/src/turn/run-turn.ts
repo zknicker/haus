@@ -31,6 +31,7 @@ import { turnSession } from './turn-session.ts';
 import { type TurnFacts, turnFacts } from './turn-summary.ts';
 import type { TurnTimings } from './turn-timings.ts';
 import { unknownToolCalls } from './unknown-tool-calls.ts';
+import { postedTurn, postsOwnText } from './written-text.ts';
 
 export const turnSettleBoundMs = 20_000;
 
@@ -151,6 +152,7 @@ export async function runTurn(input: RunTurnInput) {
         start,
         {
             isColdStart: !live.isResume,
+            postsOwnText: postsOwnText(harness, context.policy),
             resumesInterruptedTurn:
                 live.isResume && session.interruptedTurn && start.turnCut === undefined,
             sessionGeneration: session.generation,
@@ -206,7 +208,9 @@ export async function runTurn(input: RunTurnInput) {
         send: (frame) => input.link.send(frame),
     });
     const observation = await observeTurn(
-        input.timings.observe(input.journal.journaled(keep(turn.events))),
+        input.timings.observe(
+            input.journal.journaled(postedTurn(keep(turn.events), input, harness, context.policy))
+        ),
         {
             activity: input.activity,
             gate: notices.gate,

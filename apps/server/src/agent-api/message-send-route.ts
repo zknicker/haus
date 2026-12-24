@@ -95,11 +95,14 @@ export function registerAgentMessageSendRoute(
                             : {}),
                         runId: runner.runId,
                         serverId: runner.serverId,
+                        spoken: input.spoken,
                         target: input.target,
                     },
                     options.agentDelivery
                 );
-                await clearAgentDraft(tx, runner, chatId);
+                if (!input.spoken) {
+                    await clearAgentDraft(tx, runner, chatId);
+                }
                 const archive =
                     input.done && prepared.outgoing.replyToMessageId && !result.receipt.idempotent
                         ? await archiveAnsweredCrew(tx, options.agentDelivery, {

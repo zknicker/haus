@@ -23,6 +23,8 @@ export const agentSendInputSchema = z
         /** The direct parent of an inline reply; the Server derives its root. */
         replyToMessageId: z.string().trim().min(1).optional(),
         sendDraft: z.boolean().default(false),
+        /** A Task's own text, posted by the runner as the model writes it, so it is never held as a draft. */
+        spoken: z.boolean().default(false),
         target: z.string().trim().min(1).max(200),
     })
     .strict();

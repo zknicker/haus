@@ -174,6 +174,9 @@ export class ClaudeNormalizer {
             if (block.kind === 'thinking') {
                 events.push({ id: block.id, type: 'reasoning-end' });
             }
+            if (block.kind === 'text') {
+                events.push({ id: block.id, type: 'text-end' });
+            }
             return events;
         }
         const delta = event.delta;

@@ -239,3 +239,33 @@ test('a new turn in the same session uses the latest profile name with the same 
     expect(render(renamed)).toContain('You are "George"');
     expect(render(renamed)).toContain(`- Agent: @taurus (${previous.agentId})`);
 });
+
+test('a pull request notice tells a Task how to post only when Haus does not post its text', () => {
+    const drained = start({
+        drainItemIds: [first.id],
+        inbox: [
+            {
+                ...first,
+                pullRequestNotice: {
+                    change: 'checks_failing',
+                    url: 'https://github.com/acme/app/pull/7',
+                },
+                senderType: 'system',
+                sequence: 0,
+                target: 'task:k3mq7xta',
+            },
+        ],
+        totalPending: 1,
+    });
+    const session = {
+        isColdStart: false,
+        resumesInterruptedTurn: false,
+        sessionGeneration: 2,
+        sessionKind: 'task' as const,
+    };
+    const as = (postsOwnText: boolean) =>
+        composeTurnInput(drained, { ...session, postsOwnText }, []).turnContent;
+    expect(as(false)).toContain('haus message send --target task:k3mq7xta');
+    expect(as(true)).toContain('has failing checks');
+    expect(as(true)).not.toContain('haus message send');
+});

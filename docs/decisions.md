@@ -47,8 +47,11 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   Haus bot.
 - **Whoever may message a Task may stop its dev servers,** since they could ask its agent to. Only the
   person who attached a Mac may open a page on it.
-- **Text outside `haus message send` reaches nobody.** Silence is the default. New product actions are
-  CLI verbs, not engine tools.
+- **Text outside `haus message send` reaches nobody, except from a Task on Claude Code.** Silence is the
+  default for a Captain. New product actions are CLI verbs, not engine tools.
+- **A Task on Claude Code keeps Claude Code's own prompt, and Haus posts the text it writes.** The model
+  is tuned for that harness, so Haus appends only facts it cannot know. Its text skips the freshness
+  hold and the rule on naming Captains from other Projects, because nobody would tell it to rewrite.
 - **Unsettled deliveries replay at least once.** A duplicate effect is better than a dropped human
   message.
 - **The runner posts the composed-drain receipt before the model streams.** Otherwise the send

@@ -5,8 +5,24 @@ import type { SubCommand } from '../packages/agent-cli/src/subcommand.ts';
 import { manualTopics, resolveManualTopic } from '../packages/agent-manual/src/index.ts';
 import {
     renderAgentInstructions,
+    renderClaudeTaskNote,
     renderTaskInstructions,
 } from '../packages/agent-prompt/src/index.ts';
+
+const taskSession = {
+    agentId: 'test',
+    machine: 'test',
+    runtimeVersion: 'test',
+    task: {
+        captainHandle: 'orbit',
+        driveFolders: ['agents/orbit/reports/k3mq7xta'],
+        issues: [{ code: 'GEN-12', description: 'Fix it.', title: 'Fix login' }],
+        repo: { name: 'acme/app', ref: null },
+        shortId: 'k3mq7xta',
+        title: 'Fix login',
+    },
+    workspacePath: '/workspace',
+};
 
 const scopes: Record<string, SubCommand[]>[] = [commandGroups];
 
@@ -23,20 +39,8 @@ test('Manual and prompt guidance reference registered Haus subcommands and flags
             runtimeVersion: 'test',
             workspacePath: '/workspace',
         }),
-        renderTaskInstructions({
-            agentId: 'test',
-            machine: 'test',
-            runtimeVersion: 'test',
-            task: {
-                captainHandle: 'orbit',
-                driveFolders: ['agents/orbit/reports/k3mq7xta'],
-                issues: [{ code: 'GEN-12', description: 'Fix it.', title: 'Fix login' }],
-                repo: { name: 'acme/app', ref: null },
-                shortId: 'k3mq7xta',
-                title: 'Fix login',
-            },
-            workspacePath: '/workspace',
-        }),
+        renderTaskInstructions(taskSession),
+        renderClaudeTaskNote({ ...taskSession.task, title: null }),
     ];
     let references = 0;
     const recovery = [

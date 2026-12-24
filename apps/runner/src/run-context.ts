@@ -114,6 +114,11 @@ export interface RunTools {
         input: ProcessReadToolInput,
         signal: AbortSignal
     ): Promise<ToolOutcome>;
+    postText(
+        textId: string,
+        message: { target: string; text: string },
+        signal: AbortSignal
+    ): Promise<void>;
     settle(): Promise<RunVisibility>;
     shell(toolCallId: string, input: ShellToolInput, signal: AbortSignal): Promise<ToolOutcome>;
     subagent(

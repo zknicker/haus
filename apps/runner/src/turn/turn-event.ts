@@ -5,6 +5,7 @@ export type TurnEvent =
     | { readonly id: string; readonly type: 'reasoning-start' | 'reasoning-end' }
     | { readonly id: string; readonly text: string; readonly type: 'reasoning-delta' }
     | { readonly id: string; readonly text: string; readonly type: 'text-delta' }
+    | { readonly id: string; readonly type: 'text-end' }
     | ToolCallTurnEvent
     | ToolResultTurnEvent
     | ToolErrorTurnEvent

@@ -73,6 +73,7 @@ function open(sessionId: string, resume?: string) {
                 },
                 instructions: 'You are Blippy.',
                 modelId: 'claude-sonnet-4-5',
+                prompt: 'haus',
                 reasoningEffort: 'default',
             },
             { cwd: root, sessionId, ...(resume ? { resume } : {}) }

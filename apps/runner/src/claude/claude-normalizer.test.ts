@@ -74,6 +74,7 @@ test('a captured turn with a steer mid-tool normalizes to the spec vocabulary', 
         text("'s the word you"),
         text(' asked'),
         text(' for: **banana**'),
+        { id: 'block-4', type: 'text-end' },
         {
             contextTokens: 2729,
             type: 'step-finish',
@@ -86,7 +87,7 @@ test('a captured turn with a steer mid-tool normalizes to the spec vocabulary', 
             },
         },
     ]);
-    expect(events.filter((event) => event.type === 'progress')).toHaveLength(31);
+    expect(events.filter((event) => event.type === 'progress')).toHaveLength(30);
 });
 
 test('the captured lifecycle receipts mark the steer consumed, and a cut stream leaves it unconsumed', () => {

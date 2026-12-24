@@ -11,6 +11,7 @@ import type { DispatchLedger } from '../dispatch/ledger.ts';
 import { runHausCommand } from '../haus/haus-cli.ts';
 import { routeBashCommand } from '../haus/haus-command.ts';
 import { startHausProxy } from '../haus/haus-proxy.ts';
+import { createTaskTextPosts } from '../haus/task-text-posts.ts';
 import { createInvocationClient } from '../invocations/invocation-client.ts';
 import type { InvocationClock } from '../invocations/invocation-clock.ts';
 import { invocationToolOutcome } from '../invocations/invocation-text.ts';
@@ -44,7 +45,8 @@ export function createRunTools(input: {
         link: input.link,
         sessionGeneration: input.sessionGeneration,
     });
-    const proxy = startHausProxy({ authority, dispatches });
+    const taskText = createTaskTextPosts({ authority });
+    const proxy = startHausProxy({ authority, dispatches, taskText });
     const mcp = createMcpClient(authority);
     const runCommand = async (
         toolCallId: string,
@@ -214,10 +216,16 @@ export function createRunTools(input: {
                 processId,
             }));
         },
+        postText: taskText.post,
         async settle() {
             const visibility = proxy.visibility();
             proxy.close();
-            return visibility;
+            const posts = taskText.sends();
+            return {
+                ...visibility,
+                sendCount: visibility.sendCount + posts.length,
+                sends: [...visibility.sends, ...posts].sort((a, b) => a.atMs - b.atMs),
+            };
         },
         shell(toolCallId, shell, signal) {
             const { command, script } = shellCommandOf(shell.command);

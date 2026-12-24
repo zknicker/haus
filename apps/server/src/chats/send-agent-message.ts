@@ -59,6 +59,7 @@ export interface SendAgentMessageInput {
     replyToMessageId?: string;
     runId: string;
     serverId: string;
+    spoken?: boolean;
     target: string;
 }
 

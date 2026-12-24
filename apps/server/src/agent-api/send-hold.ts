@@ -31,6 +31,7 @@ export interface AgentSendModeInput {
     nonce: string;
     replyToMessageId?: string;
     sendDraft: boolean;
+    spoken?: boolean;
 }
 
 export async function prepareAgentSend(
@@ -72,7 +73,8 @@ export async function prepareAgentSend(
             409
         );
     }
-    const hold = input.continueAnyway ? null : await readFreshnessHold(db, runner, chatId);
+    const hold =
+        input.continueAnyway || input.spoken ? null : await readFreshnessHold(db, runner, chatId);
     if (!hold) {
         return { kind: 'send' as const, outgoing };
     }
