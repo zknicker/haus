@@ -1,62 +1,50 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { RouterProvider } from 'react-aria-components';
 import { useNavigate } from 'react-router-dom';
 import {
-    type DesktopTabCommands,
-    useOptionalDesktopTabs,
-} from '../../hooks/desktop-tabs/desktop-tabs-context.ts';
-import { deltaBeforeRun } from '../../hooks/desktop-tabs/desktop-tabs-history.ts';
+    type DesktopPaneCommands,
+    useOptionalDesktopPanes,
+} from '../../hooks/desktop-panes/desktop-panes-context.ts';
+import { deltaBeforeRun } from '../../hooks/desktop-panes/page-history.ts';
 import { resolveActiveSection } from '../../routes/app/server-route-state.ts';
 
-export const ShellTabIdContext = React.createContext<string | null>(null);
-
 export function SettingsRailRouter({ children }: { children: React.ReactNode }) {
-    const tabs = useOptionalDesktopTabs();
-    const tabId = React.use(ShellTabIdContext);
-    const navigate = React.useMemo(
-        () => (tabs && tabId ? settingsRailNavigate(tabs, tabId) : null),
-        [tabId, tabs]
+    const panes = useOptionalDesktopPanes();
+    return panes ? (
+        <RouterProvider navigate={settingsRailNavigate(panes)}>{children}</RouterProvider>
+    ) : (
+        children
     );
-    return navigate ? <RouterProvider navigate={navigate}>{children}</RouterProvider> : children;
 }
 
 export function useSettingsRailNavigate() {
-    const tabs = useOptionalDesktopTabs();
-    const tabId = React.use(ShellTabIdContext);
+    const panes = useOptionalDesktopPanes();
     const navigate = useNavigate();
-    return tabs && tabId ? settingsRailNavigate(tabs, tabId) : (path: string) => navigate(path);
+    return panes ? settingsRailNavigate(panes) : (path: string) => navigate(path);
 }
 
-export function useSettingsRailTabId() {
-    const tabs = useOptionalDesktopTabs();
-    const tabId = React.use(ShellTabIdContext);
-    return tabs ? tabId : null;
-}
-
-export function settingsRailNavigate(tabs: Pick<DesktopTabCommands, 'navigate'>, tabId: string) {
-    return (path: string) => tabs.navigate(tabId, { kind: 'app', path }, 'push');
+export function settingsRailNavigate(panes: Pick<DesktopPaneCommands, 'goTo'>) {
+    return (path: string) => panes.goTo({ kind: 'app', path });
 }
 
 export function useSettingsExit(slug: string, fallback: string) {
-    const tabs = useOptionalDesktopTabs();
-    const tabId = React.use(ShellTabIdContext);
-    if (!(tabs && tabId)) {
-        return null;
+    const panes = useOptionalDesktopPanes();
+    return panes ? () => exitSettings(panes, slug, fallback) : null;
+}
+
+export function exitSettings(
+    panes: Pick<DesktopPaneCommands, 'go' | 'navigate' | 'store'>,
+    slug: string,
+    fallback: string
+) {
+    const delta = deltaBeforeRun(
+        panes.store.latest().primary,
+        (location) =>
+            location.kind === 'app' && resolveActiveSection(location.path, slug) === 'settings'
+    );
+    if (delta === null) {
+        panes.navigate('primary', { kind: 'app', path: fallback }, 'replace');
+    } else {
+        panes.go('primary', delta);
     }
-    return (() => {
-        const tab = tabs.tab(tabId);
-        const delta = tab
-            ? deltaBeforeRun(
-                  tab.history,
-                  (location) =>
-                      location.kind === 'app' &&
-                      resolveActiveSection(location.path, slug) === 'settings'
-              )
-            : null;
-        if (delta === null) {
-            tabs.navigate(tabId, { kind: 'app', path: fallback }, 'replace');
-        } else {
-            tabs.go(tabId, delta);
-        }
-    }) satisfies (() => void) | null;
 }

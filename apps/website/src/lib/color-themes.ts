@@ -42,6 +42,7 @@ const innkeeperGreetings: GreetingSet = {
 
 const colorThemeDefinitions: Readonly<Record<PresetTheme, ColorThemeDefinition>> = {
     default: plainTheme('default', 'Haus', 'haus', 'none'),
+    contrast: plainTheme('contrast', 'Contrast', 'haus', 'none'),
     oled: plainTheme('oled', 'OLED', 'haus', 'none'),
     charcoal: plainTheme('charcoal', 'Charcoal', 'haus', 'none'),
     catppuccin: plainTheme('catppuccin', 'Catppuccin', 'palette', 'aurora'),

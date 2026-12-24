@@ -4,9 +4,9 @@ import type { BrowserCommand } from '../../lib/desktop-browser.ts';
 export interface BrowserFind {
     close: () => void;
     focusRequest: number;
-    open: () => void;
+    open: (viewId: string) => void;
     setText: (text: string) => void;
-    step: (forward: boolean) => void;
+    step: (forward: boolean, viewId?: string) => void;
     tabId: string | null;
     text: string;
 }
@@ -14,8 +14,8 @@ export interface BrowserFind {
 export function useBrowserFind(activeId: string | null, command: (input: BrowserCommand) => void) {
     const [state, setState] = React.useState({ tabId: null as string | null, text: '' });
     const [focusRequest, setFocusRequest] = React.useState(0);
-    const latest = React.useRef({ activeId, ...state });
-    latest.current = { activeId, ...state };
+    const latest = React.useRef(state);
+    latest.current = state;
 
     const search = React.useCallback(
         (id: string, text: string, forward: boolean, newSession: boolean) => {
@@ -27,20 +27,20 @@ export function useBrowserFind(activeId: string | null, command: (input: Browser
         },
         [command]
     );
-    const open = React.useCallback(() => {
-        const current = latest.current;
-        if (!current.activeId) {
-            return;
-        }
-        setFocusRequest((value) => value + 1);
-        if (current.tabId === current.activeId) {
-            return;
-        }
-        setState({ tabId: current.activeId, text: current.text });
-        if (current.text) {
-            search(current.activeId, current.text, true, true);
-        }
-    }, [search]);
+    const open = React.useCallback(
+        (viewId: string) => {
+            const { tabId, text } = latest.current;
+            setFocusRequest((value) => value + 1);
+            if (tabId === viewId) {
+                return;
+            }
+            setState({ tabId: viewId, text });
+            if (text) {
+                search(viewId, text, true, true);
+            }
+        },
+        [search]
+    );
     const close = React.useCallback(() => {
         const { tabId } = latest.current;
         if (tabId) {
@@ -59,11 +59,11 @@ export function useBrowserFind(activeId: string | null, command: (input: Browser
         [search]
     );
     const step = React.useCallback(
-        (forward: boolean) => {
+        (forward: boolean, viewId?: string) => {
             const { tabId, text } = latest.current;
-            if (!tabId) {
-                open();
-            } else if (text) {
+            if (!tabId && viewId) {
+                open(viewId);
+            } else if (tabId && text) {
                 search(tabId, text, forward, false);
             }
         },

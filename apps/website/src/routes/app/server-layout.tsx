@@ -4,7 +4,7 @@ import { ConnectionNotice } from '../../features/servers/connection-notice.tsx';
 import { rememberLastServerSlug } from '../../features/servers/server-choice.ts';
 import { CommandMenuProvider } from '../../features/shell/command-menu-provider.tsx';
 import { ShellFrame, SidePaneProvider } from '../../features/shell/shell-side-pane.tsx';
-import { TopbarProvider } from '../../features/shell/shell-topbar.tsx';
+import { ShellTopbar, TopbarProvider } from '../../features/shell/shell-topbar.tsx';
 import { useWebOpenClicks } from '../../features/shell/use-web-open-clicks.ts';
 import { HausUpdateProvider } from '../../features/updates/use-haus-update.ts';
 import { useDesktopDockBadge } from '../../hooks/desktop/use-desktop-dock-badge.ts';
@@ -12,7 +12,6 @@ import { useChats } from '../../hooks/servers/use-chats.ts';
 import { useIdleWarming } from '../../hooks/servers/use-idle-warming.ts';
 import { useServer } from '../../hooks/servers/use-server.ts';
 import { useUnreadCount } from '../../hooks/servers/use-unread-count.ts';
-import { useShellVariantSync } from '../../hooks/shell/use-shell-variant.ts';
 import { useUnfocusableAppMain } from '../../hooks/shell/use-unfocusable-app-main.ts';
 import { useActiveTasks } from '../../hooks/tasks/use-active-task.ts';
 import { isElectronDesktopApp } from '../../lib/desktop-bridge.ts';
@@ -27,7 +26,6 @@ export function ServerLayout() {
     const currentServerSlug = server.data?.slug;
 
     useUnfocusableAppMain();
-    const topbarInWindow = useShellVariantSync() !== null;
 
     React.useEffect(() => {
         if (currentServerSlug === slug) {
@@ -64,11 +62,7 @@ export function ServerLayout() {
                             serverError={Boolean(server.error)}
                         />
                     ) : (
-                        <WebServerLayout
-                            server={server.data}
-                            serverError={Boolean(server.error)}
-                            topbarInWindow={topbarInWindow}
-                        />
+                        <WebServerLayout server={server.data} serverError={Boolean(server.error)} />
                     )}
                 </CommandMenuProvider>
             </TopbarProvider>
@@ -76,30 +70,24 @@ export function ServerLayout() {
     );
 }
 
-function WebServerLayout({
-    server,
-    serverError,
-    topbarInWindow,
-}: {
-    server: ServerDetail;
-    serverError: boolean;
-    topbarInWindow: boolean;
-}) {
+function WebServerLayout({ server, serverError }: { server: ServerDetail; serverError: boolean }) {
     useWebOpenClicks();
     return (
         <ServerShell
             main={
-                <div className="flex min-h-0 min-w-0 flex-1">
-                    <SidePaneProvider>
-                        <ShellFrame>
-                            <ConnectionNotice serverError={serverError} serverId={server.id} />
-                            <Outlet context={{ server }} />
-                        </ShellFrame>
-                    </SidePaneProvider>
-                </div>
+                <>
+                    <ShellTopbar />
+                    <div className="flex min-h-0 min-w-0 flex-1">
+                        <SidePaneProvider>
+                            <ShellFrame>
+                                <ConnectionNotice serverError={serverError} serverId={server.id} />
+                                <Outlet context={{ server }} />
+                            </ShellFrame>
+                        </SidePaneProvider>
+                    </div>
+                </>
             }
             server={server}
-            topbarInWindow={topbarInWindow}
         />
     );
 }

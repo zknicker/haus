@@ -1,4 +1,4 @@
-import { railChord, railSections } from './rail-shortcuts.ts';
+import { sectionChord, navSections } from './section-shortcuts.ts';
 import { taskChord, taskShortcuts } from './task-shortcuts.ts';
 
 export type ShortcutModifier = 'command' | 'ctrl' | 'option' | 'shift';
@@ -22,8 +22,8 @@ export const shortcutRegistry = [
     row('send', 'Send message', 'Composer', [key('enter')]),
     row('line-break', 'New line', 'Composer', [key('enter', 'shift')]),
     row('toggle-agent-panel', 'Show or hide the chat panel', 'Anywhere', [cmd('.')]),
-    ...railSections.map((section) =>
-        row(`rail-${section.id}`, section.command, 'Anywhere', [railChord(section.id)])
+    ...navSections.map((section) =>
+        row(`section-${section.id}`, section.command, 'Anywhere', [sectionChord(section.id)])
     ),
     ...taskShortcuts.map((shortcut) =>
         row(shortcut.id, shortcut.command, 'Anywhere', [taskChord(shortcut.key)])
@@ -31,22 +31,8 @@ export const shortcutRegistry = [
     row('settings', 'Open Settings', 'Desktop app', [cmd(',')]),
     row('new-task', 'New task', 'Desktop app', [cmd('N')]),
     row('new-window', 'New window', 'Desktop app', [cmd('N', 'shift')]),
-    row('new-tab', 'New tab', 'Desktop app', [cmd('T')]),
-    row('reopen-tab', 'Reopen closed tab', 'Desktop app', [cmd('T', 'shift')]),
-    row('close-tab', 'Close tab', 'Desktop app', [cmd('W')]),
+    row('close', 'Close', 'Desktop app', [cmd('W')]),
     row('close-window', 'Close window', 'Desktop app', [cmd('W', 'shift')]),
-    row('next-tab', 'Next tab', 'Desktop app', [
-        key('tab', 'ctrl'),
-        cmd(']', 'shift'),
-        cmd('right', 'option'),
-    ]),
-    row('previous-tab', 'Previous tab', 'Desktop app', [
-        key('tab', 'ctrl', 'shift'),
-        cmd('[', 'shift'),
-        cmd('left', 'option'),
-    ]),
-    row('tab-number', 'Go to tab 1 to 8', 'Desktop app', [cmd('1–8')]),
-    row('last-tab', 'Go to last tab', 'Desktop app', [cmd('9')]),
     row('back', 'Back', 'Desktop app', [cmd('[')]),
     row('forward', 'Forward', 'Desktop app', [cmd(']')]),
     row('find', 'Find', 'Desktop app', [cmd('F')]),

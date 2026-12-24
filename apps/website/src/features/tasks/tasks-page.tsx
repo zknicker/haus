@@ -39,7 +39,7 @@ export function TasksPage() {
     const fields = useTaskFilterFields(server.id);
 
     return (
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto" data-page-scroll="">
             <PageColumn className="@container max-w-none gap-3 px-3 pt-3">
                 <FilterChipRow fields={fields} label="Task" />
                 {shown === null ? (

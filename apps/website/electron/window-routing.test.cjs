@@ -27,6 +27,7 @@ test('isSafeWindowRoute accepts Server routes and rejects other origins', () => 
     assert.equal(isSafeWindowRoute('/s/acme'), true);
     assert.equal(isSafeWindowRoute('/s/acme/chats/c1?message=m1'), true);
     assert.equal(isSafeWindowRoute('/s/acme-2/agents/a1#top'), true);
+    assert.equal(isSafeWindowRoute('#/s/acme/chats/c1'), false);
     assert.equal(isSafeWindowRoute('/s/'), false);
     assert.equal(isSafeWindowRoute('/s'), false);
     assert.equal(isSafeWindowRoute('//evil.example/s/acme'), false);

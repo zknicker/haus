@@ -16,7 +16,7 @@ function isMailUrl(value) {
     return isExternalBrowserUrl(value) && new URL(value).protocol === 'mailto:';
 }
 
-function installBrowserPageLinks(contents, { openExternal, openPopup, openTab, onNavigate }) {
+function installBrowserPageLinks(contents, { openExternal, openPage, openPopup, onNavigate }) {
     const guard = (event, target, userNavigation) => {
         if (isWebUrl(target)) {
             onNavigate();
@@ -36,7 +36,7 @@ function installBrowserPageLinks(contents, { openExternal, openPopup, openTab, o
             if (createWindow) {
                 return { action: 'allow', createWindow, outlivesOpener: true };
             }
-            openTab(url, { background });
+            openPage(url, { background });
         } else if (isMailUrl(url)) {
             void openExternal(url);
         }

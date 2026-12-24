@@ -12,19 +12,17 @@ export function BandBreadcrumbs({
     children,
     crumbs,
     current,
-    home = true,
 }: {
     children?: ReactNode;
     crumbs: readonly BandCrumb[];
     current?: BandCrumb;
-    home?: boolean;
 }) {
     const { slug = '' } = useParams();
     const trail = collapseTrail(crumbs);
     return (
         <nav aria-label="Breadcrumb" className="focus-room min-w-0 overflow-hidden">
             <Breadcrumbs separator={bandCrumbSeparator}>
-                {home ? <Breadcrumbs.Item href={serverRoute(slug)}>Haus</Breadcrumbs.Item> : null}
+                <Breadcrumbs.Item href={serverRoute(slug)}>Haus</Breadcrumbs.Item>
                 {trail.leading.map(linkedCrumb)}
                 {trail.hidden.length > 0 ? <FoldedCrumbs crumbs={trail.hidden} /> : null}
                 {trail.trailing.map(linkedCrumb)}

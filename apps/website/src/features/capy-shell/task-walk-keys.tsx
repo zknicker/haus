@@ -1,4 +1,4 @@
-import { useLocation } from 'react-router-dom';
+import { useFocusedPathname } from '../../hooks/desktop-panes/use-focused-pane.ts';
 import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
 import { taskRoute } from '../servers/server-routes.ts';
 import { useFoldedTasks } from './folded-tasks.ts';
@@ -9,7 +9,7 @@ import { useTaskShortcut } from './use-window-shortcut.ts';
 
 export function TaskWalkKeys({ serverId, slug }: { serverId: string; slug: string }) {
     const navigate = useSidebarNavigate();
-    const { pathname } = useLocation();
+    const pathname = useFocusedPathname();
     const folded = useFoldedTasks();
     const tasks = useOpenTaskSlots(serverId) ?? [];
     const walk = (direction: WalkDirection) => {

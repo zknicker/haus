@@ -4,7 +4,7 @@ export interface SnowLayer {
     dark: boolean;
     holly: HTMLImageElement | null;
     scale: number;
-    sprigs: readonly ArtBox[];
+    sprig: ArtBox;
     tile: HTMLImageElement | null;
     tileHeight: number;
     width: number;
@@ -37,9 +37,7 @@ export function paintSnowLayer(
         }
     }
     if (holly) {
-        for (const sprig of layer.sprigs) {
-            drawArt(art, holly, sprig);
-        }
+        drawArt(art, holly, layer.sprig);
     }
     target.shadowColor = layer.dark ? 'rgba(0,0,0,0.55)' : 'rgba(40,60,100,0.22)';
     target.shadowBlur = 3 * layer.scale;

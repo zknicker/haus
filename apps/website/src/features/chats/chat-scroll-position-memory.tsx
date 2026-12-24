@@ -3,7 +3,7 @@ import {
     useMessageScroller,
     useMessageScrollerScrollable,
 } from '../../components/chats/message-scroller.tsx';
-import { useViewShown, useViewShownChange } from '../../hooks/desktop-tabs/view-shown.ts';
+import { useViewShown, useViewShownChange } from '../../hooks/desktop-panes/view-shown.ts';
 
 export type ChatScrollPosition =
     | { atEnd: true }

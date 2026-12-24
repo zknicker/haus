@@ -19,13 +19,18 @@ afterAll(async () => {
     await server?.stop();
 });
 
-test('leaves the macOS desktop strip to the traffic lights', async () => {
+test('the desktop strip holds the window’s Back and Forward in place of the Haus mark', async () => {
     const page = await browser.newPage();
     try {
         await page.goto(server.url.href);
-        await page.locator('.app-shell-titlebar-strip').waitFor({ state: 'attached' });
-        expect(await page.locator('.app-shell-titlebar-mark').count()).toBe(0);
-        expect(await page.locator('.haus-ghost').count()).toBe(0);
+        const strip = page.locator('.app-shell-titlebar-strip');
+        const back = strip.getByRole('button', { name: 'Back' });
+        const forward = strip.getByRole('button', { name: 'Forward' });
+        await back.click();
+        expect(await back.isDisabled()).toBe(true);
+        expect(await forward.isEnabled()).toBe(true);
+        expect(await strip.getByRole('button', { name: 'Hide sidebar' }).count()).toBe(1);
+        expect(await page.getByRole('link', { name: 'Haus' }).count()).toBe(0);
     } finally {
         await page.close();
     }

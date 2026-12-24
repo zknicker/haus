@@ -6,7 +6,6 @@ import { type ChatNavigationEntry, useChatNavigationEntry } from '../../hooks/se
 import { usePreloadChat } from '../../hooks/servers/use-preload-chat.ts';
 import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
 import { usePressNavigationWith } from '../../hooks/shell/use-press-navigation.ts';
-import { cn } from '../../lib/utils.ts';
 import { serverChatRoute } from '../servers/server-routes.ts';
 import { ChatNavigationContextMenu } from './chat-navigation-context-menu.tsx';
 import { chatNavigationName } from './chat-navigation-name.ts';
@@ -99,10 +98,7 @@ export function ChatNavigationRowContent({
             </Sidebar.MenuIcon>
             <Sidebar.MenuItemContent>
                 <Sidebar.MenuLabel
-                    className={cn(
-                        'ms-[2px]',
-                        chat.unreadCount > 0 && 'text-foreground font-semibold'
-                    )}
+                    className={chat.unreadCount > 0 ? 'text-foreground font-semibold' : undefined}
                 >
                     {name}
                 </Sidebar.MenuLabel>

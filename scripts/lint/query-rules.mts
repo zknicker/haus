@@ -33,8 +33,7 @@ const polling = {
 };
 
 const broadRefetch = {
-    'apps/website/src/features/shell/use-tab-menu-bar.ts':
-        'the human pressed Reload in the desktop Tab menu',
+    'apps/website/src/hooks/desktop-panes/use-pane-shortcuts.ts': 'the human pressed Reload',
     'apps/website/src/lib/query-cache-handoff.ts':
         "refetchType 'none': marks a handed-off cache stale without fetching anything",
 };

@@ -1,15 +1,16 @@
 import type { BrowserTab } from '../../lib/desktop-browser.ts';
-import type { DesktopTabsApi } from '../desktop-tabs/desktop-tabs-context.ts';
-import { currentLocation, type TabHistory } from '../desktop-tabs/desktop-tabs-model.ts';
+import type { DesktopPaneCommands } from '../desktop-panes/desktop-panes-context.ts';
+import { currentEntry } from '../desktop-panes/page-history.ts';
+import type { PageHistory, PaneSide } from '../desktop-panes/panes-model.ts';
 import type { BrowserViews } from './browser-views-context.ts';
 
 export type HistoryDirection = 'back' | 'forward';
 
-export type PageHistoryStep = { kind: 'view' } | { kind: 'tab'; delta: -1 | 1 } | null;
+export type PageHistoryStep = { kind: 'view' } | { delta: -1 | 1; kind: 'pane' } | null;
 
 export function pageHistoryStep(input: {
     direction: HistoryDirection;
-    history: TabHistory;
+    history: PageHistory;
     view: Pick<BrowserTab, 'canGoBack' | 'canGoForward'> | null;
 }) {
     const { direction, history, view } = input;
@@ -20,27 +21,27 @@ export function pageHistoryStep(input: {
     const delta = back ? -1 : 1;
     const index = history.index + delta;
     return (
-        index >= 0 && index < history.entries.length ? { kind: 'tab', delta } : null
+        index >= 0 && index < history.entries.length ? { delta, kind: 'pane' } : null
     ) satisfies PageHistoryStep;
 }
 
 export function stepPageHistory(input: {
     direction: HistoryDirection;
-    tabId: string;
-    tabs: Pick<DesktopTabsApi, 'go' | 'tab'>;
+    pane: PaneSide;
+    panes: Pick<DesktopPaneCommands, 'go' | 'store'>;
     views: BrowserViews | null;
 }) {
-    const { direction, tabId, tabs, views } = input;
-    const tab = tabs.tab(tabId);
-    if (!tab) {
+    const { direction, pane, panes, views } = input;
+    const history = panes.store.latest()[pane];
+    if (!history) {
         return;
     }
-    const location = currentLocation(tab);
+    const { location } = currentEntry(history);
     const view = location.kind === 'browser' ? (views?.views.get(location.viewId) ?? null) : null;
-    const step = pageHistoryStep({ direction, history: tab.history, view });
+    const step = pageHistoryStep({ direction, history, view });
     if (step?.kind === 'view' && view) {
         views?.command({ kind: 'navigate', action: direction, id: view.id });
-    } else if (step?.kind === 'tab') {
-        tabs.go(tabId, step.delta);
+    } else if (step?.kind === 'pane') {
+        panes.go(pane, step.delta);
     }
 }

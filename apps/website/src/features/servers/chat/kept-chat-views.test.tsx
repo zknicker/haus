@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import * as React from 'react';
 import type { Root } from 'react-dom/client';
-import { TabIdContext, useTabPresence } from '../../../hooks/desktop-tabs/tab-presence.ts';
-import { useDesktopPageOpeners } from '../../../hooks/desktop-tabs/use-desktop-page-openers.ts';
+import { PaneContext, usePanePresence } from '../../../hooks/desktop-panes/pane-presence.ts';
+import { useDesktopPageOpeners } from '../../../hooks/desktop-panes/use-desktop-page-openers.ts';
 import { installFakeDom } from '../../../test-support/fake-dom.ts';
 import { PageTopbar, ShellTopbar, TopbarProvider } from '../../shell/shell-topbar.tsx';
 import { KeptChatViews, keepChatView } from './kept-chat-views.tsx';
@@ -36,7 +36,7 @@ function FakeChatView({ chatId }: { chatId: string }) {
         mounts[chatId] = (mounts[chatId] ?? 0) + 1;
         return null;
     });
-    const { shown } = useTabPresence();
+    const { shown } = usePanePresence();
     shownByChat[chatId] = shown;
     React.useEffect(() => {
         if (shown) {
@@ -85,7 +85,7 @@ test('a hidden kept view takes its band (a portal) off screen in the same commit
     const show = (chatId: string) =>
         act(() =>
             root.render(
-                <TabIdContext value="tab">
+                <PaneContext value="primary">
                     <TopbarProvider>
                         <ShellTopbar />
                         <KeptChatViews
@@ -98,7 +98,7 @@ test('a hidden kept view takes its band (a portal) off screen in the same commit
                             serverId="s"
                         />
                     </TopbarProvider>
-                </TabIdContext>
+                </PaneContext>
             )
         );
 
@@ -124,13 +124,13 @@ const visibleBands: (node: Node, hidden?: boolean) => string[] = (node, hidden =
 
 const openerRenders: Record<string, number> = {};
 
-const TabIdReader = React.memo(function TabIdReader({ chatId }: { chatId: string }) {
+const PaneReader = React.memo(function PaneReader({ chatId }: { chatId: string }) {
     useDesktopPageOpeners();
     openerRenders[chatId] = (openerRenders[chatId] ?? 0) + 1;
     return null;
 });
 
-test('showing or hiding a kept view does not re-render its tab-id readers', async () => {
+test('showing or hiding a kept view does not re-render what reads its side', async () => {
     const { act } = React;
     const { createRoot } = await import('react-dom/client');
     const container = document.createElement('div');
@@ -138,13 +138,13 @@ test('showing or hiding a kept view does not re-render its tab-id readers', asyn
     const show = (chatId: string) =>
         act(() =>
             root.render(
-                <TabIdContext value="t1">
+                <PaneContext value="primary">
                     <KeptChatViews
                         chatId={chatId}
-                        renderChat={(id) => <TabIdReader chatId={id} />}
+                        renderChat={(id) => <PaneReader chatId={id} />}
                         serverId="s"
                     />
-                </TabIdContext>
+                </PaneContext>
             )
         );
 

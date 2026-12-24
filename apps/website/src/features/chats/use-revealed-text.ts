@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useViewShown } from '../../hooks/desktop-tabs/view-shown.ts';
+import { useViewShown } from '../../hooks/desktop-panes/view-shown.ts';
 
 const defaultCatchUpWindowMs = 650;
 const defaultMaxRevealCharsPerFrame = 12;

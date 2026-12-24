@@ -1,21 +1,21 @@
 import * as React from 'react';
-import { useDesktopPageOpeners } from '../../../hooks/desktop-tabs/use-desktop-page-openers.ts';
+import { useDesktopPageOpeners } from '../../../hooks/desktop-panes/use-desktop-page-openers.ts';
 import { setChatSidePane, useChatSidePane } from '../../../hooks/pane/use-chat-side-pane.ts';
 
 export function useChatFilesPane(chatId: string) {
-    const openFilesTab = useDesktopPageOpeners()?.openFiles;
+    const openFilesPage = useDesktopPageOpeners()?.openFiles;
     const activeSidePane = useChatSidePane(chatId);
     const [visible, setVisible] = React.useState(false);
 
     const open = React.useCallback(() => {
         routeChatFilesOpen(chatId, {
-            openFilesTab,
+            openFilesPage,
             openPanel: () => {
                 setChatSidePane(chatId, 'files');
                 setVisible(true);
             },
         });
-    }, [chatId, openFilesTab]);
+    }, [chatId, openFilesPage]);
     const close = React.useCallback(() => {
         setVisible(false);
         setChatSidePane(chatId, 'artifact');
@@ -31,12 +31,12 @@ export function useChatFilesPane(chatId: string) {
 export function routeChatFilesOpen(
     chatId: string,
     {
-        openFilesTab,
+        openFilesPage,
         openPanel,
-    }: { openFilesTab: ((chatId: string) => void) | undefined; openPanel: () => void }
+    }: { openFilesPage: ((chatId: string) => void) | undefined; openPanel: () => void }
 ) {
-    if (openFilesTab) {
-        openFilesTab(chatId);
+    if (openFilesPage) {
+        openFilesPage(chatId);
     } else {
         openPanel();
     }

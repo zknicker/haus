@@ -1,6 +1,6 @@
 'use strict';
 
-const { tabMenuItems, windowMenu, zoomMenuItems } = require('./browser-menu-items.cjs');
+const { closeMenuItems, windowMenu, zoomMenuItems } = require('./browser-menu-items.cjs');
 
 function installAppMenu({ app, BrowserWindow, Menu, actions, platform = process.platform }) {
     const states = new WeakMap();
@@ -23,14 +23,7 @@ function installAppMenu({ app, BrowserWindow, Menu, actions, platform = process.
             if (!isMenuState(value)) {
                 throw new Error('Invalid menu state.');
             }
-            const { sidebarOpen, tabs } = value;
-            states.set(window, {
-                ...states.get(window),
-                ...(sidebarOpen === undefined ? {} : { sidebarOpen }),
-                ...(tabs
-                    ? { tabs: Object.fromEntries(tabFlags.map((flag) => [flag, tabs[flag]])) }
-                    : {}),
-            });
+            states.set(window, { sidebarOpen: value.sidebarOpen });
             install();
         },
     };
@@ -55,7 +48,8 @@ function appMenuTemplate({ actions, appName, platform, state }) {
                     id: 'new-window',
                     label: 'New Window',
                 },
-                ...tabMenuItems(actions.run),
+                { type: 'separator' },
+                ...closeMenuItems(actions.run),
             ],
         },
         {
@@ -95,7 +89,6 @@ function appMenuTemplate({ actions, appName, platform, state }) {
                 },
             ],
         },
-        { label: 'Tab', submenu: tabCommandItems(actions.run, state.tabs) },
         windowMenu(platform),
         {
             label: 'Developer',
@@ -115,24 +108,6 @@ function appMenuTemplate({ actions, appName, platform, state }) {
             ],
         },
         { role: 'help', submenu: [{ click: actions.openWebsite, label: 'Haus Website' }] },
-    ];
-}
-
-function tabCommandItems(run, tabs) {
-    const item = (label, action, enabled, accelerator) => ({
-        ...(accelerator ? { accelerator } : {}),
-        click: () => run(action),
-        id: action,
-        enabled: tabs?.[enabled] === true,
-        label,
-    });
-    return [
-        item('Select Next Tab', 'next-tab', 'selectOther', 'Alt+CmdOrCtrl+Right'),
-        item('Select Previous Tab', 'previous-tab', 'selectOther', 'Alt+CmdOrCtrl+Left'),
-        { type: 'separator' },
-        item('Duplicate Tab', 'duplicate-tab', 'duplicate'),
-        item('Move Tab to New Window', 'move-tab-to-new-window', 'moveToNewWindow'),
-        item('Move Tab to Other Pane', 'move-tab-to-other-pane', 'moveToOtherPane'),
     ];
 }
 
@@ -182,19 +157,8 @@ function appNameMenu(appName, actions) {
     };
 }
 
-const tabFlags = ['duplicate', 'moveToNewWindow', 'moveToOtherPane', 'selectOther'];
-
 function isMenuState(value) {
-    if (typeof value !== 'object' || value === null) {
-        return false;
-    }
-    const { sidebarOpen, tabs } = value;
-    const tabsValid =
-        tabs === undefined ||
-        (typeof tabs === 'object' &&
-            tabs !== null &&
-            tabFlags.every((flag) => typeof tabs[flag] === 'boolean'));
-    return tabsValid && (sidebarOpen === undefined || typeof sidebarOpen === 'boolean');
+    return typeof value?.sidebarOpen === 'boolean';
 }
 
-module.exports = { appMenuTemplate, installAppMenu, isMenuState };
+module.exports = { appMenuTemplate, installAppMenu };

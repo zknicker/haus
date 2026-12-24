@@ -6,26 +6,60 @@ import type * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/ui/icon.tsx';
 import { useTask } from '../../hooks/tasks/use-task.ts';
-import { AgentPanel } from '../agent-panel/agent-panel.tsx';
+import { TaskSidePanel } from '../agent-panel/task/task-panel.tsx';
+import { useTaskPanel } from '../agent-panel/task/use-task-panel.ts';
+import { PullRequestPanelContext } from '../pull-requests/pull-request-panel.ts';
 import { useServerContext } from '../servers/server-context.ts';
 import { tasksRoute } from '../servers/server-routes.ts';
 import { PageColumn } from '../shell/page-column.tsx';
 import { TaskConversation } from './conversation/task-conversation.tsx';
 import { TaskHistoryDetails } from './details/task-history-details.tsx';
+import { TaskPlaceLine } from './task-place-line.tsx';
 import { TaskWorkPanel } from './work/task-work-panel.tsx';
 
 export { TaskBandControls } from './task-band-controls.tsx';
 
 export function TaskPage({ shortId }: { shortId: string }) {
     const { server } = useServerContext();
+    const task = useTask(server.id, { shortId }).data;
+    if (!task?.chatId) {
+        return <TaskPlace shortId={shortId} />;
+    }
     return (
-        <TaskPlace shortId={shortId}>
-            <AgentPanel server={server} subject={{ kind: 'task', shortId }} />
-        </TaskPlace>
+        <TaskPullRequestPanel task={task}>
+            <TaskPlace header={<TaskPlaceLine task={task} />} shortId={shortId}>
+                <TaskSidePanel server={server} task={task} />
+            </TaskPlace>
+        </TaskPullRequestPanel>
     );
 }
 
-export function TaskPlace({ children, shortId }: { children?: React.ReactNode; shortId: string }) {
+function TaskPullRequestPanel({ children, task }: { children: React.ReactNode; task: TaskDetail }) {
+    const { show } = useTaskPanel(task);
+    return (
+        <PullRequestPanelContext
+            value={(url) => {
+                const own = task.pullRequests.some((reading) => reading.url === url);
+                if (own) {
+                    show({ tab: 'pull-request', url });
+                }
+                return own;
+            }}
+        >
+            {children}
+        </PullRequestPanelContext>
+    );
+}
+
+export function TaskPlace({
+    children,
+    header,
+    shortId,
+}: {
+    children?: React.ReactNode;
+    header?: React.ReactNode;
+    shortId: string;
+}) {
     const { server } = useServerContext();
     const task = useTask(server.id, { shortId });
 
@@ -51,6 +85,7 @@ export function TaskPlace({ children, shortId }: { children?: React.ReactNode; s
                     captainId={task.data.captainId}
                     chatId={task.data.chatId}
                     createdBy={task.data.createdBy}
+                    header={header}
                     taskId={task.data.id}
                     origin={task.data.origin}
                     parentTask={parentTask}
@@ -67,7 +102,7 @@ export function TaskPlace({ children, shortId }: { children?: React.ReactNode; s
 
 function TaskHistoryView({ task }: { task: TaskDetail }) {
     return (
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto" data-page-scroll="">
             <PageColumn>
                 <TaskHistoryDetails task={task} />
                 <TaskWorkPanel task={task} />

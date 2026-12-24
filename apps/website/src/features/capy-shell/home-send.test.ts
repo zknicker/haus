@@ -3,6 +3,7 @@ import { homeSendErrorMessage, homeSendFailedMessage, planHomeTask } from './hom
 
 const ask = {
     attachments: [],
+    captainId: null,
     computerId: 'cmp_mini',
     model: 'claude-opus-5-5',
     projectChatId: 'cht_eng',
@@ -44,6 +45,13 @@ test('a Home ask starts a Task in its Project with the prompt as its first messa
         requestId: 'req_1',
         serverId: 'srv_haus',
     });
+});
+
+test('a Home ask for a Captain names that Captain', () => {
+    expect(planHomeTask({ ...ask, captainId: 'agt_forge', text: 'Ship it' }, [])).toMatchObject({
+        captainId: 'agt_forge',
+    });
+    expect(planHomeTask({ ...ask, text: 'Ship it' }, [])).not.toHaveProperty('captainId');
 });
 
 test('with no Machine picked the Project default applies', () => {

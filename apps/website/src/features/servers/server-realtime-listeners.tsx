@@ -20,6 +20,7 @@ import { useModelConnectionsStream } from '../../hooks/realtime/use-model-connec
 import { useProjectUpdateStream } from '../../hooks/realtime/use-project-update-stream.ts';
 import { useReminderStream } from '../../hooks/realtime/use-reminder-stream.ts';
 import { useRepoUpdateStream } from '../../hooks/realtime/use-repo-update-stream.ts';
+import { useTaskCheckoutsStream } from '../../hooks/realtime/use-task-checkouts-stream.ts';
 import { useTaskCreatedStream } from '../../hooks/realtime/use-task-created-stream.ts';
 import { useTaskFollowStream } from '../../hooks/realtime/use-task-follow-stream.ts';
 import { useTaskLabelStream } from '../../hooks/realtime/use-task-label-stream.ts';
@@ -42,6 +43,7 @@ export const ServerRealtimeListeners = React.memo(function ServerRealtimeListene
             <ClaimChangeStream serverId={serverId} />
             <DecisionChangedStream serverId={serverId} />
             <DevServersStream serverId={serverId} />
+            <TaskCheckoutsStream serverId={serverId} />
             <TaskLabelStream serverId={serverId} />
             <TaskCreatedStream serverId={serverId} />
             <TaskUpdatedStream serverId={serverId} />
@@ -95,6 +97,11 @@ function DecisionChangedStream({ serverId }: StreamProps) {
 
 function DevServersStream({ serverId }: StreamProps) {
     useDevServersStream(serverId);
+    return null;
+}
+
+function TaskCheckoutsStream({ serverId }: StreamProps) {
+    useTaskCheckoutsStream(serverId);
     return null;
 }
 

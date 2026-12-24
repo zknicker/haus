@@ -1,16 +1,23 @@
 import type { Agent, Chat } from '@haus/api';
 import { toast } from '@heroui/react';
 import {
+    Activity03Icon,
     ArchiveIcon,
+    CheckListIcon,
     CommandIcon,
     ComputerIcon,
     CopyLinkIcon,
     CursorTextIcon,
+    Folder01Icon,
     Home01Icon,
+    Search01Icon,
+    TaskDone01Icon,
     UserCircleIcon,
+    UserMultiple02Icon,
 } from '@hugeicons-pro/core-stroke-rounded';
 import {
     activityRoute,
+    appLink,
     driveRoute,
     issuesRoute,
     serverArchivedChatsRoute,
@@ -22,11 +29,11 @@ import {
     tasksRoute,
 } from '../features/servers/server-routes.ts';
 import { settingsNavItems } from '../features/settings/layout/navigation.ts';
-import { getRouteTabIcon } from '../features/shell/route-tab-presentation.tsx';
-import { isRailSection, railShortcutText } from '../features/shortcuts/rail-shortcuts.ts';
+import { isNavSection, sectionShortcutText } from '../features/shortcuts/section-shortcuts.ts';
 import { isMacPlatform } from '../hooks/browser/browser-shortcut-keys.ts';
 import { writeClipboardText } from '../lib/clipboard.ts';
 import { requestChatComposerFocus } from './chat-composer-focus.ts';
+import { getCurrentChatId } from './current-chat-id.ts';
 import type { AppCommand, AppCommandGroup } from './types.ts';
 import { filterCommandGroups } from './types.ts';
 
@@ -57,17 +64,10 @@ export function buildCommandGroups(context: CommandContext) {
     return filterCommandGroups(groups);
 }
 
-export function getCurrentChatId(pathname: string, serverSlug: string) {
-    const prefix = `/s/${serverSlug}/chats/`;
-    return pathname.startsWith(prefix)
-        ? decodeURIComponent(pathname.slice(prefix.length).split('/')[0] ?? '')
-        : null;
-}
-
 function buildNavigationGroup(context: CommandContext) {
     const routes = [
         {
-            icon: getRouteTabIcon('search'),
+            icon: Search01Icon,
             id: 'search',
             route: serverSearchRoute(context.serverSlug),
             title: 'Search',
@@ -79,31 +79,31 @@ function buildNavigationGroup(context: CommandContext) {
             title: 'Home',
         },
         {
-            icon: getRouteTabIcon('issues'),
+            icon: TaskDone01Icon,
             id: 'issues',
             route: issuesRoute(context.serverSlug),
             title: 'Work · Issues',
         },
         {
-            icon: getRouteTabIcon('tasks'),
+            icon: CheckListIcon,
             id: 'tasks',
             route: tasksRoute(context.serverSlug),
             title: 'Find tasks',
         },
         {
-            icon: getRouteTabIcon('artifacts'),
+            icon: Folder01Icon,
             id: 'drive',
             route: driveRoute(context.serverSlug),
             title: 'Drive',
         },
         {
-            icon: getRouteTabIcon('activity'),
+            icon: Activity03Icon,
             id: 'activity',
             route: activityRoute(context.serverSlug),
             title: 'Activity',
         },
         {
-            icon: getRouteTabIcon('members'),
+            icon: UserMultiple02Icon,
             id: 'members',
             route: serverSettingsSectionRoute(context.serverSlug, 'members'),
             title: 'Members',
@@ -130,8 +130,8 @@ function buildNavigationGroup(context: CommandContext) {
                             context.navigate(item.route);
                         }
                     },
-                    shortcut: isRailSection(item.id)
-                        ? railShortcutText(item.id, isMacPlatform())
+                    shortcut: isNavSection(item.id)
+                        ? sectionShortcutText(item.id, isMacPlatform())
                         : undefined,
                     title: item.title,
                 }) satisfies AppCommand
@@ -220,7 +220,7 @@ function buildCurrentChatGroup(context: CommandContext, currentChat: Chat) {
                 id: 'current-chat.copy-link',
                 keywords: ['chat', 'copy', 'link', 'url'],
                 run: async () => {
-                    await writeClipboardText(window.location.href);
+                    await writeClipboardText(appLink(context.pathname));
                     toast.success('Chat link copied');
                 },
                 title: 'Copy Chat Link',

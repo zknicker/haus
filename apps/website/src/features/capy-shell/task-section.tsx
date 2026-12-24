@@ -22,7 +22,7 @@ export function TaskSection({
     const visible = React.useMemo(() => visibleTaskRows(tasks, folded), [tasks, folded]);
 
     return (
-        <CapySection label="Tasks">
+        <CapySection id="tasks" label="Tasks">
             <Sidebar.Menu aria-label="Tasks">
                 {visible.map(({ task, hidden }) => (
                     <OpenTaskNavigationRow

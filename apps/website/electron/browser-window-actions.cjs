@@ -20,7 +20,7 @@ function runBrowserWindowAction(window, workspace, action) {
         return;
     }
     switch (action) {
-        case 'close-tab':
+        case 'close':
             if (app.isCrashed()) {
                 window.close();
                 return;
@@ -30,16 +30,12 @@ function runBrowserWindowAction(window, workspace, action) {
         case 'close-window':
             window.close();
             return;
-        case 'new-tab':
-            app.focus();
-            app.send('desktop:window:new-tab');
-            return;
         case 'settings':
             app.focus();
             app.send('desktop:settings:open');
             return;
         case 'find':
-            if (!workspace?.hasActiveTab()) {
+            if (!workspace?.hasFocusedPage()) {
                 app.send('desktop:search:open');
                 return;
             }
@@ -48,7 +44,7 @@ function runBrowserWindowAction(window, workspace, action) {
             break;
     }
     app.focus();
-    app.send('desktop:browser:shortcut', action);
+    app.send('desktop:browser:shortcut', action, workspace?.viewId);
 }
 
 function zoomApp(app, action) {

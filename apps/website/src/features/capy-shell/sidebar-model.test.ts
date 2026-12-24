@@ -56,7 +56,7 @@ const sources = (fields: Partial<CapySidebarSources>) =>
         ...fields,
     }) satisfies CapySidebarSources;
 
-test('the sidebar runs Projects, Captains, open Tasks, then People', () => {
+test('the sidebar runs Captains, Projects, open Tasks, then People', () => {
     const sections = buildCapySidebar(
         sources({
             chats: [
@@ -67,8 +67,8 @@ test('the sidebar runs Projects, Captains, open Tasks, then People', () => {
         })
     );
     expect(sections).toEqual([
-        { chatIds: ['eng'], kind: 'projects', teamRoomId: null },
         { agentDmChatIds: {}, agentIds: ['forge', 'orbit'], kind: 'captains' },
+        { chatIds: ['eng'], kind: 'projects', teamRoomId: null },
         { kind: 'open-tasks', tasks: [{ chatId: null, shortId: 'eng00001', taskId: 't1' }] },
         { chatIds: ['dm-ada'], kind: 'people' },
     ]);
@@ -76,8 +76,8 @@ test('the sidebar runs Projects, Captains, open Tasks, then People', () => {
 
 test('a new Haus with no Captains and no Projects keeps both sections with nothing in them', () => {
     expect(buildCapySidebar(sources({ agentIds: [], chats: [] }))).toEqual([
-        { chatIds: [], kind: 'projects', teamRoomId: null },
         { agentDmChatIds: {}, agentIds: [], kind: 'captains' },
+        { chatIds: [], kind: 'projects', teamRoomId: null },
     ]);
 });
 
@@ -87,12 +87,12 @@ test('one Project and no Captain, or one Captain and no Project, keeps the empty
             sources({ agentIds: [], chats: [chat({ id: 'eng', kind: 'channel', name: 'eng' })] })
         )
     ).toEqual([
-        { chatIds: ['eng'], kind: 'projects', teamRoomId: null },
         { agentDmChatIds: {}, agentIds: [], kind: 'captains' },
+        { chatIds: ['eng'], kind: 'projects', teamRoomId: null },
     ]);
     expect(buildCapySidebar(sources({ agentIds: ['forge'], chats: [] }))).toEqual([
-        { chatIds: [], kind: 'projects', teamRoomId: null },
         { agentDmChatIds: {}, agentIds: ['forge'], kind: 'captains' },
+        { chatIds: [], kind: 'projects', teamRoomId: null },
     ]);
 });
 
@@ -106,8 +106,8 @@ test('#all is the team room, pinned first under Projects but not a Project', () 
         })
     );
     expect(sections).toEqual([
-        { chatIds: ['eng'], kind: 'projects', teamRoomId: 'all' },
         { agentDmChatIds: {}, agentIds: ['forge', 'orbit'], kind: 'captains' },
+        { chatIds: ['eng'], kind: 'projects', teamRoomId: 'all' },
     ]);
 });
 
@@ -120,7 +120,7 @@ test('People and open Tasks are hidden when there are none', () => {
             ],
         })
     );
-    expect(sections.map((section) => section.kind)).toEqual(['projects', 'captains']);
+    expect(sections.map((section) => section.kind)).toEqual(['captains', 'projects']);
 });
 
 test('a Captain row shows its working state and counts its DM unread', () => {

@@ -1,11 +1,10 @@
 import * as React from 'react';
-import { useTabPresence } from '../../hooks/desktop-tabs/tab-presence.ts';
-import { useViewShown } from '../../hooks/desktop-tabs/view-shown.ts';
+import { usePanePresence } from '../../hooks/desktop-panes/pane-presence.ts';
+import { useViewShown } from '../../hooks/desktop-panes/view-shown.ts';
 import { isAgentPanelKey } from './agent-panel-key.ts';
-import { toggleAgentPanel } from './agent-panel-store.ts';
 
-export function AgentPanelShortcut({ panelKey }: { panelKey: string }) {
-    const presence = useTabPresence();
+export function AgentPanelShortcut({ onToggle }: { onToggle: () => void }) {
+    const presence = usePanePresence();
     const viewShown = useViewShown();
     const active = presence.shown && presence.focusedPane;
     const onKeyDown = React.useEffectEvent((event: KeyboardEvent) => {
@@ -14,7 +13,7 @@ export function AgentPanelShortcut({ panelKey }: { panelKey: string }) {
         }
         event.preventDefault();
         if (!event.repeat) {
-            toggleAgentPanel(panelKey);
+            onToggle();
         }
     });
     React.useEffect(() => {

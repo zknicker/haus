@@ -5,21 +5,15 @@ import {
     appSidebarWidthLimits,
     useAppSidebarWidth,
 } from '../../hooks/shell/use-app-sidebar-width.ts';
+import { useIsDesktopApp } from '../../hooks/shell/use-is-desktop-app.ts';
 import { HalloweenSky } from './halloween-sky.tsx';
-import { SidebarTitlebarStrip } from './sidebar-titlebar-strip.tsx';
+import { SidebarMark } from './sidebar-mark.tsx';
 import { ThemeRoofline } from './theme-roofline/theme-roofline.tsx';
+import { WindowControls } from './window-controls.tsx';
 
 const sidebarDensity = 'var(--spacing-compact)';
 
 export type ShellSidebarPageId = 'members' | 'server' | 'settings' | 'tasks';
-
-export type SidebarSurface = 'macos-desktop' | 'web';
-
-const SidebarSurfaceContext = React.createContext<SidebarSurface>('web');
-
-export function useSidebarSurface() {
-    return React.useContext(SidebarSurfaceContext);
-}
 
 interface ShellSidebarPageProps {
     ariaLabel: string;
@@ -42,7 +36,7 @@ export function ShellSidebar({
     slug: string;
 }) {
     const sidebarWidth = useAppSidebarWidth();
-    const surface = resolveSidebarSurface();
+    const desktop = useIsDesktopApp();
     let activePageContent: ShellSidebarPageProps | undefined;
     React.Children.forEach(children, (child) => {
         if (child === null) {
@@ -60,8 +54,21 @@ export function ShellSidebar({
         throw new Error(`ShellSidebar is missing its active ${activePage} page.`);
     }
 
+    const content = (
+        <>
+            {activePageContent.header}
+            <div
+                className="contents"
+                style={{ '--spacing': sidebarDensity } as React.CSSProperties}
+            >
+                {activePageContent.children}
+            </div>
+            {footer ? <Sidebar.Footer>{footer}</Sidebar.Footer> : null}
+        </>
+    );
+
     return (
-        <SidebarSurfaceContext.Provider value={surface}>
+        <>
             <Sidebar aria-label={activePageContent.ariaLabel} className="relative">
                 <ResizablePaneRail
                     aria-label="Resize sidebar"
@@ -75,33 +82,16 @@ export function ShellSidebar({
                     title="Resize sidebar"
                     width={sidebarWidth.width}
                 />
-                {surface === 'web' ? <HalloweenSky placement="sidebar" /> : null}
-                {surface === 'web' ? <ThemeRoofline placement="sidebar" /> : null}
-                <SidebarTitlebarStrip
-                    leadsWithMark={surface === 'web'}
-                    markHref={markHref}
-                    slug={slug}
-                />
-                {activePageContent.header}
-                <div
-                    className="contents"
-                    style={{ '--spacing': sidebarDensity } as React.CSSProperties}
-                >
-                    {activePageContent.children}
+                <HalloweenSky />
+                <ThemeRoofline />
+                <div className="app-shell-titlebar-strip" data-window-drag-region="">
+                    {desktop ? <WindowControls /> : <SidebarMark markHref={markHref} slug={slug} />}
                 </div>
-                {footer ? <Sidebar.Footer>{footer}</Sidebar.Footer> : null}
+                {content}
             </Sidebar>
-        </SidebarSurfaceContext.Provider>
+            {desktop ? null : <Sidebar.Mobile>{content}</Sidebar.Mobile>}
+        </>
     );
-}
-
-function resolveSidebarSurface() {
-    if (typeof document === 'undefined') {
-        return 'web' satisfies SidebarSurface;
-    }
-    return (
-        document.documentElement.classList.contains('macos-electron') ? 'macos-desktop' : 'web'
-    ) satisfies SidebarSurface;
 }
 
 export function ShellSidebarPage({ children }: ShellSidebarPageProps) {
@@ -111,15 +101,9 @@ export function ShellSidebarPage({ children }: ShellSidebarPageProps) {
 export function ShellSidebarPageContent({
     children,
     className,
-    sourceTabId = null,
 }: {
     children: React.ReactNode;
     className?: string;
-    sourceTabId?: string | null;
 }) {
-    return (
-        <Sidebar.Content className={className} data-source-tab-id={sourceTabId ?? undefined}>
-            {children}
-        </Sidebar.Content>
-    );
+    return <Sidebar.Content className={className}>{children}</Sidebar.Content>;
 }

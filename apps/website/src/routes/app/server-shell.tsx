@@ -1,12 +1,13 @@
 import type { Chat } from '@haus/api';
-import { AppLayout } from '@heroui-pro/react';
+import { AppLayout, useSidebar } from '@heroui-pro/react';
 import * as React from 'react';
 import { useLocation } from 'react-router-dom';
-import { AppShell, AppShellDragRegion } from '../../components/ui/app-shell.tsx';
+import { AppShell } from '../../components/ui/app-shell.tsx';
 import { AgentAvatarTheme } from '../../features/agents/agent-avatar-theme.tsx';
 import { CapyAccountMenu } from '../../features/capy-shell/capy-account-menu.tsx';
-import { CapyRailSections } from '../../features/capy-shell/capy-rail-sections.tsx';
+import { CapyShellKeys } from '../../features/capy-shell/capy-shell-keys.tsx';
 import { CapySidebarHeader } from '../../features/capy-shell/capy-sidebar-header.tsx';
+import { CapySidebarNav } from '../../features/capy-shell/capy-sidebar-nav.tsx';
 import { CapySidebar } from '../../features/capy-shell/capy-sidebar.tsx';
 import { CaptainProfileHost } from '../../features/members/agent-profile/captain-profile-host.tsx';
 import { AgentLifecycleProvider } from '../../features/servers/agent-lifecycle.tsx';
@@ -15,11 +16,8 @@ import { ServerRealtimeListeners } from '../../features/servers/server-realtime-
 import { serverRoute } from '../../features/servers/server-routes.ts';
 import { CommandMenu } from '../../features/shell/server-command-menu.tsx';
 import { SettingsSidebar } from '../../features/shell/settings-sidebar.tsx';
-import { ShellRail } from '../../features/shell/shell-rail.tsx';
 import { ShellSidebar, ShellSidebarPage } from '../../features/shell/shell-sidebar.tsx';
-import { ShellTopbar } from '../../features/shell/shell-topbar.tsx';
 import { useSettingsReturn } from '../../features/shell/use-settings-return.ts';
-import { WindowBand } from '../../features/shell/window-band.tsx';
 import { HausUpdateFooterContainer } from '../../features/updates/haus-update-footer-container.tsx';
 import { AgentActivityProvider } from '../../hooks/agents/use-current-agent-activity.tsx';
 import { SyncHumanIdentity } from '../../hooks/servers/sync-human-identity.tsx';
@@ -30,6 +28,7 @@ import {
     useDesktopSidebarToggle,
 } from '../../hooks/shell/use-app-sidebar-open.ts';
 import { useAppSidebarWidth } from '../../hooks/shell/use-app-sidebar-width.ts';
+import { useIsDesktopApp } from '../../hooks/shell/use-is-desktop-app.ts';
 import { useSettingsOpener } from '../../hooks/shell/use-settings-opener.ts';
 import { useStableNavigate } from '../../hooks/shell/use-stable-navigate.ts';
 import type { ServerDetail } from '../../lib/haus-server.tsx';
@@ -46,7 +45,6 @@ import {
 interface ServerShellProps {
     main: React.ReactNode;
     server: ServerDetail;
-    topbarInWindow: boolean;
 }
 
 export function ServerShell(props: ServerShellProps) {
@@ -57,7 +55,7 @@ export function ServerShell(props: ServerShellProps) {
     );
 }
 
-function ServerChrome({ main, server, topbarInWindow }: ServerShellProps) {
+function ServerChrome({ main, server }: ServerShellProps) {
     const { slug } = server;
     const location = useLocation();
     const navigate = useStableNavigate();
@@ -92,64 +90,40 @@ function ServerChrome({ main, server, topbarInWindow }: ServerShellProps) {
         <AppShell className="w-full">
             <ServerRealtimeListeners server={server} />
             <SyncHumanIdentity serverId={server.id} />
-            {topbarInWindow ? null : <AppShellDragRegion />}
             <CommandMenu server={server} />
-            {topbarInWindow ? (
-                <WindowBand>
-                    <ShellTopbar />
-                </WindowBand>
-            ) : null}
-            <div className="app-shell-body flex min-h-0 flex-1">
-                <AgentLifecycleProvider serverId={server.id}>
-                    <AgentActivityProvider serverId={server.id}>
-                        <CaptainProfileHost
-                            onDeleted={() => navigate(serverRoute(slug))}
-                            slug={slug}
-                        />
-                        <SidebarNavigateProvider>
-                            <ShellRail
-                                bottom={
-                                    <CapyAccountMenu
-                                        onOpenSettings={openSettings}
-                                        onPreloadSettings={preloadSettings}
-                                        serverId={server.id}
-                                        settingsShortcut={topbarInWindow ? '⌘,' : undefined}
-                                    />
-                                }
-                                top={<CapyRailSections serverId={server.id} slug={slug} />}
-                            />
-                        </SidebarNavigateProvider>
-                        <ResizableAppLayout
-                            navigate={navigate}
-                            sidebar={
-                                <SidebarNavigateProvider>
-                                    <ServerSidebar
-                                        activeSidebarPage={activeSidebarPage}
-                                        canOperate={canOperate}
-                                        serverId={server.id}
-                                        slug={slug}
-                                        settings={
-                                            activeSidebarPage === 'settings' ? (
-                                                <SettingsSidebar
-                                                    backRoute={settingsReturn}
-                                                    canOperate={canOperate}
-                                                    currentSection={settingsSection}
-                                                    slug={slug}
-                                                />
-                                            ) : null
-                                        }
-                                    />
-                                </SidebarNavigateProvider>
-                            }
-                        >
-                            <div className="app-shell-main flex h-full min-h-0 flex-col">
-                                {topbarInWindow ? null : <ShellTopbar />}
-                                <div className="flex min-h-0 flex-1">{main}</div>
-                            </div>
-                        </ResizableAppLayout>
-                    </AgentActivityProvider>
-                </AgentLifecycleProvider>
-            </div>
+            <AgentLifecycleProvider serverId={server.id}>
+                <AgentActivityProvider serverId={server.id}>
+                    <CaptainProfileHost onDeleted={() => navigate(serverRoute(slug))} slug={slug} />
+                    <ResizableAppLayout
+                        navigate={navigate}
+                        sidebar={
+                            <SidebarNavigateProvider>
+                                <CapyShellKeys serverId={server.id} slug={slug} />
+                                <CloseSidebarSheet pathname={location.pathname} />
+                                <ServerSidebar
+                                    activeSidebarPage={activeSidebarPage}
+                                    canOperate={canOperate}
+                                    onOpenSettings={openSettings}
+                                    serverId={server.id}
+                                    settings={
+                                        activeSidebarPage === 'settings' ? (
+                                            <SettingsSidebar
+                                                backRoute={settingsReturn}
+                                                canOperate={canOperate}
+                                                currentSection={settingsSection}
+                                                slug={slug}
+                                            />
+                                        ) : null
+                                    }
+                                    slug={slug}
+                                />
+                            </SidebarNavigateProvider>
+                        }
+                    >
+                        <div className="app-shell-main">{main}</div>
+                    </ResizableAppLayout>
+                </AgentActivityProvider>
+            </AgentLifecycleProvider>
         </AppShell>
     );
 }
@@ -157,27 +131,47 @@ function ServerChrome({ main, server, topbarInWindow }: ServerShellProps) {
 const ServerSidebar = React.memo(function ServerSidebar({
     activeSidebarPage,
     canOperate,
+    onOpenSettings,
     serverId,
-    slug,
     settings,
+    slug,
 }: {
     activeSidebarPage: ReturnType<typeof resolveSidebarPage>;
     canOperate: boolean;
+    onOpenSettings: () => void;
     serverId: string;
-    slug: string;
     settings: React.ReactNode;
+    slug: string;
 }) {
+    const desktop = useIsDesktopApp();
     return (
         <ShellSidebar
             activePage={activeSidebarPage}
-            footer={<HausUpdateFooterContainer slug={slug} />}
+            footer={
+                <div className="capy-sidebar-footer">
+                    <CapyAccountMenu
+                        onOpenSettings={onOpenSettings}
+                        onPreloadSettings={preloadSettings}
+                        serverId={serverId}
+                        settingsShortcut={desktop ? '⌘,' : undefined}
+                    />
+                    <HausUpdateFooterContainer slug={slug} />
+                </div>
+            }
             markHref={serverRoute(slug)}
             slug={slug}
         >
             <ShellSidebarPage
                 ariaLabel="Server"
                 header={
-                    <CapySidebarHeader canOperate={canOperate} serverId={serverId} slug={slug} />
+                    <>
+                        <CapySidebarHeader
+                            canOperate={canOperate}
+                            serverId={serverId}
+                            slug={slug}
+                        />
+                        <CapySidebarNav serverId={serverId} slug={slug} />
+                    </>
                 }
                 value="server"
             >
@@ -189,6 +183,16 @@ const ServerSidebar = React.memo(function ServerSidebar({
         </ShellSidebar>
     );
 });
+
+function CloseSidebarSheet({ pathname }: { pathname: string }) {
+    const { setMobileOpen } = useSidebar();
+    React.useEffect(() => {
+        if (pathname) {
+            setMobileOpen(false);
+        }
+    }, [pathname, setMobileOpen]);
+    return null;
+}
 
 function preloadSettings() {
     preloadServerSection('settings');

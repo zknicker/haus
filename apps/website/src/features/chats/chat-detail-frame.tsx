@@ -98,7 +98,7 @@ export function ChatDetailFrame({
                                 </div>
                                 <MessageScroller>
                                     <MessageScrollerViewport
-                                        className={`px-5 pt-4 ${chatFooterClearanceClassName}`}
+                                        className={`chat-column pt-4 ${chatFooterClearanceClassName}`}
                                         onScroll={handleScroll}
                                         ref={viewportRef}
                                     >

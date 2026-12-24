@@ -11,7 +11,7 @@ export interface SignInFlow {
     onFailed: (message: string) => void;
     onTrustRequired: (connection: McpConnection, origin: string) => void;
     openPopup: () => SignInPopup | null;
-    openUrl: (url: string) => void;
+    openUrl: (url: string) => Promise<void>;
     startOAuth: (
         connectionId: string,
         allowAuthorizationServerOrigin: boolean
@@ -62,7 +62,7 @@ async function authorize(
         if (popup) {
             popup.location.href = result.authorizationUrl;
         } else {
-            flow.openUrl(result.authorizationUrl);
+            await flow.openUrl(result.authorizationUrl);
         }
     } catch (cause) {
         popup?.close();

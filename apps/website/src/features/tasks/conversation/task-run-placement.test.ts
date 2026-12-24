@@ -61,6 +61,26 @@ test('a silent settled run sits before the next message, and trails with nothing
     );
 });
 
+test('retries that stay disconnected between two messages show one notice, the latest', () => {
+    const disconnected = (runId: string, from: number, to: number) => ({
+        ...settled(runId, from, to),
+        failureKind: 'authentication',
+        status: 'failed' as const,
+    });
+    const placement = placeTaskRuns({
+        hasOlderHistory: false,
+        messages: [human('msg_ask', 1), human('msg_again', 20)],
+        runs: [
+            disconnected('run_1', 2, 3),
+            disconnected('run_2', 4, 5),
+            disconnected('run_3', 21, 22),
+            settled('run_4', 23, 24),
+            disconnected('run_5', 25, 26),
+        ],
+    });
+    assert.deepEqual([...placement.disconnectedAgain], ['run_1', 'run_3']);
+});
+
 test('work after a finished run breaks a person’s messages only once its outline shows some', () => {
     const placement = placeTaskRuns({
         hasOlderHistory: false,

@@ -13,14 +13,14 @@ export function useDesktopMenuNavigation(menu: {
 
 type HistoryDirection = 'back' | 'forward';
 
-let tabHistory: ((direction: HistoryDirection) => void) | null = null;
+let paneHistory: ((direction: HistoryDirection) => void) | null = null;
 
-export function useDesktopTabHistory(handler: (direction: HistoryDirection) => void) {
+export function useDesktopPaneHistory(handler: (direction: HistoryDirection) => void) {
     useEffect(() => {
-        tabHistory = handler;
+        paneHistory = handler;
         return () => {
-            if (tabHistory === handler) {
-                tabHistory = null;
+            if (paneHistory === handler) {
+                paneHistory = null;
             }
         };
     }, [handler]);
@@ -35,8 +35,8 @@ export function useDesktopHistoryNavigation() {
             return;
         }
         const follow = (direction: HistoryDirection) => {
-            if (tabHistory) {
-                tabHistory(direction);
+            if (paneHistory) {
+                paneHistory(direction);
                 return;
             }
             navigate(direction === 'back' ? -1 : 1);

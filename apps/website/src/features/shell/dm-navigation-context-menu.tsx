@@ -3,11 +3,11 @@ import { Dropdown, Label, Separator } from '@heroui/react';
 import { ArrowUpRight01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import type * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
-import { useDesktopPageOpeners } from '../../hooks/desktop-tabs/use-desktop-page-openers.ts';
+import { useDesktopPageOpeners } from '../../hooks/desktop-panes/use-desktop-page-openers.ts';
 import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
 import { DmContextMenuItems } from '../servers/chat/chat-context-menu-items.tsx';
 import { useDmActions } from '../servers/chat/use-dm-actions.ts';
-import { RowTabItems, runRowTabItem, useRowTabOpeners } from './open-in-new-tab-item.tsx';
+import { ElsewhereItems, runElsewhereItem, useElsewhereOpeners } from './open-elsewhere-items.tsx';
 import { RowMoreActions } from './row-more-actions.tsx';
 
 export function DmNavigationContextMenu({
@@ -30,13 +30,13 @@ export function DmNavigationContextMenu({
     const navigate = useSidebarNavigate();
     const openers = useDesktopPageOpeners();
     const actions = useDmActions({ openFiles: openers?.openFiles });
-    const tabOpeners = useRowTabOpeners();
+    const elsewhere = useElsewhereOpeners();
     const onAction = (key: React.Key) => {
         if (key === 'open') {
             navigate(href);
             return;
         }
-        if (!runRowTabItem(tabOpeners, key, href)) {
+        if (!runElsewhereItem(elsewhere, key, href)) {
             actions.run({ agentId, chatId }, key);
         }
     };
@@ -47,7 +47,7 @@ export function DmNavigationContextMenu({
                 <Icon aria-hidden="true" icon={ArrowUpRight01Icon} size={16} />
                 <Label>Open chat</Label>
             </ContextMenu.Item>
-            {tabOpeners ? <RowTabItems /> : null}
+            {elsewhere ? <ElsewhereItems /> : null}
             {moveMenu}
             {peer === 'agent' || actions.filesAvailable ? <Separator /> : null}
             <DmContextMenuItems

@@ -3,67 +3,28 @@ import { ListView } from '@heroui-pro/react';
 import {
     Activity01Icon,
     ArrowRight01Icon,
-    Asterisk02Icon,
-    ComputerIcon,
     UserCircleIcon,
 } from '@hugeicons-pro/core-stroke-rounded';
 import type * as React from 'react';
 import { Icon } from '../../../components/ui/icon.tsx';
-import { useComputers } from '../../../hooks/servers/use-computers.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
-import { computerHealthLabel, computerLabel } from '../../computers/presentation.ts';
 import { taskActivityLabel } from '../../tasks/task-activity.tsx';
-import { useModelLabels } from '../../tasks/use-task-facts.ts';
 import { CaptainListGroup } from '../captain-list.tsx';
 import { type TaskStartedBy, TaskStartedByValue, useTaskStartedBy } from './task-started-by.tsx';
 
 export function TaskFacts({ server, task }: { server: ServerDetail; task: TaskDetail }) {
-    const computers = useComputers(server.id).data;
-    const models = useModelLabels(server.id);
     const startedBy = useTaskStartedBy(server.id, task);
-    const computer = computers?.find((candidate) => candidate.id === task.computerId);
-    const facts = [
-        {
-            icon: Activity01Icon,
-            id: 'status',
-            label: 'Status',
-            note: null,
-            value: task.archivedAt ? 'Archived' : taskActivityLabel(task),
-        },
-        {
-            icon: ComputerIcon,
-            id: 'machine',
-            label: 'Machine',
-            note:
-                computer && computer.health !== 'healthy'
-                    ? computerHealthLabel(computer.health)
-                    : null,
-            value: computer ? computerLabel(computer) : computers ? 'No Machine' : null,
-        },
-        {
-            icon: Asterisk02Icon,
-            id: 'model',
-            label: 'Model',
-            note: null,
-            value: task.model ? (models.get(task.model) ?? task.model) : 'No model',
-        },
-    ] satisfies TaskFact[];
     return (
         <CaptainListGroup title="Details">
             <TaskFactList startedBy={startedBy}>
-                {facts.map((fact) => (
-                    <ListView.Item id={fact.id} key={fact.id} textValue={fact.label}>
-                        <ListView.ItemContent>
-                            <TaskFactLabel icon={fact.icon} label={fact.label} />
-                            <ListView.Title className="captain-facts__value">
-                                {fact.value ?? ' '}
-                                {fact.note ? (
-                                    <span className="text-muted"> · {fact.note}</span>
-                                ) : null}
-                            </ListView.Title>
-                        </ListView.ItemContent>
-                    </ListView.Item>
-                ))}
+                <ListView.Item id="status" key="status" textValue="Status">
+                    <ListView.ItemContent>
+                        <TaskFactLabel icon={Activity01Icon} label="Status" />
+                        <ListView.Title className="captain-facts__value">
+                            {task.archivedAt ? 'Archived' : taskActivityLabel(task)}
+                        </ListView.Title>
+                    </ListView.ItemContent>
+                </ListView.Item>
             </TaskFactList>
         </CaptainListGroup>
     );
@@ -118,7 +79,13 @@ function startedByText(startedBy: TaskStartedBy | null) {
     return `Started by ${startedBy.person.name}${place}`;
 }
 
-function TaskFactLabel({ icon, label }: { icon: TaskFact['icon']; label: string }) {
+function TaskFactLabel({
+    icon,
+    label,
+}: {
+    icon: React.ComponentProps<typeof Icon>['icon'];
+    label: string;
+}) {
     return (
         <>
             <span className="captain-list__glyph">
@@ -127,12 +94,4 @@ function TaskFactLabel({ icon, label }: { icon: TaskFact['icon']; label: string 
             <span className="captain-facts__label">{label}</span>
         </>
     );
-}
-
-interface TaskFact {
-    icon: React.ComponentProps<typeof Icon>['icon'];
-    id: string;
-    label: string;
-    note: string | null;
-    value: string | null;
 }

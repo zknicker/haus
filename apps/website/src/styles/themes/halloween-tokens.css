@@ -41,7 +41,6 @@
     --background: oklch(12% var(--halloween-night-chroma) var(--halloween-night-hue));
     --shell-canvas: oklch(10.5% var(--halloween-night-chroma) var(--halloween-night-hue));
     --shell-card: oklch(14% var(--halloween-night-chroma) var(--halloween-night-hue));
-    --shell-tab-active-background: oklch(21% var(--halloween-night-chroma) var(--halloween-night-hue));
     --shell-field-background: oklch(21% var(--halloween-night-chroma) var(--halloween-night-hue));
 
     /* HeroUI's raised grounds: cards, fields, nested panels, fills. Popovers and menus derive from the card. */

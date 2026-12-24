@@ -7,7 +7,7 @@ export function AppShell({ className, ...props }: React.ComponentProps<'div'>) {
     return (
         <div
             className={cn(
-                'app-shell group/app-shell text-foreground relative flex min-h-screen flex-col overflow-hidden bg-(--app-shell-ground) md:h-dvh md:min-h-0 md:overscroll-none',
+                'app-shell group/app-shell text-foreground relative flex h-dvh min-h-0 flex-col overflow-hidden bg-(--app-shell-ground) md:overscroll-none',
                 className
             )}
             data-slot="app-shell"

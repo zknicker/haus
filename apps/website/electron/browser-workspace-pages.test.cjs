@@ -25,7 +25,7 @@ function openPopup(contents, details) {
     return popup;
 }
 
-test('⌘- and middle-click ask for a background tab; ⌘⇧-, ⇧-click, and target=_blank for a selected one', () => {
+test('⌘- and middle-click ask for a background page; ⌘⇧-, ⇧-click, and target=_blank do not', () => {
     const { workspace, pageAt, window } = fixture();
     workspace.command({ kind: 'open', url: 'https://example.com', viewId: 'opener' });
     const contents = pageAt(0);
@@ -43,7 +43,7 @@ test('⌘- and middle-click ask for a background tab; ⌘⇧-, ⇧-click, and ta
     expect(pageAt(1).loads).toEqual([]);
 });
 
-test('a popup the workspace cannot host opens its URL in a fresh tab instead', () => {
+test('a popup the workspace cannot host opens its URL as a fresh page instead', () => {
     const { workspace, pageAt, window } = fixture();
     for (let index = 0; index < 20; index += 1) {
         workspace.command({ kind: 'open', url: 'https://example.com', viewId: `v${index}` });
@@ -56,7 +56,7 @@ test('a popup the workspace cannot host opens its URL in a fresh tab instead', (
     ]);
 });
 
-test('a page that closes itself leaves the workspace and asks the App to close its tab', () => {
+test('a page that closes itself leaves the workspace and asks the App to close its pane', () => {
     const { workspace, pageAt, window } = fixture();
     workspace.command({ kind: 'open', url: 'https://printful.com', viewId: 'opener' });
     const popup = openPopup(pageAt(0), {
@@ -69,7 +69,7 @@ test('a page that closes itself leaves the workspace and asks the App to close i
     popup.emit('destroyed');
     expect(workspace.snapshot().tabs).toEqual([]);
     expect(closedEvents(window)).toEqual([viewId]);
-    expect(workspace.hasActiveTab()).toBe(false);
+    expect(workspace.hasFocusedPage()).toBe(false);
     expect(() => workspace.command({ kind: 'close', id: viewId })).not.toThrow();
     expect(() => window.emit('closed')).not.toThrow();
 });
@@ -101,7 +101,7 @@ test('menu page actions act on the focused placed view only', () => {
         { viewId: 'left', bounds, focused: false },
         { viewId: 'right', bounds: { ...bounds, x: 400 }, focused: true },
     ]);
-    expect(workspace.hasActiveTab()).toBe(true);
+    expect(workspace.hasFocusedPage()).toBe(true);
     expect(workspace.pageAction('reload')).toBe(true);
     expect(workspace.pageAction('zoom-in')).toBe(true);
     workspace.command({ kind: 'navigate', action: 'hard-reload' });
@@ -110,7 +110,7 @@ test('menu page actions act on the focused placed view only', () => {
     expect(left.calls).toEqual(['reload']);
     expect(workspace.snapshot().tabs[1].zoomFactor).toBe(1.1);
     workspace.setLayout([{ viewId: 'left', bounds, focused: false }]);
-    expect(workspace.hasActiveTab()).toBe(false);
+    expect(workspace.hasFocusedPage()).toBe(false);
     expect(workspace.pageAction('reload')).toBe(false);
     expect(() => workspace.command({ kind: 'navigate', action: 'reload' })).toThrow();
 });
@@ -131,12 +131,12 @@ test('find reports match counts per view until the session stops', () => {
     workspace.command({ kind: 'stop-find', id: 'gone' });
 });
 
-test('Open Link in New Tab from the page menu asks for a background tab', () => {
+test('Open Link on the Right from the page menu asks for a background page', () => {
     const { workspace, pageAt, page, window } = fixture();
     workspace.command({ kind: 'open', url: 'https://example.com', viewId: 'one' });
     pageAt(0).emit('context-menu', {}, { linkURL: 'https://example.org' });
     expect(page.menus[0].map((item) => item.label)).toEqual([
-        'Open Link in New Tab',
+        'Open Link on the Right',
         'Open Link in Default Browser',
         'Copy Link Address',
     ]);
@@ -146,7 +146,7 @@ test('Open Link in New Tab from the page menu asks for a background tab', () => 
     ]);
 });
 
-test('keys pressed in a page act on that page and forward tab actions to the App', () => {
+test('keys pressed in a page act on that page and forward App actions to the App', () => {
     const { workspace, pageAt, window } = fixture();
     workspace.command({ kind: 'open', url: 'https://example.com', viewId: 'left' });
     workspace.command({ kind: 'open', url: 'https://example.org', viewId: 'right' });
@@ -161,7 +161,7 @@ test('keys pressed in a page act on that page and forward tab actions to the App
     press({ type: 'keyDown', key: 'r' });
     press({ type: 'keyDown', key: '=' });
     press({ type: 'keyDown', key: 'f' });
-    press({ type: 'keyDown', key: 'T', shift: true });
+    press({ type: 'keyDown', key: 'l' });
     press({ type: 'keyDown', key: 'B', shift: true });
     expect(left.calls).toContain('reload');
     expect(left.zoomFactor).toBe(1.1);
@@ -170,5 +170,13 @@ test('keys pressed in a page act on that page and forward tab actions to the App
     const shortcuts = window.webContents.sent
         .filter(([channel]) => channel === 'desktop:browser:shortcut')
         .map(([, action]) => action);
-    expect(shortcuts).toEqual(['find', 'reopen-tab']);
+    expect(shortcuts).toEqual(['find', 'address']);
+});
+
+test('a page that opens by itself never takes the cursor, on load or on reload', () => {
+    const { window, workspace } = fixture();
+    const url = 'http://localhost:5173/';
+    workspace.command({ kind: 'open', takesFocus: false, url, viewId: 'app' });
+    const [view] = window.children;
+    expect(view.options.webPreferences.focusOnNavigation).toBe(false);
 });

@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
-import { useTabPresence } from '../desktop-tabs/tab-presence.ts';
+import { usePane, usePanePresence } from '../desktop-panes/pane-presence.ts';
 
 const baseTitle = 'Haus';
 
 export function useWindowTitle(title: string | null | undefined) {
+    const onRight = usePane() === 'secondary';
     useEffect(() => {
-        if (!title) {
+        if (!title || onRight) {
             return;
         }
 
@@ -13,11 +14,11 @@ export function useWindowTitle(title: string | null | undefined) {
         return () => {
             document.title = baseTitle;
         };
-    }, [title]);
+    }, [onRight, title]);
 }
 
 export function WindowTitle({ title }: { title: string }) {
-    const shown = useTabPresence().shown;
+    const shown = usePanePresence().shown;
     useWindowTitle(shown ? title : null);
     return null;
 }

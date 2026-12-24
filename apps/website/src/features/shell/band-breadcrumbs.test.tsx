@@ -4,14 +4,12 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { BandBreadcrumbs } from './band-breadcrumbs.tsx';
 import type { BandCrumb } from './band-trail.ts';
 
-function render(crumbs: BandCrumb[], current: string, home = true) {
+function render(crumbs: BandCrumb[], current: string) {
     return renderToStaticMarkup(
         <MemoryRouter initialEntries={['/s/acme/page']}>
             <Routes>
                 <Route
-                    element={
-                        <BandBreadcrumbs crumbs={crumbs} current={{ label: current }} home={home} />
-                    }
+                    element={<BandBreadcrumbs crumbs={crumbs} current={{ label: current }} />}
                     path="/s/:slug/page"
                 />
             </Routes>
@@ -52,11 +50,4 @@ test('a deep trail folds its middle, keeping the section and the parent', () => 
         '/s/acme/artifacts?folder=d',
     ]);
     expect(html).toContain('aria-label="Show enclosing places"');
-});
-
-test('a trail without home starts at the section, its current crumb unlinked', () => {
-    const html = render([{ href: '/s/acme/artifacts', label: 'Drive' }], 'Captains', false);
-    expect(links(html)).toEqual(['/s/acme/artifacts']);
-    expect(html).not.toContain('Haus');
-    expect(html).toMatch(/aria-current="page"[^>]*>Captains</u);
 });

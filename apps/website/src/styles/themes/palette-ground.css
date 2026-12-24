@@ -35,9 +35,7 @@
     /* The shell: content and sidebar on the palette's page, the canvas a step behind. */
     --shell-canvas: var(--sidebar-surface);
     --shell-card: var(--background);
-    --shell-band-canvas: color-mix(in oklab, var(--sidebar-surface) 94%, var(--foreground) 6%);
     --shell-card-border: color-mix(in oklab, var(--foreground) 10%, transparent);
-    --shell-band-divider: color-mix(in oklab, var(--foreground) 6%, transparent);
 
     /* Tooltips stay the inverse of the page, as the default's near-black is. */
     --tooltip: var(--foreground);
@@ -65,8 +63,6 @@
     /* Dark keeps the default's ladder: canvas below the sidebar, the page the brightest ground. */
     --shell-canvas: color-mix(in oklab, var(--sidebar-surface) 80%, black);
     --shell-card: var(--background);
-    --shell-band-canvas: var(--shell-canvas);
-    --shell-tab-active-background: var(--surface);
     --shell-field-background: var(--field-background);
 
     --tooltip: color-mix(in oklab, var(--surface) 80%, var(--foreground) 20%);
@@ -76,13 +72,11 @@
 
 @layer components {
     /*
-     * Light re-seats `--default` on the sidebar and the window band a step
-     * below their grey ground (`default-theme.css`); a palette re-seats it from
-     * its own ground. These are (0,2,1): above the default re-seats' (0,2,0),
-     * below the band shell's own sidebar re-seat (0,3,0).
+     * Light re-seats `--default` on the sidebar a step below its grey ground
+     * (`default-theme.css`); a palette re-seats it from its own ground, at
+     * (0,2,1), above the default re-seat's (0,2,0).
      */
-    html[data-palette]:where([data-theme="light"]) .sidebar,
-    html[data-palette]:where([data-theme="light"]) :is(.shell-window-band, .shell-rail) {
+    html[data-palette]:where([data-theme="light"]) .sidebar {
         --default: color-mix(in oklab, var(--sidebar-surface) 92%, var(--foreground) 8%);
         --default-hover: color-mix(
             in oklab,

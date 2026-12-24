@@ -1,9 +1,7 @@
 import type { TaskDetail } from '@haus/api';
-import { useTabId } from '../../hooks/desktop-tabs/tab-presence.ts';
 import { useSetTaskFollow } from '../../hooks/tasks/use-set-task-follow.ts';
 import { useTask } from '../../hooks/tasks/use-task.ts';
-import { agentPanelKey } from '../agent-panel/agent-panel-model.ts';
-import { AgentPanelToggle } from '../agent-panel/agent-panel-toggle.tsx';
+import { TaskPanelToggle } from '../agent-panel/agent-panel-toggle.tsx';
 import { HeaderNotificationButton } from '../page-header/header-notification-button.tsx';
 import { useServerContext } from '../servers/server-context.ts';
 import { TaskMenu } from './task-menu.tsx';
@@ -11,7 +9,6 @@ import { TaskMenu } from './task-menu.tsx';
 export function TaskBandControls({ shortId }: { shortId: string }) {
     const { server } = useServerContext();
     const task = useTask(server.id, { shortId }).data;
-    const inTab = useTabId() !== null;
     if (!task) {
         return null;
     }
@@ -19,9 +16,7 @@ export function TaskBandControls({ shortId }: { shortId: string }) {
         <>
             {task.chatId ? <FollowButton task={task} /> : null}
             <TaskMenu task={task} />
-            {task.chatId && !inTab ? (
-                <AgentPanelToggle panelKey={agentPanelKey({ kind: 'task', shortId })} />
-            ) : null}
+            {task.chatId ? <TaskPanelToggle task={task} /> : null}
         </>
     );
 }

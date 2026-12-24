@@ -6,30 +6,25 @@ import { screenInput } from './screen-input.ts';
 
 export function LiveStage({
     canvas,
+    className,
     control,
     error,
     inputLabel,
     keyboard,
-    large,
     ready,
     send,
 }: {
     canvas: React.RefObject<HTMLCanvasElement | null>;
+    className: string;
     control: boolean;
     error: string;
     inputLabel: string;
     keyboard: React.RefObject<HTMLTextAreaElement | null>;
-    large: boolean;
     ready: boolean;
     send: (action: LiveAction) => void;
 }) {
     return (
-        <div
-            className={cn(
-                'bg-surface relative min-h-0 overflow-hidden rounded-lg',
-                large ? 'flex-1' : 'aspect-video'
-            )}
-        >
+        <div className={cn('bg-surface relative min-h-0 overflow-hidden', className)}>
             <canvas
                 ref={canvas}
                 aria-label="Live screen"

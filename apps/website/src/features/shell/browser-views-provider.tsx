@@ -1,8 +1,8 @@
 import { toast } from '@heroui/react';
 import * as React from 'react';
 import { browserViewLayout } from '../../hooks/browser/browser-view-layout.ts';
+import { keptViewIds } from '../../hooks/browser/browser-view-panes.ts';
 import { createViewSweeper, unnamedViewGraceMs } from '../../hooks/browser/browser-view-sweep.ts';
-import { focusedViewId, referencedViewIds } from '../../hooks/browser/browser-view-tabs.ts';
 import {
     type BrowserViews,
     BrowserViewsContext,
@@ -12,7 +12,11 @@ import { useBrowserFind } from '../../hooks/browser/use-browser-find.ts';
 import { useBrowserHistory } from '../../hooks/browser/use-browser-history.ts';
 import { useBrowserShortcuts } from '../../hooks/browser/use-browser-shortcuts.ts';
 import { useBrowserViewRequests } from '../../hooks/browser/use-browser-view-requests.ts';
-import { useDesktopTabs } from '../../hooks/desktop-tabs/desktop-tabs-context.ts';
+import { useFocusedBrowserView } from '../../hooks/browser/use-focused-browser-view.ts';
+import {
+    useDesktopPaneCommands,
+    useDesktopPanesState,
+} from '../../hooks/desktop-panes/desktop-panes-context.ts';
 import { getDesktopBridge } from '../../lib/desktop-bridge.ts';
 import {
     type BrowserCommand,
@@ -29,7 +33,8 @@ export function BrowserViewsProvider({
     children: React.ReactNode;
     serverId: string;
 }) {
-    const tabs = useDesktopTabs();
+    const panes = useDesktopPaneCommands();
+    const state = useDesktopPanesState();
     const [views, setViews] = React.useState(noViews);
     const [ready, setReady] = React.useState(false);
     const bridge = getDesktopBridge();
@@ -43,11 +48,19 @@ export function BrowserViewsProvider({
     );
     const viewsById = React.useMemo(() => new Map(views.map((view) => [view.id, view])), [views]);
     const history = useBrowserHistory(views);
-    const focusedId = focusedViewId(tabs.state);
+    const { focusedId, held, setHeldFocus } = useFocusedBrowserView(state);
     const focusedView = focusedId ? (viewsById.get(focusedId) ?? null) : null;
     const find = useBrowserFind(focusedView?.id ?? null, command);
-    useBrowserShortcuts({ browserTab: focusedView, command, find });
-    useBrowserViewRequests(tabs);
+    useBrowserShortcuts({
+        command,
+        find,
+        focusedView,
+        focusView: (viewId) => {
+            setHeldFocus(viewId);
+            return viewsById.get(viewId) ?? null;
+        },
+    });
+    useBrowserViewRequests(panes);
     React.useEffect(() => {
         if (!(bridge?.browserSnapshot && bridge.onBrowserState)) {
             return;
@@ -90,7 +103,7 @@ export function BrowserViewsProvider({
     }, [bridge, command, serverId]);
     const [sweeper] = React.useState(createViewSweeper);
     React.useEffect(() => {
-        const named = referencedViewIds(tabs.state);
+        const named = new Set([...keptViewIds(state), ...held.keys()]);
         const ids = views.map((view) => view.id);
         const sweep = () => {
             for (const id of sweeper.sweep(ids, named, Date.now())) {
@@ -100,7 +113,7 @@ export function BrowserViewsProvider({
         sweep();
         const timer = setTimeout(sweep, unnamedViewGraceMs);
         return () => clearTimeout(timer);
-    }, [command, sweeper, tabs.state, views]);
+    }, [command, held, state, sweeper, views]);
     React.useEffect(() => {
         void browserViewLayout.focus(focusedId);
     }, [focusedId]);

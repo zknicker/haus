@@ -1,6 +1,6 @@
 import { toast } from '@heroui/react';
 import * as React from 'react';
-import { useDesktopPageOpeners } from '../../hooks/desktop-tabs/use-desktop-page-openers.ts';
+import { useDesktopPageOpeners } from '../../hooks/desktop-panes/use-desktop-page-openers.ts';
 import type { ArtifactPageTarget } from '../../routes/app/desktop-page-paths.ts';
 import { bindWorkspaceTargetToAgent, type HausResourceTarget } from './haus-resource-link.ts';
 
@@ -17,13 +17,13 @@ export function ArtifactPanelOpenProvider({
     children: React.ReactNode;
     onOpen: (target: HausResourceTarget) => void;
 }) {
-    const openArtifactTab = useDesktopPageOpeners()?.openArtifact;
+    const openArtifactPage = useDesktopPageOpeners()?.openArtifact;
     const open = React.useCallback<ArtifactOpen>(
         (target, title) => {
             const bound = bindWorkspaceTargetToAgent(target, agentId);
-            routeArtifactOpen(bound, title, { onOpen, openArtifactTab });
+            routeArtifactOpen(bound, title, { onOpen, openArtifactPage });
         },
-        [agentId, onOpen, openArtifactTab]
+        [agentId, onOpen, openArtifactPage]
     );
     return <ArtifactPanelContext.Provider value={open}>{children}</ArtifactPanelContext.Provider>;
 }
@@ -38,15 +38,15 @@ export function routeArtifactOpen(
     {
         onOpen,
         onUnavailable,
-        openArtifactTab,
+        openArtifactPage,
     }: {
         onOpen: (target: HausResourceTarget) => void;
         onUnavailable?: () => void;
-        openArtifactTab: DesktopArtifactOpen | undefined;
+        openArtifactPage: DesktopArtifactOpen | undefined;
     }
 ) {
-    if (openArtifactTab) {
-        openDesktopArtifact(target, title, { onUnavailable, openArtifactTab });
+    if (openArtifactPage) {
+        openDesktopArtifact(target, title, { onUnavailable, openArtifactPage });
     } else {
         onOpen(target);
     }
@@ -57,12 +57,12 @@ export function openDesktopArtifact(
     title: string | undefined,
     {
         onUnavailable = showArtifactUnavailable,
-        openArtifactTab,
-    }: { onUnavailable?: () => void; openArtifactTab: DesktopArtifactOpen }
+        openArtifactPage,
+    }: { onUnavailable?: () => void; openArtifactPage: DesktopArtifactOpen }
 ) {
     const agentId = 'agentId' in target ? target.agentId : undefined;
     if (agentId) {
-        openArtifactTab({ ...target, agentId }, title);
+        openArtifactPage({ ...target, agentId }, title);
     } else {
         onUnavailable();
     }

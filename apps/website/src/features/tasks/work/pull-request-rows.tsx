@@ -2,7 +2,7 @@ import type { PullRequestReading } from '@haus/api';
 import { ListView } from '@heroui-pro/react';
 import { GitPullRequestIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../../components/ui/icon.tsx';
-import { opensPlace } from '../../../hooks/desktop-tabs/tab-open-gesture.ts';
+import { opensPlace } from '../../../hooks/desktop-panes/open-gesture.ts';
 import { useOpenPullRequest } from '../../pull-requests/use-open-pull-request.ts';
 import { pullRequestCheckLabels, pullRequestStateChip } from './task-work-model.ts';
 

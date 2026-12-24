@@ -14,7 +14,6 @@
 
     --shell-canvas: oklch(18.5% 0.003 286);
     --shell-card: oklch(22.6% 0.003 286);
-    --shell-tab-active-background: oklch(27% 0.003 286);
     --shell-field-background: oklch(27% 0.003 286);
 
     --surface: oklch(26% 0.003 286);
@@ -29,8 +28,6 @@
     --field-edge: color-mix(in oklab, var(--foreground) 6%, transparent);
     --sidebar-edge: color-mix(in oklab, var(--snow) 5%, transparent);
     --shell-card-border: color-mix(in oklab, var(--foreground) 6%, transparent);
-    --shell-band-divider: color-mix(in oklab, var(--foreground) 4%, transparent);
-    --shell-tab-separator: color-mix(in oklab, var(--foreground) 6%, transparent);
     --overlay-shadow: 0 0 1px 0 rgba(255, 255, 255, 0.16) inset;
 
     /* An agent's bubble: the page mixed 5% toward the ink, about #262626. */

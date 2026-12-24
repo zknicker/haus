@@ -1,13 +1,13 @@
 import type { LiveSurface } from '@haus/api';
-import { Button, Toolbar, Tooltip } from '@heroui/react';
-import { ArrowExpandIcon, ArrowShrinkIcon, ComputerIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { Button, Toolbar } from '@heroui/react';
+import { ComputerIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
-import { Icon } from '../../../components/ui/icon.tsx';
-import { TooltipGroup, TooltipGroupContent } from '../../../components/ui/tooltip-group.tsx';
+import { TooltipGroup } from '../../../components/ui/tooltip-group.tsx';
 import { useComputers } from '../../../hooks/servers/use-computers.ts';
 import { cn } from '../../../lib/utils.ts';
 import { liveScreenReady } from '../../computers/computer-use-model.ts';
 import { LiveSetupDialog } from '../../computers/live-setup-dialog.tsx';
+import { LiveDialog, LiveDialogBar, LiveExpandButton } from './live-dialog.tsx';
 import { LiveStage } from './live-stage.tsx';
 import type { LiveTarget } from './live-state.ts';
 import { LiveCloseButton, ControlFooter, ScreenStatus } from './live-viewer-controls.tsx';
@@ -96,30 +96,18 @@ function Viewer({
     const { canvas, control, ready, error, origin, send } = useLiveScreen(target, surface);
     const [expanded, setExpanded] = React.useState(false);
     const large = expanded || control;
-    const overlay = React.useRef<HTMLDialogElement>(null);
     const keyboard = React.useRef<HTMLTextAreaElement>(null);
     const giveBack = () => send({ kind: 'return' });
-    React.useLayoutEffect(() => {
-        const dialog = overlay.current;
-        if (!dialog) {
-            return;
+    React.useEffect(() => {
+        if (control) {
+            keyboard.current?.focus();
         }
-        if (large) {
-            dialog.showModal();
-            if (control) {
-                keyboard.current?.focus();
-            }
-        } else {
-            dialog.show();
-        }
-        return () => dialog.close();
-    }, [large, control]);
+    }, [control]);
     return (
-        <dialog
-            ref={overlay}
-            aria-label={'Live view of ' + target.name}
-            onCancel={(event) => {
-                event.preventDefault();
+        <LiveDialog
+            label={'Live view of ' + target.name}
+            large={large}
+            onCancel={() => {
                 if (control) {
                     giveBack();
                 } else if (expanded) {
@@ -128,14 +116,8 @@ function Viewer({
                     onClose();
                 }
             }}
-            className={cn(
-                'bg-background text-foreground m-0 h-full max-h-none w-full max-w-none flex-col gap-3 border-0 p-3 open:flex',
-                large ? 'fixed inset-0' : 'relative'
-            )}
         >
-            <div className="flex items-center gap-2">
-                <Icon icon={ComputerIcon} size={16} className="text-muted" />
-                <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{target.name}</h2>
+            <LiveDialogBar icon={ComputerIcon} title={target.name}>
                 {control ? (
                     <Button onPress={giveBack} size="sm">
                         Give back to Agent
@@ -144,37 +126,21 @@ function Viewer({
                     <TooltipGroup placement="bottom">
                         <Toolbar aria-label="Live view controls">
                             {ready ? (
-                                <Tooltip>
-                                    <Button
-                                        aria-label={expanded ? 'Show in panel' : 'Expand'}
-                                        size="sm"
-                                        variant="ghost"
-                                        isIconOnly
-                                        onPress={() => setExpanded(!expanded)}
-                                    >
-                                        <Icon
-                                            icon={expanded ? ArrowShrinkIcon : ArrowExpandIcon}
-                                            size={16}
-                                        />
-                                    </Button>
-                                    <TooltipGroupContent>
-                                        {expanded ? 'Show in panel' : 'Expand'}
-                                    </TooltipGroupContent>
-                                </Tooltip>
+                                <LiveExpandButton expanded={expanded} onChange={setExpanded} />
                             ) : null}
                             <LiveCloseButton onClose={onClose} />
                         </Toolbar>
                     </TooltipGroup>
                 )}
-            </div>
+            </LiveDialogBar>
             <ScreenStatus control={control} ready={ready} origin={origin} surface={surface} />
             <LiveStage
                 canvas={canvas}
+                className={cn('rounded-lg', large ? 'flex-1' : 'aspect-video')}
                 control={control}
                 error={error}
                 inputLabel="Control the remote screen. Shift Escape to give back control."
                 keyboard={keyboard}
-                large={large}
                 ready={ready}
                 send={send}
             />
@@ -216,6 +182,6 @@ function Viewer({
                     </>
                 )}
             </div>
-        </dialog>
+        </LiveDialog>
     );
 }

@@ -1,4 +1,3 @@
-import type { TaskReasoningEffort } from '@haus/api';
 import * as React from 'react';
 import { useRepos } from '../../hooks/repos/use-repos.ts';
 import { useComputers } from '../../hooks/servers/use-computers.ts';
@@ -7,24 +6,30 @@ import { useReadsLanded } from '../../lib/use-reads-landed.ts';
 import { cn } from '../../lib/utils.ts';
 import { hasChatComposerPayload } from '../servers/chat/chat-composer-presentation.ts';
 import { useChatDraft } from '../servers/chat/use-chat-draft.ts';
-import { homeDraftKey, homeDraftProject, keepHomeDraftProject } from './home-draft.ts';
-import { homeEffort } from './home-model-effort.ts';
+import { type HomeCaptain, HomeCaptainPicker } from './home-captain-picker.tsx';
+import { homeDraftKey } from './home-draft.ts';
 import { HomeModelPicker } from './home-model-picker.tsx';
 import { type HomeProject, HomeProjectPicker } from './home-project-picker.tsx';
 import { useHomePromptFocusRequests } from './home-prompt-focus.ts';
 import { HomePrompt } from './home-prompt.tsx';
-import { useHomeRepoChoice } from './home-repo-memory.ts';
 import { HomeRepoPickers } from './home-repo-pickers.tsx';
-import { HomeMachinePicker, useHomeMachines, useHomeModels } from './home-session-pickers.tsx';
+import { HomeMachinePicker } from './home-session-pickers.tsx';
+import { useHomeChoices } from './use-home-choices.ts';
 import { useHomeSend } from './use-home-send.ts';
 
 export function HomeComposer({
+    captain,
+    captains,
     initialProjectId,
+    onCaptainChange,
     projects,
     serverId,
     slug,
 }: {
+    captain: HomeCaptain | null;
+    captains: readonly HomeCaptain[];
     initialProjectId: string;
+    onCaptainChange: (captainId: string | null) => void;
     projects: readonly HomeProject[];
     serverId: string;
     slug: string;
@@ -32,13 +37,8 @@ export function HomeComposer({
     const draftKey = homeDraftKey(serverId);
     const draft = useChatDraft(draftKey);
     const sendHome = useHomeSend({ draftKey, slug });
-    const [projectId, setProjectId] = React.useState(
-        () => homeDraftProject(draftKey) ?? initialProjectId
-    );
-    React.useEffect(() => keepHomeDraftProject(draftKey, projectId), [draftKey, projectId]);
-    const [machineId, setMachineId] = React.useState<null | string>(null);
-    const [modelId, setModelId] = React.useState<null | string>(null);
-    const [chosenEffort, setChosenEffort] = React.useState<null | TaskReasoningEffort>(null);
+    const choices = useHomeChoices({ captain, draftKey, initialProjectId, projects, serverId });
+    const { effort, machine, model, project, repo } = choices;
     const composerRef = React.useRef<HTMLDivElement>(null);
     const focusPrompt = React.useCallback(
         () =>
@@ -49,18 +49,11 @@ export function HomeComposer({
     );
     useHomePromptFocusRequests(focusPrompt);
 
-    const project = projects.find((entry) => entry.id === projectId) ?? projects[0];
-    const repo = useHomeRepoChoice(serverId, project?.id);
-    const { fallback: projectMachine, machines } = useHomeMachines(serverId, project?.id);
-    const { fallback: firstModel, models } = useHomeModels(serverId);
     const pickersLanded = useReadsLanded(
         useComputers(serverId),
         useModelConnections(serverId),
         useRepos(serverId)
     );
-    const machine = machines.find((entry) => entry.id === machineId) ?? projectMachine;
-    const model = models.find((entry) => entry.model.id === modelId) ?? firstModel;
-    const effort = homeEffort(model?.model ?? null, chosenEffort);
     const hasPayload = hasChatComposerPayload({
         attachmentCount: draft.attachments.length,
         content: draft.content,
@@ -69,6 +62,7 @@ export function HomeComposer({
         project && machine && model && hasPayload && !sendHome.isPending
             ? {
                   attachments: draft.attachments,
+                  captainId: captain?.id ?? null,
                   computerId: machine.id,
                   model: model.model.id,
                   projectChatId: project.id,
@@ -82,7 +76,23 @@ export function HomeComposer({
     return (
         <div className="home-composer flex w-full flex-col gap-2" ref={composerRef}>
             <div className="home-composer__project flex items-center gap-1">
-                <HomeProjectPicker onChange={setProjectId} project={project} projects={projects} />
+                <HomeProjectPicker
+                    onChange={choices.setProjectId}
+                    project={project}
+                    projects={projects}
+                />
+                {captain ? (
+                    <HomeCaptainPicker
+                        captain={captain}
+                        captains={captains}
+                        onChange={(next) => {
+                            if (next === null) {
+                                choices.setProjectId(project?.id ?? null);
+                            }
+                            onCaptainChange(next);
+                        }}
+                    />
+                ) : null}
             </div>
             <HomePrompt
                 canSend={ask !== null}
@@ -102,13 +112,17 @@ export function HomeComposer({
                     pickersLanded ? null : 'invisible'
                 )}
             >
-                <HomeMachinePicker machine={machine} machines={machines} onChange={setMachineId} />
+                <HomeMachinePicker
+                    machine={machine}
+                    machines={choices.machines}
+                    onChange={choices.setMachineId}
+                />
                 <HomeModelPicker
                     effort={effort}
                     model={model}
-                    models={models}
-                    onEffortChange={setChosenEffort}
-                    onModelChange={setModelId}
+                    models={choices.models}
+                    onEffortChange={choices.setEffort}
+                    onModelChange={choices.setModelId}
                 />
                 <HomeRepoPickers
                     choice={repo.choice}
