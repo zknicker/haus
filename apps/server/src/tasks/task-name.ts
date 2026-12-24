@@ -29,7 +29,7 @@ export async function nameTask(
     }
     const [named] = await db
         .update(tasksTable)
-        .set({ title, updatedAt: sql`now()`, version: sql`${tasksTable.version} + 1` })
+        .set({ title, updatedAt: sql`now()` })
         .where(
             and(
                 eq(tasksTable.serverId, task.serverId),

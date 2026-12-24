@@ -1,6 +1,7 @@
-import { maskCredentialDisclosures, TASK_AUTO_TITLE_MAX_CHARS } from '@haus/api';
+import { TASK_AUTO_TITLE_MAX_CHARS } from '@haus/api';
 import * as z from 'zod';
 import { thoughtSummaryModel } from '../server-agents/agent-thought-summarizer.ts';
+import { maskSecrets } from '../server-agents/agent-thought.ts';
 
 export type TaskTitleWriter = (prompt: string) => Promise<string | null>;
 
@@ -27,6 +28,7 @@ const answerSchema = z.object({
                         z.object({ text: z.string().optional(), thought: z.boolean().optional() })
                     ),
                 }),
+                finishReason: z.string(),
             })
         )
         .min(1),
@@ -35,7 +37,7 @@ const answerSchema = z.object({
 export function createGeminiTaskTitles(input: { apiKey: string; fetch?: typeof fetch }) {
     const send = input.fetch ?? fetch;
     const write: TaskTitleWriter = async (prompt) => {
-        const text = maskCredentialDisclosures(prompt).slice(0, promptMaxChars);
+        const text = maskSecrets(prompt).slice(0, promptMaxChars);
         const response = await send(endpoint, {
             body: JSON.stringify({
                 contents: [{ parts: [{ text: `<message>\n${text}\n</message>` }], role: 'user' }],
@@ -54,8 +56,11 @@ export function createGeminiTaskTitles(input: { apiKey: string; fetch?: typeof f
             throw new Error(`The title model answered ${response.status}.`);
         }
         const [candidate] = answerSchema.parse(await response.json()).candidates;
+        if (candidate?.finishReason !== 'STOP') {
+            return null;
+        }
         return cleanTitle(
-            (candidate?.content.parts ?? [])
+            candidate.content.parts
                 .filter((part) => !part.thought)
                 .map((part) => part.text ?? '')
                 .join('')
