@@ -61,7 +61,7 @@ export function TaskFacts({ server, task }: { server: ServerDetail; task: TaskDe
                   {
                       icon: GitBranchIcon,
                       id: 'branch',
-                      label: 'Branch',
+                      label: 'Base branch',
                       note: null,
                       value: task.repo.ref ?? 'Default branch',
                   },
