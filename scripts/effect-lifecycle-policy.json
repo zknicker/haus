@@ -120,6 +120,28 @@
                 "timer": 0
             }
         },
+        "apps/computer/src/live/dev-server-page.fixture.ts": {
+            "disposition": "external-adapter",
+            "reason": "A test waits on the next live event or page report; each wait settles on that event and owns no work.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 0,
+                "manualPromise": 2,
+                "timer": 0
+            }
+        },
+        "apps/computer/src/live/page-size.ts": {
+            "disposition": "finite-cleanup",
+            "reason": "At most one unreferenced timer per viewed page. Each new size replaces it, it stops once the page shows its size, and aborting the view clears it.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 0,
+                "manualPromise": 0,
+                "timer": 2
+            }
+        },
         "apps/server/src/agent-invocations/invocation-router.ts": {
             "disposition": "finite-cleanup",
             "reason": "A result marks its invocation as answering only while it is recorded and releases the mark in lexical finally.",

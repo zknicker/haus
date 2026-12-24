@@ -117,6 +117,10 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   carries `HAUS_STARTED_BY`, and Haus follows parent processes until it finds one. macOS hides the
   environment of its own programs, so the Task's known background commands count too. When neither
   names a Task, the server is left out rather than guessed, and Haus never stops it.
+- **A dev server page opened from afar has the viewer's size and pixels.** Chrome streams the pixels
+  of its Mac's display, so the Computer enlarges the tab's view to stay sharp on a 1x Mac. A frame
+  stops at 4.5 megapixels, because colorful noise past that breaks the 4,000,000-character frame
+  limit; a larger window keeps its layout and loses some sharpness.
 - **Repos belong to the Server, not a Project,** because work crosses Projects.
 - **Clones and pushes use the Haus GitHub App, never the machine's login.** That login would let any
   member reach any private repo the person can.

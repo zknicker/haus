@@ -1,16 +1,21 @@
+import type { LiveSize } from '@haus/api';
 import * as z from 'zod';
 import { SystemCdpProber } from '../browser/cdp-probe.ts';
 import { getBrowserService } from '../browser/service.ts';
 import { screenSocket } from './source.ts';
 
-const created = z.object({
-    id: z.literal(1),
-    result: z.object({ targetId: z.string().regex(/^[a-f0-9]+$/iu) }),
-});
+const created = z.object({ targetId: z.string().regex(/^[a-f0-9]+$/iu) });
+const viewport = z.object({ clientWidth: z.number() });
+const layout = z.object({ cssLayoutViewport: viewport, layoutViewport: viewport });
 
 const openTabMs = 10_000;
+const defaultSize: LiveSize = { height: 800, scale: 1, width: 1280 };
 
-export async function devServerPage(root: string, port: number, signal: AbortSignal) {
+export async function devServerPage(
+    root: string,
+    { port, size = defaultSize }: { port: number; size?: LiveSize },
+    signal: AbortSignal
+) {
     const service = getBrowserService();
     if (!service || service.root !== root) {
         throw new Error('No browser');
@@ -37,13 +42,7 @@ export async function devServerPage(root: string, port: number, signal: AbortSig
     );
     return {
         origin: new URL(url).origin,
-        prepare: [
-            ['Emulation.setFocusEmulationEnabled', { enabled: true }],
-            [
-                'Emulation.setDeviceMetricsOverride',
-                { deviceScaleFactor: 1, height: 800, mobile: false, width: 1280 },
-            ],
-        ] satisfies [string, Record<string, unknown>][],
+        ownTab: { displayScale: await readDisplayScale(socket), size },
         socket,
         valid: () => getBrowserService() === service,
     };
@@ -51,22 +50,46 @@ export async function devServerPage(root: string, port: number, signal: AbortSig
 
 async function openBackgroundTab(browserUrl: string, url: string) {
     const browser = await screenSocket(new WebSocket(browserUrl), AbortSignal.timeout(openTabMs));
-    const { promise, reject, resolve } = Promise.withResolvers<string>();
-    browser.onclose = () => reject(new Error('Chrome closed before the tab opened.'));
-    browser.onmessage = (event) => {
-        const reply = created.safeParse(JSON.parse(String(event.data)));
-        if (reply.success) {
-            resolve(reply.data.result.targetId);
-        } else {
-            reject(new Error('Chrome did not open a tab.'));
-        }
-    };
-    browser.send(
-        JSON.stringify({ id: 1, method: 'Target.createTarget', params: { background: true, url } })
-    );
     try {
-        return await promise;
+        const { targetId } = await ask(browser, created, 'Target.createTarget', {
+            background: true,
+            url,
+        });
+        return targetId;
     } finally {
         browser.close();
     }
+}
+
+async function readDisplayScale(socket: WebSocket) {
+    const { cssLayoutViewport, layoutViewport } = await ask(
+        socket,
+        layout,
+        'Page.getLayoutMetrics',
+        {}
+    );
+    const ratio = layoutViewport.clientWidth / cssLayoutViewport.clientWidth;
+    return Math.round(ratio * 100) / 100 || 1;
+}
+
+async function ask<Result>(
+    socket: WebSocket,
+    result: z.ZodType<Result>,
+    method: string,
+    params: Record<string, unknown>
+) {
+    const { promise, reject, resolve } = Promise.withResolvers<Result>();
+    socket.onclose = () => reject(new Error(`Chrome closed before it answered ${method}.`));
+    socket.onmessage = (event) => {
+        const reply = z
+            .object({ id: z.literal(1), result })
+            .safeParse(JSON.parse(String(event.data)));
+        if (reply.success) {
+            resolve(reply.data.result);
+        } else {
+            reject(new Error(`Chrome did not answer ${method}.`));
+        }
+    };
+    socket.send(JSON.stringify({ id: 1, method, params }));
+    return await promise;
 }
