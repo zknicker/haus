@@ -5,6 +5,7 @@ import { pendingTaskReminders, reminderLine } from '../../tasks/work/task-work-m
 import { CaptainListGroup, useCaptainListCollapse } from '../captain-list.tsx';
 import { TaskArchiveAction } from './task-archive-action.tsx';
 import { TaskContext } from './task-context.tsx';
+import { TaskDevServers } from './task-dev-servers.tsx';
 import { TaskFacts } from './task-facts.tsx';
 import { TaskLinkedIssues } from './task-linked-issues.tsx';
 
@@ -13,6 +14,7 @@ export function TaskOverview({ server, task }: { server: ServerDetail; task: Tas
         <div className="flex min-w-0 flex-col gap-3">
             <TaskLinkedIssues server={server} taskId={task.id} />
             <TaskPullRequests task={task} />
+            <TaskDevServers task={task} />
             <TaskFacts server={server} task={task} />
             <TaskReminders task={task} />
             <TaskArchiveAction task={task} />

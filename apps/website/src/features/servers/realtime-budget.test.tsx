@@ -91,6 +91,7 @@ function expectedStreams(role: 'admin' | 'member') {
         'chat.onRead',
         'computer.onUpdated',
         'decision.onChanged',
+        'devServer.onChanged',
         'imageGeneration.onUpdated',
         'issue.onCommented',
         'issue.onCreated',
@@ -122,8 +123,8 @@ function expectedStreams(role: 'admin' | 'member') {
 
 describe('realtime subscription budget', () => {
     for (const [role, expected] of [
-        ['member', 38],
-        ['admin', 40],
+        ['member', 39],
+        ['admin', 41],
     ] as const) {
         test(`three Servers, one shown and one kept Chat view, as ${role}: ${expected} streams`, async () => {
             const harness = createRealtimeHarness(answer);

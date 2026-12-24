@@ -54,7 +54,18 @@
                 "timer": 2
             }
         },
-        "apps/computer/src/task-workspace/checkout-setup.ts": {
+        "apps/computer/src/checkout-setup/checkout-setup.fixture.ts": {
+            "disposition": "test-support",
+            "reason": "The fixture hands each checkout a signal that never aborts; it owns no work.",
+            "risks": {
+                "abortController": 1,
+                "catchAndIgnore": 0,
+                "finallyBlock": 0,
+                "manualPromise": 0,
+                "timer": 0
+            }
+        },
+        "apps/computer/src/checkout-setup/checkout-setup.ts": {
             "disposition": "finite-cleanup",
             "reason": "A checkout waits for its setup up to one bound or until its invocation aborts; the timer and abort listener are removed in lexical finally.",
             "risks": {
@@ -65,18 +76,18 @@
                 "timer": 1
             }
         },
-        "apps/computer/src/task-workspace/port-watch.ts": {
+        "apps/computer/src/checkout-setup/setup-process.ts": {
             "disposition": "finite-cleanup",
-            "reason": "One unreferenced look timer per run backs off to five seconds, ends after two finds or three minutes, and is cleared when the run's watch stops.",
+            "reason": "Each setup owns one unreferenced interval that relists its processes, cleared when the command exits; Task stop and daemon shutdown end every live setup and await it.",
             "risks": {
                 "abortController": 0,
                 "catchAndIgnore": 0,
                 "finallyBlock": 0,
                 "manualPromise": 0,
-                "timer": 2
+                "timer": 1
             }
         },
-        "apps/computer/src/task-workspace/setups.ts": {
+        "apps/computer/src/checkout-setup/setups.ts": {
             "disposition": "finite-cleanup",
             "reason": "Each setup process owns one time-limit timer, cleared when the process exits; Task stop and daemon shutdown end every live setup and await it.",
             "risks": {
@@ -87,26 +98,26 @@
                 "timer": 1
             }
         },
-        "apps/computer/src/task-workspace/task-workspace.fixture.ts": {
-            "disposition": "test-support",
-            "reason": "The fixture resolves one promise when a real workspace process reports a change; each test closes its own processes.",
-            "risks": {
-                "abortController": 0,
-                "catchAndIgnore": 0,
-                "finallyBlock": 0,
-                "manualPromise": 1,
-                "timer": 0
-            }
-        },
-        "apps/computer/src/task-workspace/workspace-process.ts": {
+        "apps/computer/src/dev-servers/dev-servers.ts": {
             "disposition": "finite-cleanup",
-            "reason": "Each setup or run owns one unreferenced interval that relists its processes, cleared when the command exits; Task stop and daemon shutdown end every live command and await it.",
+            "reason": "At most one unreferenced look timer at a time. It rearms only while the Computer has background commands or known servers, or for thirty seconds after a command, and never keeps the daemon alive.",
             "risks": {
                 "abortController": 0,
                 "catchAndIgnore": 0,
                 "finallyBlock": 0,
                 "manualPromise": 0,
-                "timer": 1
+                "timer": 2
+            }
+        },
+        "apps/computer/src/live/dev-server-page.ts": {
+            "disposition": "external-adapter",
+            "reason": "One Chrome call opens a background tab under a ten-second bound and closes its socket in lexical finally; aborting the view closes the tab.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 1,
+                "manualPromise": 1,
+                "timer": 0
             }
         },
         "apps/server/src/agent-invocations/invocation-router.ts": {

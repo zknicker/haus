@@ -159,6 +159,7 @@ export async function connect(
             if (frame.type === 'live-command') {
                 handleLiveCommand(frame, {
                     browserRoot,
+                    ownsDevServer: invocations.ownsDevServer,
                     serverId: attachment.serverId,
                     send: (result) =>
                         (result.event.kind !== 'frame' || socket.bufferedAmount < 4_000_000) &&

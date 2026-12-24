@@ -1,12 +1,12 @@
 import { basename, dirname } from 'node:path';
 import type { RepoCheckoutFound } from '@haus/api';
+import type { CheckoutSetups } from '../checkout-setup/checkout-setups.ts';
 import { agentCheckoutText, checkoutAgentWorktree } from '../repos/agent-worktrees.ts';
 import { planCheckout } from '../repos/checkout-plan.ts';
 import { RepoCheckoutError } from '../repos/git.ts';
 import { githubAppGit } from '../repos/github-git.ts';
 import { reposRoot } from '../repos/layout.ts';
 import { cloneRepo } from '../repos/repo-clones.ts';
-import type { TaskWorkspaces } from '../task-workspace/task-workspaces.ts';
 import {
     type OperationResult,
     type OperationRunner,
@@ -18,7 +18,7 @@ const replyMarginMs = 5000;
 
 export function createRepoCheckoutRunner(
     agentsRoot: string,
-    workspaces: Pick<TaskWorkspaces, 'setUpCheckout'>
+    setups: Pick<CheckoutSetups, 'setUp'>
 ) {
     const serverRoot = dirname(agentsRoot);
     const scope = { dataRoot: dirname(dirname(serverRoot)), serverId: basename(serverRoot) };
@@ -73,7 +73,7 @@ export function createRepoCheckoutRunner(
             context.releaseSlot();
             const setup =
                 session.kind === 'task'
-                    ? await workspaces.setUpCheckout({
+                    ? await setups.setUp({
                           created: !receipt.reused,
                           signal: context.signal,
                           target: { agentId, path: receipt.path, repository },

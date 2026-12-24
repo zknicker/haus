@@ -1,12 +1,17 @@
 import { join } from 'node:path';
-import { agentFenceCommandSchema, invocationCommandSchemas } from '@haus/api';
+import {
+    agentFenceCommandSchema,
+    type DevServer,
+    devServerStopRequestSchema,
+    invocationCommandSchemas,
+} from '@haus/api';
 import { sendAgentHeld } from '../agent-held.ts';
 import { closeAgentBrowserSession } from '../browser/agent-command.ts';
+import { attachmentSetups } from '../checkout-setup/attachment-setups.ts';
 import { agentDesktopToolsRoot } from '../desktop/agent-desktop-binary.ts';
 import { driveSyncFrames } from '../drive/drive-sync-frames.ts';
 import { screenControl } from '../live/control.ts';
 import { removeArchivedWorktrees } from '../repos/agent-worktrees.ts';
-import { attachmentWorkspaces } from '../task-workspace/attachment-workspaces.ts';
 import { bashRunner } from './bash.ts';
 import { createBrowserRunner } from './browser.ts';
 import { createDesktopRunner } from './desktop.ts';
@@ -22,6 +27,7 @@ interface AttachmentInvocations {
     connected: () => void;
     disconnected: () => void;
     fence: (agentId: string) => Promise<void>;
+    ownsDevServer: (server: DevServer) => Promise<boolean>;
     receive: (frame: unknown) => boolean;
 }
 
@@ -34,6 +40,7 @@ type Arrival =
 const frameTypes = new Set<unknown>([
     ...invocationCommandSchemas.map((schema) => schema.shape.type.value),
     agentFenceCommandSchema.shape.type.value,
+    devServerStopRequestSchema.shape.type.value,
 ]);
 
 const attachments = new Map<string, AttachmentInvocations>();
@@ -54,11 +61,7 @@ export function attachmentInvocations(
     const driveSync = driveSyncFrames(join(serverRoot, 'agents'), attachment, {
         track: (operation) => daemonWork.track(operation),
     });
-    const workspaces = attachmentWorkspaces({
-        dataRoot,
-        send: (frame) => daemonWork.send(frame),
-        serverId: attachment.serverId,
-    });
+    const setups = attachmentSetups({ dataRoot, serverId: attachment.serverId });
     let handler: InvocationHandler | null = null;
     const arrivals: Arrival[] = [];
     const deliver = (ready: InvocationHandler, arrival: Arrival) => {
@@ -83,7 +86,6 @@ export function attachmentInvocations(
                 dataRoot,
                 attachment.serverId
             ).catch(logFailure);
-            workspaces.announceLive();
             if (handler) {
                 deliver(handler, { kind: 'connected' });
                 return;
@@ -105,6 +107,7 @@ export function attachmentInvocations(
             arrivals.push({ agentId, fenced: resolve, kind: 'fence' });
             return promise;
         },
+        ownsDevServer: async (server) => (await handler?.ownsDevServer(server)) ?? false,
         receive: (frame) => {
             if (driveSync.receive(frame)) {
                 return true;
@@ -157,11 +160,11 @@ export function attachmentInvocations(
             'file-write': fileWriteRunner,
             'process-kill': processKillRunner,
             'process-read': processReadRunner,
-            'repo-checkout': createRepoCheckoutRunner(join(serverRoot, 'agents'), workspaces),
+            'repo-checkout': createRepoCheckoutRunner(join(serverRoot, 'agents'), setups),
             'view-image': viewImageRunner,
         },
         send: (frame) => daemonWork.send(frame),
-        stopRuns: workspaces.stopAgent,
+        stopSetups: setups.stopAgent,
     }).then(
         (ready) => {
             handler = ready;

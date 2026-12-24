@@ -11,6 +11,7 @@ import { claimRouter } from './claim/router.ts';
 import { computerSecretsRouter } from './computer-secrets/router.ts';
 import { computerRouter } from './computer/router.ts';
 import { decisionRouter } from './decision/router.ts';
+import { devServerRouter } from './dev-server/router.ts';
 import { devRouter } from './dev/router.ts';
 import { driveRouter } from './drive/router.ts';
 import { githubRouter } from './github/router.ts';
@@ -31,7 +32,6 @@ import { sessionRouter } from './session/router.ts';
 import { statsRouter } from './stats/router.ts';
 import { taskKeyRouter } from './task-key/router.ts';
 import { taskLabelRouter } from './task-label/router.ts';
-import { taskWorkspaceRouter } from './task-workspace/router.ts';
 import { taskRouter } from './task/router.ts';
 import { triggerRouter } from './trigger/router.ts';
 import { createRouter } from './trpc.ts';
@@ -49,6 +49,7 @@ export const hausRouter = createRouter({
     computer: computerRouter,
     computerSecrets: computerSecretsRouter,
     decision: decisionRouter,
+    devServer: devServerRouter,
     dev: devRouter,
     drive: driveRouter,
     github: githubRouter,
@@ -71,7 +72,6 @@ export const hausRouter = createRouter({
     task: taskRouter,
     taskKey: taskKeyRouter,
     taskLabel: taskLabelRouter,
-    taskWorkspace: taskWorkspaceRouter,
     trigger: triggerRouter,
 });
 

@@ -13,10 +13,6 @@ import type { attachmentInvocations } from './invocations/attachment-invocations
 import { parseReminderScriptCommand, runReminderScript } from './reminder-script.ts';
 import { handleRepoFolderRequest } from './repos/repo-folder-requests.ts';
 import { handleComputerSecretsRequest } from './secrets/requests.ts';
-import {
-    attachmentWorkspaces,
-    handleTaskWorkspaceRequest,
-} from './task-workspace/attachment-workspaces.ts';
 import { handleAgentWorkspaceRequest } from './workspace-files.ts';
 
 interface AgentFrameContext {
@@ -89,11 +85,7 @@ export function handleAttachmentAgentFrame(frame: { type?: string }, context: Ag
         handleAgentWorkspaceRequest(frame, frameContext) ||
         handleBrowserRequest(frame, { ...frameContext, browserRoot }) ||
         handleComputerSecretsRequest(frame, frameContext) ||
-        handleRepoFolderRequest(frame, frameContext) ||
-        handleTaskWorkspaceRequest(frame, {
-            ...frameContext,
-            workspaces: attachmentWorkspaces(frameContext),
-        })
+        handleRepoFolderRequest(frame, frameContext)
     ) {
         return;
     }

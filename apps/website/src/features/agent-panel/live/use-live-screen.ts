@@ -1,12 +1,15 @@
-import { appProtocolVersion, liveEventSchema, type LiveSurface, type LiveAction } from '@haus/api';
+import { appProtocolVersion, liveEventSchema, type LiveAction, type LiveView } from '@haus/api';
 import * as React from 'react';
 import { getAppSessionAccessToken } from '../../../lib/app-auth.tsx';
 import { getHausServerOrigin } from '../../../lib/haus-server.tsx';
-import type { LiveTarget } from './live-state.ts';
 import { screenPainter } from './screen-painter.ts';
 
 const disconnected = 'Live view disconnected. Reopen it to continue.';
-export function useLiveScreen(target: LiveTarget, surface: LiveSurface) {
+export function useLiveScreen(
+    target: { agentId: string; computerId: string; serverId: string },
+    surface: LiveView['surface'],
+    port?: number
+) {
     const canvas = React.useRef<HTMLCanvasElement>(null);
     const socket = React.useRef<WebSocket | null>(null);
     const { agentId, serverId, computerId } = target;
@@ -67,6 +70,7 @@ export function useLiveScreen(target: LiveTarget, surface: LiveSurface) {
                                 agentId,
                                 serverId,
                                 computerId,
+                                port,
                                 surface,
                             })
                         );
@@ -104,7 +108,7 @@ export function useLiveScreen(target: LiveTarget, surface: LiveSurface) {
             document.removeEventListener('visibilitychange', hide);
             close();
         };
-    }, [serverId, computerId, agentId, surface]);
+    }, [serverId, computerId, agentId, surface, port]);
     const send = React.useCallback((action: LiveAction) => {
         const ws = socket.current;
         if (ws?.readyState === WebSocket.OPEN) {

@@ -9,14 +9,15 @@ import type {
     BrowserResult,
     ComputerDiskStatus,
     ComputerUpdatePhase,
+    DevServer,
+    DevServerStopAnswer,
     RepoFolderAnswer,
     RepoFolderOperation,
     SignedComputerRelease,
-    TaskWorkspaceAnswer,
-    TaskWorkspaceOperation,
 } from '@haus/api';
 import type { EffectRuntime } from '@haus/effect';
 import type { DeliveryTransport } from '../agent-delivery/delivery.ts';
+import { DevServers } from '../dev-servers/dev-servers.ts';
 import { AgentReplyOffice } from './agent-reply-office.ts';
 import { BrowserReplyOffice } from './browser-reply-office.ts';
 import { ComputerReplies } from './computer-replies.ts';
@@ -46,19 +47,25 @@ const endingFrameTypes: ReadonlySet<AgentCommand['type']> = new Set([
 ]);
 
 export class ComputerConnections implements DeliveryTransport {
+    readonly devServers = new DevServers();
+    readonly devServerStops: ComputerReplies<DevServer, DevServerStopAnswer>;
     readonly hostSkillFiles: HostSkillFileReplies;
     readonly inventoryRefresh: InventoryRefreshReplies;
     readonly repoFolders: ComputerReplies<RepoFolderOperation, RepoFolderAnswer>;
     readonly runtimeSettings = new RuntimeSettingsSends(this);
     readonly screens = new LiveScreens((computerId, frame) => this.send(computerId, frame));
     readonly secrets: SecretsReplyOffice;
-    readonly taskWorkspaces: ComputerReplies<TaskWorkspaceOperation, TaskWorkspaceAnswer>;
     private readonly attached = new Map<string, AttachedComputer>();
     private readonly agentReplies: AgentReplyOffice;
     private readonly browserReplies: BrowserReplyOffice;
 
     constructor(runtime: EffectRuntime<never>) {
         const send = (computerId: string, frame: AgentCommand) => this.send(computerId, frame);
+        this.devServerStops = new ComputerReplies({
+            frame: (request) => ({ ...request, type: 'dev-server-stop' }),
+            runtime,
+            send,
+        });
         this.hostSkillFiles = new HostSkillFileReplies({ runtime, send });
         this.inventoryRefresh = new InventoryRefreshReplies({ runtime, send });
         this.repoFolders = new ComputerReplies({
@@ -69,11 +76,6 @@ export class ComputerConnections implements DeliveryTransport {
         this.agentReplies = new AgentReplyOffice({ runtime, send });
         this.browserReplies = new BrowserReplyOffice({ runtime, send });
         this.secrets = new SecretsReplyOffice({ runtime, send });
-        this.taskWorkspaces = new ComputerReplies({
-            frame: (request) => ({ ...request, type: 'task-workspace-request' }),
-            runtime,
-            send,
-        });
     }
 
     register(computerId: string, computer: AttachedComputer) {
@@ -82,10 +84,11 @@ export class ComputerConnections implements DeliveryTransport {
 
     unregister(computerId: string) {
         this.screens.disconnect(computerId);
+        this.devServers.disconnect(computerId);
+        this.devServerStops.disconnect(computerId);
         this.hostSkillFiles.disconnect(computerId);
         this.inventoryRefresh.disconnect(computerId);
         this.repoFolders.disconnect(computerId);
-        this.taskWorkspaces.disconnect(computerId);
         this.attached.delete(computerId);
         this.agentReplies.disconnect(computerId);
         this.browserReplies.disconnect(computerId);

@@ -108,7 +108,19 @@ function message(connection: WebSocket) {
     });
 }
 
-async function view(user: HausClient, surface: 'browser' | 'desktop') {
+function closed(client: WebSocket) {
+    return new Promise<void>((done) => {
+        if (client.readyState === 3) {
+            done();
+        }
+        client.addEventListener('close', () => done(), { once: true });
+    });
+}
+
+async function view(
+    user: HausClient,
+    shown: { surface: 'browser' | 'desktop' } | { port: number; surface: 'dev-server' }
+) {
     const url = new URL('/trpc/live', harness.url);
     url.protocol = 'ws:';
     const Socket = createOriginWebSocket(harness.appOrigin);
@@ -116,10 +128,10 @@ async function view(user: HausClient, surface: 'browser' | 'desktop') {
     await opened(ws);
     ws.send(
         JSON.stringify({
+            ...shown,
             agentId,
             computerId,
             serverId,
-            surface,
             version: appProtocolVersion,
             token: user.sessionToken,
         })
@@ -151,19 +163,20 @@ test('Live is bound to the attaching user, allowed surface and viewing session',
     );
     await promise;
     subscription.unsubscribe();
-    for (const client of [await view(member, 'browser'), await view(owner, 'desktop')]) {
-        if (client.readyState !== 3) {
-            await new Promise<void>((done) =>
-                client.addEventListener('close', () => done(), { once: true })
-            );
-        }
-        expect(client.readyState).toBe(3);
+    for (const client of [
+        await view(member, { surface: 'browser' }),
+        await view(owner, { surface: 'desktop' }),
+    ]) {
+        await closed(client);
     }
     const next = message(socket);
-    const client = await view(owner, 'browser');
+    const client = await view(owner, { surface: 'browser' });
     try {
         const initial = liveCommandSchema.parse(await next);
-        expect(initial.action).toEqual({ kind: 'open', agentId, surface: 'browser' });
+        expect(initial.action).toEqual({
+            kind: 'open',
+            view: { agentId, surface: 'browser' },
+        });
         const received = message(client);
         const event = { kind: 'frame', format: 'jpeg', width: 10, height: 20, data: 'YWJj' };
         socket.send(
@@ -181,6 +194,29 @@ test('Live is bound to the attaching user, allowed surface and viewing session',
         const disconnected = message(socket);
         client.close();
         expect(await disconnected).toEqual({ ...initial, action: { kind: 'close' } });
+    } finally {
+        client.close();
+    }
+});
+
+test('a dev server opens only for the attaching user, and only while the Computer lists it', async () => {
+    const answer = message(socket);
+    socket.send(JSON.stringify({ servers: [{ agentId, port: 5173 }], type: 'dev-servers' }));
+    socket.send(JSON.stringify({ type: 'heartbeat-negotiate' }));
+    await answer;
+    for (const client of [
+        await view(member, { port: 5173, surface: 'dev-server' }),
+        await view(owner, { port: 5174, surface: 'dev-server' }),
+    ]) {
+        await closed(client);
+    }
+    const next = message(socket);
+    const client = await view(owner, { port: 5173, surface: 'dev-server' });
+    try {
+        expect(liveCommandSchema.parse(await next).action).toEqual({
+            kind: 'open',
+            view: { agentId, port: 5173, surface: 'dev-server' },
+        });
     } finally {
         client.close();
     }
