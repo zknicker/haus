@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 interface StatusProps {
     children?: ReactNode;
     unreadCount: number;
+    working?: ReactNode;
 }
 
 export function RowStatus(props: StatusProps) {
@@ -16,11 +17,13 @@ export function RowStatus(props: StatusProps) {
     );
 }
 
-export function RowIndicator({ children, unreadCount }: StatusProps) {
+export function RowIndicator({ children, unreadCount, working }: StatusProps) {
     const count = unreadCount > 99 ? '99+' : unreadCount;
     return (
         <AnimatePresence mode="wait">
-            {unreadCount > 0 ? (
+            {working ? (
+                <RowMark key="working">{working}</RowMark>
+            ) : unreadCount > 0 ? (
                 <RowMark key="unread">
                     <Chip
                         aria-label={`${unreadCount} unread`}
@@ -34,7 +37,7 @@ export function RowIndicator({ children, unreadCount }: StatusProps) {
                     </Chip>
                 </RowMark>
             ) : children ? (
-                <RowMark key="working">{children}</RowMark>
+                <RowMark key="state">{children}</RowMark>
             ) : null}
         </AnimatePresence>
     );

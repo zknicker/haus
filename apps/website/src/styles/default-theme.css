@@ -1298,7 +1298,7 @@
             opacity: 0;
         }
 
-        & .hover-card__trigger > :is(.task-row-mark, .working-buddy) {
+        & .hover-card__trigger > .task-row-mark {
             display: none;
         }
     }
@@ -1346,8 +1346,8 @@
 
     /*
      * A Task row starts with its name, which often opens with an emoji. Its state
-     * sits at the end, beside the unread count when there is one, so neither hides
-     * the other. Red and green are for a Task that needs someone.
+     * sits at the end, beside the unread count when there is one. The working face
+     * takes the count's place instead. Red and green are for a Task that needs someone.
      */
     .capy-sidebar .task-row-mark {
         display: inline-flex;
@@ -1355,7 +1355,7 @@
         color: var(--task-idle);
     }
 
-    .capy-sidebar .hover-card__trigger > :is(.task-row-mark, .working-buddy) {
+    .capy-sidebar .hover-card__trigger > .task-row-mark {
         margin-inline-end: calc(-2 * var(--spacing));
     }
 

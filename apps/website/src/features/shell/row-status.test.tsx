@@ -3,19 +3,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { TaskActivityGlyph } from '../tasks/task-activity-glyph.tsx';
 import { RowStatus } from './row-status.tsx';
 
-test('an unread Task shows its count, then its activity when read', () => {
-    const render = (count: number) =>
-        renderToStaticMarkup(
-            <RowStatus unreadCount={count}>
-                <TaskActivityGlyph task={{ activity: 'working', archivedAt: null }} />
-            </RowStatus>
-        );
-    const unread = render(3);
-    expect(unread).toContain('aria-label="3 unread"');
-    expect(unread).not.toContain('aria-label="Working"');
-    const read = render(0);
-    expect(read).toContain('aria-label="Working"');
-    expect(read).not.toContain('unread');
+test('a working row shows its face in place of the unread count', () => {
+    const face = <TaskActivityGlyph task={{ activity: 'working', archivedAt: null }} />;
+    const working = renderToStaticMarkup(<RowStatus unreadCount={3} working={face} />);
+    expect(working).toContain('aria-label="Working"');
+    expect(working).not.toContain('unread');
+    expect(renderToStaticMarkup(<RowStatus unreadCount={3} />)).toContain('aria-label="3 unread"');
 });
 
 test('large unread counts stay compact with the full number accessible', () => {

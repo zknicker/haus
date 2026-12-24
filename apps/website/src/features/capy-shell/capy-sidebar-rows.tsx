@@ -58,6 +58,8 @@ export const OpenTaskNavigationRow = React.memo(function OpenTaskNavigationRow({
                 serverId={serverId}
             />
         );
+    const working = row.mark === 'working' ? mark : null;
+    const state = working ? null : mark;
     const slotTaken = row.unreadCount > 0 || Boolean(slot.descendants);
     return (
         <Sidebar.MenuItem
@@ -78,6 +80,7 @@ export const OpenTaskNavigationRow = React.memo(function OpenTaskNavigationRow({
                             onToggle={() => onToggle(taskId)}
                             title={row.title}
                             unreadCount={row.unreadCount}
+                            working={working}
                         />
                     ) : null
                 }
@@ -97,9 +100,11 @@ export const OpenTaskNavigationRow = React.memo(function OpenTaskNavigationRow({
                         >
                             {row.title}
                         </Sidebar.MenuLabel>
-                        {slotTaken ? mark : null}
+                        {slotTaken ? state : null}
                         {slot.descendants ? null : (
-                            <RowStatus unreadCount={row.unreadCount}>{mark}</RowStatus>
+                            <RowStatus unreadCount={row.unreadCount} working={working}>
+                                {state}
+                            </RowStatus>
                         )}
                     </Sidebar.MenuItemContent>
                 </TaskRowHoverCard>
