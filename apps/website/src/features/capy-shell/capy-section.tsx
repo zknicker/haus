@@ -1,8 +1,8 @@
 import { ArrowDown01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
+import { useCollapsed } from '../../hooks/shell/use-collapsed.ts';
 import { cn } from '../../lib/utils.ts';
-import { useCollapsed } from './use-collapsed.ts';
 
 export function CapySection({
     actions,
