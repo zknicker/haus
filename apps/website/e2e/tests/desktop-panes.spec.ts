@@ -60,7 +60,7 @@ test('a page opens on the right, the sidebar keeps to the left, and close drops 
     const right = desktopPane(page, 'secondary');
     const chatComposer = left.getByRole('textbox', { name: 'Message all' });
     const taskComposer = right.getByRole('textbox', { name: `Message ${title}` });
-    const taskRow = page.getByRole('row', { exact: true, name: title });
+    const taskRow = page.getByRole('row', { name: /^Pane task(,|$)/u });
 
     await expect(chatComposer).toBeVisible();
     await sectionLink(page, 'Work').click({ modifiers: ['ControlOrMeta'] });
