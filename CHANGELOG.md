@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## v34.0.0 - 2026-12-24
+
+- Tasks list the dev servers their Agent is running. Press `localhost:3000` to use the page live inside Haus, or stop it from the same row. Haus lists only what the Task’s own Agent started, never other programs on the Mac.
+- Opening a dev server on another Mac uses the Chrome connected there. Only the person who added that Mac can open one.
+- Haus for Mac 8.1.0 starts a Task with ⌘N. New Window moves to ⇧⌘N.
+- Haus Agent 19.1.1 leaves message and Decision IDs out of the notes Captains write for Tasks, and says approvals in words.
+- Update Haus Computer to 30.0.0 on each Mac that runs Agents to keep using it with this release.
+
 ## v33.0.0 - 2026-12-23
 
 - Pull requests open inside Haus. Read the summary, checks, files and comments, then squash, merge or rebase on the same page. Send to Task hands a conflict, failing check or comment to the Agent that owns the work.
