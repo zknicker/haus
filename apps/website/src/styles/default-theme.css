@@ -1355,6 +1355,10 @@
         color: var(--task-idle);
     }
 
+    .task-row-emoji {
+        margin-inline-end: 3px;
+    }
+
     .capy-sidebar .hover-card__trigger > .task-row-mark {
         margin-inline-end: calc(-2 * var(--spacing));
     }

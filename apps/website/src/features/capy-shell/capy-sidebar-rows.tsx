@@ -15,6 +15,7 @@ import { TaskDisclosure, TaskRails } from './task-branch.tsx';
 import { TaskNavigationContextMenu } from './task-navigation-context-menu.tsx';
 import { TaskRowHoverCard } from './task-row-hover-card.tsx';
 import { TaskRowMark } from './task-row-mark.tsx';
+import { TaskRowTitle } from './task-row-title.tsx';
 import { useOpenTaskRow, usePersonRow } from './use-capy-sidebar-rows.ts';
 
 interface RowProps {
@@ -98,7 +99,7 @@ export const OpenTaskNavigationRow = React.memo(function OpenTaskNavigationRow({
                                 row.unreadCount > 0 && 'text-foreground font-semibold'
                             )}
                         >
-                            {row.title}
+                            <TaskRowTitle title={row.title} />
                         </Sidebar.MenuLabel>
                         {slotTaken ? state : null}
                         {slot.descendants ? null : (
