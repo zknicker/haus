@@ -107,6 +107,76 @@ test('archive frees the session under a new generation; restore starts no turn',
     });
 });
 
+async function archivesHeard(taskId: string) {
+    const rows = (await fixture.harness.sql`
+        select content from agent_inbox
+        where agent_id = ${fixture.orbitAgentId} and source = 'crew_finish'
+            and dedupe_key like ${`crew-finish:${taskId}:archived:%`}
+        order by created_at
+    `) as { content: string }[];
+    return rows.map((row) => JSON.parse(row.content));
+}
+
+test('a Captain hears once when someone else archives its Task, whoever started it', async () => {
+    const { serverId } = fixture;
+    const crew = await startCrew(await fixture.mintRunner('run_archive_heard'), 'Trim the logs.');
+    const { task: personal } = await fixture.owner.trpc.task.start.mutate({
+        captainId: fixture.orbitAgentId,
+        computerId: fixture.computerId,
+        model: 'gpt-5.6-sol',
+        projectId: fixture.channelId,
+        prompt: 'Trim the traces',
+        requestId: 'req-archive-heard',
+        serverId,
+    });
+    for (const task of [crew, personal]) {
+        const archived = await archiveTask(connection.db, owner(), delivery, {
+            expectedVersion: task.version,
+            serverId,
+            taskId: task.id,
+        });
+        expect(archived.wakes).toEqual([{ agentId: fixture.orbitAgentId, serverId }]);
+        expect(await archivesHeard(task.id)).toEqual([
+            {
+                by: '@ada',
+                ending: 'archived',
+                id: `crew-finish:${task.id}:archived:${archived.task.version}`,
+                issueCodes: [],
+                taskShortId: task.shortId,
+                title: task.title,
+            },
+        ]);
+    }
+});
+
+test('a Captain hears nothing about an archive of its own, and a Task with no Captain tells no one', async () => {
+    const { serverId } = fixture;
+    const crew = await startCrew(await fixture.mintRunner('run_archive_own'), 'Trim the cache.');
+    const own = await archiveTask(
+        connection.db,
+        { agentId: fixture.orbitAgentId, kind: 'agent' },
+        delivery,
+        { expectedVersion: crew.version, serverId, taskId: crew.id }
+    );
+    expect(own.wakes).toEqual([]);
+    expect(await archivesHeard(crew.id)).toEqual([]);
+
+    const { task } = await fixture.owner.trpc.task.start.mutate({
+        computerId: fixture.computerId,
+        model: 'gpt-5.6-sol',
+        projectId: fixture.channelId,
+        prompt: 'Trim the metrics',
+        requestId: 'req-archive-alone',
+        serverId,
+    });
+    const alone = await archiveTask(connection.db, owner(), delivery, {
+        expectedVersion: task.version,
+        serverId,
+        taskId: task.id,
+    });
+    expect(alone.wakes).toEqual([]);
+});
+
 test('restore is refused while the Project is archived', async () => {
     const task = await startCrew(await fixture.mintRunner('run_task_archive_project'), 'Ship it.');
     const archived = await archiveTask(connection.db, owner(), delivery, {

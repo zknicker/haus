@@ -103,7 +103,6 @@ export const agentInboxItemSchema = z
         sequence: z.number().int().nonnegative(),
         target: z.string().trim().min(1).max(200),
         taskContext: agentTaskContextSchema.optional(),
-        taskFollowReactivated: z.boolean().optional(),
     })
     .strict()
     .refine(

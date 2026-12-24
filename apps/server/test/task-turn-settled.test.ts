@@ -1,104 +1,127 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { publishAgentLifecycle } from '../src/agent-delivery/lifecycle.ts';
-import { memoryTidySource } from '../src/memory-tidy/memory-tidy-queue.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { taskTurnSettledTopic } from '../src/realtime/topics.ts';
-import { prepareTaskTurnSettledEvent } from '../src/tasks/task-turn-settled.ts';
 import { agentCreationFixture } from './agent-creation.fixture.ts';
-import { crewTasks } from './crew-task.fixture.ts';
+import { type Crew, crewTasks } from './crew-task.fixture.ts';
 import { captureTopic } from './realtime-capture.ts';
-
-type StartedTask = Awaited<ReturnType<typeof startTask>>;
+import { taskTurns } from './task-turn.fixture.ts';
 
 const fixture = agentCreationFixture();
-const { post } = crewTasks(fixture, () => ({ token: '' }));
+let orbit: { token: string };
+const { post, startCrew } = crewTasks(fixture, () => orbit);
 let connection: HausConnection;
 
 beforeAll(async () => {
     connection = await connectHausDatabase(fixture.harness.databaseUrl);
+    orbit = await fixture.mintRunner('run_task_turn_settled');
 });
 
 afterAll(async () => {
     await connection?.close();
 });
 
-test('a finished turn reaches the person who started the Task, naming what it posted', async () => {
+test('a finished turn reaches the person who started the Task, and a silent or cut one does not', async () => {
     const task = await startTask('Speed up the nightly export');
+    const settled = captureTopic(taskTurnSettledTopic);
+    for (const outcome of ['completed', 'interrupted', 'stopped', 'failed'] as const) {
+        publishAgentLifecycle(settledTurn(task, createOpaqueId('run'), outcome));
+    }
     const runId = createOpaqueId('run');
     await post(task, runId, 'Halved the export time.');
-    const settled = captureTopic(taskTurnSettledTopic);
     publishAgentLifecycle(settledTurn(task, runId, 'completed'));
-    const event = await settled.next();
+    await settled.next();
     settled.stop();
-    expect(event).toEqual({
-        chatId: task.chatId,
-        messageIds: [expect.any(String)],
-        originMessageId: null,
-        outcome: 'finished',
-        runId,
-        sequence: 2,
-        serverId: fixture.serverId,
-        starterUserId: fixture.ownerUserId,
-        taskId: task.id,
-    });
+    expect(settled.events).toEqual([
+        {
+            chatId: task.chatId,
+            messageIds: [expect.any(String)],
+            originMessageId: null,
+            outcome: 'finished',
+            runId,
+            sequence: 2,
+            serverId: fixture.serverId,
+            starterUserId: fixture.ownerUserId,
+            steererUserId: null,
+            taskId: task.id,
+        },
+    ]);
     expect(settled.deliveries[0]?.audienceUserId).toBe(fixture.ownerUserId);
 });
 
-test('a failed turn counts without a message; a silent, stopped or interrupted one does not', async () => {
+test('a failed turn that Haus retries tells no one until it stops retrying, then once', async () => {
     const task = await startTask('Rename the settings route');
-    expect((await prepare(task, await recordTurn(task), 'failed'))?.delivery.event).toMatchObject({
+    const turns = turnsOf(task);
+    const settled = captureTopic(taskTurnSettledTopic);
+    await turns.fail(await turns.start(), { failureKind: 'session-resume' });
+    await turns.fail(await turns.start());
+    await turns.fail(await turns.start());
+    const last = await turns.start();
+    await turns.fail(last);
+    await turns.fail(await turns.start());
+
+    const next = await startTask('Trim the bundle');
+    const nextTurns = turnsOf(next);
+    const marker = await nextTurns.start();
+    await nextTurns.fail(marker, { outputProduced: true });
+    await settled.next((event) => event.runId === marker);
+    settled.stop();
+    expect(settled.events.map((event) => [event.runId, event.outcome])).toEqual([
+        [last, 'failed'],
+        [marker, 'failed'],
+    ]);
+    expect(settled.events[0]).toMatchObject({
         messageIds: [],
-        outcome: 'failed',
-        sequence: 0,
+        steererUserId: fixture.ownerUserId,
+        taskId: task.id,
     });
-    for (const outcome of ['completed', 'interrupted', 'stopped'] as const) {
-        expect(await prepare(task, createOpaqueId('run'), outcome)).toBeNull();
-    }
 });
 
-test('retries of the same failed work stay silent, and new work that fails does not', async () => {
-    const task = await startTask('Trim the bundle');
-    const first = await recordTurn(task, { workId: 'work-one' });
-    expect(await prepare(task, first, 'failed')).not.toBeNull();
-    const retry = await recordTurn(task, { workId: 'work-one' });
-    expect(await prepare(task, retry, 'failed')).toBeNull();
-    const next = await recordTurn(task, { workId: 'work-two' });
-    expect(await prepare(task, next, 'failed')).not.toBeNull();
-});
+test('a failed turn tells the person steering a Captain’s Task, and never the one a Captain steered', async () => {
+    const crew = await startCrew('Fix the flaky upload.');
+    const turns = turnsOf(crew);
+    const settled = captureTopic(taskTurnSettledTopic);
+    await turns.fail(await turns.start(), { outputProduced: true });
+    expect(await failuresHeardByCaptain(crew)).toHaveLength(1);
 
-test('a new message that fails is reported even when older failed work rides along', async () => {
-    const task = await startTask('Fix the flaky upload');
-    const first = await recordTurn(task, { workId: 'work-old' });
-    expect(await prepare(task, first, 'failed')).not.toBeNull();
     await fixture.owner.trpc.chat.send.mutate({
-        chatId: task.chatId,
+        chatId: crew.chatId,
         content: 'Try the smaller file instead.',
         nonce: createOpaqueId('non'),
         serverId: fixture.serverId,
     });
-    const together = await recordTurn(task, { workId: 'work-old' });
-    expect(await prepare(task, together, 'failed')).not.toBeNull();
-    const retry = await recordTurn(task, { workId: 'work-old' });
-    expect(await prepare(task, retry, 'failed')).toBeNull();
+    const steered = await turns.start();
+    await turns.fail(steered, { outputProduced: true });
+    await settled.next();
+    settled.stop();
+    expect(settled.events).toMatchObject([
+        {
+            outcome: 'failed',
+            runId: steered,
+            starterUserId: null,
+            steererUserId: fixture.ownerUserId,
+        },
+    ]);
+    expect(settled.deliveries[0]?.audienceUserId).toBe(fixture.ownerUserId);
+    expect(await failuresHeardByCaptain(crew)).toHaveLength(1);
 });
 
-test('a turn Haus restarts in a new session, and a memory tidy, never report a failure', async () => {
-    const task = await startTask('Update the changelog');
-    const lost = await recordTurn(task, { failureKind: 'session-resume', workId: 'work-lost' });
-    expect(await prepare(task, lost, 'failed')).toBeNull();
-    const replay = await recordTurn(task, { workId: 'work-lost' });
-    expect(await prepare(task, replay, 'failed')).not.toBeNull();
-    const tidy = await recordTurn(task, { source: memoryTidySource });
-    expect(await prepare(task, tidy, 'failed')).toBeNull();
-});
+function turnsOf(task: { agentId: string }) {
+    return taskTurns(connection.db, {
+        agentId: task.agentId,
+        computerId: fixture.computerId,
+        serverId: fixture.serverId,
+    });
+}
 
-test('a Task with an origin Message, or one an Agent started, reports no turn', async () => {
-    const task = await startTask('Look into the login report');
-    const runId = await recordTurn(task);
-    expect(await prepare({ ...task, originMessageId: 'msg_origin' }, runId, 'failed')).toBeNull();
-    expect(await prepare({ ...task, starterUserId: null }, runId, 'failed')).toBeNull();
-});
+async function failuresHeardByCaptain(crew: Crew) {
+    return await fixture.harness.sql`
+        select id from agent_inbox
+        where agent_id = ${fixture.orbitAgentId} and source = 'crew_finish'
+            and dedupe_key like ${`crew-finish:${crew.id}:%`}
+    `;
+}
 
 async function startTask(prompt: string) {
     const { task } = await fixture.owner.trpc.task.start.mutate({
@@ -113,14 +136,12 @@ async function startTask(prompt: string) {
         agentId: task.agentId ?? '',
         chatId: task.chatId ?? '',
         id: task.id,
-        originMessageId: null as string | null,
         shortId: task.shortId,
-        starterUserId: fixture.ownerUserId as string | null,
-    };
+    } satisfies Crew;
 }
 
 function settledTurn(
-    task: StartedTask,
+    task: Crew,
     runId: string,
     outcome: 'completed' | 'failed' | 'interrupted' | 'stopped'
 ) {
@@ -132,37 +153,4 @@ function settledTurn(
         runId,
         serverId: fixture.serverId,
     } as const;
-}
-
-async function prepare(
-    task: StartedTask,
-    runId: string,
-    outcome: Parameters<typeof settledTurn>[2]
-) {
-    return await prepareTaskTurnSettledEvent(connection.db, task, {
-        ...settledTurn(task, runId, outcome),
-        emittedAt: new Date().toISOString(),
-    });
-}
-
-async function recordTurn(
-    task: StartedTask,
-    turn: { failureKind?: string; source?: string; workId?: string } = {}
-) {
-    const runId = createOpaqueId('run');
-    const workId = turn.workId ?? createOpaqueId('non');
-    const source = turn.source ?? 'human';
-    await fixture.harness.sql`
-        insert into agent_run_triggers (server_id, agent_id, run_id, chat_id, source, work_id)
-        values (${fixture.serverId}, ${task.agentId}, ${runId},
-            ${source === memoryTidySource ? null : task.chatId}, ${source}, ${workId})
-    `;
-    await fixture.harness.sql`
-        insert into agent_turns (id, server_id, agent_id, computer_id, run_id, status, summary,
-            failure_kind, started_at, ended_at)
-        values (${createOpaqueId('atn')}, ${fixture.serverId}, ${task.agentId},
-            ${fixture.computerId}, ${runId}, 'failed', 'Failed.', ${turn.failureKind ?? 'unknown'},
-            now(), now())
-    `;
-    return runId;
 }

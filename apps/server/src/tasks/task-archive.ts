@@ -6,6 +6,7 @@ import { handBackArchivedTaskIssues } from '../issues/issue-handback.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { chatsTable, tasksTable } from '../postgres/schema.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
+import { reportTaskArchived } from './crew-ending.ts';
 import { requireTaskActor, type TaskActor } from './task-actor.ts';
 import { cancelTaskReminders } from './task-close-reminders.ts';
 import {
@@ -167,7 +168,10 @@ async function archiveOneLockedTask(tx: Tx, actor: TaskActor, current: LockedTas
         ],
         sessions,
         task,
-        wakes: issues.agentWakes,
+        wakes: [
+            ...issues.agentWakes,
+            ...(await reportTaskArchived(tx, actor, { ...current, version: task.version })),
+        ],
     } satisfies TaskWriteResult;
 }
 

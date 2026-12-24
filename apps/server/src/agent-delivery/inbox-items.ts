@@ -112,7 +112,6 @@ function toInboxItem(row: store.InboxItemRow, facets: InboxItemFacets) {
         ...(row.addressedReason ? { addressed: true, addressedReason: row.addressedReason } : {}),
         ...(pullRequestNotice ? { pullRequestNotice } : {}),
         ...(row.mentioned ? { mentioned: true } : {}),
-        ...(row.taskFollowReactivated ? { taskFollowReactivated: true } : {}),
         ...(facets.claim ? { claim: facets.claim } : {}),
         ...(facets.taskContext ? { taskContext: facets.taskContext } : {}),
         ...sender,

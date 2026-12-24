@@ -8,7 +8,7 @@ test('the tasks topic says a Task is crew with its own chat', () => {
     expect(body).toContain('A Task does not mark work as yours; claim the request first');
     expect(body).toContain('It is unread only for its followers');
     expect(body).toContain(
-        'You do not follow your own crew; you hear when their turns end instead.'
+        'You do not follow your own crew; you hear when a turn you asked for ends, when its pull request merges, and when someone else archives it.'
     );
 });
 
@@ -36,14 +36,16 @@ test('a home Project Task starts with an active Issue or a request on stdin', ()
     }
 });
 
-test('the Captain hears every crew turn end and reads the chat, and task send messages a Task', () => {
+test('the Captain hears the turns it asked for and how work ends, and task send messages a Task', () => {
     const body = getManualTopic('tasks')?.body ?? '';
-    expect(body).toContain('Each time one of your Tasks ends a turn, whoever drove it');
+    expect(body).toContain('they hear if it fails, and you get no notice.');
     expect(body).toContain('`haus message read --target task:k3mq7xta --unread` reads what is new');
-    expect(body).toContain('the person who asked you for the work talks to you, not to your crew.');
+    expect(body).toContain('someone who asked you for the work hears from you, where they asked.');
     expect(body).not.toContain('haus task report');
     expect(body).toContain('Only the Task itself posts there with `message send`.');
-    expect(body).toContain('Only the direct starter sends to it');
+    expect(body).toContain(
+        'Its Captain, its parent Task or a Captain @mentioned in it sends to it'
+    );
     expect(body).toContain('`TASK_SEND_NOT_CAPTAIN`');
     expect(body).toContain('`haus task send k3mq7xta < follow-up.md`');
     expect(body).toContain('`--delivery steer` (the default)');
@@ -106,12 +108,15 @@ test('the issues topic teaches the queue, claiming, and explicit state edits', (
     expect(getManualTopic('inbox')?.body).toContain(
         'you post only in your Project, your Captain chat, and #all; a post elsewhere is refused (`POST_OUTSIDE_PROJECT`)'
     );
-    expect(getManualTopic('inbox')?.body).toContain("You hear when your crew's turns end");
+    expect(getManualTopic('inbox')?.body).toContain(
+        'You hear when a turn you asked your crew for ends'
+    );
 });
 
 test('another Project is asked by an assigned Issue on its board, with no @mention', () => {
     const body = getManualTopic('issues')?.body ?? '';
     expect(body).toContain('haus issue create --project TECH --assignee @forge');
+    expect(body).toContain('every update on the Issue then names it');
     expect(body).toContain('`haus channel members "#tech"` lists its Captains with what each owns');
     expect(body).toContain('whether the work is already tracked');
     expect(body).toContain('The assignment notifies them, so no @mention or message is needed');

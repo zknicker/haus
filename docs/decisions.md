@@ -20,7 +20,8 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
 - **No Threads.** With several homes for work, Agents needed placement rules and still put results in
   the wrong place. Channels, DMs, Captain chats and Tasks are the only places.
 - **No Agent-to-Agent DMs.** Agents reach each other where people can see it, and ask another Project
-  through an Issue.
+  through an Issue. The Issue keeps the message it was filed for, because the person waits in that
+  chat and never sees an answer left on the Issue.
 - **Captains hear and post only in their home Project, their own chat and `#all`.** Outsiders who
   could be mentioned dropped out of hearing, and follow-ups reached the wrong Captain.
 - **A new Server has only `#all`:** no setup gate or built-in Agent, which would pick a model, Device
@@ -40,6 +41,11 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   means a separate Agent.
 - **A Task is a hidden `agents` row of kind `task`.** Every people list, roster, routing or access
   query over `agents` must filter to captains.
+- **A turn a person steers never wakes the Task's Captain.** People work with a Task directly, and a
+  Captain woken on every turn spent its session on work it was not running. It hears the turns it
+  asked for, a merge and an archive. An @mention in a Task brings it that one message.
+- **A failed turn tells the person steering it only once Haus stops retrying.** Most failures recover
+  on the next try.
 - **Archiving a Task never uses the runner's retire,** which bars the agent id for the runner's
   lifetime and would break unarchive.
 - **A person merges a pull request from Haus; no Agent has a merge tool.** The press merges only the
@@ -182,8 +188,8 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   membership only when their own topic delivers.
 - **The Server shell stays mounted through token refresh and reconnects.** Only a change of person is a
   React key.
-- **The five kept chat views stay alive while hidden.** Code that relied on remounting must gate on tab
-  presence or `useViewShown`. A component that builds DOM from props must rebuild from the latest ones.
+- **The five kept chat views stay alive while hidden.** Code that relied on remounting must gate on
+  `usePanePresence` or `useViewShown`. A component that builds DOM from props must rebuild from the latest ones.
 - **Page code never sits behind `React.lazy`.** It suspends even when loaded, and React then holds the
   blank fallback for about 300 ms. Use `loadedModule`.
 - **Never set `refetchOnMount: false`** on a query that navigation unmounts. Events that marked it

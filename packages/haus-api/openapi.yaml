@@ -1246,8 +1246,8 @@ paths:
       tags: [Agent CLI]
       summary: Message a Task in its chat and wake it.
       description: >-
-        The one way an agent messages a Task. Only the starting Captain or direct parent Task may send, and a send
-        unarchives an archived Task; any other agent is refused `TASK_SEND_NOT_CAPTAIN`.
+        The one way an agent messages a Task. Its Captain, its direct parent Task or a Captain @mentioned in it may
+        send, and a send unarchives an archived Task; any other agent is refused `TASK_SEND_NOT_CAPTAIN`.
       requestBody:
         required: true
         content:
@@ -2095,9 +2095,6 @@ components:
           properties:
             after: { type: integer, minimum: 0 }
             unread_after: { type: integer, minimum: -1 }
-        task_follow_reactivated_message_ids:
-          type: array
-          items: { type: string, minLength: 1 }
         unread_after_seq:
           type: integer
           minimum: 0

@@ -62,7 +62,9 @@ test('the Issue carries the assignment and a standalone Task gets a self-contain
     expect(crew).toContain(
         'Attach supporting Drive files with `--attach-drive <path>` (or link them as `[label](drive://<path>)`) so they load into the Task automatically instead of pasting files'
     );
-    expect(crew).toContain('Your `WORKER.md` already reaches every Task you start.');
+    expect(crew).toContain(
+        'Your `WORKER.md` already reaches every Task you start, and every Task a person starts under you.'
+    );
     expect(crew).not.toContain('A complete brief');
 });
 
@@ -85,23 +87,29 @@ test('separate work is separate Tasks, started only in the home Project', () => 
     );
     expect(crew).toContain('You start Tasks only in your Project.');
     expect(crew).toContain('`haus server info --agents` shows who owns what.');
-    expect(crew).toContain('`haus issue create --project <KEY> --assignee @<captain>`');
-    expect(crew).toContain('The assignment notifies them and their comments reach you.');
 });
 
-test('the Captain hears crew turns end, reads their chats, and messages a Task with task send', () => {
+test('a question for another Captain carries its message, and the answer goes back to that chat', () => {
     expect(crew).toContain(
-        "You hear when a crew Task's turn ends; `haus message read --target task:<shortId> --unread` reads what is new in its chat."
+        '`haus issue create --project <KEY> --assignee @<captain> --target <chat> --from <shortid>`'
     );
-    expect(crew).toContain('The person who asked talks to you.');
     expect(crew).toContain(
-        'Pass just what changed to the same Task with `haus task send <shortId>`, which also brings back an archived one'
+        'The assignment notifies them and their comments reach you with the message you filed it for. The person who asked is waiting there, not on the Issue, so post the answer in that chat.'
+    );
+});
+
+test('the Captain hears the turns it asked for and how work ends, and messages a Task with task send', () => {
+    expect(crew).toContain(
+        'People often work with a crew Task directly in its chat. You hear the turns you asked for, its pull request merging, and someone else archiving it; `haus message read --target task:<shortId> --unread` reads the rest.'
+    );
+    expect(crew).toContain(
+        'pass just what changed to the same Task with `haus task send <shortId>`, which also brings back an archived one and answers an @mention in any Task'
     );
     expect(crew).toContain(
         "only a Task's own agent sends to `task:<shortId>` with `haus message send`"
     );
     expect(crew).toContain('a check that has to happen after the work lands is part of the work');
-    expect(crew).toContain('Archiving a Task hands its open Issues back to you.');
+    expect(crew).toContain('Archiving a Task hands its open Issues back to whoever started it.');
 });
 
 test('a fresh observation can answer a lookup while readiness needs current evidence', () => {

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { followAgentTask } from '../src/agent-api/attention.ts';
 import { readRoutingAgents } from '../src/message-routing/context.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
@@ -35,6 +36,8 @@ test('a home Captain hears its own Project Task only while it follows it', async
     const task = await startTask('web', 'Tune the images');
 
     expect(await heard(await send(task.chatId, '@ari can you take a look?'))).toEqual(['ari']);
+    expect(await heard(await send(task.chatId, 'The mention was one message.'))).toEqual([]);
+    await follow('ari', task);
     expect(await heard(await send(task.chatId, 'Still yours.'))).toEqual(['ari']);
     expect(await unfollow('ari', task)).toBe(200);
     expect(await heard(await send(task.chatId, 'After the unfollow.'))).toEqual([]);
@@ -95,13 +98,21 @@ test("an unfollow withdraws the Task's queued work, even in the agent's own Proj
         serverId: fixture.serverId,
     });
     const task = await startTask('web', 'Audit the fonts');
-    await send(task.chatId, '@hal the fonts look off.');
+    await follow('hal', task);
     const queued = await send(task.chatId, 'Two weights are missing.');
 
     expect(await heard(queued)).toEqual(['hal']);
     expect(await unfollow('hal', task)).toBe(200);
     expect(await heard(queued)).toEqual([]);
 });
+
+async function follow(handle: string, task: { chatId: string }) {
+    await followAgentTask(connection.db, {
+        agentId: agents[handle] ?? '',
+        serverId: fixture.serverId,
+        taskChatId: task.chatId,
+    });
+}
 
 async function routingHandles(name: string, mentioned: string[] = []) {
     const routing = await readRoutingAgents(

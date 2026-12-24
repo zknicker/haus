@@ -42,6 +42,7 @@ export const ISSUE_SUBCOMMANDS: SubCommand[] = [
             'haus issue create --title "Rotate the signing key" --priority high',
             'printf "Steps to reproduce" | haus issue create --title "Login loops" --assignee me',
             'printf "The MCP server drops pagination" | haus issue create --project TECH --assignee @forge --title "Fix MCP pagination"',
+            'printf "Ada asks whether refunds retry" | haus issue create --project TECH --assignee @forge --title "Do refunds retry?" --target "#product" --from 1a2b3c4d',
         ],
         flags: [
             titleFlag,
@@ -51,6 +52,16 @@ export const ISSUE_SUBCOMMANDS: SubCommand[] = [
                 name: '--project',
                 valueName: '<KEY>',
             },
+            {
+                description: 'The chat someone asked you in; goes with --from',
+                name: '--target',
+                valueName: '<target>',
+            },
+            {
+                description: 'The message in --target that asked',
+                name: '--from',
+                valueName: '<messageId>',
+            },
             ...fieldFlags,
         ],
         name: 'create',
@@ -58,11 +69,12 @@ export const ISSUE_SUBCOMMANDS: SubCommand[] = [
             'Files the Issue in your Project with the description piped on stdin. It starts todo and unassigned unless a flag says otherwise.',
             "With --project, it goes on another Project's board, assigned to one of that Project's Captains. You can comment on it and edit its title and description; its Captain moves it.",
             'You are subscribed to every Issue you file or comment on: its comments and state changes by others reach you.',
+            'With --target and --from, each of those updates names the message you filed it for, so you can answer the person there.',
         ],
         positionals: [],
         run: (args) => runIssueCreate(args, defaultDeps()),
         summary: 'File an Issue in your Project or on another board',
-        usage: 'haus issue create --title <text> [--project <KEY>] [--state <state>] [--priority <priority>] [--assignee <who>] [--due <date>] [--labels <names>] [--parent <code>]',
+        usage: 'haus issue create --title <text> [--project <KEY>] [--target <target> --from <messageId>] [--state <state>] [--priority <priority>] [--assignee <who>] [--due <date>] [--labels <names>] [--parent <code>]',
     },
     {
         examples: [

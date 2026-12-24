@@ -15,8 +15,9 @@
  * A Captain chat is visible to everyone, so only its subscribed members hear
  * every message (`subscribed`); the Server adds them from the chat itself.
  *
- * A Task that started from no Message has nobody to reply to, so its settled
- * turns notify the person who started it: `taskTurnNotificationReason`.
+ * A Task that started from no Message has nobody to reply to, so its finished
+ * turns notify the person who started it, and a turn that failed for good
+ * notifies whoever was steering it: `taskTurnNotificationReason`.
  */
 export const messageNotificationReasons = ['dm', 'mention', 'reply', 'subscribed'] as const;
 
@@ -68,26 +69,30 @@ export interface TaskTurnNotificationFacts {
     originMessageId: string | null;
     outcome: 'finished' | 'failed';
     starterUserId: string | null;
+    /** Who was steering a failed turn; null on a finished one. */
+    steererUserId: string | null;
 }
 
 export type TaskTurnNotificationReason = 'task-finished' | 'task-failed';
 
 /**
- * Why a settled Task turn notifies `userId`, or null when it does not. A Task that started from
- * no Message notifies the person who started it: a finished turn once it posted something, a
- * failed one always. A Task with an origin Message notifies that Message's author through
+ * Why a settled Task turn notifies `userId`, or null when it does not. A failed turn notifies the
+ * person who was steering it, whoever started the Task and wherever it started. A finished turn
+ * that posted something notifies the person who started the Task, when it started from no Message;
+ * a Task with an origin Message notifies that Message's author through
  * `messageNotificationReason` instead.
  */
 export function taskTurnNotificationReason(turn: TaskTurnNotificationFacts, userId: string) {
-    if (turn.starterUserId !== userId || turn.originMessageId !== null) {
-        return null;
-    }
     if (turn.outcome === 'failed') {
-        return 'task-failed' satisfies TaskTurnNotificationReason;
+        return (
+            turn.steererUserId === userId ? 'task-failed' : null
+        ) satisfies TaskTurnNotificationReason | null;
     }
-    return turn.messageIds.length > 0
-        ? ('task-finished' satisfies TaskTurnNotificationReason)
-        : null;
+    return (
+        turn.starterUserId === userId && turn.originMessageId === null && turn.messageIds.length > 0
+            ? 'task-finished'
+            : null
+    ) satisfies TaskTurnNotificationReason | null;
 }
 
 /**

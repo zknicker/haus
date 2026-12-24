@@ -31,7 +31,7 @@ afterAll(async () => {
     await cluster?.stop();
 });
 
-test('joining starts read at the present; a mention that follows the Agent in stays unread', async () => {
+test('joining starts read at the present, once; a mention alone stays unread', async () => {
     const db = connection.db;
     const seed = await seedReader(db);
     const peerId = await addPeerAgent(db, seed);
@@ -65,12 +65,13 @@ test('joining starts read at the present; a mention that follows the Agent in st
     });
     expect(await readPosition(db, seed, taskChatId)).toBe(mention.sequence - 1);
 
-    await followAgentTask(db, {
-        agentId: seed.agentId,
-        serverId: seed.serverId,
-        taskChatId,
-    });
-    expect(await readPosition(db, seed, taskChatId)).toBe(mention.sequence - 1);
+    const follow = { agentId: seed.agentId, serverId: seed.serverId, taskChatId };
+    await followAgentTask(db, follow);
+    expect(await readPosition(db, seed, taskChatId)).toBe(mention.sequence);
+
+    await postMessage(db, seed, { chatId: taskChatId });
+    await followAgentTask(db, follow);
+    expect(await readPosition(db, seed, taskChatId)).toBe(mention.sequence);
 });
 
 test('read --unread starts after the read position and moves it through the page', async () => {

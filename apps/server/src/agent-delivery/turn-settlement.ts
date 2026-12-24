@@ -11,6 +11,8 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { agentMessageDraftsTable, agentsTable } from '../postgres/schema.ts';
 import { appendServerAgentActivity } from '../server-agents/agent-activity.ts';
 import { settleCrewTurn } from '../tasks/crew-finish.ts';
+import { readTurnSteerer, type TaskRun } from '../tasks/task-steerer.ts';
+import { prepareTurnFailedEvent } from '../tasks/task-turn-settled.ts';
 import { settleAgentChain } from './chain-budget.ts';
 import { advanceSeenForRun } from './cursors.ts';
 import { rotateDeferredConfiguration } from './deferred-configuration.ts';
@@ -83,22 +85,18 @@ export async function recoverSessionResume(
 }
 
 export async function settleRun(tx: HausDatabase, run: SettlingRun) {
+    const { serverId, state, summary } = run;
+    const taskRun: TaskRun = { agentId: summary.agentId, runId: summary.runId, serverId };
+    await attachSummaryVisibility(tx, state, summary.visibleMessages);
+    const steerer = await readTurnSteerer(tx, taskRun);
     const settled = await settleRunRecords(tx, run);
-    const tidyCause = memoryTidyCauseOf(run.summary);
+    const tidyCause = memoryTidyCauseOf(summary);
     if (tidyCause) {
-        await queueMemoryTidy(tx, {
-            agentId: run.summary.agentId,
-            cause: tidyCause,
-            serverId: run.serverId,
-        });
+        await queueMemoryTidy(tx, { agentId: summary.agentId, cause: tidyCause, serverId });
     }
-    const crewFinish = await settleCrewTurn(tx, {
-        agentId: run.summary.agentId,
-        runId: run.summary.runId,
-        serverId: run.serverId,
-        status: run.summary.status,
-    });
-    return { ...settled, crewFinish };
+    const crewFinish = await settleCrewTurn(tx, { ...taskRun, status: summary.status, steerer });
+    const turnFailed = settled.gaveUp ? await prepareTurnFailedEvent(tx, taskRun, steerer) : null;
+    return { ...settled, crewFinish, turnFailed };
 }
 
 async function settleRunRecords(tx: HausDatabase, { serverId, state, summary }: SettlingRun) {
@@ -113,7 +111,6 @@ async function settleRunRecords(tx: HausDatabase, { serverId, state, summary }: 
         runId: summary.runId,
         serverId,
     });
-    await attachSummaryVisibility(tx, state, summary.visibleMessages);
     if (summary.status === 'completed') {
         const completedRows = await store.listInboxItemsForRun(tx, {
             agentId: summary.agentId,
@@ -158,7 +155,7 @@ async function settleRunRecords(tx: HausDatabase, { serverId, state, summary }: 
         });
         const claimEvents = await settleAgentBackgroundClaims(tx, runScope);
         await store.clearActiveRun(tx, summary.agentId);
-        return { activity, chatId, configuration, claimEvents };
+        return { activity, chatId, configuration, claimEvents, gaveUp: false };
     }
     const cause = turnCutCause(summary);
     // WARNING: requeueing a failed run that produced model-visible output re-triggers that output.
@@ -210,17 +207,32 @@ async function settleRunRecords(tx: HausDatabase, { serverId, state, summary }: 
     const claimEvents = await settleAgentBackgroundClaims(tx, runScope);
     await store.clearActiveRun(tx, summary.agentId);
     if (await settleMemoryTidyFailure(tx, runScope)) {
-        return { activity, chatId, configuration, claimEvents, memoryTidyFailed: true };
+        return {
+            activity,
+            chatId,
+            configuration,
+            claimEvents,
+            gaveUp: false,
+            memoryTidyFailed: true,
+        };
     }
-    if (cause !== 'update') {
-        await failureHold.recordTurnFailure(tx, runScope, state, {
-            failureCode: summary.failureCode,
-            failureFingerprint: summary.failureFingerprint,
-            failureKind: summary.failureKind,
-        });
-    }
+    const next =
+        cause === 'update'
+            ? state
+            : await failureHold.recordTurnFailure(tx, runScope, state, {
+                  failureCode: summary.failureCode,
+                  failureFingerprint: summary.failureFingerprint,
+                  failureKind: summary.failureKind,
+              });
     if (cause && summary.status === 'interrupted' && summary.outputProduced) {
         await queueTurnContinuation(tx, runScope, cause);
     }
-    return { activity, chatId, configuration, claimEvents };
+    const paused = state.pausedAt === null && next.pausedAt !== null;
+    return {
+        activity,
+        chatId,
+        configuration,
+        claimEvents,
+        gaveUp: summary.status === 'failed' && (summary.outputProduced || paused),
+    };
 }

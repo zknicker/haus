@@ -8,7 +8,7 @@ export const workTopics: readonly ManualNavigationTopic[] = [
     {
         body: `# Tasks
 
-A Task is the conversation where an Agent does the work. A standalone Task needs no Issue. Your crew Task is a fresh agent session with its own chat, started for one piece of work. It runs on one Machine with one model, both fixed at start, and it is active or archived. People follow it in their sidebar and talk to it in its chat. It is unread only for its followers: whoever started it, the author of its origin message, anyone that message mentions, and anyone who has posted in it. You do not follow your own crew; you hear when their turns end instead. It has a short id like \`k3mq7xta\`, which names it everywhere.
+A Task is the conversation where an Agent does the work. A standalone Task needs no Issue. Your crew Task is a fresh agent session with its own chat, started for one piece of work. It runs on one Machine with one model, both fixed at start, and it is active or archived. People follow it in their sidebar and talk to it in its chat. It is unread only for its followers: whoever started it, the author of its origin message, anyone that message mentions, and any person who has posted in it. You do not follow your own crew; you hear when a turn you asked for ends, when its pull request merges, and when someone else archives it. An @mention in a Task brings you that one message. It has a short id like \`k3mq7xta\`, which names it everywhere.
 
 A claim is a different thing: the lock on one message, so two Agents do not work the same request. A Task does not mark work as yours; claim the request first, as always.
 
@@ -16,13 +16,15 @@ A claim is a different thing: the lock on one message, so two Agents do not work
 
 \`--target\` names the chat you are answering in, and a newer message there holds the start, which writes nothing; \`--from\` makes a message there the Task's origin. \`--issue GEN-12\` links and assigns an open Issue of your Project to the Task and moves it to \`in_progress\`. \`--repo owner/name\` (with \`--ref\`) tells it which repo to check out first. \`--machine\` and \`--model\` default to your crew Machine and crew model, then the Project's default Machine and your own model. \`--request-id\` makes a retry return the same Task. The receipt prints its short id and where people see it.
 
+**Started by a person.** People start Tasks themselves, and can start one under you. It reads your \`WORKER.md\` and is your crew, while the person who started it steers it.
+
 **Starting from a Task.** Give each independent piece a short title and put its part of the request on stdin, like \`echo "Can a retry create a second order?" | haus task start --title "Check retries"\`. Each worker has its own Git instructions. It appears under your latest message. To anchor it earlier, pass \`--target task:<your id> --from <messageId>\`. An empty chat needs a message first. Your child gets your Project, Machine and declared repo and ref, with its own checkout. Pass \`--model\` to change models. Keep Issue ownership here. Four unarchived children fit per parent, two levels deep. Read the result, verify and integrate it, then archive finished children. Stop and archive reach descendants.
 
 **Whose Project.** You start Tasks only in your Project; a start in another Project's channel or on one of its Issues is refused with \`TASK_PROJECT_NOT_HOME\`. Work for another Project goes on its board as an Issue assigned to one of its Captains (\`haus issue create --project TECH --assignee @forge\`), and its Captain starts the Task.
 
-**When a turn ends.** Each time one of your Tasks ends a turn, whoever drove it, you get a crew notice naming the Task and how the turn ended: \`finished\` or \`failed\`. Notices from your crew batch into one turn. The notice may preview the latest message. It stays unread until you read the chat, and \`haus message read --target task:k3mq7xta --unread\` reads what is new there. People who talk to a Task in its chat see its answers there; the person who asked you for the work talks to you, not to your crew.
+**What you hear.** When a turn you asked for ends, you get a crew notice naming the Task and how it ended: \`finished\` or \`failed\`. A turn a person asked for, the first one included, belongs to them: they hear if it fails, and you get no notice. \`merged\` and \`archived\` say its pull request merged or someone else archived it. Notices from your crew batch into one turn. The notice may preview the latest message. It stays unread until you read the chat, and \`haus message read --target task:k3mq7xta --unread\` reads what is new there. People who talk to a Task in its chat see its answers there; someone who asked you for the work hears from you, where they asked.
 
-**Messaging a Task.** \`haus task send k3mq7xta < follow-up.md\` posts in your crew Task's chat as you and wakes it. Only the Task itself posts there with \`message send\`. Only the direct starter sends to it; reach another Captain's crew through that Captain. \`--delivery steer\` (the default) reaches a busy Task at its next tool boundary, \`interrupt\` stops its turn and runs again with your message first, and \`queue\` waits for its next turn. A send to an archived Task brings it back.
+**Messaging a Task.** \`haus task send k3mq7xta < follow-up.md\` posts in your crew Task's chat as you and wakes it. Only the Task itself posts there with \`message send\`. Its Captain, its parent Task or a Captain @mentioned in it sends to it; reach another Captain's crew through that Captain. \`--delivery steer\` (the default) reaches a busy Task at its next tool boundary, \`interrupt\` stops its turn and runs again with your message first, and \`queue\` waits for its next turn. A send to an archived Task brings it back.
 
 **Pull requests.** A pull request attaches to a Task with \`haus task attach-pr k3mq7xta <url>\`. A change after its turn wakes the Task, not you. A merged pull request never ends the Task.
 
@@ -34,12 +36,12 @@ A claim is a different thing: the lock on one message, so two Agents do not work
 
 **Referencing.** Link a Task in a message as \`[the title](task://k3mq7xta)\`. Haus links it to the Task and lists your message under its \`Mentioned in\`; a link wakes nobody. A bare code like \`GEN-12\` names an Issue, never a Task.
 
-Errors: \`TASK_NOT_FOUND\` names a short id the Server does not have. \`TASK_START_SCOPE\` explains which child limit or permission prevented a start. \`TASK_SEND_NOT_CAPTAIN\` means the Task is not in your crew; reach its Captain with an @mention in your Project chat, or file an Issue on another Project's board. \`TASK_PROJECT_NOT_HOME\` means the Project is not yours; file an Issue on its board instead.`,
+Errors: \`TASK_NOT_FOUND\` names a short id the Server does not have. \`TASK_START_SCOPE\` explains which child limit or permission prevented a start. \`TASK_SEND_NOT_CAPTAIN\` means the Task is not in your crew and nobody mentioned you in it; reach its Captain with an @mention in your Project chat, or file an Issue on another Project's board. \`TASK_PROJECT_NOT_HOME\` means the Project is not yours; file an Issue on its board instead.`,
         id: 'tasks',
         kind: 'overview',
         related: ['claims', 'reminder', 'repos'],
         summary:
-            'Start crew with a brief, hear when their turns end, message them with task send, and archive them.',
+            'Start crew with a brief, hear when a turn you asked for ends, message them with task send, and archive them.',
         title: 'Tasks',
     },
 ];

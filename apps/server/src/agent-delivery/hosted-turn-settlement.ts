@@ -101,6 +101,7 @@ export async function settleHostedTurn(
     }
     const { summary } = settlement;
     publishRealtime(settlement.claimEvents);
+    publishRealtime(settlement.turnFailed);
     if (settlement.activity) {
         publishCommittedAgentActivity(settlement.activity);
     }

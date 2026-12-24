@@ -71,9 +71,17 @@ export type AgentIssueEventChange = z.infer<typeof agentIssueEventChangeSchema>;
 /**
  * One change on an assigned or subscribed Issue, or a direct mention in a comment: a comment,
  * a state change, or (for the derived agent only) its last open sub-issue closing. `id` is its inbox identity (`issue-event:<issueId>:<timelineEventId>`).
+ * `askedIn` reaches only the agent that filed the Issue: the message that asked for it.
  */
 export const agentIssueEventSchema = z
-    .object({ ...issueWakeAuthorFields, change: agentIssueEventChangeSchema })
+    .object({
+        ...issueWakeAuthorFields,
+        askedIn: z
+            .object({ messageId: idSchema, target: z.string().min(1).max(200) })
+            .strict()
+            .optional(),
+        change: agentIssueEventChangeSchema,
+    })
     .strict();
 
 export type AgentIssueEvent = z.infer<typeof agentIssueEventSchema>;

@@ -106,14 +106,12 @@ export function registerOffersOrdinaryChatWorkCases() {
             dedupeKey: `msg_mentioned-replay_${seed.serverId}`,
             mentioned: true,
             serverId: seed.serverId,
-            taskFollowReactivated: true,
         });
         await delivery.dispatchAgent(seed.agentId, seed.serverId, { resendActive: true });
 
         const starts = runner.starts();
         expect(starts).toHaveLength(2);
         expect(starts.map((frame) => frame.inbox[0]?.mentioned)).toEqual([true, true]);
-        expect(starts.map((frame) => frame.inbox[0]?.taskFollowReactivated)).toEqual([true, true]);
     });
 
     test('keeps a queued message bound to its retired author after handle reuse', async () => {

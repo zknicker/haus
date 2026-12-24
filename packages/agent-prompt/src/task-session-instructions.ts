@@ -25,12 +25,18 @@ export function renderTaskInstructions(input: TaskPromptRenderInput) {
 }
 
 function identitySection(input: TaskPromptRenderInput, target: string) {
-    const starter = input.task.parentTaskShortId
-        ? `Your parent ${formatTaskTarget(input.task.parentTaskShortId)} started you with a brief.`
-        : input.task.captainHandle
-          ? `Your Captain @${input.task.captainHandle} started you as crew.`
-          : 'A person started you; their first message in your chat is your brief.';
-    return `You are a Haus Task: one agent session with its own chat, \`${target}\`, working on one piece of work, "${input.task.title}". ${starter}`;
+    return `You are a Haus Task: one agent session with its own chat, \`${target}\`, working on one piece of work, "${input.task.title}". ${starterSentence(input.task)}`;
+}
+
+function starterSentence(task: TaskFacts) {
+    if (task.parentTaskShortId) {
+        return `Your parent ${formatTaskTarget(task.parentTaskShortId)} started you with a brief.`;
+    }
+    if (task.captainHandle && !task.startedByPerson) {
+        return `Your Captain @${task.captainHandle} started you as crew.`;
+    }
+    const captain = task.captainHandle ? ` Your Captain is @${task.captainHandle}.` : '';
+    return `A person started you; their first message in your chat is your brief.${captain}`;
 }
 
 function runtimeSection(input: TaskPromptRenderInput, target: string) {
@@ -51,11 +57,12 @@ function workSection(task: TaskFacts, target: string) {
     const archive = task.parentTaskShortId
         ? '- Leave archiving to your parent after verification.'
         : task.captainHandle
-          ? '- Your Captain archives you once your work is verified; do not run `haus task archive` unless your Captain or a person asks you to.'
+          ? '- Your Captain or a person archives you once your work is verified; run `haus task archive` only when one of them asks.'
           : "- `haus task archive` archives you when the work is finished or unneeded: your session ends, any open Issues assigned to you return to whoever started you, pending reminders cancel, and you leave your followers' sidebars.";
-    const readers = task.captainHandle
-        ? 'Your Captain and the people following this Task read its chat.'
-        : 'The people following this Task read its chat.';
+    const readers =
+        task.captainHandle && !task.startedByPerson
+            ? 'Your Captain and the people following this Task read its chat.'
+            : 'The people following this Task read its chat.';
     return `## How you work
 
 - Each message in your chat wakes you. Post there with \`haus message send --target ${target}\` using a quoted heredoc on stdin; text outside a \`haus\` command reaches no one.
@@ -81,9 +88,9 @@ ${archive}
 
 function standingSection(task: TaskFacts) {
     const reader = task.parentTaskShortId
-        ? 'Your parent hears when your turn ends. Report the result or blocker in your chat, with the commit or artifact it needs.'
+        ? 'Your parent hears when a turn it asked for ends. Report the result or blocker in your chat, with the commit or artifact it needs.'
         : task.captainHandle
-          ? 'Your Captain hears when each of your turns ends and reads your chat for what you did, so a question for it goes there like anything else.'
+          ? `Whoever wrote to you last, your Captain or a person, is steering you and reads your chat for what you did. Your Captain isn't told about turns a person steers, so mention @${task.captainHandle} in your chat when you need it.`
           : 'Whoever started you reads your chat.';
     return `## Where the work stands
 

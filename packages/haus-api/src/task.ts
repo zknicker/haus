@@ -218,8 +218,10 @@ export const taskFollowUpdatedEventSchema = z
 export const taskTurnMessagesMax = 50;
 
 /**
- * `task.onTurnSettled`: a turn of a Task a person started finished or failed. That person only.
- * Carries the facts `taskTurnNotificationReason` reads, with the turn's messages newest first.
+ * `task.onTurnSettled`: a Task's turn finished, for the person who started the Task, or failed for
+ * good, for the person who was steering it. That person only. A failure Haus still retries
+ * publishes nothing. Carries the facts `taskTurnNotificationReason` reads, with the turn's
+ * messages newest first.
  */
 export const taskTurnSettledEventSchema = z
     .object({
@@ -230,7 +232,9 @@ export const taskTurnSettledEventSchema = z
         runId: idSchema,
         sequence: z.number().int().nonnegative(),
         serverId: idSchema,
-        starterUserId: idSchema,
+        starterUserId: idSchema.nullable(),
+        /** Who was steering a failed turn; null on a finished one. */
+        steererUserId: idSchema.nullable(),
         taskId: idSchema,
     })
     .strict();

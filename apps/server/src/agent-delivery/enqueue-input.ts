@@ -12,5 +12,4 @@ export interface EnqueueInput {
     sequence?: number;
     serverId: string;
     source?: string;
-    taskFollowReactivated?: boolean;
 }

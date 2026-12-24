@@ -33,6 +33,7 @@ test('Manual and prompt guidance reference registered Haus subcommands and flags
                 issues: [{ code: 'GEN-12', description: 'Fix it.', title: 'Fix login' }],
                 repo: { name: 'acme/app', ref: null },
                 shortId: 'k3mq7xta',
+                startedByPerson: false,
                 title: 'Fix login',
             },
             workspacePath: '/workspace',

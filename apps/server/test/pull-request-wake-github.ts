@@ -1,6 +1,7 @@
 export interface PullRequestWakeReading {
     checks: 'failing' | 'passing' | 'pending';
     draft: boolean;
+    mergedAt: string | null;
 }
 
 export function respondAsGithub(path: string, pull: PullRequestWakeReading, headSha: string) {
@@ -14,12 +15,12 @@ export function respondAsGithub(path: string, pull: PullRequestWakeReading, head
         return Response.json({
             additions: 10,
             changed_files: 3,
-            closed_at: null,
+            closed_at: pull.mergedAt,
             deletions: 1,
             draft: pull.draft,
             head: { sha: headSha },
-            merged_at: null,
-            state: 'open',
+            merged_at: pull.mergedAt,
+            state: pull.mergedAt ? 'closed' : 'open',
             title: 'Fix flaky login test',
         });
     }

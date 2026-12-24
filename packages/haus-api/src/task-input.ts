@@ -115,7 +115,9 @@ export type TaskReasoningEffort = z.infer<typeof taskReasoningEffortSchema>;
 /**
  * `task.start`: a person starts a Task in a Project. The prompt is its first message.
  * The Machine defaults to the Project's default Machine, and the title to a summary of the
- * prompt. With `origin`, that Channel message becomes its origin. `repo`, one of the Server's
+ * prompt. With `captainId`, the Task works under that Captain: it reads the Captain's `WORKER.md`,
+ * the Captain may message it, and hears when it ends. The person is still who started it. With
+ * `origin`, that Channel message becomes its origin. `repo`, one of the Server's
  * repos, is checked out before the first turn, on `ref` or else its default branch.
  * `reasoningEffort` defaults to the model's own default. `attachmentIds` are the person's own
  * uploads to the Project's chat; they move to the Task with its first message, whose prompt may
@@ -125,6 +127,7 @@ export type TaskReasoningEffort = z.infer<typeof taskReasoningEffortSchema>;
 export const taskStartInputSchema = z
     .object({
         attachmentIds: z.array(idSchema).optional(),
+        captainId: idSchema.optional(),
         computerId: idSchema.optional(),
         model: taskModelSchema,
         origin: z.object({ chatId: idSchema, messageId: idSchema }).strict().optional(),

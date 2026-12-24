@@ -10,29 +10,52 @@ export const crewFinishBatchLimit = 50;
 /** Maximum folded characters carried in a crew finish's non-consuming latest-message preview. */
 export const crewFinishPreviewMaxChars = 500;
 
-/** How a crew Task's turn ended: it settled, or it failed. */
-export const crewFinishEndings = ['finished', 'failed'] as const;
-export const crewFinishEndingSchema = z.enum(crewFinishEndings);
-export type CrewFinishEnding = z.infer<typeof crewFinishEndingSchema>;
+const crewFinishTaskFields = {
+    id: idSchema,
+    issueCodes: z.array(issueCodeSchema).max(20),
+    taskShortId: taskShortIdSchema,
+    title: taskTitleSchema,
+};
 
 /**
- * One crew Task turn that settled, for its Captain. It names the
- * Task, with the codes of the Issues it works, and optionally carries a bounded non-consuming
- * preview of the Task's latest message from that turn (which does not mark the Task chat read).
- * `id` is its inbox identity, `crew-finish:<taskId>:<runId>`.
+ * One ending of a Task, for the agent it reports to: a turn that settled (`finished`, `failed`),
+ * a pull request that merged, or the Task being archived. It names the Task, with the codes of
+ * the Issues it works.
+ *
+ * A turn goes to the Task's Captain, else the parent Task that started it, and optionally carries
+ * a bounded non-consuming preview of the Task's latest message from that turn (which does not mark
+ * the Task chat read). `merged` and `archived` go to the Captain only.
+ *
+ * `id` is its inbox identity: `crew-finish:<taskId>:<runId>`,
+ * `crew-finish:<taskId>:merged:<pullRequest>` or `crew-finish:<taskId>:archived:<version>`.
  */
-export const crewFinishSchema = z
-    .object({
-        ending: crewFinishEndingSchema,
-        id: idSchema,
-        issueCodes: z.array(issueCodeSchema).max(20),
-        latestMessage: z.string().max(crewFinishPreviewMaxChars).optional(),
-        latestMessageTruncated: z.boolean().optional(),
-        messageCount: z.number().int().nonnegative().optional(),
-        taskShortId: taskShortIdSchema,
-        title: taskTitleSchema,
-    })
-    .strict();
+export const crewFinishSchema = z.discriminatedUnion('ending', [
+    z
+        .object({
+            ...crewFinishTaskFields,
+            ending: z.enum(['finished', 'failed']),
+            latestMessage: z.string().max(crewFinishPreviewMaxChars).optional(),
+            latestMessageTruncated: z.boolean().optional(),
+            messageCount: z.number().int().nonnegative().optional(),
+        })
+        .strict(),
+    z
+        .object({
+            ...crewFinishTaskFields,
+            ending: z.literal('merged'),
+            /** `owner/name#12`. */
+            pullRequest: z.string().min(1).max(300),
+        })
+        .strict(),
+    z
+        .object({
+            ...crewFinishTaskFields,
+            /** `@handle`, or `task:<shortId>` for a Task's own agent; null for a person with no handle. */
+            by: z.string().min(1).max(128).nullable(),
+            ending: z.literal('archived'),
+        })
+        .strict(),
+]);
 
 export type CrewFinish = z.infer<typeof crewFinishSchema>;
 

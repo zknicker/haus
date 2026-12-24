@@ -86,26 +86,31 @@ const turn: TaskTurnNotificationFacts = {
     originMessageId: null,
     outcome: 'finished',
     starterUserId: 'usr_ada',
+    steererUserId: null,
 };
 
-test('a settled Task turn notifies only the person who started the Task', () => {
+test('a finished Task turn that posted notifies only the person who started the Task', () => {
     expect(taskTurnNotificationReason(turn, 'usr_ada')).toBe('task-finished');
     expect(taskTurnNotificationReason(turn, 'usr_bo')).toBeNull();
     expect(taskTurnNotificationReason({ ...turn, starterUserId: null }, 'usr_ada')).toBeNull();
+    expect(taskTurnNotificationReason({ ...turn, messageIds: [] }, 'usr_ada')).toBeNull();
 });
 
-test('a finished turn needs a message, and a failed one notifies without any', () => {
-    const silent = { ...turn, messageIds: [] };
-    expect(taskTurnNotificationReason(silent, 'usr_ada')).toBeNull();
-    expect(taskTurnNotificationReason({ ...silent, outcome: 'failed' }, 'usr_ada')).toBe(
-        'task-failed'
-    );
+test('a failed Task turn notifies whoever steered it, not the person who started the Task', () => {
+    const failed = {
+        ...turn,
+        messageIds: [],
+        originMessageId: 'msg_origin',
+        outcome: 'failed',
+        steererUserId: 'usr_bo',
+    } as const;
+    expect(taskTurnNotificationReason(failed, 'usr_bo')).toBe('task-failed');
+    expect(taskTurnNotificationReason(failed, 'usr_ada')).toBeNull();
 });
 
-test('a Task started from a Message leaves its turns to the message rule', () => {
+test('a Task started from a Message leaves its finished turns to the message rule', () => {
     const fromMessage = { ...turn, originMessageId: 'msg_origin' };
     expect(taskTurnNotificationReason(fromMessage, 'usr_ada')).toBeNull();
-    expect(taskTurnNotificationReason({ ...fromMessage, outcome: 'failed' }, 'usr_ada')).toBeNull();
 });
 
 test('candidates are the named humans the rule notifies, once each', () => {

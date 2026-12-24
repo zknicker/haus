@@ -4,6 +4,7 @@ import { AgentDelivery } from '../src/agent-delivery/delivery.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { settleCrewTurn } from '../src/tasks/crew-finish.ts';
+import { readTurnSteerer } from '../src/tasks/task-steerer.ts';
 import { agentCreationFixture } from './agent-creation.fixture.ts';
 import { type Crew, crewTasks } from './crew-task.fixture.ts';
 import { RecordingRunner } from './recording-runner.ts';
@@ -26,10 +27,8 @@ test('a crew turn that posts and settles sends its Captain one finish with a non
     const crew = await startCrew('Audit the member directory copy.');
     const runId = await takeQueuedTurn(crew);
     await post(crew, runId, 'Audited it; two labels need a rename.');
-    await connection.db.transaction(async (tx) => {
-        await settleCrewTurn(tx, { ...ids(crew), runId, status: 'completed' });
-        await settleCrewTurn(tx, { ...ids(crew), runId, status: 'completed' });
-    });
+    await settle(crew, runId, 'completed');
+    await settle(crew, runId, 'completed');
     expect(await finishesOf(crew)).toEqual([
         {
             ending: 'finished',
@@ -47,10 +46,8 @@ test('a crew turn that posts and settles sends its Captain one finish with a non
 test('a completed crew turn with zero messages skips crew_finish, while a failure still wakes its Captain', async () => {
     const crew = await startCrew('Wait on a follow-up.');
     const quietRun = await takeQueuedTurn(crew);
-    await connection.db.transaction(async (tx) => {
-        await settleCrewTurn(tx, { ...ids(crew), runId: quietRun, status: 'completed' });
-        await settleCrewTurn(tx, { ...ids(crew), runId: 'run_quiet_failed', status: 'failed' });
-    });
+    await settle(crew, quietRun, 'completed');
+    await settle(crew, 'run_quiet_failed', 'failed');
     expect(await finishesOf(crew)).toEqual([
         {
             ending: 'failed',
@@ -63,25 +60,51 @@ test('a completed crew turn with zero messages skips crew_finish, while a failur
     ]);
 });
 
-test('a turn a person drove reaches the Captain too, and an interrupted turn does not', async () => {
+test('a person steering a Task keeps its turns from the Captain until the Captain writes again', async () => {
     const crew = await startCrew('Profile the nightly export.');
-    await takeQueuedTurn(crew);
-    await fixture.owner.trpc.chat.send.mutate({
-        chatId: crew.chatId,
-        content: 'Can you also check the index?',
-        nonce: createOpaqueId('non'),
-        serverId: fixture.serverId,
-    });
+    const briefRun = await takeQueuedTurn(crew);
+    await say(crew, 'Can you also check the index?');
+    await post(crew, briefRun, 'Profiled it; the sort spills to disk.');
+    await settle(crew, briefRun, 'completed');
     const personRun = await takeQueuedTurn(crew);
     await post(crew, personRun, 'Checked the index; it is already covering.');
-    await connection.db.transaction(async (tx) => {
-        await settleCrewTurn(tx, { ...ids(crew), runId: personRun, status: 'completed' });
-        await settleCrewTurn(tx, { ...ids(crew), runId: 'run_person_stop', status: 'interrupted' });
-        await settleCrewTurn(tx, { ...ids(crew), runId: 'run_person_failed', status: 'failed' });
+    await settle(crew, personRun, 'completed');
+    await settle(crew, 'run_person_child_woke', 'failed');
+    const heard = [`crew-finish:${crew.id}:${briefRun}`];
+    expect((await finishesOf(crew)).map((item) => item.id)).toEqual(heard);
+
+    const sent = await call(orbit, '/api/agent/tasks/send', {
+        body: 'Raise work_mem for the sort.',
+        delivery: 'queue',
+        task: crew.shortId,
     });
-    expect((await finishesOf(crew)).map((item) => [item.id, item.ending])).toEqual([
-        [`crew-finish:${crew.id}:${personRun}`, 'finished'],
-        [`crew-finish:${crew.id}:run_person_failed`, 'failed'],
+    expect(sent.status).toBe(200);
+    const captainRun = await takeQueuedTurn(crew);
+    await post(crew, captainRun, 'Raised it; the sort stays in memory.');
+    await settle(crew, captainRun, 'completed');
+    await settle(crew, 'run_captain_stop', 'interrupted');
+    await settle(crew, 'run_reminder_woke', 'failed');
+    expect((await finishesOf(crew)).map((item) => item.id)).toEqual([
+        ...heard,
+        `crew-finish:${crew.id}:${captainRun}`,
+        `crew-finish:${crew.id}:run_reminder_woke`,
+    ]);
+});
+
+test('a message from the Captain in the same turn as a person’s still reports', async () => {
+    const crew = await startCrew('Check the invoice totals.');
+    await takeQueuedTurn(crew);
+    await call(orbit, '/api/agent/tasks/send', {
+        body: 'Cover the refunds too.',
+        delivery: 'queue',
+        task: crew.shortId,
+    });
+    await say(crew, 'And the credit notes.');
+    const runId = await takeQueuedTurn(crew);
+    await post(crew, runId, 'All three add up.');
+    await settle(crew, runId, 'completed');
+    expect((await finishesOf(crew)).map((item) => item.id)).toEqual([
+        `crew-finish:${crew.id}:${runId}`,
     ]);
 });
 
@@ -90,9 +113,7 @@ test('a Task that @mentions a person reads Idle and its turn finishes', async ()
     const runId = await takeQueuedTurn(crew);
     await post(crew, runId, '@ada The upload works. Ship it behind the flag?');
     expect((await readTask(crew)).activity).toBe('idle');
-    await connection.db.transaction((tx) =>
-        settleCrewTurn(tx, { ...ids(crew), runId, status: 'completed' })
-    );
+    await settle(crew, runId, 'completed');
     expect((await finishesOf(crew)).map((item) => item.ending)).toEqual(['finished']);
 });
 
@@ -102,9 +123,7 @@ test('finishes from several Tasks of one Captain ride one run', async () => {
     for (const crew of [first, second]) {
         const runId = await takeQueuedTurn(crew);
         await post(crew, runId, `Done with ${crew.shortId}.`);
-        await connection.db.transaction((tx) =>
-            settleCrewTurn(tx, { ...ids(crew), runId, status: 'completed' })
-        );
+        await settle(crew, runId, 'completed');
     }
     await fixture.harness.sql`
         update agent_inbox set state = 'seen', seen_at = now()
@@ -149,9 +168,7 @@ test('an Issue assigned to a Task wakes the Task agent; its own edits wake no on
     expect(moved.status).toBe(200);
     expect(await issueKeys(fixture.orbitAgentId)).toEqual(heardFromPerson);
     await post(crew, runId, 'Started rotating the API key.');
-    await connection.db.transaction((tx) =>
-        settleCrewTurn(tx, { ...ids(crew), runId, status: 'completed' })
-    );
+    await settle(crew, runId, 'completed');
     expect((await finishesOf(crew)).map((item) => item.issueCodes)).toEqual([[issue.code]]);
 });
 
@@ -189,6 +206,23 @@ function ids(crew: Crew) {
     return { agentId: crew.agentId, serverId: fixture.serverId };
 }
 
+async function say(crew: Crew, content: string) {
+    await fixture.owner.trpc.chat.send.mutate({
+        chatId: crew.chatId,
+        content,
+        nonce: createOpaqueId('non'),
+        serverId: fixture.serverId,
+    });
+}
+
+async function settle(crew: Crew, runId: string, status: 'completed' | 'failed' | 'interrupted') {
+    await connection.db.transaction(async (tx) => {
+        const run = { ...ids(crew), runId };
+        const steerer = await readTurnSteerer(tx, run);
+        await settleCrewTurn(tx, { ...run, status, steerer });
+    });
+}
+
 test('only the final answer to a unique crew origin in the finish run archives it, and follow-up restores it', async () => {
     const serverId = fixture.serverId;
     const origin = await fixture.owner.trpc.chat.send.mutate({
@@ -202,9 +236,7 @@ test('only the final answer to a unique crew origin in the finish run archives i
         .sql`update tasks set origin_chat_id=${fixture.channelId},origin_message_id=${origin.message.id} where id=${crew.id}`;
     const runId = await takeQueuedTurn(crew);
     await post(crew, runId, 'Verified the chart.');
-    await connection.db.transaction((tx) =>
-        settleCrewTurn(tx, { ...ids(crew), runId, status: 'completed' })
-    );
+    await settle(crew, runId, 'completed');
     const send = async (done: boolean) => {
         const request = {
             target: '#product',

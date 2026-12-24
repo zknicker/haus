@@ -112,7 +112,6 @@ export async function agentGet(token: string, path: string, query: Record<string
             reminders?: Record<string, unknown>[];
             rows?: Array<Record<string, unknown> & { chatId?: string; mentioned?: boolean }>;
             claims?: Record<string, unknown>[];
-            task_follow_reactivated_message_ids?: string[];
         },
         status: response.status,
     };

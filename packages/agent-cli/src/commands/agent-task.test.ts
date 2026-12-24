@@ -37,7 +37,7 @@ test('start sends the brief from stdin and says who sees the Task, never that it
             "It shows under message 1a2b3c4d in #security with its title and status, and that message's author follows it.",
             'SEC-12 is assigned to it, in the state it had.',
             'Use haus task list to see your active Tasks.',
-            'You hear when each of its turns ends; its chat holds what it did.',
+            'You hear when a turn you asked for ends; its chat holds what it did.',
             '',
         ].join('\n')
     );

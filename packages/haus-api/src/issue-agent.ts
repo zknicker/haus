@@ -58,14 +58,23 @@ const agentIssueFields = {
     state: issueStateSchema.optional(),
 };
 
-/** `project` files on another Project's board, which needs an assignee homed there. */
+/**
+ * `project` files on another Project's board, which needs an assignee homed there. `target` and
+ * `from` name the chat and message that asked for it, which every update to its filer repeats.
+ */
 export const agentIssueCreateInputSchema = z
     .object({
         ...agentIssueFields,
+        from: idSchema.optional(),
         project: taskKeyPrefixSchema.optional(),
+        target: z.string().trim().min(1).max(200).optional(),
         title: issueTitleSchema,
     })
-    .strict();
+    .strict()
+    .refine((input) => (input.from === undefined) === (input.target === undefined), {
+        message: 'Name the message with `from` and its chat with `target`.',
+        path: ['target'],
+    });
 
 export const agentIssueUpdateInputSchema = z
     .object({
