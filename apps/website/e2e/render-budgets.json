@@ -1,5 +1,5 @@
 {
-    "notes": "Component renders per scenario in e2e/tests/render-budget.spec.ts (dev bundle, kept chat views). A ratchet: over budget by >20% fails; >20% under prints a hint to lower it. Reseed with HAUS_RENDER_BUDGET_RECORD=<file> over 5+ runs and take p90 plus ~2%. web = the browser layout; desktop = the desktop tab shell under the browser stub (each tab its own router), seeded 2026-10-09 on origin/main 902ef1b6e; ratcheted after the sidebar and presence-dot fixes (six runs). Burst scenarios (30 Agent messages into an open Chat or a hidden tab, a reaction burst on one message) seeded 2026-10-09 from three runs on the realtime redesign branch; appended rows mount once each. open-captain (2026-11-26, five runs on captain-panel, p90 1711 +2%) replaced open-agent-profile when the Captain profile page became the Captain chat plus its panel: the step now mounts the DM transcript and the panel instead of a page.",
+    "notes": "Component renders per scenario in e2e/tests/render-budget.spec.ts (dev bundle, kept chat views). A ratchet: over budget by >20% fails; >20% under prints a hint to lower it. Reseed with HAUS_RENDER_BUDGET_RECORD=<file> over 5+ runs and take p90 plus ~2%. web = the browser layout; desktop = the two-pane desktop shell under the browser stub, with one pane showing and the other chats kept hidden in it; reseeded 2026-12-24 from five runs when the shell lost its tabs. agent-burst-in-hidden-chat ranges from 5300 to 7450 with how many batches the 30 messages arrive in. Web burst scenarios (30 Agent messages into an open Chat, a reaction burst on one message) seeded 2026-10-09 from three runs on the realtime redesign branch; appended rows mount once each. open-captain (2026-11-26, five runs on captain-panel, p90 1711 +2%) replaced open-agent-profile when the Captain profile page became the Captain chat plus its panel: the step now mounts the DM transcript and the panel instead of a page.",
     "web": {
         "idle-30s": 210,
         "message-in-kept-chat": 1240,
@@ -10,8 +10,8 @@
         "reaction-burst-one-message": 585
     },
     "desktop": {
-        "warm-tab-switch": 885,
-        "message-in-background-tab": 525,
-        "agent-burst-in-background-tab": 7935
+        "warm-chat-switch": 740,
+        "message-in-hidden-chat": 960,
+        "agent-burst-in-hidden-chat": 7545
     }
 }

@@ -1,6 +1,10 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { createChannelAgent } from './channel-agent.ts';
-import { installDesktopBrowserStub, openDesktopWindow } from './desktop-browser-stub.ts';
+import {
+    desktopPane,
+    installDesktopBrowserStub,
+    openDesktopWindow,
+} from './desktop-browser-stub.ts';
 import { createProjectWithAgents } from './project.ts';
 import { createClient, createTestServer, openChannel } from './server.ts';
 import { expect } from './test.ts';
@@ -38,17 +42,13 @@ export async function createRealtimeScene(page: Page, slug: string) {
     const work = { chatId: product.id, taskId: task.id };
 
     await openDesktopWindow(page, `/s/${slug}`);
-    await openChannel(page, 'product');
-    await expect(composer(page, 'product')).toBeVisible();
+    await showChat(page, 'product');
     await expect(visibleSurface(page).getByText('Product anchor for inline replies')).toBeVisible();
-    await page.getByRole('row', { exact: true, name: 'all' }).click({ modifiers: ['Meta'] });
-    await expect(tabs(page)).toHaveCount(2);
-    await showTab(page, 'product');
     await visibleSurface(page)
         .getByRole('button', { name: /^Open task Rebuild the search index,/u })
-        .click({ modifiers: ['Meta'] });
-    await expect(tabs(page)).toHaveCount(3);
-    await showTab(page, 'all');
+        .click({ modifiers: ['ControlOrMeta'] });
+    await expect(composer(taskPane(page), 'Rebuild the search index')).toBeVisible();
+    await showChat(page, 'all');
 
     const device = createClient(session.accessToken);
     const changes = {
@@ -88,17 +88,17 @@ export async function createRealtimeScene(page: Page, slug: string) {
     };
 }
 
-export function composer(page: Page, channel: string) {
-    return page.getByRole('textbox', { name: `Message ${channel}` });
-}
-
-export function tabs(page: Page) {
-    return page.getByRole('navigation', { exact: true, name: 'Tabs' }).locator('.workspace-tab');
-}
-
-export async function showTab(page: Page, channel: string) {
-    await tabs(page).getByRole('button', { exact: true, name: channel }).click();
+export async function showChat(page: Page, channel: string) {
+    await openChannel(page, channel);
     await expect(composer(page, channel)).toBeVisible();
+}
+
+function composer(within: Page | Locator, chat: string) {
+    return within.getByRole('textbox', { name: `Message ${chat}` });
+}
+
+function taskPane(page: Page) {
+    return desktopPane(page, 'secondary');
 }
 
 export function visibleSurface(page: Page) {
@@ -113,14 +113,11 @@ export async function expectConverged(
     await expect(visibleSurface(page).getByText(expected.allReply)).toBeVisible({
         timeout: 15_000,
     });
-    await showTab(page, 'product');
+    await showChat(page, 'product');
     await expect(visibleSurface(page).getByText(expected.inlineReply, { exact: true })).toBeVisible(
         {
             timeout: 15_000,
         }
     );
-    await tabs(page).getByRole('button', { exact: true, name: expected.taskTitle }).click();
-    await expect(
-        page.getByText(expected.taskTitle, { exact: true }).filter({ visible: true }).first()
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(composer(taskPane(page), expected.taskTitle)).toBeVisible({ timeout: 15_000 });
 }
