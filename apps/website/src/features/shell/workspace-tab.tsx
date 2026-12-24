@@ -46,7 +46,7 @@ export function WorkspaceTabLabel({ children }: { children: string }) {
         const observer = new ResizeObserver(measure);
         observer.observe(label);
         return () => observer.disconnect();
-        // oxlint-disable-next-line react/exhaustive-effect-dependencies -- re-observe per title, see above.
+        // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new title can overflow at the same box size, which no resize reports.
     }, [children]);
     return (
         <span

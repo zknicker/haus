@@ -17,8 +17,6 @@ export default defineConfig({
         'apps/server/dist',
         'apps/server/drizzle/postgres/meta',
         'apps/website/dist',
-        'apps/website/src-tauri/gen/schemas',
-        'apps/website/src/components/charts',
     ],
     jsPlugins: [
         { name: 'haus', specifier: './scripts/lint/haus-rules/plugin.mjs' },
