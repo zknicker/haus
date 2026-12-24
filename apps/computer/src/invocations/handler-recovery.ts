@@ -1,5 +1,4 @@
 import { type InvokeResult, invocationOutcomeNotices } from '@haus/api';
-import type * as z from 'zod';
 import { finishedRecord, type Ledger } from './ledger.ts';
 
 export async function recoverLedger(ledger: Ledger) {
@@ -42,21 +41,4 @@ export async function resendUnconfirmed(ledger: Ledger, send: (result: InvokeRes
         }
     }
     return await ledger.prune(Date.now(), records);
-}
-
-export function withParsed<Command>(
-    schema: z.ZodType<Command>,
-    frame: Record<string, unknown>,
-    handle: (command: Command) => void
-) {
-    const parsed = schema.safeParse(frame);
-    if (parsed.success) {
-        handle(parsed.data);
-    } else {
-        console.error(`Ignored a malformed ${String(frame.type)} frame.`, parsed.error.message);
-    }
-}
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null;
 }

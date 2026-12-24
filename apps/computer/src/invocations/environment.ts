@@ -1,5 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
+import { startedByEnvironment } from '../dev-servers/started-by.ts';
 import { reminderScriptEnvironment } from '../reminder-script.ts';
 import { readGithubBotIdentity } from '../repos/github-bot-identity.ts';
 import { agentGitEnvironment, githubAppGit } from '../repos/github-git.ts';
@@ -23,6 +24,7 @@ export async function invocationEnvironment(
         cwd: operationCwd === undefined ? workspace : resolve(workspace, operationCwd),
         env: {
             ...reminderScriptEnvironment(home, dataRoot, serverId),
+            ...startedByEnvironment(agentId),
             ...agentGitEnvironment(
                 githubAppGit(dataRoot, serverId, { access: 'write', invocationId }),
                 identity

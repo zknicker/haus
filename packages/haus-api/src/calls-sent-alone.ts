@@ -17,7 +17,4 @@ export const callsSentAlone: ReadonlySet<string> = new Set([
     'repo.access',
     'repo.branches',
     'repo.reachable',
-    'taskWorkspace.files',
-    'taskWorkspace.get',
-    'taskWorkspace.output',
 ]);

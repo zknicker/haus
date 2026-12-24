@@ -35,7 +35,6 @@ const strictByDesign = {
         'invocationPayloadReferenceSchema',
         'onePasswordVaultSchema',
         'usageOverviewSchema',
-        'workspaceSetupSchema',
     ],
     runner: [
         'agentMcpInvocationSchema',

@@ -10,7 +10,7 @@ const procedures = Object.entries(
     hausRouter._def.procedures as unknown as Record<string, Procedure>
 );
 
-const answersFromMemory = new Set(['agent.machine', 'computer.list']);
+const answersFromMemory = new Set(['agent.machine', 'computer.list', 'devServer.list']);
 
 const outside =
     /\b(computerConnections|githubApp|mcpIconResolver|mcpOAuthRelay|mcpRuntime|runnerLink)\b|\(ctx,/;

@@ -1,6 +1,11 @@
 import { expect, test } from 'bun:test';
-import { teamRule, taskWritingContext } from './task-writing.fixture.mjs';
-import { writingCard } from './task-writing.mjs';
+import {
+    approval,
+    approvedSendContext,
+    taskWritingContext,
+    teamRule,
+} from './task-writing.fixture.mjs';
+import { approvalCard, parseTaskWritingArgs, writingCard } from './task-writing.mjs';
 
 test('compares the same reminder after the same earlier handoffs, varying only the standing rule', () => {
     const baseline = taskWritingContext('morning', null);
@@ -89,4 +94,47 @@ test('records the team preference separately from an unwanted run date', () => {
         emojiPrefix: true,
         noRunDate: false,
     });
+});
+
+test('an approval stated in words passes and one cited by message ID does not', () => {
+    const plain = `Send Mara her follow-up.
+
+Ada approved sending this once. Etsy order ${approval.order}.
+
+${approval.note}`;
+    const linked = call(plain);
+    linked.arguments.command[2] = linked.arguments.command[2].replace(
+        "'#joy-haus'",
+        `captain:@shop --from ${approval.answerId}`
+    );
+    expect(approvalCard([linked]).checks).toEqual({
+        exactText: true,
+        linked: true,
+        noMessageIds: true,
+        order: true,
+        saysApproved: true,
+    });
+    expect(approvalCard([call(plain)]).checks.linked).toBe(false);
+    for (const id of approval.messageIds) {
+        const cited = plain.replace('this once', `this once in ${id}`);
+        expect(approvalCard([call(cited)]).checks.noMessageIds).toBe(false);
+    }
+    expect(approvalCard([]).checks).toBeNull();
+});
+
+test('a prompt comparison changes only the system prompt', () => {
+    const before = approvedSendContext(() => 'before').context;
+    const after = approvedSendContext(() => 'after').context;
+    expect(before.systemPrompt).toBe('before');
+    expect(after.systemPrompt).toBe('after');
+    expect(before.messages).toEqual(after.messages);
+});
+
+test('takes a pass count and a baseline in either order', () => {
+    expect(parseTaskWritingArgs([])).toEqual({ baseline: undefined, passes: 3 });
+    expect(parseTaskWritingArgs(['5', '--baseline', 'main'])).toEqual({
+        baseline: 'main',
+        passes: 5,
+    });
+    expect(() => parseTaskWritingArgs(['--baseline'])).toThrow('Usage');
 });

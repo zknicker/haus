@@ -1,8 +1,18 @@
 import * as z from 'zod';
 import { idSchema } from './chat-contract-primitives.ts';
+import { devServerPortSchema } from './dev-servers.ts';
 
 export const liveSurfaceSchema = z.enum(['browser', 'desktop']);
 export type LiveSurface = z.infer<typeof liveSurfaceSchema>;
+export const liveViewSchema = z.discriminatedUnion('surface', [
+    z.object({ agentId: idSchema, surface: liveSurfaceSchema }),
+    z.object({
+        agentId: idSchema,
+        port: devServerPortSchema,
+        surface: z.literal('dev-server'),
+    }),
+]);
+export type LiveView = z.infer<typeof liveViewSchema>;
 const point = z.number().min(0).max(1);
 const pixel = z.number().int().min(1).max(32768);
 export const liveInputSchema = z.discriminatedUnion('kind', [
@@ -47,7 +57,7 @@ export const liveCommandSchema = z.object({
     id: idSchema,
     action: z.union([
         liveActionSchema,
-        z.object({ kind: z.literal('open'), agentId: idSchema, surface: liveSurfaceSchema }),
+        z.object({ kind: z.literal('open'), view: liveViewSchema }),
         z.object({ kind: z.literal('close') }),
     ]),
 });

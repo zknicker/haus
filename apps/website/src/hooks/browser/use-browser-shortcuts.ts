@@ -8,6 +8,7 @@ import {
     parseBrowserShortcut,
 } from './browser-shortcut-keys.ts';
 import { browserAddressId } from './browser-views-context.ts';
+import { isInDialog } from './is-in-dialog.ts';
 import type { BrowserFind } from './use-browser-find.ts';
 
 interface ShortcutTarget {
@@ -102,13 +103,6 @@ function runBrowserShortcut(
         default:
             return;
     }
-}
-
-function isInDialog(target: EventTarget | null) {
-    return (
-        target instanceof Element &&
-        target.closest('[role="dialog"], [role="alertdialog"], [aria-modal="true"]') !== null
-    );
 }
 
 function isEditable(target: EventTarget | null) {

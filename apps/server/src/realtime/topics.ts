@@ -8,6 +8,7 @@ import {
     computerUpdatedEventSchema,
     decisionChangedEventSchema,
     desktopActivityEventSchema,
+    devServersChangedEventSchema,
     imageGenerationUpdatedEventSchema,
     invitationUpdatedEventSchema,
     issueCommentedEventSchema,
@@ -29,7 +30,6 @@ import {
     taskLabelUpdatedEventSchema,
     taskTurnSettledEventSchema,
     taskUpdatedEventSchema,
-    taskWorkspaceChangedEventSchema,
 } from '@haus/api';
 import { createTopic } from './topic.ts';
 
@@ -82,9 +82,9 @@ export const taskFollowUpdatedTopic = createTopic(
     'task.follow.updated',
     taskFollowUpdatedEventSchema
 );
-export const taskWorkspaceChangedTopic = createTopic(
-    'taskWorkspace.changed',
-    taskWorkspaceChangedEventSchema
+export const devServersChangedTopic = createTopic(
+    'devServer.changed',
+    devServersChangedEventSchema
 );
 
 export const issueCreatedTopic = createTopic('issue.created', issueCreatedEventSchema);

@@ -26,6 +26,7 @@ import { idSchema } from './chat.ts';
 import { computerInventoryRefreshRequestSchema } from './computer-inventory-refresh.ts';
 import { computerSecretsRequestSchema } from './computer-secrets.ts';
 import { computerPermissionWatchSchema, liveSetupCommandSchema } from './computer-use.ts';
+import { devServerStopRequestSchema } from './dev-servers.ts';
 import { hostSkillFileRequestSchema } from './host-skill-file.ts';
 import { reminderScriptCommandSchema } from './reminder-script-frames.ts';
 import { repoFolderRequestSchema } from './repo-folder-requests.ts';
@@ -33,7 +34,6 @@ import {
     serverDeleteCommandSchema,
     serverRuntimeSettingsCommandSchema,
 } from './server-commands.ts';
-import { taskWorkspaceRequestSchema } from './task-workspace.ts';
 
 /**
  * Recreates one Agent's harness runner while preserving its native conversation.
@@ -146,7 +146,7 @@ export const agentCommandSchema = z.discriminatedUnion('type', [
     computerPermissionWatchSchema,
     liveSetupCommandSchema,
     repoFolderRequestSchema,
-    taskWorkspaceRequestSchema,
+    devServerStopRequestSchema,
     agentStartCommandSchema,
     agentStopCommandSchema,
     agentStopBackgroundCommandSchema,

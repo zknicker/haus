@@ -1,13 +1,22 @@
-import { liveCommandSchema, type LiveCommand, type LiveEvent, type LiveResult } from '@haus/api';
-import { startBrowser } from './browser.ts';
+import {
+    type DevServer,
+    liveCommandSchema,
+    type LiveCommand,
+    type LiveEvent,
+    type LiveResult,
+    type LiveView,
+} from '@haus/api';
+import { streamPage } from './browser.ts';
 import { screenControl } from './control.ts';
 import { startDesktop, DesktopSetupError } from './desktop.ts';
+import { devServerPage } from './dev-server-page.ts';
+import { agentPage } from './page.ts';
 import type { ScreenSource, ScreenHost } from './source.ts';
 
-type Open = Extract<LiveCommand['action'], { kind: 'open' }>;
 interface Attach {
     serverId: string;
     browserRoot: string;
+    ownsDevServer: (server: DevServer) => Promise<boolean>;
     send: (result: LiveResult) => boolean;
 }
 let active: {
@@ -38,14 +47,15 @@ export function handleLiveCommand(raw: unknown, context: Attach) {
             });
             return;
         }
-        active = openScreen(id, action, context);
+        active = openScreen(id, action.view, context);
     } else if (active?.id === id && active.serverId === context.serverId) {
         active.command(action);
     }
 }
 
-function openScreen(id: string, open: Open, context: Attach) {
+function openScreen(id: string, view: LiveView, context: Attach) {
     const { serverId } = context;
+    const isOwnTab = view.surface === 'dev-server';
     const controller = new AbortController();
     let source: ScreenSource | undefined;
     let hasFrame = false;
@@ -88,7 +98,7 @@ function openScreen(id: string, open: Open, context: Attach) {
                 source = undefined;
             }
         }
-        screenControl.release(id, serverId, open.agentId, 'disconnect');
+        screenControl.release(id, serverId, view.agentId, 'disconnect');
         controller.abort();
         if (active?.id === id) {
             active = null;
@@ -106,14 +116,14 @@ function openScreen(id: string, open: Open, context: Attach) {
                 fail('The screen is too large to stream.');
                 return;
             }
+            if (isOwnTab && !hasFrame) {
+                send({ kind: 'control', active: true });
+            }
             hasFrame = true;
             send(frame);
         },
     };
-    const pending =
-        open.surface === 'browser'
-            ? startBrowser(host, context.browserRoot, open.agentId)
-            : startDesktop(host);
+    const pending = startView(host, view, context);
     void pending
         .then((ready) => {
             source = ready;
@@ -123,11 +133,7 @@ function openScreen(id: string, open: Open, context: Attach) {
                 fail(error.message);
                 return;
             }
-            fail(
-                open.surface === 'browser'
-                    ? 'Open a website in this Agent’s Chrome tab before viewing it.'
-                    : 'Check the display and permissions on the Mac, then try again.'
-            );
+            fail(startFailureText(view));
         });
     function command(action: LiveCommand['action']) {
         lastSeen = Date.now();
@@ -143,8 +149,12 @@ function openScreen(id: string, open: Open, context: Attach) {
             return;
         }
         try {
-            if (action.kind === 'take') {
-                if (screenControl.owns(id) || screenControl.take(id, serverId, open.agentId)) {
+            if (isOwnTab) {
+                if (action.kind === 'input') {
+                    source.input(action.event);
+                }
+            } else if (action.kind === 'take') {
+                if (screenControl.owns(id) || screenControl.take(id, serverId, view.agentId)) {
                     send({ kind: 'control', active: true });
                 } else {
                     fail('An Agent is finishing an action. Try again when it stops.');
@@ -152,7 +162,7 @@ function openScreen(id: string, open: Open, context: Attach) {
             } else if (screenControl.owns(id)) {
                 if (action.kind === 'return' || action.kind === 'switch') {
                     source.input({ kind: 'release' });
-                    screenControl.release(id, serverId, open.agentId, action.kind);
+                    screenControl.release(id, serverId, view.agentId, action.kind);
                     send({ kind: 'control', active: false });
                 } else if (action.kind === 'input') {
                     source.input(action.event);
@@ -163,4 +173,35 @@ function openScreen(id: string, open: Open, context: Attach) {
         }
     }
     return { id, serverId, stop, command };
+}
+
+async function startView(host: ScreenHost, view: LiveView, context: Attach) {
+    if (view.surface === 'dev-server') {
+        const { agentId, port } = view;
+        if (!(await context.ownsDevServer({ agentId, port }))) {
+            throw new Error('Not running');
+        }
+        return streamPage(
+            host,
+            await devServerPage(context.browserRoot, port, host.signal),
+            `The page on localhost:${port} closed. Open it again.`
+        );
+    }
+    if (view.surface === 'desktop') {
+        return await startDesktop(host);
+    }
+    return streamPage(
+        host,
+        await agentPage(context.browserRoot, view.agentId, host.signal),
+        'The browser tab changed or closed. Reopen Live to follow the Agent.'
+    );
+}
+
+function startFailureText(view: LiveView) {
+    if (view.surface === 'dev-server') {
+        return `Check that localhost:${view.port} is still running and that Chrome is open on the Mac, then try again.`;
+    }
+    return view.surface === 'browser'
+        ? 'Open a website in this Agent’s Chrome tab before viewing it.'
+        : 'Check the display and permissions on the Mac, then try again.';
 }

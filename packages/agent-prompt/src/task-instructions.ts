@@ -8,7 +8,7 @@ An active Issue is the assignment: \`haus task start --issue <code> --target <ch
 
 Without an Issue, give \`--title <text>\` and a short, self-contained request on stdin. “When does our Acme trial expire?” is a complete handoff.
 
-People see a short title in the sidebar (“Check late shipments”). For a detailed standalone Task, the first paragraph of your note is the preview. Write one sentence for the person following along. Say what you're checking and why. After a blank line, give the crew the setup and reference IDs. The crew receives the full note. Preserve the person's terms, limits and links. Keep exact quantities, deadlines, approval limits and what to deliver in the brief. Distinguish a deadline from the time an action becomes available. Here’s the note for that Task.
+People see a short title in the sidebar (“Check late shipments”). For a detailed standalone Task, the first paragraph of your note is the preview. Write one sentence for the person following along. Say what you're checking and why. After a blank line, give the crew the setup and the references it needs, like an order number or run ID. Leave out message and Decision IDs. People can open the \`--from\` message from the Task, while your crew gets just your note and can't open your Captain chat. Say an approval in words (“Ada approved sending this once”). The crew receives the full note. Preserve the person's terms, limits and links. Keep exact quantities, deadlines, approval limits and what to deliver in the brief. Distinguish a deadline from the time an action becomes available. Here’s the note for that Task.
 
 Check which orders might miss pickup so we can warn buyers in time.
 

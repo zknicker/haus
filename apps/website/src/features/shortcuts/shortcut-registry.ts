@@ -29,7 +29,8 @@ export const shortcutRegistry = [
         row(shortcut.id, shortcut.command, 'Anywhere', [taskChord(shortcut.key)])
     ),
     row('settings', 'Open Settings', 'Desktop app', [cmd(',')]),
-    row('new-window', 'New window', 'Desktop app', [cmd('N')]),
+    row('new-task', 'New task', 'Desktop app', [cmd('N')]),
+    row('new-window', 'New window', 'Desktop app', [cmd('N', 'shift')]),
     row('new-tab', 'New tab', 'Desktop app', [cmd('T')]),
     row('reopen-tab', 'Reopen closed tab', 'Desktop app', [cmd('T', 'shift')]),
     row('close-tab', 'Close tab', 'Desktop app', [cmd('W')]),

@@ -1,4 +1,4 @@
-import type { LiveSurface } from '@haus/api';
+import type { LiveView } from '@haus/api';
 import { and, eq } from 'drizzle-orm';
 import { isAgentAllowedOn } from '../computer-access/agent-access.ts';
 import { computerLabel } from '../computer-access/computer-facts.ts';
@@ -10,7 +10,7 @@ import type { HausUser } from '../users/haus-user.ts';
 export async function liveAccess(
     db: HausDatabase,
     member: HausUser | null,
-    input: { computerId: string; serverId: string; agentId: string; surface: LiveSurface }
+    input: { computerId: string; serverId: string; agentId: string; surface: LiveView['surface'] }
 ) {
     if (!member) {
         return null;

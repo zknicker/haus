@@ -3,8 +3,8 @@ import type { Duplex } from 'node:stream';
 import {
     appProtocolVersion,
     idSchema,
-    liveSurfaceSchema,
     liveActionSchema,
+    liveViewSchema,
     type LiveEvent,
 } from '@haus/api';
 import { WebSocketServer, type WebSocket } from 'ws';
@@ -17,9 +17,7 @@ const handshake = z.object({
     version: z.literal(appProtocolVersion),
     token: z.string().min(1).max(8192),
     serverId: idSchema,
-    agentId: idSchema,
     computerId: idSchema,
-    surface: liveSurfaceSchema,
 });
 interface Settings {
     createContext(opts: { req: IncomingMessage }): HausContext;
@@ -114,13 +112,22 @@ function serve(client: WebSocket, ctx: HausContext) {
         }
     }
     async function connect(message: string) {
-        const { token, version: _version, ...input } = handshake.parse(JSON.parse(message));
+        const asked: unknown = JSON.parse(message);
+        const { computerId, serverId, token } = handshake.parse(asked);
+        const view = liveViewSchema.parse(asked);
+        const { agentId, surface } = view;
         const identity = await ctx.hausSessions.authenticate(token);
         const member = await findUserById(ctx.hausDb, identity.userId);
         const allowed = async () =>
-            screens.target(input.serverId, input.agentId)?.computerId === input.computerId &&
-            Boolean(await liveAccess(ctx.hausDb, member, input));
-        if (!(await allowed()) || client.readyState !== 1) {
+            (view.surface === 'dev-server' ||
+                screens.target(serverId, agentId)?.computerId === computerId) &&
+            Boolean(
+                await liveAccess(ctx.hausDb, member, { agentId, computerId, serverId, surface })
+            );
+        const isRunning =
+            view.surface !== 'dev-server' ||
+            ctx.computerConnections.devServers.ports(computerId, agentId).includes(view.port);
+        if (!isRunning || !(await allowed()) || client.readyState !== 1) {
             fail();
             return;
         }
@@ -139,7 +146,7 @@ function serve(client: WebSocket, ctx: HausContext) {
             return;
         }
         try {
-            connection = screens.open(input, deliver);
+            connection = screens.open(computerId, view, deliver);
         } catch {
             deliver({ kind: 'error', message: 'Live view is busy or the Computer is offline.' });
             return;

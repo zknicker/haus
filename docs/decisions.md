@@ -45,8 +45,8 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
 - **A person merges a pull request from Haus; no Agent has a merge tool.** The press merges only the
   head commit they were shown. GitHub's own rules decide whether it may, and it shows there as the
   Haus bot.
-- **Whoever may message a Task may run its commands,** since they could ask its agent to. Only the
-  person who attached a Mac may open a folder on its screen.
+- **Whoever may message a Task may stop its dev servers,** since they could ask its agent to. Only the
+  person who attached a Mac may open a page on it.
 - **Text outside `haus message send` reaches nobody.** Silence is the default. New product actions are
   CLI verbs, not engine tools.
 - **Unsettled deliveries replay at least once.** A duplicate effect is better than a dropped human
@@ -107,11 +107,16 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   accepted; do not go back to clones. Changing the Repos folder never moves clones, because worktrees
   point into them.
 - **Cleanup never removes uncommitted or unpushed work.**
-- **Haus runs only the setup and run commands a repo already declares** (`conductor.json`, Codex's
-  `environment.toml`, `.claude/launch.json`). It has no format of its own and never guesses from
-  `package.json`, because a wrong guess runs something.
-- **A running app is found by the ports its processes listen on,** because some repos pin one. Haus
-  never ends a process it did not start, even one on a Task's port.
+- **Haus runs only the setup a repo already declares** (`conductor.json`, Codex's
+  `environment.toml`). It has no format of its own and never guesses from `package.json`, because a
+  wrong guess runs something.
+- **Haus has no run command.** The agent starts a project like any other command, and Haus lists the
+  web pages that answer. A run button needed config formats, reserved ports and run records, and
+  still missed whatever the agent started itself.
+- **A dev server belongs to the Task whose agent started it, never to a port number.** Every command
+  carries `HAUS_STARTED_BY`, and Haus follows parent processes until it finds one. macOS hides the
+  environment of its own programs, so the Task's known background commands count too. When neither
+  names a Task, the server is left out rather than guessed, and Haus never stops it.
 - **Repos belong to the Server, not a Project,** because work crosses Projects.
 - **Clones and pushes use the Haus GitHub App, never the machine's login.** That login would let any
   member reach any private repo the person can.

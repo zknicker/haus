@@ -213,6 +213,15 @@ export function createProcessRegistry(input: {
             await stop(entry, 'killed');
             return true;
         },
+        leaders: () => {
+            const agents = new Map<number, string>();
+            for (const { child, record } of live.values()) {
+                if (child.pid !== undefined) {
+                    agents.set(child.pid, record.agentId);
+                }
+            }
+            return agents;
+        },
         recover: recoverLost,
         read: async (agentId: string, processId: string, afterSeq: number) => {
             const record = live.get(processId)?.record ?? (await records.read(agentId, processId));
@@ -241,6 +250,12 @@ export function createProcessRegistry(input: {
             }
         },
         start,
+        stopLeader: async (pid: number) => {
+            const entry = [...live.values()].find(({ child }) => child.pid === pid);
+            if (entry) {
+                await stop(entry, 'killed');
+            }
+        },
         stopSession: async (
             agentId: string,
             scope: { before?: number; ending: 'archived' | 'revoked' }

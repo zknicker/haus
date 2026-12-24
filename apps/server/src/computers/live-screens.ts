@@ -1,5 +1,12 @@
 import { EventEmitter, on } from 'node:events';
-import type { LiveActivity, LiveAction, LiveCommand, LiveEvent, LiveResult } from '@haus/api';
+import type {
+    LiveActivity,
+    LiveAction,
+    LiveCommand,
+    LiveEvent,
+    LiveResult,
+    LiveView,
+} from '@haus/api';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 
 interface Target {
@@ -63,11 +70,7 @@ export class LiveScreens {
             await updates.return?.();
         }
     }
-    open(
-        input: { computerId: string; agentId: string; surface: LiveActivity['surface'] },
-        deliver: Viewer['deliver']
-    ) {
-        const { computerId, agentId, surface } = input;
+    open(computerId: string, view: LiveView, deliver: Viewer['deliver']) {
         if (this.viewers.has(computerId)) {
             throw new Error('This Computer already has a viewer.');
         }
@@ -76,7 +79,7 @@ export class LiveScreens {
             this.send(computerId, { type: 'live-command', id, action });
         const viewer = { id, computerId, deliver };
         this.viewers.set(computerId, viewer);
-        if (!send({ kind: 'open', agentId, surface })) {
+        if (!send({ kind: 'open', view })) {
             this.viewers.delete(computerId);
             throw new Error('This Computer is offline.');
         }

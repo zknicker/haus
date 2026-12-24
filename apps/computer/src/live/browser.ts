@@ -1,6 +1,5 @@
 import type { LiveInput } from '@haus/api';
 import * as z from 'zod';
-import { agentPage } from './page.ts';
 import { coordinate, type ScreenHost, type ScreenSource } from './source.ts';
 
 const frame = z.object({
@@ -18,8 +17,14 @@ const message = z.object({
 });
 type Dispatch = (method: string, params?: Record<string, unknown>) => void;
 
-export async function startBrowser(host: ScreenHost, root: string, agentId: string) {
-    const page = await agentPage(root, agentId, host.signal);
+interface BrowserPage {
+    origin: string;
+    prepare?: readonly [string, Record<string, unknown>][];
+    socket: WebSocket;
+    valid(): boolean;
+}
+
+export function streamPage(host: ScreenHost, page: BrowserPage, closedText: string) {
     const { socket } = page;
     let { origin } = page;
     let height = 0;
@@ -27,8 +32,7 @@ export async function startBrowser(host: ScreenHost, root: string, agentId: stri
     let width = 0;
     const dispatch: Dispatch = (method, params = {}) =>
         socket.send(JSON.stringify({ id: ++id, method, params }));
-    const fail = () =>
-        host.fail('The browser tab changed or closed. Reopen Live to follow the Agent.');
+    const fail = () => host.fail(closedText);
     socket.onclose = fail;
     socket.onerror = fail;
     socket.onmessage = (event) => {
@@ -73,6 +77,9 @@ export async function startBrowser(host: ScreenHost, root: string, agentId: stri
         dispatch('Page.screencastFrameAck', { sessionId });
     };
     dispatch('Page.enable');
+    for (const [method, params] of page.prepare ?? []) {
+        dispatch(method, params);
+    }
     dispatch('Page.startScreencast', {
         format: 'jpeg',
         quality: 65,
