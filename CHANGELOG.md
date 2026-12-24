@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## v34.1.0 - 2026-12-24
+
+- Agents name their own Tasks within seconds of starting. Your Server’s `AGENTS.md` sets the form, and new teams start with one emoji and a short title. A name you, a Captain or an Issue gave stays. Haus Agent 19.2.0 and Haus Computer 30.1.0 add this.
+- Task chats show file edits as before and after, name each file an Agent created, moved or deleted, and say what each command was for.
+- Tasks in the sidebar sit after Captains and start with their name. A working face, failed run or pull request shows at the end of the row, and the face takes the place of the unread count until the Agent finishes.
+- Menus are less rounded and keep search in a flat row across the top. The repo and branch pickers can be searched.
+- A Task shows its repo and the branch it started from.
+- Home opens a new Task without waiting for slow loads to finish.
+- Update Haus Computer to 30.1.0 on each Mac that runs Agents so they can name Tasks.
+
 ## v34.0.0 - 2026-12-24
 
 - Tasks list the dev servers their Agent is running. Press `localhost:3000` to use the page live inside Haus, or stop it from the same row. Haus lists only what the Task’s own Agent started, never other programs on the Mac.
