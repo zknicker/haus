@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { isMacPlatform } from '../../hooks/browser/browser-shortcut-keys.ts';
+import { getDesktopBridge } from '../../lib/desktop-bridge.ts';
 import { type RailSection, railShortcut } from '../shortcuts/rail-shortcuts.ts';
 import { type TaskShortcut, taskShortcut } from '../shortcuts/task-shortcuts.ts';
 
@@ -9,6 +10,15 @@ export function useRailShortcut(section: RailSection, onPress: () => void) {
 
 export function useTaskShortcut(id: TaskShortcut, onPress: () => void) {
     useWindowShortcut((event) => taskShortcut(event, isMacPlatform()) === id, onPress);
+}
+
+export function useDesktopNewTask(onPress: () => void) {
+    const run = React.useEffectEvent((command: string) => {
+        if (command === 'new-task') {
+            onPress();
+        }
+    });
+    React.useEffect(() => getDesktopBridge()?.onBrowserShortcut?.((command) => run(command)), []);
 }
 
 function useWindowShortcut(matches: (event: KeyboardEvent) => boolean, onPress: () => void) {

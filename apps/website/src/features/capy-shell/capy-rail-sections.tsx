@@ -23,15 +23,14 @@ import {
     driveRoute,
     inboxRoute,
     issuesRoute,
-    serverRoute,
     tasksRoute,
 } from '../servers/server-routes.ts';
 import { ShortcutChord } from '../settings/shortcuts/shortcut-chord.tsx';
 import { shellRailItemClassName } from '../shell/shell-rail.tsx';
 import { type RailSection, railChord } from '../shortcuts/rail-shortcuts.ts';
-import { requestHomePromptFocus } from './home-prompt-focus.ts';
+import { NewTaskKeys } from './new-task-keys.tsx';
 import { TaskWalkKeys } from './task-walk-keys.tsx';
-import { useRailShortcut, useTaskShortcut } from './use-window-shortcut.ts';
+import { useRailShortcut } from './use-window-shortcut.ts';
 
 export function CapyRailSections({ serverId, slug }: { serverId: string; slug: string }) {
     const navigate = useSidebarNavigate();
@@ -39,16 +38,13 @@ export function CapyRailSections({ serverId, slug }: { serverId: string; slug: s
         preloadServerSection('tasks');
         navigate(tasksRoute(slug));
     });
-    useTaskShortcut('new-task', () => {
-        navigate(serverRoute(slug));
-        requestHomePromptFocus();
-    });
     const { pathname } = useLocation();
     const current = (route: string) => pathname === route || pathname.startsWith(route + '/');
     const preloadActivity = usePreloadActivity(serverId);
     const decisionCount = useOpenDecisionCount(serverId) ?? 0;
     return (
         <nav aria-label="Sections" className="contents">
+            <NewTaskKeys slug={slug} />
             <TaskWalkKeys serverId={serverId} slug={slug} />
             <RailLink
                 badge={decisionCount}

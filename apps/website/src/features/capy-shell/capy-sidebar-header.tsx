@@ -8,14 +8,17 @@ import {
 } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
+import { isMacPlatform } from '../../hooks/browser/browser-shortcut-keys.ts';
 import { useHasAgents } from '../../hooks/members/use-agents.ts';
 import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
+import { isElectronDesktopApp } from '../../lib/desktop-bridge.ts';
 import { captainChatRoute } from '../agent-panel/captain-chat-route.ts';
 import { CreateAgentDialog } from '../members/create-agent-dialog.tsx';
-import { serverChatRoute, serverRoute } from '../servers/server-routes.ts';
+import { serverChatRoute } from '../servers/server-routes.ts';
 import { useCommandMenu } from '../shell/command-menu-provider.tsx';
 import { NewProjectDialog } from '../shell/new-project-dialog.tsx';
-import { requestHomePromptFocus } from './home-prompt-focus.ts';
+import { newTaskShortcutText } from '../shortcuts/task-shortcuts.ts';
+import { useStartTask } from './use-start-task.ts';
 
 export const CapySidebarHeader = React.memo(function CapySidebarHeader({
     canOperate,
@@ -92,7 +95,7 @@ function NewMenu({
     serverId: string;
     slug: string;
 }) {
-    const navigate = useSidebarNavigate();
+    const startTask = useStartTask(slug);
     const noCaptains = useHasAgents(serverId) === false;
     return (
         <Dropdown>
@@ -108,8 +111,7 @@ function NewMenu({
                     disabledKeys={noCaptains ? ['task'] : []}
                     onAction={(key) => {
                         if (key === 'task') {
-                            navigate(serverRoute(slug));
-                            requestHomePromptFocus();
+                            startTask();
                         }
                         if (key === 'captain' || key === 'project') {
                             onCreate(key);
@@ -122,6 +124,12 @@ function NewMenu({
                         {noCaptains ? (
                             <Description>{noCaptainReason(canOperate)}</Description>
                         ) : null}
+                        <Kbd slot="keyboard">
+                            {newTaskShortcutText({
+                                isDesktop: isElectronDesktopApp(),
+                                isMac: isMacPlatform(),
+                            })}
+                        </Kbd>
                     </Dropdown.Item>
                     {canOperate ? (
                         <Dropdown.Item id="captain" textValue="New Captain">

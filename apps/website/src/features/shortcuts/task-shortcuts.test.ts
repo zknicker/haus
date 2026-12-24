@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { taskShortcut } from './task-shortcuts.ts';
+import { newTaskShortcutText, taskShortcut } from './task-shortcuts.ts';
 
 const press = (code: string, keys: Partial<KeyboardEvent>) => ({
     altKey: false,
@@ -18,7 +18,13 @@ test('Option-Command N starts a Task and the arrows walk them, Control-Alt off t
     expect(taskShortcut(press('KeyN', { altKey: true, ctrlKey: true }), false)).toBe('new-task');
 });
 
-test('New window, the unread walk and other near misses stay their own', () => {
+test('New task shows Command N in the desktop App and Option-Command N where the browser owns it', () => {
+    expect(newTaskShortcutText({ isDesktop: true, isMac: true })).toBe('⌘N');
+    expect(newTaskShortcutText({ isDesktop: false, isMac: true })).toBe('⌥⌘N');
+    expect(newTaskShortcutText({ isDesktop: false, isMac: false })).toBe('Ctrl+Alt+N');
+});
+
+test('The desktop menu’s Command N, the unread walk and other near misses stay their own', () => {
     expect(taskShortcut(press('KeyN', { metaKey: true }), true)).toBeNull();
     expect(taskShortcut(press('ArrowUp', { altKey: true }), true)).toBeNull();
     expect(taskShortcut(press('KeyN', { ...mac, shiftKey: true }), true)).toBeNull();

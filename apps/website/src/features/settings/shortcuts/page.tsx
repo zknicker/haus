@@ -44,7 +44,7 @@ export function ShortcutsSettings() {
                     columns={columns}
                     contentClassName="min-w-[560px]"
                     data={rows}
-                    getRowId={(row) => row.id}
+                    getRowId={(row) => `${row.id}:${row.context}`}
                     renderEmptyState={() => (
                         <SettingsEmptyState role="status" title="No shortcuts match" />
                     )}

@@ -10,6 +10,7 @@ import {
     installTranscriptBrowserStubs,
     serverId,
 } from '../../test-support/transcript-render-harness.tsx';
+import { CommandMenuProvider } from '../shell/command-menu-provider.tsx';
 import { CapyRailSections } from './capy-rail-sections.tsx';
 import { toggleFoldedTask } from './folded-tasks.ts';
 
@@ -74,7 +75,9 @@ async function openSettings() {
     const view = await harness.mount(
         <SidebarNavigateProvider>
             <Probe />
-            <CapyRailSections serverId={serverId} slug="render" />
+            <CommandMenuProvider>
+                <CapyRailSections serverId={serverId} slug="render" />
+            </CommandMenuProvider>
         </SidebarNavigateProvider>
     );
     const go = (path: string) => React.act(async () => router.navigate(path));
@@ -87,6 +90,7 @@ async function openSettings() {
                     ...chord,
                     ...command,
                     code,
+                    key: code.replace('Key', ''),
                 })
             );
         });
