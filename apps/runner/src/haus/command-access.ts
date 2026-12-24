@@ -89,6 +89,7 @@ const commandTable: Readonly<Record<string, Readonly<Record<string, CommandAcces
         archive: serverOnly,
         'attach-pr': serverOnly,
         list: serverOnly,
+        rename: serverOnly,
         report: serverOnly,
         send: serverOnly,
         show: serverOnly,

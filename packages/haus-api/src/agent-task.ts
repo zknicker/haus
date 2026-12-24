@@ -1,6 +1,7 @@
 import * as z from 'zod';
 import { taskKeyPrefixSchema } from './task-key-ledger.ts';
 import { taskRefSchema } from './task-short-id.ts';
+import { taskTitleSchema } from './task.ts';
 
 const flagSchema = z.enum(['true', 'false']).transform((value) => value === 'true');
 
@@ -22,6 +23,15 @@ export const agentTaskArchiveInputSchema = z
     .object({
         expectedVersion: z.number().int().positive().optional(),
         task: taskRefSchema,
+    })
+    .strict();
+
+/** `POST /api/agent/tasks/rename`. A name someone else chose needs `replace`. */
+export const agentTaskRenameInputSchema = z
+    .object({
+        replace: z.boolean().optional(),
+        task: taskRefSchema,
+        title: taskTitleSchema,
     })
     .strict();
 

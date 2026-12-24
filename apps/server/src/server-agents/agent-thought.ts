@@ -149,7 +149,7 @@ function frameRank(frame: AgentThoughtFrame) {
 
 const redactTokenShapes = createJournalRedactor([]);
 
-export function maskSecrets(text: string) {
+function maskSecrets(text: string) {
     return maskCredentialDisclosures(redactTokenShapes(text));
 }
 

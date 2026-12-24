@@ -141,11 +141,21 @@ test('a child reports to its parent without claiming a Captain or a human starte
     expect(prompt).toContain('haus task send <id>');
 });
 
-test('a Task Haus named itself leaves its name out, so renaming it keeps the prompt', () => {
+test('a Task nobody named names itself, and its prompt stays the same once it has', () => {
     const prompt = renderTaskInstructions({ ...base, task: { ...task, title: null } });
     expect(prompt).toContain('working on one piece of work. Your Captain');
+    expect(prompt).toContain('- You name this Task.');
+    expect(prompt).toContain('`haus task rename k3mq7xta "<name>"`');
+    expect(prompt).toContain("a few words, in the form the team's rules set for titles.");
+});
+
+test('a Task with a chosen name is not asked to name itself', () => {
+    expect(renderTaskInstructions({ ...base, task })).not.toContain('You name this Task');
 });
 
 test('keeps the Task prompt within its reviewed size budget', () => {
-    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(4427);
+    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(4435);
+    expect(
+        renderTaskInstructions({ ...base, task: { ...task, title: null } }).length
+    ).toBeLessThanOrEqual(4644);
 });

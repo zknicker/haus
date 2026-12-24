@@ -23,7 +23,6 @@ import {
     logStartupFailure,
     logStartupSection,
 } from './startup-log.ts';
-import { createGeminiTaskTitles } from './tasks/task-title-writer.ts';
 
 async function start() {
     logStartupBanner('🟠 Haus Server', 'Booting the Haus Server');
@@ -76,9 +75,6 @@ async function start() {
         secretsKey: env.HAUS_SECRETS_KEY ?? null,
         staticAppRoot: env.HAUS_STATIC_APP_ROOT,
         enableDevelopmentAuth: process.env.HAUS_DEV_STACK === '1',
-        taskTitles: env.HAUS_GEMINI_API_KEY
-            ? createGeminiTaskTitles({ apiKey: env.HAUS_GEMINI_API_KEY })
-            : undefined,
         thoughtSummarizer: env.HAUS_GEMINI_API_KEY
             ? createGeminiThoughtSummarizer({ apiKey: env.HAUS_GEMINI_API_KEY })
             : null,

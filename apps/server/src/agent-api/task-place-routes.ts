@@ -1,5 +1,6 @@
 import {
     agentTaskArchiveInputSchema,
+    agentTaskRenameInputSchema,
     agentTaskStartInputSchema,
     formatTaskTarget,
 } from '@haus/api';
@@ -11,6 +12,7 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import type { AgentModelCatalog } from '../server-agents/agent-model-catalog.ts';
 import { archiveTask, unarchiveTask } from '../tasks/task-archive.ts';
 import { findTaskByRef } from '../tasks/task-list.ts';
+import { renameTaskAsAgent } from '../tasks/task-rename.ts';
 import { startCrewTask } from '../tasks/task-start.ts';
 import type { TaskWriteResult } from '../tasks/task-write-result.ts';
 import { agentActor } from './task-refs.ts';
@@ -91,6 +93,25 @@ export function registerAgentTaskPlaceRoutes(
                 expectedVersion: input.expectedVersion ?? task.version,
                 serverId,
                 taskId: task.id,
+            });
+            return { task: await commit(runner, result) };
+        }
+    );
+
+    agentTaskWrite(
+        app,
+        db,
+        { body: agentTaskRenameInputSchema, path: '/api/agent/tasks/rename' },
+        async (runner, input) => {
+            const { agentId, serverId } = runner;
+            const task = await findTaskByRef(db, { ref: input.task, serverId });
+            await requireTaskInLane(db, runner, task.chatId);
+            const result = await renameTaskAsAgent(db, {
+                agentId,
+                replace: input.replace ?? false,
+                serverId,
+                taskId: task.id,
+                title: input.title,
             });
             return { task: await commit(runner, result) };
         }

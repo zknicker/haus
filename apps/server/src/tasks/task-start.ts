@@ -108,7 +108,7 @@ export async function startCrewTask(
             session,
             starter,
             title: start.title ?? autoTaskTitle(issue?.title ?? start.brief),
-            titleCustom: start.title !== undefined,
+            titleCustom: start.title !== undefined || issue !== null,
         });
         const brief = start.brief
             ? await sendAgentMessage(

@@ -4,6 +4,7 @@ import type { SubCommand } from '../subcommand.ts';
 import {
     runTaskArchive,
     runTaskList,
+    runTaskRename,
     runTaskShow,
     runTaskUnarchive,
 } from './agent-task-actions.ts';
@@ -133,6 +134,23 @@ export const TASK_SUBCOMMANDS: SubCommand[] = [
         run: (args) => runTaskShow(args, defaultDeps()),
         summary: 'Read one Task and what references it',
         usage: 'haus task show <id>',
+    },
+    {
+        examples: ['haus task rename k3mq7xta "Count merged pull requests"'],
+        flags: [
+            {
+                description: 'Replace a name someone chose, when a person asks for it',
+                name: '--replace',
+            },
+        ],
+        name: 'rename',
+        notes: [
+            'The name is the Task’s row in people’s sidebars, which shows about the first 20 characters. The team’s rules set its form. A name someone else chose stays unless you pass --replace.',
+        ],
+        positionals: [idPositional, '<name>'],
+        run: (args) => runTaskRename(args, defaultDeps()),
+        summary: 'Name a Task',
+        usage: 'haus task rename <id> <name> [--replace]',
     },
     {
         examples: ['haus task archive k3mq7xta'],

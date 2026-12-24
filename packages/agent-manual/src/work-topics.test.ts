@@ -51,6 +51,13 @@ test('the Captain hears every crew turn end and reads the chat, and task send me
     expect(body).not.toContain('`haus message send --target task:k3mq7xta`');
 });
 
+test('a Task without a chosen name names itself, in the form the team rules set', () => {
+    const body = getManualTopic('tasks')?.body ?? '';
+    expect(body).toContain('`haus task rename k3mq7xta "<name>"`');
+    expect(body).toContain('`drive/haus/AGENTS.md` sets the form.');
+    expect(body).toContain('`TASK_NAME_CHOSEN`');
+});
+
 test('pull requests, reminders and archive work on the Task', () => {
     const body = getManualTopic('tasks')?.body ?? '';
     expect(body).toContain('`haus task attach-pr k3mq7xta <url>`');

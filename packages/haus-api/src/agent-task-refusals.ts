@@ -10,6 +10,7 @@ import * as z from 'zod';
  * - `TASK_RECURRING_REMINDER`: a recurring reminder was set on a Task; only a
  *   one-time reminder may anchor on one.
  * - `TASK_PROJECT_ARCHIVED`: a Task was restored while its Project is archived.
+ * - `TASK_NAME_CHOSEN`: an Agent renamed a Task whose name someone else chose, without `replace`.
  * - `TASK_SEND_NOT_CAPTAIN`: an agent other than a Task's starter messaged it.
  * - `TASK_START_SCOPE`: a child start exceeded its parent’s scope.
  * - `TASK_START_DRAFT_NOT_FOUND`: `sendDraft` named a target with no saved held start.
@@ -18,6 +19,7 @@ export const agentTaskRefusalCodes = [
     'TASK_PROJECT_NOT_HOME',
     'TASK_RECURRING_REMINDER',
     'TASK_PROJECT_ARCHIVED',
+    'TASK_NAME_CHOSEN',
     'TASK_SEND_NOT_CAPTAIN',
     'TASK_START_SCOPE',
     'TASK_START_DRAFT_NOT_FOUND',

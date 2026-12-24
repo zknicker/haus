@@ -39,7 +39,7 @@ export const runnerSessionPolicySchema = z.object({
                 })
                 .nullable(),
             shortId: z.string().min(1).max(16),
-            /** Null while Haus named the Task itself: that name can still change. */
+            /** Null unless someone else chose it: the Task names itself, and may again. */
             title: z.string().min(1).max(200).nullable(),
         })
         .nullable(),

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { AgentCliError } from '../agent-error.ts';
-import { runTaskArchive } from './agent-task-actions.ts';
+import { runTaskArchive, runTaskRename } from './agent-task-actions.ts';
 import { runTaskAttachPullRequest, runTaskStart } from './agent-task-place-actions.ts';
 import { args, harness, task } from './agent-task.fixture.ts';
 
@@ -231,6 +231,29 @@ test('archive refuses an Issue code before asking the Server', async () => {
     const { calls, run } = harness(() => ({ task }));
     await expect(run(runTaskArchive, args({ positionals: ['SEC-12'] }))).rejects.toThrow(
         'needs a Task short id like k3mq7xta'
+    );
+    expect(calls).toHaveLength(0);
+});
+
+test('rename sends the name and says where it shows', async () => {
+    const title = 'Count merged pull requests';
+    const { calls, lines, run } = harness(() => ({ task: { ...task, title } }));
+    await run(runTaskRename, args({ positionals: ['task:k3mq7xta', ` ${title} `] }));
+    await run(
+        runTaskRename,
+        args({ flags: { '--replace': true }, positionals: ['k3mq7xta', title] })
+    );
+    expect(calls.map((call) => call.input?.body)).toEqual([
+        { task: 'k3mq7xta', title },
+        { replace: true, task: 'k3mq7xta', title },
+    ]);
+    expect(lines[0]).toBe('k3mq7xta is now “Count merged pull requests” in people’s sidebars.\n');
+});
+
+test('rename needs a name before asking the Server', async () => {
+    const { calls, run } = harness(() => ({ task }));
+    await expect(run(runTaskRename, args({ positionals: ['k3mq7xta'] }))).rejects.toThrow(
+        'Give the name after the Task id.'
     );
     expect(calls).toHaveLength(0);
 });

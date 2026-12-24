@@ -941,6 +941,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent/tasks/rename": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Name one Task; the name is its row in people's sidebars.
+         * @description Refused with `TASK_NAME_CHOSEN` when someone other than the Task itself chose the current name, unless `replace` is true.
+         */
+        post: operations["renameAgentTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agent/tasks/attach-pr": {
         parameters: {
             query?: never;
@@ -2053,6 +2073,12 @@ export interface components {
             /** @description Apply only if the Task is still at this version; omit to use the current one. */
             expectedVersion?: number;
             task: components["schemas"]["AgentTaskRef"];
+        };
+        AgentTaskRenameRequest: {
+            /** @description Replace a name someone else chose. */
+            replace?: boolean;
+            task: components["schemas"]["AgentTaskRef"];
+            title: string;
         };
         AgentTaskAttachPullRequestRequest: {
             task: components["schemas"]["AgentTaskRef"];
@@ -4189,6 +4215,31 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AgentTaskArchiveRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated Task. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTaskSingleResponse"];
+                };
+            };
+            default: components["responses"]["AgentError"];
+        };
+    };
+    renameAgentTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentTaskRenameRequest"];
             };
         };
         responses: {

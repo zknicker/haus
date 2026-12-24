@@ -14,7 +14,6 @@ import type { PushSender } from './push/push-sender.ts';
 import type { ReminderClock } from './reminders/reminder-model.ts';
 import type { SecretsKey } from './secrets/sealed-secret.ts';
 import type { ThoughtSummarizer } from './server-agents/agent-thought-summarizer.ts';
-import type { TaskTitleWriter } from './tasks/task-title-writer.ts';
 
 export interface HausServerApplicationOptions {
     appOrigin: string;
@@ -47,6 +46,5 @@ export interface HausServerApplicationOptions {
     secretsKey?: SecretsKey | null;
     staticAppRoot?: string;
     sweepTimers?: SweepTimers;
-    taskTitles?: TaskTitleWriter;
     thoughtSummarizer?: ThoughtSummarizer | null;
 }

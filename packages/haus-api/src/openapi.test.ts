@@ -74,6 +74,7 @@ describe('Haus OpenAPI contract', () => {
             '/api/agent/tasks/send',
             '/api/agent/tasks/archive',
             '/api/agent/tasks/unarchive',
+            '/api/agent/tasks/rename',
             '/api/agent/tasks/attach-pr',
             '/api/triggers/{trigger_id}',
             '/api/agent/triggers',

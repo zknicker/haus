@@ -13,6 +13,13 @@ test('a fresh team can edit its writing and reporting conventions in Drive', () 
     expect(starterHausRules).toContain('Keep run dates and run IDs out of both.');
 });
 
+test('the title rule covers every Task, whoever started it', () => {
+    expect(starterHausRules).toContain(
+        'This covers crew Tasks you start and your own Task when it needs a name.'
+    );
+    expect(starterHausRules).toContain('“📦 Check late shipments”');
+});
+
 test('starter etiquette distinguishes an acknowledgment from a request', () => {
     expect(starterHausRules).toContain('leave a pure FYI unanswered');
     expect(starterHausRules).toContain('one fitting emoji reaction');
