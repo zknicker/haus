@@ -114,7 +114,7 @@ export function MessageContextMenu({
                                             : 'ghost'
                                     }
                                 >
-                                    <span className="text-[17px] leading-none">{emoji}</span>
+                                    <span className="text-lg leading-none">{emoji}</span>
                                 </Button>
                             ))}
                             <MessageReactionPicker onPick={react} />
