@@ -101,15 +101,19 @@ async function createShowcaseTasks(
         computerId: context.computerId,
         projectId: context.productChatId,
         serverId: context.serverId,
-        tasks: specs.map((spec) => ({
-            createdBy: {
-                agentId: spec.captain === 'blippy' ? context.blippyId : context.tinyId,
-                kind: 'agent' as const,
-            },
-            model: spec.model,
-            origin,
-            title: spec.title,
-        })),
+        tasks: specs.map((spec) => {
+            const captainId = spec.captain === 'blippy' ? context.blippyId : context.tinyId;
+            return {
+                captainId,
+                createdBy: spec.startedByPerson
+                    ? { kind: 'user' as const, userId: context.userId }
+                    : { agentId: captainId, kind: 'agent' as const },
+                model: spec.model,
+                origin,
+                repo: spec.repo,
+                title: spec.title,
+            };
+        }),
     });
     for (const [index, spec] of specs.entries()) {
         const task = seeded[index];

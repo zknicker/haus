@@ -1,5 +1,5 @@
 import { developmentShowcaseFiles } from './seed-task-showcase-files.ts';
-import { pullUrl, type ShowcaseTask } from './seed-task-showcase-specs.ts';
+import { pullUrl, type ShowcaseTask, showcaseRepository } from './seed-task-showcase-specs.ts';
 import { edit, failedShell, grep, read, shell, think, tool } from './seed-task-showcase-steps.ts';
 
 const migration = 'apps/server/src/postgres/migrations/0141_attachment_bucket.sql';
@@ -99,6 +99,7 @@ export const failedTask: ShowcaseTask = {
         state: 'open',
         title: 'Attachments: store the bucket on each row',
     },
+    repo: showcaseRepository,
     title: 'Failed run: move attachments to the new bucket',
 };
 
@@ -165,6 +166,7 @@ export const stoppedTask: ShowcaseTask = {
         state: 'closed',
         title: 'Channel icons: regenerate the catalog',
     },
+    repo: showcaseRepository,
     title: 'Stopped run: add three channel icons',
 };
 

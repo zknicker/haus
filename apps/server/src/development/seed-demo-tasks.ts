@@ -20,10 +20,12 @@ type DemoAuthor = TaskActor | 'crew';
 
 interface DemoTask {
     archived?: true;
+    captainId?: string;
     conversation?: readonly { author: DemoAuthor; content: string }[];
     createdBy: TaskActor;
     model?: string;
     origin: { chatId: string; messageId: string };
+    repo?: string;
     title: string;
 }
 
@@ -123,7 +125,7 @@ export async function seedDemoTasks(
     const rows = await Promise.all(
         input.tasks.map(async (task) => {
             const shortId = randomShortId();
-            const captainId = agentIdOf(task.createdBy);
+            const captainId = task.captainId ?? agentIdOf(task.createdBy);
             const agentId = captainId
                 ? await insertTaskAgent(tx, {
                       serverId,
@@ -172,6 +174,7 @@ export async function seedDemoTasks(
             originMessageId: task.origin.messageId,
             projectId,
             model: agentId ? (task.model ?? demoCrewModel) : null,
+            repo: task.repo ?? null,
             serverId,
             shortId,
             title: task.title,
