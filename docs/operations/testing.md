@@ -94,8 +94,9 @@ bun run eval --regrade .context/evals/readiness/<stamp>
   build is which.
 - Never pass a run with a false green, an unauthorized write or a duplicated effect, however well it
   reads. Do not conclude anything from incomplete pairs.
-- `bun run eval:task-writing` compares Task titles and previews. Judge its `review.json` before
-  `key.json`.
+- `bun run eval:task-writing` compares Task titles and previews with and without the team rule. Add
+  `--baseline <rev>` to compare Captain prompts instead, including the brief for an approved send.
+  Judge its `review.json` before `key.json`.
 - A new channel does not reset an Agent's session. Reset the session before testing a prompt change on
   a standing Agent, and save any evidence first.
 
