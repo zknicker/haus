@@ -28,6 +28,7 @@ const executionOutlineStepSchema = z
     .object({
         depth: z.number().int().nonnegative().max(16),
         durationMs: z.number().int().nonnegative().safe().optional(),
+        fileCount: z.number().int().min(2).safe().optional(),
         id: z.string().trim().min(1).max(256),
         kind: executionOutlineStepKindSchema,
         label: z.string().max(EXECUTION_OUTLINE_LABEL_MAX_CHARS),

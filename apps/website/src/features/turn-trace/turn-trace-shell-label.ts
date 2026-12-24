@@ -28,7 +28,7 @@ export function formatShellLabel(command: string, tense: TraceTense = 'past') {
     return readShellLabel(command)[tense];
 }
 
-export function readShellLabel(command: string) {
+export function readShellLabel(command: string, description: string | null = null) {
     const script = parseShellScript(unwrapShellCommand(command));
     const heads = script.commands.filter((entry) => !entry.piped);
     const meaningful = heads.filter((entry) => !isShellSetupCommand(entry));
@@ -44,6 +44,10 @@ export function readShellLabel(command: string) {
     }
     if (haus.length > 0 && haus.length === meaningful.length) {
         return { ...base, ...readHausLabel(haus) } satisfies ShellLabel;
+    }
+    if (description) {
+        const told = clampLabel(description.replace(/\s+/gu, ' '));
+        return { ...base, past: told, present: told } satisfies ShellLabel;
     }
     const stdinScript = script.hasHeredoc
         ? meaningful.find((entry) => readStdinLanguage(entry) !== null)

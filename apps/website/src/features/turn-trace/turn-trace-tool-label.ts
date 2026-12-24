@@ -12,7 +12,7 @@ export function formatTraceToolLabel(fields: TurnTraceToolFields, name: string) 
         case 'file-change':
             return formatFileChangeLabel(fields.changeEvent, file);
         case 'file-edit':
-            return verb('Edited', 'Editing', file ?? 'a file');
+            return formatEditLabel(fields, file);
         case 'file-read':
             return verb('Read', 'Reading', file ?? 'a file');
         case 'file-write':
@@ -29,7 +29,7 @@ export function formatTraceToolLabel(fields: TurnTraceToolFields, name: string) 
             return verb('Searched', 'Searching', fields.pattern ?? file ?? 'the workspace');
         case 'shell':
             return fields.command
-                ? readShellLabel(fields.command)
+                ? readShellLabel(fields.command, fields.description)
                 : verb('Ran', 'Running', 'a command');
         case 'web':
             return formatWebLabel(fields);
@@ -41,6 +41,21 @@ export function formatTraceToolLabel(fields: TurnTraceToolFields, name: string) 
 function verb(past: string, present: string, target: string) {
     return { past: `${past} ${target}`, present: `${present} ${target}` };
 }
+
+function formatEditLabel(fields: TurnTraceToolFields, file: string | null) {
+    const [only, ...rest] = fields.patchFiles;
+    if (only && rest.length === 0) {
+        const [past, present] = patchVerbs[only.change];
+        return verb(past, present, file ?? 'a file');
+    }
+    return verb('Edited', 'Editing', only ? `${rest.length + 1} files` : (file ?? 'a file'));
+}
+
+const patchVerbs = {
+    add: ['Created', 'Creating'],
+    delete: ['Deleted', 'Deleting'],
+    update: ['Edited', 'Editing'],
+} as const;
 
 const imageLabels = new Map<string, TraceLabel>([
     ['image_edit', verb('Edited', 'Editing', 'an image')],
@@ -67,7 +82,18 @@ function formatMcpLabel(fields: TurnTraceToolFields) {
     );
 }
 
+const toolUseLabels = new Map<string, TraceLabel>([
+    ['desktop', verb('Used', 'Using', 'the desktop')],
+    ['execute', verb('Ran', 'Running', 'a tool script')],
+    ['process_kill', verb('Stopped', 'Stopping', 'a background command')],
+    ['process_read', verb('Checked', 'Checking', 'a background command')],
+]);
+
 function formatToolUseLabel(fields: TurnTraceToolFields, name: string) {
+    const known = toolUseLabels.get(name.toLowerCase());
+    if (known) {
+        return known;
+    }
     return verb(
         'Used',
         'Using',

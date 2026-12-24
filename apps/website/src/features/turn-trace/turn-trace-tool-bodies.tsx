@@ -10,6 +10,7 @@ import {
     TurnTraceNote,
 } from './turn-trace-blocks.tsx';
 import { TraceValue, TurnTraceCode } from './turn-trace-code.tsx';
+import { readTracePath } from './turn-trace-path.ts';
 import { ShellBody } from './turn-trace-shell-body.tsx';
 import type { TurnTraceTool } from './turn-trace-tool-model.ts';
 import {
@@ -90,6 +91,16 @@ function FileWriteBody({ tool }: { tool: TurnTraceTool }) {
 }
 
 function FileEditBody({ tool }: { tool: TurnTraceTool }) {
+    if (tool.patchFiles.length > 0) {
+        return tool.patchFiles.map((file) => (
+            <FileDiffBody
+                after={file.after}
+                before={file.before}
+                key={file.path}
+                path={readTracePath(file.path).path}
+            />
+        ));
+    }
     return (
         <FileDiffBody
             after={tool.newText ?? ''}

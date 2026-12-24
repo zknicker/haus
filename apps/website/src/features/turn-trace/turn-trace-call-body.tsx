@@ -73,7 +73,7 @@ function hasCallKindBody(tool: TurnTraceTool) {
         case 'file-write':
             return Boolean(tool.content);
         case 'file-edit':
-            return tool.oldText !== null || tool.newText !== null;
+            return tool.oldText !== null || tool.newText !== null || tool.patchFiles.length > 0;
         case 'file-change':
             return readFileDiff(tool.output, tool.path) !== null;
         case 'file-read':

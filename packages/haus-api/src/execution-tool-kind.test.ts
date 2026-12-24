@@ -10,6 +10,16 @@ test('a journal tool reads its kind from its wire name, in any case', () => {
     expect(readExecutionToolKind('mcp__github__list_issues')).toBe('mcp');
 });
 
+test('the text editor reads its kind from the command it ran', () => {
+    const kind = (command: string) =>
+        readExecutionToolKind('str_replace_based_edit_tool', { command, path: 'apps/x.ts' });
+    expect(kind('view')).toBe('file-read');
+    expect(kind('create')).toBe('file-write');
+    expect(kind('str_replace')).toBe('file-edit');
+    expect(kind('insert')).toBe('file-edit');
+    expect(readExecutionToolKind('apply_patch')).toBe('file-edit');
+});
+
 test('an unknown or prototype-shaped name is a generic call', () => {
     expect(readExecutionToolKind('spreadsheet')).toBe('generic');
     expect(readExecutionToolKind('constructor')).toBe('generic');

@@ -18,7 +18,7 @@ export function isExecutionBookkeeping(tool: {
     readonly toolName: string;
 }) {
     const input = readInput(tool.input);
-    switch (readExecutionToolKind(tool.toolName)) {
+    switch (readExecutionToolKind(tool.toolName, input)) {
         case 'message':
             return true;
         case 'shell': {
