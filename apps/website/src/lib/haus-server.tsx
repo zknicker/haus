@@ -3,7 +3,6 @@ import { createTRPCReact } from '@trpc/react-query';
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server';
 import * as React from 'react';
 import type { HausRouter } from '../../../server/src/haus-api/router.ts';
-import { UpdateRequiredGate } from '../features/servers/update-required-gate.tsx';
 import { getAppSessionAccessToken, useAppAuth } from './app-auth.tsx';
 import {
     createHausConnection,
@@ -26,10 +25,6 @@ export type HausInputs = inferRouterInputs<HausRouter>;
 export type ServerSummary = HausOutputs['server']['list'][number];
 export type ServerDetail = HausOutputs['server']['bySlug'];
 export type { HausServerConnectionState } from './haus-connection.ts';
-
-const DevPerfTools = import.meta.env.DEV
-    ? React.lazy(() => import('../features/dev-tools/dev-perf-tools.tsx'))
-    : null;
 
 const productVersion = import.meta.env.VITE_HAUS_PRODUCT_VERSION ?? '0.0.0-dev';
 const HausServerConnectionContext = React.createContext<HausServerConnectionState>('connecting');
@@ -155,14 +150,7 @@ export function HausServerProvider({ children }: React.PropsWithChildren) {
             <HausSessionRefreshContext value={refreshSession}>
                 <QueryClientProvider client={queryClient}>
                     <hausTrpc.Provider client={connection.client} queryClient={queryClient}>
-                        <UpdateRequiredGate queryClient={queryClient}>
-                            {children}
-                        </UpdateRequiredGate>
-                        {DevPerfTools ? (
-                            <React.Suspense fallback={null}>
-                                <DevPerfTools />
-                            </React.Suspense>
-                        ) : null}
+                        {children}
                     </hausTrpc.Provider>
                 </QueryClientProvider>
             </HausSessionRefreshContext>

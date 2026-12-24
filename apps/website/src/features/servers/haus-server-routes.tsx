@@ -1,17 +1,18 @@
 import * as React from 'react';
 import { Outlet } from 'react-router-dom';
-import { HausServerProvider, hausTrpc } from '../../lib/haus-server.tsx';
+import { hausTrpc } from '../../lib/haus-server.tsx';
 import { SignInGate } from '../auth/sign-in-gate.tsx';
+import { ConnectedApp } from './connected-app.tsx';
 import { ServerEventListeners } from './server-event-listeners.tsx';
 
 export function HausServerRoutes() {
     return (
         <SignInGate>
-            <HausServerProvider>
+            <ConnectedApp>
                 <DevelopmentBootstrap />
                 <ServerEventListeners />
                 <Outlet />
-            </HausServerProvider>
+            </ConnectedApp>
         </SignInGate>
     );
 }

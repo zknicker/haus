@@ -1,12 +1,12 @@
 import { Outlet } from 'react-router-dom';
 import { useAppAuth } from '../../lib/app-auth.tsx';
-import { HausServerProvider } from '../../lib/haus-server.tsx';
+import { ConnectedApp } from '../servers/connected-app.tsx';
 
 export function ComputerLoginRoutes() {
     const { session } = useAppAuth();
     return (
-        <HausServerProvider key={session?.user.id ?? 'signed-out'}>
+        <ConnectedApp key={session?.user.id ?? 'signed-out'}>
             <Outlet />
-        </HausServerProvider>
+        </ConnectedApp>
     );
 }
