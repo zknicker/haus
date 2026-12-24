@@ -12,7 +12,7 @@ import {
 import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
 import { publishRealtime } from '../realtime/topic.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
-import { nextReminderFireAt, parseReminderRepeat } from './cadence.ts';
+import { nextReminderFireAfterFiring, parseReminderRepeat } from './cadence.ts';
 import { cancelIfUnauthorized } from './cancel-unauthorized-reminder.ts';
 import { reminderEnvelope } from './reminder-envelope.ts';
 import { prepareReminderEvents } from './reminder-events.ts';
@@ -160,7 +160,13 @@ async function fireNextDueReminder(
 
             const repeat = reminder.repeat ? parseReminderRepeat(reminder.repeat) : null;
             const nextFireAt = repeat
-                ? new Date(nextReminderFireAt(repeat, now.getTime(), reminder.timezone))
+                ? new Date(
+                      nextReminderFireAfterFiring(
+                          repeat,
+                          { nowMs: now.getTime(), scheduledForMs: reminder.fireAt.getTime() },
+                          reminder.timezone
+                      )
+                  )
                 : null;
             if (delivery && reminder.script === null) {
                 await delivery.enqueue(tx, {
