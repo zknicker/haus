@@ -20,10 +20,12 @@ type DemoAuthor = TaskActor | 'crew';
 
 interface DemoTask {
     archived?: true;
+    parentCrew?: true;
     conversation?: readonly { author: DemoAuthor; content: string }[];
     createdBy: TaskActor;
     model?: string;
     origin: { chatId: string; messageId: string };
+    repo?: { name: string; ref: string };
     title: string;
 }
 
@@ -31,6 +33,7 @@ export interface SeededDemoTask {
     agentId: string | null;
     chatId: string;
     id: string;
+    lastMessageId: string | null;
     messageCount: number;
 }
 
@@ -104,9 +107,27 @@ export async function seedServerDemoTasks(
             },
         ],
     });
-    if (!ship?.agentId) {
+    if (!(ship?.agentId && ship.lastMessageId)) {
         throw new Error('The dev seed wrote no active crew Task to attach work to.');
     }
+    const fromShip = {
+        parentCrew: true,
+        createdBy: { agentId: ship.agentId, kind: 'agent' },
+        origin: { chatId: ship.chatId, messageId: ship.lastMessageId },
+    } as const;
+    await seedDemoTasks(tx, {
+        computerId: input.computerId,
+        projectId: channels.demoId,
+        serverId: input.serverId,
+        tasks: [
+            {
+                conversation: [{ author: crew, content: 'Crop holds square on every size.' }],
+                ...fromShip,
+                title: 'Square the crop handles',
+            },
+            { ...fromShip, title: 'Save the avatar in one pass' },
+        ],
+    });
     await seedDemoTaskWork(tx, {
         agentId: ship.agentId,
         serverId: input.serverId,
@@ -123,8 +144,9 @@ export async function seedDemoTasks(
     const rows = await Promise.all(
         input.tasks.map(async (task) => {
             const shortId = randomShortId();
-            const captainId = agentIdOf(task.createdBy);
-            const agentId = captainId
+            const starterId = agentIdOf(task.createdBy);
+            const captainId = task.parentCrew ? null : starterId;
+            const agentId = starterId
                 ? await insertTaskAgent(tx, {
                       serverId,
                       session: {
@@ -171,6 +193,8 @@ export async function seedDemoTasks(
             originChatId: task.origin.chatId,
             originMessageId: task.origin.messageId,
             projectId,
+            repo: task.repo?.name ?? null,
+            repoRef: task.repo?.ref ?? null,
             model: agentId ? (task.model ?? demoCrewModel) : null,
             serverId,
             shortId,
@@ -201,6 +225,8 @@ export async function seedDemoTasks(
         agentId,
         chatId,
         id,
+        lastMessageId:
+            conversation.filter((message) => message.chatId === chatId).at(-1)?.id ?? null,
         messageCount: task.conversation?.length ?? 0,
     }));
 }

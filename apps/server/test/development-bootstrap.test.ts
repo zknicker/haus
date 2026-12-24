@@ -63,7 +63,7 @@ test('creates one idempotent Server-owned demo workspace', async () => {
     const seededMessages = await connection.db
         .select({ id: chatMessagesTable.id })
         .from(chatMessagesTable);
-    expect(seededMessages).toHaveLength(91);
+    expect(seededMessages).toHaveLength(92);
     const second = await seedDevelopmentServer(connection.db, userId, options);
 
     expect(second).toEqual(first);
@@ -85,7 +85,7 @@ test('creates one idempotent Server-owned demo workspace', async () => {
             .select({ userId: captainChatMembersTable.userId })
             .from(captainChatMembersTable)
     ).toEqual([{ userId }, { userId }]);
-    expect(await connection.db.select().from(chatsTable)).toHaveLength(21);
+    expect(await connection.db.select().from(chatsTable)).toHaveLength(23);
     const reseededMessages = await connection.db
         .select({ id: chatMessagesTable.id })
         .from(chatMessagesTable);
@@ -186,7 +186,7 @@ test('seeds a demo workspace an operator can actually look at', async () => {
     const follows = await connection.db.select().from(taskFollowsTable);
     const tasks = await connection.db.select().from(tasksTable);
     const links = await connection.db.select().from(taskMessageLinksTable);
-    expect(tasks).toHaveLength(15);
+    expect(tasks).toHaveLength(17);
     expect(
         tasks
             .filter((task) => task.archivedAt !== null)
@@ -208,7 +208,7 @@ test('seeds a demo workspace an operator can actually look at', async () => {
             .filter((row) => row.authorAgentId !== null)
             .every((row) => row.authorAgentId === row.taskAgentId)
     ).toBe(true);
-    expect(new Set(tasks.map((task) => task.shortId)).size).toBe(15);
+    expect(new Set(tasks.map((task) => task.shortId)).size).toBe(17);
     expect(links).toEqual([]);
     const ledger = await connection.db.select().from(taskKeysTable);
     expect(ledger.map((entry) => `${entry.key}:${entry.nextNumber}`).sort()).toEqual(['GEN:23']);

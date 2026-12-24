@@ -1,15 +1,16 @@
 import type { PullRequestReading } from '@haus/api';
-import type { ShowcaseEntry } from './seed-task-showcase-runs.ts';
 import {
     edit,
     grep,
+    patch,
     read,
     shell,
     subagent,
     think,
     webFetch,
     webSearch,
-} from './seed-task-showcase-steps.ts';
+} from './seed-task-showcase-calls.ts';
+import type { ShowcaseEntry } from './seed-task-showcase-runs.ts';
 
 export interface ShowcaseTask {
     readonly captain: 'blippy' | 'tiny';
@@ -133,7 +134,8 @@ export const finishedTask: ShowcaseTask = {
                     90,
                     38,
                     `bun test ${inbox}`,
-                    '27 pass\n0 fail\nRan 27 tests across 6 files. [3.02s]'
+                    '27 pass\n0 fail\nRan 27 tests across 6 files. [3.02s]',
+                    'Run the Inbox tests'
                 ),
                 subagent(
                     140,
@@ -149,9 +151,16 @@ export const finishedTask: ShowcaseTask = {
                     250,
                     150,
                     'bun run lint',
-                    'Found 0 warnings and 0 errors.\nFinished in 41.2s on 2,914 files.'
+                    'Found 0 warnings and 0 errors.\nFinished in 41.2s on 2,914 files.',
+                    'Check lint'
                 ),
-                shell(420, 40, 'gh pr create --fill', 'https://github.com/zknicker/haus/pull/518'),
+                shell(
+                    420,
+                    40,
+                    'gh pr create --fill',
+                    'https://github.com/zknicker/haus/pull/518',
+                    'Open the pull request'
+                ),
             ],
             summary: 'Built Inbox keyboard shortcuts and opened #518.',
         },
@@ -177,11 +186,19 @@ export const finishedTask: ShowcaseTask = {
                     'apps/website/src/features/shortcuts/shortcut-groups.ts',
                     'export const shortcutGroups = ['
                 ),
-                edit(
+                patch(
                     14,
-                    'apps/website/src/features/shortcuts/shortcut-groups.ts',
-                    'export const shortcutGroups = [',
-                    'export const shortcutGroups = [\n    inboxGroup,'
+                    [
+                        '*** Begin Patch',
+                        '*** Update File: apps/website/src/features/shortcuts/shortcut-groups.ts',
+                        '@@',
+                        ' export const shortcutGroups = [',
+                        '+    inboxGroup,',
+                        '     chatGroup,',
+                        '*** Add File: apps/website/src/features/shortcuts/inbox-group.ts',
+                        "+export const inboxGroup = { keys: ['j', 'k', 'Enter', 'e'], title: 'Inbox' };",
+                        '*** End Patch',
+                    ].join('\n')
                 ),
                 shell(30, 35, 'bun test apps/website/src/features/shortcuts', '8 pass\n0 fail'),
             ],

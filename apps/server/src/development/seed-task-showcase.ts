@@ -108,6 +108,7 @@ async function createShowcaseTasks(
             },
             model: spec.model,
             origin,
+            repo: { name: showcaseRepository, ref: 'main' },
             title: spec.title,
         })),
     });

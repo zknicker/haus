@@ -1,6 +1,7 @@
+import { edit, failedShell, grep, read, shell, think } from './seed-task-showcase-calls.ts';
 import { developmentShowcaseFiles } from './seed-task-showcase-files.ts';
 import { pullUrl, type ShowcaseTask } from './seed-task-showcase-specs.ts';
-import { edit, failedShell, grep, read, shell, think, tool } from './seed-task-showcase-steps.ts';
+import { tool } from './seed-task-showcase-steps.ts';
 
 const migration = 'apps/server/src/postgres/migrations/0141_attachment_bucket.sql';
 const migrationTest = 'apps/server/test/attachment-bucket-migration.test.ts';

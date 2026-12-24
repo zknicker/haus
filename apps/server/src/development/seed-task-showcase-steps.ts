@@ -6,6 +6,7 @@ import {
     type ExecutionJournalUploadRecord,
     type ExecutionJournalValue,
     readExecutionToolKind,
+    readPatchFiles,
 } from '@haus/api';
 
 export interface ShowcaseTool {
@@ -39,51 +40,6 @@ export type ShowcaseEnd =
           readonly status: 'failed';
       }
     | { readonly status: 'running' };
-
-export const think = (at: number, seconds: number, title: string, body: string) =>
-    ({ at, kind: 'reasoning', seconds, text: `**${title}**\n\n${body}` }) satisfies ShowcaseThought;
-
-export const read = (at: number, path: string, output: string) =>
-    tool(at, 1, 'read', { file_path: path }, `read ${baseName(path)}`, output);
-
-export const grep = (at: number, pattern: string, path: string, output: string) =>
-    tool(at, 1, 'grep', { path, pattern }, `grep ${pattern}`, output);
-
-export const edit = (at: number, path: string, oldText: string, newText: string) =>
-    tool(
-        at,
-        1,
-        'edit',
-        { file_path: path, new_string: newText, old_string: oldText },
-        `edit ${baseName(path)}`,
-        'The file has been updated.'
-    );
-
-export const shell = (at: number, seconds: number | null, command: string, output = '') =>
-    tool(at, seconds, 'bash', { command }, command, output);
-
-export const failedShell = (at: number, seconds: number, command: string, output: string) => ({
-    ...tool(at, seconds, 'bash', { command }, command),
-    error: { exit_code: 1, formatted_output: output },
-});
-
-export const webSearch = (at: number, seconds: number, query: string, output: string) =>
-    tool(at, seconds, 'web_search', { query }, `search the web for ${query}`, output);
-
-export const webFetch = (at: number, seconds: number, url: string, output: string) =>
-    tool(at, seconds, 'web_fetch', { url }, `fetch ${new URL(url).hostname}`, output);
-
-export const subagent = (
-    at: number,
-    seconds: number,
-    label: string,
-    children: readonly ShowcaseTool[],
-    output: string
-) => ({
-    ...tool(at, seconds, 'Agent', { description: label }, label, output),
-    children,
-    subagent: label,
-});
 
 export function journalRecords(input: {
     end: ShowcaseEnd;
@@ -174,7 +130,7 @@ export function turnActivity(steps: readonly ShowcaseStep[], end: ShowcaseEnd) {
     >();
     for (const step of steps) {
         if (step.kind === 'tool') {
-            const category = step.subagent ? 'delegating' : categoryOf(step.name);
+            const category = step.subagent ? 'delegating' : categoryOf(step);
             const count = counts.get(category) ?? { completed: 0, failed: 0, interrupted: 0 };
             const status = toolStatus(step, end);
             counts.set(category, {
@@ -246,9 +202,11 @@ function outlineTool(
     failedChildren?: number,
     parentId?: string
 ) {
+    const fileCount = readPatchFiles(step.input.input).length;
     const outlined: AgentExecutionOutlineStep = {
         depth,
         ...(step.seconds === null ? {} : { durationMs: step.seconds * 1000 }),
+        ...(fileCount > 1 ? { fileCount } : {}),
         id,
         kind: step.subagent ? 'subagent' : 'tool',
         label: step.label,
@@ -257,7 +215,7 @@ function outlineTool(
         status: toolStatus(step, end),
         ...(step.subagent
             ? { subagent: { failedToolCount: failedChildren ?? 0, label: step.subagent } }
-            : { toolKind: readExecutionToolKind(step.name) }),
+            : { toolKind: readExecutionToolKind(step.name, step.input) }),
     };
     return outlined;
 }
@@ -272,7 +230,7 @@ function toolStatus(step: ShowcaseTool, end: ShowcaseEnd) {
     return end.status === 'running' ? 'running' : 'interrupted';
 }
 
-function categoryOf(name: string) {
+function categoryOf({ input, name }: ShowcaseTool) {
     const categories: Record<string, AgentTurnOperationCategory> = {
         'file-edit': 'editing_files',
         'file-read': 'reading_files',
@@ -286,9 +244,5 @@ function categoryOf(name: string) {
     if (name === 'web_fetch') {
         return 'browsing';
     }
-    return categories[readExecutionToolKind(name)] ?? 'using_tool';
-}
-
-function baseName(path: string) {
-    return path.split('/').at(-1) ?? path;
+    return categories[readExecutionToolKind(name, input)] ?? 'using_tool';
 }
