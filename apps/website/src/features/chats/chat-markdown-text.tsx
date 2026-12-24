@@ -38,7 +38,7 @@ export function ChatMarkdownText({
 
     const blocks = readChatMarkdownBlocks(content);
 
-    return blocks.map((block) => {
+    const renderedBlocks = blocks.map((block) => {
         if (block.kind === 'heading') {
             return (
                 <ChatMarkdownHeading
@@ -73,23 +73,28 @@ export function ChatMarkdownText({
         }
 
         return (
-            <p
-                className="my-0 text-base [overflow-wrap:anywhere] break-words whitespace-pre-wrap"
-                key={`prose:${block.start}`}
-            >
-                {renderMarkdownInline({
-                    animatedRanges,
-                    chatId,
-                    content: block.text,
-                    keyPrefix: `prose:${block.start}`,
-                    mentions: sliceMentions(mentions, block.start, block.start + block.text.length),
-                    onReferenceActivate,
-                    serverId,
-                    sourceOffset: block.start,
-                })}
-            </p>
+            <div className="markdown__block" key={`prose:${block.start}`}>
+                <p className="[overflow-wrap:anywhere] break-words whitespace-pre-wrap">
+                    {renderMarkdownInline({
+                        animatedRanges,
+                        chatId,
+                        content: block.text,
+                        keyPrefix: `prose:${block.start}`,
+                        mentions: sliceMentions(
+                            mentions,
+                            block.start,
+                            block.start + block.text.length
+                        ),
+                        onReferenceActivate,
+                        serverId,
+                        sourceOffset: block.start,
+                    })}
+                </p>
+            </div>
         );
     });
+
+    return <div className="markdown chat-markdown text-base">{renderedBlocks}</div>;
 }
 
 function renderMarkdownInline({
@@ -147,6 +152,8 @@ function renderMarkdownInline({
     });
 }
 
+const headingTags = ['h1', 'h2', 'h3'] as const;
+
 function ChatMarkdownHeading({
     animatedRanges,
     block,
@@ -173,26 +180,14 @@ function ChatMarkdownHeading({
         sourceOffset: block.textStart,
     });
 
-    if (block.depth === 1) {
-        return (
-            <h1 className="mt-4 mb-2 text-xl leading-8 font-semibold [overflow-wrap:anywhere] break-words whitespace-normal first:mt-0">
-                {content}
-            </h1>
-        );
-    }
-
-    if (block.depth === 2) {
-        return (
-            <h2 className="mt-4 mb-1.5 text-lg leading-7 font-semibold [overflow-wrap:anywhere] break-words whitespace-normal first:mt-0">
-                {content}
-            </h2>
-        );
-    }
+    const Heading = headingTags[Math.min(block.depth, 3) - 1] ?? 'h3';
 
     return (
-        <h3 className="mt-3 mb-1 text-base font-semibold [overflow-wrap:anywhere] break-words whitespace-normal first:mt-0">
-            {content}
-        </h3>
+        <div className="markdown__block">
+            <Heading className="[overflow-wrap:anywhere] break-words whitespace-normal">
+                {content}
+            </Heading>
+        </div>
     );
 }
 
