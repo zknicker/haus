@@ -13,6 +13,7 @@ import {
     type ProcessExitFrame,
     type RepoCheckoutFound,
     type ScreenRefusal,
+    type TaskCheckoutsReport,
 } from '@haus/api';
 import type { ProcessRegistry } from './processes/process-registry.ts';
 
@@ -57,8 +58,8 @@ export type OperationRunners = { [Kind in InvocationOperation['kind']]: Operatio
 
 export interface InvocationHandlerInput {
     agentsRoot: string;
-    devServerLookMs?: number;
     invocationLimit?: number;
+    lookEveryMs?: number;
     processLimit?: number;
     payloadsFor: (invocationId: string) => InvocationPayloads;
     releaseBrowser?: (agentId: string) => Promise<void>;
@@ -72,6 +73,7 @@ export interface InvocationHandlerInput {
             | InvokeResult
             | InvokeStarted
             | ProcessExitFrame
+            | TaskCheckoutsReport
     ) => boolean;
     stopSetups?: (agentId: string, through?: number) => Promise<void>;
 }

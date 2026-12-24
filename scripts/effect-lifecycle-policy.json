@@ -98,9 +98,9 @@
                 "timer": 1
             }
         },
-        "apps/computer/src/dev-servers/dev-servers.ts": {
+        "apps/computer/src/invocations/look-loop.ts": {
             "disposition": "finite-cleanup",
-            "reason": "At most one unreferenced look timer at a time. It rearms only while the Computer has background commands or known servers, or for thirty seconds after a command, and never keeps the daemon alive.",
+            "reason": "At most one unreferenced look timer at a time. It rearms only while the Computer has background commands or known servers, or for thirty seconds after a command, an archive or a connection, and never keeps the daemon alive.",
             "risks": {
                 "abortController": 0,
                 "catchAndIgnore": 0,
@@ -118,6 +118,28 @@
                 "finallyBlock": 1,
                 "manualPromise": 1,
                 "timer": 0
+            }
+        },
+        "apps/computer/src/live/dev-server-page.fixture.ts": {
+            "disposition": "external-adapter",
+            "reason": "A test waits on the next live event or page report; each wait settles on that event and owns no work.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 0,
+                "manualPromise": 2,
+                "timer": 0
+            }
+        },
+        "apps/computer/src/live/page-size.ts": {
+            "disposition": "finite-cleanup",
+            "reason": "At most one unreferenced timer per viewed page. Each new size replaces it, it stops once the page shows its size, and aborting the view clears it.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 0,
+                "manualPromise": 0,
+                "timer": 2
             }
         },
         "apps/server/src/agent-invocations/invocation-router.ts": {

@@ -106,6 +106,10 @@ export function agentCheckoutText(receipt: AgentCheckoutReceipt, setup: string |
     ].join('\n');
 }
 
+export async function listAgentWorktrees(root: string) {
+    return (await listWorktrees(root)).filter(({ id }) => isAgentId(id));
+}
+
 export async function pruneIdleAgentWorktrees(input: {
     dataRoot: string;
     now?: number;
@@ -121,8 +125,8 @@ export async function pruneIdleAgentWorktrees(input: {
         const last = await lastUseMs(path);
         return last !== null && now - last >= agentWorktreeIdleMs;
     };
-    for (const worktree of await listWorktrees(root)) {
-        if (!(isAgentId(worktree.id) && (await idle(worktree.path)))) {
+    for (const worktree of await listAgentWorktrees(root)) {
+        if (!(await idle(worktree.path))) {
             continue;
         }
         const credentials = cleanupGit(input, worktree.id);

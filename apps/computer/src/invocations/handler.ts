@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import {
     agentPathSegment,
     computerProcessLimit,
@@ -9,10 +9,12 @@ import {
 import { createDevServers } from '../dev-servers/dev-servers.ts';
 import { holdDriveFolder } from '../drive/turn-sync.ts';
 import { createKeyedQueue } from '../keyed-queue.ts';
+import { createTaskCheckouts } from '../task-checkouts/task-checkouts.ts';
 import { createFrameReceiver } from './handler-frames.ts';
 import { recoverLedger, resendUnconfirmed } from './handler-recovery.ts';
 import { cancelledBeforeStart, executeInvocation, failedBeforeStart } from './handler-run.ts';
 import { type AcceptedRecord, createLedger, finishedRecord } from './ledger.ts';
+import { createLookLoop } from './look-loop.ts';
 import { createOfflineHold } from './offline-hold.ts';
 import type { InvocationHandler, InvocationHandlerInput } from './operation.ts';
 import { createProcessRegistry } from './processes/process-registry.ts';
@@ -42,9 +44,20 @@ export async function createInvocationHandler(input: InvocationHandlerInput) {
     await processes.recover();
     const devServers = createDevServers({
         agentsRoot: input.agentsRoot,
-        ...(input.devServerLookMs === undefined ? {} : { lookEveryMs: input.devServerLookMs }),
         processes,
         send: input.send,
+    });
+    const taskCheckouts = createTaskCheckouts({
+        send: input.send,
+        worktreesRoot: join(dirname(input.agentsRoot), 'worktrees'),
+    });
+    const looks = createLookLoop({
+        everyMs: input.lookEveryMs,
+        isBusy: devServers.areWatched,
+        lookouts: [
+            { look: devServers.look, what: 'dev servers' },
+            { look: taskCheckouts.look, what: 'checkouts' },
+        ],
     });
     const fences = createSessionFences(input.agentsRoot);
     const slots = createInvocationSlots(input.invocationLimit ?? computerInvocationLimit);
@@ -169,8 +182,8 @@ export async function createInvocationHandler(input: InvocationHandlerInput) {
                 : cancelledBeforeStart(id);
         } finally {
             release();
-            if (command.operation.kind === 'bash') {
-                devServers.commandRan();
+            if (['bash', 'repo-checkout'].includes(command.operation.kind)) {
+                looks.watch();
             }
         }
     }
@@ -210,6 +223,7 @@ export async function createInvocationHandler(input: InvocationHandlerInput) {
         for (const path of kept) {
             console.warn(`Kept ${path} for archived ${command.agentId}: it has unpushed work.`);
         }
+        looks.watch();
     }
 
     async function answerFromLedger(agentId: string, invocationId: string) {
@@ -256,6 +270,8 @@ export async function createInvocationHandler(input: InvocationHandlerInput) {
             }
             await processes.resend();
             devServers.connected();
+            taskCheckouts.connected();
+            looks.watch();
         },
         disconnected: offline.hold,
         fence: (agentId) => stopSessions(agentId),
