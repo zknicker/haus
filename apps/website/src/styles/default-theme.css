@@ -1260,7 +1260,7 @@
         border-radius: var(--radius-full, 9999px);
         corner-shape: round;
         justify-content: center;
-        font-weight: var(--font-weight-semibold);
+        color: var(--muted);
     }
 
     .capy-sidebar .row-unread .chip__label {
@@ -1310,11 +1310,9 @@
     }
 
     .capy-sidebar .sidebar__menu-chip.row-status {
-        padding-inline-end: calc((var(--sidebar-row-slot) - var(--activity-mark-size)) / 2);
-
-        &:empty {
-            display: none;
-        }
+        width: var(--sidebar-row-slot);
+        flex: none;
+        padding-inline: 0;
     }
 
     .row-mark, .task-disclosure__route {
@@ -1498,7 +1496,7 @@
 
         &::before, & svg {
             position: absolute;
-            inset-inline-start: 5px;
+            inset-inline-start: 11.5px;
         }
 
         &::before {

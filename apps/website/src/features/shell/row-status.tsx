@@ -25,10 +25,10 @@ export function RowIndicator({ children, unreadCount }: StatusProps) {
                     <Chip
                         aria-label={`${unreadCount} unread`}
                         className="row-unread"
-                        color="accent"
+                        color="default"
                         role="img"
                         size="sm"
-                        variant="primary"
+                        variant="secondary"
                     >
                         <Chip.Label key={count}>{count}</Chip.Label>
                     </Chip>
