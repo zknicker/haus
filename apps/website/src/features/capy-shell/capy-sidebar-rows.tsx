@@ -48,6 +48,17 @@ export const OpenTaskNavigationRow = React.memo(function OpenTaskNavigationRow({
     if (!row) {
         return null;
     }
+    const mark =
+        row.mark === 'idle' ? null : (
+            <TaskRowMark
+                captainId={row.captainId}
+                label={row.markLabel}
+                mark={row.mark}
+                rowId={taskId}
+                serverId={serverId}
+            />
+        );
+    const slotTaken = row.unreadCount > 0 || Boolean(slot.descendants);
     return (
         <Sidebar.MenuItem
             href={href}
@@ -55,7 +66,7 @@ export const OpenTaskNavigationRow = React.memo(function OpenTaskNavigationRow({
             isCurrent={isCurrent}
             onHoverStart={preload}
             ref={rowRef}
-            aria-label={row.mark === 'idle' ? row.title : `${row.title}, ${row.markLabel}`}
+            aria-label={mark === null ? row.title : `${row.title}, ${row.markLabel}`}
             textValue={row.title}
         >
             <TaskNavigationContextMenu
@@ -78,15 +89,6 @@ export const OpenTaskNavigationRow = React.memo(function OpenTaskNavigationRow({
                 <TaskRowHoverCard serverId={serverId} taskId={taskId} title={row.title}>
                     <Sidebar.MenuItemContent>
                         {slot.rails ? <TaskRails rails={slot.rails} /> : null}
-                        <Sidebar.MenuIcon>
-                            <TaskRowMark
-                                captainId={row.captainId}
-                                label={row.markLabel}
-                                mark={row.mark}
-                                rowId={taskId}
-                                serverId={serverId}
-                            />
-                        </Sidebar.MenuIcon>
                         <Sidebar.MenuLabel
                             className={cn(
                                 slot.rails && 'subtask-label',
@@ -95,7 +97,10 @@ export const OpenTaskNavigationRow = React.memo(function OpenTaskNavigationRow({
                         >
                             {row.title}
                         </Sidebar.MenuLabel>
-                        {slot.descendants ? null : <RowStatus unreadCount={row.unreadCount} />}
+                        {slotTaken ? mark : null}
+                        {slot.descendants ? null : (
+                            <RowStatus unreadCount={row.unreadCount}>{mark}</RowStatus>
+                        )}
                     </Sidebar.MenuItemContent>
                 </TaskRowHoverCard>
             </TaskNavigationContextMenu>

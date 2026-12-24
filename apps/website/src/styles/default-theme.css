@@ -1297,6 +1297,10 @@
             position: absolute;
             opacity: 0;
         }
+
+        & .hover-card__trigger > :is(.task-row-mark, .working-buddy) {
+            display: none;
+        }
     }
 
     .capy-sidebar .task-disclosure {
@@ -1341,26 +1345,23 @@
     }
 
     /*
-     * A Task row's state sits in the slot every other row gives its picture, so
-     * unread never hides it. Red and green are for a Task that needs someone.
+     * A Task row starts with its name, which often opens with an emoji. Its state
+     * sits at the end, beside the unread count when there is one, so neither hides
+     * the other. Red and green are for a Task that needs someone.
      */
     .capy-sidebar .task-row-mark {
         display: inline-flex;
+        flex: none;
         color: var(--task-idle);
+    }
+
+    .capy-sidebar .hover-card__trigger > :is(.task-row-mark, .working-buddy) {
+        margin-inline-end: calc(-2 * var(--spacing));
     }
 
     .capy-sidebar .task-row-mark svg {
         width: var(--activity-mark-size);
         height: var(--activity-mark-size);
-    }
-
-    .capy-sidebar .task-row-mark[data-mark="idle"] {
-        width: 6px;
-        height: 6px;
-        border-radius: var(--radius-full, 9999px);
-        corner-shape: round;
-        background: currentColor;
-        opacity: 0.6;
     }
 
     .capy-sidebar .task-row-mark[data-mark="attention"] {
@@ -1493,7 +1494,6 @@
         display: flex;
         align-self: stretch;
         margin-block: calc(-1 * var(--sidebar-mark-inset));
-        margin-inline-end: calc(-3 * var(--spacing));
         color: var(--default-hover);
     }
 

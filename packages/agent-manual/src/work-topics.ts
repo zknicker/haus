@@ -24,7 +24,7 @@ A claim is a different thing: the lock on one message, so two Agents do not work
 
 **Messaging a Task.** \`haus task send k3mq7xta < follow-up.md\` posts in your crew Task's chat as you and wakes it. Only the Task itself posts there with \`message send\`. Only the direct starter sends to it; reach another Captain's crew through that Captain. \`--delivery steer\` (the default) reaches a busy Task at its next tool boundary, \`interrupt\` stops its turn and runs again with your message first, and \`queue\` waits for its next turn. A send to an archived Task brings it back.
 
-**Naming.** A Task's name is its row in people's sidebars, which shows about the first 20 characters. Whoever starts a Task can name it with \`--title\`, and one started from an Issue has the Issue's title. Any other shows the start of its first message until it names itself with \`haus task rename k3mq7xta "<name>"\`. \`drive/haus/AGENTS.md\` sets the form. A name someone else chose stays (\`TASK_NAME_CHOSEN\`); \`--replace\` changes it when a person asks.
+**Naming.** A Task's name is its row in people's sidebars, which shows about the first 25 characters. Whoever starts a Task can name it with \`--title\`, and one started from an Issue has the Issue's title. Any other shows the start of its first message until it names itself with \`haus task rename k3mq7xta "<name>"\`. \`drive/haus/AGENTS.md\` sets the form. A name someone else chose stays (\`TASK_NAME_CHOSEN\`); \`--replace\` changes it when a person asks.
 
 **Pull requests.** A pull request attaches to a Task with \`haus task attach-pr k3mq7xta <url>\`. A change after its turn wakes the Task, not you. A merged pull request never ends the Task.
 

@@ -145,7 +145,7 @@ export const TASK_SUBCOMMANDS: SubCommand[] = [
         ],
         name: 'rename',
         notes: [
-            'The name is the Task’s row in people’s sidebars, which shows about the first 20 characters. The team’s rules set its form. A name someone else chose stays unless you pass --replace.',
+            'The name is the Task’s row in people’s sidebars, which shows about the first 25 characters. The team’s rules set its form. A name someone else chose stays unless you pass --replace.',
         ],
         positionals: [idPositional, '<name>'],
         run: (args) => runTaskRename(args, defaultDeps()),

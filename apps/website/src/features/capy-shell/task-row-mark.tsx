@@ -14,7 +14,7 @@ export function TaskRowMark({
 }: {
     captainId: TaskListItem['captainId'];
     label: string;
-    mark: TaskMark;
+    mark: Exclude<TaskMark, 'idle'>;
     rowId: string;
     serverId: string;
 }) {
@@ -25,7 +25,7 @@ export function TaskRowMark({
         <span aria-label={label} className="task-row-mark" data-mark={mark} role="img">
             {mark === 'failed' || mark === 'waiting' ? (
                 <TaskActivityMark activity={mark} />
-            ) : mark === 'idle' ? null : (
+            ) : (
                 <Icon
                     aria-hidden="true"
                     icon={mark === 'attention' ? AlertCircleIcon : GitPullRequestIcon}
