@@ -14,21 +14,16 @@ interface AskedPort {
     server: DevServer;
 }
 
-const lookEveryMs = 3000;
 const maxAsks = 8;
 const stopGraceMs = 5000;
-const watchAfterCommandMs = 30_000;
 
 export function createDevServers(input: {
     agentsRoot: string;
-    lookEveryMs?: number;
     processes: Pick<ProcessRegistry, 'leaders' | 'stopLeader'>;
     send: (frame: DevServersReport) => boolean;
 }) {
     const asked = new Map<string, AskedPort>();
     let reported = '[]';
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let watchUntil = 0;
 
     const ownedListeners = () =>
         listOwnedListeners({
@@ -75,28 +70,6 @@ export function createDevServers(input: {
         entry.isPage = await answersWithPage(server.port);
     }
 
-    function lookSoon() {
-        timer ??= setTimeout(() => {
-            look()
-                .catch((cause: unknown) => {
-                    console.error(
-                        `Could not look for dev servers: ${cause instanceof Error ? cause.message : cause}`
-                    );
-                })
-                .finally(() => {
-                    timer = null;
-                    if (
-                        asked.size > 0 ||
-                        input.processes.leaders().size > 0 ||
-                        Date.now() < watchUntil
-                    ) {
-                        lookSoon();
-                    }
-                });
-        }, input.lookEveryMs ?? lookEveryMs);
-        timer.unref();
-    }
-
     const listenersOf = async ({ agentId, port }: DevServer) =>
         (await ownedListeners()).filter(
             (listener) => listener.agentId === agentId && listener.port === port
@@ -115,16 +88,13 @@ export function createDevServers(input: {
     }
 
     return {
-        commandRan: () => {
-            watchUntil = Date.now() + watchAfterCommandMs;
-            lookSoon();
-        },
+        areWatched: () => asked.size > 0 || input.processes.leaders().size > 0,
         connected: () => {
             if (servers().length > 0) {
                 report();
             }
-            lookSoon();
         },
+        look,
         owns,
         stop: async (server: DevServer) => {
             await end(await listenersOf(server));

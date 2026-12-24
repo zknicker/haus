@@ -98,9 +98,9 @@
                 "timer": 1
             }
         },
-        "apps/computer/src/dev-servers/dev-servers.ts": {
+        "apps/computer/src/invocations/look-loop.ts": {
             "disposition": "finite-cleanup",
-            "reason": "At most one unreferenced look timer at a time. It rearms only while the Computer has background commands or known servers, or for thirty seconds after a command, and never keeps the daemon alive.",
+            "reason": "At most one unreferenced look timer at a time. It rearms only while the Computer has background commands or known servers, or for thirty seconds after a command, an archive or a connection, and never keeps the daemon alive.",
             "risks": {
                 "abortController": 0,
                 "catchAndIgnore": 0,
