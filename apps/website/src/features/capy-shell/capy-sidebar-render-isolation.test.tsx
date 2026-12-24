@@ -70,7 +70,7 @@ async function mountCapySidebar() {
     return { ...harness, ...view };
 }
 
-test('Projects lead with no header, then Captains in the saved order with new ones after', async () => {
+test('Tasks lead, then Projects, then Captains in the saved order with new ones after', async () => {
     window.localStorage.setItem(
         `haus.sidebar.captains.${serverId}`,
         JSON.stringify(['agt_tiny', 'agt_gone'])
@@ -78,7 +78,8 @@ test('Projects lead with no header, then Captains in the saved order with new on
     const harness = await mountCapySidebar();
     const text = harness.container.textContent ?? '';
 
-    expect(text).not.toContain('Projects');
+    expect(text.indexOf('Tasks')).toBeLessThan(text.indexOf('Projects'));
+    expect(text.indexOf('Projects')).toBeLessThan(text.indexOf('cht_b'));
     expect(text.indexOf('cht_b')).toBeLessThan(text.indexOf('Captains'));
     expect(text.indexOf('Captains')).toBeLessThan(text.indexOf('Tiny'));
     expect(text.indexOf('Tiny')).toBeLessThan(text.indexOf('Blippy'));

@@ -33,6 +33,8 @@
    * both edges whatever the transcript width.
    */
   --chat-card-width: 36rem;
+  /* A Task's column: the avatar rail plus about 80 characters of prose. */
+  --chat-reading-width: 50rem;
   /*
    * One tile in a message's media strip (images, files, shared artifacts):
    * 4:3, so every item in a row is the same box and the strip reads as one
@@ -1333,6 +1335,37 @@
         color: var(--task-buddy);
     }
 
+    /*
+     * A Task row's state sits in the slot every other row gives its picture, so
+     * unread never hides it. Red and green are for a Task that needs someone.
+     */
+    .capy-sidebar .task-row-mark {
+        display: inline-flex;
+        color: var(--task-idle);
+    }
+
+    .capy-sidebar .task-row-mark svg {
+        width: var(--activity-mark-size);
+        height: var(--activity-mark-size);
+    }
+
+    .capy-sidebar .task-row-mark[data-mark="idle"] {
+        width: 6px;
+        height: 6px;
+        border-radius: var(--radius-full, 9999px);
+        corner-shape: round;
+        background: currentColor;
+        opacity: 0.6;
+    }
+
+    .capy-sidebar .task-row-mark[data-mark="attention"] {
+        color: var(--task-failed);
+    }
+
+    .capy-sidebar .task-row-mark[data-mark="ready"] {
+        color: var(--success);
+    }
+
     .text-shimmer__text {
         transition: color 400ms ease-out;
     }
@@ -1558,7 +1591,8 @@
     /*
      * A sidebar section or Captain folder label's "…" sits at the header's
      * end on the header's own height, in the rail's glyph ink, and shows
-     * only while the header is hovered, focused, or its menu is open.
+     * only while the header is hovered, focused, or its menu is open. New task
+     * stays (`data-resting`): it is what the section is for.
      */
     .capy-section-header__actions {
         display: flex;
@@ -1571,7 +1605,7 @@
     }
 
     .capy-section-header:is(:hover, :focus-within) .capy-section-header__actions,
-    .capy-section-header__actions:has([aria-expanded="true"]) {
+    .capy-section-header__actions:has([aria-expanded="true"], [data-resting]) {
         opacity: 1;
     }
 
@@ -1894,7 +1928,28 @@
      * one turn gap from the next.
      */
     .chat-transcript-turn[data-bubble-tone="prose"] {
-        --transcript-bubble-max-width: min(42rem, 100%);
+        --transcript-bubble-max-width: 100%;
+    }
+
+    /*
+     * A Task reads like a document, so its transcript and composer share one
+     * centred column. Capping only the prose left it at the start edge with a
+     * person's bubbles at the far end of a wide window.
+     */
+    .chat-detail-frame[data-column="reading"]
+        :is([data-slot="message-scroller-content"], .chat-footer-dock) {
+        width: 100%;
+        max-width: var(--chat-reading-width);
+        margin-inline: auto;
+    }
+
+    /* The composer insets its shell, so its dock is wider by that inset. */
+    .chat-detail-frame[data-column="reading"] .chat-footer-dock {
+        max-width: calc(var(--chat-reading-width) + var(--spacing) * 6);
+    }
+
+    .chat-detail-frame[data-column="reading"] .run-steps {
+        --chat-card-width: 100%;
     }
 
     .chat-transcript-turn[data-bubble-tone="prose"] .transcript-bubble {

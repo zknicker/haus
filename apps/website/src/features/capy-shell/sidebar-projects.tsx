@@ -10,6 +10,7 @@ import {
 import { SortableSidebarList } from '../shell/sortable-sidebar-list.tsx';
 import { useSidebarOrder } from '../shell/use-sidebar-order.ts';
 import { useSortableSidebarRow } from '../shell/use-sortable-sidebar-row.ts';
+import { CapySection } from './capy-section.tsx';
 
 export function SidebarProjects({
     projectIds,
@@ -26,16 +27,14 @@ export function SidebarProjects({
 }) {
     const { orderedIds, saveOrder } = useSidebarOrder('projects', serverId, projectIds);
     return (
-        <section aria-label="Projects">
+        <CapySection label="Projects">
             {teamRoomId ? (
-                <Sidebar.Menu aria-label="Team room">
-                    <ListedChatNavigationRow
-                        chatId={teamRoomId}
-                        isCurrent={teamRoomId === selectedChatId}
-                        serverId={serverId}
-                        slug={slug}
-                    />
-                </Sidebar.Menu>
+                <TeamRoomMenu
+                    chatId={teamRoomId}
+                    isCurrent={teamRoomId === selectedChatId}
+                    serverId={serverId}
+                    slug={slug}
+                />
             ) : null}
             {orderedIds.length > 0 ? (
                 <SortableSidebarList
@@ -58,9 +57,19 @@ export function SidebarProjects({
                     )}
                 </SortableSidebarList>
             ) : null}
-        </section>
+        </CapySection>
     );
 }
+
+const TeamRoomMenu = React.memo(function TeamRoomMenu(
+    row: React.ComponentProps<typeof ListedChatNavigationRow>
+) {
+    return (
+        <Sidebar.Menu aria-label="Team room">
+            <ListedChatNavigationRow {...row} />
+        </Sidebar.Menu>
+    );
+});
 
 const SortableProjectRow = React.memo(function SortableProjectRow({
     chatId,

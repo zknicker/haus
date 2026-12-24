@@ -99,10 +99,7 @@ export function ChatNavigationRowContent({
             </Sidebar.MenuIcon>
             <Sidebar.MenuItemContent>
                 <Sidebar.MenuLabel
-                    className={cn(
-                        'ms-[2px]',
-                        chat.unreadCount > 0 && 'text-foreground font-semibold'
-                    )}
+                    className={cn(chat.unreadCount > 0 && 'text-foreground font-semibold')}
                 >
                     {name}
                 </Sidebar.MenuLabel>

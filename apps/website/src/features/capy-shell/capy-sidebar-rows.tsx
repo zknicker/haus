@@ -14,8 +14,8 @@ import type { OpenTaskSlot } from './sidebar-layout.ts';
 import { TaskDisclosure, TaskRails } from './task-branch.tsx';
 import { TaskNavigationContextMenu } from './task-navigation-context-menu.tsx';
 import { TaskRowHoverCard } from './task-row-hover-card.tsx';
+import { TaskRowMark } from './task-row-mark.tsx';
 import { useOpenTaskRow, usePersonRow } from './use-capy-sidebar-rows.ts';
-import { WorkingBuddy } from './working-buddy.tsx';
 
 interface RowProps {
     isCurrent: boolean;
@@ -48,10 +48,6 @@ export const OpenTaskNavigationRow = React.memo(function OpenTaskNavigationRow({
     if (!row) {
         return null;
     }
-    const buddy =
-        row.activity === 'working' ? (
-            <WorkingBuddy captainId={row.captainId} rowId={taskId} serverId={serverId} />
-        ) : null;
     return (
         <Sidebar.MenuItem
             href={href}
@@ -70,9 +66,7 @@ export const OpenTaskNavigationRow = React.memo(function OpenTaskNavigationRow({
                             onToggle={() => onToggle(taskId)}
                             title={row.title}
                             unreadCount={row.unreadCount}
-                        >
-                            {buddy}
-                        </TaskDisclosure>
+                        />
                     ) : null
                 }
                 href={href}
@@ -83,6 +77,15 @@ export const OpenTaskNavigationRow = React.memo(function OpenTaskNavigationRow({
                 <TaskRowHoverCard serverId={serverId} taskId={taskId} title={row.title}>
                     <Sidebar.MenuItemContent>
                         {slot.rails ? <TaskRails rails={slot.rails} /> : null}
+                        <Sidebar.MenuIcon>
+                            <TaskRowMark
+                                captainId={row.captainId}
+                                label={row.markLabel}
+                                mark={row.mark}
+                                rowId={taskId}
+                                serverId={serverId}
+                            />
+                        </Sidebar.MenuIcon>
                         <Sidebar.MenuLabel
                             className={cn(
                                 slot.rails && 'subtask-label',
@@ -91,9 +94,7 @@ export const OpenTaskNavigationRow = React.memo(function OpenTaskNavigationRow({
                         >
                             {row.title}
                         </Sidebar.MenuLabel>
-                        {slot.descendants ? null : (
-                            <RowStatus unreadCount={row.unreadCount}>{buddy}</RowStatus>
-                        )}
+                        {slot.descendants ? null : <RowStatus unreadCount={row.unreadCount} />}
                     </Sidebar.MenuItemContent>
                 </TaskRowHoverCard>
             </TaskNavigationContextMenu>
@@ -134,10 +135,7 @@ export const PersonNavigationRow = React.memo(function PersonNavigationRow({
                 </Sidebar.MenuIcon>
                 <Sidebar.MenuItemContent>
                     <Sidebar.MenuLabel
-                        className={cn(
-                            'ms-[2px]',
-                            row.unreadCount > 0 && 'text-foreground font-semibold'
-                        )}
+                        className={cn(row.unreadCount > 0 && 'text-foreground font-semibold')}
                     >
                         {row.name}
                     </Sidebar.MenuLabel>

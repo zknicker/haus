@@ -137,6 +137,7 @@ export function TaskConversation({
             <ChatDetailFrame
                 activeReplies={[]}
                 chatId={chatId}
+                column="reading"
                 empty={<NoMessages />}
                 error={messages.error}
                 fetchOlderHistory={() => {

@@ -1,4 +1,5 @@
 import type { TaskListItem } from '@haus/api';
+import { taskActivityLabel } from './task-activity.tsx';
 
 type TaskFacts = Pick<TaskListItem, 'activity' | 'pullStatuses'>;
 type TaskPull = NonNullable<TaskListItem['pullStatuses']>[number];
@@ -19,6 +20,18 @@ export function taskProgress(task: TaskFacts) {
         return { group: 'ready', detail } as const;
     }
     return { group: task.activity, detail } as const;
+}
+
+export type TaskMark = TaskListItem['activity'] | 'attention' | 'pull' | 'ready';
+
+export function taskMark(task: TaskFacts) {
+    const { detail, group } = taskProgress(task);
+    const settled = group === 'attention' || group === 'ready' ? group : null;
+    const mark: TaskMark =
+        task.activity === 'idle'
+            ? (settled ?? (taskPullRequest(task) ? 'pull' : 'idle'))
+            : task.activity;
+    return { label: detail || taskActivityLabel(task), mark };
 }
 
 export function isReadyToReview(task: TaskFacts) {

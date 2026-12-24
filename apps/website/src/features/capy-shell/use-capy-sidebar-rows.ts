@@ -1,9 +1,10 @@
-import type { Agent, Chat, ChatUnreadPreviewList, Task } from '@haus/api';
+import type { Agent, Chat, ChatUnreadPreviewList, TaskListItem } from '@haus/api';
 import type { ServerMemberDirectory } from '@haus/api/membership';
 import * as React from 'react';
 import { useAgentDmEntry, useChatListSelection } from '../../hooks/servers/use-chats.ts';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
+import { taskMark } from '../tasks/task-progress.ts';
 import type { OpenTaskSlot } from './sidebar-layout.ts';
 import { captainRow, openTaskRow, personRow, taskUnread } from './sidebar-model.ts';
 
@@ -55,22 +56,25 @@ export function useOpenTaskRow(serverId: string, taskId: string, hidden?: readon
         [hidden]
     );
     const selectTask = React.useCallback(
-        (tasks: Task[]) => {
+        (tasks: TaskListItem[]) => {
             const task = tasks.find((entry) => entry.id === taskId);
             const running =
                 hiddenIds && task?.activity !== 'working'
                     ? tasks.find((entry) => hiddenIds.has(entry.id) && entry.activity === 'working')
                     : undefined;
-            return task
-                ? {
-                      activity: running?.activity ?? task.activity,
-                      captainId: (running ?? task).captainId,
-                      chatId: task.chatId,
-                      id: task.id,
-                      shortId: task.shortId,
-                      title: task.title,
-                  }
-                : undefined;
+            if (!task) {
+                return undefined;
+            }
+            const { label, mark } = taskMark(running ?? task);
+            return {
+                captainId: (running ?? task).captainId,
+                chatId: task.chatId,
+                id: task.id,
+                mark,
+                markLabel: label,
+                shortId: task.shortId,
+                title: task.title,
+            };
         },
         [taskId, hiddenIds]
     );

@@ -14,6 +14,7 @@ export function CapySection({
 }) {
     const [collapsed, setCollapsed] = React.useState(false);
     const labelId = React.useId();
+    const toggle = React.useCallback(() => setCollapsed((current) => !current), []);
 
     return (
         <section aria-labelledby={labelId} className="flex flex-col gap-1">
@@ -22,14 +23,14 @@ export function CapySection({
                 collapsed={collapsed}
                 label={label}
                 labelId={labelId}
-                onToggle={() => setCollapsed((current) => !current)}
+                onToggle={toggle}
             />
             {children ? <div className={collapsed ? 'hidden' : undefined}>{children}</div> : null}
         </section>
     );
 }
 
-export function CapySectionHeader({
+export const CapySectionHeader = React.memo(function CapySectionHeader({
     actions,
     collapsed,
     label,
@@ -72,4 +73,4 @@ export function CapySectionHeader({
             {actions ? <div className="capy-section-header__actions">{actions}</div> : null}
         </div>
     );
-}
+});
