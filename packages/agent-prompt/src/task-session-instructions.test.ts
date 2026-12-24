@@ -40,7 +40,7 @@ test('a crew Task works in its one chat, defaults to its Machine while reaching 
         "- Your Captain and the people following this Task read its chat. They don't see your tool calls"
     );
     expect(prompt).toContain(
-        'give the finding first, any material caveat and what you need. Link detailed evidence.'
+        'lead with the finding, then any material caveat, then your ask. Link detailed evidence.'
     );
     expect(prompt).toContain(
         'Omit routine logs, command narration and check inventories unless they explain a blocker or change the decision.'
@@ -141,6 +141,11 @@ test('a child reports to its parent without claiming a Captain or a human starte
     expect(prompt).toContain('haus task send <id>');
 });
 
+test('a Task Haus named itself leaves its name out, so renaming it keeps the prompt', () => {
+    const prompt = renderTaskInstructions({ ...base, task: { ...task, title: null } });
+    expect(prompt).toContain('working on one piece of work. Your Captain');
+});
+
 test('keeps the Task prompt within its reviewed size budget', () => {
-    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(4396);
+    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(4397);
 });
