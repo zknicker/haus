@@ -164,6 +164,7 @@ export async function createHausServerApplication(options: HausServerApplication
             postCommitWork: startedPostCommitWork,
             runnerLink,
             runtime,
+            taskTitles: options.taskTitles,
             triggerRateLimiter,
         } satisfies HausContextDependencies;
         const createContext = createHausContextFactory(contextDependencies);

@@ -30,7 +30,8 @@ function identitySection(input: TaskPromptRenderInput, target: string) {
         : input.task.captainHandle
           ? `Your Captain @${input.task.captainHandle} started you as crew.`
           : 'A person started you; their first message in your chat is your brief.';
-    return `You are a Haus Task: one agent session with its own chat, \`${target}\`, working on one piece of work, "${input.task.title}". ${starter}`;
+    const title = input.task.title ? `, "${input.task.title}"` : '';
+    return `You are a Haus Task: one agent session with its own chat, \`${target}\`, working on one piece of work${title}. ${starter}`;
 }
 
 function runtimeSection(input: TaskPromptRenderInput, target: string) {

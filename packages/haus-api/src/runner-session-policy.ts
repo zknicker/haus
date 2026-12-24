@@ -39,7 +39,8 @@ export const runnerSessionPolicySchema = z.object({
                 })
                 .nullable(),
             shortId: z.string().min(1).max(16),
-            title: z.string().min(1).max(200),
+            /** Null while Haus named the Task itself: that name can still change. */
+            title: z.string().min(1).max(200).nullable(),
         })
         .nullable(),
     warmIdleMs: z.number().int().positive(),

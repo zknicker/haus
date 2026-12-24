@@ -20,6 +20,7 @@ import type { McpIconResolver } from '../server-mcp/icons.ts';
 import type { McpOAuthRelay } from '../server-mcp/oauth-relay.ts';
 import type { McpRuntime } from '../server-mcp/runtime.ts';
 import type { ServerPostCommitWork } from '../server-post-commit-work.ts';
+import type { TaskTitleWriter } from '../tasks/task-title-writer.ts';
 import type { TriggerRateLimiter } from '../triggers/trigger-rate-limit.ts';
 import { publicOrigin } from '../triggers/trigger-url.ts';
 import type { SocketSession } from './socket-session.ts';
@@ -57,6 +58,7 @@ export interface HausContext {
     sessionId: string | null;
     sessionToken: string | null;
     socketSession: SocketSession | null;
+    taskTitles?: TaskTitleWriter;
     triggerRateLimiter: TriggerRateLimiter;
     userId: string | null;
 }
@@ -87,6 +89,7 @@ export interface HausContextDependencies {
     runnerLink: RunnerLink;
     runtime: EffectRuntime<never>;
     sessionConnections: SessionConnections;
+    taskTitles?: TaskTitleWriter;
     triggerRateLimiter: TriggerRateLimiter;
 }
 
