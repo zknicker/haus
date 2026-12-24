@@ -1306,6 +1306,29 @@ paths:
                 $ref: '#/components/schemas/AgentTaskSingleResponse'
         default:
           $ref: '#/components/responses/AgentError'
+  /api/agent/tasks/rename:
+    post:
+      operationId: renameAgentTask
+      tags: [Agent CLI]
+      summary: Name one Task; the name is its row in people's sidebars.
+      description: >-
+        Refused with `TASK_NAME_CHOSEN` when someone other than the Task itself chose the current
+        name, unless `replace` is true.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentTaskRenameRequest'
+      responses:
+        '200':
+          description: Updated Task.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentTaskSingleResponse'
+        default:
+          $ref: '#/components/responses/AgentError'
   /api/agent/tasks/attach-pr:
     post:
       operationId: attachAgentTaskPullRequest
@@ -3197,6 +3220,17 @@ components:
           description: Apply only if the Task is still at this version; omit to use the current one.
         task:
           $ref: '#/components/schemas/AgentTaskRef'
+    AgentTaskRenameRequest:
+      type: object
+      additionalProperties: false
+      required: [task, title]
+      properties:
+        replace:
+          type: boolean
+          description: Replace a name someone else chose.
+        task:
+          $ref: '#/components/schemas/AgentTaskRef'
+        title: { type: string, minLength: 1, maxLength: 200 }
     AgentTaskAttachPullRequestRequest:
       type: object
       additionalProperties: false

@@ -89,6 +89,7 @@ test('a Task detail carries its Mentioned in and Reminders', () => {
                     title: 'Check the key',
                 },
             ],
+            repo: { name: 'acme/web', ref: null },
             unreadCount: 0,
         }).mentions
     ).toHaveLength(1);

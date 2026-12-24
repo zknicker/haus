@@ -35,6 +35,7 @@ export async function readRunnerSessionPolicy(
             taskId: tasksTable.id,
             taskProjectKey: taskKeysTable.key,
             title: tasksTable.title,
+            titleCustom: tasksTable.titleCustom,
         })
         .from(agentsTable)
         .leftJoin(
@@ -99,7 +100,7 @@ export async function readRunnerSessionPolicy(
                 repo: agent.repo ? { name: agent.repo, ref: agent.repoRef } : null,
                 shortId: agent.shortId,
                 startedByPerson: agent.starterUserId !== null,
-                title: agent.title,
+                title: agent.titleCustom ? agent.title : null,
             },
             warmIdleMs: taskWarmIdleMs,
         };

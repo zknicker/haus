@@ -99,11 +99,11 @@ test('P0-4: a failed Codex command stays its own row with a readable error', () 
     assert.equal(totals.failed, 1);
 });
 
-test('P2-3: unknown tools name their arguments and a browser call its host', () => {
+test('P2-3: a tool script reads in plain words and a browser call names its host', () => {
     const labels = settled(codexFailureTurn)
         .steps.filter((step) => step.kind === 'call')
         .map((step) => step.label);
-    assert.ok(labels.includes('Used execute · code'));
+    assert.ok(labels.includes('Ran a tool script'));
     assert.ok(labels.includes('Fetched www.google.com'));
 });
 

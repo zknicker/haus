@@ -1,3 +1,4 @@
+import { AgentCliError } from '../agent-error.ts';
 import type { ParsedArgs } from '../parse.ts';
 import { optionalInteger, taskRefArgument } from './agent-command-utils.ts';
 import {
@@ -40,6 +41,25 @@ export async function runTaskShow(args: ParsedArgs, deps: TaskDeps) {
         query: { task: positionalTask(args) },
     });
     deps.write(formatTaskDetail(detail));
+    return 0;
+}
+
+export async function runTaskRename(args: ParsedArgs, deps: TaskDeps) {
+    const title = args.positionals[1]?.trim();
+    if (!title) {
+        throw new AgentCliError('INVALID_ARG', 'Give the name after the Task id.', {
+            nextAction: 'haus task rename k3mq7xta "<name>"',
+        });
+    }
+    const { task } = await deps.client.request('/api/agent/tasks/rename', taskSingleSchema, {
+        body: {
+            ...(args.flags['--replace'] === true ? { replace: true } : {}),
+            task: positionalTask(args),
+            title,
+        },
+        method: 'POST',
+    });
+    deps.write(`${task.shortId} is now “${task.title}” in people’s sidebars.\n`);
     return 0;
 }
 

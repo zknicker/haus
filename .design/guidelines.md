@@ -46,6 +46,9 @@ not looked up yet.
 - Badges and radios are pinned round because round carries meaning. Checkboxes follow the scale.
 - One-line fields are capsules and everyday buttons are rounded squares. `data-shape="round"` is only
   for a standalone round action.
+- Menus, selects and pickers are crisper than cards: rows take `--menu-row-radius` and the shell
+  `--menu-radius`, which keeps them concentric. A menu's search is a flat row across its top with a
+  hairline under it, never a capsule inside the menu.
 
 ## Type and copy
 

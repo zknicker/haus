@@ -46,7 +46,7 @@ export function summarizeOutline(
                 : step.toolKind
                   ? countKeyOf(step.toolKind)
                   : null;
-        return key ? addCount(current, key) : current;
+        return key ? addCount(current, key, step.fileCount) : current;
     }, {});
     const failed = top.filter((step) => step.status === 'failed').at(-1);
     const summary: WorkSummary = {

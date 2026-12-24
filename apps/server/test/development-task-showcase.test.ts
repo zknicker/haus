@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import type { Task } from '@haus/api';
+import { readExecutionToolKind, type Task } from '@haus/api';
 import { clearActiveRun } from '../src/agent-delivery/store.ts';
 import { seedDevelopmentServer } from '../src/development/seed-server.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
@@ -51,7 +51,9 @@ test('the live Task is mid-run with a running command in its journal', async () 
     expect(journal.status).toBe('available');
     const tools = journal.status === 'available' ? journal.journal.tools : [];
     expect(tools.map((tool) => tool.status)).toContain('running');
-    expect(tools.filter((tool) => tool.toolName === 'read')).toHaveLength(3);
+    expect(
+        tools.filter((tool) => readExecutionToolKind(tool.toolName, tool.input) === 'file-read')
+    ).toHaveLength(3);
 });
 
 test('settled Tasks carry their turns, outlines, and replies', async () => {

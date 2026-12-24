@@ -121,6 +121,13 @@
    */
   --button-radius: calc(var(--radius) * 2);
   /*
+   * Every menu, select and combobox: a crisp row corner, and a shell that adds
+   * the list's own inset so the two stay concentric. HeroUI ships rows at ×2
+   * and shells at ×2 to ×3, which read soft around 13px text (Zach, 2026-12-24).
+   */
+  --menu-row-radius: var(--radius);
+  --menu-radius: calc(var(--menu-row-radius) + var(--spacing-dense) * 1.5);
+  /*
    * Button boxes, after Capy's dialog footer: small, 13px labels, modest
    * inset. HeroUI ships `md` at ×9 and `sm` at ×8 with ×4 and ×3 insets,
    * which read as a default web form. Icon-only buttons are square
@@ -883,7 +890,7 @@
         border-radius: var(--radius-full, 9999px);
         corner-shape: round;
         justify-content: center;
-        font-weight: var(--font-weight-semibold);
+        color: var(--muted);
     }
 
     .capy-sidebar .row-unread .chip__label {
@@ -913,6 +920,10 @@
             position: absolute;
             opacity: 0;
         }
+
+        & .hover-card__trigger > .task-row-mark {
+            display: none;
+        }
     }
 
     .capy-sidebar .task-disclosure {
@@ -933,11 +944,9 @@
     }
 
     .capy-sidebar .sidebar__menu-chip.row-status {
-        padding-inline-end: calc((var(--sidebar-row-slot) - var(--activity-mark-size)) / 2);
-
-        &:empty {
-            display: none;
-        }
+        width: var(--sidebar-row-slot);
+        flex: none;
+        padding-inline: 0;
     }
 
     .row-mark, .task-disclosure__route {
@@ -956,6 +965,38 @@
 
     .working-buddy {
         color: var(--task-buddy);
+    }
+
+    /*
+     * A Task row starts with its name, which often opens with an emoji. Its state
+     * sits at the end, beside the unread count when there is one. The working face
+     * takes the count's place instead. Red and green are for a Task that needs someone.
+     */
+    .capy-sidebar .task-row-mark {
+        display: inline-flex;
+        flex: none;
+        color: var(--task-idle);
+    }
+
+    .task-row-emoji {
+        margin-inline-end: 3px;
+    }
+
+    .capy-sidebar .hover-card__trigger > .task-row-mark {
+        margin-inline-end: calc(-2 * var(--spacing));
+    }
+
+    .capy-sidebar .task-row-mark svg {
+        width: var(--activity-mark-size);
+        height: var(--activity-mark-size);
+    }
+
+    .capy-sidebar .task-row-mark[data-mark="attention"] {
+        color: var(--task-failed);
+    }
+
+    .capy-sidebar .task-row-mark[data-mark="ready"] {
+        color: var(--success);
     }
 
     .text-shimmer__text {
@@ -1080,7 +1121,6 @@
         display: flex;
         align-self: stretch;
         margin-block: calc(-1 * var(--sidebar-mark-inset));
-        margin-inline-end: calc(-3 * var(--spacing));
         color: var(--default-hover);
     }
 
@@ -1090,7 +1130,7 @@
 
         &::before, & svg {
             position: absolute;
-            inset-inline-start: 5px;
+            inset-inline-start: 11.5px;
         }
 
         &::before {
@@ -1183,7 +1223,8 @@
     /*
      * A sidebar section or Captain folder label's "…" sits at the header's
      * end on the header's own height, in the rail's glyph ink, and shows
-     * only while the header is hovered, focused, or its menu is open.
+     * only while the header is hovered, focused, or its menu is open. New task
+     * stays (`data-resting`): it is what the section is for.
      */
     .capy-section-header__actions {
         display: flex;
@@ -1196,7 +1237,7 @@
     }
 
     .capy-section-header:is(:hover, :focus-within) .capy-section-header__actions,
-    .capy-section-header__actions:has([aria-expanded="true"]) {
+    .capy-section-header__actions:has([aria-expanded="true"], [data-resting]) {
         opacity: 1;
     }
 
@@ -1522,7 +1563,11 @@
         --transcript-avatar-size: 0px;
         --transcript-avatar-gap: 0px;
         --transcript-rail: 0px;
-        --transcript-bubble-max-width: min(46rem, 100%);
+        --transcript-bubble-max-width: 100%;
+    }
+
+    .chat-transcript-turn[data-bubble-tone="prose"] .run-steps {
+        --chat-card-width: 100%;
     }
 
     .chat-transcript-turn[data-bubble-tone="prose"] .transcript-bubble {
@@ -1878,9 +1923,9 @@
      * spacing multiples (`min-h-9 gap-3 px-2 py-1.5`), so rescaling the token
      * here tightens every dropdown, select and combobox at once.
      *
-     * Radius deliberately stays global: menu radii and the popover shell have
-     * to remain concentric or the shell's `overflow-y: auto` clips the first
-     * and last item's hover background.
+     * Rows and shells take their radii from `--menu-row-radius` and
+     * `--menu-radius`, which stay concentric, or the shell's
+     * `overflow-y: auto` clips the first and last item's hover background.
      */
     .autocomplete__popover,
     .combo-box__popover,
@@ -1890,6 +1935,65 @@
     .list-box,
     .menu {
         --spacing: var(--spacing-dense);
+    }
+
+    .autocomplete__popover,
+    .combo-box__popover,
+    .context-menu__popover,
+    .dropdown__popover,
+    .select__popover {
+        border-radius: var(--menu-radius);
+
+        & :is(.menu-item, .list-box-item) {
+            border-radius: var(--menu-row-radius);
+        }
+    }
+
+    /*
+     * A menu's search is its top edge, not a field inside it: no box or ring,
+     * its icon on the rows' text edge, and a hairline between it and the list.
+     * The caret is the focus cue.
+     */
+    :is(.autocomplete__popover, .select__popover):has([data-slot="search-field"]) {
+        padding-block-start: 0;
+    }
+
+    :is(.autocomplete__popover, .select__popover)
+        :is(
+            [data-slot="search-field"]:not(.menu-search *),
+            .menu-search
+        ) {
+        padding: 0;
+        flex-shrink: 0;
+        border-block-end: 1px solid var(--separator);
+    }
+
+    :is(.autocomplete__popover, .select__popover) .menu-search [data-slot="search-field"] {
+        padding: 0;
+    }
+
+    :is(.autocomplete__popover, .select__popover) .search-field__group {
+        height: calc(var(--spacing) * 11);
+        padding-inline: calc(var(--spacing) * 4);
+        gap: calc(var(--spacing) * 2.5);
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+
+        &:is(:hover, :focus-within, [data-focus-within="true"]) {
+            background: transparent;
+            box-shadow: none;
+            outline: none;
+        }
+
+        & :is(.search-field__search-icon, .search-field__clear-button) {
+            margin: 0;
+        }
+
+        & .search-field__input {
+            padding-inline: 0;
+        }
     }
 
     /*
@@ -2851,16 +2955,6 @@
     .modal__body {
         margin-inline: calc(var(--spacing) * -2);
         padding-inline: calc(var(--spacing) * 2);
-    }
-
-    /*
-     * A searchable cell (an `Autocomplete.Filter` in its popover) insets its
-     * search row the way Autocomplete's own popover does; the Select popover
-     * it opens in has no rule for one, so the field sat on the popover edge.
-     */
-    .inline-select__popover > :is([data-slot='search-field'], :has(> [data-slot='search-field'])) {
-        padding-inline: calc(var(--spacing) * 3);
-        padding-block: calc(var(--spacing) * 2) calc(var(--spacing) * 1);
     }
 
     .cell-row__error {
@@ -6994,6 +7088,13 @@
     .agent-panel__tabs .tabs__list-container__scroller {
         margin: calc(var(--focus-ring-room) * -1);
         padding: var(--focus-ring-room);
+    }
+
+    /* Typing in a menu's search keeps focus there and points at a row, so the row fills like a hover. */
+    :is(.autocomplete__popover, .select__popover):has([data-slot="search-field"])
+        .list-box-item[data-focus-visible="true"] {
+        outline: none;
+        background-color: var(--default);
     }
 
     /* An inline select is text with a chevron, not a field: it rings like a button. */

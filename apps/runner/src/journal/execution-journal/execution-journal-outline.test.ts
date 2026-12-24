@@ -186,6 +186,45 @@ test('a tool step names its call kind as the turn trace classifies it', () => {
     });
 });
 
+test('a text editor step is labelled by its file, not by its command', () => {
+    const outline = outlineExecutionJournal({
+        ...document,
+        tools: [
+            tool({
+                input: { command: 'str_replace', new_str: 'b', old_str: 'a', path: 'src/a.ts' },
+                toolCallId: 'call_edit',
+                toolName: 'str_replace_based_edit_tool',
+            }),
+        ],
+    });
+    expect(outline?.steps.find((step) => step.id === 'call_edit')?.label).toBe('edit a.ts');
+});
+
+test('a patch step says how many files it changed when there are several', () => {
+    const patch = (toolCallId: string, files: readonly string[]) =>
+        tool({
+            input: {
+                input: [
+                    '*** Begin Patch',
+                    ...files.flatMap((file) => [`*** Add File: ${file}`, '+one']),
+                    '*** End Patch',
+                ].join('\n'),
+            },
+            toolCallId,
+            toolName: 'apply_patch',
+        });
+    const outline = outlineExecutionJournal({
+        ...document,
+        tools: [patch('call_two', ['a.ts', 'b.ts']), patch('call_one', ['c.ts'])],
+    });
+    expect(outline?.steps.map((step) => [step.id, step.fileCount])).toEqual(
+        expect.arrayContaining([
+            ['call_two', 2],
+            ['call_one', undefined],
+        ])
+    );
+});
+
 test('files a call as bookkeeping exactly when the turn trace mutes it', () => {
     const outline = outlineExecutionJournal({
         ...document,

@@ -149,7 +149,7 @@ function frameRank(frame: AgentThoughtFrame) {
 
 const redactTokenShapes = createJournalRedactor([]);
 
-function maskThoughtText(text: string) {
+function maskSecrets(text: string) {
     return maskCredentialDisclosures(redactTokenShapes(text));
 }
 
@@ -158,12 +158,12 @@ function maskThoughtFrame(frame: AgentThoughtFrame) {
         frame.kind === 'action'
             ? {
                   ...frame,
-                  action: maskThoughtText(frame.action),
-                  ...(frame.result ? { result: maskThoughtText(frame.result) } : {}),
+                  action: maskSecrets(frame.action),
+                  ...(frame.result ? { result: maskSecrets(frame.result) } : {}),
               }
             : frame.kind === 'phrase'
-              ? { ...frame, text: maskThoughtText(frame.text) }
-              : { ...frame, reasoning: maskThoughtText(frame.reasoning) };
+              ? { ...frame, text: maskSecrets(frame.text) }
+              : { ...frame, reasoning: maskSecrets(frame.reasoning) };
     return masked;
 }
 

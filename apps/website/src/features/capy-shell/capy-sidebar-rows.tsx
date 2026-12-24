@@ -14,8 +14,9 @@ import type { OpenTaskSlot } from './sidebar-layout.ts';
 import { TaskDisclosure, TaskRails } from './task-branch.tsx';
 import { TaskNavigationContextMenu } from './task-navigation-context-menu.tsx';
 import { TaskRowHoverCard } from './task-row-hover-card.tsx';
+import { TaskRowMark } from './task-row-mark.tsx';
+import { TaskRowTitle } from './task-row-title.tsx';
 import { useOpenTaskRow, usePersonRow } from './use-capy-sidebar-rows.ts';
-import { WorkingBuddy } from './working-buddy.tsx';
 
 interface RowProps {
     isCurrent: boolean;
@@ -48,10 +49,19 @@ export const OpenTaskNavigationRow = React.memo(function OpenTaskNavigationRow({
     if (!row) {
         return null;
     }
-    const buddy =
-        row.activity === 'working' ? (
-            <WorkingBuddy captainId={row.captainId} rowId={taskId} serverId={serverId} />
-        ) : null;
+    const mark =
+        row.mark === 'idle' ? null : (
+            <TaskRowMark
+                captainId={row.captainId}
+                label={row.markLabel}
+                mark={row.mark}
+                rowId={taskId}
+                serverId={serverId}
+            />
+        );
+    const working = row.mark === 'working' ? mark : null;
+    const state = working ? null : mark;
+    const slotTaken = row.unreadCount > 0 || Boolean(slot.descendants);
     return (
         <Sidebar.MenuItem
             href={href}
@@ -59,6 +69,7 @@ export const OpenTaskNavigationRow = React.memo(function OpenTaskNavigationRow({
             isCurrent={isCurrent}
             onHoverStart={preload}
             ref={rowRef}
+            aria-label={mark === null ? row.title : `${row.title}, ${row.markLabel}`}
             textValue={row.title}
         >
             <TaskNavigationContextMenu
@@ -70,9 +81,8 @@ export const OpenTaskNavigationRow = React.memo(function OpenTaskNavigationRow({
                             onToggle={() => onToggle(taskId)}
                             title={row.title}
                             unreadCount={row.unreadCount}
-                        >
-                            {buddy}
-                        </TaskDisclosure>
+                            working={working}
+                        />
                     ) : null
                 }
                 href={href}
@@ -89,10 +99,13 @@ export const OpenTaskNavigationRow = React.memo(function OpenTaskNavigationRow({
                                 row.unreadCount > 0 && 'text-foreground font-semibold'
                             )}
                         >
-                            {row.title}
+                            <TaskRowTitle title={row.title} />
                         </Sidebar.MenuLabel>
+                        {slotTaken ? state : null}
                         {slot.descendants ? null : (
-                            <RowStatus unreadCount={row.unreadCount}>{buddy}</RowStatus>
+                            <RowStatus unreadCount={row.unreadCount} working={working}>
+                                {state}
+                            </RowStatus>
                         )}
                     </Sidebar.MenuItemContent>
                 </TaskRowHoverCard>
@@ -134,10 +147,7 @@ export const PersonNavigationRow = React.memo(function PersonNavigationRow({
                 </Sidebar.MenuIcon>
                 <Sidebar.MenuItemContent>
                     <Sidebar.MenuLabel
-                        className={cn(
-                            'ms-[2px]',
-                            row.unreadCount > 0 && 'text-foreground font-semibold'
-                        )}
+                        className={cn(row.unreadCount > 0 && 'text-foreground font-semibold')}
                     >
                         {row.name}
                     </Sidebar.MenuLabel>

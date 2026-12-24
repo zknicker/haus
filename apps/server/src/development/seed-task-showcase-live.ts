@@ -5,8 +5,9 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 import { agentExecutionJournalsTable, agentsTable } from '../postgres/schema.ts';
 import { appendServerAgentActivity } from '../server-agents/agent-activity.ts';
+import { edit, grep, read, shell, think } from './seed-task-showcase-calls.ts';
 import { type ShowcaseAgent, uploadShowcaseJournal } from './seed-task-showcase-runs.ts';
-import { edit, grep, journalRecords, read, shell, think } from './seed-task-showcase-steps.ts';
+import { journalRecords } from './seed-task-showcase-steps.ts';
 
 const draftStore = 'apps/website/src/features/servers/chat/composer-drafts.ts';
 

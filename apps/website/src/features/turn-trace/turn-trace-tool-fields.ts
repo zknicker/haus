@@ -1,4 +1,10 @@
-import { type ExecutionToolKind, readExecutionToolKind } from '@haus/api';
+import {
+    type ExecutionToolKind,
+    readExecutionToolKind,
+    readPatchFiles,
+    type TracePatchFile,
+} from '@haus/api';
+import { readShellCommand } from '@haus/api/haus-cli-command';
 import { readString } from './turn-trace-values.ts';
 
 export type TurnTraceToolKind = ExecutionToolKind;
@@ -8,10 +14,12 @@ export interface TurnTraceToolFields {
     readonly command: string | null;
     readonly connection: string | null;
     readonly content: string | null;
+    readonly description: string | null;
     readonly inputKeys: readonly string[];
     readonly kind: TurnTraceToolKind;
     readonly newText: string | null;
     readonly oldText: string | null;
+    readonly patchFiles: readonly TracePatchFile[];
     readonly path: string | null;
     readonly pattern: string | null;
     readonly query: string | null;
@@ -25,9 +33,11 @@ export const blankToolFields = {
     command: null,
     connection: null,
     content: null,
+    description: null,
     inputKeys: [],
     newText: null,
     oldText: null,
+    patchFiles: [],
     path: null,
     pattern: null,
     query: null,
@@ -37,7 +47,7 @@ export const blankToolFields = {
 } as const;
 
 export function readToolFields(name: string, input: Record<string, unknown>) {
-    const kind = readExecutionToolKind(name);
+    const kind = readExecutionToolKind(name, input);
 
     switch (kind) {
         case 'file-change':
@@ -47,15 +57,25 @@ export function readToolFields(name: string, input: Record<string, unknown>) {
                 kind,
                 path: readFilePath(input),
             } satisfies TurnTraceToolFields;
-        case 'file-edit':
+        case 'file-edit': {
+            const patchFiles = readPatchFiles(input.input);
+            if (patchFiles.length > 0) {
+                return {
+                    ...blankToolFields,
+                    kind,
+                    patchFiles,
+                    path: patchFiles.length === 1 ? (patchFiles[0]?.path ?? null) : null,
+                } satisfies TurnTraceToolFields;
+            }
             return {
                 ...blankToolFields,
                 kind,
-                newText: readString(input.new_string),
-                oldText: readString(input.old_string),
+                newText: readString(input.new_string) ?? readString(input.new_str),
+                oldText: readString(input.old_string) ?? readString(input.old_str),
                 path: readFilePath(input),
                 replaceAll: input.replace_all === true,
             } satisfies TurnTraceToolFields;
+        }
         case 'file-read':
             return {
                 ...blankToolFields,
@@ -65,7 +85,7 @@ export function readToolFields(name: string, input: Record<string, unknown>) {
         case 'file-write':
             return {
                 ...blankToolFields,
-                content: readString(input.content),
+                content: readString(input.content) ?? readString(input.file_text),
                 kind,
                 path: readFilePath(input),
             } satisfies TurnTraceToolFields;
@@ -81,7 +101,8 @@ export function readToolFields(name: string, input: Record<string, unknown>) {
         case 'shell':
             return {
                 ...blankToolFields,
-                command: readString(input.command) ?? readString(input.cmd),
+                command: readString(readShellCommand(input)) ?? readString(input.cmd),
+                description: readString(input.description),
                 kind,
             } satisfies TurnTraceToolFields;
         case 'web':

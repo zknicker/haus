@@ -4,7 +4,11 @@ import { arr, bool, int, obj, oneOf, opt, str, tuple } from '@earendil-works/pi-
 import { type RunnerToolDescriptions, runnerToolDescriptions } from '@haus/agent-prompt';
 import type { InvocationOutcome } from '@haus/api';
 import type { RunTools, ToolOutcome } from '../run-context.ts';
-import { computerTargetBounds, computerTargetDescription } from '../tools/computer-target.ts';
+import {
+    commandPurposeDescription,
+    computerTargetBounds,
+    computerTargetDescription,
+} from '../tools/computer-target.ts';
 import { webFetch } from '../web/web-fetch.ts';
 import { type SearchBackend, webSearch } from '../web/web-search.ts';
 import type { PiToolFamily } from './pi-models.ts';
@@ -110,7 +114,7 @@ export function piTools(
                 background: opt(bool()),
                 command: str({ minLength: 1 }),
                 computer: computerField(),
-                description: opt(str()),
+                description: opt(str({ description: commandPurposeDescription })),
                 timeout: opt(int({ maximum: 600_000, minimum: 1 })),
             }),
         }),

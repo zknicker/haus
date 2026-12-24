@@ -110,7 +110,7 @@ async function createShowcaseTasks(
                     : { agentId: captainId, kind: 'agent' as const },
                 model: spec.model,
                 origin,
-                repo: spec.repo,
+                repo: spec.repo ? { name: spec.repo, ref: 'main' } : undefined,
                 title: spec.title,
             };
         }),

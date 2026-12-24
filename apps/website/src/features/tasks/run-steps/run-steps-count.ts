@@ -35,11 +35,17 @@ function countStep(work: TraceWork, step: TurnTraceStep) {
     switch (step.kind) {
         case 'call': {
             const key = isTraceRunning(step) ? null : countKeyOf(step.tool.kind);
-            return { ...work, count: work.count + 1, counts: withCount(work.counts, key, 1) };
+            return {
+                ...work,
+                count: work.count + 1,
+                counts: withCount(work.counts, key, sizeOf(step)),
+            };
         }
         case 'fold': {
             const key = countKeyOf(step.toolKind);
-            const finished = step.members.filter((member) => !isTraceRunning(member)).length;
+            const finished = step.members
+                .filter((member) => !isTraceRunning(member))
+                .reduce((total, member) => total + sizeOf(member), 0);
             return {
                 ...work,
                 count: work.count + step.members.length,
@@ -61,6 +67,10 @@ function countStep(work: TraceWork, step: TurnTraceStep) {
         default:
             return work;
     }
+}
+
+function sizeOf(step: Extract<TurnTraceStep, { kind: 'call' }>) {
+    return Math.max(1, step.tool.patchFiles.length);
 }
 
 function withCount(counts: WorkCounts, key: ReturnType<typeof countKeyOf>, size: number) {

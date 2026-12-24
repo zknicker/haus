@@ -3,6 +3,7 @@ import { Label, ListBox, Separator } from '@heroui/react';
 import { Add01Icon, GitBranchIcon, SourceCodeSquareIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/ui/icon.tsx';
+import { PickerSearch } from '../../components/ui/picker-search.tsx';
 import { useRepoBranches } from '../../hooks/repos/use-repo-branches.ts';
 import { useRepos } from '../../hooks/repos/use-repos.ts';
 import { useServerContext } from '../servers/server-context.ts';
@@ -52,43 +53,45 @@ export function HomeRepoPickers({
                     </InlineSelect.Value>
                     <InlineSelect.Indicator />
                 </InlineSelect.Trigger>
-                <InlineSelect.Popover className="w-max max-w-112 min-w-64" placement="bottom start">
-                    <ListBox>
-                        <ListBox.Section>
-                            <ListBox.Item id={noRepo} textValue="No repo">
-                                <Label>No repo</Label>
-                                <ListBox.ItemIndicator />
-                            </ListBox.Item>
-                            {list?.repos.map(({ repository }) => (
-                                <ListBox.Item
-                                    id={repository}
-                                    key={repository}
-                                    textValue={repository}
-                                >
-                                    <Label className="truncate" title={repository}>
-                                        {repository}
-                                    </Label>
+                <InlineSelect.Popover className="w-80" placement="bottom start">
+                    <PickerSearch label="Search repositories" pinned={addRepository}>
+                        <ListBox>
+                            <ListBox.Section>
+                                <ListBox.Item id={noRepo} textValue="No repo">
+                                    <Label>No repo</Label>
                                     <ListBox.ItemIndicator />
                                 </ListBox.Item>
-                            ))}
-                        </ListBox.Section>
-                        {list?.canManage ? (
-                            <>
-                                <Separator />
-                                <ListBox.Section>
-                                    <ListBox.Item id={addRepository} textValue="Add repository">
-                                        <Icon
-                                            aria-hidden="true"
-                                            className="text-muted"
-                                            icon={Add01Icon}
-                                            size={16}
-                                        />
-                                        <Label>Add repository</Label>
+                                {list?.repos.map(({ repository }) => (
+                                    <ListBox.Item
+                                        id={repository}
+                                        key={repository}
+                                        textValue={repository}
+                                    >
+                                        <Label className="truncate" title={repository}>
+                                            {repository}
+                                        </Label>
+                                        <ListBox.ItemIndicator />
                                     </ListBox.Item>
-                                </ListBox.Section>
-                            </>
-                        ) : null}
-                    </ListBox>
+                                ))}
+                            </ListBox.Section>
+                            {list?.canManage ? (
+                                <>
+                                    <Separator />
+                                    <ListBox.Section>
+                                        <ListBox.Item id={addRepository} textValue="Add repository">
+                                            <Icon
+                                                aria-hidden="true"
+                                                className="text-muted"
+                                                icon={Add01Icon}
+                                                size={16}
+                                            />
+                                            <Label>Add repository</Label>
+                                        </ListBox.Item>
+                                    </ListBox.Section>
+                                </>
+                            ) : null}
+                        </ListBox>
+                    </PickerSearch>
                 </InlineSelect.Popover>
             </InlineSelect>
             {choice.repo ? (
@@ -141,14 +144,16 @@ function HomeBranchPicker({
                 <InlineSelect.Indicator />
             </InlineSelect.Trigger>
             <InlineSelect.Popover className="max-h-80 w-64" placement="bottom start">
-                <ListBox>
-                    {branches.map((branch) => (
-                        <ListBox.Item id={branch} key={branch} textValue={branch}>
-                            <Label>{branch}</Label>
-                            <ListBox.ItemIndicator />
-                        </ListBox.Item>
-                    ))}
-                </ListBox>
+                <PickerSearch label="Search branches">
+                    <ListBox>
+                        {branches.map((branch) => (
+                            <ListBox.Item id={branch} key={branch} textValue={branch}>
+                                <Label>{branch}</Label>
+                                <ListBox.ItemIndicator />
+                            </ListBox.Item>
+                        ))}
+                    </ListBox>
+                </PickerSearch>
             </InlineSelect.Popover>
         </InlineSelect>
     );

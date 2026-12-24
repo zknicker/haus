@@ -39,6 +39,43 @@ test('thinking leads the counts with how long it thought', () => {
     );
 });
 
+test('one patch counts every file it changed, settled or live', () => {
+    const outlined = summarizeOutline(
+        {
+            durationMs: 5000,
+            runId: 'run_1',
+            startedAt: at(0),
+            status: 'completed',
+            steps: [
+                outlineStep('s1', 0, 'tool', { fileCount: 2, toolKind: 'file-edit' }),
+                outlineStep('s2', 2000, 'tool', { toolKind: 'file-edit' }),
+            ],
+        },
+        wholeRun,
+        'completed'
+    );
+    const input = [
+        '*** Begin Patch',
+        '*** Update File: a.ts',
+        '@@',
+        '-one',
+        '+two',
+        '*** Add File: b.ts',
+        '+three',
+        '*** End Patch',
+    ].join('\n');
+    const live = buildRunStepsView({
+        journal: journal({
+            endedAt: at(5),
+            tools: [tool({ input: { input }, toolCallId: 'call-patch', toolName: 'apply_patch' })],
+        }),
+        now: 0,
+        phase: 'completed',
+    });
+    assert.equal(outlined.counts.edit, 3);
+    assert.equal(live.counts.edit, 2);
+});
+
 test('a stopped stretch says how long it ran before the counts', () => {
     const view = buildRunStepsView({
         journal: journal({

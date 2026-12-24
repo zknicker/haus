@@ -48,10 +48,8 @@ export function buildCapySidebar(sources: CapySidebarSources) {
 export function capySidebarSections(layout: CapySidebarLayout) {
     const sections: CapySidebarSection[] = [
         { agentDmChatIds: layout.agentDmChatIds, agentIds: layout.agentIds, kind: 'captains' },
+        { kind: 'open-tasks', tasks: layout.openTasks },
         { chatIds: layout.projectIds, kind: 'projects', teamRoomId: layout.teamRoomId },
-        ...(layout.openTasks.length > 0
-            ? [{ kind: 'open-tasks' as const, tasks: layout.openTasks }]
-            : []),
         ...(layout.personChatIds.length > 0
             ? [{ chatIds: layout.personChatIds, kind: 'people' as const }]
             : []),

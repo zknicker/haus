@@ -25,11 +25,17 @@ export const executionToolKindSchema = z.enum([
 
 export type ExecutionToolKind = z.infer<typeof executionToolKindSchema>;
 
-/** A journal tool's kind from its wire name (`toolName`), case- and padding-insensitive. */
-export function readExecutionToolKind(toolName: string) {
+/**
+ * A journal tool's kind from its wire name (`toolName`), case- and padding-insensitive.
+ * Claude's text editor is one tool with a `command`, so its kind comes from the input.
+ */
+export function readExecutionToolKind(toolName: string, input?: unknown) {
     const normalized = toolName.trim().toLowerCase();
     if (normalized.startsWith('mcp__')) {
         return 'mcp' satisfies ExecutionToolKind;
+    }
+    if (normalized === 'str_replace_based_edit_tool') {
+        return readEditorKind(input) satisfies ExecutionToolKind;
     }
     return (
         Object.hasOwn(toolKindsByName, normalized)
@@ -38,7 +44,17 @@ export function readExecutionToolKind(toolName: string) {
     ) satisfies ExecutionToolKind;
 }
 
+function readEditorKind(input: unknown) {
+    const command =
+        typeof input === 'object' && input !== null && 'command' in input ? input.command : null;
+    if (command === 'view') {
+        return 'file-read';
+    }
+    return command === 'create' ? 'file-write' : 'file-edit';
+}
+
 const toolKindsByName: Readonly<Record<string, ExecutionToolKind>> = {
+    apply_patch: 'file-edit',
     bash: 'shell',
     browser: 'web',
     command: 'shell',
@@ -58,6 +74,7 @@ const toolKindsByName: Readonly<Record<string, ExecutionToolKind>> = {
     send_message: 'message',
     shell: 'shell',
     terminal: 'shell',
+    view_image: 'file-read',
     web_fetch: 'web',
     web_search: 'web',
     webfetch: 'web',

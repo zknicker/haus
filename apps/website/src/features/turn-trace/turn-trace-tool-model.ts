@@ -75,7 +75,10 @@ export function classifyTraceTool(
     const output = resolveTraceOutput(tool);
     const hausImage = readHausImageStep(baseFields, output);
     const fields: TurnTraceToolFields = hausImage ? { ...baseFields, kind: 'image' } : baseFields;
-    const shell = fields.kind === 'shell' && fields.command ? readShellLabel(fields.command) : null;
+    const shell =
+        fields.kind === 'shell' && fields.command
+            ? readShellLabel(fields.command, fields.description)
+            : null;
     const labels = isSubagent ? readSubagentLabels(tool) : readToolLabels(fields, name, hausImage);
     const failedChildCount = countFailedChildren(tool, children);
     const error = resolveTraceError(tool);

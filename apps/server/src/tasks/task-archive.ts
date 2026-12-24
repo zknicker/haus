@@ -11,7 +11,7 @@ import { requireTaskActor, type TaskActor } from './task-actor.ts';
 import { cancelTaskReminders } from './task-close-reminders.ts';
 import {
     readTaskDescendants,
-    requireTaskAgentArchiveAccess,
+    requireTaskAgentAccess,
     requireTaskAncestorsActive,
     requireTaskChildCapacity,
 } from './task-descendants.ts';
@@ -111,7 +111,7 @@ export async function lockForArchive(tx: Tx, actor: TaskActor, input: TaskArchiv
     await lockServerRow(tx, input.serverId);
     await requireTaskActor(tx, input.serverId, actor);
     const current = await lockTask(tx, input.serverId, input.taskId);
-    await requireTaskAgentArchiveAccess(tx, actor, current);
+    await requireTaskAgentAccess(tx, actor, current, 'archive or restore');
     requireTaskVersion(current.version, input.expectedVersion);
     return current;
 }

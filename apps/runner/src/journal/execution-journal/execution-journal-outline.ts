@@ -9,6 +9,7 @@ import {
     type ExecutionToolKind,
     isExecutionBookkeeping,
     readExecutionToolKind,
+    readPatchFiles,
 } from '@haus/api';
 import { readShellCommand, unwrapShell } from '@haus/api/haus-cli-command';
 import {
@@ -65,6 +66,7 @@ interface Draft {
     depth: number;
     endMs: number | null;
     failedToolCount?: number;
+    fileCount?: number;
     id: string;
     kind: AgentExecutionOutlineStepKind;
     label: string;
@@ -91,16 +93,18 @@ function draftTool(tool: ExecutionJournalTool, tree: Tree) {
         : isBookkeeping(tool, classification)
           ? 'bookkeeping'
           : 'tool';
+    const fileCount = kind === 'tool' ? countPatchFiles(tool) : 0;
     return {
         depth: readDepth(tool.toolCallId, tree),
         endMs,
+        ...(fileCount > 1 ? { fileCount } : {}),
         id: tool.toolCallId,
         kind,
         label: describeJournalTool(tool, classification),
         ...(tool.parentToolCallId ? { parentId: tool.parentToolCallId } : {}),
         startMs,
         status: tool.status,
-        ...(kind === 'tool' ? { toolKind: readExecutionToolKind(tool.toolName) } : {}),
+        ...(kind === 'tool' ? { toolKind: readExecutionToolKind(tool.toolName, tool.input) } : {}),
         ...(tool.subagent
             ? {
                   failedToolCount: tree.failedChildren.get(tool.toolCallId) ?? 0,
@@ -110,12 +114,20 @@ function draftTool(tool: ExecutionJournalTool, tree: Tree) {
     } satisfies Draft;
 }
 
+function countPatchFiles({ input, toolName }: ExecutionJournalTool) {
+    const patched = toolName.trim().toLowerCase() === 'apply_patch';
+    return patched && typeof input === 'object' && input !== null && 'input' in input
+        ? readPatchFiles(input.input).length
+        : 0;
+}
+
 function toStep(draft: Draft, origin: number) {
     return {
         depth: draft.depth,
         ...(draft.endMs === null
             ? {}
             : { durationMs: Math.max(0, Math.round(draft.endMs - draft.startMs)) }),
+        ...(draft.fileCount === undefined ? {} : { fileCount: draft.fileCount }),
         id: draft.id,
         kind: draft.kind,
         label: draft.label,
@@ -166,17 +178,31 @@ function classifyJournalTool(tool: ExecutionJournalTool) {
     if (isMcpName(tool.toolName) || isMcpName(tool.nativeName)) {
         return { category: 'using_tool', outcome: 'activity' } satisfies ComputerToolClassification;
     }
+    const editor = editorCategories.get(readExecutionToolKind(tool.toolName, tool.input));
+    if (editor && isTextEditor(tool)) {
+        return { category: editor, outcome: 'activity' } satisfies ComputerToolClassification;
+    }
     const known = Object.keys(computerNativeToolActivityFixtures)
         .map((runtimeId) => knownToolCategory(runtimeId, tool.toolName, tool.nativeName))
         .find((category) => category !== undefined);
     return classifyShellCall(known ?? 'using_tool', tool.input);
 }
 
+const editorCategories = new Map<ExecutionToolKind, 'editing_files' | 'reading_files'>([
+    ['file-edit', 'editing_files'],
+    ['file-read', 'reading_files'],
+    ['file-write', 'editing_files'],
+]);
+
+function isTextEditor(tool: ExecutionJournalTool) {
+    return tool.toolName === 'str_replace_based_edit_tool';
+}
+
 function describeJournalTool(
     tool: ExecutionJournalTool,
     classification: ComputerToolClassification
 ) {
-    const command = readShellCommand(tool.input);
+    const command = isTextEditor(tool) ? null : readShellCommand(tool.input);
     if (command !== null) {
         const line = unwrapShell(command.trim()).split(/\r?\n|<</u)[0] ?? '';
         const scrubbed = scrubCommandLine(line);

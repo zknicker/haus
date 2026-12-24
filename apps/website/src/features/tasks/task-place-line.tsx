@@ -14,13 +14,14 @@ import { Icon } from '../../components/ui/icon.tsx';
 import { TooltipGroup, TooltipGroupContent } from '../../components/ui/tooltip-group.tsx';
 import { useTaskCheckouts } from '../../hooks/tasks/use-task-checkouts.ts';
 import { useTaskPanel } from '../agent-panel/task/use-task-panel.ts';
+import { pullMark } from './task-progress.ts';
 import { useModelLabels, useTaskMachineLabel } from './use-task-facts.ts';
 import { pullRequestStateChip } from './work/task-work-model.ts';
 
-const stateTones = {
-    accent: 'text-accent',
-    default: 'text-muted',
-    success: 'text-success',
+const markTones = {
+    attention: 'text-(--task-failed)',
+    pull: 'text-muted',
+    ready: 'text-success',
 } as const;
 
 export function TaskPlaceLine({ task }: { task: TaskDetail }) {
@@ -52,21 +53,21 @@ export function TaskPlaceLine({ task }: { task: TaskDetail }) {
                                 onShow={() => panel.show({ port, tab: 'app' })}
                             />
                         ))}
-                        {task.pullRequests.map(({ state, url }) => {
-                            const chip = pullRequestStateChip[state];
+                        {task.pullRequests.map((pull) => {
+                            const { state, url } = pull;
                             return (
                                 <WorkButton
                                     icon={
                                         <Icon
                                             aria-hidden="true"
-                                            className={stateTones[chip.color]}
+                                            className={markTones[pullMark(pull)]}
                                             icon={GitPullRequestIcon}
                                             size={14}
                                         />
                                     }
                                     key={url}
                                     label={`#${pullRequestNumber(url)}`}
-                                    name={`Open pull request #${pullRequestNumber(url)} · ${chip.label}`}
+                                    name={`Open pull request #${pullRequestNumber(url)} · ${pullRequestStateChip[state].label}`}
                                     onShow={() => panel.show({ tab: 'pull-request', url })}
                                 />
                             );

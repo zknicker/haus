@@ -3,22 +3,22 @@ import type { ReactNode } from 'react';
 import { RowIndicator } from '../shell/row-status.tsx';
 
 export function TaskDisclosure({
-    children,
     count,
     expanded,
     onToggle,
     title,
     unreadCount,
+    working,
 }: {
-    children: ReactNode;
     count: number;
     expanded: boolean;
     onToggle: () => void;
     title: string;
     unreadCount: number;
+    working: ReactNode;
 }) {
     const action = expanded ? 'Hide' : 'Show';
-    const state = unreadCount > 0 ? `, ${unreadCount} unread` : children ? ', working' : '';
+    const state = unreadCount > 0 ? `, ${unreadCount} unread` : '';
     return (
         <div className="task-disclosure">
             <Sidebar.MenuAction
@@ -26,8 +26,8 @@ export function TaskDisclosure({
                 aria-label={`${action} ${count} ${count === 1 ? 'subtask' : 'subtasks'} for ${title}${state}`}
                 onPress={onToggle}
             >
-                <RowIndicator unreadCount={unreadCount}>{children}</RowIndicator>
-                {!expanded && !unreadCount && !children ? (
+                <RowIndicator unreadCount={unreadCount} working={working} />
+                {!(expanded || unreadCount || working) ? (
                     <span className="task-disclosure__count">{count}</span>
                 ) : null}
                 <svg

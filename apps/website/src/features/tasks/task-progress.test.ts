@@ -1,7 +1,13 @@
 import { expect, test } from 'bun:test';
 import type { TaskListItem } from '@haus/api';
 import { keepInSidebar } from '../../hooks/tasks/sidebar-idle.ts';
-import { isReadyToReview, taskProgress, taskPullRequest } from './task-progress.ts';
+import {
+    isReadyToReview,
+    pullMark,
+    taskMark,
+    taskProgress,
+    taskPullRequest,
+} from './task-progress.ts';
 
 const pr = {
     additions: 40,
@@ -86,4 +92,26 @@ test('only old idle rows without attention signals leave the sidebar', () => {
     expect(
         keepInSidebar({ ...idle, lastActivityAt: '2026-01-03T00:00:00Z' }, cutoff, new Set())
     ).toBe(true);
+});
+
+test('a row marks what the Task is doing, then what its pull request needs', () => {
+    expect(taskMark({ activity: 'working', pullStatuses: [pr] }).mark).toBe('working');
+    expect(taskMark({ activity: 'failed', pullStatuses: [pr] }).mark).toBe('failed');
+    expect(taskMark({ ...idle, pullStatuses: [pr] })).toEqual({
+        label: 'PR #12 · Awaiting review',
+        mark: 'ready',
+    });
+    expect(taskMark({ ...idle, pullStatuses: [{ ...pr, checks: 'failing' }] }).mark).toBe(
+        'attention'
+    );
+    expect(taskMark({ ...idle, pullStatuses: [{ ...pr, state: 'draft' }] }).mark).toBe('pull');
+    expect(taskMark({ ...idle, pullStatuses: [] })).toEqual({ label: 'Idle', mark: 'idle' });
+});
+
+test('a pull request under the title carries the mark its sidebar row does', () => {
+    expect(pullMark(pr)).toBe('ready');
+    expect(pullMark({ ...pr, checks: 'failing' })).toBe('attention');
+    expect(pullMark({ ...pr, review: 'changes-requested' })).toBe('attention');
+    expect(pullMark({ ...pr, state: 'draft' })).toBe('pull');
+    expect(pullMark({ ...pr, checks: 'failing', state: 'merged' })).toBe('pull');
 });

@@ -816,6 +816,7 @@
         "origin": { "chatId": "chatId", "messageId": "messageId" },
         "parentTask": { "id": "id", "shortId": "k3mq7xta", "title": "title", "originSequence": 1 },
         "projectId": "projectId",
+        "repo": { "name": "name", "ref": "ref" },
         "serverId": "serverId",
         "shortId": "k3mq7xta",
         "title": "title",

@@ -4,6 +4,7 @@ import {
     resolveSelectedCaptainId,
     resolveSelectedChatId,
 } from '../../routes/app/server-route-state.ts';
+import { taskRoute } from '../servers/server-routes.ts';
 import { ShellSidebarPageContent } from '../shell/shell-sidebar.tsx';
 import { CaptainSection } from './captain-section.tsx';
 import { CapySection } from './capy-section.tsx';
@@ -91,7 +92,11 @@ function CapySidebarSectionView({
             return (
                 <TaskSection
                     key={serverId}
-                    pathname={selection.pathname}
+                    selectedTaskId={
+                        section.tasks.find(
+                            (task) => taskRoute(slug, task.shortId) === selection.pathname
+                        )?.taskId
+                    }
                     serverId={serverId}
                     slug={slug}
                     tasks={section.tasks}

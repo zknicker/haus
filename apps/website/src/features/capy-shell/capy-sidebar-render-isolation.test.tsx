@@ -70,7 +70,7 @@ async function mountCapySidebar() {
     return { ...harness, ...view };
 }
 
-test('Captains lead in the saved order with new ones after, then Projects under a header', async () => {
+test('Captains lead in the saved order with new ones after, then Tasks, then Projects', async () => {
     window.localStorage.setItem(
         `haus.sidebar.captains.${serverId}`,
         JSON.stringify(['agt_tiny', 'agt_gone'])
@@ -78,11 +78,12 @@ test('Captains lead in the saved order with new ones after, then Projects under 
     const harness = await mountCapySidebar();
     const text = harness.container.textContent ?? '';
 
-    const headersAndRows = /Captains|Tiny|Blippy|Projects|cht_a|cht_b/gu;
+    const headersAndRows = /Captains|Tiny|Blippy|Tasks|Projects|cht_a|cht_b/gu;
     expect(text.match(headersAndRows) ?? []).toEqual([
         'Captains',
         'Tiny',
         'Blippy',
+        'Tasks',
         'Projects',
         'cht_a',
         'cht_b',

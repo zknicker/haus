@@ -3,7 +3,11 @@ import type { RunnerToolDescriptions } from '@haus/agent-prompt';
 import type { InvocationOutcome } from '@haus/api';
 import * as z from 'zod';
 import type { RunTools, ToolOutcome } from '../run-context.ts';
-import { computerTargetBounds, computerTargetDescription } from '../tools/computer-target.ts';
+import {
+    commandPurposeDescription,
+    computerTargetBounds,
+    computerTargetDescription,
+} from '../tools/computer-target.ts';
 import { hausServerName } from './claude-tool-events.ts';
 
 export const hausToolNames = [
@@ -67,7 +71,7 @@ export function createHausMcpServer(
                     background: z.boolean().optional(),
                     command: z.string().min(1),
                     computer: computerField,
-                    description: z.string().optional(),
+                    description: z.string().describe(commandPurposeDescription).optional(),
                     timeout: z.number().int().positive().max(600_000).optional(),
                 },
                 (input, extra) =>

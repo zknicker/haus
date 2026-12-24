@@ -79,7 +79,7 @@ export async function requireTaskAncestorsActive(
     return parent;
 }
 
-export async function requireTaskAgentArchiveAccess(
+export async function requireTaskAgentAccess(
     db: Reader,
     actor: TaskActor,
     task: {
@@ -87,7 +87,8 @@ export async function requireTaskAgentArchiveAccess(
         captainId: string | null;
         createdByAgentId: string | null;
         serverId: string;
-    }
+    },
+    change: 'archive or restore' | 'rename'
 ) {
     if (actor.kind !== 'agent' || task.agentId === actor.agentId) {
         return;
@@ -107,7 +108,7 @@ export async function requireTaskAgentArchiveAccess(
     }
 
     throw new TaskInvariantError(
-        'A Task agent may archive or restore only its own Task or a direct child Task.'
+        `A Task agent may ${change} only its own Task or a direct child Task.`
     );
 }
 

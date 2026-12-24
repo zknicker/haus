@@ -38,10 +38,10 @@ test('a crew Task works in its one chat, defaults to its Machine while reaching 
         'Post there with `haus message send --target task:k3mq7xta` using a quoted heredoc on stdin'
     );
     expect(prompt).toContain(
-        "- Your Captain and the people following this Task read its chat. They don't see your tool calls"
+        '- Your Captain and the people following this Task read its chat. They read your messages, not your tool calls'
     );
     expect(prompt).toContain(
-        'give the finding first, any material caveat and what you need. Link detailed evidence.'
+        'lead with the finding, then any material caveat, then your ask if you have one. Link detailed evidence.'
     );
     expect(prompt).toContain(
         'Omit routine logs, command narration and check inventories unless they explain a blocker or change the decision.'
@@ -94,7 +94,7 @@ test('a Task a person started is read by its starter, has no Captain, and archiv
         'Whoever started you reads your chat. Your last message in a turn says where the work stands, with links.'
     );
     expect(prompt).toContain(
-        "- The people following this Task read its chat. They don't see your tool calls"
+        '- The people following this Task read its chat. They read your messages, not your tool calls'
     );
     expect(prompt).toContain('under `projects/GEN/tasks/k3mq7xta/`');
     expect(prompt).toContain(
@@ -153,6 +153,21 @@ test('a child reports to its parent without claiming a Captain or a human starte
     expect(prompt).toContain('haus task send <id>');
 });
 
+test('a Task nobody named names itself, and its prompt stays the same once it has', () => {
+    const prompt = renderTaskInstructions({ ...base, task: { ...task, title: null } });
+    expect(prompt).toContain('working on one piece of work. Your Captain');
+    expect(prompt).toContain('- You name this Task.');
+    expect(prompt).toContain('`haus task rename k3mq7xta "<name>"`');
+    expect(prompt).toContain("a few words, in the form the team's rules set for titles.");
+});
+
+test('a Task with a chosen name is not asked to name itself', () => {
+    expect(renderTaskInstructions({ ...base, task })).not.toContain('You name this Task');
+});
+
 test('keeps the Task prompt within its reviewed size budget', () => {
-    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(4455);
+    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(4494);
+    expect(
+        renderTaskInstructions({ ...base, task: { ...task, title: null } }).length
+    ).toBeLessThanOrEqual(4703);
 });

@@ -95,15 +95,18 @@ function CaptainRowContent({ captain, serverId }: { captain: CaptainRow; serverI
                 >
                     {captain.name}
                 </Sidebar.MenuLabel>
-                <RowStatus unreadCount={captain.unreadCount}>
-                    {captain.working ? (
-                        <WorkingBuddy
-                            captainId={captain.agentId}
-                            rowId={captain.agentId}
-                            serverId={serverId}
-                        />
-                    ) : null}
-                </RowStatus>
+                <RowStatus
+                    unreadCount={captain.unreadCount}
+                    working={
+                        captain.working ? (
+                            <WorkingBuddy
+                                captainId={captain.agentId}
+                                rowId={captain.agentId}
+                                serverId={serverId}
+                            />
+                        ) : null
+                    }
+                />
             </Sidebar.MenuItemContent>
         </>
     );

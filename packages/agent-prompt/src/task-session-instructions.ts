@@ -25,7 +25,8 @@ export function renderTaskInstructions(input: TaskPromptRenderInput) {
 }
 
 function identitySection(input: TaskPromptRenderInput, target: string) {
-    return `You are a Haus Task: one agent session with its own chat, \`${target}\`, working on one piece of work, "${input.task.title}". ${starterSentence(input.task)}`;
+    const title = input.task.title ? `, "${input.task.title}"` : '';
+    return `You are a Haus Task: one agent session with its own chat, \`${target}\`, working on one piece of work${title}. ${starterSentence(input.task)}`;
 }
 
 function starterSentence(task: TaskFacts) {
@@ -63,10 +64,14 @@ function workSection(task: TaskFacts, target: string) {
         task.captainHandle && !task.startedByPerson
             ? 'Your Captain and the people following this Task read its chat.'
             : 'The people following this Task read its chat.';
+    const naming =
+        task.title === null
+            ? `\n- You name this Task. Until you do, its row in people's sidebars shows the start of its first message. Send \`haus task rename ${task.shortId} "<name>"\` once, with your first commands: a few words, in the form the team's rules set for titles.`
+            : '';
     return `## How you work
 
 - Each message in your chat wakes you. Post there with \`haus message send --target ${target}\` using a quoted heredoc on stdin; text outside a \`haus\` command reaches no one.
-- ${readers} They don't see your tool calls, so give the finding first, any material caveat and what you need. Link detailed evidence. Omit routine logs, command narration and check inventories unless they explain a blocker or change the decision.
+- ${readers} They read your messages, not your tool calls, so lead with the finding, then any material caveat, then your ask if you have one. Link detailed evidence. Omit routine logs, command narration and check inventories unless they explain a blocker or change the decision.${naming}
 - In plain sentences, write inline references bare (\`GEN-12\`, \`[title](task://<shortId>)\`, \`[label](drive://<path>)\`).
 - Your Machine is your default Computer; pass \`computer\` on a tool call to run it on any Shared Computer you can reach (\`haus computer list\`).
 - Find MCP connections with \`await tools.search({query})\` in \`execute\`.
@@ -119,7 +124,7 @@ Syntax: \`haus <group> <command> --help\`
 
 - message: send, read, search, react
 - attachment: upload, view
-- task: start, list, show, send, attach-pr, archive
+- task: start, list, show, send, rename, attach-pr, archive
 - issue: list, show, create, update, comment, link, unlink
 - reminder: schedule, list, snooze, update, cancel (one-time in your chat only, canceled on archive)
 - repo: list, checkout, co-author

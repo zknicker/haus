@@ -35,7 +35,7 @@ export function CapySection({
     );
 }
 
-export function CapySectionHeader({
+export const CapySectionHeader = React.memo(function CapySectionHeader({
     actions,
     collapsed,
     label,
@@ -81,4 +81,4 @@ export function CapySectionHeader({
             {actions ? <div className="capy-section-header__actions">{actions}</div> : null}
         </div>
     );
-}
+});

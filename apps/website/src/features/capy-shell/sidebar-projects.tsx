@@ -32,14 +32,12 @@ export function SidebarProjects({
         <CapySection id="projects" label="Projects" unread={<ProjectsUnread serverId={serverId} />}>
             <div className="flex flex-col gap-0.5">
                 {teamRoomId ? (
-                    <Sidebar.Menu aria-label="Team room">
-                        <ListedChatNavigationRow
-                            chatId={teamRoomId}
-                            isCurrent={teamRoomId === selectedChatId}
-                            serverId={serverId}
-                            slug={slug}
-                        />
-                    </Sidebar.Menu>
+                    <TeamRoomMenu
+                        chatId={teamRoomId}
+                        isCurrent={teamRoomId === selectedChatId}
+                        serverId={serverId}
+                        slug={slug}
+                    />
                 ) : null}
                 {orderedIds.length > 0 ? (
                     <SortableSidebarList
@@ -77,6 +75,16 @@ function projectsUnreadCount(chats: Chat[]) {
         .filter((chat) => chat.kind === 'channel')
         .reduce((total, chat) => total + chat.unreadCount, 0);
 }
+
+const TeamRoomMenu = React.memo(function TeamRoomMenu(
+    row: React.ComponentProps<typeof ListedChatNavigationRow>
+) {
+    return (
+        <Sidebar.Menu aria-label="Team room">
+            <ListedChatNavigationRow {...row} />
+        </Sidebar.Menu>
+    );
+});
 
 const SortableProjectRow = React.memo(function SortableProjectRow({
     chatId,

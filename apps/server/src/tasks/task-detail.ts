@@ -2,7 +2,12 @@ import type { Task, TaskActor, TaskDetail } from '@haus/api';
 import { and, eq } from 'drizzle-orm';
 import { pullRequestKey, readPullRequestReadings } from '../github/pull-request-readings.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { agentDeliveryTable, chatsTable, taskPullRequestsTable } from '../postgres/schema.ts';
+import {
+    agentDeliveryTable,
+    chatsTable,
+    taskPullRequestsTable,
+    tasksTable,
+} from '../postgres/schema.ts';
 import { taskUnreadCount } from './task-unread.ts';
 
 type Reader = Pick<HausDatabase, 'select'>;
@@ -11,8 +16,18 @@ export async function readTaskPlaceDetail(db: Reader, actor: TaskActor, task: Ta
     return {
         activeRunId: await readActiveRunId(db, task),
         pullRequests: await readAttachedPullRequests(db, task),
+        repo: await readTaskRepo(db, task),
         unreadCount: await readUnreadCount(db, actor, task),
-    } satisfies Pick<TaskDetail, 'activeRunId' | 'pullRequests' | 'unreadCount'>;
+    } satisfies Pick<TaskDetail, 'activeRunId' | 'pullRequests' | 'repo' | 'unreadCount'>;
+}
+
+async function readTaskRepo(db: Reader, task: Task) {
+    const [row] = await db
+        .select({ name: tasksTable.repo, ref: tasksTable.repoRef })
+        .from(tasksTable)
+        .where(and(eq(tasksTable.serverId, task.serverId), eq(tasksTable.id, task.id)))
+        .limit(1);
+    return row?.name ? { name: row.name, ref: row.ref } : null;
 }
 
 async function readActiveRunId(db: Reader, task: Task) {
