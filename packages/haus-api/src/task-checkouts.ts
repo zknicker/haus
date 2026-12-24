@@ -20,7 +20,9 @@ export type TaskCheckoutsReport = z.infer<typeof taskCheckoutsReportSchema>;
 
 export const taskCheckoutsInputSchema = z.object({ serverId: idSchema, taskId: idSchema }).strict();
 
-export const taskCheckoutsViewSchema = z.object({ checkouts: z.array(taskCheckoutSchema) }).strict();
+export const taskCheckoutsViewSchema = z
+    .object({ checkouts: z.array(taskCheckoutSchema) })
+    .strict();
 export type TaskCheckoutsView = z.infer<typeof taskCheckoutsViewSchema>;
 
 export const taskCheckoutsChangedEventSchema = taskCheckoutsInputSchema;
