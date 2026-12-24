@@ -13,7 +13,7 @@ export interface DesktopPaneCommands {
     openInNewWindow: (path: string) => void;
     openOnRight: (location: PageLocation) => void;
     openSettings: (location: PageLocation) => void;
-    savePageState: (pane: PaneSide, pageState: PageState) => void;
+    savePageState: (pane: PaneSide, entryKey: string, pageState: PageState) => void;
     serverId: string;
     readonly store: DesktopPanesStore;
 }

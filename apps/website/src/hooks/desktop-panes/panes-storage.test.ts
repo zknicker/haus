@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { app, describePanes, paneWindow, web } from '../../test-support/desktop-panes.ts';
+import { currentEntry } from './page-history.ts';
 import {
     parseDesktopPanes,
     readWindowPanes,
@@ -10,7 +11,8 @@ import {
 function splitState() {
     const { panes } = paneWindow();
     panes.navigate('primary', app('chats/c1'), 'push');
-    panes.savePageState('primary', { scrollTop: 120 });
+    const { key } = currentEntry(panes.store.latest().primary);
+    panes.savePageState('primary', key, { scrollTop: 120 });
     panes.go('primary', -1);
     panes.open('primary', web('docs'));
     return panes.store.latest();

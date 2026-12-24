@@ -56,11 +56,15 @@ export function deltaBeforeRun(history: PageHistory, inRun: (location: PageLocat
     return null;
 }
 
-export function savePageStateInHistory(history: PageHistory, pageState: PageState) {
+export function savePageStateInHistory(
+    history: PageHistory,
+    entryKey: string,
+    pageState: PageState
+) {
     return {
         ...history,
-        entries: history.entries.map((item, index) =>
-            index === history.index
+        entries: history.entries.map((item) =>
+            item.key === entryKey
                 ? { ...item, pageState: { ...item.pageState, ...pageState } }
                 : item
         ),

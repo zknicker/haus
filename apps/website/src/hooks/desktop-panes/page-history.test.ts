@@ -7,6 +7,7 @@ import {
     navigateHistory,
     newHistory,
     pageHistoryLimit,
+    savePageStateInHistory,
 } from './page-history.ts';
 import type { PageHistory, PageLocation } from './panes-model.ts';
 
@@ -25,6 +26,13 @@ test('visiting a page after Back drops the pages ahead', () => {
     const history = navigateHistory(back, app('activity'), 'push', 'activity');
     expect(history.entries.map((entry) => entry.key)).toEqual(['inbox', 'activity']);
     expect(currentEntry(history).key).toBe('activity');
+});
+
+test('a page keeps its own scroll when it is saved after moving on', () => {
+    const history = savePageStateInHistory(visited('tasks', 'chats/c1'), 'tasks', {
+        scrollTop: 286,
+    });
+    expect(history.entries.map((entry) => entry.pageState)).toEqual([{ scrollTop: 286 }, {}]);
 });
 
 test('a long history forgets its oldest pages, never the one on screen', () => {

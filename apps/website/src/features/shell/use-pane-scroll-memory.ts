@@ -19,13 +19,10 @@ export function usePaneScrollMemory(
             return;
         }
         let pending: number | null = null;
-        let saved: number | undefined;
+        let scrollTop = 0;
         const flush = () => {
             pending = null;
-            const history = store.latest()[pane];
-            if (history && currentEntry(history).key === entryKey) {
-                savePageState(pane, saved === undefined ? {} : { scrollTop: saved });
-            }
+            savePageState(pane, entryKey, { scrollTop });
         };
         const onScroll = (event: Event) => {
             if (
@@ -33,7 +30,7 @@ export function usePaneScrollMemory(
             ) {
                 return;
             }
-            saved = event.target.scrollTop;
+            scrollTop = event.target.scrollTop;
             if (pending !== null) {
                 window.clearTimeout(pending);
             }
@@ -47,7 +44,7 @@ export function usePaneScrollMemory(
                 flush();
             }
         };
-    }, [entryKey, frame, pane, savePageState, store]);
+    }, [entryKey, frame, pane, savePageState]);
 
     React.useLayoutEffect(() => {
         const root = frame.current;

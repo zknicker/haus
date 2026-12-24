@@ -3,7 +3,7 @@ import type { DesktopPanesState, PageState, PaneSide } from './panes-model.ts';
 
 export interface DesktopPanesStore {
     latest: () => DesktopPanesState;
-    savePageState: (pane: PaneSide, pageState: PageState) => void;
+    savePageState: (pane: PaneSide, entryKey: string, pageState: PageState) => void;
     snapshot: () => DesktopPanesState;
     subscribe: (listener: () => void) => () => void;
     subscribeLatest: (listener: () => void) => () => void;
@@ -23,10 +23,10 @@ export function createDesktopPanesStore(initial: DesktopPanesState) {
     };
     return {
         latest: () => latest,
-        savePageState: (pane, pageState) => {
+        savePageState: (pane, entryKey, pageState) => {
             const history = latest[pane];
             if (history) {
-                apply({ ...latest, [pane]: savePageStateInHistory(history, pageState) });
+                apply({ ...latest, [pane]: savePageStateInHistory(history, entryKey, pageState) });
             }
         },
         snapshot: () => rendered,
