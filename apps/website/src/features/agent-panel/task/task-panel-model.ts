@@ -21,22 +21,27 @@ export const taskOverview: TaskPanelView = { tab: 'overview' };
 
 export function taskPanelState(
     stored: TaskPanelState | undefined,
-    runningPorts: readonly number[]
+    runningPorts: readonly number[],
+    { coversChat }: { coversChat: boolean }
 ) {
     if (stored?.open) {
         return { open: true, view: stored.view };
     }
-    const fresh = runningPorts.find((port) => !stored?.seenPorts.includes(port));
+    const fresh = coversChat
+        ? undefined
+        : runningPorts.find((port) => !stored?.seenPorts.includes(port));
     return fresh === undefined
         ? { open: false, view: stored?.view ?? taskOverview }
         : { open: true, view: { port: fresh, tab: 'app' } satisfies TaskPanelView };
 }
 
 export function settledTaskPanel({
+    coversChat,
     firstReading,
     runningPorts,
     stored,
 }: {
+    coversChat: boolean;
     firstReading: boolean;
     runningPorts: readonly number[];
     stored: TaskPanelState | undefined;
@@ -46,7 +51,7 @@ export function settledTaskPanel({
         const stopped = view.tab === 'app' && !runningPorts.includes(view.port);
         return firstReading && stopped ? { open: false, view: taskOverview } : null;
     }
-    const { open, view } = taskPanelState(stored, runningPorts);
+    const { open, view } = taskPanelState(stored, runningPorts, { coversChat });
     return open ? { open, view } : null;
 }
 

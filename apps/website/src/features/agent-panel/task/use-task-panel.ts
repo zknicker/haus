@@ -1,9 +1,11 @@
 import type { TaskDetail } from '@haus/api';
 import * as React from 'react';
 import { useDevServers } from '../../../hooks/dev-servers/use-dev-servers.ts';
+import { useViewportBelow } from '../../../hooks/use-viewport-below.ts';
 import { agentPanelKey } from '../agent-panel-model.ts';
 import { setLiveOpen } from '../live/live-state.ts';
 import { createPanelStore } from '../panel-store.ts';
+import { panelTakesOverBelow } from '../panel-widths.ts';
 import {
     reopenedView,
     seenPorts,
@@ -23,7 +25,9 @@ export function useTaskPanel({ id: taskId, serverId, shortId }: TaskPanelTask) {
     const servers = useDevServers({ serverId, taskId });
     const runningPorts = servers?.canOpen ? servers.ports : noPorts;
     const stored = panels.useState(key);
-    const state = taskPanelState(stored, runningPorts);
+    const state = taskPanelState(stored, runningPorts, {
+        coversChat: useViewportBelow(panelTakesOverBelow),
+    });
     const write = (open: boolean, view: TaskPanelView) => {
         setLiveOpen(key, false);
         panels.write(key, { open, seenPorts: seenPorts(stored, runningPorts), view });
@@ -42,6 +46,7 @@ export function useSettleTaskPanel({ id: taskId, serverId, shortId }: TaskPanelT
     const key = agentPanelKey({ kind: 'task', shortId });
     const servers = useDevServers({ serverId, taskId });
     const stored = panels.useState(key);
+    const coversChat = useViewportBelow(panelTakesOverBelow);
     const settledKey = React.useRef<string | null>(null);
     React.useLayoutEffect(() => {
         if (!servers) {
@@ -50,11 +55,11 @@ export function useSettleTaskPanel({ id: taskId, serverId, shortId }: TaskPanelT
         const runningPorts = servers.canOpen ? servers.ports : noPorts;
         const firstReading = settledKey.current !== key;
         settledKey.current = key;
-        const settled = settledTaskPanel({ firstReading, runningPorts, stored });
+        const settled = settledTaskPanel({ coversChat, firstReading, runningPorts, stored });
         if (settled) {
             panels.write(key, { ...settled, seenPorts: seenPorts(stored, runningPorts) });
         }
-    }, [key, servers, stored]);
+    }, [coversChat, key, servers, stored]);
 }
 
 const noPorts: readonly number[] = [];

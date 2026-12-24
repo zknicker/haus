@@ -11,6 +11,7 @@ import {
 } from './task-panel-model.ts';
 
 const pullRequest = 'https://github.com/acme/web/pull/7';
+const beside = { coversChat: false };
 const closed = {
     open: false,
     seenPorts: [5173],
@@ -19,24 +20,40 @@ const closed = {
 
 describe('the Task panel', () => {
     test('stays closed until the Task runs something', () => {
-        expect(taskPanelState(undefined, [])).toEqual({ open: false, view: taskOverview });
+        expect(taskPanelState(undefined, [], beside)).toEqual({ open: false, view: taskOverview });
     });
 
     test('opens on an app the person has not seen, and stays closed for one they shut', () => {
-        expect(taskPanelState(undefined, [5173])).toEqual({
+        expect(taskPanelState(undefined, [5173], beside)).toEqual({
             open: true,
             view: { port: 5173, tab: 'app' },
         });
-        expect(taskPanelState(closed, [5173]).open).toBe(false);
-        expect(taskPanelState(closed, [5173, 3000])).toEqual({
+        expect(taskPanelState(closed, [5173], beside).open).toBe(false);
+        expect(taskPanelState(closed, [5173, 3000], beside)).toEqual({
             open: true,
             view: { port: 3000, tab: 'app' },
         });
     });
 
+    test('waits to be opened where it would cover the chat', () => {
+        const covering = { coversChat: true };
+        expect(taskPanelState(undefined, [5173], covering).open).toBe(false);
+        expect(
+            settledTaskPanel({
+                ...covering,
+                firstReading: true,
+                runningPorts: [5173],
+                stored: undefined,
+            })
+        ).toBeNull();
+        const app = { port: 5173, tab: 'app' } as const;
+        const chosen = { open: true, seenPorts: [5173], view: app };
+        expect(taskPanelState(chosen, [5173], covering)).toEqual({ open: true, view: app });
+    });
+
     test('keeps the view the person chose when another app starts', () => {
         const reading = { ...closed, open: true, view: { tab: 'pull-request', url: pullRequest } };
-        expect(taskPanelState(reading as TaskPanelState, [3000]).view).toEqual({
+        expect(taskPanelState(reading as TaskPanelState, [3000], beside).view).toEqual({
             tab: 'pull-request',
             url: pullRequest,
         });
@@ -44,27 +61,39 @@ describe('the Task panel', () => {
 
     test('stays shut for an app that stops and starts again', () => {
         const seen = { ...closed, seenPorts: seenPorts(closed, []) };
-        expect(taskPanelState(seen, [5173]).open).toBe(false);
+        expect(taskPanelState(seen, [5173], beside).open).toBe(false);
         expect(seenPorts(closed, [5173, 3000])).toEqual([5173, 3000]);
     });
 
     test('keeps the app it opened on through a restart, but not on a later visit', () => {
         const app = { port: 5173, tab: 'app' } as const;
         const opened = settledTaskPanel({
+            ...beside,
             firstReading: true,
             runningPorts: [5173],
             stored: undefined,
         });
         expect(opened).toEqual({ open: true, view: app });
         const stored = { open: true, seenPorts: [5173], view: app };
-        expect(settledTaskPanel({ firstReading: false, runningPorts: [], stored })).toBeNull();
-        expect(settledTaskPanel({ firstReading: true, runningPorts: [5173], stored })).toBeNull();
-        expect(settledTaskPanel({ firstReading: true, runningPorts: [], stored })).toEqual({
+        expect(
+            settledTaskPanel({ ...beside, firstReading: false, runningPorts: [], stored })
+        ).toBeNull();
+        expect(
+            settledTaskPanel({ ...beside, firstReading: true, runningPorts: [5173], stored })
+        ).toBeNull();
+        expect(
+            settledTaskPanel({ ...beside, firstReading: true, runningPorts: [], stored })
+        ).toEqual({
             open: false,
             view: taskOverview,
         });
         expect(
-            settledTaskPanel({ firstReading: false, runningPorts: [5173], stored: closed })
+            settledTaskPanel({
+                ...beside,
+                firstReading: false,
+                runningPorts: [5173],
+                stored: closed,
+            })
         ).toBeNull();
     });
 
