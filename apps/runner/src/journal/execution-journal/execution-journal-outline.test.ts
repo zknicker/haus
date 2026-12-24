@@ -186,6 +186,20 @@ test('a tool step names its call kind as the turn trace classifies it', () => {
     });
 });
 
+test('a text editor step is labelled by its file, not by its command', () => {
+    const outline = outlineExecutionJournal({
+        ...document,
+        tools: [
+            tool({
+                input: { command: 'str_replace', new_str: 'b', old_str: 'a', path: 'src/a.ts' },
+                toolCallId: 'call_edit',
+                toolName: 'str_replace_based_edit_tool',
+            }),
+        ],
+    });
+    expect(outline?.steps.find((step) => step.id === 'call_edit')?.label).toBe('edit a.ts');
+});
+
 test('a patch step says how many files it changed when there are several', () => {
     const patch = (toolCallId: string, files: readonly string[]) =>
         tool({

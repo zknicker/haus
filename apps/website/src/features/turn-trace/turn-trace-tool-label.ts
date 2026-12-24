@@ -45,6 +45,10 @@ function verb(past: string, present: string, target: string) {
 function formatEditLabel(fields: TurnTraceToolFields, file: string | null) {
     const [only, ...rest] = fields.patchFiles;
     if (only && rest.length === 0) {
+        if (only.movedFrom) {
+            const from = basenameOf(only.movedFrom);
+            return verb('Moved', 'Moving', from === file ? file : `${from} to ${file ?? 'a file'}`);
+        }
         const [past, present] = patchVerbs[only.change];
         return verb(past, present, file ?? 'a file');
     }

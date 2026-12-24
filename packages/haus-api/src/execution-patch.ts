@@ -3,23 +3,39 @@ export interface TracePatchFile {
     readonly after: string;
     readonly before: string;
     readonly change: 'add' | 'delete' | 'update';
+    /** Where a moved file was; `path` is where it is now. */
+    readonly movedFrom: string | null;
     readonly path: string;
 }
 
-/** The files an `apply_patch` input names, in order; empty for anything else. */
+/** The files an `apply_patch` input names, each once, in order; empty for anything else. */
 export function readPatchFiles(value: unknown) {
-    const files: { after: string[]; before: string[]; change: Change; path: string }[] = [];
     if (typeof value !== 'string') {
         return [] satisfies TracePatchFile[];
     }
+    const files = new Map<string, OpenFile>();
+    let file: OpenFile | undefined;
     for (const line of value.split('\n')) {
         const [, verb, path] = fileHeader.exec(line) ?? [];
         const change = changes.get(verb ?? '');
         if (change && path) {
-            files.push({ after: [], before: [], change, path: path.trim() });
+            const named = path.trim();
+            file = files.get(named) ?? {
+                after: [],
+                before: [],
+                change,
+                movedFrom: null,
+                path: named,
+            };
+            files.set(named, file);
             continue;
         }
-        const file = files.at(-1);
+        const target = moveHeader.exec(line)?.[1]?.trim();
+        if (file && target) {
+            file.movedFrom ??= file.path;
+            file.path = target;
+            continue;
+        }
         if (!file || line.startsWith('***') || line.startsWith('@@')) {
             continue;
         }
@@ -31,16 +47,25 @@ export function readPatchFiles(value: unknown) {
             file.after.push(text);
         }
     }
-    return files.map((file) => ({
-        ...file,
-        after: file.after.join('\n'),
-        before: file.before.join('\n'),
+    return [...files.values()].map((entry) => ({
+        ...entry,
+        after: entry.after.join('\n'),
+        before: entry.before.join('\n'),
     })) satisfies TracePatchFile[];
 }
 
 type Change = TracePatchFile['change'];
 
+interface OpenFile {
+    after: string[];
+    before: string[];
+    change: Change;
+    movedFrom: string | null;
+    path: string;
+}
+
 const fileHeader = /^\*\*\* (Add|Delete|Update) File: (.+)$/u;
+const moveHeader = /^\*\*\* Move to: (.+)$/u;
 const changes = new Map<string, Change>([
     ['Add', 'add'],
     ['Delete', 'delete'],

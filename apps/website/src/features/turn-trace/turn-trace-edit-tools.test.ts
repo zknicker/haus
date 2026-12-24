@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { AgentExecutionJournalTool } from '@haus/api';
+import { hasCallBody } from './turn-trace-call-body.tsx';
 import { classifyTraceTool } from './turn-trace-tool-model.ts';
 
 function call(toolName: string, input: Record<string, string | string[]>) {
@@ -49,6 +50,7 @@ test('a patch names the file it touched and keeps both sides of each change', ()
             after: 'const a = 1;\nconst b = 3;',
             before: 'const a = 1;\nconst b = 2;',
             change: 'update',
+            movedFrom: null,
             path: 'apps/x.ts',
         },
     ]);
@@ -58,10 +60,35 @@ test('a patch names the file it touched and keeps both sides of each change', ()
     expect([many.label, many.target]).toEqual(['Edited 2 files', null]);
 });
 
+test('a patch counts a file once, names a move by both ends, and shows a delete without a diff', () => {
+    const patch = (...lines: string[]) =>
+        call('apply_patch', {
+            input: ['*** Begin Patch', ...lines, '*** End Patch'].join('\n'),
+        });
+    const twice = patch(
+        '*** Update File: a.ts',
+        '-one',
+        '+two',
+        '*** Update File: a.ts',
+        '-three',
+        '+four'
+    );
+    expect([twice.label, twice.patchFiles.map((file) => file.after)]).toEqual([
+        'Edited a.ts',
+        ['two\nfour'],
+    ]);
+    const moved = patch('*** Update File: a.ts', '*** Move to: b.ts', '-one', '+two');
+    expect([moved.label, moved.target?.path]).toEqual(['Moved a.ts to b.ts', 'b.ts']);
+    const deleted = patch('*** Delete File: a.ts');
+    expect([deleted.label, hasCallBody(deleted)]).toEqual(['Deleted a.ts', false]);
+});
+
 test('a command reads as what its Agent said it does, with the command kept for the body', () => {
     const command = 'mkdir -p out && bun test apps/website';
     const told = call('bash', { command, description: 'Run the App tests' });
     expect([told.label, told.command]).toEqual(['Run the App tests', command]);
+    const pushed = call('bash', { command: 'bun test && git push', description: 'Run the tests' });
+    expect([pushed.label, pushed.extraCommands]).toEqual(['Run the tests', 1]);
     expect(call('bash', { command: 'haus task list', description: 'List Tasks' }).label).toBe(
         call('bash', { command: 'haus task list' }).label
     );

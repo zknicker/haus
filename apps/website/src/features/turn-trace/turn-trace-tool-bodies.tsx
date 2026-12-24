@@ -92,14 +92,20 @@ function FileWriteBody({ tool }: { tool: TurnTraceTool }) {
 
 function FileEditBody({ tool }: { tool: TurnTraceTool }) {
     if (tool.patchFiles.length > 0) {
-        return tool.patchFiles.map((file) => (
-            <FileDiffBody
-                after={file.after}
-                before={file.before}
-                key={file.path}
-                path={readTracePath(file.path).path}
-            />
-        ));
+        return tool.patchFiles.map((file) =>
+            file.before === file.after ? (
+                <TurnTraceFacts key={file.path}>
+                    <TurnTraceFact label="File" value={readTracePath(file.path).path} />
+                </TurnTraceFacts>
+            ) : (
+                <FileDiffBody
+                    after={file.after}
+                    before={file.before}
+                    key={file.path}
+                    path={readTracePath(file.path).path}
+                />
+            )
+        );
     }
     return (
         <FileDiffBody

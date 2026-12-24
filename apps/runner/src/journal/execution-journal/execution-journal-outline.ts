@@ -178,17 +178,31 @@ function classifyJournalTool(tool: ExecutionJournalTool) {
     if (isMcpName(tool.toolName) || isMcpName(tool.nativeName)) {
         return { category: 'using_tool', outcome: 'activity' } satisfies ComputerToolClassification;
     }
+    const editor = editorCategories.get(readExecutionToolKind(tool.toolName, tool.input));
+    if (editor && isTextEditor(tool)) {
+        return { category: editor, outcome: 'activity' } satisfies ComputerToolClassification;
+    }
     const known = Object.keys(computerNativeToolActivityFixtures)
         .map((runtimeId) => knownToolCategory(runtimeId, tool.toolName, tool.nativeName))
         .find((category) => category !== undefined);
     return classifyShellCall(known ?? 'using_tool', tool.input);
 }
 
+const editorCategories = new Map<ExecutionToolKind, 'editing_files' | 'reading_files'>([
+    ['file-edit', 'editing_files'],
+    ['file-read', 'reading_files'],
+    ['file-write', 'editing_files'],
+]);
+
+function isTextEditor(tool: ExecutionJournalTool) {
+    return tool.toolName === 'str_replace_based_edit_tool';
+}
+
 function describeJournalTool(
     tool: ExecutionJournalTool,
     classification: ComputerToolClassification
 ) {
-    const command = readShellCommand(tool.input);
+    const command = isTextEditor(tool) ? null : readShellCommand(tool.input);
     if (command !== null) {
         const line = unwrapShell(command.trim()).split(/\r?\n|<</u)[0] ?? '';
         const scrubbed = scrubCommandLine(line);

@@ -64,6 +64,10 @@ export function hasCallBody(tool: TurnTraceTool) {
     return hasCallKindBody(tool);
 }
 
+function hasPatchBody({ patchFiles }: TurnTraceTool) {
+    return patchFiles.length > 1 || patchFiles.some((file) => file.before !== file.after);
+}
+
 function hasCallKindBody(tool: TurnTraceTool) {
     switch (tool.kind) {
         case 'shell': {
@@ -73,7 +77,7 @@ function hasCallKindBody(tool: TurnTraceTool) {
         case 'file-write':
             return Boolean(tool.content);
         case 'file-edit':
-            return tool.oldText !== null || tool.newText !== null || tool.patchFiles.length > 0;
+            return tool.oldText !== null || tool.newText !== null || hasPatchBody(tool);
         case 'file-change':
             return readFileDiff(tool.output, tool.path) !== null;
         case 'file-read':

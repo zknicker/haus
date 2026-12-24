@@ -47,7 +47,12 @@ export function readShellLabel(command: string, description: string | null = nul
     }
     if (description) {
         const told = clampLabel(description.replace(/\s+/gu, ' '));
-        return { ...base, past: told, present: told } satisfies ShellLabel;
+        return {
+            ...base,
+            extraCommands: Math.max(0, meaningful.length - 1),
+            past: told,
+            present: told,
+        } satisfies ShellLabel;
     }
     const stdinScript = script.hasHeredoc
         ? meaningful.find((entry) => readStdinLanguage(entry) !== null)
