@@ -3,12 +3,12 @@ import {
     ChatAccessDeniedError,
     ChatArchivedError,
     ChatNotFoundError,
-} from '../../chats/chat-access.ts';
-import { DevServerStopError } from '../../dev-servers/stop-dev-server.ts';
-import { TaskNotFoundError } from '../../tasks/task-errors.ts';
-import { memberProcedure } from '../server/procedure.ts';
+} from '../chats/chat-access.ts';
+import { DevServerStopError } from '../dev-servers/stop-dev-server.ts';
+import { TaskNotFoundError } from '../tasks/task-errors.ts';
+import { memberProcedure } from './server/procedure.ts';
 
-export const devServerProcedure = memberProcedure.use(async ({ next }) => {
+export const taskComputerProcedure = memberProcedure.use(async ({ next }) => {
     const result = await next();
     if (result.ok) {
         return result;

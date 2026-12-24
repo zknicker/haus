@@ -30,6 +30,7 @@ import { repoRouter } from './repo/router.ts';
 import { serverRouter } from './server/router.ts';
 import { sessionRouter } from './session/router.ts';
 import { statsRouter } from './stats/router.ts';
+import { taskCheckoutRouter } from './task-checkout/router.ts';
 import { taskKeyRouter } from './task-key/router.ts';
 import { taskLabelRouter } from './task-label/router.ts';
 import { taskRouter } from './task/router.ts';
@@ -70,6 +71,7 @@ export const hausRouter = createRouter({
     stats: statsRouter,
     claim: claimRouter,
     task: taskRouter,
+    taskCheckout: taskCheckoutRouter,
     taskKey: taskKeyRouter,
     taskLabel: taskLabelRouter,
     trigger: triggerRouter,

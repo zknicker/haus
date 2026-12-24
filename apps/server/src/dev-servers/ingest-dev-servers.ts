@@ -3,9 +3,6 @@ import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import type { ComputerConnections } from '../computers/connections.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, tasksTable } from '../postgres/schema.ts';
-import { devServersChangedTopic } from '../realtime/topics.ts';
-import type { ServerPostCommitWork } from '../server-post-commit-work.ts';
-import type { DevServers } from './dev-servers.ts';
 
 type Reader = Pick<HausDatabase, 'select'>;
 
@@ -48,24 +45,4 @@ export async function ingestDevServers(
         connections.send(computerId, { agentId, generation, type: 'task-archive' });
     }
     return true;
-}
-
-export function installDevServerEvents(
-    db: Reader,
-    devServers: DevServers,
-    postCommitWork: Pick<ServerPostCommitWork, 'run'>
-) {
-    return devServers.onChange(({ agentIds, serverId }) => {
-        void postCommitWork.run('dev-servers.changed', async () => {
-            const tasks = await db
-                .select({ id: tasksTable.id })
-                .from(tasksTable)
-                .where(
-                    and(eq(tasksTable.serverId, serverId), inArray(tasksTable.agentId, agentIds))
-                );
-            for (const { id } of tasks) {
-                devServersChangedTopic.announce({ serverId, taskId: id });
-            }
-        });
-    });
 }

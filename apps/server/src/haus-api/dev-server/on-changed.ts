@@ -1,8 +1,8 @@
-import { canSeeDevServers } from '../../dev-servers/dev-server-access.ts';
+import { canSeeTask } from '../../computers/task-computer.ts';
 import { realtimeSubscription } from '../../realtime/subscription.ts';
 import { devServersChangedTopic } from '../../realtime/topics.ts';
 
 export const onDevServersChangedProcedure = realtimeSubscription({
-    deliver: canSeeDevServers,
+    deliver: canSeeTask,
     topic: devServersChangedTopic,
 });

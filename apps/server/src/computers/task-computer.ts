@@ -1,6 +1,5 @@
 import { and, eq } from 'drizzle-orm';
 import { requireChatAccess } from '../chats/chat-access.ts';
-import { computerNameSql } from '../computers/computer-name.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { computersTable, tasksTable } from '../postgres/schema.ts';
 import { canSeeChat } from '../realtime/chat-visibility.ts';
@@ -8,6 +7,7 @@ import type { RealtimeAccess } from '../realtime/subscription.ts';
 import { memberTaskActor, requireTaskActor } from '../tasks/task-actor.ts';
 import { TaskNotFoundError } from '../tasks/task-errors.ts';
 import type { HausUser } from '../users/haus-user.ts';
+import { computerNameSql } from './computer-name.ts';
 
 type Reader = Pick<HausDatabase, 'select'>;
 
@@ -16,7 +16,7 @@ interface TaskScope {
     taskId: string;
 }
 
-export async function readDevServerAccess(db: Reader, member: HausUser | null, input: TaskScope) {
+export async function readTaskComputer(db: Reader, member: HausUser | null, input: TaskScope) {
     const { serverId, taskId } = input;
     const actor = memberTaskActor(member);
     await requireTaskActor(db, serverId, actor);
@@ -27,6 +27,7 @@ export async function readDevServerAccess(db: Reader, member: HausUser | null, i
             chatId: tasksTable.chatId,
             computerId: tasksTable.computerId,
             computerName: computerNameSql,
+            repo: tasksTable.repo,
         })
         .from(tasksTable)
         .leftJoin(
@@ -41,7 +42,7 @@ export async function readDevServerAccess(db: Reader, member: HausUser | null, i
     if (!task?.chatId) {
         throw new TaskNotFoundError();
     }
-    const { agentId, attachedByUserId, chatId, computerId, computerName } = task;
+    const { agentId, attachedByUserId, chatId, computerId, computerName, repo } = task;
     await requireChatAccess(db, member, { chatId, serverId });
     return {
         agentId,
@@ -49,10 +50,11 @@ export async function readDevServerAccess(db: Reader, member: HausUser | null, i
         chatId,
         computerId,
         computerName: computerName ?? 'This Computer',
+        repo,
     };
 }
 
-export async function canSeeDevServers(access: RealtimeAccess, { serverId, taskId }: TaskScope) {
+export async function canSeeTask(access: RealtimeAccess, { serverId, taskId }: TaskScope) {
     const [task] = await access.db
         .select({ chatId: tasksTable.chatId })
         .from(tasksTable)

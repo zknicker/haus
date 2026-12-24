@@ -15,12 +15,13 @@ import {
     hostSkillFileResultSchema,
     reminderScriptResultSchema,
     repoFolderResultSchema,
+    taskCheckoutsReportSchema,
     usageReportSchema,
 } from '@haus/api';
 import type { AgentDelivery } from '../agent-delivery/delivery.ts';
 import type { InvocationRouter } from '../agent-invocations/invocation-router.ts';
 import { ingestProcessExit } from '../agent-invocations/process-exits.ts';
-import { ingestDevServers } from '../dev-servers/dev-server-events.ts';
+import { ingestDevServers } from '../dev-servers/ingest-dev-servers.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { computerUpdatedTopic } from '../realtime/topics.ts';
 import type { AgentThoughts } from '../server-agents/agent-thought.ts';
@@ -128,12 +129,24 @@ export async function ingestReport(
     }
     if (
         acceptComputerReply(connections, computerId, frame) ||
+        acceptTaskCheckouts(connections, { computerId, frame, serverId }) ||
         (await ingestDevServers(db, connections, { computerId, frame, serverId }))
     ) {
         return;
     }
 
     await recordComputerReport(db, connections, computerId, serverId, frame);
+}
+
+function acceptTaskCheckouts(
+    connections: Pick<ComputerConnections, 'taskCheckouts'>,
+    { computerId, frame, serverId }: { computerId: string; frame: unknown; serverId: string }
+) {
+    const parsed = taskCheckoutsReportSchema.safeParse(frame);
+    if (parsed.success) {
+        connections.taskCheckouts.report(serverId, computerId, parsed.data.checkouts);
+    }
+    return parsed.success;
 }
 
 async function recordComputerReport(
