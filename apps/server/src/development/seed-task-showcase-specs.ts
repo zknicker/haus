@@ -160,7 +160,7 @@ export const finishedTask: ShowcaseTask = {
             summary: 'Built Inbox keyboard shortcuts and opened #518.',
         },
         {
-            content: 'Merged, thanks. Can you add them to the shortcuts sheet too?',
+            content: 'Feels great. Can you add them to the shortcuts sheet too?',
             kind: 'owner',
             minutesAgo: 120,
         },
