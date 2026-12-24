@@ -6,12 +6,15 @@ import { useUploadServerAttachment } from '../../hooks/servers/use-upload-server
 import { preloadTaskReads } from '../../hooks/tasks/use-preload-task.ts';
 import { useStartTask } from '../../hooks/tasks/use-start-task.ts';
 import { hausTrpc } from '../../lib/haus-server.tsx';
+import { settledWithin } from '../../lib/settled-within.ts';
 import { serverRouteModules } from '../../routes/app/server-route-modules.ts';
 import { taskRoute } from '../servers/server-routes.ts';
 import { settleHomeDraft } from './home-draft.ts';
 import { homeRequestId } from './home-request-id.ts';
 import { type HomeAsk, homeSendErrorMessage, isHomeRefusal, planHomeTask } from './home-send.ts';
 import { markHomeUploadsTaken, uploadHomeAttachment } from './home-uploads.ts';
+
+const preloadMaxMs = 800;
 
 export function useHomeSend({ draftKey, slug }: { draftKey: string; slug: string }) {
     const navigate = useNavigate();
@@ -33,7 +36,10 @@ export function useHomeSend({ draftKey, slug }: { draftKey: string; slug: string
             try {
                 serverRouteModules.task.preload();
                 const started = await start.mutateAsync(planHomeTask(ask, attachmentIds));
-                await preloadTaskReads({ queryClient, serverId, task: started.task, utils });
+                await settledWithin(
+                    preloadTaskReads({ queryClient, serverId, task: started.task, utils }),
+                    preloadMaxMs
+                );
                 return started;
             } catch (error) {
                 if (!(error instanceof TRPCClientError && isHomeRefusal(error))) {

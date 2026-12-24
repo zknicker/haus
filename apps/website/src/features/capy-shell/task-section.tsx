@@ -4,14 +4,12 @@ import { Add01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
 import { useHasAgents } from '../../hooks/members/use-agents.ts';
-import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
-import { serverRoute } from '../servers/server-routes.ts';
 import { CapySection } from './capy-section.tsx';
 import { OpenTaskNavigationRow } from './capy-sidebar-rows.tsx';
 import { toggleFoldedTask, useFoldedTasks } from './folded-tasks.ts';
-import { requestHomePromptFocus } from './home-prompt-focus.ts';
 import type { OpenTaskSlot } from './sidebar-layout.ts';
 import { visibleTaskRows } from './task-rows.ts';
+import { useStartTask } from './use-start-task.ts';
 
 export const TaskSection = React.memo(function TaskSection({
     selectedTaskId,
@@ -47,7 +45,7 @@ export const TaskSection = React.memo(function TaskSection({
 });
 
 function NewTaskButton({ serverId, slug }: { serverId: string; slug: string }) {
-    const navigate = useSidebarNavigate();
+    const startTask = useStartTask(slug);
     return (
         <Tooltip>
             <Button
@@ -56,10 +54,7 @@ function NewTaskButton({ serverId, slug }: { serverId: string; slug: string }) {
                 data-resting
                 isDisabled={useHasAgents(serverId) === false}
                 isIconOnly
-                onPress={() => {
-                    navigate(serverRoute(slug));
-                    requestHomePromptFocus();
-                }}
+                onPress={startTask}
                 size="sm"
                 variant="ghost"
             >

@@ -55,6 +55,7 @@ export const OpenTaskNavigationRow = React.memo(function OpenTaskNavigationRow({
             isCurrent={isCurrent}
             onHoverStart={preload}
             ref={rowRef}
+            aria-label={row.mark === 'idle' ? row.title : `${row.title}, ${row.markLabel}`}
             textValue={row.title}
         >
             <TaskNavigationContextMenu

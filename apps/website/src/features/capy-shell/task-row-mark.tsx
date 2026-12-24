@@ -1,5 +1,5 @@
 import type { TaskListItem } from '@haus/api';
-import { GitPullRequestIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { AlertCircleIcon, GitPullRequestIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../components/ui/icon.tsx';
 import { TaskActivityMark } from '../tasks/task-activity-glyph.tsx';
 import type { TaskMark } from '../tasks/task-progress.ts';
@@ -26,7 +26,10 @@ export function TaskRowMark({
             {mark === 'failed' || mark === 'waiting' ? (
                 <TaskActivityMark activity={mark} />
             ) : mark === 'idle' ? null : (
-                <Icon aria-hidden="true" icon={GitPullRequestIcon} />
+                <Icon
+                    aria-hidden="true"
+                    icon={mark === 'attention' ? AlertCircleIcon : GitPullRequestIcon}
+                />
             )}
         </span>
     );
