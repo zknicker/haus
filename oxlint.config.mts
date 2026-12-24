@@ -17,8 +17,6 @@ export default defineConfig({
         'apps/server/dist',
         'apps/server/drizzle/postgres/meta',
         'apps/website/dist',
-        'apps/website/src-tauri/gen/schemas',
-        'apps/website/src/components/charts',
     ],
     jsPlugins: [
         { name: 'haus', specifier: './scripts/lint/haus-rules/plugin.mjs' },
@@ -26,6 +24,7 @@ export default defineConfig({
     ],
     rules: {
         ...landminesRules,
+        'haus/app-layers': 'error',
         'haus/config-env-loader': 'error',
         'haus/runner-boundary': 'error',
         'haus/heroui-compound-children': 'error',
@@ -33,6 +32,7 @@ export default defineConfig({
         'haus/heroui-overlay-state': 'error',
         'haus/hugeicons-pro-only': 'error',
         'haus/loading-mark-only': 'error',
+        'haus/process-boundary': 'error',
         'haus/query-result-spread': 'error',
         'haus/update-required-code': 'error',
 

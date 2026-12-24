@@ -1,5 +1,5 @@
 import { Button } from '@heroui/react';
-import type { QueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import {
     isUpdateRequiredError,
@@ -8,11 +8,8 @@ import {
 } from '../../lib/app-update-required.ts';
 import { getDesktopBridge } from '../../lib/desktop-bridge.ts';
 
-export function UpdateRequiredGate({
-    children,
-    queryClient,
-}: React.PropsWithChildren<{ queryClient: QueryClient }>) {
-    const mismatched = useProtocolMismatch(queryClient);
+export function UpdateRequiredGate({ children }: React.PropsWithChildren) {
+    const mismatched = useProtocolMismatch();
 
     if (!mismatched) {
         return children;
@@ -21,7 +18,8 @@ export function UpdateRequiredGate({
     return <UpdateRequiredScreen mode={updateRequiredMode()} />;
 }
 
-function useProtocolMismatch(queryClient: QueryClient) {
+function useProtocolMismatch() {
+    const queryClient = useQueryClient();
     const [mismatched, setMismatched] = React.useState(false);
 
     React.useEffect(() => {
