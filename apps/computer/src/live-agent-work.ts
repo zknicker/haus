@@ -4,9 +4,9 @@ import {
     inspectAttachmentDaemonProcess,
     readAttachmentDaemonMarker,
 } from './attachment-daemon-process.ts';
+import { createSetupRecords } from './checkout-setup/setup-records.ts';
 import { createLedger } from './invocations/ledger.ts';
 import { createProcessRecords } from './invocations/processes/process-records.ts';
-import { createRunRecords } from './task-workspace/run-records.ts';
 
 export interface LiveAgentWork {
     agentId: string;
@@ -43,7 +43,7 @@ async function readServerWork(serverRoot: string, serverId: string, kind: LiveAg
     const agentsRoot = join(serverRoot, 'agents');
     return kind === 'command'
         ? await liveCommands(agentsRoot)
-        : [...(await liveProcesses(agentsRoot)), ...(await liveWorkspaceRuns(serverRoot))];
+        : [...(await liveProcesses(agentsRoot)), ...(await liveSetups(serverRoot))];
 }
 
 async function liveCommands(agentsRoot: string) {
@@ -75,8 +75,8 @@ async function liveProcesses(agentsRoot: string) {
         });
 }
 
-async function liveWorkspaceRuns(serverRoot: string) {
-    const records = createRunRecords(serverRoot);
+async function liveSetups(serverRoot: string) {
+    const records = createSetupRecords(serverRoot);
     return (await records.left()).map(({ agentId, id }) => {
         const work: LiveAgentWork = {
             agentId,

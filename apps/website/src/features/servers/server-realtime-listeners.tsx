@@ -7,6 +7,7 @@ import { useChatLifecycleStream } from '../../hooks/realtime/use-chat-lifecycle-
 import { useClaimChangeStream } from '../../hooks/realtime/use-claim-change-stream.ts';
 import { useComputerUpdateStream } from '../../hooks/realtime/use-computer-update-stream.ts';
 import { useDecisionChangedStream } from '../../hooks/realtime/use-decision-changed-stream.ts';
+import { useDevServersStream } from '../../hooks/realtime/use-dev-servers-stream.ts';
 import { useImageGenerationStream } from '../../hooks/realtime/use-image-generation-stream.ts';
 import { useInvitationUpdateStream } from '../../hooks/realtime/use-invitation-update-stream.ts';
 import { useIssueCommentedStream } from '../../hooks/realtime/use-issue-commented-stream.ts';
@@ -40,6 +41,7 @@ export const ServerRealtimeListeners = React.memo(function ServerRealtimeListene
             <ProjectUpdateStream serverId={serverId} />
             <ClaimChangeStream serverId={serverId} />
             <DecisionChangedStream serverId={serverId} />
+            <DevServersStream serverId={serverId} />
             <TaskLabelStream serverId={serverId} />
             <TaskCreatedStream serverId={serverId} />
             <TaskUpdatedStream serverId={serverId} />
@@ -88,6 +90,11 @@ function ClaimChangeStream({ serverId }: StreamProps) {
 
 function DecisionChangedStream({ serverId }: StreamProps) {
     useDecisionChangedStream(serverId);
+    return null;
+}
+
+function DevServersStream({ serverId }: StreamProps) {
+    useDevServersStream(serverId);
     return null;
 }
 

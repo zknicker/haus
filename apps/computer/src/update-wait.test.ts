@@ -3,7 +3,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createRunRecords } from './task-workspace/run-records.ts';
+import { createSetupRecords } from './checkout-setup/setup-records.ts';
 import type { ComputerUpdateProgress } from './update-contract.ts';
 import { serveArtifact, signedRelease } from './update-release.fixture.ts';
 import { runSignedUpdate } from './update.ts';
@@ -64,22 +64,19 @@ test('a background process that never ends holds the update only to the limit', 
     await writeFile(gate, 'go\n');
 });
 
-test('an update waits for a workspace command running in a Task', async () => {
-    const run = createRunRecords(join(dataRoot, 'servers', serverId)).open({
+test('an update waits for a checkout setup that is still running', async () => {
+    const setup = createSetupRecords(join(dataRoot, 'servers', serverId)).open({
         agentId: 'agt_1',
-        commandId: 'dev',
-        id: 'wrun_dev',
-        kind: 'run',
-        name: 'Dev server',
+        id: 'setup_1',
         repository: 'zknicker/haus',
         startedAt: new Date().toISOString(),
     });
-    await run.save([]);
+    await setup.save([]);
 
     const update = startUpdate();
     await update.reported('waiting-for-agents', 1);
     expect(update.installed()).toBe(false);
-    await run.close();
+    await setup.close();
 
     expect(await update.outcome).toEqual({ status: 'updated', version: '1.1.0' });
 });

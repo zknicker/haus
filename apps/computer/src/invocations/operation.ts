@@ -1,4 +1,7 @@
 import {
+    type DevServer,
+    type DevServersReport,
+    type DevServerStopResult,
     type InvocationBytes,
     type InvocationOperation,
     type InvocationOutput,
@@ -54,20 +57,30 @@ export type OperationRunners = { [Kind in InvocationOperation['kind']]: Operatio
 
 export interface InvocationHandlerInput {
     agentsRoot: string;
+    devServerLookMs?: number;
     invocationLimit?: number;
     processLimit?: number;
     payloadsFor: (invocationId: string) => InvocationPayloads;
     releaseBrowser?: (agentId: string) => Promise<void>;
     releaseWorktrees?: (agentId: string, generation: number) => Promise<readonly string[]>;
     runners: OperationRunners;
-    send: (frame: InvokeAccepted | InvokeResult | InvokeStarted | ProcessExitFrame) => boolean;
-    stopRuns?: (agentId: string, through?: number) => Promise<void>;
+    send: (
+        frame:
+            | DevServersReport
+            | DevServerStopResult
+            | InvokeAccepted
+            | InvokeResult
+            | InvokeStarted
+            | ProcessExitFrame
+    ) => boolean;
+    stopSetups?: (agentId: string, through?: number) => Promise<void>;
 }
 
 export interface InvocationHandler {
     connected: () => Promise<void>;
     disconnected: () => void;
     fence: (agentId: string) => Promise<void>;
+    ownsDevServer: (server: DevServer) => Promise<boolean>;
     receive: (frame: unknown) => boolean;
     settled: () => Promise<void>;
 }

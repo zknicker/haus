@@ -1,20 +1,16 @@
 import { join } from 'node:path';
 import {
-    agentFenceCommandSchema,
     agentPathSegment,
     computerProcessLimit,
     type InvokeCancelCommand,
     type InvokeCommand,
-    invokeCancelCommandSchema,
-    invokeCommandSchema,
-    invokeResultAckSchema,
-    processExitAckSchema,
     type SessionArchiveCommand,
-    sessionArchiveCommandSchema,
 } from '@haus/api';
+import { createDevServers } from '../dev-servers/dev-servers.ts';
 import { holdDriveFolder } from '../drive/turn-sync.ts';
 import { createKeyedQueue } from '../keyed-queue.ts';
-import { isRecord, recoverLedger, resendUnconfirmed, withParsed } from './handler-recovery.ts';
+import { createFrameReceiver } from './handler-frames.ts';
+import { recoverLedger, resendUnconfirmed } from './handler-recovery.ts';
 import { cancelledBeforeStart, executeInvocation, failedBeforeStart } from './handler-run.ts';
 import { type AcceptedRecord, createLedger, finishedRecord } from './ledger.ts';
 import { createOfflineHold } from './offline-hold.ts';
@@ -44,6 +40,12 @@ export async function createInvocationHandler(input: InvocationHandlerInput) {
         send: input.send,
     });
     await processes.recover();
+    const devServers = createDevServers({
+        agentsRoot: input.agentsRoot,
+        ...(input.devServerLookMs === undefined ? {} : { lookEveryMs: input.devServerLookMs }),
+        processes,
+        send: input.send,
+    });
     const fences = createSessionFences(input.agentsRoot);
     const slots = createInvocationSlots(input.invocationLimit ?? computerInvocationLimit);
     const active = new Map<string, ActiveInvocation>();
@@ -167,6 +169,9 @@ export async function createInvocationHandler(input: InvocationHandlerInput) {
                 : cancelledBeforeStart(id);
         } finally {
             release();
+            if (command.operation.kind === 'bash') {
+                devServers.commandRan();
+            }
         }
     }
 
@@ -193,7 +198,8 @@ export async function createInvocationHandler(input: InvocationHandlerInput) {
             ending: before === undefined ? 'revoked' : 'archived',
         });
         await Promise.all([...keys].map((key) => queue.settled(key)));
-        await input.stopRuns?.(agentId, before);
+        await input.stopSetups?.(agentId, before);
+        await devServers.stopAgent(agentId);
     }
 
     async function archive(command: SessionArchiveCommand) {
@@ -249,44 +255,25 @@ export async function createInvocationHandler(input: InvocationHandlerInput) {
                 agentByInvocation.delete(invocationId);
             }
             await processes.resend();
+            devServers.connected();
         },
         disconnected: offline.hold,
         fence: (agentId) => stopSessions(agentId),
-        receive: (frame) => {
-            if (!isRecord(frame)) {
-                return false;
-            }
-            switch (frame.type) {
-                case 'invoke':
-                    withParsed(invokeCommandSchema, frame, invoke);
-                    return true;
-                case 'invoke-cancel':
-                    withParsed(invokeCancelCommandSchema, frame, cancel);
-                    return true;
-                case 'agent-fence':
-                    withParsed(agentFenceCommandSchema, frame, ({ agentId }) =>
-                        track(stopSessions(agentId))
-                    );
-                    return true;
-                case 'task-archive':
-                    withParsed(sessionArchiveCommandSchema, frame, (command) =>
-                        track(archive(command))
-                    );
-                    return true;
-                case 'invoke-result-ack':
-                    withParsed(invokeResultAckSchema, frame, ({ invocationId }) =>
-                        acknowledge(invocationId)
-                    );
-                    return true;
-                case 'process-exit-ack':
-                    withParsed(processExitAckSchema, frame, ({ processId }) =>
-                        track(processes.acknowledge(processId))
-                    );
-                    return true;
-                default:
-                    return false;
-            }
-        },
+        ownsDevServer: devServers.owns,
+        receive: createFrameReceiver({
+            acknowledge,
+            acknowledgeExit: (processId) => track(processes.acknowledge(processId)),
+            archive: (command) => track(archive(command)),
+            cancel,
+            fence: (agentId) => track(stopSessions(agentId)),
+            invoke,
+            stopDevServer: ({ operation, requestId }) =>
+                track(
+                    devServers.stop(operation).then((answer) => {
+                        input.send({ answer, requestId, type: 'dev-server-stop-result' });
+                    })
+                ),
+        }),
         settled,
     } satisfies InvocationHandler;
 }

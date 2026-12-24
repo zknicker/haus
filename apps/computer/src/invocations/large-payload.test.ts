@@ -3,16 +3,10 @@ import { randomBytes } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import {
-    type InvocationOperation,
-    type InvokeAccepted,
-    type InvokeResult,
-    type InvokeStarted,
-    type ProcessExitFrame,
-    invocationFrameMaxBytes,
-} from '@haus/api';
+import { type InvocationOperation, type InvokeResult, invocationFrameMaxBytes } from '@haus/api';
 import { invocationRunners } from './handler-host.test-support.ts';
 import { createInvocationHandler } from './handler.ts';
+import type { InvocationHandlerInput } from './operation.ts';
 import { digest, serveInvocationPayloads } from './payload-server.test-support.ts';
 import { createInvocationPayloads } from './payloads.ts';
 
@@ -262,7 +256,7 @@ async function invoke(operation: InvocationOperation) {
 }
 
 async function startHandler() {
-    const sent: (InvokeAccepted | InvokeResult | InvokeStarted | ProcessExitFrame)[] = [];
+    const sent: Parameters<InvocationHandlerInput['send']>[0][] = [];
     const agentsRoot = join(root, 'servers', 'server-1', 'agents');
     const handler = await createInvocationHandler({
         agentsRoot,

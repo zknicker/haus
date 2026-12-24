@@ -1,8 +1,8 @@
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { closeAttachmentSetups } from './checkout-setup/attachment-setups.ts';
 import { processExists } from './pid-lock.ts';
 import { releasePartitionWorktrees } from './repos/partition-worktrees.ts';
-import { closeAttachmentWorkspaces } from './task-workspace/attachment-workspaces.ts';
 import {
     detachServerWorkspaces,
     listDirectories,
@@ -23,11 +23,11 @@ export async function deleteServerPartition(
     work: { close(): Promise<void>; writerSnapshot(): Promise<unknown>[] },
     partition: PurgeVolumes & { dataRoot: string; serverId: string }
 ) {
-    const runsEnded = closeAttachmentWorkspaces(partition.serverId);
+    const setupsEnded = closeAttachmentSetups(partition.serverId);
     await work.close().catch((error: unknown) => {
         console.error(`Server work did not drain cleanly before deletion: ${message(error)}`);
     });
-    await runsEnded;
+    await setupsEnded;
     await purgeServerPartition({ ...partition, pendingWriters: work.writerSnapshot() });
 }
 

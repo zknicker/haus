@@ -10,16 +10,17 @@ import {
     computerReportSchema,
     computerSecretsResultSchema,
     computerSystemEventReportSchema,
+    devServerStopResultSchema,
     hausAgentReportFrameSchema,
     hostSkillFileResultSchema,
     reminderScriptResultSchema,
     repoFolderResultSchema,
-    taskWorkspaceResultSchema,
     usageReportSchema,
 } from '@haus/api';
 import type { AgentDelivery } from '../agent-delivery/delivery.ts';
 import type { InvocationRouter } from '../agent-invocations/invocation-router.ts';
 import { ingestProcessExit } from '../agent-invocations/process-exits.ts';
+import { ingestDevServers } from '../dev-servers/dev-server-events.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { computerUpdatedTopic } from '../realtime/topics.ts';
 import type { AgentThoughts } from '../server-agents/agent-thought.ts';
@@ -27,7 +28,6 @@ import { ingestAgentIdleCompaction } from '../server-agents/record-agent-idle-co
 import { recordHausAgentState } from '../server-agents/record-haus-agent-state.ts';
 import { recordComputerUsage } from '../server-operations/computer-usage.ts';
 import type { ServerPostCommitWork } from '../server-post-commit-work.ts';
-import { ingestTaskWorkspaceChanged } from '../task-workspace/workspace-events.ts';
 import { ingestAgentHeld } from './agent-retirement.ts';
 import type { ComputerConnections } from './connections.ts';
 import { ingestAgentRunFrame } from './ingest-agent-run-frame.ts';
@@ -128,7 +128,7 @@ export async function ingestReport(
     }
     if (
         acceptComputerReply(connections, computerId, frame) ||
-        (await ingestTaskWorkspaceChanged(db, connections, { computerId, frame, serverId }))
+        (await ingestDevServers(db, connections, { computerId, frame, serverId }))
     ) {
         return;
     }
@@ -209,9 +209,9 @@ function acceptComputerReply(connections: ComputerConnections, computerId: strin
         connections.repoFolders.accept(computerId, repoFolder.data);
         return true;
     }
-    const taskWorkspace = taskWorkspaceResultSchema.safeParse(frame);
-    if (taskWorkspace.success) {
-        connections.taskWorkspaces.accept(computerId, taskWorkspace.data);
+    const devServerStop = devServerStopResultSchema.safeParse(frame);
+    if (devServerStop.success) {
+        connections.devServerStops.accept(computerId, devServerStop.data);
         return true;
     }
     const skillImport = agentSkillImportResultSchema.safeParse(frame);

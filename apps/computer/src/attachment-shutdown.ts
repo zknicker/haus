@@ -1,11 +1,11 @@
 import type { AttachmentDaemonWork } from './attachment-daemon-work.ts';
+import { closeAttachmentSetups } from './checkout-setup/attachment-setups.ts';
 import {
     closeDaemonCoordination,
     closeDaemonRuntimeResources,
     type DaemonRuntime,
 } from './daemon-runtime.ts';
 import { replayPendingServerPurges } from './server-partition-purge.ts';
-import { closeAttachmentWorkspaces } from './task-workspace/attachment-workspaces.ts';
 import {
     detachServerWorkspaces,
     reclaimStaleWorkspaces,
@@ -29,11 +29,11 @@ export async function withAttachmentShutdown<T>(
     run: () => Promise<T>
 ) {
     const closeWork = async () => {
-        const runsEnded = closeAttachmentWorkspaces(partition.serverId);
+        const setupsEnded = closeAttachmentSetups(partition.serverId);
         try {
             await work.close();
         } finally {
-            await runsEnded;
+            await setupsEnded;
         }
     };
     const remove = installAttachmentShutdown(() =>
