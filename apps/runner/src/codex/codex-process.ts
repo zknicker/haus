@@ -14,6 +14,7 @@ import { codexThreadResult } from './codex-messages.ts';
 import { type CodexRpc, CodexRpcError, startCodexRpc } from './codex-rpc.ts';
 import type { CodexSignIn } from './codex-sign-in.ts';
 import type { CodexToolSpecs } from './codex-tools.ts';
+import { CodexTotals } from './codex-totals.ts';
 
 export type CodexProcess = Awaited<ReturnType<typeof openCodexProcess>>;
 
@@ -49,6 +50,8 @@ export async function openCodexProcess(input: {
                 throw error;
             }
         });
+        const totals = new CodexTotals();
+        rpc.observe('thread/tokenUsage/updated', totals.observe);
         const started = rpc;
         await started.opening(signal, async () => {
             await started.request('initialize', {
@@ -58,7 +61,14 @@ export async function openCodexProcess(input: {
             started.notify('initialized');
             await login(started, signIn);
         });
-        return { context, cwd, home, lostSignIn: () => lostSignIn, rpc };
+        return {
+            context,
+            cwd,
+            home,
+            isNewAnswer: (threadId: string) => totals.grew(threadId),
+            lostSignIn: () => lostSignIn,
+            rpc,
+        };
     } catch (error) {
         await rpc?.close();
         slot.release();

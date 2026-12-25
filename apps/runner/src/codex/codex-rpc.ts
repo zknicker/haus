@@ -45,13 +45,14 @@ export function startCodexRpc(input: {
     const waiting = new Map<number, ReturnType<typeof Promise.withResolvers<unknown>>>();
     const served = new Map<string, () => Promise<unknown>>();
     const threads = new Map<string, CodexThreadHandlers>();
+    const observed = new Map<string, (params: unknown) => void>();
     const awaited = new Map<string, (params: unknown) => void>();
     let nextId = 0;
     let alive = true;
     let closing = false;
 
     const send = (message: object) => {
-        child.stdin.write(`${JSON.stringify(message)}\n`);
+        child.stdin.write(`${wellFormedJson(message)}\n`);
         child.stdin.flush();
     };
 
@@ -83,6 +84,7 @@ export function startCodexRpc(input: {
         if (method !== undefined) {
             if (id === undefined) {
                 awaited.get(method)?.(params);
+                observed.get(method)?.(params);
                 threadOf(params)?.notification(method, params);
             } else {
                 void answer(id, method, params);
@@ -161,6 +163,9 @@ export function startCodexRpc(input: {
         notify(method: string) {
             send({ method });
         },
+        observe(method: string, handler: (params: unknown) => void) {
+            observed.set(method, handler);
+        },
         async opening<Opened>(signal: AbortSignal | undefined, open: () => Promise<Opened>) {
             signal?.throwIfAborted();
             signal?.addEventListener('abort', close);
@@ -189,6 +194,12 @@ export function startCodexRpc(input: {
             served.set(method, handler);
         },
     };
+}
+
+export function wellFormedJson(message: object) {
+    return JSON.stringify(message, (_key, value: unknown) =>
+        typeof value === 'string' ? value.toWellFormed() : value
+    );
 }
 
 async function readLines(stream: ReadableStream<Uint8Array>, line: (text: string) => void) {

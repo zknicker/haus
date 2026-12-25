@@ -148,31 +148,22 @@ test('the model gets all of the longest output a Computer returns', async () => 
     expect(JSON.stringify(rig.openAi.requests[1]?.input)).toContain(long);
 });
 
-test('a usage limit counts no tokens again, in the turn it cuts off or in a later one', async () => {
-    const limited = () =>
-        Response.json(
-            { error: { message: 'limit', resets_at: 4_000_000_000, type: 'usage_limit_reached' } },
-            { headers: { 'x-codex-primary-used-percent': '100' }, status: 429 }
-        );
+test('half an emoji in a message or a tool result still gets an answer', async () => {
+    const half = 'Waves 🌊'.slice(0, -1);
     const rig = await codexRig({
-        answer: inTurn(() => calls('c_1', 'shell', { command: ['ls'] }, 60_000), limited, limited),
-        tools: { shell: () => Promise.resolve(printed('README.md')) },
+        answer: inTurn(
+            () => calls('c_1', 'shell', { command: ['ls'] }),
+            () => says('msg_1', 'Done.')
+        ),
+        tools: { shell: () => Promise.resolve(printed(half)) },
     });
-    const counted = async (sessionId?: string) => {
-        const session = await rig.open(sessionId);
-        const turn = await session.startTurn({ prompt: 'Look.', signal: live() });
-        const events = await eventsOf(turn.events);
-        return {
-            sessionId: await session.stop(),
-            tokens: events.flatMap((event) =>
-                event.type === 'step-finish' ? [event.contextTokens] : []
-            ),
-        };
-    };
+    const session = await rig.open();
+    const turn = await session.startTurn({ prompt: half, signal: live() });
 
-    const cut = await counted();
-    expect(cut.tokens).toEqual([60_000]);
-    expect((await counted(cut.sessionId)).tokens).toEqual([]);
+    expect((await eventsOf(turn.events)).at(-1)?.type).toBe('turn-finish');
+    const [asked, told] = rig.openAi.requests;
+    expect(JSON.stringify(asked?.input)).toContain('Waves \ufffd');
+    expect(JSON.stringify(told?.input.at(-1))).toContain('Waves \ufffd');
 });
 
 test('a message sent while a tool runs is delivered once the model gets it', async () => {

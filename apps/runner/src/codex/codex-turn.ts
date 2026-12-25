@@ -3,7 +3,6 @@ import type { RunTools, ToolOutcome } from '../run-context.ts';
 import { journaledInput, toolOutputOf } from '../tools/tool-journal.ts';
 import { EventQueue } from '../turn/event-queue.ts';
 import { addTokenUsage, type RuntimeTokenUsage, type TurnEvent } from '../turn/turn-event.ts';
-import { CodexAnswers } from './codex-answers.ts';
 import { CodexItemEvents, codexTokenUsage } from './codex-events.ts';
 import { CodexFailures, outgrewContext, refusesAccess } from './codex-failure.ts';
 import {
@@ -24,6 +23,7 @@ const defaultEffort = 'medium';
 
 interface CodexTurnDeps {
     readonly effort: AgentReasoningEffort;
+    readonly isNewAnswer: (threadId: string) => boolean;
     readonly lostSignIn: () => string | null;
     readonly modelId: string;
     readonly rpc: CodexRpc;
@@ -39,8 +39,8 @@ export class CodexTurn {
     private readonly settled = Promise.withResolvers<void>();
     private readonly steers = new CodexSteers();
     private readonly tools = new AbortController();
-    private readonly answers = new CodexAnswers();
     private aborting = false;
+    private isCompacting = false;
     private finished = false;
     private outgrew = false;
     private stopListening: () => void = () => undefined;
@@ -128,16 +128,16 @@ export class CodexTurn {
     private readonly onAbort = () => {
         this.aborting = true;
         this.tools.abort();
-        if (this.turnId) {
-            this.interrupt();
-        }
+        const killAfter = setTimeout(() => void this.deps.rpc.close(), interruptGraceMs);
+        this.settled.promise.then(() => clearTimeout(killAfter));
+        this.interrupt();
     };
 
     private interrupt() {
-        const { rpc, threadId } = this.deps;
-        const killAfter = setTimeout(() => void rpc.close(), interruptGraceMs);
-        this.settled.promise.then(() => clearTimeout(killAfter));
-        rpc.request('turn/interrupt', { threadId, turnId: this.turnId }).catch(() => undefined);
+        if (this.turnId) {
+            const params = { threadId: this.deps.threadId, turnId: this.turnId };
+            this.deps.rpc.request('turn/interrupt', params).catch(() => undefined);
+        }
     }
 
     private async serve(method: string, params: unknown) {
@@ -179,7 +179,7 @@ export class CodexTurn {
                 return;
             case 'thread/tokenUsage/updated': {
                 const { tokenUsage, turnId } = codexUsageParams.parse(params);
-                if (turnId !== this.turnId || !this.answers.countsAnother(tokenUsage)) {
+                if (turnId !== this.turnId || !this.deps.isNewAnswer(this.deps.threadId)) {
                     return;
                 }
                 this.failures.recovered();
@@ -189,7 +189,7 @@ export class CodexTurn {
                 const { error, willRetry } = codexErrorParams.parse(params);
                 const lostSignIn = this.deps.lostSignIn();
                 if (willRetry && !lostSignIn && !refusesAccess(error.codexErrorInfo)) {
-                    this.failures.retrying(error, this.answers.isCompacting);
+                    this.failures.retrying(error, this.isCompacting);
                     return this.events.push({ nativeType: method, type: 'progress' });
                 }
                 if (this.canCompact(error)) {
@@ -199,24 +199,19 @@ export class CodexTurn {
             }
             case 'turn/completed':
                 return this.completed(params);
-            case 'item/started':
+            case 'item/started': {
+                const { item } = codexItemParams.parse(params);
                 this.failures.recovered();
-                this.answers.started(codexItemParams.parse(params).item);
-                this.placeSteer(params);
+                this.isCompacting = item.type === 'contextCompaction';
+                this.steers.started(item);
                 return this.events.push(...this.items.of(method, params));
+            }
             default:
                 return this.events.push(
                     ...this.items
                         .of(method, params)
                         .filter((event) => !(this.aborting && event.type === 'text-end'))
                 );
-        }
-    }
-
-    private placeSteer(params: unknown) {
-        const { item } = codexItemParams.parse(params);
-        if (item.type === 'userMessage' && item.clientId) {
-            this.steers.placed(item.clientId);
         }
     }
 

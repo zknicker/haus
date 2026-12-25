@@ -37,6 +37,7 @@ export function codexSession(deps: {
             const next = await CodexTurn.start(
                 {
                     effort: launch.reasoningEffort,
+                    isNewAnswer: process.isNewAnswer,
                     lostSignIn: process.lostSignIn,
                     modelId: launch.modelId,
                     rpc: process.rpc,
