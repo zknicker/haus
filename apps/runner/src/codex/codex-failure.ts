@@ -5,6 +5,8 @@ import type { CodexError } from './codex-messages.ts';
 
 const compacting = 'Error running remote compact task';
 
+export const outageBoundMs = 3 * 60_000;
+
 const waits = failure('rate-limited', 'rate-limit');
 const unreachable = failure('provider-unavailable', 'transport');
 
@@ -26,18 +28,24 @@ const named: Readonly<Record<string, FailureFields>> = {
 const failedStatus = z.record(z.string(), z.object({ httpStatusCode: z.number().nullable() }));
 
 export class CodexFailures {
+    private outage: ReturnType<typeof setTimeout> | undefined;
     private retried: unknown = null;
 
-    retrying({ codexErrorInfo }: CodexError) {
-        this.retried = codexErrorInfo;
+    constructor(private readonly giveUp: (failed: TurnEvent) => void) {}
+
+    retrying(error: CodexError) {
+        this.retried = error.codexErrorInfo;
+        this.outage ??= setTimeout(() => this.giveUp(this.of(error, null)), outageBoundMs);
     }
 
     recovered() {
+        clearTimeout(this.outage);
+        this.outage = undefined;
         this.retried = null;
     }
 
     of(error: CodexError, lostSignIn: string | null) {
-        const { message } = error;
+        const message = error.additionalDetails ?? error.message;
         const info =
             error.codexErrorInfo === 'other' && this.retried !== null
                 ? this.retried

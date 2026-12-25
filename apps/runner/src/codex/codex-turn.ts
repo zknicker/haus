@@ -33,7 +33,7 @@ interface CodexTurnDeps {
 
 export class CodexTurn {
     readonly events = new EventQueue<TurnEvent>();
-    private readonly failures = new CodexFailures();
+    private readonly failures = new CodexFailures((failed) => this.fail(failed));
     private readonly items = new CodexItemEvents();
     private readonly settled = Promise.withResolvers<void>();
     private readonly steers = new CodexSteers();
@@ -170,6 +170,7 @@ export class CodexTurn {
                 this.turnId ??= codexTurnResult.parse(params).turn.id;
                 return;
             case 'thread/tokenUsage/updated': {
+                this.failures.recovered();
                 const { tokenUsage, turnId } = codexUsageParams.parse(params);
                 return turnId === this.turnId && isMeasured(tokenUsage.last)
                     ? this.step(codexTokenUsage(tokenUsage.last))
@@ -187,6 +188,7 @@ export class CodexTurn {
             case 'turn/completed':
                 return this.completed(params);
             case 'item/started':
+                this.failures.recovered();
                 this.placeSteer(params);
                 return this.events.push(...this.items.of(method, params));
             default:
@@ -206,7 +208,6 @@ export class CodexTurn {
     }
 
     private step(usage: RuntimeTokenUsage) {
-        this.failures.recovered();
         this.usage = addTokenUsage(this.usage, usage);
         this.events.push({ contextTokens: usage.inputTokens, type: 'step-finish', usage });
     }
@@ -247,6 +248,7 @@ export class CodexTurn {
     private close() {
         this.finished = true;
         this.stopListening();
+        this.failures.recovered();
         this.tools.abort();
         this.deps.signal.removeEventListener('abort', this.onAbort);
         this.events.end();

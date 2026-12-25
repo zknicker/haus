@@ -1,8 +1,8 @@
-import { afterEach, expect, test } from 'bun:test';
-import { drainCleanups, live } from '../runner-test-server.ts';
+import { afterEach, expect, jest, test } from 'bun:test';
+import { cleanups, drainCleanups, live } from '../runner-test-server.ts';
 import type { TurnEvent } from '../turn/turn-event.ts';
 import { classifyFailure, type FailureFields } from '../turn/turn-failure.ts';
-import { CodexFailures } from './codex-failure.ts';
+import { CodexFailures, outageBoundMs } from './codex-failure.ts';
 import type { CodexError } from './codex-messages.ts';
 import { codexRig, eventsOf, failsWith, responds, runs } from './codex-stand-in.ts';
 
@@ -54,13 +54,16 @@ const reported: [string, CodexError['codexErrorInfo'], FailureFields][] = [
 ];
 
 test.each(reported)('%s keeps its own meaning', (_name, codexErrorInfo, expected) => {
-    const event = new CodexFailures().of({ codexErrorInfo, message: 'It broke.' }, null);
+    const event = new CodexFailures(() => undefined).of(
+        { codexErrorInfo, message: 'It broke.' },
+        null
+    );
 
     expect(meaningOf(event)).toEqual(expected);
 });
 
 test('an answer that kept breaking off reads as the provider being unreachable', () => {
-    const failures = new CodexFailures();
+    const failures = new CodexFailures(() => undefined);
     const broken = { codexErrorInfo: 'other', message: 'stream disconnected before completion' };
     failures.retrying({
         codexErrorInfo: { responseStreamDisconnected: { httpStatusCode: null } },
@@ -72,6 +75,31 @@ test('an answer that kept breaking off reads as the provider being unreachable',
     expect(meaningOf(failures.of(broken, null))).toEqual({
         failureCode: 'provider-error',
         failureKind: 'unknown',
+    });
+});
+
+test('Codex may look for a connection for three minutes, and one it finds starts the count again', () => {
+    jest.useFakeTimers();
+    cleanups.push(() => void jest.useRealTimers());
+    const gaveUp: TurnEvent[] = [];
+    const failures = new CodexFailures((event) => gaveUp.push(event));
+    const lost = {
+        additionalDetails: 'Connection failed: error sending request',
+        codexErrorInfo: { responseStreamDisconnected: { httpStatusCode: null } },
+        message: 'Reconnecting... 2/5',
+    };
+    failures.retrying(lost);
+    jest.advanceTimersByTime(outageBoundMs - 1);
+    failures.recovered();
+    failures.retrying(lost);
+    jest.advanceTimersByTime(outageBoundMs - 1);
+    failures.retrying(lost);
+    expect(gaveUp).toEqual([]);
+    jest.advanceTimersByTime(1);
+
+    expect(gaveUp.map(meaningOf)).toEqual([unreachable]);
+    expect(gaveUp[0]).toMatchObject({
+        error: { message: 'The Codex turn failed: Connection failed: error sending request' },
     });
 });
 

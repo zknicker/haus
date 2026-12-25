@@ -16,6 +16,7 @@ const disabledFeatures = [
     'skill_mcp_dependency_install',
     'sleep_tool',
     'tool_suggest',
+    'unbounded_connection_retries',
     'unified_exec',
     'view_image',
 ] as const;
