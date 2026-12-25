@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useRelativeNow } from '../../../components/time/relative-time.tsx';
 import { useReadsLanded } from '../../../lib/use-reads-landed.ts';
 import { cn } from '../../../lib/utils.ts';
 import { TraceLayoutProvider } from '../../turn-trace/turn-trace-grid.tsx';
@@ -65,7 +66,7 @@ export function ActivityLog({
     serverSlug,
 }: ActivityLogProps) {
     const isRunning = entries.some((entry) => entry.row.latest.kind === 'active');
-    const now = useLogNow(isRunning);
+    const now = useRelativeNow(isRunning ? 1000 : 30_000);
     const days = readLogDays(entries, filter, now);
     const landed = useReadsLanded(useArrivalJournal({ access, days, serverId }));
     const showAgent = filter.agentIds.length > 1;
@@ -223,15 +224,6 @@ function useViewedDay(root: React.RefObject<HTMLDivElement | null>) {
         setKey(next);
     }, []);
     return [key, choose] satisfies [string | null, (key: string, fromSwitcher?: boolean) => void];
-}
-
-function useLogNow(isRunning: boolean) {
-    const [now, setNow] = React.useState(() => Date.now());
-    React.useEffect(() => {
-        const timer = window.setInterval(() => setNow(Date.now()), isRunning ? 1000 : 30_000);
-        return () => window.clearInterval(timer);
-    }, [isRunning]);
-    return now;
 }
 
 function scrollToLogTarget(selector: string) {

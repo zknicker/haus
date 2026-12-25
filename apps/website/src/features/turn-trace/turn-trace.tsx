@@ -1,6 +1,7 @@
 import { Chip } from '@heroui/react';
 import { CancelCircleIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
+import { useRelativeNow } from '../../components/time/relative-time.tsx';
 import { Icon } from '../../components/ui/icon.tsx';
 import type { TurnJournalSnapshot } from '../../hooks/members/turn-journal-relay.ts';
 import { useTurnJournal } from '../../hooks/members/use-turn-journal.ts';
@@ -23,7 +24,6 @@ import { TurnTraceScopeProvider, type TurnTraceWorkspace } from './turn-trace-sc
 import { TurnTraceScroll } from './turn-trace-scroll.tsx';
 import { TurnTraceSteps } from './turn-trace-steps-view.tsx';
 import { buildTurnTraceView, type TurnTraceView } from './turn-trace-view.ts';
-import { useTurnTraceNow } from './use-turn-trace-now.ts';
 
 export function TurnTrace({
     access,
@@ -94,7 +94,8 @@ export function TurnTracePresentation({
 }) {
     const journal =
         access === 'journal' && presentation?.kind === 'available' ? presentation.journal : null;
-    const now = useTurnTraceNow(journal?.status === 'running' || summary?.kind === 'active');
+    const isRunning = journal?.status === 'running' || summary?.kind === 'active';
+    const now = useRelativeNow(isRunning ? 1000 : null);
     const view = buildTurnTraceView(journal, events, now);
     const awaitingJournal = access === 'journal' && isPending && !presentation;
 

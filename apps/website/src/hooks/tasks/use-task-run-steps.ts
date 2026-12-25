@@ -1,7 +1,7 @@
 import * as React from 'react';
+import { useRelativeNow } from '../../components/time/relative-time.tsx';
 import { buildRunStepsView } from '../../features/tasks/run-steps/run-steps-model.ts';
 import { sliceJournal, type WorkWindow } from '../../features/tasks/run-steps/work-window.ts';
-import { useTurnTraceNow } from '../../features/turn-trace/use-turn-trace-now.ts';
 import { useSettledTurnJournal } from '../members/use-settled-turn-journal.ts';
 import { useTurnJournal } from '../members/use-turn-journal.ts';
 import type { TaskRun } from './task-runs.ts';
@@ -38,7 +38,7 @@ export function useTaskRunSteps(input: {
     );
     const { presentation } = followed ? relayed : reads ? settled : unread;
     const tracksNow = live && span.isLast;
-    const now = useTurnTraceNow(tracksNow);
+    const now = useRelativeNow(tracksNow ? 1000 : null);
     const view = React.useMemo(() => {
         const journal = presentation?.kind === 'available' ? presentation.journal : null;
         if (!(journal || live)) {
