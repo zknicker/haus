@@ -59,17 +59,25 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   person who attached a Mac may open a page on it.
 - **Text outside `haus message send` reaches nobody, except from a Task on Claude Code or Codex.**
   Silence is the default for a Captain. New product actions are CLI verbs, not engine tools.
-- **A Claude Task runs on Claude Code and a GPT Task on Codex, each with its vendor's own prompt, and
-  Haus posts the text they write.** The models are tuned for those harnesses, so Haus appends only
-  facts they cannot know. GPT Captains stay on Pi until a long session has been proven on Codex. Its text skips the freshness
-  hold and the rule on naming Captains from other Projects, because nobody would tell it to rewrite.
+- **Claude runs on Claude Code and ChatGPT models on Codex; Pi runs the rest.** GPT reached through
+  OpenRouter stays on Pi, because Codex signs in only to OpenAI.
+- **A Task keeps its vendor's own prompt, and Haus posts the text it writes.** The models are tuned for
+  those harnesses, so Haus appends only facts they cannot know. Its text skips the freshness hold and
+  the rule on naming Captains from other Projects, because nobody would tell it to rewrite.
+- **A Captain has the Haus prompt alone, in place of Codex's.** Codex's own tells the model that people
+  read what it writes, and a Captain's text reaches nobody.
 - **Codex runs with no environment, so its own shell and file tools have nowhere to act.** They would
   run on the runner, not the person's Computer. `codex-isolation.test.ts` fails if an upgrade offers
   its model a new tool.
 - **Codex signs in with tokens the runner hands it over stdio.** Its credential store is memory only,
   so no token reaches an Agent's folder.
-- **A Codex session keeps the tool list it started with.** Codex takes tools only at `thread/start`, so
-  a tool changed in a release reaches new Tasks, not open ones.
+- **Codex reaches Haus tools over MCP on the runner's loopback, with a secret per process.** Its dynamic
+  tools are fixed when a session starts, and a Captain's session outlives many releases. The secret
+  stays in the process's environment, so nothing else on the host can call the tools.
+- **Codex gets the rules and memory as additional context, whole, on every turn.** It keeps every user
+  message through a compaction, so copies sent in the turn's text pile up. Of additional context it
+  keeps only the current set. People's messages survive a compaction word for word, up to 64,000
+  tokens of them.
 - **Unsettled deliveries replay at least once.** A duplicate effect is better than a dropped human
   message.
 - **The runner posts the composed-drain receipt before the model streams.** Otherwise the send
