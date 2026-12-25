@@ -9,8 +9,10 @@ import {
     codexRig,
     eventsOf,
     failsWith,
+    inTurn,
     refusesHistory,
     responds,
+    says,
 } from './codex-stand-in.ts';
 
 afterEach(drainCleanups);
@@ -153,3 +155,32 @@ test('a compaction OpenAI refuses says the conversation could not be compacted',
         failureKind: 'input',
     });
 });
+
+test('a 403 with nothing in it comes from the network, not the sign-in, so the turn tries again', async () => {
+    const rig = await codexRig({
+        answer: inTurn(emptyRefusal, emptyRefusal, () => says('msg_1', 'Here.')),
+    });
+    const session = await rig.open();
+    const turn = await session.startTurn({ prompt: 'Hello.', signal: live() });
+
+    expect((await eventsOf(turn.events)).at(-1)?.type).toBe('turn-finish');
+});
+
+test('a 403 with nothing in it that never stops reads as OpenAI being unreachable, and one with a reason as a lost sign-in', () => {
+    const failures = new CodexFailures(() => undefined, null);
+    const refused = (reason: string) =>
+        failures.of(
+            {
+                codexErrorInfo: { httpConnectionFailed: { httpStatusCode: 403 } },
+                message: `unexpected status 403 Forbidden: ${reason}, url: https://chatgpt.com/`,
+            },
+            null
+        );
+
+    expect(meaningOf(refused('Unknown error'))).toEqual(unreachable);
+    expect(refused('Your account has been deactivated.')).toMatchObject({ category: 'access' });
+});
+
+function emptyRefusal() {
+    return new Response(null, { status: 403 });
+}

@@ -204,7 +204,7 @@ export class CodexTurn {
             case 'error': {
                 const { error, willRetry } = codexErrorParams.parse(params);
                 const lostSignIn = this.deps.thread.process.lostSignIn();
-                if (willRetry && !lostSignIn && !refusesAccess(error.codexErrorInfo)) {
+                if (willRetry && !lostSignIn && !refusesAccess(error)) {
                     this.failures.retrying(error, this.answers.isCompacting);
                     return this.events.push(...this.items.retrying(), {
                         nativeType: method,

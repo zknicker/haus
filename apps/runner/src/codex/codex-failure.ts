@@ -12,6 +12,7 @@ export const compactionOutageBoundMs = 10 * 60_000;
 
 const planWithoutCodex = 'To use Codex with your ChatGPT plan';
 const brokenOff = 'stream disconnected';
+const refusedByNetwork = 'status 403 Forbidden: Unknown error';
 
 const waits = failure('rate-limited', 'rate-limit');
 const unreachable = failure('provider-unavailable', 'transport');
@@ -53,7 +54,7 @@ export class CodexFailures {
     }
 
     of(error: CodexError, lostSignIn: string | null) {
-        const message = error.additionalDetails ?? error.message;
+        const message = textOf(error);
         const info =
             error.codexErrorInfo === 'other' &&
             message.startsWith(brokenOff) &&
@@ -73,7 +74,7 @@ export class CodexFailures {
         }
         const otherAccount = message.includes(refusedHistory) ? this.otherAccount : null;
         const event: TurnEvent =
-            otherAccount || lostSignIn || refusesAccess(info)
+            otherAccount || lostSignIn || refusesAccess({ ...error, codexErrorInfo: info })
                 ? {
                       category: otherAccount ? 'account' : 'access',
                       severity: 'error',
@@ -92,9 +93,17 @@ export function outgrewContext({ codexErrorInfo, message }: CodexError) {
     return codexErrorInfo === 'contextWindowExceeded' && !message.startsWith(compacting);
 }
 
-export function refusesAccess(info: unknown) {
-    const status = statusOf(info);
-    return info === 'unauthorized' || status === 401 || status === 403;
+function textOf({ additionalDetails, message }: CodexError) {
+    return additionalDetails ?? message;
+}
+
+export function refusesAccess(error: CodexError) {
+    const status = statusOf(error.codexErrorInfo);
+    return (
+        error.codexErrorInfo === 'unauthorized' ||
+        status === 401 ||
+        (status === 403 && !textOf(error).includes(refusedByNetwork))
+    );
 }
 
 function fieldsOf(info: unknown, isCompacting: boolean) {
@@ -108,7 +117,9 @@ function fieldsOfStatus(status: number | null | undefined) {
     if (status === 429) {
         return waits;
     }
-    return status === null || (status !== undefined && status >= 500) ? unreachable : undefined;
+    return status === null || status === 403 || (status !== undefined && status >= 500)
+        ? unreachable
+        : undefined;
 }
 
 function statusOf(info: unknown) {
