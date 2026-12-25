@@ -5,8 +5,10 @@ import { EventQueue } from '../turn/event-queue.ts';
 import type { SteerResult, TurnRequest } from '../turn/runtime-driver.ts';
 import { addTokenUsage, type RuntimeTokenUsage, type TurnEvent } from '../turn/turn-event.ts';
 import { codexContext } from './codex-context.ts';
-import { CodexItemEvents, codexFailure, codexTokenUsage, refusesAccess } from './codex-events.ts';
+import { CodexItemEvents, codexTokenUsage, isMeasured } from './codex-events.ts';
+import { CodexFailures, outgrewContext, refusesAccess } from './codex-failure.ts';
 import {
+    type CodexError,
     codexErrorParams,
     codexItemParams,
     codexTurnCompletedParams,
@@ -32,12 +34,15 @@ interface CodexTurnDeps {
 
 export class CodexTurn {
     readonly events = new EventQueue<TurnEvent>();
+    private readonly failures = new CodexFailures((failed) => this.fail(failed));
     private readonly items = new CodexItemEvents();
     private readonly settled = Promise.withResolvers<void>();
     private readonly steers = new CodexSteers();
     private readonly tools = new AbortController();
     private aborting = false;
+    private context: CodexTurnRequest['context'];
     private finished = false;
+    private outgrew = false;
     private stopListening: () => void = () => undefined;
     private turnId: string | null = null;
     private usage: RuntimeTokenUsage | null = null;
@@ -87,29 +92,35 @@ export class CodexTurn {
     }
 
     private async begin({ context, prompt }: CodexTurnRequest) {
-        const { effort, modelId, signal, thread } = this.deps;
+        const { signal, thread } = this.deps;
         const { rpc } = this;
-        const { threadId } = thread;
         if (signal.aborted) {
             this.aborting = true;
             this.finish();
             return;
         }
-        this.stopListening = rpc.listen(threadId, {
+        this.stopListening = rpc.listen(thread.threadId, {
             call: (call) => this.call(call),
             notification: (method, params) => this.receive(method, params),
         });
         void rpc.exited.then((error) => this.fail({ error, type: 'error' }));
         signal.addEventListener('abort', this.onAbort, { once: true });
+        this.context = context;
+        await this.submit([textInput(prompt)]);
+    }
+
+    private async submit(input: readonly ReturnType<typeof textInput>[]) {
+        const { effort, modelId, thread } = this.deps;
+        const { context } = this;
         try {
             const { turn } = codexTurnResult.parse(
-                await rpc.request('turn/start', {
+                await this.rpc.request('turn/start', {
                     ...(context ? { additionalContext: codexContext(context) } : {}),
                     effort: effort === 'default' ? defaultEffort : effort,
-                    input: [textInput(prompt)],
+                    input,
                     model: modelId,
                     summary: 'auto',
-                    threadId,
+                    threadId: thread.threadId,
                 })
             );
             this.turnId = turn.id;
@@ -170,21 +181,28 @@ export class CodexTurn {
                 this.turnId ??= codexTurnResult.parse(params).turn.id;
                 return;
             case 'thread/tokenUsage/updated': {
+                this.failures.recovered();
                 const { tokenUsage, turnId } = codexUsageParams.parse(params);
-                return turnId === this.turnId
+                return turnId === this.turnId && isMeasured(tokenUsage.last)
                     ? this.step(codexTokenUsage(tokenUsage.last))
                     : undefined;
             }
             case 'error': {
                 const { error, willRetry } = codexErrorParams.parse(params);
                 const lostSignIn = this.deps.thread.process.lostSignIn();
-                return willRetry && !lostSignIn && !refusesAccess(error.codexErrorInfo)
-                    ? this.events.push({ nativeType: method, type: 'progress' })
-                    : this.fail(codexFailure(error, lostSignIn));
+                if (willRetry && !lostSignIn && !refusesAccess(error.codexErrorInfo)) {
+                    this.failures.retrying(error);
+                    return this.events.push({ nativeType: method, type: 'progress' });
+                }
+                if (this.canCompact(error)) {
+                    return this.events.push({ nativeType: method, type: 'progress' });
+                }
+                return this.fail(this.failures.of(error, lostSignIn));
             }
             case 'turn/completed':
                 return this.completed(params);
             case 'item/started':
+                this.failures.recovered();
                 this.placeSteer(params);
                 return this.events.push(...this.items.of(method, params));
             default:
@@ -214,11 +232,19 @@ export class CodexTurn {
         if (this.turnId && turn.id !== this.turnId) {
             return;
         }
-        if (turn.error) {
-            this.fail(codexFailure(turn.error, this.deps.thread.process.lostSignIn()));
+        if (turn.error && this.canCompact(turn.error)) {
+            this.outgrew = true;
+            this.turnId = null;
+            void this.submit([]);
+        } else if (turn.error) {
+            this.fail(this.failures.of(turn.error, this.deps.thread.process.lostSignIn()));
         } else {
             this.finish();
         }
+    }
+
+    private canCompact(error: CodexError) {
+        return !(this.outgrew || this.aborting) && outgrewContext(error);
     }
 
     private fail(event: TurnEvent) {
@@ -245,6 +271,7 @@ export class CodexTurn {
     private close() {
         this.finished = true;
         this.stopListening();
+        this.failures.recovered();
         this.tools.abort();
         this.deps.signal.removeEventListener('abort', this.onAbort);
         this.events.end();

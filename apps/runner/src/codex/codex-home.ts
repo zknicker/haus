@@ -17,6 +17,7 @@ const disabledFeatures = [
     'skill_mcp_dependency_install',
     'sleep_tool',
     'tool_suggest',
+    'unbounded_connection_retries',
     'unified_exec',
     'view_image',
 ] as const;
@@ -90,6 +91,8 @@ function codexConfig(
         `web_search = "${input.webSearch ? 'live' : 'disabled'}"`,
         '[analytics]',
         'enabled = false',
+        '[agents]',
+        'interrupt_message = false',
         '[feedback]',
         'enabled = false',
         '[mcp_servers.haus]',

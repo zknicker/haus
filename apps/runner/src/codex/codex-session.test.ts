@@ -1,16 +1,17 @@
 import { afterEach, expect, test } from 'bun:test';
-import { rm } from 'node:fs/promises';
+import { rm, truncate } from 'node:fs/promises';
 import { join } from 'node:path';
 import { runnerToolDescriptions } from '@haus/agent-prompt';
 import { drainCleanups, live } from '../runner-test-server.ts';
 import type { RuntimeSession } from '../turn/runtime-driver.ts';
 import {
+    calls,
     captainPolicy,
     codexRig,
     eventsOf,
+    filesUnder,
     inTurn,
     responds,
-    runs,
     says,
 } from './codex-stand-in.ts';
 
@@ -77,7 +78,7 @@ test('changed instructions and tool descriptions replace the old ones, before an
     });
     await ask(first, 'Hello.');
     const sessionId = await first.stop();
-    const described = JSON.stringify(rig.openAi.requests[0]?.input);
+    const described = JSON.stringify(rig.openAi.requests[0]?.body);
     expect(described.includes('You are Blippy, version one.')).toBe(true);
     expect(described.includes('first text')).toBe(true);
 
@@ -95,7 +96,7 @@ test('changed instructions and tool descriptions replace the old ones, before an
     });
     await ask(changed, 'And again.');
 
-    const last = JSON.stringify(rig.openAi.requests.at(-1)?.input);
+    const last = JSON.stringify(rig.openAi.requests.at(-1)?.body);
     expect(compacting).toBe(1);
     expect(last.includes('made-by-openai')).toBe(true);
     expect(last.match(/You are Blippy, version \w+/gu)).toEqual(['You are Blippy, version three']);
@@ -113,10 +114,14 @@ test('rules stay current and single through compactions, one of them in the midd
                 ]);
             }
             return JSON.stringify(input).includes('Look it up.') && compacting === 1
-                ? runs('call_1', "text('looked')", 60_000)
+                ? calls('call_1', 'shell', { command: ['look'] }, 60_000)
                 : says('msg_1', 'Noted.', compacting === 0 ? 60_000 : 100);
         },
         settings: { compactAtTokens: 50_000 },
+        tools: {
+            shell: () =>
+                Promise.resolve({ content: [{ text: 'looked', type: 'text' }], isError: false }),
+        },
     });
     const session = await rig.open(undefined, { policy: captainPolicy });
     const long = `Rule two. ${'Be brief. '.repeat(5000)}Rule end.`;
@@ -146,7 +151,7 @@ test('a Captain has the Haus prompt alone, and a Task has Codex’s own with its
     const task = await rig.open(undefined, { agentId: 'agt_2' });
     await ask(task, 'Hello.');
 
-    const [ofCaptain, ofTask] = rig.openAi.requests.map(({ input }) => JSON.stringify(input));
+    const [ofCaptain, ofTask] = rig.openAi.requests.map(({ body }) => JSON.stringify(body));
     expect(ofCaptain?.includes('You are Blippy.')).toBe(true);
     expect(ofCaptain?.includes('You are Codex')).toBe(false);
     expect(ofTask).toMatch(/You are Codex.*You are a Haus Task\./u);
@@ -188,6 +193,42 @@ test('a session whose files are gone is refused as missing', async () => {
     expect(rig.open(sessionId)).rejects.toMatchObject({ reason: 'missing' });
 });
 
+test('a session whose record was cut to nothing is refused, so the Server starts a fresh one', async () => {
+    const rig = await codexRig({ answer: () => says('msg_1', 'Noted.') });
+    const first = await rig.open();
+    await ask(first, 'Hello.');
+    const sessionId = await first.stop();
+    const [rollout] = (await filesUnder(rig.dir)).filter(({ name }) => name.includes('rollout'));
+    await truncate(join(rig.dir, rollout?.name ?? ''), 0);
+
+    expect(rig.open(sessionId)).rejects.toMatchObject({ reason: 'invalid-state' });
+});
+
+test('Stop while Codex is still signing in ends the start and frees the slot', async () => {
+    const signingIn = Promise.withResolvers<void>();
+    const rig = await codexRig({
+        answer: () => says('msg_1', 'Noted.'),
+        maxCodex: 1,
+        signIn: {
+            login() {
+                signingIn.resolve();
+                return new Promise(() => undefined);
+            },
+        },
+    });
+    const stop = new AbortController();
+    const opening = rig.harness
+        .factory(rig.launch())
+        .openSession({ resumeFrom: undefined, sessionId: 's', signal: stop.signal });
+    const refused = opening.catch((error: unknown) => error);
+    await signingIn.promise;
+    expect(rig.harness.inUse).toBe(1);
+    stop.abort();
+
+    expect(await refused).toBeInstanceOf(Error);
+    expect(rig.harness.inUse).toBe(0);
+});
+
 test('at the cap, a warm session gives up its process and a running one makes the next Task wait', async () => {
     const rig = await codexRig({ answer: () => says('msg_1', 'Noted.'), maxCodex: 1 });
     const parked = await rig.open();
@@ -214,11 +255,7 @@ test('a subagent works in its Task’s process, without a slot of its own, and l
     const texts: string[] = [];
     const rig = await codexRig({
         answer: inTurn(
-            () =>
-                runs(
-                    'c_1',
-                    'text(await tools.mcp__haus__subagent({ description: "x", prompt: "Find it." }))'
-                ),
+            () => calls('c_1', 'subagent', { description: 'x', prompt: 'Find it.' }),
             () => says('msg_sub', 'Found it.'),
             () => says('msg_1', 'Done.')
         ),

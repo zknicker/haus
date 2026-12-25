@@ -16,7 +16,11 @@ const breakdownSchema = z.object({
     totalTokens: z.number(),
 });
 
-const errorSchema = z.looseObject({ codexErrorInfo: z.unknown().optional(), message: z.string() });
+const errorSchema = z.looseObject({
+    additionalDetails: z.string().nullish(),
+    codexErrorInfo: z.unknown().optional(),
+    message: z.string(),
+});
 
 export const codexItemParams = z.object({ item: itemSchema });
 export const codexDeltaParams = z.object({

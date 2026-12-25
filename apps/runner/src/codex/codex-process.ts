@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
 import type { ProcessSlot } from '../turn/process-slots.ts';
-import { RuntimeResumeRejectedError } from '../turn/resume-rejected.ts';
+import {
+    type RuntimeResumeRejection,
+    RuntimeResumeRejectedError,
+} from '../turn/resume-rejected.ts';
 import type { RuntimeLaunch } from '../turn/runtime-driver.ts';
 import { SessionFailureError } from '../turn/turn-failure.ts';
 import { codexBinary } from './codex-binary.ts';
@@ -19,12 +22,13 @@ export async function openCodexProcess(input: {
     launch: RuntimeLaunch;
     log: (line: string) => void;
     settings: CodexSettings;
+    signal: AbortSignal | undefined;
     signIn: CodexSignIn;
     slot: ProcessSlot;
     tools: CodexToolSpecs;
     toolServer: CodexToolServer;
 }) {
-    const { launch, signIn, slot } = input;
+    const { launch, signal, signIn, slot } = input;
     let rpc: CodexRpc | null = null;
     const pass = input.toolServer.admit({
         call: (threadId, call) =>
@@ -63,12 +67,15 @@ export async function openCodexProcess(input: {
             const { primary, secondary } = codexRateLimitsParams.parse(params).rateLimits;
             usedPercent = Math.max(primary?.usedPercent ?? 0, secondary?.usedPercent ?? 0);
         });
-        await rpc.request('initialize', {
-            capabilities: { experimentalApi: true },
-            clientInfo: { name: 'haus-runner', title: 'Haus', version: '0' },
+        const started = rpc;
+        await started.opening(signal, async () => {
+            await started.request('initialize', {
+                capabilities: { experimentalApi: true },
+                clientInfo: { name: 'haus-runner', title: 'Haus', version: '0' },
+            });
+            started.notify('initialized');
+            await login(started, signIn);
         });
-        rpc.notify('initialized');
-        await login(rpc, signIn);
         return {
             baseInstructions,
             context,
@@ -94,9 +101,10 @@ async function login(rpc: CodexRpc, signIn: CodexSignIn) {
             type: 'session-failure',
         });
     });
-    const settled = rpc.notified('account/login/completed');
-    await rpc.request('account/login/start', credentials);
-    await settled;
+    await Promise.all([
+        rpc.notified('account/login/completed'),
+        rpc.request('account/login/start', credentials),
+    ]);
 }
 
 export async function startThread(
@@ -149,9 +157,17 @@ function worksAsCodex({ parentAgentId, policy }: RuntimeLaunch) {
     return policy?.kind === 'task' || parentAgentId !== undefined;
 }
 
+const refusedResumes: readonly (readonly [string, RuntimeResumeRejection])[] = [
+    ['no rollout found', 'missing'],
+    ['failed to read session metadata', 'invalid-state'],
+];
+
 function rejectResume(error: unknown) {
-    if (error instanceof CodexRpcError && error.message.includes('no rollout found')) {
-        throw new RuntimeResumeRejectedError('codex-app-server', 'missing', error.message);
+    if (error instanceof CodexRpcError) {
+        const refused = refusedResumes.find(([text]) => error.message.includes(text));
+        if (refused) {
+            throw new RuntimeResumeRejectedError('codex-app-server', refused[1], error.message);
+        }
     }
     throw error;
 }

@@ -1,7 +1,5 @@
-import * as z from 'zod';
 import { compactionFacts, type RuntimeTokenUsage, type TurnEvent } from '../turn/turn-event.ts';
 import {
-    type CodexError,
     type CodexItem,
     type CodexTokens,
     codexDeltaParams,
@@ -75,17 +73,8 @@ export function codexTokenUsage(tokens: CodexTokens) {
     return usage;
 }
 
-export function codexFailure(error: CodexError, lostSignIn: string | null) {
-    const event: TurnEvent =
-        lostSignIn || refusesAccess(error.codexErrorInfo)
-            ? {
-                  category: 'access',
-                  severity: 'error',
-                  title: lostSignIn ?? error.message,
-                  type: 'session-failure',
-              }
-            : { error: new Error(`The Codex turn failed: ${error.message}`), type: 'error' };
-    return event;
+export function isMeasured({ inputTokens, outputTokens }: CodexTokens) {
+    return inputTokens + outputTokens > 0;
 }
 
 function emitted(...events: readonly TurnEvent[]) {
@@ -110,15 +99,3 @@ function searchFacts(item: CodexItem) {
         toolName: 'webSearch',
     } as const;
 }
-
-export function refusesAccess(info: unknown) {
-    if (info === 'unauthorized') {
-        return true;
-    }
-    const { data } = failedStatus.safeParse(info);
-    return Object.values(data ?? {}).some(
-        ({ httpStatusCode }) => httpStatusCode === 401 || httpStatusCode === 403
-    );
-}
-
-const failedStatus = z.record(z.string(), z.object({ httpStatusCode: z.number().nullable() }));

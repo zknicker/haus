@@ -6,8 +6,6 @@ type NoteTask = TaskPromptRenderInput['task'];
 /** What a Task on Claude Code needs to know about Haus, appended to Claude Code's own system prompt. */
 export function renderClaudeTaskNote(task: NoteTask) {
     return renderTaskNote(task, {
-        connections:
-            'MCP connections are reached through `execute`: `await tools.search({query})` finds them.',
         paths: '',
         runner: " The working directory and platform in your environment section describe Haus's own runner, which your tools cannot reach.",
         written:
@@ -18,8 +16,6 @@ export function renderClaudeTaskNote(task: NoteTask) {
 /** What a Task on Codex needs to know about Haus, given to Codex as its developer instructions. */
 export function renderCodexTaskNote(task: NoteTask) {
     return renderTaskNote(task, {
-        connections:
-            'MCP connections are reached through `tools.mcp__haus__execute({code})`. Its `code` is a second program that runs in Haus with its own `tools`: `await tools.search({query})` in there finds them.',
         paths: ' A file path on a Computer opens nothing for the people reading.',
         runner: '',
         written:
@@ -30,7 +26,6 @@ export function renderCodexTaskNote(task: NoteTask) {
 function renderTaskNote(
     task: NoteTask,
     harness: {
-        readonly connections: string;
         readonly paths: string;
         readonly runner: string;
         readonly written: string;
@@ -75,7 +70,7 @@ function renderTaskNote(
         "- The Server's rules arrive in your input as `<haus-rules>`.",
         `- \`haus repo list\` names the Server's repos, and \`haus repo checkout <owner/name>\` makes your own worktree of one. In any repo, the branch you create is named \`haus/${task.shortId}-<slug>\` and your commits end with the trailers ${trailers}. \`haus task attach-pr ${task.shortId} <url>\` shows a pull request on the Task.`,
         `- Drive holds the shared files: \`haus drive view <path>\` reads one, and \`haus drive write <path> --from <file>\` saves a deliverable under ${folders}.`,
-        `- ${harness.connections}`,
+        '- MCP connections are reached through `execute`: `await tools.search({query})` finds them.',
         `- \`haus task start\` opens another Task for separate work. ${archive}`,
         '- `haus --help` lists the commands, `haus <group> --help` their syntax, and `haus manual search` finds how-tos.',
         "- Never ask for, show or paste a secret in chat or Drive. Irreversible actions wait for a person's explicit yes.",

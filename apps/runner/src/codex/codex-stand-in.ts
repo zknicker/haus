@@ -13,7 +13,7 @@ import type { RuntimeLaunch } from '../turn/runtime-driver.ts';
 import type { TurnEvent } from '../turn/turn-event.ts';
 import { createCodexHarness } from './codex-driver.ts';
 import type { CodexSettings } from './codex-home.ts';
-import { codexSignIn } from './codex-sign-in.ts';
+import { type CodexSignIn, codexSignIn } from './codex-sign-in.ts';
 import type { CodexThread } from './codex-thread.ts';
 
 export interface OpenAiRequest {
@@ -81,11 +81,19 @@ export function says(id: string, text: string, inputTokens = 100) {
     );
 }
 
-export function runs(id: string, script: string, inputTokens = 100) {
-    return responds(
-        [{ call_id: id, id: `ctc_${id}`, input: script, name: 'exec', type: 'custom_tool_call' }],
-        inputTokens
-    );
+export function calls(id: string, name: string, args: object, inputTokens = 100) {
+    return responds([toolCall(id, name, args)], inputTokens);
+}
+
+export function toolCall(id: string, name: string, args: object) {
+    return {
+        arguments: JSON.stringify(args),
+        call_id: id,
+        id: `fc_${id}`,
+        name,
+        namespace: 'mcp__haus',
+        type: 'function_call',
+    };
 }
 
 export function responds(items: readonly Record<string, unknown>[], inputTokens = 100) {
@@ -109,10 +117,22 @@ export function responds(items: readonly Record<string, unknown>[], inputTokens 
             type: 'response.completed',
         },
     ];
+    return streamed(events);
+}
+
+function streamed(events: readonly { type: string }[]) {
     return new Response(
         events.map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join(''),
         { headers: { 'content-type': 'text/event-stream' } }
     );
+}
+
+export function failsWith(code: string) {
+    const events = [
+        { response: { id: 'resp_1' }, type: 'response.created' },
+        { response: { error: { code, message: code }, id: 'resp_1' }, type: 'response.failed' },
+    ];
+    return () => streamed(events);
 }
 
 export function chatGptToken(name: string) {
@@ -183,6 +203,7 @@ export async function codexRig(input: {
     maxCodex?: number;
     hooks?: Partial<IdleCompactionHooks<CodexThread>>;
     settings?: CodexSettings;
+    signIn?: Partial<CodexSignIn>;
     toolDescriptions?: () => RunnerToolDescriptions;
     tools?: Partial<RunTools>;
 }) {
@@ -204,8 +225,8 @@ export async function codexRig(input: {
         maxCodex: input.maxCodex ?? 2,
         maxWarm: 4,
         settings: { origin: openAi.origin, ...input.settings },
-        signIn: () =>
-            codexSignIn({
+        signIn: () => ({
+            ...codexSignIn({
                 book,
                 connectionId: connection.id,
                 refresher: connectionModels({
@@ -215,6 +236,8 @@ export async function codexRig(input: {
                     provider: piProviderFor(connection.provider),
                 }),
             }),
+            ...input.signIn,
+        }),
         ...(input.toolDescriptions ? { toolDescriptions: input.toolDescriptions } : {}),
     });
     cleanups.push(async () => {

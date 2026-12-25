@@ -18,6 +18,7 @@ import { openDispatchLedger } from './dispatch/ledger.ts';
 import type { InvocationClock } from './invocations/invocation-clock.ts';
 import { createConnectionBook } from './model-connections/connection-book.ts';
 import type { AgentReset, RunnerLink, RunStart, TurnHost } from './run-context.ts';
+import { captainSession } from './runner-drive-routes.ts';
 import { openServerLink } from './server-link.ts';
 
 export const runnerToken = 'runner-token-0123456789abcdef0123456789';
@@ -133,6 +134,8 @@ export function serverStandIn(routes: StandInRoutes = {}) {
             attested.push(messages);
             return Response.json({ accepted: messages.map((message) => message.id) });
         },
+        '/api/agent/profile': () =>
+            Response.json({ profile: { handle: 'agt' }, session: captainSession('agt', null) }),
         '/api/agent/messages/send': () =>
             Response.json({
                 message: chatMessage('msg_sent', 7),

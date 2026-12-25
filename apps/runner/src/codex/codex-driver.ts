@@ -92,15 +92,18 @@ export function createCodexHarness(options: {
             launch,
             log: options.log,
             settings: options.settings ?? {},
+            signal,
             signIn: options.signIn(launch),
             slot,
             tools,
             toolServer,
         });
         try {
-            const threadId = resumeFrom
-                ? await resumeThread(process, launch, resumeFrom)
-                : await startThread(process, launch, { ephemeral: false });
+            const threadId = await process.rpc.opening(signal, () =>
+                resumeFrom
+                    ? resumeThread(process, launch, resumeFrom)
+                    : startThread(process, launch, { ephemeral: false })
+            );
             return threadOf(process, threadId, launch, tools);
         } catch (error) {
             await process.rpc.close();

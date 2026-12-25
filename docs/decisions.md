@@ -69,6 +69,11 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
 - **Codex runs with no environment, so its own shell and file tools have nowhere to act.** They would
   run on the runner, not the person's Computer. `codex-isolation.test.ts` fails if an upgrade offers
   its model a new tool.
+- **GPT models on Codex call Haus tools directly, not from scripts.** Codex runs its GPT-6 models in a
+  mode where the model writes a script and sees only what it prints: output past 10,000 tokens lost its
+  middle, a failed step let the next one run, and a command longer than the script's wait was cancelled
+  when the turn ended. Coding evals tied. Haus also drops the three sentences of Codex's prompt that
+  teach scripting, and `codex-catalog.test.ts` fails if an upgrade rewords them.
 - **Codex signs in with tokens the runner hands it over stdio.** Its credential store is memory only,
   so no token reaches an Agent's folder.
 - **Codex reaches Haus tools over MCP on the runner's loopback, with a secret per process.** Its dynamic

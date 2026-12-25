@@ -128,6 +128,12 @@ export function startCodexRpc(input: {
         return error;
     });
 
+    const close = async () => {
+        closing = true;
+        child.kill('SIGKILL');
+        await exited;
+    };
+
     return {
         get alive() {
             return alive;
@@ -138,11 +144,7 @@ export function startCodexRpc(input: {
                 Promise.resolve(failed('No Haus run is active for this tool call.'))
             );
         },
-        async close() {
-            closing = true;
-            child.kill('SIGKILL');
-            await exited;
-        },
+        close,
         exited,
         listen(threadId: string, handlers: CodexThreadHandlers) {
             threads.set(threadId, handlers);
@@ -171,6 +173,20 @@ export function startCodexRpc(input: {
         },
         observe(method: string, handler: (params: unknown) => void) {
             observed.set(method, handler);
+        },
+        async opening<Opened>(signal: AbortSignal | undefined, open: () => Promise<Opened>) {
+            signal?.throwIfAborted();
+            signal?.addEventListener('abort', close);
+            try {
+                return await Promise.race([
+                    open(),
+                    exited.then((error) => {
+                        throw error;
+                    }),
+                ]);
+            } finally {
+                signal?.removeEventListener('abort', close);
+            }
         },
         request(method: string, params: object) {
             if (!alive) {
