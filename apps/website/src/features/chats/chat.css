@@ -55,7 +55,7 @@
 .chat-reply-segments {
     display: flex;
     flex-direction: column;
-    gap: calc(var(--spacing, 0.25rem) * 2);
+    gap: calc(var(--spacing, 0.25rem) * 3);
     min-width: 0;
 }
 

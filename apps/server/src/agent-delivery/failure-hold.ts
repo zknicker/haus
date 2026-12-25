@@ -83,6 +83,7 @@ export async function recordTurnFailure(
         failure.failureKind === 'rate-limit' ? await countTrailingRateLimitFailures(db, scope) : 0;
     const next = nextWakeState(state, { ...failure, rateLimitStreak }, new Date());
     await writeWakeState(db, scope.agentId, next);
+    return next;
 }
 
 async function writeWakeState(db: HausDatabase, agentId: string, state: WakeState) {

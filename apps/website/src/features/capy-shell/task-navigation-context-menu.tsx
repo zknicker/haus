@@ -6,7 +6,11 @@ import { Icon } from '../../components/ui/icon.tsx';
 import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
 import { useActiveTask } from '../../hooks/tasks/use-active-task.ts';
 import { useSetTaskArchived } from '../../hooks/tasks/use-set-task-archived.ts';
-import { RowTabItems, runRowTabItem, useRowTabOpeners } from '../shell/open-in-new-tab-item.tsx';
+import {
+    ElsewhereItems,
+    runElsewhereItem,
+    useElsewhereOpeners,
+} from '../shell/open-elsewhere-items.tsx';
 import { RowMoreActions } from '../shell/row-more-actions.tsx';
 import { TaskMenuSections } from '../tasks/task-menu-sections.tsx';
 
@@ -97,7 +101,7 @@ function TaskRowMenu({
     variant: 'context' | 'dropdown';
 }) {
     const navigate = useSidebarNavigate();
-    const tabOpeners = useRowTabOpeners();
+    const elsewhere = useElsewhereOpeners();
     const task = useActiveTask(serverId, taskId);
     if (!task) {
         return null;
@@ -111,14 +115,14 @@ function TaskRowMenu({
                     navigate(href);
                     return;
                 }
-                runRowTabItem(tabOpeners, key, href);
+                runElsewhereItem(elsewhere, key, href);
             }}
         >
             <ContextMenu.Item id="open-task" textValue={`Open ${task.title}`}>
                 <Icon aria-hidden="true" icon={ArrowUpRight01Icon} size={16} />
                 <Label>Open task</Label>
             </ContextMenu.Item>
-            {tabOpeners ? <RowTabItems /> : null}
+            {elsewhere ? <ElsewhereItems /> : null}
             <Separator />
             <TaskMenuSections task={task} />
         </Menu>

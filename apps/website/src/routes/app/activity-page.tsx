@@ -13,7 +13,10 @@ export function ActivityPage() {
             <PageBand>
                 <PageBand.Trail current="Activity" />
             </PageBand>
-            <div className="@container min-h-0 flex-1 overflow-y-auto pb-16 [scrollbar-gutter:stable]">
+            <div
+                className="@container min-h-0 flex-1 overflow-y-auto pb-16 [scrollbar-gutter:stable]"
+                data-page-scroll=""
+            >
                 {activity ? <activity.ActivityPageContent /> : <PageContentPending />}
             </div>
         </section>

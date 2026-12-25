@@ -69,6 +69,7 @@ export async function ingestRunnerFrame(ingest: RunnerIngest, raw: string) {
             return;
         case 'runner-inventory':
             ingest.link.recordInventory(frame);
+            await ingest.modelConnections.modelsReported();
             await mapAgentsOntoCatalog(ingest.db, frame.runtimes);
             await resumeAgentsOnRunner(ingest.db, ingest.delivery);
             return;

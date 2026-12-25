@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { trackOpenGestures } from '../../hooks/desktop-tabs/tab-open-gesture.ts';
+import { trackOpenGestures } from '../../hooks/desktop-panes/open-gesture.ts';
 import { relayPlaceClick } from './desktop-open-clicks.ts';
 
 export function useWebOpenClicks() {

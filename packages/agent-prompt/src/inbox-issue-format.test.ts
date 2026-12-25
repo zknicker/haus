@@ -92,6 +92,34 @@ test('an event run quotes a comment and names state changes and closed sub-issue
     );
 });
 
+test('an update on an Issue filed for someone names their message and how to answer there', () => {
+    const { priority: _priority, state: _state, ...base } = assignment;
+    const event = {
+        ...base,
+        askedIn: { messageId: 'msg_1a2b3c4d5e6f', target: '#product' },
+        by: '@forge',
+        byAgent: true,
+        change: {
+            body: 'Yes, since 34.0.',
+            commentId: 'icm_1',
+            kind: 'commented',
+            truncated: false,
+        },
+        id: 'issue-event:iss_12:icm_1',
+    } as const;
+    const lines = composeIssueEventInput([
+        event,
+        { ...event, askedIn: { ...event.askedIn, target: 'task:k3mq7xta' } },
+    ]).split('\n');
+    expect(lines[3]).toBe(
+        '  asked in #product msg=1a2b3c4d: `haus message send --target "#product" --reply-to 1a2b3c4d`'
+    );
+    expect(lines[6]).toBe('  asked in task:k3mq7xta msg=1a2b3c4d: `haus task send k3mq7xta`');
+    expect(lines.at(-1)).toEndWith(
+        'Whoever wrote that message reads that chat, not the Issue, so an answer reaches them when you post it there with the command on its line.'
+    );
+});
+
 test('a busy notice counts Issue items without their content', () => {
     expect(
         composeInboxNotice([], 0, { issueItems: { ids: ['issue-assign:iss_12:2'], total: 3 } })

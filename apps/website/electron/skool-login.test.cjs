@@ -38,7 +38,7 @@ test('a third-party page cannot supply a session even if it has cookies', async 
     await expect(waitForSkoolSession(view, { timeoutMs: 15 })).rejects.toThrow('timed out');
 });
 
-test('closing the login tab cancels and removes its watcher', async () => {
+test('closing the login page cancels and removes its watcher', async () => {
     const view = contents('', []);
     const pending = waitForSkoolSession(view);
     view.emit('destroyed');
@@ -46,7 +46,7 @@ test('closing the login tab cancels and removes its watcher', async () => {
     expect(view.listenerCount('destroyed')).toBe(0);
 });
 
-test('login uses a fresh session and normal tab mounting preserves that session', async () => {
+test('login uses a fresh session and showing its page preserves that session', async () => {
     const { window } = fixture();
     const isolated = { cookies: { get: async () => [] } };
     const workspace = createBrowserWorkspace(window, {

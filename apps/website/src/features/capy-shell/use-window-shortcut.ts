@@ -1,11 +1,11 @@
 import * as React from 'react';
 import { isMacPlatform } from '../../hooks/browser/browser-shortcut-keys.ts';
 import { getDesktopBridge } from '../../lib/desktop-bridge.ts';
-import { type RailSection, railShortcut } from '../shortcuts/rail-shortcuts.ts';
+import { type NavSection, sectionShortcut } from '../shortcuts/section-shortcuts.ts';
 import { type TaskShortcut, taskShortcut } from '../shortcuts/task-shortcuts.ts';
 
-export function useRailShortcut(section: RailSection, onPress: () => void) {
-    useWindowShortcut((event) => railShortcut(event, isMacPlatform()) === section, onPress);
+export function useSectionShortcut(section: NavSection, onPress: () => void) {
+    useWindowShortcut((event) => sectionShortcut(event, isMacPlatform()) === section, onPress);
 }
 
 export function useTaskShortcut(id: TaskShortcut, onPress: () => void) {

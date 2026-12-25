@@ -94,6 +94,32 @@ export function nextReminderFireAt(repeat: ReminderRepeat, afterMs: number, time
     throw new Error('A valid reminder cadence must have a future fire time.');
 }
 
+export function nextReminderFireAfterFiring(
+    repeat: ReminderRepeat,
+    fired: { nowMs: number; scheduledForMs: number },
+    timezone: string
+) {
+    const daySlot = pendingSlotOnFiredDay(repeat, fired.scheduledForMs, timezone);
+    return nextReminderFireAt(repeat, Math.max(fired.nowMs, daySlot ?? fired.nowMs), timezone);
+}
+
+function pendingSlotOnFiredDay(repeat: ReminderRepeat, scheduledForMs: number, timezone: string) {
+    if (
+        repeat.kind === 'every' ||
+        nextReminderFireAt(repeat, scheduledForMs - 1, timezone) === scheduledForMs
+    ) {
+        return null;
+    }
+    const slot = nextReminderFireAt(repeat, scheduledForMs, timezone);
+    const slotDay = wallClockParts(new Date(slot), timezone);
+    const firedDay = wallClockParts(new Date(scheduledForMs), timezone);
+    const sameDay =
+        slotDay.year === firedDay.year &&
+        slotDay.month === firedDay.month &&
+        slotDay.day === firedDay.day;
+    return sameDay ? slot : null;
+}
+
 export function isValidReminderTimezone(timezone: string) {
     try {
         new Intl.DateTimeFormat('en-US', { timeZone: timezone }).format();

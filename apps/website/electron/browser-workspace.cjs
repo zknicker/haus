@@ -18,7 +18,6 @@ const maxViews = 20;
 function createBrowserWorkspace(window, { WebContentsView, browserSession, page, skoolSession }) {
     const views = new Map();
     let placements = [];
-    const provisional = new Map();
     let mounted = false;
     const snapshot = () => ({
         tabs: [...views].map(([id, entry]) => ({ id, ...entry.state })),
@@ -29,11 +28,7 @@ function createBrowserWorkspace(window, { WebContentsView, browserSession, page,
         }
     };
     const publish = () => send('desktop:browser:state', snapshot());
-    const layout = () =>
-        applyBrowserPlacements(window, views, [
-            ...placements,
-            ...[...provisional].map(([viewId, bounds]) => ({ bounds, focused: false, viewId })),
-        ]);
+    const layout = () => applyBrowserPlacements(window, views, placements);
     const isPlaced = (id) => placements.some((placement) => placement.viewId === id);
     const focusedId = () => placements.find((placement) => placement.focused)?.viewId ?? null;
     const requestOpen = (url, openerId, { background = false } = {}, viewId = null) =>
@@ -83,14 +78,14 @@ function createBrowserWorkspace(window, { WebContentsView, browserSession, page,
         runShortcut: (action) => runBrowserWindowAction(window, scopedTo(viewId), action),
         onFocus: () => send('desktop:browser:focus', viewId),
     });
-    const open = (url, viewId, selectedSession = browserSession) => {
+    const open = (url, viewId, options = {}) => {
         if (views.has(viewId)) {
             return;
         }
         if (views.size >= maxViews) {
-            throw new Error('Close a browser tab before opening another.');
+            throw new Error('Close a web page before opening another.');
         }
-        void add(viewId, url, { browserSession: selectedSession }).load();
+        void add(viewId, url, options).load();
     };
     const detach = (id) => {
         const entry = views.get(id);
@@ -104,7 +99,6 @@ function createBrowserWorkspace(window, { WebContentsView, browserSession, page,
             window.webContents.focus();
         }
         placements = placements.filter((placement) => placement.viewId !== id);
-        provisional.delete(id);
         publish();
         return entry;
     };
@@ -121,7 +115,7 @@ function createBrowserWorkspace(window, { WebContentsView, browserSession, page,
     const viewEntry = (id) => {
         const entry = views.get(id);
         if (!entry) {
-            throw new Error('Browser tab no longer exists.');
+            throw new Error('This web page is no longer open.');
         }
         return entry;
     };
@@ -134,12 +128,13 @@ function createBrowserWorkspace(window, { WebContentsView, browserSession, page,
         return true;
     };
     const scopedTo = (id) => ({
-        hasActiveTab: () => isPlaced(id),
+        viewId: id,
+        hasFocusedPage: () => isPlaced(id),
         pageAction: (action) => pageAction(action, id),
     });
     const command = (input) => {
         if (!mounted && input?.kind === 'open') {
-            throw new Error('Open a Server before opening browser tabs.');
+            throw new Error('Open a Server before opening web pages.');
         }
         switch (input?.kind) {
             case 'mount':
@@ -149,7 +144,9 @@ function createBrowserWorkspace(window, { WebContentsView, browserSession, page,
                 if (input.viewId === undefined) {
                     requestOpen(input.url, null);
                 } else {
-                    open(browserUrl(input.url), assertViewId(input.viewId));
+                    open(browserUrl(input.url), assertViewId(input.viewId), {
+                        takesFocus: input.takesFocus !== false,
+                    });
                 }
                 break;
             case 'find': {
@@ -173,7 +170,7 @@ function createBrowserWorkspace(window, { WebContentsView, browserSession, page,
             case 'navigate': {
                 const id = input.id ?? focusedId();
                 if (id === null) {
-                    throw new Error('Select a browser tab first.');
+                    throw new Error('Select a web page first.');
                 }
                 const entry = viewEntry(id);
                 runPageAction(entry.view.webContents, entry.state, input, publish);
@@ -186,7 +183,6 @@ function createBrowserWorkspace(window, { WebContentsView, browserSession, page,
     };
     const setLayout = (value) => {
         placements = parseBrowserPlacements(value);
-        provisional.clear();
         layout();
     };
     window.on('resize', layout);
@@ -208,9 +204,9 @@ function createBrowserWorkspace(window, { WebContentsView, browserSession, page,
         skoolLogin: (id) => {
             assertViewId(id);
             if (!mounted || views.has(id)) {
-                throw new Error('Open a new Skool sign-in tab.');
+                throw new Error('Open a new Skool sign-in page.');
             }
-            open('https://www.skool.com/login', id, skoolSession(id));
+            open('https://www.skool.com/login', id, { browserSession: skoolSession(id) });
             return waitForSkoolSession(viewEntry(id).view.webContents);
         },
         capture: (id) => captureBrowserPage(views.get(id), () => isPlaced(id)),
@@ -221,31 +217,10 @@ function createBrowserWorkspace(window, { WebContentsView, browserSession, page,
             }
             requestOpen(value, null);
         },
-        hasActiveTab: () => focusedId() !== null,
+        hasFocusedPage: () => focusedId() !== null,
         pageAction: (action) => pageAction(action),
         setLayout,
         snapshot,
-        release: detach,
-        has: (id) => views.has(id),
-        hasRoomFor: (ids) => views.size + ids.filter((id) => !views.has(id)).length <= maxViews,
-        adopt: (id, entry, bounds) => {
-            if (views.has(id)) {
-                entry.view.webContents.close();
-                return;
-            }
-            if (views.size >= maxViews) {
-                throw new Error('This window has no room for another browser tab.');
-            }
-            entry.host = hostFor(id);
-            entry.view.setVisible(false);
-            if (bounds) {
-                provisional.set(id, bounds);
-            }
-            views.set(id, entry);
-            window.contentView.addChildView(entry.view);
-            layout();
-            publish();
-        },
     };
 }
 

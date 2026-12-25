@@ -33,7 +33,16 @@ import { deriveIssueWrite } from './issue-wakes.ts';
 import { settleIssueWrite } from './issue-write-effects.ts';
 import { insertIssueTaskLink, type IssueWriteResult } from './issue-write.ts';
 
-export async function createIssue(db: HausDatabase, actor: IssueActor, input: IssueCreateInput) {
+export interface IssueOrigin {
+    chatId: string;
+    messageId: string;
+}
+
+export async function createIssue(
+    db: HausDatabase,
+    actor: IssueActor,
+    input: IssueCreateInput & { origin?: IssueOrigin | null }
+) {
     return await db.transaction(async (tx) => {
         const { serverId } = input;
         await lockServerRow(tx, serverId);
@@ -76,6 +85,9 @@ export async function createIssue(db: HausDatabase, actor: IssueActor, input: Is
             id,
             keyId: project.keyId,
             number,
+            ...(input.origin
+                ? { originChatId: input.origin.chatId, originMessageId: input.origin.messageId }
+                : {}),
             parentId: parent?.id ?? null,
             priority: input.priority ?? 'normal',
             projectId: input.projectId,

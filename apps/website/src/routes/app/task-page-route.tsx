@@ -1,8 +1,10 @@
 import { isTaskShortId } from '@haus/api';
 import { Navigate, useParams } from 'react-router-dom';
+import { captainChatRoute } from '../../features/agent-panel/captain-chat-route.ts';
 import { useServerContext } from '../../features/servers/server-context.ts';
 import { tasksRoute } from '../../features/servers/server-routes.ts';
 import { PageBand } from '../../features/shell/page-band.tsx';
+import { useTaskActor } from '../../features/tasks/use-task-people.ts';
 import { useWindowTitle } from '../../hooks/shell/use-window-title.ts';
 import { useTaskParent } from '../../hooks/tasks/use-task-parent.ts';
 import { useTask } from '../../hooks/tasks/use-task.ts';
@@ -17,6 +19,11 @@ export function TaskPageRoute() {
     const shortId = isTaskShortId(param) ? param : null;
     const task = useTask(server.id, shortId ? { shortId } : undefined).data;
     const parent = useTaskParent(server.id, task);
+    const captainId = task && !parent ? task.captainId : null;
+    const captain = useTaskActor(
+        server.id,
+        captainId ? { agentId: captainId, kind: 'agent' } : null
+    );
     const current = task ? task.title : 'Task';
     useWindowTitle(current);
 
@@ -30,8 +37,15 @@ export function TaskPageRoute() {
                     crumbs={[
                         { href: tasksRoute(server.slug), label: 'Tasks' },
                         ...(parent ? [parent] : []),
+                        ...(captain && captainId
+                            ? [
+                                  {
+                                      href: captainChatRoute(server.slug, captainId),
+                                      label: captain.label,
+                                  },
+                              ]
+                            : []),
                     ]}
-                    navigates={Boolean(parent)}
                     current={current}
                 />
                 <PageBand.Controls>

@@ -29,21 +29,12 @@ const bulbReach = 10;
 export const tileOverlap = 0.35;
 export const sprigWidth = 22;
 const sprigTop = -5;
-const leadSprigInset = 7;
 const endSprigOverhang = 3;
 
-export function bulbSlots({
-    skip,
-    start,
-    width,
-}: {
-    skip: readonly Span[];
-    start: number;
-    width: number;
-}) {
+export function bulbSlots({ skip, width }: { skip: readonly Span[]; width: number }) {
     const bulbs: BulbSlot[] = [];
     for (let slot = 0; ; slot++) {
-        const x = start + gridPhase + slot * bulbSpacing;
+        const x = gridPhase + slot * bulbSpacing;
         if (x + bulbHalfWidth > width) {
             return bulbs;
         }
@@ -69,32 +60,12 @@ export function snowTiles(width: number, tileWidth: number) {
     return tiles;
 }
 
-export function hollySprigs({
-    aspect,
-    leadEnd,
-    width,
-}: {
-    aspect: number;
-    leadEnd: number | null;
-    width: number;
-}) {
-    const height = sprigWidth * aspect;
-    const end: ArtBox = {
-        height,
+export function hollySprig({ aspect, width }: { aspect: number; width: number }) {
+    return {
+        height: sprigWidth * aspect,
         left: width + endSprigOverhang - sprigWidth,
         mirrored: true,
         top: sprigTop,
         width: sprigWidth,
-    };
-    if (leadEnd === null) {
-        return [end] satisfies ArtBox[];
-    }
-    const lead: ArtBox = {
-        height,
-        left: leadEnd - leadSprigInset,
-        mirrored: false,
-        top: sprigTop,
-        width: sprigWidth,
-    };
-    return [lead, end] satisfies ArtBox[];
+    } satisfies ArtBox;
 }

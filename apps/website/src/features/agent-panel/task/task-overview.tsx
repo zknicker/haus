@@ -8,13 +8,22 @@ import { TaskContext } from './task-context.tsx';
 import { TaskDevServers } from './task-dev-servers.tsx';
 import { TaskFacts } from './task-facts.tsx';
 import { TaskLinkedIssues } from './task-linked-issues.tsx';
+import type { TaskPanelView } from './task-panel-model.ts';
 
-export function TaskOverview({ server, task }: { server: ServerDetail; task: TaskDetail }) {
+export function TaskOverview({
+    onShow,
+    server,
+    task,
+}: {
+    onShow: (view: TaskPanelView) => void;
+    server: ServerDetail;
+    task: TaskDetail;
+}) {
     return (
         <div className="flex min-w-0 flex-col gap-3">
             <TaskLinkedIssues server={server} taskId={task.id} />
             <TaskPullRequests task={task} />
-            <TaskDevServers task={task} />
+            <TaskDevServers onOpen={(port) => onShow({ port, tab: 'app' })} task={task} />
             <TaskFacts server={server} task={task} />
             <TaskReminders task={task} />
             <TaskArchiveAction task={task} />

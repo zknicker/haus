@@ -14,14 +14,6 @@ export function createBrowserViewLayout(
                 viewId,
             }))
         );
-    const focus = (viewId: string | null) => {
-        if (focusedViewId === viewId) {
-            return Promise.resolve();
-        }
-        const affected = [focusedViewId, viewId].some((id) => id !== null && bounds.has(id));
-        focusedViewId = viewId;
-        return (affected ? flush() : Promise.resolve()) satisfies Promise<void>;
-    };
     return {
         place(viewId: string, value: BrowserBounds | null) {
             if (value) {
@@ -31,9 +23,14 @@ export function createBrowserViewLayout(
             }
             return flush();
         },
-        focus,
-        blur: (viewId: string) =>
-            (focusedViewId === viewId ? focus(null) : Promise.resolve()) satisfies Promise<void>,
+        focus(viewId: string | null) {
+            if (focusedViewId === viewId) {
+                return Promise.resolve();
+            }
+            const affected = [focusedViewId, viewId].some((id) => id !== null && bounds.has(id));
+            focusedViewId = viewId;
+            return affected ? flush() : Promise.resolve();
+        },
     };
 }
 

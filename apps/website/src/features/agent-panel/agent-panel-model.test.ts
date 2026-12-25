@@ -6,7 +6,7 @@ import {
     agentPanelSubject,
     captainSectionForDrill,
     captainViewForSection,
-    defaultAgentPanelState,
+    captainPanelState,
     drillParent,
 } from './agent-panel-model.ts';
 
@@ -18,11 +18,13 @@ test('only a DM with a Captain has a panel, keyed off its Captain', () => {
     expect(agentPanelSubject({ kind: 'channel', peerAgentId: null })).toBeNull();
 });
 
-test('a Captain chat opens with the panel open on Overview the first time', () => {
-    expect(defaultAgentPanelState).toEqual({
-        open: true,
-        view: { drill: null, tab: 'overview' },
-    });
+test('a Captain’s panel starts on Overview, open only where the chat keeps its room', () => {
+    const view = { drill: null, tab: 'overview' as const };
+    const roomy = { coversChat: false, split: false };
+    expect(captainPanelState(undefined, roomy)).toEqual({ open: true, view });
+    expect(captainPanelState(undefined, { ...roomy, split: true }).open).toBe(false);
+    expect(captainPanelState(undefined, { ...roomy, coversChat: true }).open).toBe(false);
+    expect(captainPanelState({ open: true, view }, { ...roomy, split: true }).open).toBe(true);
     expect(
         agentPanelStateSchema.safeParse({ open: true, view: { drill: 'x', tab: 'overview' } })
             .success

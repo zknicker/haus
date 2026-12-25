@@ -1,6 +1,7 @@
-import type { LiveInput, LiveEvent } from '@haus/api';
+import type { LiveInput, LiveEvent, LiveSize } from '@haus/api';
 export interface ScreenSource {
     input(event: LiveInput): void;
+    resize?(size: LiveSize): void;
     valid(): boolean;
 }
 export interface ScreenHost {

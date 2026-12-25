@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { Agent, Chat } from '@haus/api';
-import { buildCommandGroups, getCurrentChatId } from './server-commands.ts';
+import { getCurrentChatId } from './current-chat-id.ts';
+import { buildCommandGroups } from './server-commands.ts';
 
 const agent = {
     displayName: 'Cove',

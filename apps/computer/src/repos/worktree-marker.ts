@@ -13,6 +13,7 @@ export type WorktreeMarker = z.infer<typeof markerSchema>;
 
 const markerFile = 'haus-worktree.json';
 const generationFile = 'haus-session-generation';
+const reftableHead = 'ref: refs/heads/.invalid';
 
 export async function readMarker(path: string) {
     const dirs = await worktreeGitDirs(path);
@@ -86,6 +87,26 @@ export async function linkedAdminDir(worktree: string) {
         return null;
     }
     return isAbsolute(gitdir) ? gitdir : resolve(worktree, gitdir);
+}
+
+export async function readHead(worktree: string) {
+    const admin = await linkedAdminDir(worktree);
+    if (admin === null) {
+        return null;
+    }
+    const head = await readFile(join(admin, 'HEAD'), 'utf8').catch((cause: unknown) => {
+        if (hasCode(cause, 'ENOENT')) {
+            return null;
+        }
+        throw cause;
+    });
+    if (head === null) {
+        return null;
+    }
+    const ref = head.startsWith(reftableHead)
+        ? await gitOutput(['symbolic-ref', '--quiet', 'HEAD'], worktree)
+        : head;
+    return { branch: ref?.match(/refs\/heads\/(.+)$/mu)?.[1] ?? null };
 }
 
 export async function worktreeGitDirs(path: string) {

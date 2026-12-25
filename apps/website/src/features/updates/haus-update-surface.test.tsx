@@ -207,7 +207,7 @@ describe('Haus update surfaces', () => {
     test('lets the HeroUI footer own the status control inset', () => {
         const html = renderToStaticMarkup(<HausUpdateFooter view={oneComputerUpdateView} />);
 
-        expect(html).toContain('class="flex w-full items-center gap-2"');
+        expect(html).toContain('class="flex shrink-0 items-center gap-2"');
         expect(html).not.toContain('items-center gap-2 px-2');
     });
 

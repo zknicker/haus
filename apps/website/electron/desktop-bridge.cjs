@@ -20,7 +20,7 @@ function exposeDesktopBridge({ contextBridge, ipcRenderer, argv = process.argv }
         browserCapture: (id) => ipcRenderer.invoke('desktop:browser:capture', id),
         browserLayout: (placements) => ipcRenderer.invoke('desktop:browser:layout', placements),
         onBrowserShortcut: (listener) => {
-            const handler = (_event, shortcut) => listener(shortcut);
+            const handler = (_event, shortcut, viewId) => listener(shortcut, viewId);
             ipcRenderer.on('desktop:browser:shortcut', handler);
             return () => ipcRenderer.off('desktop:browser:shortcut', handler);
         },
@@ -44,22 +44,11 @@ function exposeDesktopBridge({ contextBridge, ipcRenderer, argv = process.argv }
             ipcRenderer.on('desktop:browser:state', handler);
             return () => ipcRenderer.off('desktop:browser:state', handler);
         },
-        tabDragClaim: (serverId) => ipcRenderer.sendSync('desktop:tab-drag:claim', serverId),
-        tabDragDetach: (request) => ipcRenderer.invoke('desktop:tab-drag:detach', request),
-        tabDragEnd: (outcome) => ipcRenderer.invoke('desktop:tab-drag:end', outcome),
-        tabDragStart: (start) => ipcRenderer.invoke('desktop:tab-drag:start', start),
-        tabMoveToNewWindow: (move) => ipcRenderer.invoke('desktop:tab:move-to-new-window', move),
         reportMenuState: (state) => ipcRenderer.invoke('desktop:menu:state', state),
         onSidebarToggle: (listener) => {
             const handler = () => listener();
             ipcRenderer.on('desktop:sidebar:toggle', handler);
             return () => ipcRenderer.off('desktop:sidebar:toggle', handler);
-        },
-        tabStripReport: (report) => ipcRenderer.invoke('desktop:tab-strip:report', report),
-        onTabDrag: (listener) => {
-            const handler = (_event, message) => listener(message);
-            ipcRenderer.on('desktop:tab-drag:event', handler);
-            return () => ipcRenderer.off('desktop:tab-drag:event', handler);
         },
         queryCacheClaim: () => ipcRenderer.sendSync('desktop:query-cache:claim'),
         onQueryCacheRequest: (listener) => {
@@ -101,11 +90,6 @@ function exposeDesktopBridge({ contextBridge, ipcRenderer, argv = process.argv }
             };
             ipcRenderer.on('desktop:window:history', handler);
             return () => ipcRenderer.off('desktop:window:history', handler);
-        },
-        onNewTabRequest: (listener) => {
-            const handler = () => listener();
-            ipcRenderer.on('desktop:window:new-tab', handler);
-            return () => ipcRenderer.off('desktop:window:new-tab', handler);
         },
         onOpenSearch: (listener) => {
             const handler = () => listener();

@@ -4,6 +4,7 @@ import { connectHausDatabase, type HausConnection } from '../src/postgres/connec
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { readRunnerSessionPolicy } from '../src/server-agents/agent-session-policy.ts';
 import { settleCrewTurn } from '../src/tasks/crew-finish.ts';
+import { readTurnSteerer } from '../src/tasks/task-steerer.ts';
 import { agentCreationFixture } from './agent-creation.fixture.ts';
 import { crewTasks } from './crew-task.fixture.ts';
 
@@ -21,7 +22,15 @@ afterAll(async () => {
     await connection.close();
 });
 
-test('Home → parallel children → steer one → both results wake the parent only once', async () => {
+async function settle(agentId: string, runId: string, status: 'completed' | 'failed') {
+    await connection.db.transaction(async (tx) => {
+        const run = { agentId, runId, serverId: fixture.serverId };
+        const steerer = await readTurnSteerer(tx, run);
+        await settleCrewTurn(tx, { ...run, status, steerer });
+    });
+}
+
+test('Home → parallel children → steer one → both results wake the parent only once, and a person’s follow-up does not', async () => {
     const parent = await home();
     const runner = await asTask(parent);
     const first = await child(runner, 'Fix the importer', 'req-importer');
@@ -62,16 +71,18 @@ test('Home → parallel children → steer one → both results wake the parent 
     expect(messages.messages.map((m) => m.content)).toEqual([first.title, steer.body]);
     const runId = await takeQueuedTurn(first);
     await post(first, runId, 'Fixed the importer.');
-    await connection.db.transaction(async (tx) => {
-        for (const agentId of [first.agentId, first.agentId, second.agentId]) {
-            await settleCrewTurn(tx, {
-                agentId,
-                serverId,
-                runId,
-                status: agentId === first.agentId ? 'completed' : 'failed',
-            });
-        }
+    await settle(first.agentId, runId, 'completed');
+    await settle(first.agentId, runId, 'completed');
+    await settle(second.agentId, runId, 'failed');
+    await fixture.owner.trpc.chat.send.mutate({
+        chatId: first.chatId,
+        content: 'Also skip the archived rows.',
+        nonce: createOpaqueId('non'),
+        serverId,
     });
+    const personRun = await takeQueuedTurn(first);
+    await post(first, personRun, 'Skipped them.');
+    await settle(first.agentId, personRun, 'completed');
     const notices = () =>
         fixture.harness
             .sql`select content from agent_inbox where agent_id=${parent.agentId} and source='crew_finish' and state='queued'`;

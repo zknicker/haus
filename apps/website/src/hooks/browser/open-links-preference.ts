@@ -39,7 +39,7 @@ export function readOpenLinksIn(
         ? undefined
         : window.localStorage
 ) {
-    return parseOpenLinksIn(storage?.getItem(storageKey)) ?? 'haus';
+    return parseOpenLinksIn(storage?.getItem(storageKey)) ?? 'browser';
 }
 
 function subscribe(listener: () => void) {

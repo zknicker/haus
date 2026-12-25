@@ -4,7 +4,7 @@ import { ArrowRight01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { useEffect, useMemo, useState } from 'react';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { Icon } from '../../components/ui/icon.tsx';
-import { opensPlace } from '../../hooks/desktop-tabs/tab-open-gesture.ts';
+import { opensPlace } from '../../hooks/desktop-panes/open-gesture.ts';
 import { useChatSearch } from '../../hooks/servers/use-chat-search.ts';
 import { useChats } from '../../hooks/servers/use-chats.ts';
 import { formatRelativeTime, truncate } from '../../lib/format.ts';

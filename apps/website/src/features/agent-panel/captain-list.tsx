@@ -3,7 +3,7 @@ import { Link } from '@heroui/react';
 import { ArrowDown01Icon, ArrowRight01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
-import { opensPlace } from '../../hooks/desktop-tabs/tab-open-gesture.ts';
+import { opensPlace } from '../../hooks/desktop-panes/open-gesture.ts';
 
 export function CaptainListGroup({
     action,

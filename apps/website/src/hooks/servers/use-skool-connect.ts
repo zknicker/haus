@@ -3,12 +3,10 @@ import { toast } from '@heroui/react';
 import { useRef, useState } from 'react';
 import { getDesktopBridge } from '../../lib/desktop-bridge.ts';
 import { hausTrpc } from '../../lib/haus-server.tsx';
-import { useOptionalDesktopTabs } from '../desktop-tabs/desktop-tabs-context.ts';
-import { useTabId } from '../desktop-tabs/tab-presence.ts';
+import { useOptionalDesktopPanes } from '../desktop-panes/desktop-panes-context.ts';
 
 export function useSkoolConnect(serverId: string) {
-    const tabs = useOptionalDesktopTabs();
-    const originTabId = useTabId();
+    const panes = useOptionalDesktopPanes();
     const active = useRef<string | null>(null);
     const [connecting, setConnecting] = useState(false);
     const utils = hausTrpc.useUtils();
@@ -19,7 +17,7 @@ export function useSkoolConnect(serverId: string) {
     });
     const connect = async (connectionId?: string) => {
         const bridge = getDesktopBridge();
-        if (!(tabs && bridge?.skoolLogin)) {
+        if (!(panes && bridge?.skoolLogin)) {
             toast.danger('Connect Skool in the latest Haus desktop app.');
             return;
         }
@@ -29,17 +27,9 @@ export function useSkoolConnect(serverId: string) {
         const viewId = crypto.randomUUID();
         active.current = viewId;
         setConnecting(true);
-        const unsubscribe = tabs.store.subscribe(() => {
-            if (originTabId && !tabs.tab(originTabId)) {
-                active.current = null;
-                void bridge.browserCommand?.({ kind: 'close', id: viewId }).catch(() => {
-                    toast.danger('Could not close the Skool sign-in tab.');
-                });
-            }
-        });
         try {
             const login = bridge.skoolLogin(viewId);
-            tabs.open(originTabId, {
+            panes.openOnRight({
                 kind: 'browser',
                 viewId,
                 title: 'Sign in to Skool',
@@ -57,22 +47,11 @@ export function useSkoolConnect(serverId: string) {
                 error instanceof Error && error.message.includes('sign-in was canceled');
             if (active.current === viewId && !canceled) {
                 toast.danger(
-                    'Skool could not connect. Sign in again, or close the sign-in tab to cancel.'
+                    'Skool could not connect. Sign in again, or close the sign-in page to cancel.'
                 );
             }
         } finally {
-            unsubscribe();
-            const state = tabs.store.snapshot();
-            const loginTab = Object.values(state.tabs).find((tab) => {
-                const location = tab.history.entries[tab.history.index]?.location;
-                return location?.kind === 'browser' && location.viewId === viewId;
-            });
-            if (loginTab) {
-                tabs.close([loginTab.id]);
-            }
-            if (originTabId && tabs.tab(originTabId)) {
-                tabs.select(originTabId);
-            }
+            panes.dropWebPage(viewId);
             active.current = null;
             setConnecting(false);
         }

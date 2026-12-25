@@ -1,7 +1,13 @@
 import { expect, test } from 'bun:test';
 import type { TaskListItem } from '@haus/api';
 import { keepInSidebar } from '../../hooks/tasks/sidebar-idle.ts';
-import { isReadyToReview, taskMark, taskProgress, taskPullRequest } from './task-progress.ts';
+import {
+    isReadyToReview,
+    pullMark,
+    taskMark,
+    taskProgress,
+    taskPullRequest,
+} from './task-progress.ts';
 
 const pr = {
     additions: 40,
@@ -100,4 +106,12 @@ test('a row marks what the Task is doing, then what its pull request needs', () 
     );
     expect(taskMark({ ...idle, pullStatuses: [{ ...pr, state: 'draft' }] }).mark).toBe('pull');
     expect(taskMark({ ...idle, pullStatuses: [] })).toEqual({ label: 'Idle', mark: 'idle' });
+});
+
+test('a pull request under the title carries the mark its sidebar row does', () => {
+    expect(pullMark(pr)).toBe('ready');
+    expect(pullMark({ ...pr, checks: 'failing' })).toBe('attention');
+    expect(pullMark({ ...pr, review: 'changes-requested' })).toBe('attention');
+    expect(pullMark({ ...pr, state: 'draft' })).toBe('pull');
+    expect(pullMark({ ...pr, checks: 'failing', state: 'merged' })).toBe('pull');
 });

@@ -54,6 +54,8 @@ not looked up yet.
 
 - Chrome is 13px (`sm`), reading text is 14px (`base`), and 12px (`xs`) is for chips, badges,
   timestamps and trace evidence, never prose. No literal font sizes.
+- Headings in messages and Issues are the text's own size in semibold, set apart by the space above
+  them. Only h1 and h2 go one step up, to `lg`.
 - Sentence case everywhere, except the turn trace's uppercase micro labels.
 - Empty states carry no instructions. Resting sidebar rows show no timestamps.
 - Show a Task's title, never its short id.
@@ -132,10 +134,12 @@ not looked up yet.
   hues cannot all separate, so icons and labels carry identity.
 - Summary activity uses broad verbs and the turn trace shows real tools. Keep them different.
 
-## Desktop tabs
+## Desktop window
 
-Copy Chrome's tab strip for any new tab behaviour. Where a click lands depends only on the surface
-and the modifier keys, never on the focused pane or which tabs are open.
+One page, or two side by side. There is no tab strip: the sidebar gets you around. A click opens in
+the pane it was made in, Command-click on the right, Shift-click in a new window. Files and web
+pages open on the right and Settings on the left, whichever side the click was on. A sidebar row
+whose page is already open on the right goes there instead of showing it twice.
 
 ## iPhone
 

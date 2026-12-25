@@ -16,6 +16,7 @@ const taskPolicy: RunnerSessionPolicy = {
         issues: [],
         repo: null,
         shortId: 'k3mq7xta',
+        startedByPerson: false,
         title: 'Add 2XL hoodies',
     },
     warmIdleMs: 60_000,

@@ -2,9 +2,9 @@
 
 const jpegQuality = 85;
 
-async function captureBrowserPage(tab, isCurrent) {
-    const contents = tab?.view.webContents;
-    if (!contents || contents.isDestroyed() || contents.isCrashed() || tab.state.error) {
+async function captureBrowserPage(entry, isCurrent) {
+    const contents = entry?.view.webContents;
+    if (!contents || contents.isDestroyed() || contents.isCrashed() || entry.state.error) {
         return null;
     }
     const url = contents.getURL();

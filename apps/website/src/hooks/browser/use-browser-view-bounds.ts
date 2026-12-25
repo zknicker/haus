@@ -86,13 +86,9 @@ export function useBrowserViewBounds(
                 resize();
             }
         });
-        const shellVariant = new MutationObserver(resize);
         const unsubscribeCovers = subscribeBrowserViewCovers(resize);
         observer.observe(element);
         overlays.observe(document.body, { childList: true, subtree: true });
-        shellVariant.observe(document.documentElement, {
-            attributeFilter: ['data-shell-variant'],
-        });
         window.addEventListener('resize', resize);
         resize();
         return () => {
@@ -100,7 +96,6 @@ export function useBrowserViewBounds(
             cover.dispose();
             observer.disconnect();
             overlays.disconnect();
-            shellVariant.disconnect();
             unsubscribeCovers();
             window.removeEventListener('resize', resize);
             void setBounds(null).catch(report);
@@ -119,19 +114,14 @@ export function pageBounds(
 }
 
 function shellCardRadius(element: HTMLElement) {
-    for (const card of [element.closest('.app-shell-main'), element.closest('[data-app-layout]')]) {
-        if (!card) {
-            continue;
-        }
-        const style = getComputedStyle(card);
-        const radius =
-            Number.parseFloat(style.borderEndEndRadius) -
-            Number.parseFloat(style.borderInlineEndWidth);
-        if (Number.isFinite(radius) && radius > 0) {
-            return radius;
-        }
+    const card = element.closest('.app-shell-main');
+    if (!card) {
+        return 0;
     }
-    return 0;
+    const style = getComputedStyle(card);
+    const radius =
+        Number.parseFloat(style.borderEndEndRadius) - Number.parseFloat(style.borderInlineEndWidth);
+    return Number.isFinite(radius) ? Math.max(0, radius) : 0;
 }
 
 function overlaps(node: Element, rect: DOMRect) {

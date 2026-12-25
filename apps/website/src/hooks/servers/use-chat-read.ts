@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { hausTrpc } from '../../lib/haus-server.tsx';
-import { useTabPresence } from '../desktop-tabs/tab-presence.ts';
+import { usePanePresence } from '../desktop-panes/pane-presence.ts';
 import { useAppForegrounded } from '../shell/use-app-foregrounded.ts';
 import { localReadSettleMs, patchLocalChatRead, settleLocalChatRead } from './chat-read-cache.ts';
 
@@ -81,7 +81,7 @@ export function useChatRead(input: {
     serverId: string | undefined;
 }) {
     const foregrounded = useAppForegrounded();
-    const shown = useTabPresence().shown;
+    const shown = usePanePresence().shown;
     const attemptTrackerRef = React.useRef(createChatReadAttemptTracker());
     const attemptTracker = attemptTrackerRef.current;
     const utils = hausTrpc.useUtils();

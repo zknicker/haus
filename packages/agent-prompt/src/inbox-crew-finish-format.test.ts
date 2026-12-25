@@ -40,7 +40,7 @@ test('crew finishes name each Task, include an unread preview when present, and 
         ])
     ).toBe(
         [
-            '3 crew Tasks ended a turn:',
+            '3 crew Task updates:',
             '[Haus crew task:k3mq7xta GEN-12 finished] Rotate the signing key',
             '  latest: "Rotated the key and updated the vault." (preview; still unread, full text: haus message read --target task:k3mq7xta --unread)',
             '[Haus crew task:p2r8ndvw failed] Audit the copy',
@@ -52,9 +52,28 @@ test('crew finishes name each Task, include an unread preview when present, and 
     );
 });
 
-test('a busy Captain hears only a count of crew turns that ended', () => {
-    expect(formatCrewFinishesNotice(1)).toBe('1 crew Task ended a turn');
+test('a merge names its pull request and an archive names who did it, with no unread preview', () => {
+    const { ending: _ending, ...task } = finish;
+    const lines = composeCrewFinishInput([
+        { ...task, ending: 'merged', pullRequest: 'acme/app#12' },
+        { ...task, by: '@ada', ending: 'archived', issueCodes: [] },
+        { ...task, by: null, ending: 'archived', issueCodes: [] },
+    ]).split('\n');
+    expect(lines.slice(0, 5)).toEqual([
+        '3 crew Task updates:',
+        '[Haus crew task:k3mq7xta GEN-12 merged acme/app#12] Rotate the signing key',
+        '[Haus crew task:k3mq7xta archived by=@ada] Rotate the signing key',
+        '[Haus crew task:k3mq7xta archived] Rotate the signing key',
+        '',
+    ]);
+    expect(lines.at(-1)).toEndWith(
+        'A merge or an archive is news for your own picture of the work, such as an Issue it leaves open. The people in that Task already know.'
+    );
+});
+
+test('a busy Captain hears only a count of crew updates', () => {
+    expect(formatCrewFinishesNotice(1)).toBe('1 crew Task update');
     expect(composeInboxNotice([], 0, { crewFinishes: { ids: ['a', 'b'], total: 2 } })).toContain(
-        '2 crew Tasks ended a turn'
+        '2 crew Task updates'
     );
 });

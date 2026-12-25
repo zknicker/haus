@@ -3,14 +3,14 @@ import { Dropdown, Label, Separator } from '@heroui/react';
 import { ArrowUpRight01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import type * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
-import { useDesktopPageOpeners } from '../../hooks/desktop-tabs/use-desktop-page-openers.ts';
+import { useDesktopPageOpeners } from '../../hooks/desktop-panes/use-desktop-page-openers.ts';
 import { type ChatNavigationEntry, useListedChat } from '../../hooks/servers/use-chats.ts';
 import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
 import { ChannelContextMenuItems } from '../servers/chat/chat-context-menu-items.tsx';
 import { type ChannelActions, useChannelActions } from '../servers/chat/use-channel-actions.tsx';
 import { serverChatRoute, serverRoute, settingsProjectRoute } from '../servers/server-routes.ts';
 import { DmNavigationContextMenu } from './dm-navigation-context-menu.tsx';
-import { RowTabItems, runRowTabItem, useRowTabOpeners } from './open-in-new-tab-item.tsx';
+import { ElsewhereItems, runElsewhereItem, useElsewhereOpeners } from './open-elsewhere-items.tsx';
 import { RowMoreActions } from './row-more-actions.tsx';
 
 export function ChatNavigationContextMenu({
@@ -120,7 +120,7 @@ function ChannelRowMenu({
     variant: 'context' | 'dropdown';
 }) {
     const navigate = useSidebarNavigate();
-    const tabOpeners = useRowTabOpeners();
+    const elsewhere = useElsewhereOpeners();
     const chat = useListedChat(serverId, chatId);
     if (!chat) {
         return null;
@@ -132,7 +132,7 @@ function ChannelRowMenu({
             navigate(path);
             return;
         }
-        if (!runRowTabItem(tabOpeners, key, path)) {
+        if (!runElsewhereItem(elsewhere, key, path)) {
             actions.run(chat, key);
         }
     };
@@ -145,7 +145,7 @@ function ChannelRowMenu({
                 <Icon aria-hidden="true" icon={ArrowUpRight01Icon} size={16} />
                 <Label>Open project</Label>
             </ContextMenu.Item>
-            {tabOpeners ? <RowTabItems /> : null}
+            {elsewhere ? <ElsewhereItems /> : null}
             <Separator />
             <ChannelContextMenuItems actions={actions} chat={chat} />
         </Menu>

@@ -32,6 +32,7 @@ export default defineConfig({
         'haus/heroui-overlay-state': 'error',
         'haus/hugeicons-pro-only': 'error',
         'haus/loading-mark-only': 'error',
+        'haus/no-literal-text-size': 'error',
         'haus/process-boundary': 'error',
         'haus/query-result-spread': 'error',
         'haus/update-required-code': 'error',

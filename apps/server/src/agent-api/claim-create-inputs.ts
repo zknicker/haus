@@ -110,9 +110,6 @@ export function dedupeRecipients(recipients: AgentMessageRecipientPlan[]) {
             addressedReason: recipient.addressedReason ?? current?.addressedReason ?? null,
             agentId: recipient.agentId,
             mentioned: Boolean(current?.mentioned || recipient.mentioned),
-            taskFollowReactivated: Boolean(
-                current?.taskFollowReactivated || recipient.taskFollowReactivated
-            ),
         });
     }
     return [...byAgent.values()];

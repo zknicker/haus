@@ -1,4 +1,4 @@
-import { type CrewFinish, crewFinishPreviewMaxChars } from '@haus/api';
+import { type CrewFinish, crewFinishPreviewMaxChars, type TaskActor } from '@haus/api';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { inboxWork } from '../agent-delivery/inbox-work.ts';
 import { readIssues } from '../issues/issue-read.ts';
@@ -9,24 +9,24 @@ import {
     issueTaskLinksTable,
     tasksTable,
 } from '../postgres/schema.ts';
+import { type TaskRun, taskReporterId } from './task-steerer.ts';
 
 export async function settleCrewTurn(
     tx: HausDatabase,
-    input: {
-        agentId: string;
-        runId: string;
-        serverId: string;
+    input: TaskRun & {
         status: 'completed' | 'failed' | 'interrupted';
+        steerer: TaskActor | null;
     }
 ) {
-    if (input.status === 'interrupted') {
+    if (input.status === 'interrupted' || input.steerer?.kind === 'user') {
         return null;
     }
     const [task] = await tx
         .select({
-            starterId: tasksTable.createdByAgentId,
             archivedAt: tasksTable.archivedAt,
+            captainId: tasksTable.captainId,
             chatId: tasksTable.chatId,
+            createdByAgentId: tasksTable.createdByAgentId,
             id: tasksTable.id,
             shortId: tasksTable.shortId,
             title: tasksTable.title,
@@ -34,7 +34,8 @@ export async function settleCrewTurn(
         .from(tasksTable)
         .where(and(eq(tasksTable.serverId, input.serverId), eq(tasksTable.agentId, input.agentId)))
         .limit(1);
-    if (!task?.starterId || task.archivedAt) {
+    const reporterId = task ? taskReporterId(task) : null;
+    if (!(task && reporterId) || task.archivedAt) {
         return null;
     }
     const output = task.chatId
@@ -62,16 +63,24 @@ export async function settleCrewTurn(
         taskShortId: task.shortId,
         title: task.title,
     };
+    return await queueCrewFinish(tx, { agentId: reporterId, finish, serverId: input.serverId });
+}
+
+export async function queueCrewFinish(
+    tx: HausDatabase,
+    input: { agentId: string; finish: CrewFinish; serverId: string }
+) {
+    const { agentId, finish, serverId } = input;
     await inboxWork.enqueue(tx, {
-        agentId: task.starterId,
+        agentId,
         chatId: null,
         content: JSON.stringify(finish),
         dedupeKey: finish.id,
         mentioned: true,
-        serverId: input.serverId,
+        serverId,
         source: 'crew_finish',
     });
-    return { agentId: task.starterId, serverId: input.serverId };
+    return { agentId, serverId };
 }
 
 async function readTurnOutput(
@@ -106,7 +115,7 @@ async function readTurnOutput(
     };
 }
 
-async function readLinkedIssueCodes(tx: HausDatabase, serverId: string, taskId: string) {
+export async function readLinkedIssueCodes(tx: HausDatabase, serverId: string, taskId: string) {
     const links = await tx
         .select({ issueId: issueTaskLinksTable.issueId })
         .from(issueTaskLinksTable)

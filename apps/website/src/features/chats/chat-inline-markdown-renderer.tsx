@@ -87,7 +87,7 @@ export function renderInlineMarkdown(
             flushBuffer();
             nodes.push(
                 <code
-                    className="bg-surface-secondary rounded px-1 py-0.5 font-mono text-[0.92em] [overflow-wrap:anywhere] break-words"
+                    className="markdown__inline-code [overflow-wrap:anywhere] break-words"
                     key={`${keyPrefix}:code:${cursor}`}
                 >
                     {renderTextWithAnimatedRanges(

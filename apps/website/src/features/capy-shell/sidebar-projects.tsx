@@ -1,12 +1,14 @@
+import type { Chat } from '@haus/api';
 import { Sidebar } from '@heroui-pro/react';
 import * as React from 'react';
-import { useChatNavigationEntry } from '../../hooks/servers/use-chats.ts';
+import { useChatListSelection, useChatNavigationEntry } from '../../hooks/servers/use-chats.ts';
 import { chatNavigationName } from '../shell/chat-navigation-name.ts';
 import {
     ChatNavigationRow,
     ChatNavigationRowContent,
     ListedChatNavigationRow,
 } from '../shell/chat-navigation-row.tsx';
+import { RowIndicator } from '../shell/row-status.tsx';
 import { SortableSidebarList } from '../shell/sortable-sidebar-list.tsx';
 import { useSidebarOrder } from '../shell/use-sidebar-order.ts';
 import { useSortableSidebarRow } from '../shell/use-sortable-sidebar-row.ts';
@@ -27,38 +29,51 @@ export function SidebarProjects({
 }) {
     const { orderedIds, saveOrder } = useSidebarOrder('projects', serverId, projectIds);
     return (
-        <CapySection label="Projects">
-            {teamRoomId ? (
-                <TeamRoomMenu
-                    chatId={teamRoomId}
-                    isCurrent={teamRoomId === selectedChatId}
-                    serverId={serverId}
-                    slug={slug}
-                />
-            ) : null}
-            {orderedIds.length > 0 ? (
-                <SortableSidebarList
-                    ids={orderedIds}
-                    label="Projects"
-                    noun="project"
-                    onReorder={saveOrder}
-                    renderOverlay={(chatId) => (
-                        <DraggedProject chatId={chatId} serverId={serverId} />
-                    )}
-                >
-                    {(chatId) => (
-                        <SortableProjectRow
-                            chatId={chatId}
-                            isCurrent={chatId === selectedChatId}
-                            key={chatId}
-                            serverId={serverId}
-                            slug={slug}
-                        />
-                    )}
-                </SortableSidebarList>
-            ) : null}
+        <CapySection id="projects" label="Projects" unread={<ProjectsUnread serverId={serverId} />}>
+            <div className="flex flex-col gap-0.5">
+                {teamRoomId ? (
+                    <TeamRoomMenu
+                        chatId={teamRoomId}
+                        isCurrent={teamRoomId === selectedChatId}
+                        serverId={serverId}
+                        slug={slug}
+                    />
+                ) : null}
+                {orderedIds.length > 0 ? (
+                    <SortableSidebarList
+                        ids={orderedIds}
+                        label="Projects"
+                        noun="project"
+                        onReorder={saveOrder}
+                        renderOverlay={(chatId) => (
+                            <DraggedProject chatId={chatId} serverId={serverId} />
+                        )}
+                    >
+                        {(chatId) => (
+                            <SortableProjectRow
+                                chatId={chatId}
+                                isCurrent={chatId === selectedChatId}
+                                key={chatId}
+                                serverId={serverId}
+                                slug={slug}
+                            />
+                        )}
+                    </SortableSidebarList>
+                ) : null}
+            </div>
         </CapySection>
     );
+}
+
+function ProjectsUnread({ serverId }: { serverId: string }) {
+    const count = useChatListSelection(serverId, projectsUnreadCount) ?? 0;
+    return <RowIndicator unreadCount={count} />;
+}
+
+function projectsUnreadCount(chats: Chat[]) {
+    return chats
+        .filter((chat) => chat.kind === 'channel')
+        .reduce((total, chat) => total + chat.unreadCount, 0);
 }
 
 const TeamRoomMenu = React.memo(function TeamRoomMenu(

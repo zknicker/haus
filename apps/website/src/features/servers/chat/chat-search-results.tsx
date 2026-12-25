@@ -8,7 +8,7 @@ import { useRelativeNow } from '../../../components/time/relative-time.tsx';
 import { EntityAvatar } from '../../../components/ui/entity-avatar.tsx';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { formatRelativeTime, formatTimestamp, truncate } from '../../../lib/format.ts';
-import { chatPlace } from '../../shell/tab-identity.ts';
+import { chatPlace } from './chat-place.ts';
 import { renderSnippet } from './chat-search-snippet.tsx';
 import { messageAuthor } from './message-author.ts';
 

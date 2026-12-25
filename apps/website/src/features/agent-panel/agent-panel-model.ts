@@ -56,7 +56,15 @@ export type AgentPanelState = z.infer<typeof agentPanelStateSchema>;
 
 export const overviewView: AgentPanelView = { drill: null, tab: 'overview' };
 
-export const defaultAgentPanelState: AgentPanelState = { open: true, view: overviewView };
+export function captainPanelState(
+    stored: AgentPanelState | undefined,
+    space: { coversChat: boolean; split: boolean }
+) {
+    return (
+        stored ??
+        ({ open: !(space.coversChat || space.split), view: overviewView } satisfies AgentPanelState)
+    );
+}
 
 export function agentPanelSubject(chat: Pick<Chat, 'kind' | 'peerAgentId'>) {
     return chat.kind === 'captain' && chat.peerAgentId

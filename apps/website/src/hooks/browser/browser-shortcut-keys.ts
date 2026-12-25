@@ -1,23 +1,14 @@
 export type BrowserShortcut =
     | 'address'
-    | 'close-tab'
-    | 'duplicate-tab'
     | 'find'
     | 'find-next'
     | 'find-previous'
     | 'hard-reload'
-    | 'move-tab-to-new-window'
-    | 'move-tab-to-other-pane'
-    | 'new-tab'
-    | 'next-tab'
-    | 'previous-tab'
     | 'reload'
-    | 'reopen-tab'
     | 'stop'
     | 'zoom-in'
     | 'zoom-out'
-    | 'zoom-reset'
-    | `tab-${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9}`;
+    | 'zoom-reset';
 
 export interface ShortcutKey {
     altKey: boolean;
@@ -39,28 +30,10 @@ export function appShortcut(event: ShortcutKey, isMac: boolean) {
             event.metaKey || event.ctrlKey || event.shiftKey ? null : 'stop'
         ) satisfies BrowserShortcut | null;
     }
-    if (event.ctrlKey && key === 'tab') {
-        return (event.shiftKey ? 'previous-tab' : 'next-tab') satisfies BrowserShortcut | null;
+    if (!command) {
+        return null;
     }
-    return (
-        command ? commandShortcut(key, event.code, event.shiftKey) : null
-    ) satisfies BrowserShortcut | null;
-}
-
-function commandShortcut(key: string, code: string, shift: boolean) {
-    if (shift) {
-        if (key === '[' || key === '{' || code === 'BracketLeft') {
-            return 'previous-tab' satisfies BrowserShortcut | null;
-        }
-        if (key === ']' || key === '}' || code === 'BracketRight') {
-            return 'next-tab' satisfies BrowserShortcut | null;
-        }
-        return shiftedKeys[key] ?? null;
-    }
-    if (/^[1-9]$/.test(key)) {
-        return `tab-${key}` as BrowserShortcut;
-    }
-    return plainKeys[key] ?? null;
+    return (event.shiftKey ? shiftedKeys : plainKeys)[key] ?? null;
 }
 
 export function isMacPlatform() {
@@ -69,9 +42,7 @@ export function isMacPlatform() {
 
 export function parseBrowserShortcut(value: string) {
     return (
-        (shortcutNames as readonly string[]).includes(value) || /^tab-[1-9]$/.test(value)
-            ? (value as BrowserShortcut)
-            : null
+        (shortcutNames as readonly string[]).includes(value) ? (value as BrowserShortcut) : null
     ) satisfies BrowserShortcut | null;
 }
 
@@ -85,19 +56,11 @@ const shiftedKeys: Record<string, BrowserShortcut> = {
 };
 const shortcutNames = [
     'address',
-    'close-tab',
-    'duplicate-tab',
     'find',
     'find-next',
     'find-previous',
     'hard-reload',
-    'move-tab-to-new-window',
-    'move-tab-to-other-pane',
-    'new-tab',
-    'next-tab',
-    'previous-tab',
     'reload',
-    'reopen-tab',
     'stop',
     'zoom-in',
     'zoom-out',

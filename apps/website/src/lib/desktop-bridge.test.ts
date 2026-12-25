@@ -33,12 +33,10 @@ const declaredBridge = {
     onCloseWindowRequest: true,
     onDevModeToggle: true,
     onHistoryNavigate: true,
-    onNewTabRequest: true,
     onOpenSearch: true,
     onOpenSettings: true,
     onQueryCacheRequest: true,
     onSidebarToggle: true,
-    onTabDrag: true,
     onUpdateStatus: true,
     onWindowFocusChanged: true,
     onePasswordCreateServiceAccount: true,
@@ -57,12 +55,6 @@ const declaredBridge = {
     setDockBadge: true,
     setTheme: true,
     skoolLogin: true,
-    tabDragClaim: true,
-    tabDragDetach: true,
-    tabDragEnd: true,
-    tabDragStart: true,
-    tabMoveToNewWindow: true,
-    tabStripReport: true,
 } satisfies Record<keyof HausDesktopBridge, true>;
 
 test('Electron exposes exactly the bridge the App declares', () => {

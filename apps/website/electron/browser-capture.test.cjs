@@ -10,7 +10,7 @@ function fakeImage({ empty = false } = {}) {
     };
 }
 
-function fakeTab({ url = 'https://example.com/', capture = async () => fakeImage() } = {}) {
+function fakePage({ url = 'https://example.com/', capture = async () => fakeImage() } = {}) {
     const contents = {
         url,
         destroyed: false,
@@ -29,28 +29,28 @@ function fakeTab({ url = 'https://example.com/', capture = async () => fakeImage
 
 describe('browser page capture', () => {
     test('a painted web page becomes an inline JPEG', async () => {
-        const tab = fakeTab();
-        const image = await captureBrowserPage(tab, () => true);
+        const page = fakePage();
+        const image = await captureBrowserPage(page, () => true);
         expect(image).toBe(`data:image/jpeg;base64,${Buffer.from('jpeg:85').toString('base64')}`);
     });
 
     test('pages with nothing trustworthy to show are never captured', async () => {
-        const blank = fakeTab({ url: 'about:blank' });
-        const crashed = fakeTab();
+        const blank = fakePage({ url: 'about:blank' });
+        const crashed = fakePage();
         crashed.view.webContents.crashed = true;
-        const failed = fakeTab();
+        const failed = fakePage();
         failed.state.error = 'Offline';
-        const closed = fakeTab();
+        const closed = fakePage();
         closed.view.webContents.destroyed = true;
-        for (const tab of [blank, crashed, failed, closed, undefined]) {
-            expect(await captureBrowserPage(tab, () => true)).toBeNull();
-            expect(tab?.view.webContents.captures ?? 0).toBe(0);
+        for (const page of [blank, crashed, failed, closed, undefined]) {
+            expect(await captureBrowserPage(page, () => true)).toBeNull();
+            expect(page?.view.webContents.captures ?? 0).toBe(0);
         }
     });
 
     test('empty frames and capture failures fall back quietly', async () => {
-        const empty = fakeTab({ capture: async () => fakeImage({ empty: true }) });
-        const failing = fakeTab({
+        const empty = fakePage({ capture: async () => fakeImage({ empty: true }) });
+        const failing = fakePage({
             capture: async () => {
                 throw new Error('GPU lost');
             },
@@ -59,23 +59,23 @@ describe('browser page capture', () => {
         expect(await captureBrowserPage(failing, () => true)).toBeNull();
     });
 
-    test('a capture that finishes after the tab stops being current or navigates is discarded', async () => {
+    test('a capture that finishes after the page stops being current or navigates is discarded', async () => {
         let current = true;
-        const switched = fakeTab({
+        const switched = fakePage({
             capture: async () => {
                 current = false;
                 return fakeImage();
             },
         });
         expect(await captureBrowserPage(switched, () => current)).toBeNull();
-        const navigated = fakeTab({
+        const navigated = fakePage({
             capture: async (contents) => {
                 contents.url = 'https://example.com/next';
                 return fakeImage();
             },
         });
         expect(await captureBrowserPage(navigated, () => true)).toBeNull();
-        const closed = fakeTab({
+        const closed = fakePage({
             capture: async (contents) => {
                 contents.destroyed = true;
                 return fakeImage();

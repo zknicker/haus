@@ -71,21 +71,22 @@ test('task: resolves for read; a Captain messages a Task only with task send', a
     expect(unknown).toMatchObject({ body: { code: 'INVALID_TARGET' }, status: 404 });
 });
 
-test('a Task delivers to its followers and mentions', async () => {
+test('a Task delivers a mention once, and follows no one for it', async () => {
     await post('Quiet progress note.', 'task-quiet');
     expect(await novaItems()).toEqual([]);
 
     await post('@nova can you check the retry path?', 'task-mention');
     expect(await novaItems()).toEqual([{ chat_id: fixture.task.chatId, mentioned: true }]);
-    const [follow] = (await fixture.harness.sql`
-        select followed, task_chat_kind from agent_task_follows
-        where agent_id = ${novaId} and task_chat_id = ${fixture.task.chatId}
-    `) as { followed: boolean; task_chat_kind: string }[];
-    expect(follow).toEqual({ followed: true, task_chat_kind: 'task' });
+    expect(
+        await fixture.harness.sql`
+            select followed from agent_task_follows
+            where agent_id = ${novaId} and task_chat_id = ${fixture.task.chatId}
+        `
+    ).toEqual([]);
 
     await post('Retry path fixed.', 'task-followed');
-    expect(await novaItems()).toHaveLength(2);
-    expect(await itemTargets(novaId, 'run_task_nova')).toEqual([target, target]);
+    expect(await novaItems()).toHaveLength(1);
+    expect(await itemTargets(novaId, 'run_task_nova')).toEqual([target]);
 });
 
 test('a reminder set on a Task anchors on its newest message and reports to the Task', async () => {

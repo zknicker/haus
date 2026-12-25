@@ -34,6 +34,16 @@ export function taskMark(task: TaskFacts) {
     return { label: detail || taskActivityLabel(task), mark };
 }
 
+export function pullMark(pull: Pick<TaskPull, 'checks' | 'review' | 'state'>) {
+    if (pull.state !== 'open' && pull.state !== 'draft') {
+        return 'pull';
+    }
+    if (needsAttention(pull)) {
+        return 'attention';
+    }
+    return pull.state === 'open' ? 'ready' : 'pull';
+}
+
 export function isReadyToReview(task: TaskFacts) {
     const pulls = livePulls(task);
     return (
@@ -63,7 +73,7 @@ function livePulls(task: Pick<TaskListItem, 'pullStatuses'>) {
     );
 }
 
-function needsAttention(pull: TaskPull) {
+function needsAttention(pull: Pick<TaskPull, 'checks' | 'deploymentFailed' | 'review'>) {
     return (
         pull.deploymentFailed || pull.checks === 'failing' || pull.review === 'changes-requested'
     );

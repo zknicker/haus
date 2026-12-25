@@ -14,6 +14,7 @@ function bytesOf(data: string) {
 export function screenPainter(canvas: HTMLCanvasElement, onPaint: () => void, fail: () => void) {
     const context = canvas.getContext('2d', { alpha: false });
     let decoder: VideoDecoder | undefined;
+    let configured = '';
     let closed = false;
     let queued: Frame | null = null;
     let decoding = false;
@@ -62,15 +63,17 @@ export function screenPainter(canvas: HTMLCanvasElement, onPaint: () => void, fa
                 return;
             }
             const data = bytesOf(frame.data);
-            if (!decoder || decoder.state === 'unconfigured') {
-                if (frame.format !== 'key') {
-                    return;
-                }
-                decoder = new VideoDecoder({
+            const size = `${frame.width}x${frame.height}`;
+            if (frame.format === 'key' && size !== configured) {
+                decoder ??= new VideoDecoder({
                     output: (image) => paint(image, image.displayWidth, image.displayHeight),
                     error: fail,
                 });
                 decoder.configure({ codec: h264Codec(data), optimizeForLatency: true });
+                configured = size;
+            }
+            if (!decoder) {
+                return;
             }
             if (decoder.decodeQueueSize > 48) {
                 fail();

@@ -4,6 +4,7 @@ import {
     type LiveCommand,
     type LiveEvent,
     type LiveResult,
+    type LiveSize,
     type LiveView,
 } from '@haus/api';
 import { streamPage } from './browser.ts';
@@ -59,6 +60,7 @@ function openScreen(id: string, view: LiveView, context: Attach) {
     const controller = new AbortController();
     let source: ScreenSource | undefined;
     let hasFrame = false;
+    let sizeBeforeReady: LiveSize | undefined;
     let lastSeen = Date.now();
     const timer = setInterval(() => {
         if (Date.now() - lastSeen > 15_000 || (!hasFrame && Date.now() - started > 15_000)) {
@@ -125,8 +127,11 @@ function openScreen(id: string, view: LiveView, context: Attach) {
     };
     const pending = startView(host, view, context);
     void pending
-        .then((ready) => {
+        .then((ready: ScreenSource) => {
             source = ready;
+            if (sizeBeforeReady) {
+                ready.resize?.(sizeBeforeReady);
+            }
         })
         .catch((error: unknown) => {
             if (error instanceof DesktopSetupError) {
@@ -142,6 +147,14 @@ function openScreen(id: string, view: LiveView, context: Attach) {
             return;
         }
         if (action.kind === 'keepalive') {
+            return;
+        }
+        if (action.kind === 'resize') {
+            if (source) {
+                source.resize?.(action);
+            } else {
+                sizeBeforeReady = action;
+            }
             return;
         }
         if (!source || !hasFrame || !source.valid()) {
@@ -177,13 +190,13 @@ function openScreen(id: string, view: LiveView, context: Attach) {
 
 async function startView(host: ScreenHost, view: LiveView, context: Attach) {
     if (view.surface === 'dev-server') {
-        const { agentId, port } = view;
+        const { agentId, port, size } = view;
         if (!(await context.ownsDevServer({ agentId, port }))) {
             throw new Error('Not running');
         }
         return streamPage(
             host,
-            await devServerPage(context.browserRoot, port, host.signal),
+            await devServerPage(context.browserRoot, { port, size }, host.signal),
             `The page on localhost:${port} closed. Open it again.`
         );
     }

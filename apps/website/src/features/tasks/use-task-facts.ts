@@ -1,8 +1,9 @@
+import type { TaskDetail } from '@haus/api';
 import * as React from 'react';
 import { useIssueList } from '../../hooks/issues/use-issue-list.ts';
 import { useComputers } from '../../hooks/servers/use-computers.ts';
 import { useModelConnections } from '../../hooks/servers/use-model-connections.ts';
-import { computerLabel } from '../computers/presentation.ts';
+import { computerHealthLabel, computerLabel } from '../computers/presentation.ts';
 
 export function useMachineLabels(serverId: string) {
     const computers = useComputers(serverId).data;
@@ -10,6 +11,23 @@ export function useMachineLabels(serverId: string) {
         () => new Map((computers ?? []).map((computer) => [computer.id, computerLabel(computer)])),
         [computers]
     );
+}
+
+export function useTaskMachineLabel({
+    computerId,
+    serverId,
+}: Pick<TaskDetail, 'computerId' | 'serverId'>) {
+    const computers = useComputers(serverId).data;
+    if (!computers) {
+        return null;
+    }
+    const computer = computers.find(({ id }) => id === computerId);
+    if (!computer) {
+        return 'No Machine';
+    }
+    return computer.health === 'healthy'
+        ? computerLabel(computer)
+        : `${computerLabel(computer)} · ${computerHealthLabel(computer.health)}`;
 }
 
 export function useModelLabels(serverId: string) {

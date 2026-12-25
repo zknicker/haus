@@ -104,7 +104,7 @@ function CapySidebarSectionView({
             );
         case 'people':
             return (
-                <CapySection label="People">
+                <CapySection id="people" label="People">
                     <Sidebar.Menu aria-label="People">
                         {section.chatIds.map((chatId) => (
                             <PersonNavigationRow

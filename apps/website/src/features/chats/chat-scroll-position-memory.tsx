@@ -3,7 +3,7 @@ import {
     useMessageScroller,
     useMessageScrollerScrollable,
 } from '../../components/chats/message-scroller.tsx';
-import { useViewShown, useViewShownChange } from '../../hooks/desktop-tabs/view-shown.ts';
+import { useViewShown, useViewShownChange } from '../../hooks/desktop-panes/view-shown.ts';
 
 export type ChatScrollPosition =
     | { atEnd: true }
@@ -47,10 +47,15 @@ export function ChatScrollPositionMemory({
             if (position?.atEnd !== false) {
                 return;
             }
+            const row = viewport?.querySelector<HTMLElement>(
+                `${scrollerRowSelector}[data-message-id="${CSS.escape(position.rowId)}"]`
+            );
+            // WARNING: a row off screen has a placeholder height, so its real height would land after the scroll and move the reader.
+            row?.style.setProperty('content-visibility', 'visible');
             const restored = scroller.scrollToMessage(position.rowId, {
                 align: 'start',
                 behavior: 'auto',
-                scrollMargin: getRowScrollMargin(viewport, position),
+                scrollMargin: getRowScrollMargin(row, position),
             });
             if (!restored) {
                 scroller.scrollToEnd({ behavior: 'auto' });
@@ -185,12 +190,9 @@ function visibleMessageAnchor(row: HTMLElement, top: number) {
 }
 
 function getRowScrollMargin(
-    viewport: HTMLElement | null,
+    row: HTMLElement | null | undefined,
     position: Extract<ChatScrollPosition, { atEnd: false }>
 ) {
-    const row = viewport?.querySelector<HTMLElement>(
-        `${scrollerRowSelector}[data-message-id="${CSS.escape(position.rowId)}"]`
-    );
     const message = row?.querySelector<HTMLElement>(
         `[data-message-id="${CSS.escape(position.messageId)}"]`
     );

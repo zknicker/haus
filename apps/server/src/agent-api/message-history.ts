@@ -1,5 +1,4 @@
 import { and, asc, desc, eq, gt, ilike, lt, sql } from 'drizzle-orm';
-import { listUnservedTaskFollowReactivationIds } from '../agent-delivery/store.ts';
 import {
     advanceAgentChatRead,
     advanceAgentChatReadContiguous,
@@ -8,7 +7,7 @@ import {
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { chatMessagesTable } from '../postgres/schema.ts';
-import { type MessageRow, messageSelection, toAgentMessages } from './message-view.ts';
+import { messageSelection, toAgentMessages } from './message-view.ts';
 import { AgentTargetError, escapeLike, resolveAgentTarget } from './resolve-target.ts';
 
 export interface AgentHistoryInput {
@@ -34,7 +33,7 @@ export async function readAgentHistory(
     const chatId = await resolveAgentTarget(db, runner, input.target);
     const position = { agentId: runner.agentId, chatId, serverId: runner.serverId };
     if (input.unread) {
-        return await readUnreadHistory(db, runner, position, input);
+        return await readUnreadHistory(db, position, input);
     }
     const anchor = input.after ?? input.before ?? input.around;
     const anchorSequence = anchor
@@ -93,14 +92,13 @@ export async function readAgentHistory(
         has_newer: Boolean(input.before),
         has_older: hasMore || Boolean(input.after),
         last_read: lastRead,
-        ...(await historyPage(db, runner, page)),
+        messages: await toAgentMessages(db, runner.serverId, page),
         target: input.target,
     };
 }
 
 async function readUnreadHistory(
     db: HausDatabase,
-    runner: ResolvedRunner,
     position: ReadPosition,
     input: AgentHistoryInput
 ) {
@@ -129,21 +127,10 @@ async function readUnreadHistory(
         has_newer: hasMore,
         has_older: unreadAfter > 0,
         last_read: lastRead,
-        ...(await historyPage(db, runner, page)),
+        messages: await toAgentMessages(db, position.serverId, page),
         read_through_seq: await readAgentChatRead(db, position),
         target: input.target,
         unread_after_seq: unreadAfter,
-    };
-}
-
-async function historyPage(db: HausDatabase, runner: ResolvedRunner, page: MessageRow[]) {
-    return {
-        messages: await toAgentMessages(db, runner.serverId, page),
-        task_follow_reactivated_message_ids: await listUnservedTaskFollowReactivationIds(db, {
-            agentId: runner.agentId,
-            dedupeKeys: page.map((message) => message.id),
-            runId: runner.runId,
-        }),
     };
 }
 

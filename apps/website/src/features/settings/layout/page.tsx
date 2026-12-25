@@ -1,12 +1,11 @@
 import type { ReactNode } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { appRoutes } from '../../../lib/app-routes.ts';
 import { useLayoutContext } from '../../shell/use-layout-context.ts';
 
 export function SettingsLayout() {
     const layoutContext = useLayoutContext();
     const location = useLocation();
-    const isFullContentRoute = location.pathname === appRoutes.settingsSkills;
+    const isFullContentRoute = location.pathname === '/settings/skills';
 
     return (
         <SettingsContentFrame isFullContentRoute={isFullContentRoute}>

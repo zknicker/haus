@@ -28,7 +28,7 @@ export interface BrowserWorkspaceState {
 }
 export type BrowserCommand =
     | { kind: 'mount' }
-    | { kind: 'open'; url: string; viewId?: string }
+    | { kind: 'open'; takesFocus?: boolean; url: string; viewId?: string }
     | { kind: 'close'; id: string }
     | { kind: 'reset' }
     | { kind: 'navigate'; action: BrowserPageAction; id?: string }

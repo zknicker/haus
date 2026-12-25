@@ -25,7 +25,6 @@ const { installAppMenu } = require('./app-menu.cjs');
 const { assertTrustedRenderer } = require('./trusted-renderer.cjs');
 const { buildWindowUrl, nextWindowBounds, openerArguments } = require('./window-routing.cjs');
 const { registerWindowIpc } = require('./window-ipc.cjs');
-const { registerTabDrag } = require('./tab-drag-ipc.cjs');
 const { registerOnePassword } = require('./onepassword.cjs');
 const { registerDesktopShellIpc } = require('./desktop-shell-ipc.cjs');
 const { readWindowState, resolveInitialBounds, writeWindowState } = require('./window-state.cjs');
@@ -42,7 +41,7 @@ for (const stream of [process.stdout, process.stderr]) {
 }
 
 const productionAppUrl = 'https://haus.chat';
-const macosTrafficLightPosition = { x: 16, y: 12 };
+const macosTrafficLightPosition = { x: 16, y: 23 };
 const useMockUpdater = !app.isPackaged && process.env.HAUS_ELECTRON_UPDATER_MOCK === '1';
 const appUrl = (app.isPackaged ? null : process.env.HAUS_ELECTRON_DEV_URL) ?? productionAppUrl;
 const dockAppIcon = require('./dock-app-icon.cjs').createDockAppIcon({ app });
@@ -76,8 +75,8 @@ const nativeAuth = registerNativeAuth({
 
 const desktopUpdater = createDesktopUpdater({ app, useMockUpdater, windows });
 
-function createWindow({ route, opener, bounds: placed, deferShow = false } = {}) {
-    const bounds = placed ?? initialWindowBounds(opener?.getBounds());
+function createWindow({ route, opener } = {}) {
+    const bounds = initialWindowBounds(opener?.getBounds());
     const window = new BrowserWindow({
         title: 'Haus',
         width: bounds.width,
@@ -106,7 +105,7 @@ function createWindow({ route, opener, bounds: placed, deferShow = false } = {})
     windows.add(window);
     mainWindow ??= window;
 
-    if (!deferShow && window.isFocusable?.() !== false) {
+    if (window.isFocusable?.() !== false) {
         window.once('ready-to-show', () => window.show());
     }
 
@@ -240,15 +239,6 @@ function registerIpcHandlers() {
         ipcMain,
     }));
     nativeAuth?.setQueryCacheHandoff(queryCacheHandoff);
-    registerTabDrag({
-        app,
-        appUrl,
-        BrowserWindow,
-        browserWorkspaces,
-        ipcMain,
-        openWindow: createWindow,
-        screen,
-    });
 
     ipcMain.handle('desktop:menu:state', (event, state) => {
         assertTrustedRenderer(event, appUrl);

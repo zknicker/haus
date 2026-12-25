@@ -70,16 +70,16 @@ export function createMessageNotifier(options: MessageNotifierOptions) {
 
     const taskTurnReason = (event: TaskTurnSettledEvent) => {
         const viewerUserId = notifiableViewer();
-        if (!firstSight(event.runId) || event.messageIds.some((id) => announced.has(id))) {
-            return null;
-        }
-        if (isFinishedAndRead(event) || !viewerUserId) {
+        if (!firstSight(event.runId) || !viewerUserId || isFinishedAndKnown(event)) {
             return null;
         }
         return taskTurnNotificationReason(event, viewerUserId);
     };
     const isFinishedAndRead = (event: TaskTurnSettledEvent) =>
         event.outcome === 'finished' && isRead(event);
+    const isFinishedAndKnown = (event: TaskTurnSettledEvent) =>
+        event.outcome === 'finished' &&
+        (isRead(event) || event.messageIds.some((id) => announced.has(id)));
 
     return {
         async messageCreated(event: MessageCreatedEvent) {

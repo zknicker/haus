@@ -8,7 +8,7 @@ import {
     platformLocks,
 } from '../../features/notifications/notification-leader.ts';
 import { getDesktopBridge } from '../../lib/desktop-bridge.ts';
-import { useOptionalDesktopTabs } from '../desktop-tabs/desktop-tabs-context.ts';
+import { useOptionalDesktopPanes } from '../desktop-panes/desktop-panes-context.ts';
 
 export interface NotificationSurface {
     isBackground: () => boolean;
@@ -19,9 +19,9 @@ export interface NotificationSurface {
 
 export function useNotificationSurface(serverId: string) {
     const navigate = useNavigate();
-    const tabs = useOptionalDesktopTabs();
-    const latest = React.useRef({ navigate, tabs });
-    latest.current = { navigate, tabs };
+    const panes = useOptionalDesktopPanes();
+    const latest = React.useRef({ navigate, panes });
+    latest.current = { navigate, panes };
 
     const leadership = React.useRef<NotificationLeadership | null>(null);
     React.useEffect(() => {
@@ -43,8 +43,8 @@ export function useNotificationSurface(serverId: string) {
         notificationApi: platformNotificationApi(),
         onOpen: (path) => {
             focusWindow();
-            if (latest.current.tabs) {
-                latest.current.tabs.open(null, { kind: 'app', path });
+            if (latest.current.panes) {
+                latest.current.panes.goTo({ kind: 'app', path });
             } else {
                 latest.current.navigate(path);
             }

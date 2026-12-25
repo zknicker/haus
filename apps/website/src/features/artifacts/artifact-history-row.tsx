@@ -4,7 +4,7 @@ import { Button, Chip, Dropdown, Label } from '@heroui/react';
 import { MoreVerticalIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Link, useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/ui/icon.tsx';
-import { opensPlace } from '../../hooks/desktop-tabs/tab-open-gesture.ts';
+import { opensPlace } from '../../hooks/desktop-panes/open-gesture.ts';
 import { useTask } from '../../hooks/tasks/use-task.ts';
 import { taskRoute } from '../servers/server-routes.ts';
 import type { ArtifactCreatorDirectory } from './artifact-creators.ts';

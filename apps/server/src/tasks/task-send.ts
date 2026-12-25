@@ -5,12 +5,13 @@ import { setStopped } from '../agent-delivery/store.ts';
 import { sendAgentMessage } from '../chats/send-agent-message.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
-import { agentsTable } from '../postgres/schema.ts';
+import { agentInboxTable, agentsTable } from '../postgres/schema.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { restoreLockedTask } from './task-archive.ts';
 import { requireTaskPlace, TaskInvariantError, TaskRefusalError } from './task-errors.ts';
 import { lockTask, readTask } from './task-read.ts';
 import { unfollowAsCaptain } from './task-start-record.ts';
+import { taskReporterId } from './task-steerer.ts';
 
 type Tx = Parameters<Parameters<HausDatabase['transaction']>[0]>[0];
 
@@ -87,15 +88,38 @@ async function admitSender(
     sender: { id: string },
     target: Awaited<ReturnType<typeof lockTask>> & { chatId: string }
 ) {
-    if (sender.id !== target.createdByAgentId) {
-        throw new TaskRefusalError(
-            'TASK_SEND_NOT_CAPTAIN',
-            target.createdByAgentId && !target.captainId
-                ? 'Only the parent Task can message this child.'
-                : target.captainId
-                  ? "Only this Task's Captain messages it. Reach that Captain with an @mention in the Project chat, or comment on the Issue."
-                  : 'A person started this Task, so only people message it. Reach them with an @mention in the Project chat.'
-        );
+    const isReporter = sender.id === taskReporterId(target);
+    if (!(isReporter || (await wasMentionedIn(tx, sender, target)))) {
+        throw new TaskRefusalError('TASK_SEND_NOT_CAPTAIN', refusalFor(target));
     }
     return target.archivedAt ? await restoreLockedTask(tx, target) : null;
+}
+
+function refusalFor(target: { captainId: string | null; createdByAgentId: string | null }) {
+    if (target.captainId) {
+        return "Only this Task's Captain, or a Captain @mentioned in it, messages it. Reach its Captain with an @mention in the Project chat, or comment on the Issue.";
+    }
+    return target.createdByAgentId
+        ? 'Only the parent Task, or a Captain @mentioned in it, messages this child.'
+        : 'This Task has no Captain, so only people, or a Captain @mentioned in it, message it. Reach them with an @mention in the Project chat.';
+}
+
+async function wasMentionedIn(
+    tx: Tx,
+    sender: { id: string },
+    target: { chatId: string; serverId: string }
+) {
+    const [mention] = await tx
+        .select({ id: agentInboxTable.id })
+        .from(agentInboxTable)
+        .where(
+            and(
+                eq(agentInboxTable.serverId, target.serverId),
+                eq(agentInboxTable.agentId, sender.id),
+                eq(agentInboxTable.chatId, target.chatId),
+                eq(agentInboxTable.mentioned, true)
+            )
+        )
+        .limit(1);
+    return mention !== undefined;
 }

@@ -1,35 +1,31 @@
 import * as React from 'react';
 import { getDesktopBridge } from '../../lib/desktop-bridge.ts';
 import { parseBrowserOpenRequest } from '../../lib/desktop-browser.ts';
-import type { DesktopTabsApi } from '../desktop-tabs/desktop-tabs-context.ts';
-import { paneOfTab } from '../desktop-tabs/desktop-tabs-model.ts';
-import { openWithGesture } from '../desktop-tabs/tab-navigation.ts';
-import { browserOpenGesture, newBrowserLocation, tabShowingView } from './browser-view-tabs.ts';
+import type { DesktopPaneCommands } from '../desktop-panes/desktop-panes-context.ts';
+import { openWithGesture } from '../desktop-panes/pane-navigation.ts';
+import { browserOpenGesture, newBrowserLocation, paneOfView } from './browser-view-panes.ts';
+import { heldBrowserViews } from './held-browser-views.ts';
 import { useBrowserWorkspaceLinks, type WebLinkOpen } from './use-browser-workspace-links.ts';
 
-export function useBrowserViewRequests(tabs: DesktopTabsApi) {
-    const latest = React.useRef(tabs);
-    latest.current = tabs;
-    const openUrl = React.useCallback((request: WebLinkOpen, viewId?: string) => {
-        openWithGesture(
-            latest.current,
-            request.fromTabId,
-            newBrowserLocation(request.url, viewId),
-            request.gesture
-        );
-    }, []);
+export function useBrowserViewRequests(panes: DesktopPaneCommands) {
+    const openUrl = React.useCallback(
+        ({ from, gesture, url }: WebLinkOpen, viewId?: string) =>
+            openWithGesture(panes, from, newBrowserLocation(url, viewId), gesture),
+        [panes]
+    );
     useBrowserWorkspaceLinks(openUrl);
     React.useEffect(() => {
         const bridge = getDesktopBridge();
+        const paneOf = (viewId: unknown) =>
+            typeof viewId === 'string'
+                ? paneOfView(panes.store.latest(), heldBrowserViews(), viewId)
+                : null;
         const stopRequests = bridge?.onBrowserOpenRequest?.((value) => {
             const request = parseBrowserOpenRequest(value);
             if (request) {
-                const { state } = latest.current;
                 openUrl(
                     {
-                        fromTabId: request.openerId
-                            ? tabShowingView(state, request.openerId)
-                            : null,
+                        from: paneOf(request.openerId),
                         gesture: browserOpenGesture(request),
                         url: request.url,
                     },
@@ -38,18 +34,14 @@ export function useBrowserViewRequests(tabs: DesktopTabsApi) {
             }
         });
         const stopFocus = bridge?.onBrowserFocus?.((viewId) => {
-            const { state, focusPane } = latest.current;
-            const tabId = typeof viewId === 'string' ? tabShowingView(state, viewId) : null;
-            const pane = tabId ? paneOfTab(state, tabId) : null;
+            const pane = paneOf(viewId);
             if (pane) {
-                focusPane(pane);
+                panes.focusPane(pane);
             }
         });
         const stopClosed = bridge?.onBrowserClosed?.((viewId) => {
-            const { state, close } = latest.current;
-            const tabId = typeof viewId === 'string' ? tabShowingView(state, viewId) : null;
-            if (tabId) {
-                close([tabId]);
+            if (typeof viewId === 'string') {
+                panes.dropWebPage(viewId);
             }
         });
         return () => {
@@ -57,5 +49,5 @@ export function useBrowserViewRequests(tabs: DesktopTabsApi) {
             stopFocus?.();
             stopClosed?.();
         };
-    }, [openUrl]);
+    }, [openUrl, panes]);
 }

@@ -12,9 +12,10 @@ import { isInDialog } from './is-in-dialog.ts';
 import type { BrowserFind } from './use-browser-find.ts';
 
 interface ShortcutTarget {
-    browserTab: BrowserTab | null;
     command: (input: BrowserCommand) => void;
     find: BrowserFind;
+    focusView: (viewId: string) => BrowserTab | null;
+    focusedView: BrowserTab | null;
 }
 
 const pageShortcuts = new Set<BrowserShortcut>([
@@ -42,7 +43,7 @@ export function useBrowserShortcuts(target: ShortcutTarget) {
                 !shortcut ||
                 event.defaultPrevented ||
                 isInDialog(event.target) ||
-                !applies(shortcut, latest.current)
+                !applies(shortcut, latest.current.focusedView)
             ) {
                 return;
             }
@@ -50,12 +51,14 @@ export function useBrowserShortcuts(target: ShortcutTarget) {
                 return;
             }
             event.preventDefault();
-            runBrowserShortcut(shortcut, latest.current);
+            runBrowserShortcut(shortcut, latest.current.focusedView, latest.current);
         };
-        const unsubscribe = bridge.onBrowserShortcut?.((value) => {
+        const unsubscribe = bridge.onBrowserShortcut?.((value, viewId) => {
             const shortcut = parseBrowserShortcut(value);
-            if (shortcut && applies(shortcut, latest.current)) {
-                runBrowserShortcut(shortcut, latest.current);
+            const { focusView, focusedView } = latest.current;
+            const view = typeof viewId === 'string' ? focusView(viewId) : focusedView;
+            if (shortcut && applies(shortcut, view)) {
+                runBrowserShortcut(shortcut, view, latest.current);
             }
         });
         window.addEventListener('keydown', onKeyDown);
@@ -66,24 +69,20 @@ export function useBrowserShortcuts(target: ShortcutTarget) {
     }, []);
 }
 
-function applies(shortcut: BrowserShortcut, { browserTab }: ShortcutTarget) {
-    if (shortcut === 'stop') {
-        return browserTab?.loading === true;
-    }
-    return browserTab !== null && pageShortcuts.has(shortcut);
+function applies(shortcut: BrowserShortcut, view: BrowserTab | null): view is BrowserTab {
+    return view !== null && (shortcut === 'stop' ? view.loading : pageShortcuts.has(shortcut));
 }
 
 function runBrowserShortcut(
     shortcut: BrowserShortcut,
-    { browserTab, command, find }: ShortcutTarget
+    view: BrowserTab,
+    { command, find }: Pick<ShortcutTarget, 'command' | 'find'>
 ) {
     switch (shortcut) {
         case 'address': {
-            const address = browserTab
-                ? (document.getElementById(
-                      browserAddressId(browserTab.id)
-                  ) as HTMLInputElement | null)
-                : null;
+            const address = document.getElementById(
+                browserAddressId(view.id)
+            ) as HTMLInputElement | null;
             address?.focus();
             address?.select();
             return;
@@ -91,14 +90,14 @@ function runBrowserShortcut(
         case 'reload':
         case 'hard-reload':
         case 'stop':
-            command({ kind: 'navigate', action: shortcut, id: browserTab?.id });
+            command({ kind: 'navigate', action: shortcut, id: view.id });
             return;
         case 'find':
-            find.open();
+            find.open(view.id);
             return;
         case 'find-next':
         case 'find-previous':
-            find.step(shortcut === 'find-next');
+            find.step(shortcut === 'find-next', view.id);
             return;
         default:
             return;

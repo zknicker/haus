@@ -1,9 +1,9 @@
 import { requireChatWriteAccess } from '../chats/chat-access.ts';
 import { ComputerUnavailableError } from '../computers/computer-replies.ts';
 import type { ComputerConnections } from '../computers/connections.ts';
+import { readTaskComputer } from '../computers/task-computer.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import type { HausUser } from '../users/haus-user.ts';
-import { readDevServerAccess } from './dev-server-access.ts';
 
 export class DevServerStopError extends Error {
     constructor(message: string) {
@@ -18,7 +18,7 @@ export async function stopDevServer(
     member: HausUser | null,
     { port, serverId, taskId }: { port: number; serverId: string; taskId: string }
 ) {
-    const { agentId, chatId, computerId, computerName } = await readDevServerAccess(db, member, {
+    const { agentId, chatId, computerId, computerName } = await readTaskComputer(db, member, {
         serverId,
         taskId,
     });

@@ -12,7 +12,7 @@ const githubHosts = new Set(['gist.github.com', 'github.com', 'www.github.com'])
 function registerExternalLinkHandlers(window, options) {
     const { appUrl, openBrowser, openExternal } = options;
     const openLink = (url) => {
-        if (openBrowser && opensInBrowserTab(url)) {
+        if (openBrowser && opensInHaus(url)) {
             try {
                 openBrowser(url);
             } catch {
@@ -44,7 +44,7 @@ function registerExternalLinkHandlers(window, options) {
     });
 }
 
-function opensInBrowserTab(value) {
+function opensInHaus(value) {
     const url = parseUrl(value);
     return Boolean(
         url && ['http:', 'https:'].includes(url.protocol) && !githubHosts.has(url.hostname)

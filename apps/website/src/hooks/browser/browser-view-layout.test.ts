@@ -29,7 +29,7 @@ test('every change sends both panes’ placements, and a hidden view drops out',
     ]);
 });
 
-test('focus marks only placed views and blur leaves another page’s mark alone', async () => {
+test('focus marks only the placed view that has it', async () => {
     const sent: (readonly BrowserViewPlacement[])[] = [];
     const layout = createBrowserViewLayout(async (placements) => {
         sent.push(placements);
@@ -38,8 +38,8 @@ test('focus marks only placed views and blur leaves another page’s mark alone'
     expect(sent).toEqual([]);
     await layout.place('a', left);
     expect(sent.at(-1)).toEqual([{ viewId: 'a', bounds: left, focused: true }]);
-    await layout.blur('b');
+    await layout.focus('a');
     expect(sent).toHaveLength(1);
-    await layout.blur('a');
+    await layout.focus(null);
     expect(sent.at(-1)).toEqual([{ viewId: 'a', bounds: left, focused: false }]);
 });

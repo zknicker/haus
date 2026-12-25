@@ -33,8 +33,8 @@
    * both edges whatever the transcript width.
    */
   --chat-card-width: 36rem;
-  /* A Task's column: the avatar rail plus about 80 characters of prose. */
-  --chat-reading-width: 50rem;
+  /* The centred column a chat reads in: its transcript and its composer. */
+  --chat-column-width: 52rem;
   /*
    * One tile in a message's media strip (images, files, shared artifacts):
    * 4:3, so every item in a row is the same box and the strip reads as one
@@ -79,6 +79,10 @@
     var(--transcript-bubble-padding-block) + var(--transcript-bubble-line-height) / 2
   );
   --transcript-bubble-gap: var(--spacing);
+  /* Agent prose, Issues and documents: more line than chrome, so long replies read easily. */
+  --prose-leading: 1.6;
+  --inline-code-size: 0.9em;
+  --inline-code-tint: 5%;
   --transcript-name-ink: 82%;
   /* Dark Agent bubbles: a soft step above the canvas, not a slab. */
   --transcript-agent-bubble-lift: 9%;
@@ -403,8 +407,8 @@
      * quiet them: a field's and the composer's resting edge, and the line
      * between the sidebar and the content (Pro hardcodes white at 10%).
      * Lines between planes otherwise come from `--separator`, `--border`,
-     * the shell's `--shell-card-border`, `--shell-band-divider` and
-     * `--shell-tab-separator`, and the popover rim in `--overlay-shadow`.
+     * the shell's `--shell-card-border`, and the popover rim in
+     * `--overlay-shadow`.
      */
     --field-edge: color-mix(in oklab, var(--foreground) 7%, transparent);
     --sidebar-edge: color-mix(in oklab, var(--snow) 10%, transparent);
@@ -445,8 +449,6 @@
     --field-edge: color-mix(in oklab, var(--foreground) 5%, transparent);
     --sidebar-edge: color-mix(in oklab, var(--snow) 6%, transparent);
     --shell-card-border: color-mix(in oklab, var(--foreground) 6%, transparent);
-    --shell-band-divider: color-mix(in oklab, var(--foreground) 4.5%, transparent);
-    --shell-tab-separator: color-mix(in oklab, var(--foreground) 6%, transparent);
     /* Rows in a list box divide on a faint hairline, OpenBot's; 8% read white. */
     --surface-separator: color-mix(in oklab, var(--foreground) 5%, transparent);
     --overlay-shadow: 0 0 1px 0 rgba(255, 255, 255, 0.2) inset;
@@ -584,6 +586,13 @@
         flex-shrink: 1;
     }
 
+    /* A bar too narrow for the whole trail keeps the page's own name; Back and the sidebar lead up. */
+    @container band (width < 30rem) {
+        .breadcrumbs__item:not([data-current]) {
+            display: none;
+        }
+    }
+
     .breadcrumbs__item[data-current] > .breadcrumbs__link {
         display: block;
         min-width: 0;
@@ -595,7 +604,7 @@
 
     /*
      * A page's one top bar (`PageToolbar`, features/shell/page-toolbar.tsx):
-     * a browser tab, the new tab page, a workspace page, the Agent Workspace.
+     * a web page, a workspace page, the Agent Workspace.
      * It sits on the page ground, so a hairline rather than empty space
      * separates it from the page below; the browser's loading line rides this
      * edge.
@@ -698,376 +707,6 @@
         }
     }
 
-    /*
-     * Workspace tabs (features/shell/workspace-tab.tsx). Every tab kind — the
-     * routed primary tab, each browser tab, and each artifact tab — shares one anatomy: a 32px
-     * rounded rect (HeroUI's `sm` control height plus 2px) holding a 20px mark slot, a
-     * 13px label that ends in an ellipsis, and, on closable tabs, a trailing
-     * close button.
-     * The strip sits on the page ground with no band of its own, so the
-     * selected tab wears HeroUI's selected-segment material (`--segment` +
-     * `--surface-shadow`, exactly the Tabs indicator) and hover takes the
-     * ghost-button fill a step below it. The corner is the ×2 items tier, the same as
-     * the sidebar rows beside the strip; the nested action is a small
-     * adornment at ×1.5.
-     *
-     * The tab's stock Button fills the tab so the whole tab is the hit target
-     * and its focus ring follows the tab's corner; the fill and label color
-     * live on the tab itself, so the Button's own pill hover and press scale
-     * are neutralized here.
-     */
-    .workspace-titlebar {
-        /* The sm control height plus 1px above and below: tabs read a touch roomier than the toolbar controls. */
-        --workspace-tab-height: calc(var(--spacing) * 8 + 2px);
-        /* One width basis every tab kind holds while there is room and shrinks from together. */
-        --workspace-tab-width: 12.5rem;
-        display: flex;
-        height: var(--app-shell-band-height);
-        flex-shrink: 0;
-        align-items: center;
-        gap: calc(var(--spacing) * 2);
-        padding-inline: calc(var(--spacing) * 2);
-    }
-
-    .workspace-tab {
-        position: relative;
-        display: flex;
-        height: var(--workspace-tab-height);
-        border-radius: calc(var(--radius) * 2);
-        color: var(--muted);
-        transition:
-            background-color 100ms var(--ease-out),
-            box-shadow 100ms var(--ease-out),
-            color 100ms var(--ease-out);
-    }
-
-    @media (hover: hover) {
-        .workspace-tab:not([data-active="true"]):hover {
-            background: var(--default);
-            color: var(--foreground);
-        }
-    }
-
-    .workspace-tab[data-active="true"] {
-        background: var(--segment);
-        box-shadow: var(--surface-shadow);
-        color: var(--segment-foreground);
-    }
-
-    /*
-     * A tab selected with others (Chrome's multi-select) but not shown wears
-     * the shown tab's material, as in Chrome.
-     */
-    .workspace-tab[data-selected="true"] {
-        background: var(--segment);
-        box-shadow: var(--surface-shadow);
-        color: var(--segment-foreground);
-    }
-
-
-    .workspace-tab > .button {
-        --button-bg-hover: transparent;
-        --button-bg-pressed: transparent;
-        --button-fg: currentColor;
-        flex: 1 1 auto;
-        min-width: 0;
-        height: 100%;
-        justify-content: flex-start;
-        gap: calc(var(--spacing) * 1.5);
-        /* Start inset equals the mark slot's vertical inset, so marks sit centered in the tab's corner. */
-        padding-inline: calc((var(--workspace-tab-height) - 1.25rem) / 2) calc(var(--spacing) * 2);
-        border-radius: inherit;
-        font-weight: 400;
-    }
-
-    .workspace-tab > .button:active,
-    .workspace-tab > .button[data-pressed="true"] {
-        transform: none;
-    }
-
-    /*
-     * Identity marks (channel box, DM avatar) fill the 20px slot and derive
-     * their own radius; 16px glyphs and favicons center in it, so every tab
-     * kind's title starts at the same inset.
-     */
-    .workspace-tab__mark {
-        display: flex;
-        width: 1.25rem;
-        height: 1.25rem;
-        flex-shrink: 0;
-        align-items: center;
-        justify-content: center;
-    }
-
-    /* Beats `.button--sm svg`, which would draw the 16px mark at 15px. */
-    .workspace-tab__mark > svg,
-    .workspace-tab__mark > img {
-        width: 1rem;
-        height: 1rem;
-        margin: 0;
-    }
-
-    .workspace-tab__label {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .workspace-tab__action {
-        position: absolute;
-        top: 50%;
-        inset-inline-end: var(--spacing);
-        display: none;
-        align-items: center;
-        translate: 0 -50%;
-    }
-
-    /*
-     * A closable tab's close button shows only when selected, hovered, or
-     * focused; the label reclaims its room otherwise.
-     */
-    .workspace-tab:is([data-active="true"], :hover, :focus-within) > .workspace-tab__action {
-        display: flex;
-    }
-
-    .workspace-tab:has(> .workspace-tab__action):is([data-active="true"], :hover, :focus-within)
-        > .button {
-        padding-inline-end: calc(var(--spacing) * 2 + 1.25rem);
-    }
-
-    .workspace-tab__action .close-button {
-        width: 1.25rem;
-        height: 1.25rem;
-        padding: 0;
-    }
-
-    .workspace-tab__action .close-button svg {
-        width: 0.875rem;
-        height: 0.875rem;
-    }
-
-    /*
-     * New tab page recent sites (features/shell/new-tab-page.tsx). Each tile
-     * is a stock ghost Button stacked as a 92px column: a 40px neutral chip
-     * holding the site's 20px favicon, then one muted `text-sm` label line. The
-     * chip wears the resting surface material so it still reads on the
-     * tile's ghost hover fill; its corner is the identity-mark curve for a
-     * 40px box (×2.5). The tile takes the shell corner.
-     */
-    .browser-start-site > .button {
-        --button-fg: var(--muted);
-        flex-direction: column;
-        width: 5.75rem;
-        height: auto;
-        gap: calc(var(--spacing) * 2);
-        padding: calc(var(--spacing) * 3) calc(var(--spacing) * 1.5) calc(var(--spacing) * 2.5);
-        border-radius: min(32px, var(--radius-3xl));
-        font-size: var(--text-sm);
-        line-height: var(--text-sm--line-height);
-        font-weight: 400;
-    }
-
-    .browser-start-site > .button:hover {
-        --button-fg: var(--foreground);
-    }
-
-    .browser-start-site__mark {
-        display: flex;
-        width: 2.5rem;
-        height: 2.5rem;
-        align-items: center;
-        justify-content: center;
-        border-radius: calc(var(--radius) * 2.5);
-        background: var(--surface);
-        box-shadow: var(--surface-shadow);
-        color: var(--muted);
-    }
-
-    .browser-start-site__mark > img,
-    .browser-start-site__mark > svg {
-        width: 1.25rem;
-        height: 1.25rem;
-        margin: 0;
-    }
-
-    .browser-start-site__label {
-        max-width: 100%;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    /* A dragged tab rides above its siblings and keeps its hover fill. */
-    .workspace-tab[data-dragging="true"] {
-        z-index: 1;
-    }
-
-    .workspace-tab[data-dragging="true"]:not([data-active="true"]) {
-        background: var(--default);
-        color: var(--foreground);
-    }
-
-    /*
-     * Chrome-style dividers, centered in the half-step gap before each tab and
-     * before the new-tab button, so two adjacent unfilled tabs stay apart. A
-     * filled tab (selected, hovered, dragged) needs no divider on either side.
-     * The tab never clips, so the pseudo-element can sit in the gap.
-     */
-    .workspace-tab::before,
-    .workspace-new-tab::before {
-        position: absolute;
-        top: 50%;
-        inset-inline-start: calc(var(--spacing) * 0.5 / -2 - 0.5px);
-        width: 1px;
-        height: 1rem;
-        background: var(--separator);
-        content: "";
-        pointer-events: none;
-        transform: translateY(-50%);
-        transition: opacity 100ms var(--ease-out);
-    }
-
-    .workspace-tab:first-child::before,
-    .workspace-tab:is([data-active="true"], [data-selected="true"], [data-dragging="true"])::before,
-    .workspace-tab:is([data-active="true"], [data-selected="true"], [data-dragging="true"])
-        + .workspace-tab::before,
-    .workspace-tabs:has(.workspace-tab:last-child:is([data-active="true"], [data-selected="true"], [data-dragging="true"]))
-        .workspace-new-tab::before,
-    .workspace-tab-drag-layer > .workspace-tab::before {
-        opacity: 0;
-    }
-
-    @media (hover: hover) {
-        .workspace-tab:hover::before,
-        .workspace-tab:hover + .workspace-tab::before,
-        .workspace-tabs:has(.workspace-tab:last-child:hover) .workspace-new-tab::before,
-        .workspace-new-tab:hover::before {
-            opacity: 0;
-        }
-    }
-
-    /*
-     * One strip of every tab kind. The strip never scrolls: the fixed 200px
-     * primary tab holds its width while browser and artifact tabs share the
-     * rest evenly from the same 200px basis down to a favicon-only 40px, and the
-     * selected tab keeps room for its close button. The list pads out and
-     * margins back so the selected tab's shadow and focus ring are not
-     * clipped by its overflow guard.
-     */
-    /* The row is the `band` container the page controls at its end size themselves against. */
-    .workspace-tabs {
-        display: flex;
-        min-width: 0;
-        flex: 1 1 0;
-        align-items: center;
-        gap: calc(var(--spacing) * 0.5);
-        container: band / inline-size;
-    }
-
-    .workspace-tab-list {
-        /* The offset parent of its tabs, so a drag reads their resting positions (tab-drag/). */
-        position: relative;
-        display: flex;
-        min-width: 0;
-        flex: 0 1 auto;
-        align-items: center;
-        gap: calc(var(--spacing) * 0.5);
-        margin: -0.25rem;
-        padding: 0.25rem;
-        overflow: hidden;
-    }
-
-    /*
-     * A dragged tab rides the pointer across the whole band, past its own
-     * row's edges, without unclipping (and so unscrolling) a crowded row: the
-     * real tab holds its slot unpainted while a look-only copy draws it on the
-     * band's drag layer, above both rows (tab-drag/tab-drag-layer.ts).
-     */
-    .workspace-tab[data-drag-mirrored] {
-        opacity: 0;
-    }
-
-    /* Spans the band, which bounds a dragged tab as each row bounds its resting tabs. */
-    .workspace-tab-drag-layer {
-        position: absolute;
-        inset: 0;
-        z-index: 1;
-        overflow: hidden;
-        pointer-events: none;
-    }
-
-    .workspace-tab-drag-layer:empty {
-        display: none;
-    }
-
-    .workspace-tab-drag-layer > .workspace-tab {
-        position: absolute;
-        top: 0;
-        left: 0;
-        min-width: 0;
-        margin: 0;
-    }
-
-    /*
-     * The container query below needs inline-size containment, which zeroes
-     * the tab's intrinsic width — and the list sizes to its tabs' intrinsic
-     * widths, so without an explicit one every tab collapses to favicon-only
-     * however much room the strip has. The intrinsic width restates the basis.
-     */
-    /*
-     * Every tab kind, the chat tab included, holds one basis while there is
-     * room (so switching chats never moves the strip) and shrinks evenly with
-     * the rest when the strip is crowded.
-     */
-    .workspace-tab {
-        container-type: inline-size;
-        contain-intrinsic-inline-size: var(--workspace-tab-width);
-        flex: 0 1 var(--workspace-tab-width);
-        min-width: 2.5rem;
-    }
-
-    .workspace-tab[data-active="true"] {
-        min-width: 3.5rem;
-    }
-
-    @container (max-width: 4.5rem) {
-        .workspace-tab:not([data-active="true"]) > .workspace-tab__action {
-            display: none;
-        }
-
-        .workspace-tab:not([data-active="true"]) > .button {
-            justify-content: center;
-            padding-inline: 0;
-        }
-
-        .workspace-tab:not([data-active="true"]) .workspace-tab__label {
-            display: none;
-        }
-    }
-
-    .workspace-new-tab {
-        position: relative;
-        display: flex;
-        flex-shrink: 0;
-    }
-
-    .workspace-new-tab .button {
-        width: var(--workspace-tab-height);
-        height: var(--workspace-tab-height);
-    }
-
-    /*
-     * A desktop tab's page header row (`ShellTopbar` inside the tab frame,
-     * filled by `PageBand`): the sidebar header row's height, at the top of the
-     * content card, so its midline meets the Search field's across the divider.
-     * The title bar above keeps only window chrome.
-     */
-    .page-header {
-        height: var(--shell-sidebar-header-height);
-        border-block-end: 1px solid var(--border);
-    }
-
     /* A list page's filters (features/page-header/filter-chip-row.tsx): removable "Field is Value" tags, then + Filter. */
     .filter-chip-row {
         display: flex;
@@ -1080,13 +719,12 @@
         gap: calc(var(--spacing) * 1);
     }
 
-    :is(.app-shell-band:not(.workspace-titlebar, .shell-window-band__lead), .workspace-tab-row-end) {
+    .app-shell-band:not(.window-controls) {
         --chrome-glyph-ink: var(--foreground);
     }
 
     :is(
-        .app-shell-band:not(.workspace-titlebar, .shell-window-band__lead),
-        .workspace-tab-row-end,
+        .app-shell-band:not(.window-controls),
         .page-toolbar,
         .artifact-path-row,
         .drive-tree__header,
@@ -1103,8 +741,7 @@
         }
     }
 
-    :is(.workspace-tab-row-end, [data-topbar-slot])
-        :is(.button, .select__trigger, .toggle-button):where(:not([data-header-action="add"])) {
+    [data-topbar-slot] :is(.button, .select__trigger, .toggle-button):where(:not([data-header-action="add"])) {
         --button-bg: transparent;
         --button-bg-hover: var(--default);
         --button-bg-pressed: var(--default);
@@ -1115,47 +752,37 @@
     }
 
     /* A pressed toggle (a follow bell, an open pane) keeps the hover fill as its selected state. */
-    :is(.workspace-tab-row-end, [data-topbar-slot], .drawer__dialog--issue .drawer__header)
+    :is([data-topbar-slot], .drawer__dialog--issue .drawer__header)
         .button[aria-pressed="true"] {
         --button-bg: var(--default);
     }
 
     @media (hover: hover) {
-        :is(.workspace-tab-row-end, [data-topbar-slot])
-            .select__trigger:hover {
+        [data-topbar-slot] .select__trigger:hover {
             background-color: var(--default);
         }
     }
 
-    :is(.workspace-tab-row-end, [data-topbar-slot]) .segment {
+    [data-topbar-slot] .segment {
         padding: 0;
         background: transparent;
     }
 
-    :is(.workspace-tab-row-end, [data-topbar-slot]) .segment__item {
+    [data-topbar-slot] .segment__item {
         color: var(--muted);
     }
 
-    :is(.workspace-tab-row-end, [data-topbar-slot])
-        .segment__item[data-selected="true"] {
+    [data-topbar-slot] .segment__item[data-selected="true"] {
         color: var(--foreground);
     }
 
-    :is(.workspace-tab-row-end, [data-topbar-slot]) .segment__indicator {
+    [data-topbar-slot] .segment__indicator {
         background: var(--default);
         box-shadow: none;
     }
 
-    :is(.workspace-tab-row-end, [data-topbar-slot]) .segment__separator {
+    [data-topbar-slot] .segment__separator {
         display: none;
-    }
-
-    .workspace-tab-row-end {
-        gap: calc(var(--spacing) * 2);
-        display: flex;
-        flex-shrink: 0;
-        margin-inline-start: auto;
-        padding-inline-end: calc(var(--spacing) * 2);
     }
 
     /*
@@ -1929,35 +1556,31 @@
     }
 
     /*
-     * A Task chat sets its Agent's messages as plain prose: no avatar and no
-     * fill, but on the rail and inset an Agent's bubble text sits on, so the
-     * prose, the run's steps above it and a bubble's text share one left
-     * edge clear of the column's. With no fill, the text has no block padding
-     * either, so its box is its ink and every block in a Task transcript sits
-     * one turn gap from the next.
+     * A Task chat sets its Agent's messages as plain prose: no avatar, so no
+     * rail kept for one, and no fill. It keeps a bubble's inline padding, so
+     * the prose and the run's steps above it sit as far in from the column as
+     * the text in your own bubble does on the other side. With no fill, the
+     * text has no block padding either, so its box is its ink and every block
+     * in a Task transcript sits one turn gap from the next.
      */
     .chat-transcript-turn[data-bubble-tone="prose"] {
+        --transcript-avatar-size: 0px;
+        --transcript-avatar-gap: 0px;
+        --transcript-rail: 0px;
         --transcript-bubble-max-width: 100%;
+        --transcript-bubble-leading: var(--prose-leading);
     }
 
-    /*
-     * A Task reads like a document, so its transcript and composer share one
-     * centred column. Capping only the prose left it at the start edge with a
-     * person's bubbles at the far end of a wide window.
-     */
-    .chat-detail-frame[data-column="reading"]
-        :is([data-slot="message-scroller-content"], .chat-footer-dock) {
-        width: 100%;
-        max-width: var(--chat-reading-width);
-        margin-inline: auto;
+    /* Body text a step under full ink, so headings and bold carry the skim. */
+    .chat-transcript-turn[data-bubble-tone="prose"] .transcript-bubble .chat-markdown {
+        color: color-mix(in oklab, var(--foreground) 88%, transparent);
+
+        & :is(h1, h2, h3, h4, h5, h6, strong) {
+            color: var(--foreground);
+        }
     }
 
-    /* The composer insets its shell, so its dock is wider by that inset. */
-    .chat-detail-frame[data-column="reading"] .chat-footer-dock {
-        max-width: calc(var(--chat-reading-width) + var(--spacing) * 6);
-    }
-
-    .chat-detail-frame[data-column="reading"] .run-steps {
+    .chat-transcript-turn[data-bubble-tone="prose"] .run-steps {
         --chat-card-width: 100%;
     }
 
@@ -2028,66 +1651,6 @@
      * radio is a circle: this pairs with text, not with density.
      */
     /*
-     * The icon rail (features/shell/shell-rail.tsx): a column of square,
-     * icon-only controls a step above OpenBot's measure (a 40px box with a 20px glyph,
-     * 2px apart, in a 56px rail), big enough to read as navigation. The corner
-     * is the Capy sidebar row's, derived from the box: concentric with a 24px
-     * mark inset half the box's spare room, so it moves with the box. Resting
-     * glyphs are muted; hover, an open menu and the current section take the
-     * row's own fill and the label ink.
-     */
-    /* The sections sit at the rail's vertical centre; Settings and the account stay at its foot. */
-    .shell-rail {
-        display: grid;
-        width: var(--shell-rail-width);
-        flex-shrink: 0;
-        grid-template-rows: 1fr auto 1fr;
-        justify-items: center;
-        padding-block: calc(var(--spacing) * 2);
-        background: var(--shell-rail-background);
-    }
-
-    .shell-rail > .shell-rail__group:first-child {
-        grid-row: 2;
-    }
-
-    .shell-rail > .shell-rail__group:last-child {
-        grid-row: 3;
-        align-self: end;
-    }
-
-    .shell-rail__group {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: var(--shell-rail-item-gap);
-    }
-
-    .button.shell-rail__item {
-        --button-fg: var(--chrome-glyph-ink);
-        width: var(--shell-rail-item-size);
-        height: var(--shell-rail-item-size);
-        border-radius: calc(var(--radius) * 1.5 + (var(--shell-rail-item-size) - 24px) / 2);
-    }
-
-    @media (hover: hover) {
-        .button.shell-rail__item:hover {
-            --button-fg: var(--foreground);
-        }
-    }
-
-    .button.shell-rail__item:is([aria-current="page"], [aria-expanded="true"]) {
-        --button-bg: var(--default);
-        --button-fg: var(--foreground);
-    }
-
-    /* Mirrors HeroUI's `:not(spinner)` guard, whose specificity otherwise wins (15px). */
-    .button.shell-rail__item svg:not([data-slot="spinner"] svg) {
-        width: var(--shell-rail-glyph-size);
-        height: var(--shell-rail-glyph-size);
-    }
-
-    /*
      * The sidebar's top row (features/capy-shell/capy-sidebar-header.tsx):
      * OpenBot's search field and New button, on the rows' inset. The search
      * field is a stock tertiary pill Button (it opens the command menu, so it
@@ -2116,7 +1679,7 @@
         height: var(--chrome-field-glyph-size);
     }
 
-    /* The New "+": the rail's glyph and ink on the Search pill's height. */
+    /* The New "+": the section icons' glyph and ink on the Search pill's height. */
     .capy-sidebar-header .button.button--icon-only {
         --button-fg: var(--chrome-glyph-ink);
         width: var(--chrome-field-height);
@@ -2141,6 +1704,77 @@
     .capy-sidebar-search__label {
         flex: 1;
         text-align: start;
+    }
+
+    /*
+     * The four sections under Search (features/capy-shell/capy-sidebar-nav.tsx):
+     * equal boxes across the sidebar, on the rows' inset and corner. Resting
+     * glyphs are muted; hover and the current section take the rows' fill.
+     */
+    .capy-sidebar-nav {
+        display: grid;
+        flex-shrink: 0;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: calc(var(--spacing) * 0.5);
+        padding-inline: calc(var(--spacing-compact) * 3);
+    }
+
+    .button.capy-sidebar-nav__item {
+        --button-fg: var(--chrome-glyph-ink);
+        width: auto;
+        height: var(--chrome-field-height);
+        border-radius: calc(var(--radius) * 1.5 + var(--sidebar-mark-inset));
+        overflow: visible;
+    }
+
+    @media (hover: hover) {
+        .button.capy-sidebar-nav__item:hover {
+            --button-fg: var(--foreground);
+        }
+    }
+
+    .button.capy-sidebar-nav__item[aria-current="page"] {
+        --button-bg: var(--default);
+        --button-fg: var(--foreground);
+    }
+
+    .button.capy-sidebar-nav__item svg:not([data-slot="spinner"] svg) {
+        width: var(--chrome-glyph-size);
+        height: var(--chrome-glyph-size);
+        margin: 0;
+    }
+
+    /* The sidebar's foot, on the rows' inset: you, then an update or an offline device when there is one. */
+    .sidebar__footer:has(> .capy-sidebar-footer) {
+        padding-inline: calc(var(--spacing-compact) * 3);
+    }
+
+    .capy-sidebar-footer {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--spacing) * 2);
+    }
+
+    .button.capy-account {
+        min-width: 0;
+        height: calc(24px + var(--sidebar-mark-inset) * 2);
+        flex: 1;
+        justify-content: flex-start;
+        gap: calc(var(--spacing) * 2);
+        padding-inline: var(--sidebar-mark-inset);
+        border-radius: calc(var(--radius) * 1.5 + var(--sidebar-mark-inset));
+        font-weight: 400;
+    }
+
+    .button.capy-account[aria-expanded="true"] {
+        --button-bg: var(--default);
+    }
+
+    .capy-account__name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .sidebar__menu-icon svg {
@@ -2699,6 +2333,43 @@
         transition: none;
     }
 
+    /*
+     * Rendered Markdown uses the text's own size for everything but h1 and h2,
+     * which take the one step up. HeroUI sets h3 at `text-sm`, which is smaller
+     * than our reading text, and gives list items their own line height.
+     */
+    .markdown :is(h1, h2, h3, h4, h5, h6) {
+        margin-block-end: calc(var(--spacing) * 1.5);
+        font-size: 1em;
+        font-weight: 600;
+        line-height: 1.4;
+    }
+
+    .markdown :is(h1, h2) {
+        font-size: var(--text-lg);
+    }
+
+    /* Each block is its own wrapper, so HeroUI's first-child reset strips every heading's top margin. */
+    .markdown > .markdown__block:not(:first-child) > :is(h1, h2, h3, h4, h5, h6):first-child {
+        margin-block-start: calc(var(--spacing) * 6);
+    }
+
+    .markdown li {
+        line-height: inherit;
+    }
+
+    .markdown :is(ul, ol) > li:not(:last-child) {
+        margin-block-end: calc(var(--spacing) * 1.5);
+    }
+
+    .markdown li > :is(ul, ol) {
+        margin-block-start: calc(var(--spacing) * 1.5);
+    }
+
+    .markdown ul li::marker {
+        color: color-mix(in oklab, var(--muted) 80%, transparent);
+    }
+
     /* Inside markers strand loose-list paragraphs below their numbers (Pro beta.9/10).
      * Remove when upstream Markdown uses outside markers with a matching gutter. */
     .markdown :is(ul, ol) {
@@ -2739,13 +2410,13 @@
 
     /*
      * HeroUI resets each block's last child, so the block gap lives here. It
-     * is the transcript's paragraph step (×2, about half a line): smaller than
-     * the gap between messages, larger than the gap between list items.
+     * is the paragraph step (×3, about half a line): smaller than
+     * the gap above a heading, larger than the gap between list items.
      */
-    .chat-markdown
+    .markdown
         > .markdown__block:not(:last-child)
         > :is(p, ul, ol, .chat-markdown-table, .code-block):last-child {
-        margin-bottom: calc(var(--spacing, 0.25rem) * 2);
+        margin-bottom: calc(var(--spacing, 0.25rem) * 3);
     }
 
     /*
@@ -2839,8 +2510,11 @@
     }
 
     .markdown__inline-code {
+        padding: 0.05em 0.25em;
+        border-radius: calc(var(--radius) * 0.5);
         /* Composite over the message's resting or hovered surface in either theme. */
-        background-color: color-mix(in oklab, var(--foreground) 7%, transparent);
+        background-color: color-mix(in oklab, var(--foreground) var(--inline-code-tint), transparent);
+        font-size: var(--inline-code-size);
     }
 
     /*
@@ -3490,7 +3164,7 @@
      * App chrome sits one step back from content. HeroUI paints `.sidebar` with
      * `--background`, which is the content plane — the two then read as one
      * flat field. Dark sets `--sidebar-surface` a notch below its 12% page;
-     * the desktop shell card sets its own in both themes (see "Desktop window shell").
+     * the app frame sets its own in both themes (see "App frame").
      */
     .sidebar {
         background-color: var(--sidebar-surface, var(--background));
@@ -3525,17 +3199,6 @@
             oklch(91% 0.0013 286.4) 96%,
             oklch(0.2103 0.0059 285.89) 4%
         );
-    }
-
-    /*
-     * The Server shell's sidebar shares the content's ground (OpenBot's); the
-     * icon rail beside it is the one chrome step. The desktop card does the
-     * same with its own tokens (see "Desktop window shell").
-     */
-    :root:not([data-shell-variant]) .app-shell .sidebar {
-        --sidebar-surface: var(--background);
-        --default: var(--shell-card-row-fill);
-        --default-hover: var(--shell-card-row-fill-hover);
     }
 
     /*
@@ -4623,23 +4286,15 @@
 
 /*
  * ==========================================================================
- * Desktop window shell
+ * App frame
  * ==========================================================================
  *
- * The desktop app stamps `data-shell-variant="band"` on the document root;
- * the web has no window band and none of this applies to it. A full-width
- * window band (WindowBand) runs across the top on the band canvas: a leading
- * segment the rail's and sidebar's width holds the traffic lights, Back,
- * Forward and the sidebar toggle, and the tab rows start at the content
- * column's edge. Under it the icon rail (ShellRail) sits on the same canvas,
- * then one rounded, bordered card holds the sidebar and the content on one
- * ground, split by a faint divider. The band's workspace tabs copy Codex's
- * window tabs (values below).
- *
- * The canvas is the one chrome step (the band and the rail); the card is the
- * brightest ground each theme has. Inside the card, `--background` and the
- * sidebar's `--sidebar-surface` are re-pointed at the card, so every page's
- * own ground and the sidebar match it.
+ * One frame on the web and in the desktop app: the sidebar sits on the window
+ * canvas, the one chrome step, and the page sits beside it in one rounded card
+ * on the brightest ground the theme has. On macOS the sidebar's top strip also
+ * holds the traffic lights. Inside the card, `--background` and
+ * `--sidebar-surface` are re-pointed at the card, so every page's own ground
+ * matches it.
  */
 :root {
     --app-shell-ground: var(--background);
@@ -4653,57 +4308,31 @@
     --tooltip-close-delay: 120ms;
     --tooltip-glide: 120ms;
     /*
-     * OpenBot's thin title bar: 28px tabs with 4px above and below.
-     * electron/main.cjs centers the traffic lights on this height
-     * (y = (36 - 12) / 2); keep the two in step.
+     * Where the window controls start: past the traffic lights (x 19, three
+     * 12px lights 8px apart, ending at 71) and a 13px gap.
      */
-    --app-shell-top-band-height: 2.25rem;
+    --app-shell-traffic-lights-width: 5.25rem;
     /*
-     * The band's lead with the sidebar hidden (View > Hide Sidebar): just the
-     * traffic lights (x 16, three 12px lights 8px apart, ending at 68) and a
-     * 20px gutter, the lights' own pitch, before Back (macOS toolbars and
-     * Codex leave about that).
+     * The card nests concentric in the window corner: its radius is the window
+     * radius minus the gutter. macOS picks the window radius (Electron cannot
+     * set it); re-measure if a macOS release changes it.
      */
-    --app-shell-traffic-lights-width: 5.5rem;
-    /* A card-ground row fill: HeroUI's stock pairing, before the sidebar tint re-seats it. */
-    --shell-card-row-fill: var(--default);
-    --shell-card-row-fill-hover: var(--default-hover);
-    /*
-     * The card nests concentric in the window corner. Measured on the Haus
-     * window (circle fits on 2x screenshots): window corner 15.8pt, window
-     * edge to card edge 3.3pt, so the card radius is the window radius minus
-     * the gutter. macOS picks the window radius (Electron cannot set it);
-     * re-measure if a macOS release changes it.
-     */
-    --shell-card-gutter: 3px;
+    --shell-card-gutter: 6px;
     --shell-card-border-width: 1px;
     --shell-window-corner: 16px;
     --shell-card-radius: calc(var(--shell-window-corner) - var(--shell-card-gutter));
     /*
-     * Codex's window tabs, read from its app bundle (webview/assets/
-     * app-initial-*.js tab component, resolved against app-shared-*.css):
-     * h-8 tab, rounded-md surface (.5rem × 1.25 corner scale), ps-2.5 / pe-1
-     * content inset, gap-2 between mark and title, a 16px icon slot, a 20px
-     * ghost close button 7px from the end with a 14px glyph, gap-1 between
-     * tabs, and a shared width of at most 240px. Height compressed to 28px
-     * for the thin title bar, with the close button inset as far from the end
-     * as the mark is from the start.
+     * The midline every top bar shares, from the window's top edge: the page
+     * header's inside the card, the window controls' beside it.
+     * electron/main.cjs centers the traffic lights on it (y = 29 - 6); keep
+     * the two in step.
      */
-    --shell-tab-height: 1.75rem;
-    --shell-tab-width: 15rem;
-    --shell-tab-radius: 10px;
-    --shell-tab-gap: 4px;
-    /* The slot's own vertical inset, so a 20px identity mark sits evenly in the tab's corner. */
-    --shell-tab-inset-start: calc((var(--shell-tab-height) - var(--shell-tab-mark-size)) / 2);
-    --shell-tab-inset-end: 4px;
-    --shell-tab-content-gap: 8px;
-    --shell-tab-mark-size: 1.25rem;
-    --shell-tab-close-size: 20px;
-    --shell-tab-close-inset: var(--shell-tab-inset-start);
-    --shell-tab-close-glyph: 14px;
+    --app-shell-midline: calc(
+        var(--shell-card-gutter) + var(--shell-card-border-width) + var(--app-shell-band-height) / 2
+    );
     /*
      * Page actions use foreground ink. Navigation chrome uses muted ink until
-     * hover or selection. The rail and history controls keep their own sizes.
+     * hover or selection.
      */
     --chrome-glyph-size: 18px;
     --chrome-glyph-ink: var(--muted);
@@ -4714,33 +4343,8 @@
      */
     --chrome-field-height: calc(var(--spacing) * 8);
     --chrome-field-glyph-size: 1rem;
-    /* Every control on the band (Back, Forward, New tab, page controls, panel toggle) is a tab tall. */
-    --shell-band-control-size: var(--shell-tab-height);
-    --shell-history-glyph-size: 16px;
-    /* Back and Forward read as one pair: their boxes 2px apart, not the toolbar's ×2. */
-    --shell-history-gap: 2px;
-    /* The band's start padding before its first tab or page title. */
-    --shell-band-inset-start: calc(var(--spacing) * 2);
-    /* Tab dividers, column hairlines, and the band-end divider share one height. */
-    --shell-tab-separator-height: 16px;
     /* The sidebar's top row (the Search field and the New menu). */
     --shell-sidebar-header-height: 2.75rem;
-    /* The icon rail left of the sidebar: 40px items with 4px either side, 2px apart, 20px glyphs. */
-    --shell-rail-width: 3rem;
-    --shell-rail-item-size: 2.5rem;
-    --shell-rail-item-gap: 2px;
-    --shell-rail-glyph-size: 20px;
-    /* The web's rail is the one chrome step beside the sidebar; the desktop's sits on the band canvas. */
-    --shell-rail-background: var(--sidebar-surface);
-    /* Codex's text roles, from the foreground: primary, tertiary (50%), and its 12% strong border and 8% border. */
-    --shell-tab-foreground: var(--foreground);
-    --shell-tab-foreground-muted: color-mix(in oklab, var(--foreground) 50%, transparent);
-    --shell-tab-active-border: color-mix(in oklab, var(--foreground) 12%, transparent);
-    --shell-tab-separator: color-mix(in oklab, var(--foreground) 8%, transparent);
-    --shell-tab-active-background: var(--shell-card);
-    /* A tab selected with others but not shown wears the shown tab's material, as in Chrome. */
-    --shell-tab-selected-background: var(--shell-tab-active-background);
-    --shell-tab-selected-border: var(--shell-tab-active-border);
 }
 
 [data-theme="light"],
@@ -4749,387 +4353,147 @@
 .default {
     --shell-canvas: var(--sidebar-surface);
     --shell-card: var(--surface);
-    /* Codex light, sampled: #f2f2f2, #fcfbfc, #e5e5e5, #f0f0f0 (fills keep the cool trace, lines none). */
-    --shell-band-canvas: oklch(96.12% 0.0013 286.4);
     --shell-card-border: oklch(92.19% 0 0);
-    --shell-band-divider: oklch(95.51% 0 0);
     --shell-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-    /* Codex: ghost hover 5% foreground; selected shadow-sm at 1.25 × the .08 shadow alpha. */
-    --shell-tab-hover: color-mix(in oklab, var(--foreground) 5%, transparent);
-    --shell-tab-active-shadow: 0 1px 2px -1px rgba(0, 0, 0, 0.1);
 }
 
 [data-theme="dark"],
 .dark {
-    /*
-     * Dark keeps light's ladder, inverted in lightness: a near-black canvas
-     * under the tabs and the rail, and the card the brightest ground, so the
-     * active tab and the card it opens into lift off the window.
-     */
+    /* Dark keeps light's ladder: a near-black canvas, and the card the brightest ground. */
     --shell-canvas: oklch(10.5% 0.004 286);
     --shell-card: oklch(16.5% 0.005 286);
-    --shell-band-canvas: var(--shell-canvas);
     --shell-card-border: color-mix(in oklab, var(--foreground) 8%, transparent);
-    --shell-band-divider: color-mix(in oklab, var(--foreground) 6%, transparent);
     --shell-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-    /* Ghost hover 5%: at Codex's 8% a hovered tab over the 10.5% canvas matched the active tab. */
-    --shell-tab-hover: color-mix(in oklab, var(--foreground) 5%, transparent);
-    --shell-tab-active-shadow: 0 1px 2px -1px rgba(0, 0, 0, 0.25);
-    /*
-     * Shadows vanish on near-black, so the shown tab lifts by fill instead: a
-     * step above the card (the field's 21%), and resting titles read at 62%.
-     */
-    --shell-tab-active-background: oklch(21% 0.005 286);
-    /* A field inside the lifted card takes the same step (see the shell card rules below). */
+    /* A field inside the lifted card takes one more step. */
     --shell-field-background: oklch(21% 0.005 286);
-    --shell-tab-active-border: color-mix(in oklab, var(--foreground) 10%, transparent);
-    --shell-tab-foreground-muted: color-mix(in oklab, var(--foreground) 62%, transparent);
-}
-
-:root[data-shell-variant="band"] {
-    --app-shell-ground: var(--shell-band-canvas);
-    --shell-rail-background: transparent;
-    --app-shell-drag-height: var(--app-shell-top-band-height);
 }
 
 @layer components {
-    /*
-     * The window band and the icon rail sit on the grey canvas (95–96%), where
-     * HeroUI's ghost hover (`--default`, 94%) nearly vanishes. Re-seat it the
-     * way the tinted sidebar did, so their buttons and tab hovers read. Light only: dark
-     * keeps HeroUI's own offset from its darker canvas.
-     */
-    [data-theme="light"] :is(.shell-window-band, .shell-rail),
-    [data-theme="default"] :is(.shell-window-band, .shell-rail),
-    .light :is(.shell-window-band, .shell-rail),
-    .default :is(.shell-window-band, .shell-rail) {
-        --default: oklch(91% 0.0013 286.4);
-        --default-hover: color-mix(
-            in oklab,
-            oklch(91% 0.0013 286.4) 96%,
-            oklch(0.2103 0.0059 285.89) 4%
-        );
+    .app-shell:has(> [data-app-layout]) {
+        --app-shell-ground: var(--shell-canvas);
     }
 
-    .shell-window-band {
-        display: flex;
-        height: var(--app-shell-top-band-height);
-        flex-shrink: 0;
-        align-items: center;
-    }
-
-    /*
-     * The traffic lights' segment, over the rail and the sidebar: exactly
-     * their width, so the tab rows after it start on the sidebar's divider.
-     * Back and Forward follow the traffic lights; the sidebar toggle ends the
-     * segment, one gutter short of the divider. The segment keeps that width
-     * while the sidebar is hidden, so the toggle never moves (OpenBot's).
-     */
-    .shell-window-band__lead {
-        display: flex;
-        width: calc(
-            var(--shell-card-gutter) + var(--shell-rail-width) + var(--shell-card-border-width) +
-                var(--app-sidebar-width, 240px)
-        );
+    .app-shell [data-slot="sidebar"] {
+        --sidebar-surface: var(--shell-canvas);
+        --sidebar-edge-outline: transparent;
+        /* HeroUI sizes the sidebar to the viewport; it fills the frame. */
         height: 100%;
-        flex-shrink: 0;
-        align-items: center;
-        gap: calc(var(--spacing) * 2);
-        padding-inline: var(--app-shell-traffic-lights-width) calc(var(--spacing) * 2);
-    }
-
-    .shell-window-band__lead > :last-child {
-        margin-inline-start: auto;
-    }
-
-    /*
-     * With two panes, the selected tab of the pane the window's commands do
-     * not act on reads muted, so the focused pane is always evident.
-     */
-    .shell-window-band .workspace-titlebar[data-split]
-        .workspace-tabs:not([data-focused])
-        .workspace-tab[data-active="true"] {
-        color: var(--muted);
-    }
-
-    /*
-     * Like Codex, the first tab sits one gutter right of its column's hairline,
-     * lined up with the controls below it (the browser toolbar's px-2), so the
-     * hairline reads as the column edge rather than the tab's border.
-     */
-    .shell-window-band > .workspace-titlebar {
-        --workspace-tab-height: var(--shell-tab-height);
-        --workspace-tab-width: var(--shell-tab-width);
-        min-width: 0;
-        height: 100%;
-        flex: 1;
-        padding-inline-start: var(--shell-band-inset-start);
-    }
-
-    /* Codex's window tabs: one step of air between tabs. */
-    .shell-window-band :is(.workspace-tabs, .workspace-tab-list) {
-        gap: var(--shell-tab-gap);
-    }
-
-    /* Resting tabs are bare tertiary text; hover lays a ghost fill without lifting the text. */
-    .shell-window-band .workspace-tab {
-        border-radius: var(--shell-tab-radius);
-        color: var(--shell-tab-foreground-muted);
-    }
-
-    @media (hover: hover) {
-        .shell-window-band .workspace-tab:not([data-active="true"], [data-selected="true"]):hover {
-            background: var(--shell-tab-hover);
-            color: var(--shell-tab-foreground-muted);
-        }
-    }
-
-    .shell-window-band
-        .workspace-tab[data-dragging="true"]:not([data-active="true"], [data-selected="true"]) {
-        background: var(--shell-tab-hover);
-        color: var(--shell-tab-foreground-muted);
-    }
-
-    /* Multi-selected, not shown: the shown tab's card, hairline, shadow and title. */
-    .shell-window-band .workspace-tab[data-selected="true"] {
-        background: var(--shell-tab-selected-background);
-        box-shadow:
-            0 0 0 0.5px var(--shell-tab-selected-border),
-            var(--shell-tab-active-shadow);
-        color: var(--shell-tab-foreground);
-    }
-
-    /*
-     * A dragged tab is opaque, as in Chrome: its translucent wash is laid over
-     * the band's own ground, so tabs it crosses never show through it. The
-     * shown tab is already the opaque card.
-     */
-    .shell-window-band
-        :is(.workspace-tab[data-dragging="true"], .workspace-tab-drag-layer > .workspace-tab):not(
-            [data-active="true"]
-        ) {
-        background:
-            linear-gradient(var(--shell-tab-hover), var(--shell-tab-hover)),
-            var(--app-shell-ground);
-    }
-
-    .shell-window-band
-        :is(.workspace-tab[data-dragging="true"], .workspace-tab-drag-layer > .workspace-tab)[data-selected="true"]:not(
-            [data-active="true"]
-        ) {
-        background:
-            linear-gradient(var(--shell-tab-selected-background), var(--shell-tab-selected-background)),
-            var(--app-shell-ground);
-    }
-
-    /* The selected tab is the card's own white, a half-pixel strong border, and shadow-sm. */
-    .shell-window-band .workspace-tab[data-active="true"] {
-        background: var(--shell-tab-active-background);
-        box-shadow:
-            0 0 0 0.5px var(--shell-tab-active-border),
-            var(--shell-tab-active-shadow);
-        color: var(--shell-tab-foreground);
-    }
-
-    .shell-window-band .workspace-tab > .button {
-        gap: var(--shell-tab-content-gap);
-        padding-inline: var(--shell-tab-inset-start) var(--shell-tab-inset-end);
-    }
-
-    .shell-window-band .workspace-tab__mark {
-        width: var(--shell-tab-mark-size);
-        height: var(--shell-tab-mark-size);
-    }
-
-    /* A cut-off title fades over its last 1rem instead of an ellipsis. */
-    .shell-window-band .workspace-tab__label[data-overflowing] {
-        mask-image: linear-gradient(to right, #000 calc(100% - 1rem), transparent);
-        text-overflow: clip;
-    }
-
-    .shell-window-band .workspace-tab__label[data-overflowing]:dir(rtl) {
-        mask-image: linear-gradient(to left, #000 calc(100% - 1rem), transparent);
-    }
-
-    .shell-window-band .workspace-tab__action {
-        inset-inline-end: var(--shell-tab-close-inset);
-    }
-
-    .shell-window-band
-        .workspace-tab:has(> .workspace-tab__action):is([data-active="true"], :hover, :focus-within)
-        > .button {
-        padding-inline-end: calc(var(--shell-tab-close-inset) + var(--shell-tab-close-size));
-    }
-
-    .shell-window-band .workspace-tab__action .close-button {
-        --close-hover: var(--shell-tab-hover);
-        width: var(--shell-tab-close-size);
-        height: var(--shell-tab-close-size);
-    }
-
-    .shell-window-band .workspace-tab__action .close-button svg {
-        width: var(--shell-tab-close-glyph);
-        height: var(--shell-tab-close-glyph);
-    }
-
-    /* The tab divider: 1px at 8% foreground, only between two resting tabs. */
-    .shell-window-band :is(.workspace-tab, .workspace-new-tab)::before {
-        inset-inline-start: calc(var(--shell-tab-gap) / -2 - 0.5px);
-        height: var(--shell-tab-separator-height);
-        background: var(--shell-tab-separator);
-    }
-
-    /*
-     * Codex's column hairlines: the tab divider above, continued at each content
-     * column's leading edge so every tab group sits on its column — the routed
-     * page's (the sidebar's 1px edge) and,
-     * in split mode, the right pane's row (it starts on the pane divider).
-     */
-    .shell-window-band > .workspace-titlebar,
-    .shell-window-band .workspace-tabs[data-pane="secondary"] {
-        position: relative;
-    }
-
-    .shell-window-band .workspace-tabs[data-pane="secondary"] {
-        padding-inline-start: var(--shell-band-inset-start);
-    }
-
-    .shell-window-band > .workspace-titlebar::before,
-    .shell-window-band .workspace-tabs[data-pane="secondary"]::before {
-        position: absolute;
-        top: 50%;
-        inset-inline-start: 0;
-        width: 1px;
-        height: var(--shell-tab-separator-height);
-        background: var(--shell-tab-separator);
-        content: "";
-        pointer-events: none;
-        transform: translateY(-50%);
-    }
-
-    [data-shell-variant="band"] .shell-window-band > .workspace-titlebar::before {
-        inset-inline-start: -1px;
-    }
-
-    /*
-     * The thin bar's controls: `sm` buttons drop to the tab's height, icon-only
-     * ones square with the chrome glyph (shell.css). Back and Forward keep
-     * their 16px glyph; a tab's own button and close button keep the tab's
-     * anatomy.
-     */
-    .shell-window-band .app-shell-band .shell-history {
-        --app-shell-band-icon-size: var(--shell-history-glyph-size);
-        gap: var(--shell-history-gap);
-    }
-
-    .shell-window-band .button.button--sm:not(.workspace-tab *) {
-        height: var(--shell-band-control-size);
-    }
-
-    .shell-window-band .button.button--sm.button--icon-only:not(.workspace-tab *) {
-        width: var(--shell-band-control-size);
-    }
-
-    [data-shell-variant="band"] .app-shell [data-slot="sidebar"] {
-        /* HeroUI sizes the sidebar to the viewport; below the band it fills its row. */
-        height: 100%;
-        /* The band holds the traffic lights, so the sidebar reserves no titlebar strip. */
-        --app-shell-titlebar-inset: 0px;
-    }
-
-    [data-shell-variant="band"]
-        .app-shell
-        [data-slot="sidebar"]
-        .app-shell-titlebar-strip {
-        display: none;
     }
 
     /* Dark lifts the card itself, so a field needs its own step and a hairline to read on it. */
-    :root:is([data-theme="dark"], .dark)[data-shell-variant="band"] .app-shell [data-app-layout] {
+    :root:is([data-theme="dark"], .dark) .app-shell [data-app-layout] {
         --field-background: var(--shell-field-background);
         --field-border: var(--field-edge);
         --border-width-field: 0.5px;
     }
 
-    /*
-     * The web has no shell card, so dark paints a field and the card it sits on
-     * the same `--surface`: an editable field in a settings row vanished into
-     * its row. The desktop's hairline, without its step.
-     */
-    :root:is([data-theme="dark"], .dark):not([data-shell-variant]) {
-        --field-border: var(--field-edge);
-        --border-width-field: 0.5px;
-    }
-
-    /*
-     * In a web settings row the hairline alone left a text field reading as an
-     * outline beside the filled Select in the same box. The row's fields take
-     * the desktop's step too, so every control in a settings card has a fill.
-     */
-    :root:is([data-theme="dark"], .dark):not([data-shell-variant]) .settings-frame .item-card__action {
-        --field-background: var(--shell-field-background);
-    }
-
-    /* One rounded card, inset from the canvas beside the rail, holds sidebar and content. */
-    [data-shell-variant="band"] .app-shell .app-shell-body {
-        padding-inline: var(--shell-card-gutter);
-        padding-block-end: var(--shell-card-gutter);
-    }
-
-    /* The rail takes the window-side gutter, so its icons center on the canvas column the eye sees. */
-    [data-shell-variant="band"] .app-shell .shell-rail {
-        width: calc(var(--shell-rail-width) + var(--shell-card-gutter));
-        margin-inline-start: calc(var(--shell-card-gutter) * -1);
-    }
-
-    [data-shell-variant="band"] .app-shell [data-app-layout] {
+    .app-shell .app-shell-main {
         --background: var(--shell-card);
         --color-background: var(--background);
         --sidebar-surface: var(--shell-card);
+        position: relative;
+        display: flex;
+        height: 100%;
+        min-height: 0;
+        flex-direction: column;
         overflow: hidden;
-        border: var(--shell-card-border-width) solid var(--shell-card-border);
-        /*
-         * Plain circular corners. The theme's global superellipse(1.5) is
-         * squarer than a circle, so a 16px corner drew a curve spanning only
-         * ~8px and never read as nested in the window's; round spans its full
-         * radius, and matches the native browser view's circular clip.
-         */
-        corner-shape: round;
-        border-radius: var(--shell-card-radius);
         background-color: var(--shell-card);
-        box-shadow: var(--shell-card-shadow);
+    }
+
+    @media (width >= 48rem) {
+        .app-shell [data-app-layout] > .app-layout__body > .app-layout__main {
+            padding: var(--shell-card-gutter);
+            padding-inline-start: 0;
+            overflow: hidden;
+        }
+
+        .app-shell [data-app-layout][data-state="collapsed"] > .app-layout__body > .app-layout__main {
+            padding-inline-start: var(--shell-card-gutter);
+        }
+
+        .app-shell .app-shell-main {
+            border: var(--shell-card-border-width) solid var(--shell-card-border);
+            /*
+             * Plain circular corners. The theme's global superellipse(1.5) is
+             * squarer than a circle and never read as nested in the window's;
+             * round matches the native browser view's circular clip too.
+             */
+            corner-shape: round;
+            border-radius: var(--shell-card-radius);
+            box-shadow: var(--shell-card-shadow);
+        }
+    }
+
+    /* The page's own top bar, in the card (`ShellTopbar`, filled by `PageBand`). */
+    .app-shell-topbar {
+        display: flex;
+        height: var(--app-shell-band-height);
+        flex-shrink: 0;
+        align-items: center;
+        gap: calc(var(--spacing) * 3);
+        padding-inline: calc(var(--spacing) * 4) calc(var(--spacing) * 2);
+        border-block-end: 1px solid var(--border);
+    }
+
+    .app-shell-topbar:has(> .shell-history) {
+        padding-inline-start: calc(var(--spacing) * 2);
     }
 
     /*
-     * Inside the band card the lead gets the same air above it as the rows' side inset: the
-     * first row, or a group label or search field when one leads (desktop Settings) and not
-     * the row under it.
+     * The sidebar toggle, Back and Forward, right after the traffic lights. The
+     * same three controls stand in the page header while the sidebar is hidden,
+     * at the same place in the window, so hiding it moves nothing.
      */
-    [data-shell-variant="band"]
-        .app-shell
-        :is([data-slot="sidebar-content"]:not(.settings-rail), .settings-rail-lead)
-        > [data-slot="sidebar-group"]:first-child
-        [data-slot="sidebar-menu-item"]:first-child,
-    [data-shell-variant="band"]
-        .app-shell
-        :is([data-slot="sidebar-content"]:not(.settings-rail), .settings-rail-lead)
-        > [data-slot="sidebar-group"]:first-child
-        > :is([data-slot="sidebar-group-label"], .search-field):first-child {
-        margin-block-start: calc(var(--spacing-compact) * 3);
+    .window-controls {
+        --shell-control-size: 1.75rem;
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        gap: 2px;
+        padding-inline-start: var(--app-shell-traffic-lights-width);
     }
 
-    [data-shell-variant="band"]
-        .app-shell
-        :is([data-slot="sidebar-content"]:not(.settings-rail), .settings-rail-lead)
-        > [data-slot="sidebar-group"]:first-child:has(> [data-slot="sidebar-group-label"])
-        [data-slot="sidebar-menu-item"]:first-child {
-        margin-block-start: 0;
+    .app-shell-topbar:has(> .window-controls) {
+        padding-inline-start: 0;
     }
 
-    [data-shell-variant="band"] .app-shell [data-slot="sidebar"] {
-        --default: var(--shell-card-row-fill);
-        --default-hover: var(--shell-card-row-fill-hover);
-        --sidebar-edge-outline: var(--shell-band-divider);
+    .live-dialog-bar {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--spacing) * 2);
+    }
+
+    /* A view that fills the window starts its title past the traffic lights. */
+    html.macos-electron dialog:modal > .live-dialog-bar {
+        padding-inline-start: calc(
+            var(--app-shell-traffic-lights-width) - var(--spacing) * 3
+        );
+    }
+
+    .app-shell-topbar > .window-controls {
+        padding-inline-start: calc(
+            var(--app-shell-traffic-lights-width) - var(--shell-card-gutter) -
+                var(--shell-card-border-width)
+        );
+    }
+
+    .shell-history {
+        gap: 2px;
+    }
+
+    .window-controls .button.button--icon-only {
+        width: var(--shell-control-size);
+        height: var(--shell-control-size);
+    }
+
+    /*
+     * With two panes, the header of the one the window's commands do not act
+     * on reads muted, so the focused pane is always evident.
+     */
+    .desktop-pane-group:has([data-desktop-pane="secondary"])
+        .desktop-pane:not([data-focused])
+        [data-topbar-slot] {
+        opacity: 0.6;
     }
 
     /*
@@ -5142,8 +4506,99 @@
      */
     .chat-composer-dock {
         flex-shrink: 0;
-        padding-inline: calc(var(--spacing) * 3);
+        padding-inline: max(calc(var(--spacing) * 3), var(--chat-column-margin));
         padding-block-end: calc(var(--spacing) * 2);
+    }
+
+    /*
+     * A chat reads in one centred column: the transcript and the composer under
+     * it share both edges, and the scroller still spans the page, so the wheel
+     * works over the margins. A page narrower than the column keeps its gutter.
+     */
+    .chat-footer-surface {
+        --chat-column-margin: calc((100% - var(--chat-column-width)) / 2);
+    }
+
+    .chat-column {
+        padding-inline: max(calc(var(--spacing) * 5), var(--chat-column-margin));
+    }
+
+    /*
+     * The line under a Task's title (features/tasks/task-place-line.tsx): where
+     * its Agent works at the start, what it has made at the end. When the facts
+     * run out of room the last ones wrap out of sight whole, so the repo and
+     * branch always read.
+     */
+    .task-place-line,
+    .task-panel__bar {
+        display: flex;
+        min-width: 0;
+        height: 2.25rem;
+        flex-shrink: 0;
+        align-items: center;
+        border-block-end: 1px solid var(--separator);
+    }
+
+    /* The panel's tabs stand on the same line, so the two rules meet. */
+    .task-panel__bar {
+        gap: calc(var(--spacing) * 1);
+        padding-inline: calc(var(--spacing) * 2);
+    }
+
+    .task-place-line {
+        gap: calc(var(--spacing) * 3);
+        padding-inline: calc(var(--spacing) * 4) calc(var(--spacing) * 2);
+        color: var(--muted);
+        font-size: var(--text-sm);
+    }
+
+    .task-place-line__facts {
+        display: flex;
+        min-width: 0;
+        height: 1.25rem;
+        flex: 1 1 0;
+        flex-wrap: wrap;
+        gap: 0 calc(var(--spacing) * 3.5);
+        overflow: hidden;
+        container-type: inline-size;
+        line-height: 1.25rem;
+    }
+
+    .task-place-line__fact {
+        display: flex;
+        min-width: 0;
+        max-width: 46cqi;
+        align-items: center;
+        gap: calc(var(--spacing) * 1.5);
+
+        > dt {
+            flex-shrink: 0;
+        }
+
+        > dd {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+
+    .task-place-line__work {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        gap: calc(var(--spacing) * 1);
+    }
+
+    .task-place-line__button {
+        --button-fg: var(--muted);
+        gap: calc(var(--spacing) * 1.5);
+        padding-inline: calc(var(--spacing) * 2);
+        font-weight: 400;
+        font-variant-numeric: tabular-nums;
+
+        &:hover {
+            --button-fg: var(--foreground);
+        }
     }
 
     /*
@@ -5215,7 +4670,7 @@
      * samples the scrolling transcript even under the composer. Keep the
      * whole measured footer solid, including the typing strip and replies.
      */
-    .app-shell:has(.workspace-tab[data-kind="browser"][data-active="true"]) .transcript-edge-blur {
+    .app-shell:has([data-browser-page]) .transcript-edge-blur {
         &[data-side="bottom"] {
             --edge-solid: var(--chat-footer-height, 0px);
         }
@@ -6261,11 +5716,7 @@
 
     .issue-prose.markdown {
         font-size: var(--text-base);
-        line-height: 1.6;
-    }
-
-    .issue-prose > .markdown__block + .markdown__block {
-        margin-block-start: calc(var(--spacing) * 3);
+        line-height: var(--prose-leading);
     }
 
     .issue-activity {
@@ -6738,17 +6189,17 @@
     }
 
     /* The agent panel's tab row and a Captain chat's Task tabs: bare tabs on the page ground, glyph and count spaced off the label. */
-    :is(.agent-panel__tabs, .captain-tabs) :is(.tabs__list-container, .tabs__list) {
+    .agent-panel__tabs :is(.tabs__list-container, .tabs__list) {
         background: transparent;
         padding: 0;
     }
 
-    :is(.agent-panel__tabs, .captain-tabs) .tabs__list {
+    .agent-panel__tabs .tabs__list {
         width: fit-content;
         min-width: 0;
     }
 
-    :is(.agent-panel__tabs, .captain-tabs) .tabs__tab {
+    .agent-panel__tabs .tabs__tab {
         flex: none;
         width: auto;
         height: calc(var(--spacing) * 7);
@@ -6757,28 +6208,13 @@
         font-size: var(--text-sm);
     }
 
-    :is(.agent-panel__tabs, .captain-tabs) .tabs__indicator {
+    .agent-panel__tabs .tabs__indicator {
         background: var(--default);
         box-shadow: none;
         border-radius: calc(var(--radius) * 1.5);
     }
 
     /* A Captain chat's Task tabs: the row sits on the chat column, and each panel is a whole chat. */
-    .captain-tabs {
-        min-width: 0;
-        min-height: 0;
-        flex: 1;
-        gap: 0;
-    }
-
-    .captain-tabs > .tabs__panel {
-        display: flex;
-        min-height: 0;
-        flex: 1;
-        margin-top: 0;
-        padding: 0;
-    }
-
     /* The rules file opens right under its edit line, not a page's top margin. */
     .agent-panel__tabs .artifact-document {
         padding-block: 0 calc(var(--spacing) * 6);
@@ -7243,7 +6679,7 @@
     .artifact-document__prose {
         color: var(--foreground);
         font-size: var(--text-base);
-        line-height: 1.6;
+        line-height: var(--prose-leading);
         overflow-wrap: anywhere;
         white-space: pre-wrap;
         outline: none;
@@ -7326,13 +6762,12 @@
             color: var(--muted);
         }
 
-        /* Inline code: the guidelines' 7% ink tint over whatever it sits on. */
         & code {
-            padding: 0.1em 0.35em;
-            border-radius: calc(var(--radius) * 0.75);
-            background: color-mix(in oklab, var(--foreground) 7%, transparent);
+            padding: 0.05em 0.25em;
+            border-radius: calc(var(--radius) * 0.5);
+            background: color-mix(in oklab, var(--foreground) var(--inline-code-tint), transparent);
             font-family: var(--font-mono);
-            font-size: 0.85em;
+            font-size: var(--inline-code-size);
         }
 
         & pre {
@@ -7699,7 +7134,7 @@
     }
 
     .focus-room,
-    :is(.agent-panel__tabs, .captain-tabs) .tabs__list-container__scroller {
+    .agent-panel__tabs .tabs__list-container__scroller {
         margin: calc(var(--focus-ring-room) * -1);
         padding: var(--focus-ring-room);
     }

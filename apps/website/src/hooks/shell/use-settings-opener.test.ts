@@ -1,19 +1,17 @@
 import { expect, test } from 'bun:test';
-import { openSettingsTab } from './use-settings-opener.ts';
+import { app, paneWindow } from '../../test-support/desktop-panes.ts';
+import { openSettingsPage } from './use-settings-opener.ts';
 
-test('the Settings button: the singleton on a plain press, a tab beside the left pane’s on a modified one', () => {
-    const calls: unknown[][] = [];
-    const tabs = {
-        openSettings: (...args: unknown[]) => calls.push(['openSettings', ...args]),
-        openTab: (...args: unknown[]) => calls.push(['openTab', ...args]),
-    };
-    const settings = { kind: 'app', path: '/s/acme/settings' };
-    openSettingsTab(tabs, settings.path, 'auto');
-    openSettingsTab(tabs, settings.path, 'backgroundTab');
-    openSettingsTab(tabs, settings.path, 'newTab');
-    expect(calls).toEqual([
-        ['openSettings', settings],
-        ['openTab', null, settings, { background: true }],
-        ['openTab', null, settings, { background: false }],
-    ]);
+test('the Settings button opens Settings on the left, or where a modified press asks', () => {
+    const { newWindows, panes, shown } = paneWindow();
+    const { path } = app('settings');
+    openSettingsPage(panes, path, 'right');
+    openSettingsPage(panes, path, 'auto');
+    openSettingsPage(panes, path, 'newWindow');
+    expect(shown()).toEqual({
+        focused: 'primary',
+        primary: 'inbox [settings]',
+        secondary: '[settings]',
+    });
+    expect(newWindows).toEqual([path]);
 });

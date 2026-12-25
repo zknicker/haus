@@ -8,7 +8,7 @@ import { useAgents } from '../../../hooks/members/use-agents.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { agentPanelBodyClass } from '../agent-panel-layout.ts';
 import { canOpenCaptainDrill, captainPanelTabs } from '../agent-panel-model.ts';
-import { setAgentPanelView, useAgentPanelState } from '../agent-panel-store.ts';
+import { useCaptainPanel } from '../use-captain-panel.ts';
 import { CaptainAgentsMd } from './captain-agents-md.tsx';
 import { CaptainDrillIn } from './captain-drill-in.tsx';
 import { CaptainIssues } from './captain-issues.tsx';
@@ -27,10 +27,9 @@ export function CaptainPanel({
     const detail = useAgent(server.id, agentId).data;
     const listed = useAgents(server.id).data?.find((candidate) => candidate.id === agentId);
     const agent = detail ?? listed;
-    const { view } = useAgentPanelState(panelKey);
+    const { showView, view } = useCaptainPanel(panelKey);
     const drill = view.drill && canOpenCaptainDrill(view.drill, server.role) ? view.drill : null;
     const openIssues = useIssueList(server.id, captainIssueFilters(agentId).assignedOpen).data;
-    const showView = (next: typeof view) => setAgentPanelView(panelKey, next);
     const issueDrill = view.issue ? (
         <IssueDrillIn
             backLabel={view.tab === 'issues' ? 'Issues' : 'Overview'}

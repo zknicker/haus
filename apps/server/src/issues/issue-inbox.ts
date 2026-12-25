@@ -8,12 +8,15 @@ import {
     type IssueActor,
 } from '@haus/api';
 import { and, eq, isNull, like, or } from 'drizzle-orm';
+import { targetForChat } from '../agent-api/message-view.ts';
 import { inboxWork } from '../agent-delivery/inbox-work.ts';
+import type { HausDatabase } from '../postgres/connection.ts';
 import {
     agentInboxTable,
     agentsTable,
     issueCommentsTable,
     issueEventsTable,
+    issuesTable,
     serverMembershipsTable,
     tasksTable,
 } from '../postgres/schema.ts';
@@ -68,6 +71,7 @@ export async function queueIssueWakes(
                   } satisfies AgentIssueAssignment)
                 : ({
                       ...base,
+                      ...(await readAskedIn(tx, { agentId, issueId: issue.id, serverId })),
                       change: await readEventChange(tx, serverId, wake),
                   } satisfies AgentIssueEvent);
         await inboxWork.enqueue(tx, {
@@ -180,6 +184,28 @@ export async function activeAgent(tx: IssueTx, serverId: string, agentId: string
     return rows.length > 0;
 }
 
+async function readAskedIn(
+    tx: IssueTx,
+    input: { agentId: string; issueId: string; serverId: string }
+) {
+    const [issue] = await tx
+        .select({ chatId: issuesTable.originChatId, messageId: issuesTable.originMessageId })
+        .from(issuesTable)
+        .where(
+            and(
+                eq(issuesTable.serverId, input.serverId),
+                eq(issuesTable.id, input.issueId),
+                eq(issuesTable.creatorAgentId, input.agentId)
+            )
+        )
+        .limit(1);
+    if (!(issue?.chatId && issue.messageId)) {
+        return {};
+    }
+    const target = await targetForChat(tx, input.serverId, issue.chatId);
+    return { askedIn: { messageId: issue.messageId, target } };
+}
+
 async function readEventChange(tx: IssueTx, serverId: string, wake: IssueWake) {
     const eventId = wake.identity.split(':')[2] ?? '';
     const [comment] = await tx
@@ -219,7 +245,11 @@ async function readEventChange(tx: IssueTx, serverId: string, wake: IssueWake) {
     } satisfies AgentIssueEventChange;
 }
 
-export async function actorLabel(tx: IssueTx, serverId: string, actor: IssueActor | null) {
+export async function actorLabel(
+    tx: Pick<HausDatabase, 'select'>,
+    serverId: string,
+    actor: IssueActor | null
+) {
     if (actor?.kind === 'user') {
         const [member] = await tx
             .select({ handle: serverMembershipsTable.handle })
