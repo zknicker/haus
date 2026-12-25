@@ -36,7 +36,7 @@ export function MessageReactionActions({
                     })
                 }
             >
-                <span className="text-[16px] leading-none">{emoji}</span>
+                <span className="text-lg leading-none">{emoji}</span>
             </ChatMessage.Action>
         </ActionTooltip>
     ));

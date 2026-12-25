@@ -7,6 +7,7 @@ import { herouiOverlayState } from './heroui-overlay-state.mjs';
 import { herouiSpacingOverride } from './heroui-spacing-override.mjs';
 import { hugeiconsProOnly } from './hugeicons-pro-only.mjs';
 import { loadingMarkOnly } from './loading-mark-only.mjs';
+import { noLiteralTextSize } from './no-literal-text-size.mjs';
 import { processBoundary } from './process-boundary.mjs';
 import { queryBroadRefetch } from './query-broad-refetch.mjs';
 import { queryPolicy } from './query-policy.mjs';
@@ -28,6 +29,7 @@ export default {
         'heroui-spacing-override': herouiSpacingOverride,
         'hugeicons-pro-only': hugeiconsProOnly,
         'loading-mark-only': loadingMarkOnly,
+        'no-literal-text-size': noLiteralTextSize,
         'process-boundary': processBoundary,
         'query-broad-refetch': queryBroadRefetch,
         'query-policy': queryPolicy,

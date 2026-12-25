@@ -79,6 +79,10 @@
     var(--transcript-bubble-padding-block) + var(--transcript-bubble-line-height) / 2
   );
   --transcript-bubble-gap: var(--spacing);
+  /* Agent prose, Issues and documents: more line than chrome, so long replies read easily. */
+  --prose-leading: 1.6;
+  --inline-code-size: 0.9em;
+  --inline-code-tint: 5%;
   --transcript-name-ink: 82%;
   /* Dark Agent bubbles: a soft step above the canvas, not a slab. */
   --transcript-agent-bubble-lift: 9%;
@@ -1564,6 +1568,16 @@
         --transcript-avatar-gap: 0px;
         --transcript-rail: 0px;
         --transcript-bubble-max-width: 100%;
+        --transcript-bubble-leading: var(--prose-leading);
+    }
+
+    /* Body text a step under full ink, so headings and bold carry the skim. */
+    .chat-transcript-turn[data-bubble-tone="prose"] .transcript-bubble .chat-markdown {
+        color: color-mix(in oklab, var(--foreground) 88%, transparent);
+
+        & :is(h1, h2, h3, h4, h5, h6, strong) {
+            color: var(--foreground);
+        }
     }
 
     .chat-transcript-turn[data-bubble-tone="prose"] .run-steps {
@@ -2319,6 +2333,43 @@
         transition: none;
     }
 
+    /*
+     * Rendered Markdown uses the text's own size for everything but h1 and h2,
+     * which take the one step up. HeroUI sets h3 at `text-sm`, which is smaller
+     * than our reading text, and gives list items their own line height.
+     */
+    .markdown :is(h1, h2, h3, h4, h5, h6) {
+        margin-block-end: calc(var(--spacing) * 1.5);
+        font-size: 1em;
+        font-weight: 600;
+        line-height: 1.4;
+    }
+
+    .markdown :is(h1, h2) {
+        font-size: var(--text-lg);
+    }
+
+    /* Each block is its own wrapper, so HeroUI's first-child reset strips every heading's top margin. */
+    .markdown > .markdown__block:not(:first-child) > :is(h1, h2, h3, h4, h5, h6):first-child {
+        margin-block-start: calc(var(--spacing) * 6);
+    }
+
+    .markdown li {
+        line-height: inherit;
+    }
+
+    .markdown :is(ul, ol) > li:not(:last-child) {
+        margin-block-end: calc(var(--spacing) * 1.5);
+    }
+
+    .markdown li > :is(ul, ol) {
+        margin-block-start: calc(var(--spacing) * 1.5);
+    }
+
+    .markdown ul li::marker {
+        color: color-mix(in oklab, var(--muted) 80%, transparent);
+    }
+
     /* Inside markers strand loose-list paragraphs below their numbers (Pro beta.9/10).
      * Remove when upstream Markdown uses outside markers with a matching gutter. */
     .markdown :is(ul, ol) {
@@ -2359,13 +2410,13 @@
 
     /*
      * HeroUI resets each block's last child, so the block gap lives here. It
-     * is the transcript's paragraph step (×2, about half a line): smaller than
-     * the gap between messages, larger than the gap between list items.
+     * is the paragraph step (×3, about half a line): smaller than
+     * the gap above a heading, larger than the gap between list items.
      */
-    .chat-markdown
+    .markdown
         > .markdown__block:not(:last-child)
         > :is(p, ul, ol, .chat-markdown-table, .code-block):last-child {
-        margin-bottom: calc(var(--spacing, 0.25rem) * 2);
+        margin-bottom: calc(var(--spacing, 0.25rem) * 3);
     }
 
     /*
@@ -2459,8 +2510,11 @@
     }
 
     .markdown__inline-code {
+        padding: 0.05em 0.25em;
+        border-radius: calc(var(--radius) * 0.5);
         /* Composite over the message's resting or hovered surface in either theme. */
-        background-color: color-mix(in oklab, var(--foreground) 7%, transparent);
+        background-color: color-mix(in oklab, var(--foreground) var(--inline-code-tint), transparent);
+        font-size: var(--inline-code-size);
     }
 
     /*
@@ -5662,11 +5716,7 @@
 
     .issue-prose.markdown {
         font-size: var(--text-base);
-        line-height: 1.6;
-    }
-
-    .issue-prose > .markdown__block + .markdown__block {
-        margin-block-start: calc(var(--spacing) * 3);
+        line-height: var(--prose-leading);
     }
 
     .issue-activity {
@@ -6629,7 +6679,7 @@
     .artifact-document__prose {
         color: var(--foreground);
         font-size: var(--text-base);
-        line-height: 1.6;
+        line-height: var(--prose-leading);
         overflow-wrap: anywhere;
         white-space: pre-wrap;
         outline: none;
@@ -6712,13 +6762,12 @@
             color: var(--muted);
         }
 
-        /* Inline code: the guidelines' 7% ink tint over whatever it sits on. */
         & code {
-            padding: 0.1em 0.35em;
-            border-radius: calc(var(--radius) * 0.75);
-            background: color-mix(in oklab, var(--foreground) 7%, transparent);
+            padding: 0.05em 0.25em;
+            border-radius: calc(var(--radius) * 0.5);
+            background: color-mix(in oklab, var(--foreground) var(--inline-code-tint), transparent);
             font-family: var(--font-mono);
-            font-size: 0.85em;
+            font-size: var(--inline-code-size);
         }
 
         & pre {

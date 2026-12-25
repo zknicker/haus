@@ -160,7 +160,7 @@ function ReducedLaunch({ item, onDone }: { item: ChatTypingLaunch; onDone: () =>
 }
 
 const faceClassName =
-    'block select-none text-[20px] leading-none [font-family:"Apple_Color_Emoji","Segoe_UI_Emoji","Noto_Color_Emoji",sans-serif]';
+    'block select-none text-xl leading-none [font-family:"Apple_Color_Emoji","Segoe_UI_Emoji","Noto_Color_Emoji",sans-serif]';
 
 function measureDotsCenter(strip: HTMLElement | null, dots: HTMLElement | null) {
     if (!(strip && dots)) {

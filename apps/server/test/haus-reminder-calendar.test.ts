@@ -1,6 +1,11 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
-import { listReminders, scheduleReminder, tickReminders } from '../src/reminders/reminders.ts';
+import {
+    listReminders,
+    scheduleReminder,
+    snoozeReminder,
+    tickReminders,
+} from '../src/reminders/reminders.ts';
 import { testSqlAgentHome } from './agent-home.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
@@ -130,4 +135,71 @@ test('a reminder zone must be a canonical IANA name, stored in its canonical cas
         now
     );
     expect(utc.reminder).toMatchObject({ fireAt: '2026-10-09T09:00:00.000Z', timezone: 'UTC' });
+});
+
+test.each([
+    {
+        case: 'pulled ahead of its slot stands in for that day',
+        firedAt: '2026-10-13T11:30:00.000Z',
+        nextFireAt: '2026-10-20T13:00:00.000Z',
+        snooze: { at: '2026-10-13T11:00:00.000Z', by: '30m' },
+        startAt: '2026-10-12T12:00:00.000Z',
+    },
+    {
+        case: 'pulled ahead but fired late still moves to the following slot',
+        firedAt: '2026-10-13T15:00:00.000Z',
+        nextFireAt: '2026-10-20T13:00:00.000Z',
+        snooze: { at: '2026-10-13T11:00:00.000Z', by: '30m' },
+        startAt: '2026-10-12T12:00:00.000Z',
+    },
+    {
+        case: 'pushed past its slot keeps the following one',
+        firedAt: '2026-10-13T14:30:00.000Z',
+        nextFireAt: '2026-10-20T13:00:00.000Z',
+        snooze: { at: '2026-10-13T12:30:00.000Z', by: '2h' },
+        startAt: '2026-10-12T12:00:00.000Z',
+    },
+    {
+        case: 'fired the evening before keeps the slot on its own day',
+        firedAt: '2026-10-13T01:00:00.000Z',
+        nextFireAt: '2026-10-13T13:00:00.000Z',
+        snooze: { at: '2026-10-12T23:00:00.000Z', by: '2h' },
+        startAt: '2026-10-12T12:00:00.000Z',
+    },
+])('a snoozed weekly reminder $case', async ({ firedAt, nextFireAt, snooze, startAt }) => {
+    const at = (time: string) => ({ now: () => new Date(time) });
+    const { reminder } = await scheduleReminder(
+        connection.db,
+        agentId,
+        {
+            anchorChatId: chatId,
+            anchorMessageId,
+            commandId: `snoozed-weekly-${firedAt}`,
+            repeat: 'weekly:tue@09:00',
+            serverId,
+            timezone: 'America/New_York',
+            title: 'Weekly digest',
+        },
+        at(startAt)
+    );
+    await snoozeReminder(
+        connection.db,
+        agentId,
+        {
+            commandId: `snoozed-weekly-snooze-${firedAt}`,
+            duration: snooze.by,
+            expectedVersion: reminder.version,
+            reminderId: reminder.id,
+            serverId,
+        },
+        at(snooze.at)
+    );
+
+    await tickReminders(connection.db, at(firedAt));
+
+    const reminders = await listReminders(connection.db, {
+        actor: { agentId, kind: 'agent' },
+        serverId,
+    });
+    expect(reminders.find(({ id }) => id === reminder.id)?.fireAt).toBe(nextFireAt);
 });

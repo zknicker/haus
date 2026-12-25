@@ -54,6 +54,8 @@ not looked up yet.
 
 - Chrome is 13px (`sm`), reading text is 14px (`base`), and 12px (`xs`) is for chips, badges,
   timestamps and trace evidence, never prose. No literal font sizes.
+- Headings in messages and Issues are the text's own size in semibold, set apart by the space above
+  them. Only h1 and h2 go one step up, to `lg`.
 - Sentence case everywhere, except the turn trace's uppercase micro labels.
 - Empty states carry no instructions. Resting sidebar rows show no timestamps.
 - Show a Task's title, never its short id.
