@@ -68,6 +68,10 @@ export class CodexFailures {
     }
 }
 
+export function outgrewContext({ codexErrorInfo, message }: CodexError) {
+    return codexErrorInfo === 'contextWindowExceeded' && !message.startsWith(compacting);
+}
+
 export function refusesAccess(info: unknown) {
     const status = statusOf(info);
     return info === 'unauthorized' || status === 401 || status === 403;
