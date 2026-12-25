@@ -25,6 +25,8 @@ export class CodexRpcError extends Error {
     }
 }
 
+const stoppedText = 'The agent stopped unexpectedly.';
+
 export type CodexRpc = ReturnType<typeof startCodexRpc>;
 
 export function startCodexRpc(input: {
@@ -46,6 +48,7 @@ export function startCodexRpc(input: {
     const awaited = new Map<string, (params: unknown) => void>();
     let nextId = 0;
     let alive = true;
+    let closing = false;
 
     const send = (message: object) => {
         child.stdin.write(`${JSON.stringify(message)}\n`);
@@ -109,7 +112,10 @@ export function startCodexRpc(input: {
     });
     const exited = child.exited.then((code) => {
         alive = false;
-        const error = new Error(`The Codex app-server exited with code ${code}.`);
+        if (!closing) {
+            input.log(`The Codex app-server exited with code ${code}.`);
+        }
+        const error = new Error(stoppedText);
         for (const pending of waiting.values()) {
             pending.reject(error);
         }
@@ -123,6 +129,7 @@ export function startCodexRpc(input: {
             return alive;
         },
         async close() {
+            closing = true;
             child.kill('SIGKILL');
             await exited;
         },
@@ -154,7 +161,7 @@ export function startCodexRpc(input: {
         },
         request(method: string, params: object) {
             if (!alive) {
-                return Promise.reject(new Error('The Codex app-server is not running.'));
+                return Promise.reject(new Error(stoppedText));
             }
             nextId += 1;
             const pending = Promise.withResolvers<unknown>();
