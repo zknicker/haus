@@ -107,6 +107,42 @@ test('an idle Captain is compacted once its prompt cache is about to expire, and
     expect(last.includes('made-by-openai')).toBe(true);
 });
 
+test('a message that arrives while an idle Captain is being compacted waits, and is answered from the result', async () => {
+    setSystemTime(new Date(Date.now() - 54 * 60_000));
+    const begun = Promise.withResolvers<void>();
+    const finish = Promise.withResolvers<void>();
+    const rig = await codexRig({
+        answer: inTurn(
+            () => says('msg_1', 'Read it all.', 210_000),
+            async () => {
+                begun.resolve();
+                await finish.promise;
+                return compacted();
+            },
+            () => says('msg_2', 'Still here.')
+        ),
+    });
+    rig.harness.setIdleCompaction(true);
+    const session = await rig.open(undefined, { policy: captainPolicy });
+    const turn = await session.startTurn({ prompt: 'Read a lot.', signal: live() });
+    await eventsOf(turn.events);
+    setSystemTime();
+    const sessionId = await session.detach();
+    await begun.promise;
+
+    const woken = await rig.harness.factory(rig.launch({ policy: captainPolicy })).openSession({
+        onCompactionWait: finish.resolve,
+        resumeFrom: sessionId,
+        sessionId: 'agt_1-1',
+    });
+    const next = await woken.startTurn({ prompt: 'Hello again.', signal: live() });
+    expect((await eventsOf(next.events)).at(-1)?.type).toBe('turn-finish');
+    const last = JSON.stringify(rig.openAi.requests.at(-1)?.input);
+    expect(last).toContain('made-by-openai');
+    expect(last).toContain('Hello again.');
+    expect(rig.openAi.requests).toHaveLength(3);
+});
+
 const read = { content: [{ text: 'read', type: 'text' as const }], isError: false };
 
 const compacted = () =>
@@ -122,7 +158,7 @@ test('a conversation too long for the model is compacted, and the same message i
     const turn = await session.startTurn({
         context: {
             changes: '',
-            current: { conversation: null, memory: 'Ada likes herons.', rules: null },
+            current: { memory: 'Ada likes herons.', rules: null },
         },
         prompt: 'Which bird is it?',
         signal: live(),

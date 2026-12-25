@@ -14,11 +14,11 @@ import { cleanups } from '../runner-test-server.ts';
 import type { TurnEvent } from '../turn/turn-event.ts';
 import { createPiHarness } from './pi-driver.ts';
 
-export function fauxHarness(responses: FauxResponseStep[]) {
+export function fauxHarness(responses: FauxResponseStep[], contextWindow = 500_000) {
     const faux = fauxProvider({
         models: [
             { id: 'faux-1', reasoning: true },
-            { contextWindow: 500_000, id: 'gpt-faux' },
+            { contextWindow, id: 'gpt-faux' },
         ],
     });
     faux.setResponses(responses);

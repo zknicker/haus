@@ -5,6 +5,7 @@ import type {
     RunnerSessionPolicy,
 } from '@haus/api';
 import type { RunTools } from '../run-context.ts';
+import type { CarriedHistory } from './carried-history.ts';
 import type { HarnessContext } from './context-snapshot.ts';
 import type { TurnEvent } from './turn-event.ts';
 
@@ -50,6 +51,7 @@ export interface RuntimeDriver {
 }
 
 export interface OpenSessionOptions {
+    readonly history?: CarriedHistory;
     readonly onCompactionWait?: () => void;
     readonly onSlotWait?: (waitedMs: number) => void;
     readonly resumeFrom: string | undefined;
@@ -60,9 +62,8 @@ export interface OpenSessionOptions {
 export interface StandingContext {
     readonly changes: string;
     readonly current: {
-        readonly conversation: string | null;
         readonly memory: string | null;
-        readonly rules: string | null;
+        readonly rules: string | null | undefined;
     };
 }
 

@@ -36,10 +36,12 @@ export async function readAgentContext(input: ContextReader) {
             return null;
         }),
     ]);
+    const read = rules.filter((file) => file !== null);
     return {
+        hasEveryRule: read.length === rules.length,
         memory: memory ?? null,
         policy: session,
-        rules: rules.filter((file) => file !== null),
+        rules: read,
         skillNotice,
         skills: skills ?? [],
     };

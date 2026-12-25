@@ -2,13 +2,11 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Message } from '@earendil-works/pi-ai';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { createRegistry, Harness, LiveDoc } from '@earendil-works/pi-durable';
-import { textOf } from '../tools/tool-journal.ts';
+import type { CarriedHistory, HistoryEntry } from '../turn/carried-history.ts';
 import { noAmbientAuth } from './pi-models.ts';
 import { openPiStorage } from './pi-storage.ts';
 
 const context = BACKGROUND_CONTEXT;
-const shortToolResult = 2000;
-const longestTail = 500_000;
 
 export async function readPiConversation(agentDir: string, nativeSessionId: string) {
     const storage = await openPiStorage(agentDir, { nativeSessionId, resume: true });
@@ -27,54 +25,50 @@ export async function readPiConversation(agentDir: string, nativeSessionId: stri
             await root.abort(context);
         }
         const { head, messages } = await root.context(context);
-        const summary = head ? messages.slice(0, 1).flatMap(written) : [];
-        const tail = fitted(messages.slice(head ? 1 : 0));
-        return [...summary, tail].filter(Boolean).join('\n\n');
+        const entries = historyOf(messages);
+        const history: CarriedHistory = head
+            ? { entries: entries.slice(1), summary: entries[0] ?? null }
+            : { entries, summary: null };
+        return history;
     } finally {
         await harness.close(context);
     }
 }
 
-function fitted(messages: readonly Message[]) {
-    const parts = messages.map((message) => ({ message, text: written(message).join('\n\n') }));
-    let over = parts.reduce((sum, { text }) => sum + text.length + 2, 0) - longestTail;
-    for (const part of parts) {
-        if (over > 0 && part.message.role === 'toolResult') {
-            const text = shortened(part.text);
-            over -= part.text.length - text.length;
-            part.text = text;
+function historyOf(messages: readonly Message[]) {
+    const outputs = new Map(
+        messages.flatMap((message) =>
+            message.role === 'toolResult'
+                ? [[message.toolCallId, written(message.content)] as const]
+                : []
+        )
+    );
+    return messages.flatMap((message) => {
+        const entries: HistoryEntry[] = [];
+        if (message.role === 'user') {
+            entries.push({ kind: 'input', text: written(message.content) });
         }
-    }
-    const tail = parts.flatMap(({ text }) => text || []).join('\n\n');
-    return over > 0 ? `[Earlier messages left out]\n\n${tail.slice(-longestTail)}` : tail;
-}
-
-function shortened(text: string) {
-    return text.length > shortToolResult ? `${text.slice(0, shortToolResult)}…` : text;
-}
-
-function written(message: Message) {
-    switch (message.role) {
-        case 'user':
-            return labelled('Input', textOf(message.content));
-        case 'assistant':
-            return message.content.flatMap((part) => {
-                switch (part.type) {
-                    case 'text':
-                        return labelled('You wrote', part.text);
-                    case 'toolCall':
-                        return labelled(`You called ${part.name}`, JSON.stringify(part.arguments));
-                    default:
-                        return [];
+        if (message.role === 'assistant') {
+            for (const part of message.content) {
+                if (part.type === 'text') {
+                    entries.push({ kind: 'answer', text: part.text });
                 }
-            });
-        case 'toolResult':
-            return labelled(`${message.toolName} returned`, textOf(message.content));
-        default:
-            return [];
-    }
+                if (part.type === 'toolCall') {
+                    entries.push({
+                        input: part.arguments,
+                        kind: 'tool',
+                        name: part.name,
+                        output: outputs.get(part.id) ?? 'No result: the turn was cut off here.',
+                    });
+                }
+            }
+        }
+        return entries.filter((entry) => entry.kind === 'tool' || entry.text !== '');
+    });
 }
 
-function labelled(label: string, text: string) {
-    return text ? [`[${label}] ${text}`] : [];
+function written(content: string | readonly { readonly text?: string; readonly type: string }[]) {
+    return typeof content === 'string'
+        ? content
+        : content.map((part) => (part.type === 'text' ? part.text : '[image]')).join('\n');
 }

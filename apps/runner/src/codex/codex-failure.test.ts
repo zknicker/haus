@@ -60,7 +60,7 @@ const reported: [string, CodexError['codexErrorInfo'], FailureFields][] = [
 ];
 
 test.each(reported)('%s keeps its own meaning', (_name, codexErrorInfo, expected) => {
-    const event = new CodexFailures(() => undefined).of(
+    const event = new CodexFailures(() => undefined, null).of(
         { codexErrorInfo, message: 'It broke.' },
         null
     );
@@ -69,7 +69,7 @@ test.each(reported)('%s keeps its own meaning', (_name, codexErrorInfo, expected
 });
 
 test('an answer that kept breaking off reads as the provider being unreachable, and a refusal after it as a refusal', () => {
-    const failures = new CodexFailures(() => undefined);
+    const failures = new CodexFailures(() => undefined, null);
     const broken = { codexErrorInfo: 'other', message: 'stream disconnected before completion' };
     failures.retrying(
         {
@@ -91,7 +91,7 @@ test('Codex may look for a connection for three minutes, longer while it compact
     jest.useFakeTimers();
     cleanups.push(() => void jest.useRealTimers());
     const gaveUp: TurnEvent[] = [];
-    const failures = new CodexFailures((event) => gaveUp.push(event));
+    const failures = new CodexFailures((event) => gaveUp.push(event), null);
     const lost = {
         additionalDetails: 'Connection failed: error sending request',
         codexErrorInfo: { responseStreamDisconnected: { httpStatusCode: null } },
@@ -117,7 +117,7 @@ test('Codex may look for a connection for three minutes, longer while it compact
     expect(gaveUp).toHaveLength(1);
 });
 
-test('history another ChatGPT account sealed counts as a refused session, so the Server starts a fresh one', async () => {
+test('history its own account can no longer open counts as a refused session, so the Server starts a fresh one', async () => {
     const rig = await codexRig({
         answer: () =>
             Response.json(

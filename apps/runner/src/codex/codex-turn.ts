@@ -35,7 +35,7 @@ interface CodexTurnDeps {
 
 export class CodexTurn {
     readonly events = new EventQueue<TurnEvent>();
-    private readonly failures = new CodexFailures((failed) => this.fail(failed));
+    private readonly failures: CodexFailures;
     private readonly items: CodexItemEvents;
     private readonly settled = Promise.withResolvers<void>();
     private readonly steers = new CodexSteers();
@@ -53,6 +53,10 @@ export class CodexTurn {
     private constructor(private readonly deps: CodexTurnDeps) {
         this.answers = new CodexAnswers(deps.thread.contextTokens);
         this.items = new CodexItemEvents(this.answers);
+        this.failures = new CodexFailures(
+            (failed) => this.fail(failed),
+            deps.thread.account?.refusal ?? null
+        );
     }
 
     static async start(deps: CodexTurnDeps, request: CodexTurnRequest) {

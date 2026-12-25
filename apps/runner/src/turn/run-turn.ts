@@ -1,4 +1,3 @@
-import { planRulesDelivery } from '@haus/agent-prompt';
 import type { AgentReasoningEffort, AgentStartCommand, RunnerModelConnection } from '@haus/api';
 import type { RunJournal } from '../journal/run-journal.ts';
 import type { RunAuthority, RunnerLink, RunTools } from '../run-context.ts';
@@ -6,15 +5,10 @@ import { createSubagentRunner } from '../subagent/run-subagent.ts';
 import { createRunThoughts } from '../thoughts/run-thoughts.ts';
 import { turnKnownSecrets } from '../thoughts/thought-redaction.ts';
 import { type LastDriveReads, readAgentContext } from './agent-context.ts';
+import { beginTurn } from './begin-turn.ts';
 import { carriedConversation } from './carried-conversation.ts';
-import { attestComposedDrain } from './composed-drain.ts';
 import type { inboxStore } from './inbox-store.ts';
-import {
-    composeInstructions,
-    crossesMemoryWarning,
-    joinBlocks,
-    planMemoryDelivery,
-} from './instructions.ts';
+import { composeInstructions, crossesMemoryWarning } from './instructions.ts';
 import { ackManagedSkillNotice, type ManagedSkillNotice } from './managed-skill-notice.ts';
 import { observeTurn } from './observe-turn.ts';
 import type { NoticeReceipt } from './pending-notice.ts';
@@ -23,17 +17,12 @@ import { createRunActivity } from './run-activity.ts';
 import type { runRecords } from './run-records.ts';
 import { harnessFor, type RuntimeDriverFactory, type RuntimeTurn } from './runtime-driver.ts';
 import { readAgentSession, resolveTurnSession } from './session-file.ts';
-import { standingContext } from './standing-context.ts';
-import { composeTaskOpening } from './task-opening.ts';
 import type { RuntimeTokenUsage } from './turn-event.ts';
 import { type RunnerReplacedError, TurnStalledError } from './turn-failure.ts';
-import { composeTurnInput, sessionKindOf } from './turn-input.ts';
 import { openTurnNotices } from './turn-notices.ts';
-import { turnSession } from './turn-session.ts';
 import { type TurnFacts, turnFacts } from './turn-summary.ts';
 import type { TurnTimings } from './turn-timings.ts';
-import { unknownToolCalls } from './unknown-tool-calls.ts';
-import { postedTurn, postsOwnText } from './written-text.ts';
+import { postedTurn } from './written-text.ts';
 
 export const turnSettleBoundMs = 20_000;
 
@@ -112,9 +101,10 @@ export async function runTurn(input: RunTurnInput) {
     });
     const bootstrapFingerprint = await driver.bootstrapFingerprint(input.signal);
     input.timings.mark('harnessReadyMs');
-    const carried = await carriedConversation({ ...input, assigned, previous });
+    const history = await carriedConversation({ ...input, assigned, previous });
     const live = await input.timings.measure('sessionCreateMs', () =>
         driver.openSession({
+            ...(history ? { history } : {}),
             onCompactionWait: () => input.activity.start('idle-compaction', 'compacting'),
             onSlotWait: (waitedMs) => {
                 input.timings.record('slotWaitMs', waitedMs);
@@ -128,35 +118,20 @@ export async function runTurn(input: RunTurnInput) {
         })
     );
     input.activity.finish('idle-compaction', 'completed');
-    const resolved = resolveTurnSession(await readAgentSession(input.agentDir), assigned);
-    const session = {
-        ...resolved,
-        memoryCharacters: carried
-            ? (previous?.memoryCharacters ?? null)
-            : resolved.memoryCharacters,
-    };
-    const goesOn = live.isResume || carried !== null;
-    const memory = planMemoryDelivery({
-        content: context.memory,
-        isResume: live.isResume,
-        receipt: session.deliveredMemoryDigest,
-    });
-    const rules = planRulesDelivery({
-        files: context.rules,
-        isResume: live.isResume,
-        receipts: session.deliveredRuleDigests,
-    });
-    const { keep, record } = turnSession({
-        agentDir: input.agentDir,
+    const begun = await beginTurn({
+        ...input,
+        assigned,
         bootstrapFingerprint,
+        context,
+        harness,
         live,
-        memory,
-        rules,
-        session,
+        previous,
+        takesOver: history !== null,
+    }).catch(async (error: unknown) => {
+        await live.destroy();
+        throw error;
     });
-    if (input.signal.aborted) {
-        await live.detach();
-        await record('interrupted', false);
+    if (!begun) {
         const interrupted: RunTurnResult = {
             failure: null,
             status: 'interrupted',
@@ -164,34 +139,7 @@ export async function runTurn(input: RunTurnInput) {
         };
         return interrupted;
     }
-    const unknown = unknownToolCalls(input.runtimeDir);
-    const turnInput = composeTurnInput(
-        start,
-        {
-            isColdStart: !goesOn,
-            postsOwnText: postsOwnText(harness, context.policy),
-            resumesInterruptedTurn:
-                goesOn && previous?.interruptedTurn === true && start.turnCut === undefined,
-            sessionGeneration: session.generation,
-            sessionKind: sessionKindOf(context.policy),
-        },
-        await unknown.read()
-    );
-    await attestComposedDrain(input, turnInput.drained);
-    const opening = goesOn ? null : await composeTaskOpening({ ...input, policy: context.policy });
-    let turn: RuntimeTurn;
-    try {
-        turn = await live.startTurn({
-            context: standingContext({ carried, current: context, memory, rules }),
-            prompt: joinBlocks([opening, turnInput.turnContent, context.skillNotice?.text]),
-            signal: input.signal,
-        });
-    } catch (error) {
-        await live.destroy();
-        throw error;
-    }
-    await record('interrupted', false);
-    await unknown.clear();
+    const { keep, memory, notice, record, session, turn } = begun;
     const notices = openTurnNotices({
         onDelivered: (receipt) =>
             input.link.send({
@@ -200,7 +148,7 @@ export async function runTurn(input: RunTurnInput) {
                 type: 'notice-ack',
                 workIds: [...receipt.workIds],
             }),
-        primaryNotice: turnInput.notice,
+        primaryNotice: notice,
         runtimeDir: input.runtimeDir,
         session: live,
     });

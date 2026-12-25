@@ -202,6 +202,7 @@ export async function codexRig(input: {
     connection?: RunnerModelConnection;
     maxCodex?: number;
     hooks?: Partial<IdleCompactionHooks<CodexThread>>;
+    largestWarmBytes?: number;
     settings?: CodexSettings;
     signIn?: Partial<CodexSignIn>;
     toolSpecs?: () => CodexToolSpecs;
@@ -224,6 +225,7 @@ export async function codexRig(input: {
         log: (line) => logs.push(line),
         maxCodex: input.maxCodex ?? 2,
         maxWarm: 4,
+        ...(input.largestWarmBytes ? { largestWarmBytes: input.largestWarmBytes } : {}),
         settings: { origin: openAi.origin, ...input.settings },
         signIn: () => ({
             ...codexSignIn({

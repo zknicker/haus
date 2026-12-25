@@ -4,8 +4,10 @@ import { joinBlocks, type planMemoryDelivery } from './instructions.ts';
 import type { StandingContext } from './runtime-driver.ts';
 
 export function standingContext(input: {
-    carried: string | null;
-    current: Pick<Awaited<ReturnType<typeof readAgentContext>>, 'memory' | 'rules'>;
+    current: Pick<
+        Awaited<ReturnType<typeof readAgentContext>>,
+        'hasEveryRule' | 'memory' | 'rules'
+    >;
     memory: ReturnType<typeof planMemoryDelivery>;
     rules: ReturnType<typeof planRulesDelivery>;
 }) {
@@ -16,9 +18,8 @@ export function standingContext(input: {
     const context: StandingContext = {
         changes: joinBlocks([rules.block, memory.block]),
         current: {
-            conversation: input.carried,
             memory: current.memory === null ? null : formatMemoryBlock(current.memory),
-            rules: formatRulesBlock(announced),
+            rules: current.hasEveryRule ? formatRulesBlock(announced) : undefined,
         },
     };
     return context;

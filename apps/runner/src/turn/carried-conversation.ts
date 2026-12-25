@@ -1,7 +1,10 @@
-import { composeCarriedConversation } from '@haus/agent-prompt';
+import { copyFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { readPiConversation } from '../pi/pi-conversation.ts';
 import { RuntimeResumeRejectedError } from './resume-rejected.ts';
-import type { AgentSessionRecord, AssignedSession } from './session-file.ts';
+import { type AgentSessionRecord, type AssignedSession, sessionFileName } from './session-file.ts';
+
+export const sessionBeforeMoveName = 'session.before-codex.json';
 
 export async function carriedConversation(input: {
     agentDir: string;
@@ -18,13 +21,14 @@ export async function carriedConversation(input: {
     ) {
         return null;
     }
-    const conversation = await readPiConversation(agentDir, previous.nativeSessionId);
-    if (!conversation) {
+    const history = await readPiConversation(agentDir, previous.nativeSessionId);
+    if (!history.summary && history.entries.length === 0) {
         throw new RuntimeResumeRejectedError(
             'pi-durable',
             'invalid-state',
             `The Pi session store in ${agentDir} holds no conversation.`
         );
     }
-    return composeCarriedConversation(conversation);
+    await copyFile(join(agentDir, sessionFileName), join(agentDir, sessionBeforeMoveName));
+    return history;
 }

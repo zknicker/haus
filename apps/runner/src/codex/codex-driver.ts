@@ -13,7 +13,9 @@ import type {
     RuntimeLaunch,
 } from '../turn/runtime-driver.ts';
 import { warmIdleMs } from '../turn/warm-pool.ts';
+import { accountOf, type CodexAccount, codexAccount } from './codex-account.ts';
 import type { CodexSettings } from './codex-home.ts';
+import { residentBytes } from './codex-memory.ts';
 import { digest, openCodexProcess, resumeThread, startThread } from './codex-process.ts';
 import { codexSession } from './codex-session.ts';
 import type { CodexSignIn } from './codex-sign-in.ts';
@@ -24,17 +26,20 @@ import { type CodexToolSpecs, codexToolSpecs } from './codex-tools.ts';
 
 const expiryIntervalMs = 60_000;
 const keptForCaptains = 2;
+const largestWarmBytes = 256 * 1024 * 1024;
 
 export function createCodexHarness(options: {
     env?: Readonly<Record<string, string | undefined>>;
     hooks: IdleCompactionHooks<CodexThread>;
     log: (line: string) => void;
     maxCodex: number;
+    largestWarmBytes?: number;
     maxWarm: number;
     settings?: CodexSettings;
     signIn: (launch: RuntimeLaunch) => CodexSignIn;
     toolSpecs?: () => CodexToolSpecs;
 }) {
+    const mostWarmBytes = options.largestWarmBytes ?? largestWarmBytes;
     const minTokens = idleCompactionMinTokens(options.env ?? process.env);
     const pool = new CompactingPool<CodexThread>({
         hooks: options.hooks,
@@ -61,9 +66,14 @@ export function createCodexHarness(options: {
         threadId: string,
         launch: RuntimeLaunch,
         tools: CodexToolSpecs,
-        toolNews: CodexToolNews | null
+        told: { account: CodexAccount | null; toolNews: CodexToolNews | null }
     ) =>
-        new CodexThread(process, threadId, { minTokens, modelId: launch.modelId, toolNews, tools });
+        new CodexThread(process, threadId, {
+            ...told,
+            minTokens,
+            modelId: launch.modelId,
+            tools,
+        });
 
     const openThread = async (
         launch: RuntimeLaunch,
@@ -104,10 +114,13 @@ export function createCodexHarness(options: {
             const threadId = await process.rpc.opening(signal, () =>
                 resumeFrom
                     ? resumeThread(process, launch, resumeFrom)
-                    : startThread(process, launch, { ephemeral: false })
+                    : startThread(process, launch, { ephemeral: false, history: session.history })
             );
-            const toolNews = await codexToolNews(launch.agentDir, threadId, tools);
-            return threadOf(process, threadId, launch, tools, toolNews);
+            const [account, toolNews] = await Promise.all([
+                codexAccount(launch, threadId),
+                codexToolNews(launch.agentDir, threadId, tools),
+            ]);
+            return threadOf(process, threadId, launch, tools, { account, toolNews });
         } catch (error) {
             await process.rpc.close();
             throw error;
@@ -131,9 +144,10 @@ export function createCodexHarness(options: {
         return codexSession({
             close: leave,
             isResume: false,
+            isStored: false,
             launch,
-            park: () => void leave(),
-            thread: threadOf(process, threadId, launch, tools, null),
+            park: leave,
+            thread: threadOf(process, threadId, launch, tools, { account: null, toolNews: null }),
         });
     };
 
@@ -147,7 +161,7 @@ export function createCodexHarness(options: {
                 launch.instructions,
                 launch.connection.id,
                 launch.connection.webSearch,
-                accountOf(launch),
+                accountOf(launch.connection),
             ])
         );
         return {
@@ -178,10 +192,14 @@ export function createCodexHarness(options: {
                         return thread.close();
                     },
                     isResume: session.resumeFrom !== undefined,
+                    isStored: session.resumeFrom !== undefined || session.history !== undefined,
                     launch,
-                    park() {
+                    async park() {
                         leave();
-                        if (thread.alive) {
+                        const { rpc } = thread.process;
+                        if (rpc.alive && residentBytes(rpc.pid) > mostWarmBytes) {
+                            await thread.close();
+                        } else if (rpc.alive) {
                             void closeAll(
                                 pool.park(
                                     launch.agentId,
@@ -224,16 +242,5 @@ function reportWait({ onSlotWait }: OpenSessionOptions, ...slots: (ProcessSlot |
     const waits = slots.flatMap((slot) => slot?.waitedMs ?? []);
     if (waits.length > 0) {
         onSlotWait?.(waits.reduce((sum, ms) => sum + ms, 0));
-    }
-}
-
-function accountOf({ connection: { credential } }: RuntimeLaunch) {
-    switch (credential.kind) {
-        case 'oauth':
-            return credential.credential.accountId;
-        case 'api-key':
-            return credential.key;
-        default:
-            throw new Error('Codex needs a ChatGPT sign-in or an OpenAI API key.');
     }
 }

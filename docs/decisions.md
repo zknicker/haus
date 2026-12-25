@@ -83,6 +83,11 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   message through a compaction, so copies sent in the turn's text pile up. Of additional context it
   keeps only the current set. People's messages survive a compaction word for word, up to 64,000
   tokens of them. A part that stops being sent stays in force, so each set ends with a part that says so.
+- **A conversation moved from Pi reaches Codex as history, not as a message.** Sent as context, old web
+  pages and tool output would speak with Haus's authority. Codex writes the history to disk before the
+  first turn starts, so a crash cannot lose it.
+- **A GPT session belongs to the account that made it.** Another account cannot open its sealed
+  reasoning, so Haus reports a failed sign-in and keeps the session instead of starting over.
 - **Haus tells a GPT session once when its tools changed.** Codex swaps the tool list without a word in
   the conversation, and some Captains kept to their old calls until the next compaction. Codex's own
   notice (`incremental_tools`) needs its lite request format, which turns off parallel tool calls.

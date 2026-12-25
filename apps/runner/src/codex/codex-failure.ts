@@ -33,7 +33,10 @@ export class CodexFailures {
     private outage: ReturnType<typeof setTimeout> | undefined;
     private retried: unknown = null;
 
-    constructor(private readonly giveUp: (failed: TurnEvent) => void) {}
+    constructor(
+        private readonly giveUp: (failed: TurnEvent) => void,
+        private readonly otherAccount: string | null
+    ) {}
 
     retrying(error: CodexError, isCompacting: boolean) {
         this.retried = error.codexErrorInfo;
@@ -61,19 +64,20 @@ export class CodexFailures {
             ? undefined
             : fieldsOf(info, message.startsWith(compacting));
         const text = `The Codex turn failed: ${message}`;
-        if (message.includes(refusedHistory)) {
+        if (message.includes(refusedHistory) && !this.otherAccount) {
             const refused: TurnEvent = {
                 error: new RuntimeResumeRejectedError('codex-app-server', 'invalid-state', text),
                 type: 'error',
             };
             return refused;
         }
+        const refusal = message.includes(refusedHistory) ? this.otherAccount : lostSignIn;
         const event: TurnEvent =
-            lostSignIn || refusesAccess(info)
+            refusal || refusesAccess(info)
                 ? {
                       category: 'access',
                       severity: 'error',
-                      title: lostSignIn ?? message,
+                      title: refusal ?? message,
                       type: 'session-failure',
                   }
                 : {

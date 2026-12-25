@@ -188,6 +188,7 @@ export function startCodexRpc(input: {
                 signal?.removeEventListener('abort', close);
             }
         },
+        pid: child.pid,
         request(method: string, params: object) {
             if (!alive) {
                 return Promise.reject(new Error(stoppedText));

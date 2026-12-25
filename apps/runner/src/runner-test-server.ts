@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Provider } from '@earendil-works/pi-ai';
 import {
+    type AgentStartCommand,
     type AgentTurnCutAttention,
     type DispatchKey,
     type InvocationOutcome,
@@ -234,6 +235,7 @@ export function serverStandIn(routes: StandInRoutes = {}) {
                 modelId?: string;
                 reasoningEffort?: string;
                 runId?: string;
+                start?: Partial<AgentStartCommand>;
                 turnCut?: AgentTurnCutAttention;
             } = {}
         ) {
@@ -248,6 +250,7 @@ export function serverStandIn(routes: StandInRoutes = {}) {
                     ...startCommand(),
                     ...(modelId ? { modelId } : {}),
                     ...(runId ? { runId } : {}),
+                    ...frame.start,
                     ...(turnCut ? { chatId: null, inboxDelivery: 'concrete', turnCut } : {}),
                 },
                 type: 'runner-start',

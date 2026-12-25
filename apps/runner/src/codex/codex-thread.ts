@@ -6,6 +6,7 @@ import {
     ONE_HOUR_CACHE_MS,
 } from '../idle-compaction/idle-compaction.ts';
 import { estimateTokens, type HarnessContext } from '../turn/context-snapshot.ts';
+import type { CodexAccount } from './codex-account.ts';
 import { codexItemParams, codexTurnCompletedParams, codexUsageParams } from './codex-messages.ts';
 import type { CodexProcess } from './codex-process.ts';
 import type { CodexToolNews } from './codex-tool-news.ts';
@@ -20,6 +21,7 @@ export class CodexThread {
         readonly process: CodexProcess,
         readonly threadId: string,
         private readonly input: {
+            account: CodexAccount | null;
             minTokens: number;
             modelId: string;
             toolNews: CodexToolNews | null;
@@ -27,6 +29,10 @@ export class CodexThread {
         }
     ) {
         this.toolTokens = estimateTokens(JSON.stringify(input.tools));
+    }
+
+    get account() {
+        return this.input.account;
     }
 
     get alive() {

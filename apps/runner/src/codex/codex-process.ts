@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { type CarriedHistory, fittedHistory } from '../turn/carried-history.ts';
 import type { ProcessSlot } from '../turn/process-slots.ts';
 import {
     type RuntimeResumeRejection,
@@ -7,6 +8,7 @@ import {
 import type { RuntimeLaunch } from '../turn/runtime-driver.ts';
 import { SessionFailureError } from '../turn/turn-failure.ts';
 import { codexBinary } from './codex-binary.ts';
+import { codexHistoryItems } from './codex-history.ts';
 import { type CodexSettings, openCodexHome } from './codex-home.ts';
 import { codexRateLimitsParams, codexThreadResult } from './codex-messages.ts';
 import { type CodexRpc, CodexRpcError, startCodexRpc } from './codex-rpc.ts';
@@ -31,27 +33,29 @@ export async function openCodexProcess(input: {
 }) {
     const { launch, signal, signIn, slot } = input;
     let rpc: CodexRpc | null = null;
-    const pass = input.toolServer.admit({
-        call: (threadId, call) =>
-            rpc?.callTool(threadId, call) ??
-            Promise.reject(new Error('Codex has not started yet.')),
-        tools: input.tools,
-    });
+    let pass: ReturnType<CodexToolServer['admit']> | null = null;
     let lostSignIn: string | null = null;
     let usedPercent = 0;
     try {
+        const admitted = input.toolServer.admit({
+            call: (threadId, call) =>
+                rpc?.callTool(threadId, call) ??
+                Promise.reject(new Error('Codex has not started yet.')),
+            tools: input.tools,
+        });
+        pass = admitted;
         const { baseInstructions, context, cwd, env } = await openCodexHome(
             {
                 agentDir: launch.agentDir,
                 modelId: launch.modelId,
-                tools: pass,
+                tools: admitted,
                 webSearch: launch.connection.webSearch,
             },
             input.settings
         );
         rpc = startCodexRpc({ command: [codexBinary(), 'app-server'], cwd, env, log: input.log });
         void rpc.exited.then(() => {
-            pass.dismiss();
+            admitted.dismiss();
             slot.release();
         });
         rpc.serve('account/chatgptAuthTokens/refresh', async () => {
@@ -90,7 +94,7 @@ export async function openCodexProcess(input: {
         };
     } catch (error) {
         await rpc?.close();
-        pass.dismiss();
+        pass?.dismiss();
         slot.release();
         throw error;
     }
@@ -114,7 +118,7 @@ async function login(rpc: CodexRpc, signIn: CodexSignIn) {
 export async function startThread(
     process: CodexProcess,
     launch: RuntimeLaunch,
-    options: { ephemeral: boolean }
+    options: { ephemeral: boolean; history?: CarriedHistory }
 ) {
     const { thread } = codexThreadResult.parse(
         await process.rpc.request('thread/start', {
@@ -123,6 +127,13 @@ export async function startThread(
             ephemeral: options.ephemeral,
         })
     );
+    if (options.history) {
+        const entries = fittedHistory(options.history, process.context.contextWindow);
+        await process.rpc.request('thread/inject_items', {
+            items: codexHistoryItems(entries),
+            threadId: thread.id,
+        });
+    }
     return thread.id;
 }
 

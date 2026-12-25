@@ -17,9 +17,7 @@ afterEach(drainCleanups);
 
 async function ask(session: RuntimeSession, prompt: string, rules?: string) {
     const turn = await session.startTurn({
-        ...(rules
-            ? { context: { changes: '', current: { conversation: null, memory: null, rules } } }
-            : {}),
+        ...(rules ? { context: { changes: '', current: { memory: null, rules } } } : {}),
         prompt,
         signal: live(),
     });
@@ -223,4 +221,16 @@ test('a Captain’s subagent gets the Haus instructions alone, and a Task’s wo
 
     expect(await instructed('captain')).toContain('"text":"You are a subagent.\\n"');
     expect(await instructed('task')).toMatch(/You are Codex.*You are a subagent/su);
+});
+
+test('a process that grew too large is closed after its turn, not kept warm, and the next turn goes on', async () => {
+    const rig = await codexRig({ answer: () => says('msg_1', 'Noted.'), largestWarmBytes: 1 });
+    const session = await rig.open(undefined, { policy: captainPolicy });
+    await ask(session, 'The word is heron.');
+    const sessionId = await session.detach();
+    expect(rig.harness.inUse).toBe(0);
+
+    const next = await rig.open(sessionId, { policy: captainPolicy });
+    await ask(next, 'Which word?');
+    expect(JSON.stringify(rig.openAi.requests.at(-1)?.input)).toContain('The word is heron.');
 });

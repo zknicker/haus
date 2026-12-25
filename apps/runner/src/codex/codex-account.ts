@@ -1,0 +1,64 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import * as z from 'zod';
+import type { RuntimeLaunch } from '../turn/runtime-driver.ts';
+import { digest } from './codex-process.ts';
+
+const madeWithSchema = z.object({
+    account: z.string(),
+    connectionId: z.string(),
+    label: z.string(),
+    threadId: z.string(),
+});
+
+export async function codexAccount({ agentDir, connection }: RuntimeLaunch, threadId: string) {
+    const path = join(agentDir, 'codex', 'haus-account.json');
+    const now = {
+        account: digest(String(accountOf(connection))),
+        connectionId: connection.id,
+        label: connection.label,
+        threadId,
+    };
+    const last = await readMadeWith(path);
+    const madeWith = last?.threadId === threadId ? last : null;
+    const keep = () => writeFile(path, JSON.stringify(now));
+    if (!madeWith) {
+        await keep();
+    }
+    return {
+        keep,
+        refusal: madeWith && madeWith.account !== now.account ? refusalOf(madeWith, now) : null,
+    };
+}
+
+export type CodexAccount = Awaited<ReturnType<typeof codexAccount>>;
+
+export function accountOf({ credential }: RuntimeLaunch['connection']) {
+    switch (credential.kind) {
+        case 'oauth':
+            return credential.credential.accountId;
+        case 'api-key':
+            return credential.key;
+        default:
+            throw new Error('Codex needs a ChatGPT sign-in or an OpenAI API key.');
+    }
+}
+
+function refusalOf(madeWith: z.infer<typeof madeWithSchema>, now: z.infer<typeof madeWithSchema>) {
+    const [name, fix] =
+        madeWith.connectionId === now.connectionId
+            ? [
+                  `the account ${madeWith.label} was signed in to before`,
+                  'Sign in to that account again',
+              ]
+            : [madeWith.label, 'Turn it back on'];
+    return `This conversation was made with ${name}. ${fix} in Settings → Models, or start a fresh session to go on without the conversation.`;
+}
+
+async function readMadeWith(path: string) {
+    try {
+        return madeWithSchema.parse(JSON.parse(await readFile(path, 'utf8')));
+    } catch {
+        return null;
+    }
+}

@@ -8,9 +8,7 @@ afterEach(drainCleanups);
 
 async function ask(session: RuntimeSession, prompt: string, rules?: string) {
     const turn = await session.startTurn({
-        ...(rules
-            ? { context: { changes: '', current: { conversation: null, memory: null, rules } } }
-            : {}),
+        ...(rules ? { context: { changes: '', current: { memory: null, rules } } } : {}),
         prompt,
         signal: live(),
     });
@@ -75,30 +73,6 @@ test('changed instructions and changed, added and removed tools replace the old 
     }
 });
 
-test('a carried conversation of the longest size reaches the model whole, in order and once', async () => {
-    const rig = await codexRig({ answer: () => says('msg_1', 'Noted.') });
-    const session = await rig.open(undefined, { policy: captainPolicy });
-    const conversation = Array.from({ length: 40_000 }, (_, index) => `line ${index}é`).join('\n');
-    const turn = await session.startTurn({
-        context: { changes: '', current: { conversation, memory: null, rules: null } },
-        prompt: 'Go on.',
-        signal: live(),
-    });
-    await eventsOf(turn.events);
-    await turn.settle();
-    await ask(session, 'And now?');
-
-    for (const { input } of rig.openAi.requests) {
-        const lines = [...JSON.stringify(input).matchAll(/line (\d+)é/gu)];
-        expect(lines.length).toBeGreaterThan(39_930);
-        expect(
-            lines.every(
-                ({ 1: line }, index) => index === 0 || Number(line) > Number(lines[index - 1]?.[1])
-            )
-        ).toBe(true);
-    }
-});
-
 test('rules stay current and single through compactions, one of them in the middle of a turn', async () => {
     let compacting = 0;
     const rig = await codexRig({
@@ -143,7 +117,7 @@ test('rules that got shorter or went away say what no longer applies', async () 
     const added = async (rules: string | null) => {
         const seen = rig.openAi.requests.at(-1)?.input.length ?? 0;
         const turn = await session.startTurn({
-            context: { changes: '', current: { conversation: null, memory: null, rules } },
+            context: { changes: '', current: { memory: null, rules } },
             prompt: 'Go on.',
             signal: live(),
         });
@@ -160,19 +134,35 @@ test('rules that got shorter or went away say what no longer applies', async () 
     expect(await added(null)).toContain('<haus-rules-01>haus-rules ends before this part.');
 });
 
-test('half an emoji in the rules, memory or a carried conversation still gets an answer', async () => {
+test('rules Haus could not read this turn are neither sent nor called gone', async () => {
+    const rig = await codexRig({ answer: () => says('msg_1', 'Noted.') });
+    const session = await rig.open(undefined, { policy: captainPolicy });
+    await ask(session, 'Hello.', 'Rule one.');
+    const turn = await session.startTurn({
+        context: { changes: '', current: { memory: null, rules: undefined } },
+        prompt: 'Go on.',
+        signal: live(),
+    });
+    await eventsOf(turn.events);
+
+    const asked = JSON.stringify(rig.openAi.requests.at(-1)?.input);
+    expect(asked).toContain('Rule one.');
+    expect(asked.match(/<haus-rules-01>/gu)).toHaveLength(1);
+});
+
+test('half an emoji in the rules or memory still gets an answer', async () => {
     const half = 'Waves 🌊'.slice(0, -1);
     const rig = await codexRig({ answer: () => says('msg_1', 'Noted.') });
     const session = await rig.open(undefined, { policy: captainPolicy });
     const turn = await session.startTurn({
-        context: { changes: '', current: { conversation: half, memory: half, rules: half } },
+        context: { changes: '', current: { memory: half, rules: half } },
         prompt: 'Go on.',
         signal: live(),
     });
 
     expect((await eventsOf(turn.events)).at(-1)?.type).toBe('turn-finish');
     const asked = JSON.stringify(rig.openAi.requests[0]?.input);
-    expect(asked.match(/-01>Waves \ufffd</gu)).toHaveLength(3);
+    expect(asked.match(/-01>Waves \ufffd</gu)).toHaveLength(2);
 });
 
 test('changed, new and gone tools are named once, and not carried through a compaction', async () => {

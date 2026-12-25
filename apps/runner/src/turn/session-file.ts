@@ -90,4 +90,4 @@ export function freshSession(assigned: AssignedSession) {
     return record;
 }
 
-const sessionFileName = 'session.json';
+export const sessionFileName = 'session.json';

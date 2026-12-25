@@ -85,8 +85,12 @@ docker exec -u haus-runner haus-runner /app/apps/runner/container/prove-network-
 - The container reaches the Server through `host.lima.internal`. Docker's `host-gateway` names the VM
   on Colima, not the Mac.
 - The 4 GB limit fits six live Claude processes and six Codex ones, so a spike kills the runner and
-  not PostgreSQL. A Codex process took about 170 MB at work on a Mac, its code host included.
-  Tasks may hold four of the six, and a Captain never waits: past six it starts its own.
+  not PostgreSQL. Tasks may hold four of the six, and a Captain never waits: past six it starts its
+  own.
+- A Codex process keeps the memory a turn grew it to, so one over 256 MB closes when its turn ends and
+  reopens from disk. On a Mac, text work took 104 to 176 MB. Sixty 0.7 MB screenshots took 327 MB over
+  WebSocket, 1.5 GB over the HTTP fallback, and 275 MB after reopening, which takes 55 ms. Linux was
+  not measured.
 - `haus_runner_data` holds every Agent's session. Losing it costs their context, not Haus history.
 - If the start or the proof fails, the previous image comes back and the Server stays on the new
   release.
@@ -162,3 +166,26 @@ choosing `activate` by hand.
 
 Capture logs first. Stop the database only with `docker compose -p haus down`, never `--volumes`, and
 never roll back by deleting or overwriting data.
+
+### A GPT Captain back to Pi
+
+A Captain's first turn on Codex copies its conversation out of Pi and leaves the Pi store as it was,
+with its old record in `session.before-codex.json`. The way back is by hand, and the Captain forgets
+what it did on Codex. Take a backup, go back to a release whose runner runs GPT on Pi, stop the
+runner, then for each Captain:
+
+```bash
+docker run --rm --network none -v haus_runner_data:/data --entrypoint sh \
+  "$(docker inspect --format '{{.Config.Image}}' haus-postgres)" \
+  -c 'cd /data/agents/<agent id> && cp -p session.before-codex.json session.json'
+```
+
+It works until the Captain's session is reset, because the record names the session it belongs to.
+
+To see what the move would carry, as counts only, run the new release's runner image on a copy of the
+Agent's folder. Never point it at the volume: reading a Pi store writes to it.
+
+```bash
+docker run --rm --network none -v <copy of the agent folder>:/store --entrypoint bun \
+  <runner image> src/pi/count-carried.ts /store
+```

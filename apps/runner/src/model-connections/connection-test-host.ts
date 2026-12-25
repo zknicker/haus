@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Provider } from '@earendil-works/pi-ai';
 import type { RunnerUpFrame } from '@haus/api';
+import type { createCodexHarness } from '../codex/codex-driver.ts';
 import { openDispatchLedger } from '../dispatch/ledger.ts';
 import { createJournalUploads } from '../journal/journal-uploads.ts';
 import { createPiHarness } from '../pi/pi-driver.ts';
@@ -10,15 +11,22 @@ import { connectionModels } from '../pi/pi-models.ts';
 import type { RunnerLink } from '../run-context.ts';
 import { cleanups, runnerToken, type StandInRoutes, serverStandIn } from '../runner-test-server.ts';
 import { openServerLink } from '../server-link.ts';
+import type { HarnessId } from '../turn/runtime-driver.ts';
 import { createTurnHostWith } from '../turn/turn-host.ts';
 import { createConnectionBook } from './connection-book.ts';
 import { createCapacityReader } from './connection-capacity.ts';
 
+const codexHarness: HarnessId = 'codex-app-server';
+
 export async function connectedRunner(
     provider: Provider,
-    options: { dataDir?: string; usageRoutes?: StandInRoutes } = {}
+    options: {
+        codex?: ReturnType<typeof createCodexHarness>;
+        dataDir?: string;
+        usageRoutes?: StandInRoutes;
+    } = {}
 ) {
-    const { usageRoutes } = options;
+    const { codex, usageRoutes } = options;
     const server = serverStandIn(usageRoutes);
     const dataDir = options.dataDir ?? (await mkdtemp(join(tmpdir(), 'haus-runner-connections-')));
     if (!options.dataDir) {
@@ -52,7 +60,8 @@ export async function connectedRunner(
         book,
         ...(capacity ? { capacity } : {}),
         dataDir,
-        factory: pi.factory,
+        factory: (launch) =>
+            codex && launch.harness === codexHarness ? codex.factory(launch) : pi.factory(launch),
         journal,
         ledger,
         link,
