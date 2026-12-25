@@ -97,19 +97,17 @@ function boundElement() {
     const element = new EventTarget();
     const navigations: string[] = [];
     let preloads = 0;
-    const latest = {
-        current: {
-            href: '/s/haus/c/chat_one',
-            navigate: (href: string, options?: { flushSync?: boolean }) => {
-                expect(options?.flushSync).toBe(true);
-                navigations.push(href);
-            },
-            onPress: () => {
-                preloads += 1;
-            },
+    const press = {
+        href: '/s/haus/c/chat_one',
+        navigate: (href: string, options?: { flushSync?: boolean }) => {
+            expect(options?.flushSync).toBe(true);
+            navigations.push(href);
+        },
+        onPress: () => {
+            preloads += 1;
         },
     };
-    bindPressNavigation(element, latest, { current: false });
+    bindPressNavigation(element, () => press, { current: false });
     return {
         element,
         navigations,

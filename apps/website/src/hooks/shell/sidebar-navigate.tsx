@@ -1,28 +1,13 @@
 import * as React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useRouteHistoryMode } from './same-route-push.ts';
+import { useStableNavigate } from './use-stable-navigate.ts';
 
-export type SidebarNavigate = (
-    href: string,
-    options?: { flushSync?: boolean; replace?: boolean }
-) => void;
+export type SidebarNavigate = ReturnType<typeof useStableNavigate>;
 
 const SidebarNavigateContext = React.createContext<SidebarNavigate | null>(null);
 
 export function SidebarNavigateProvider({ children }: { children: React.ReactNode }) {
-    const navigate = useNavigate();
-    const historyMode = useRouteHistoryMode();
-    const latest = React.useRef({ historyMode, navigate });
-    React.useLayoutEffect(() => {
-        latest.current = { historyMode, navigate };
-    });
-    const stable = React.useCallback<SidebarNavigate>((href, options) => {
-        const mode = latest.current.historyMode(href, options?.replace);
-        if (mode !== 'skip') {
-            latest.current.navigate(href, { ...options, replace: mode === 'replace' });
-        }
-    }, []);
-    return <SidebarNavigateContext value={stable}>{children}</SidebarNavigateContext>;
+    const navigate = useStableNavigate();
+    return <SidebarNavigateContext value={navigate}>{children}</SidebarNavigateContext>;
 }
 
 export function useSidebarNavigate() {

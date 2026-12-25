@@ -57,17 +57,14 @@ export function SidebarHoverCard({
 }
 
 function useCloseOnPressOutsideCard(open: boolean, close: () => void) {
-    const latestClose = React.useRef(close);
-    React.useLayoutEffect(() => {
-        latestClose.current = close;
-    });
+    const closeCard = React.useEffectEvent(close);
     React.useEffect(() => {
         if (!open) {
             return;
         }
         const handlePointerDown = (event: PointerEvent) => {
             if (!(event.target instanceof Element && event.target.closest('.haus-hover-card'))) {
-                latestClose.current();
+                closeCard();
             }
         };
         document.addEventListener('pointerdown', handlePointerDown, true);

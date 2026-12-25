@@ -148,12 +148,11 @@ export function ChatDetailFrame({
 
 function MessageScrollerJump({ target }: { target: React.RefObject<ScrollToMessage | null> }) {
     const { scrollToMessage } = useMessageScroller();
-    React.useLayoutEffect(() => {
-        target.current = (id) => scrollToMessage(id, { align: 'center', behavior: 'instant' });
-        return () => {
-            target.current = null;
-        };
-    }, [scrollToMessage, target]);
+    React.useImperativeHandle(
+        target,
+        () => (id) => scrollToMessage(id, { align: 'center', behavior: 'instant' }),
+        [scrollToMessage]
+    );
     return null;
 }
 
