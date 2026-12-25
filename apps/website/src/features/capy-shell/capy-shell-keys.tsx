@@ -1,3 +1,4 @@
+import * as React from 'react';
 import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
 import {
     activityRoute,
@@ -11,7 +12,13 @@ import { NewTaskKeys } from './new-task-keys.tsx';
 import { TaskWalkKeys } from './task-walk-keys.tsx';
 import { useSectionShortcut } from './use-window-shortcut.ts';
 
-export function CapyShellKeys({ serverId, slug }: { serverId: string; slug: string }) {
+export const CapyShellKeys = React.memo(function CapyShellKeys({
+    serverId,
+    slug,
+}: {
+    serverId: string;
+    slug: string;
+}) {
     return (
         <>
             <NewTaskKeys slug={slug} />
@@ -21,7 +28,7 @@ export function CapyShellKeys({ serverId, slug }: { serverId: string; slug: stri
             ))}
         </>
     );
-}
+});
 
 function SectionKeys({ href, section }: { href: string; section: NavSection }) {
     const navigate = useSidebarNavigate();

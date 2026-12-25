@@ -56,6 +56,17 @@ test('a branch folded in the sidebar stays one row for the walk', async () => {
     await view.unmount();
 });
 
+test('New task starts with the Captain whose chat is open when the keys are pressed', async () => {
+    const { go, press, search, view } = await openSettings();
+    await go('/s/render/captain/agt_blippy');
+    await press('KeyN');
+    expect(search()).toBe('?captain=agt_blippy');
+    await go('/s/render/captain/agt_tiny');
+    await press('KeyN');
+    expect(search()).toBe('?captain=agt_tiny');
+    await view.unmount();
+});
+
 async function openSettings() {
     const harness = createTranscriptHarness();
     harness.utils.task.listActive.setData({ serverId }, [
@@ -63,13 +74,14 @@ async function openSettings() {
         task('parent', 19),
         task('child', 18, 'parent'),
     ]);
-    const router: { navigate: (path: string) => void; pathname: string } = {
+    const router: { navigate: (path: string) => void; pathname: string; search: string } = {
         navigate: () => undefined,
         pathname: '',
+        search: '',
     };
     function Probe() {
         router.navigate = useNavigate();
-        router.pathname = useLocation().pathname;
+        ({ pathname: router.pathname, search: router.search } = useLocation());
         return null;
     }
     const view = await harness.mount(
@@ -95,5 +107,5 @@ async function openSettings() {
             );
         });
     await go('/s/render/settings/shortcuts');
-    return { go, pathname: () => router.pathname, press, view };
+    return { go, pathname: () => router.pathname, press, search: () => router.search, view };
 }

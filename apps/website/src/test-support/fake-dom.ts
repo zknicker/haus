@@ -6,6 +6,7 @@ export function installFakeDom() {
     scope.window = scope;
     scope.screen = {};
     scope.IS_REACT_ACT_ENVIRONMENT = true;
+    scope.Element = FakeElement;
     scope.HTMLElement = FakeElement;
     scope.HTMLIFrameElement = class {};
     scope.SVGElement = class {};
@@ -26,6 +27,7 @@ const keys = [
     'window',
     'screen',
     'IS_REACT_ACT_ENVIRONMENT',
+    'Element',
     'HTMLElement',
     'HTMLIFrameElement',
     'SVGElement',
