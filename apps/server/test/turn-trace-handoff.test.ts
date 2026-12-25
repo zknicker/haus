@@ -13,6 +13,7 @@ import { ManagedRuntime } from 'effect';
 import { createRunDispatches } from '../../runner/src/dispatch/dispatch-id.ts';
 import { openDispatchLedger } from '../../runner/src/dispatch/ledger.ts';
 import { startHausProxy } from '../../runner/src/haus/haus-proxy.ts';
+import { createTaskTextPosts } from '../../runner/src/haus/task-text-posts.ts';
 import { cleanups, drainCleanups, runCredential } from '../../runner/src/runner-test-server.ts';
 import { mcpSearchCode, mcpSearchingRunner } from '../../runner/src/turn/mcp-turn.test-support.ts';
 import { traceAgentDispatch } from '../src/agent-delivery/dispatch-telemetry.ts';
@@ -176,13 +177,15 @@ function runnerStart(runId: string) {
 async function agentProxiedSearch(serverUrl: string) {
     const dataDir = await mkdtemp(join(tmpdir(), 'haus-turn-trace-'));
     cleanups.push(() => rm(dataDir, { force: true, recursive: true }));
+    const authority = { agentId: 'agt_1', runCredential, runId: 'run_3', serverUrl };
     const proxy = startHausProxy({
-        authority: { agentId: 'agt_1', runCredential, runId: 'run_3', serverUrl },
+        authority,
         dispatches: createRunDispatches({
             agentId: 'agt_1',
             ledger: openDispatchLedger(dataDir),
             runId: 'run_3',
         }),
+        taskText: createTaskTextPosts({ authority }),
     });
     cleanups.push(() => proxy.close());
     const call = proxy.openCall('toolu_agent');
