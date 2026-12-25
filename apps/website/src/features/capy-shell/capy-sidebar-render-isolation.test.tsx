@@ -70,7 +70,7 @@ async function mountCapySidebar() {
     return { ...harness, ...view };
 }
 
-test('Projects lead, then Captains in the saved order with new ones after, then Tasks', async () => {
+test('Captains lead in the saved order with new ones after, then Tasks, then Projects', async () => {
     window.localStorage.setItem(
         `haus.sidebar.captains.${serverId}`,
         JSON.stringify(['agt_tiny', 'agt_gone'])
@@ -78,11 +78,16 @@ test('Projects lead, then Captains in the saved order with new ones after, then 
     const harness = await mountCapySidebar();
     const text = harness.container.textContent ?? '';
 
-    expect(text.indexOf('Projects')).toBeLessThan(text.indexOf('cht_b'));
-    expect(text.indexOf('cht_b')).toBeLessThan(text.indexOf('Captains'));
-    expect(text.indexOf('Captains')).toBeLessThan(text.indexOf('Tiny'));
-    expect(text.indexOf('Tiny')).toBeLessThan(text.indexOf('Blippy'));
-    expect(text.indexOf('Blippy')).toBeLessThan(text.indexOf('Tasks'));
+    const headersAndRows = /Captains|Tiny|Blippy|Tasks|Projects|cht_a|cht_b/gu;
+    expect(text.match(headersAndRows) ?? []).toEqual([
+        'Captains',
+        'Tiny',
+        'Blippy',
+        'Tasks',
+        'Projects',
+        'cht_a',
+        'cht_b',
+    ]);
 
     await harness.unmount();
     window.localStorage.removeItem(`haus.sidebar.captains.${serverId}`);

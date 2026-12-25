@@ -11,7 +11,7 @@ import {
     serverId,
 } from '../../test-support/transcript-render-harness.tsx';
 import { CommandMenuProvider } from '../shell/command-menu-provider.tsx';
-import { CapyRailSections } from './capy-rail-sections.tsx';
+import { CapyShellKeys } from './capy-shell-keys.tsx';
 import { toggleFoldedTask } from './folded-tasks.ts';
 
 installKeptChatViewTestDom();
@@ -76,7 +76,7 @@ async function openSettings() {
         <SidebarNavigateProvider>
             <Probe />
             <CommandMenuProvider>
-                <CapyRailSections serverId={serverId} slug="render" />
+                <CapyShellKeys serverId={serverId} slug="render" />
             </CommandMenuProvider>
         </SidebarNavigateProvider>
     );

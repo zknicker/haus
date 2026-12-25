@@ -22,7 +22,7 @@ If a change matches several rows, run all of their checks.
 | iPhone | `swift test` in `apps/ios-swift`, and build for Simulator | Text layout or rendering: the `HausRenderingTests` target. Gestures, layout or chrome: drive the Simulator |
 | React view or local interaction | A focused test and website typecheck | Shared parts: the website gate. Anything every transcript row reads: `transcript-render-isolation` and `render-budget.spec.ts` |
 | React query, cache, realtime or optimistic state | A focused test and the website gate | Polling or refetch: `idle-silence.spec.ts`. A stream or its recovery: `realtime-server-restart.spec.ts` |
-| Routes, shell, navigation or layout | Website gate | Kept views or tab switching: `render-budget.spec.ts`. Large App changes: the `perf-haus-app` skill |
+| Routes, shell, navigation or layout | Website gate | Kept views or chat switching: `render-budget.spec.ts`. Large App changes: the `perf-haus-app` skill |
 | Server API, access, data or realtime | A focused test and the server gate | |
 | A PostgreSQL migration | A seeded migration test and the server gate | [Rehearse it](haus-server-deploy.md#migration-rehearsal) before merging, and put the result in the PR |
 | Runner, models, delivery or tools | A focused test and the runner gate | The Computer gate if tools or installs changed. A live test or eval if fixtures cannot settle it |

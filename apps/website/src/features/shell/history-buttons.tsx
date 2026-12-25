@@ -2,8 +2,7 @@ import { Toolbar } from '@heroui/react';
 import { ArrowLeft01Icon, ArrowRight01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
-import { useDesktopTabsSelector } from '../../hooks/desktop-tabs/desktop-tabs-context.ts';
-import { usePaneHistory } from '../../hooks/desktop-tabs/use-pane-history.ts';
+import { useFocusedPaneHistory } from '../../hooks/desktop-panes/use-pane-history.ts';
 import { useWebHistory } from '../../hooks/shell/use-web-history.ts';
 import { PageToolbarButton } from './page-toolbar.tsx';
 
@@ -19,8 +18,7 @@ export function WebHistoryButtons() {
 }
 
 export function WindowHistoryButtons() {
-    const pane = useDesktopTabsSelector((state) => state.focusedPane);
-    return <HistoryButtons history={usePaneHistory(pane)} />;
+    return <HistoryButtons history={useFocusedPaneHistory()} />;
 }
 
 const HistoryButtons = React.memo(function HistoryButtons({ history }: { history: History }) {

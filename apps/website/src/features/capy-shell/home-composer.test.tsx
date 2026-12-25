@@ -7,6 +7,7 @@ import {
     installTranscriptBrowserStubs,
 } from '../../test-support/transcript-render-harness.tsx';
 import { forgetChatDrafts, updateChatDraftContent } from '../servers/chat/chat-draft-store.ts';
+import type { HomeCaptain } from './home-captain-picker.tsx';
 import { HomeComposer } from './home-composer.tsx';
 import { homeDraftKey } from './home-draft.ts';
 
@@ -51,21 +52,39 @@ test('a draft comes back in the Project it was written for, and an empty Home in
     await empty.unmount();
 });
 
+test('a Captain on Home brings its own Project, over the one the draft was written for', async () => {
+    const captain: HomeCaptain = {
+        avatarUrl: null,
+        crewComputerId: null,
+        crewModel: null,
+        desiredModelId: 'claude-opus-5-5',
+        displayName: 'Forge',
+        id: 'agt_forge',
+    };
+    const home = await openHome('cht_eng', captain);
+    expect(home.container.textContent).toStartWith('cht_ops');
+    expect(home.container.textContent).toContain('No Captain');
+    await home.unmount();
+});
+
 async function write(text: string) {
     await React.act(async () => updateChatDraftContent(homeDraftKey('srv_render'), text));
 }
 
-async function openHome(initialProjectId: string) {
+async function openHome(initialProjectId: string, captain: HomeCaptain | null = null) {
     const server = { id: 'srv_render', role: 'member', slug: 'render' };
     const composer = (
         <HomeComposer
+            captain={captain}
+            captains={captain ? [captain] : []}
             initialProjectId={initialProjectId}
+            onCaptainChange={() => undefined}
             projects={['cht_eng', 'cht_ops'].map((id) => ({
                 color: null,
                 icon: null,
                 id,
                 name: id,
-                participantAgentIds: [],
+                participantAgentIds: id === 'cht_ops' ? ['agt_forge'] : [],
             }))}
             serverId="srv_render"
             slug="render"

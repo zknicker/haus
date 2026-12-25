@@ -39,7 +39,7 @@ describe('app navigation URLs', () => {
 });
 
 describe('external link handlers', () => {
-    test('web links use workspace tabs while mail links keep their system handler', () => {
+    test('web links open in Haus while mail links keep their system handler', () => {
         const browser = [];
         const external = [];
         const webContents = createWebContents();

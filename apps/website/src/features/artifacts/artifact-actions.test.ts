@@ -9,7 +9,7 @@ import {
 } from './artifact-actions.ts';
 
 const ids = (actions: readonly { id: string }[]) => actions.map((action) => action.id);
-const web = { canOpenInTab: false, canShowInFolder: false };
+const web = { canOpenElsewhere: false, canShowInFolder: false };
 const open = { ...web, canDelete: false, canDisablePublicLink: false };
 
 describe('fileActions', () => {
@@ -37,11 +37,16 @@ describe('fileActions', () => {
         expect(all.find((action) => action.id === 'delete')?.danger).toBeTrue();
     });
 
-    test('a desktop window opens in a new tab; a search hit or viewer shows its folder', () => {
+    test('a desktop window also opens it on the right or in a new window; a search hit shows its folder', () => {
         const desktop = ids(
-            fileActions('library', { ...open, canOpenInTab: true, canShowInFolder: true })
+            fileActions('library', { ...open, canOpenElsewhere: true, canShowInFolder: true })
         );
-        expect(desktop.slice(0, 3)).toEqual(['open', 'open-new-tab', 'show-in-folder']);
+        expect(desktop.slice(0, 4)).toEqual([
+            'open',
+            'open-on-right',
+            'open-new-window',
+            'show-in-folder',
+        ]);
     });
 
     test('the viewer drops Open, adds the revision link, and renames through a dialog', () => {
@@ -55,7 +60,7 @@ describe('fileActions', () => {
         const all = fileActions('viewer', {
             canDelete: true,
             canDisablePublicLink: true,
-            canOpenInTab: true,
+            canOpenElsewhere: true,
             canShowInFolder: true,
         });
         expect(all.every((action) => action.icon !== undefined)).toBeTrue();
@@ -76,7 +81,7 @@ describe('folder and empty-area actions', () => {
             'recently-deleted',
         ]);
         expect(
-            ids(folderActions({ canOpenInTab: true, canShowInFolder: true, isFixed: false }))
+            ids(folderActions({ canOpenElsewhere: true, canShowInFolder: true, isFixed: false }))
         ).toContain('show-in-folder');
     });
 

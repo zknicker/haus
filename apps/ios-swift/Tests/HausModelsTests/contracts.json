@@ -554,6 +554,8 @@
         "conversationKind": "channel",
         "mentionedUserIds": ["mentionedUserIds"],
         "messageId": "messageId",
+        "notifiedUserIds": ["notifiedUserIds"],
+        "progress": true,
         "replyToAuthorUserId": "replyToAuthorUserId",
         "sequence": 1,
         "serverId": "serverId",

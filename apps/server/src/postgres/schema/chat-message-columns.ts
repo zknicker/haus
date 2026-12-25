@@ -35,6 +35,7 @@ export const chatMessageColumns = {
         .notNull()
         .default(sql`'{}'::text[]`),
     nonce: text('nonce').notNull(),
+    progress: boolean('progress').notNull().default(false),
     replyToMessageId: text('reply_to_message_id'),
     replyRootMessageId: text('reply_root_message_id'),
     runId: text('run_id'),

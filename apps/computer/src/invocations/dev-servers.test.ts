@@ -27,7 +27,7 @@ beforeEach(async () => {
     frames = [];
     handler = await createInvocationHandler({
         ...handlerInput(agentsRoot, []),
-        devServerLookMs: 100,
+        lookEveryMs: 100,
         send: (frame) => {
             frames.push(frame);
             wake.resolve();

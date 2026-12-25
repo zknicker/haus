@@ -7,21 +7,27 @@ const task = {
     issues: [],
     repo: null,
     shortId: 'k3mq7xta',
+    startedByPerson: false,
     title: 'Rotate the signing key',
 };
 const render = (facts: Partial<Parameters<typeof renderClaudeTaskNote>[0]> = {}) =>
     renderClaudeTaskNote({ ...task, ...facts });
 const renderCodex = () => renderCodexTaskNote(task);
 
-test('says the text a Task writes is its chat, and that its Captain hears each turn end', () => {
+test('says the text a Task writes is its chat, and that its Captain hears the turns it asked for', () => {
     const note = render();
     expect(note).toContain(
         'The text you write, between tool calls and at the end of your turn, is posted to that chat as you finish it, and it is what the people following this Task read.'
     );
     expect(note).toContain(
-        'Your Captain, the agent @orbit, started you, hears when each of your turns ends and reads this chat for the result.'
+        'Your Captain, the agent @orbit, started you, hears when a turn it asked for ends and reads this chat for the result.'
     );
-    expect(note).toContain('Your Captain archives this Task once the work is verified.');
+    expect(note).toContain(
+        "Your Captain isn't told about a turn a person asked for, so mention @orbit here when you need it."
+    );
+    expect(note).toContain(
+        'Your Captain or a person archives this Task once the work is verified;'
+    );
     expect(note).not.toContain('reaches no one');
     expect(note).not.toContain('HAUSMSG');
 });
@@ -31,6 +37,11 @@ test('names the starter: a person, or the parent Task', () => {
     expect(started).toContain('A person started you with the first message in the chat.');
     expect(started).toContain('`haus task archive` ends this Task');
     expect(started).not.toContain('Captain');
+    const withCaptain = render({ startedByPerson: true });
+    expect(withCaptain).toContain(
+        'A person started you with the first message in the chat. Your Captain is the agent @orbit.'
+    );
+    expect(withCaptain).not.toContain('Your Captain, the agent @orbit, started you');
     expect(render({ captainHandle: null, parentTaskShortId: '7krm934t' })).toContain(
         'Your parent Task `task:7krm934t` started you'
     );
@@ -73,7 +84,7 @@ test('Claude Code and Codex read the same Haus facts apart from the four lines a
 });
 
 test('keeps the note within its reviewed size budget', () => {
-    expect(render().length).toBeLessThanOrEqual(2524);
-    expect(render({ title: null }).length).toBeLessThanOrEqual(2752);
-    expect(renderCodex().length).toBeLessThanOrEqual(2720);
+    expect(render().length).toBeLessThanOrEqual(2687);
+    expect(render({ title: null }).length).toBeLessThanOrEqual(2915);
+    expect(renderCodex().length).toBeLessThanOrEqual(2883);
 });

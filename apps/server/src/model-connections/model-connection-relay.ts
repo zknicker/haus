@@ -11,6 +11,7 @@ import type {
 import type { RunnerWire } from '../agent-delivery/loop-host.ts';
 import type { HausServerApplicationOptions } from '../haus-server-options.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
+import { serversTable } from '../postgres/schema.ts';
 import { modelConnectionsUpdatedTopic } from '../realtime/topics.ts';
 import { type SecretsKey, SecretsKeyMissingError } from '../secrets/sealed-secret.ts';
 import type { AgentModelCatalog } from '../server-agents/agent-model-catalog.ts';
@@ -70,6 +71,14 @@ export class ModelConnectionRelay {
     async runnerAttached() {
         this.runnerLost();
         await this.sendSnapshot();
+    }
+
+    async modelsReported() {
+        for (const { serverId } of await this.db
+            .select({ serverId: serversTable.id })
+            .from(serversTable)) {
+            modelConnectionsUpdatedTopic.announce({ serverId });
+        }
     }
 
     runnerLost() {

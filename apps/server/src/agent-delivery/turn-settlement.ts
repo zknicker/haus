@@ -11,11 +11,14 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { agentMessageDraftsTable, agentsTable } from '../postgres/schema.ts';
 import { appendServerAgentActivity } from '../server-agents/agent-activity.ts';
 import { settleCrewTurn } from '../tasks/crew-finish.ts';
+import { readTurnSteerer, type TaskRun } from '../tasks/task-steerer.ts';
+import { prepareTurnFailedEvent } from '../tasks/task-turn-settled.ts';
 import { settleAgentChain } from './chain-budget.ts';
 import { advanceSeenForRun } from './cursors.ts';
 import { rotateDeferredConfiguration } from './deferred-configuration.ts';
 import { readAgentDispatchConfig } from './dispatch-config.ts';
 import * as failureHold from './failure-hold.ts';
+import { endRunRecord, prepareLastTextEvents } from './run-end.ts';
 import { recordSessionRotation } from './session-rotation.ts';
 import * as store from './store.ts';
 import { attachSummaryVisibility } from './summary-visibility.ts';
@@ -51,12 +54,10 @@ export async function recoverSessionResume(
         runId: summary.runId,
         serverId,
     });
-    const claimEvents = await runLivenessClaimEvents(tx, {
-        agentId: summary.agentId,
-        runId: summary.runId,
-        serverId,
-    });
-    await store.clearActiveRun(tx, summary.agentId);
+    const run = { agentId: summary.agentId, runId: summary.runId, serverId };
+    const claimEvents = await runLivenessClaimEvents(tx, run);
+    const lastText = await endRunRecord(tx, run);
+    const runEvents = [...claimEvents, ...(await prepareLastTextEvents(tx, lastText))];
     const [rotated] = await tx
         .update(agentsTable)
         .set({
@@ -79,26 +80,24 @@ export async function recoverSessionResume(
         reason: 'recovery',
         serverId,
     });
-    return { activity, chatId: state.activeRunChatId, claimEvents, config };
+    return { activity, chatId: state.activeRunChatId, runEvents, config };
 }
 
 export async function settleRun(tx: HausDatabase, run: SettlingRun) {
-    const settled = await settleRunRecords(tx, run);
-    const tidyCause = memoryTidyCauseOf(run.summary);
+    const { serverId, state, summary } = run;
+    const taskRun: TaskRun = { agentId: summary.agentId, runId: summary.runId, serverId };
+    await attachSummaryVisibility(tx, state, summary.visibleMessages);
+    const steerer = await readTurnSteerer(tx, taskRun);
+    const { claimEvents, lastText, ...settled } = await settleRunRecords(tx, run);
+    const tidyCause = memoryTidyCauseOf(summary);
     if (tidyCause) {
-        await queueMemoryTidy(tx, {
-            agentId: run.summary.agentId,
-            cause: tidyCause,
-            serverId: run.serverId,
-        });
+        await queueMemoryTidy(tx, { agentId: summary.agentId, cause: tidyCause, serverId });
     }
-    const crewFinish = await settleCrewTurn(tx, {
-        agentId: run.summary.agentId,
-        runId: run.summary.runId,
-        serverId: run.serverId,
-        status: run.summary.status,
-    });
-    return { ...settled, crewFinish };
+    const crewFinish = await settleCrewTurn(tx, { ...taskRun, status: summary.status, steerer });
+    const turnFailed = settled.gaveUp ? await prepareTurnFailedEvent(tx, taskRun, steerer) : null;
+    const told = turnFailed && steerer?.kind === 'user' ? [steerer.userId] : [];
+    const runEvents = [...claimEvents, ...(await prepareLastTextEvents(tx, lastText, told))];
+    return { ...settled, crewFinish, runEvents, turnFailed };
 }
 
 async function settleRunRecords(tx: HausDatabase, { serverId, state, summary }: SettlingRun) {
@@ -113,7 +112,6 @@ async function settleRunRecords(tx: HausDatabase, { serverId, state, summary }: 
         runId: summary.runId,
         serverId,
     });
-    await attachSummaryVisibility(tx, state, summary.visibleMessages);
     if (summary.status === 'completed') {
         const completedRows = await store.listInboxItemsForRun(tx, {
             agentId: summary.agentId,
@@ -157,8 +155,8 @@ async function settleRunRecords(tx: HausDatabase, { serverId, state, summary }: 
             serverId,
         });
         const claimEvents = await settleAgentBackgroundClaims(tx, runScope);
-        await store.clearActiveRun(tx, summary.agentId);
-        return { activity, chatId, configuration, claimEvents };
+        const lastText = await endRunRecord(tx, runScope);
+        return { activity, chatId, claimEvents, configuration, gaveUp: false, lastText };
     }
     const cause = turnCutCause(summary);
     // WARNING: requeueing a failed run that produced model-visible output re-triggers that output.
@@ -208,19 +206,40 @@ async function settleRunRecords(tx: HausDatabase, { serverId, state, summary }: 
         serverId,
     });
     const claimEvents = await settleAgentBackgroundClaims(tx, runScope);
-    await store.clearActiveRun(tx, summary.agentId);
+    const continues = summary.status === 'interrupted' && summary.outputProduced ? cause : null;
+    const lastText = continues ? null : await endRunRecord(tx, runScope);
+    if (continues) {
+        await store.clearActiveRun(tx, summary.agentId);
+    }
     if (await settleMemoryTidyFailure(tx, runScope)) {
-        return { activity, chatId, configuration, claimEvents, memoryTidyFailed: true };
+        return {
+            activity,
+            chatId,
+            claimEvents,
+            configuration,
+            gaveUp: false,
+            lastText,
+            memoryTidyFailed: true,
+        };
     }
-    if (cause !== 'update') {
-        await failureHold.recordTurnFailure(tx, runScope, state, {
-            failureCode: summary.failureCode,
-            failureFingerprint: summary.failureFingerprint,
-            failureKind: summary.failureKind,
-        });
+    const next =
+        cause === 'update'
+            ? state
+            : await failureHold.recordTurnFailure(tx, runScope, state, {
+                  failureCode: summary.failureCode,
+                  failureFingerprint: summary.failureFingerprint,
+                  failureKind: summary.failureKind,
+              });
+    if (continues) {
+        await queueTurnContinuation(tx, runScope, continues);
     }
-    if (cause && summary.status === 'interrupted' && summary.outputProduced) {
-        await queueTurnContinuation(tx, runScope, cause);
-    }
-    return { activity, chatId, configuration, claimEvents };
+    const paused = state.pausedAt === null && next.pausedAt !== null;
+    return {
+        activity,
+        chatId,
+        claimEvents,
+        configuration,
+        gaveUp: summary.status === 'failed' && (summary.outputProduced || paused),
+        lastText,
+    };
 }

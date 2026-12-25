@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useMessageScrollerVisibility } from '../../../components/chats/message-scroller.tsx';
-import { useTabPresence } from '../../../hooks/desktop-tabs/tab-presence.ts';
+import { usePanePresence } from '../../../hooks/desktop-panes/pane-presence.ts';
 import {
     getHighestVisibleSequence,
     getTranscriptEntrySequences,
@@ -83,7 +83,7 @@ function VisibleSequenceReporter(props: {
     onChange: (sequence: number | undefined) => void;
     sequenceByEntryId: ReturnType<typeof getTranscriptEntrySequences>;
 }) {
-    return useTabPresence().shown ? <ShownVisibleSequenceReporter {...props} /> : null;
+    return usePanePresence().shown ? <ShownVisibleSequenceReporter {...props} /> : null;
 }
 
 function ShownVisibleSequenceReporter({

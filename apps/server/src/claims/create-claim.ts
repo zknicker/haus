@@ -181,7 +181,6 @@ export async function createClaim(
                 sequence: message.sequence,
                 serverId: input.serverId,
                 source: 'human',
-                taskFollowReactivated: recipient.taskFollowReactivated,
             });
         }
 

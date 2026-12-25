@@ -12,10 +12,12 @@ export async function prepareMessageCreatedEvent(
         chatId: string;
         id: string;
         mentionedUserIds: string[];
+        progress: boolean;
         sequence: number;
         serverId: string;
     },
-    replyToAuthorUserId: string | null
+    replyToAuthorUserId: string | null,
+    notifiedUserIds: string[] = []
 ) {
     const conversation = await readConversation(db, {
         chatId: message.chatId,
@@ -30,6 +32,8 @@ export async function prepareMessageCreatedEvent(
         conversationKind: conversation.kind,
         mentionedUserIds: message.mentionedUserIds,
         messageId: message.id,
+        notifiedUserIds,
+        progress: message.progress,
         replyToAuthorUserId,
         sequence: message.sequence,
         serverId: message.serverId,

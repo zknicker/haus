@@ -1,6 +1,6 @@
 import { Button, Modal } from '@heroui/react';
 import type * as React from 'react';
-import { useDesktopPageOpeners } from '../../hooks/desktop-tabs/use-desktop-page-openers.ts';
+import { useDesktopPageOpeners } from '../../hooks/desktop-panes/use-desktop-page-openers.ts';
 import { TurnTraceProse } from './turn-trace-blocks.tsx';
 import type { TurnTraceWorkspace } from './turn-trace-scope.tsx';
 import type { TurnTraceImage } from './turn-trace-tool-model.ts';

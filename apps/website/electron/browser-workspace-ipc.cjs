@@ -40,7 +40,7 @@ function registerBrowserWorkspace({
         const window = appWindowOf(event, {
             appUrl,
             BrowserWindow,
-            message: 'Only the Haus App can control browser tabs.',
+            message: 'Only the Haus App can control web pages.',
         });
         const workspace = workspaces.get(window);
         if (!workspace) {
@@ -57,34 +57,7 @@ function registerBrowserWorkspace({
     ipcMain.handle('desktop:browser:layout', (event, placements) =>
         forSender(event).setLayout(placements)
     );
-    const transfer = (from, to, viewIds, shown) => {
-        const source = workspaces.get(from);
-        const target = workspaces.get(to);
-        if (!(source && target) || source === target || !canTransfer(from, to, viewIds)) {
-            return;
-        }
-        for (const id of viewIds) {
-            const entry = source.release(id);
-            if (entry) {
-                target.adopt(id, entry, shown?.viewId === id ? shown.bounds : undefined);
-            }
-        }
-    };
-    const canTransfer = (from, to, viewIds) => {
-        const source = workspaces.get(from);
-        const target = workspaces.get(to);
-        if (!(source && target)) {
-            return true;
-        }
-        const moving = viewIds.filter((id) => source.has(id));
-        return source === target || target.hasRoomFor(moving);
-    };
-    return {
-        attach,
-        canTransfer,
-        forWindow: (window) => workspaces.get(window) ?? null,
-        transfer,
-    };
+    return { attach, forWindow: (window) => workspaces.get(window) ?? null };
 }
 
 module.exports = { registerBrowserWorkspace };

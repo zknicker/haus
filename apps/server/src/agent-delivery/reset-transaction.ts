@@ -12,6 +12,7 @@ import { isConfigured } from './deferred-configuration.ts';
 import { readAgentDispatchConfig } from './dispatch-config.ts';
 import * as failureHold from './failure-hold.ts';
 import { killedRun } from './interrupt-active-run.ts';
+import { countLastText, prepareLastTextEvents } from './run-end.ts';
 import { recordSessionRotation } from './session-rotation.ts';
 import * as store from './store.ts';
 import { retireQueuedSubagentWakes } from './subagent-wake-request.ts';
@@ -26,7 +27,7 @@ export async function resetInTransaction(db: HausDatabase, input: AgentResetRequ
         await lockServerRow(tx, input.serverId);
         const state = await store.readDeliveryState(tx, input.agentId);
         let activity: AgentActivityEvent | null = null;
-        let claimEvents: PreparedRealtimeEvent[] = [];
+        let runEvents: PreparedRealtimeEvent[] = [];
         if (state?.activeRunId) {
             await revokeRunnerCredentialsForRun(tx, {
                 agentId: input.agentId,
@@ -44,9 +45,10 @@ export async function resetInTransaction(db: HausDatabase, input: AgentResetRequ
                 runId: state.activeRunId,
                 serverId: input.serverId,
             });
-            claimEvents = await settleAgentBackgroundClaims(tx, killedRun(input, state));
+            runEvents = await settleAgentBackgroundClaims(tx, killedRun(input, state));
             await store.clearActiveRun(tx, input.agentId);
         }
+        runEvents.push(...(await prepareLastTextEvents(tx, await countLastText(tx, input))));
         await store.clearInboxNotices(tx, { agentId: input.agentId });
         await retireQueuedSubagentWakes(tx, input.agentId);
         await failureHold.clearDeliveryFailures(tx, input.agentId);
@@ -90,7 +92,7 @@ export async function resetInTransaction(db: HausDatabase, input: AgentResetRequ
             configuration,
             runId: state?.activeRunId ?? null,
             sessionGeneration: rotated.sessionGeneration,
-            claimEvents,
+            runEvents,
             deletedArtifacts,
         };
     });

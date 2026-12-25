@@ -3,25 +3,18 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ConnectionNotice } from '../../features/servers/connection-notice.tsx';
 import { serverSearchRoute, serverSettingsRoute } from '../../features/servers/server-routes.ts';
 import { BrowserViewsProvider } from '../../features/shell/browser-views-provider.tsx';
+import { DesktopPanesProvider } from '../../features/shell/desktop-panes-provider.tsx';
 import { DesktopPanes } from '../../features/shell/desktop-panes.tsx';
-import { DesktopTabFrame } from '../../features/shell/desktop-tab-frame.tsx';
-import type { TabFramePlacement } from '../../features/shell/desktop-tab-placement.ts';
-import { DesktopTabsProvider } from '../../features/shell/desktop-tabs-provider.tsx';
-import { ShellTabRouter } from '../../features/shell/shell-tab-router.tsx';
-import {
-    createTabDragView,
-    TabDragViewContext,
-} from '../../features/shell/tab-drag/tab-drag-view.ts';
-import { useDesktopTabWindow } from '../../features/shell/use-desktop-tab-window.ts';
-import { type DesktopShell, DesktopShellContext } from '../../features/shell/use-tab-navigator.ts';
+import { ShellPaneRouter } from '../../features/shell/shell-pane-router.tsx';
+import { useDesktopPaneWindow } from '../../features/shell/use-desktop-pane-window.ts';
+import { type DesktopShell, DesktopShellContext } from '../../features/shell/use-pane-navigator.ts';
 import { useBrowserViews } from '../../hooks/browser/browser-views-context.ts';
 import { stepPageHistory } from '../../hooks/browser/page-history-step.ts';
-import { useDesktopTabs } from '../../hooks/desktop-tabs/desktop-tabs-context.ts';
-import type { TabLocation } from '../../hooks/desktop-tabs/desktop-tabs-model.ts';
-import { focusedTabId } from '../../hooks/desktop-tabs/desktop-tabs-panes.ts';
+import { useDesktopPaneCommands } from '../../hooks/desktop-panes/desktop-panes-context.ts';
+import type { PageLocation } from '../../hooks/desktop-panes/panes-model.ts';
 import {
     useDesktopMenuNavigation,
-    useDesktopTabHistory,
+    useDesktopPaneHistory,
 } from '../../hooks/desktop/use-desktop-menu-navigation.ts';
 import type { ServerDetail } from '../../lib/haus-server.tsx';
 import { windowSeedPath } from './desktop-page-paths.ts';
@@ -34,7 +27,7 @@ export function DesktopServerLayout(props: { serverError: boolean; server: Serve
 function ServerWindow({ serverError, server }: { serverError: boolean; server: ServerDetail }) {
     const windowLocation = useLocation();
     const windowNavigate = useNavigate();
-    const [seed] = React.useState<TabLocation | null>(() => {
+    const [seed] = React.useState<PageLocation | null>(() => {
         const path = windowSeedPath(windowLocation, server.slug);
         return path ? { kind: 'app', path } : null;
     });
@@ -45,17 +38,14 @@ function ServerWindow({ serverError, server }: { serverError: boolean; server: S
         }),
         [server, windowNavigate]
     );
-    const [dragView] = React.useState(createTabDragView);
     return (
-        <DesktopTabsProvider seed={seed} serverId={server.id} slug={server.slug}>
+        <DesktopPanesProvider seed={seed} serverId={server.id} slug={server.slug}>
             <BrowserViewsProvider serverId={server.id}>
                 <DesktopShellContext value={shell}>
-                    <TabDragViewContext value={dragView}>
-                        <DesktopWindow server={server} serverError={serverError} />
-                    </TabDragViewContext>
+                    <DesktopWindow server={server} serverError={serverError} />
                 </DesktopShellContext>
             </BrowserViewsProvider>
-        </DesktopTabsProvider>
+        </DesktopPanesProvider>
     );
 }
 
@@ -64,56 +54,53 @@ function DesktopWindow({ serverError, server }: { serverError: boolean; server: 
         () => (
             <ServerShell
                 main={
-                    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                    <>
                         <ConnectionNotice serverError={serverError} serverId={server.id} />
-                        <DesktopPanes renderTab={renderTab} />
-                    </div>
+                        <DesktopPanes />
+                    </>
                 }
                 server={server}
-                topbarInWindow
             />
         ),
         [serverError, server]
     );
     return (
         <>
-            <DesktopTabEffects slug={server.slug} />
-            <ShellTabRouter>{chrome}</ShellTabRouter>
+            <DesktopWindowEffects slug={server.slug} />
+            <ShellPaneRouter>{chrome}</ShellPaneRouter>
         </>
     );
 }
 
-function DesktopTabEffects({ slug }: { slug: string }) {
-    useDesktopTabWindow(useLocation(), slug);
-    useDesktopTabCommands(slug);
+function DesktopWindowEffects({ slug }: { slug: string }) {
+    useDesktopPaneWindow(useLocation(), slug);
+    useDesktopPaneMenu(slug);
     return null;
 }
 
-function renderTab(tabId: string, placement: TabFramePlacement) {
-    return <DesktopTabFrame tabId={tabId} {...placement} />;
-}
-
-function useDesktopTabCommands(slug: string) {
-    const tabs = useDesktopTabs();
+function useDesktopPaneMenu(slug: string) {
+    const panes = useDesktopPaneCommands();
     const browser = useBrowserViews();
-    const latest = React.useRef({ browser, tabs });
-    latest.current = { browser, tabs };
+    const latest = React.useRef(browser);
+    latest.current = browser;
     const menu = React.useMemo(
         () => ({
-            openSearch: () =>
-                latest.current.tabs.open(null, { kind: 'app', path: serverSearchRoute(slug) }),
+            openSearch: () => panes.goTo({ kind: 'app', path: serverSearchRoute(slug) }),
             openSettings: () =>
-                latest.current.tabs.openSettings({ kind: 'app', path: serverSettingsRoute(slug) }),
+                panes.openSettings({ kind: 'app', path: serverSettingsRoute(slug) }),
         }),
-        [slug]
+        [panes, slug]
     );
     useDesktopMenuNavigation(menu);
-    const followHistory = React.useCallback((direction: 'back' | 'forward') => {
-        const { browser: views, tabs: current } = latest.current;
-        const tabId = focusedTabId(current.state);
-        if (tabId) {
-            stepPageHistory({ direction, tabId, tabs: current, views });
-        }
-    }, []);
-    useDesktopTabHistory(followHistory);
+    const followHistory = React.useCallback(
+        (direction: 'back' | 'forward') =>
+            stepPageHistory({
+                direction,
+                pane: panes.store.latest().focusedPane,
+                panes,
+                views: latest.current,
+            }),
+        [panes]
+    );
+    useDesktopPaneHistory(followHistory);
 }

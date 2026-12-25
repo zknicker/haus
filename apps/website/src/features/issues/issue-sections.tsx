@@ -3,7 +3,7 @@ import { ListView } from '@heroui-pro/react';
 import { GitPullRequestIcon } from '@hugeicons-pro/core-stroke-rounded';
 import type * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
-import { opensPlace } from '../../hooks/desktop-tabs/tab-open-gesture.ts';
+import { opensPlace } from '../../hooks/desktop-panes/open-gesture.ts';
 import { useTasksById } from '../../hooks/tasks/use-tasks-by-id.ts';
 import { useOpenPullRequest } from '../pull-requests/use-open-pull-request.ts';
 import { TaskActivityChip } from '../tasks/task-activity.tsx';

@@ -10,7 +10,6 @@ import {
     SettingsRailRouter,
     useSettingsRailNavigate,
     useSettingsExit,
-    useSettingsRailTabId,
 } from './settings-rail-router.tsx';
 import { ShellSidebarPageContent } from './shell-sidebar.tsx';
 import { SidebarBackToChatRow } from './sidebar-settings-action.tsx';
@@ -28,14 +27,10 @@ export function SettingsSidebar({
 }) {
     const [query, setQuery] = React.useState('');
     const groups = settingsNavGroups({ canOperate, query });
-    const railTabId = useSettingsRailTabId();
     const exitSettings = useSettingsExit(slug, backRoute);
     return (
         <SettingsRailRouter>
-            <div
-                className="settings-rail settings-rail-lead flex shrink-0 flex-col gap-1 px-3 pb-2"
-                data-source-tab-id={railTabId ?? undefined}
-            >
+            <div className="settings-rail settings-rail-lead flex shrink-0 flex-col gap-1 px-3 pb-2">
                 <SidebarBackToChatRow onBack={exitSettings} route={backRoute} />
                 <SettingsSearch
                     firstRoute={firstRoute(groups, slug)}
@@ -43,7 +38,7 @@ export function SettingsSidebar({
                     query={query}
                 />
             </div>
-            <ShellSidebarPageContent className="settings-rail pt-3" sourceTabId={railTabId}>
+            <ShellSidebarPageContent className="settings-rail pt-3">
                 {groups.map((group) => (
                     <Sidebar.Group key={group.id}>
                         <Sidebar.GroupLabel>{group.label}</Sidebar.GroupLabel>

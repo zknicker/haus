@@ -2,22 +2,17 @@ import * as React from 'react';
 import { useColorThemeDefinition } from '../../hooks/shell/use-color-theme.ts';
 import { type SkyMoonLayout, startSkyLoop } from './halloween-sky-loop.ts';
 
-export type HalloweenSkyPlacement = 'band' | 'sidebar';
+const moonLayout: SkyMoonLayout = { inset: 36, radius: 14, y: 24 };
 
-const moonLayouts: Record<HalloweenSkyPlacement, SkyMoonLayout> = {
-    band: { inset: 104, radius: 14, y: 17 },
-    sidebar: { inset: 74, radius: 14, y: 17 },
-};
-
-export function HalloweenSky({ placement }: { placement: HalloweenSkyPlacement }) {
+export function HalloweenSky() {
     const { scene } = useColorThemeDefinition();
     if (scene !== 'moonlit-sky') {
         return null;
     }
-    return <HalloweenSkyCanvas placement={placement} />;
+    return <HalloweenSkyCanvas />;
 }
 
-function HalloweenSkyCanvas({ placement }: { placement: HalloweenSkyPlacement }) {
+function HalloweenSkyCanvas() {
     const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
     const [unavailable, setUnavailable] = React.useState(false);
 
@@ -26,22 +21,16 @@ function HalloweenSkyCanvas({ placement }: { placement: HalloweenSkyPlacement })
         if (!canvas) {
             return;
         }
-        const stop = startSkyLoop(canvas, moonLayouts[placement]);
+        const stop = startSkyLoop(canvas, moonLayout);
         if (!stop) {
             setUnavailable(true);
             return;
         }
         return stop;
-    }, [placement]);
+    }, []);
 
     if (unavailable) {
         return null;
     }
-    return (
-        <canvas
-            aria-hidden="true"
-            className={`halloween-sky halloween-sky--${placement}`}
-            ref={canvasRef}
-        />
-    );
+    return <canvas aria-hidden="true" className="halloween-sky" ref={canvasRef} />;
 }

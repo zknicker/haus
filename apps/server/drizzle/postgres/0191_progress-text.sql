@@ -1,0 +1,1 @@
+ALTER TABLE "chat_messages" ADD COLUMN "progress" boolean DEFAULT false NOT NULL;

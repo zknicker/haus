@@ -4,6 +4,7 @@ import { keymap } from 'prosemirror-keymap';
 import { AllSelection, EditorState, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import * as React from 'react';
+import { useInFocusedPane } from '../../hooks/desktop-panes/use-focused-pane.ts';
 import { isSelectAllShortcut } from '../../lib/select-all.ts';
 import { cn } from '../../lib/utils.ts';
 import { contentToDoc, mentionSchema } from './mention-document.ts';
@@ -65,6 +66,9 @@ export function MentionEditor({
     const viewRef = React.useRef<EditorView | null>(null);
     const valueRef = React.useRef(value);
     const disabledRef = React.useRef(disabled);
+    const ariaLabelRef = React.useRef(ariaLabel);
+    const inFocusedPane = useInFocusedPane();
+    const inFocusedPaneRef = React.useRef(inFocusedPane);
 
     React.useImperativeHandle(
         ref,
@@ -84,9 +88,11 @@ export function MentionEditor({
         onChangeRef.current = onChange;
         onFocusRef.current = onFocus;
         onKeyDownRef.current = onKeyDown;
-    }, [onActiveQueryChange, onChange, onFocus, onKeyDown]);
+        inFocusedPaneRef.current = inFocusedPane;
+    }, [inFocusedPane, onActiveQueryChange, onChange, onFocus, onKeyDown]);
 
     React.useEffect(() => {
+        ariaLabelRef.current = ariaLabel;
         disabledRef.current = disabled;
         viewRef.current?.setProps({
             attributes: mentionEditorAttributes({ ariaLabel, disabled, id }),
@@ -103,7 +109,7 @@ export function MentionEditor({
         let focusFrame: number | null = null;
         const view = new EditorView(element, {
             attributes: mentionEditorAttributes({
-                ariaLabel,
+                ariaLabel: ariaLabelRef.current,
                 disabled: disabledRef.current,
                 id,
             }),
@@ -166,7 +172,11 @@ export function MentionEditor({
         viewRef.current = view;
         onActiveQueryChangeRef.current(getActiveQuery(view.state.doc, view.state.selection.from));
         if (autoFocus && !disabledRef.current) {
-            focusFrame = requestAnimationFrame(() => view.focus());
+            focusFrame = requestAnimationFrame(() => {
+                if (inFocusedPaneRef.current()) {
+                    view.focus();
+                }
+            });
         }
 
         return () => {
@@ -176,7 +186,7 @@ export function MentionEditor({
             view.destroy();
             viewRef.current = null;
         };
-    }, [ariaLabel, autoFocus, id]);
+    }, [autoFocus, id]);
 
     React.useEffect(() => {
         const view = viewRef.current;

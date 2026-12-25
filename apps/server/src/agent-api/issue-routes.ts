@@ -29,7 +29,7 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { publishRealtime } from '../realtime/topic.ts';
 import type { ServerPostCommitWork } from '../server-post-commit-work.ts';
 import type { TaskSessionWire } from '../tasks/task-session.ts';
-import { resolveIssueCreateProject } from './issue-create-target.ts';
+import { resolveIssueCreateProject, resolveIssueOrigin } from './issue-create-target.ts';
 import {
     agentIssueActor,
     type IssueWriteScope,
@@ -101,6 +101,7 @@ export function registerAgentIssueRoutes(
             const patch = await resolvePatch(db, runner, input);
             const result = await createIssue(db, await agentIssueActor(db, runner), {
                 ...patch,
+                origin: await resolveIssueOrigin(db, runner, input),
                 projectId,
                 serverId,
                 title: input.title,

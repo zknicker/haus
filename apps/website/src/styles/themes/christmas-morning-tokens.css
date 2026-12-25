@@ -12,13 +12,10 @@
  * `@layer base`, which any unlayered rule beats. So the unlayered
  * `[data-color-theme][data-theme]` block, (0,2,0), wins by specificity, not order.
  *
- * The two descendant re-seats of `--default` (the sidebar and the window band)
- * are declared on those elements, so a root value never reaches them and they
- * need their own rule. Those stay in `@layer components` beside the defaults
- * they replace: unlayered, they would also beat the band shell's own sidebar
- * re-seat (`[data-shell-variant="band"] .app-shell [data-slot="sidebar"]`,
- * (0,3,0)), which must keep winning. `html[data-color-theme]` puts them at
- * (0,2,1): above the default light re-seats' (0,2,0), below the band's (0,3,0).
+ * The sidebar's re-seat of `--default` is declared on the sidebar, so a root
+ * value never reaches it and it needs its own rule. It stays in
+ * `@layer components` beside the default it replaces, and
+ * `html[data-color-theme]` puts it at (0,2,1), above that default's (0,2,0).
  */
 [data-color-theme="christmas-morning"][data-theme] {
     /*
@@ -33,7 +30,7 @@
      *
      * The white grounds keep no tint: `--surface`, `--overlay`,
      * `--field-background` and `--segment` are HeroUI's white, and with them
-     * the desktop card, the shown tab and the light `--nested-surface`. White
+     * the page card and the light `--nested-surface`. White
      * is L 100%, which carries no in-gamut chroma, so keeping their lightness
      * keeps them white: clean snow set on the frost.
      */
@@ -49,11 +46,10 @@
 
     /*
      * The page and the shell ladder. `--shell-canvas` is `var(--sidebar-surface)`
-     * in light and follows it; `--shell-card` and the shown tab are `--surface`.
+     * in light and follows it; `--shell-card` is `--surface`.
      */
     --background: oklch(98.24% var(--christmas-morning-frost-chroma) var(--christmas-morning-frost-hue));
     --sidebar-surface: oklch(95.24% var(--christmas-morning-frost-chroma) var(--christmas-morning-frost-hue));
-    --shell-band-canvas: oklch(96.12% var(--christmas-morning-frost-chroma) var(--christmas-morning-frost-hue));
 
     /* HeroUI's tinted grounds: nested panels, default fills, the tooltip chip. */
     --surface-secondary: oklch(93.43% var(--christmas-morning-frost-chroma) var(--christmas-morning-frost-hue));
@@ -64,12 +60,11 @@
 
 @layer components {
     /*
-     * The sidebar's and the window band's `--default`, re-seated a step lower
-     * on their grey grounds (`default-theme.css`), frosted to match. Same
+     * The sidebar's `--default`, re-seated a step lower on its grey ground
+     * (`default-theme.css`), frosted to match. Same
      * lightness, same 4% hover toward `--eclipse`.
      */
-    html[data-color-theme="christmas-morning"] .sidebar,
-    html[data-color-theme="christmas-morning"] :is(.shell-window-band, .shell-rail) {
+    html[data-color-theme="christmas-morning"] .sidebar {
         --default: oklch(91% var(--christmas-morning-frost-chroma) var(--christmas-morning-frost-hue));
         --default-hover: color-mix(
             in oklab,

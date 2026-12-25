@@ -13,6 +13,7 @@ import type { WorkWindow } from './work-window.ts';
 export function TaskWorkStretchRow({
     agentId,
     className,
+    failsAgain = false,
     outline,
     run,
     serverId,
@@ -21,6 +22,7 @@ export function TaskWorkStretchRow({
 }: {
     agentId: string;
     className: string;
+    failsAgain?: boolean;
     outline: AgentExecutionOutline | null;
     run: TaskRun;
     serverId: string;
@@ -37,7 +39,7 @@ export function TaskWorkStretchRow({
         serverId,
         span,
     });
-    const failure = phase === 'failed' && run.status === 'failed' ? run : null;
+    const failure = failsAgain ? null : failedRun(run, phase);
     return (
         <>
             {showsWork && summary ? (
@@ -114,10 +116,13 @@ function useStretchWork(input: {
     return { phase, read, showsWork, summary, view };
 }
 
+function failedRun(run: TaskRun, phase: RunStepsPhase) {
+    return phase === 'failed' && run.status === 'failed' ? run : null;
+}
+
 function failedKindReason(run: TaskRun, phase: RunStepsPhase) {
-    return phase === 'failed' && run.status === 'failed' && run.failureKind
-        ? (failureReasons[run.failureKind] ?? null)
-        : null;
+    const failureKind = failedRun(run, phase)?.failureKind;
+    return failureKind ? (failureReasons[failureKind] ?? null) : null;
 }
 
 function interruptedPause(run: TaskRun, phase: RunStepsPhase) {

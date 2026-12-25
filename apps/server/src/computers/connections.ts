@@ -13,12 +13,13 @@ import type {
     DevServerStopAnswer,
     RepoFolderAnswer,
     RepoFolderOperation,
+    ReportedCheckout,
     SignedComputerRelease,
 } from '@haus/api';
 import type { EffectRuntime } from '@haus/effect';
 import type { DeliveryTransport } from '../agent-delivery/delivery.ts';
-import { DevServers } from '../dev-servers/dev-servers.ts';
 import { AgentReplyOffice } from './agent-reply-office.ts';
+import { AgentReports } from './agent-reports.ts';
 import { BrowserReplyOffice } from './browser-reply-office.ts';
 import { ComputerReplies } from './computer-replies.ts';
 import { HostSkillFileReplies } from './host-skill-file-replies.ts';
@@ -47,7 +48,7 @@ const endingFrameTypes: ReadonlySet<AgentCommand['type']> = new Set([
 ]);
 
 export class ComputerConnections implements DeliveryTransport {
-    readonly devServers = new DevServers();
+    readonly devServers = new AgentReports<DevServer>();
     readonly devServerStops: ComputerReplies<DevServer, DevServerStopAnswer>;
     readonly hostSkillFiles: HostSkillFileReplies;
     readonly inventoryRefresh: InventoryRefreshReplies;
@@ -55,6 +56,7 @@ export class ComputerConnections implements DeliveryTransport {
     readonly runtimeSettings = new RuntimeSettingsSends(this);
     readonly screens = new LiveScreens((computerId, frame) => this.send(computerId, frame));
     readonly secrets: SecretsReplyOffice;
+    readonly taskCheckouts = new AgentReports<ReportedCheckout>();
     private readonly attached = new Map<string, AttachedComputer>();
     private readonly agentReplies: AgentReplyOffice;
     private readonly browserReplies: BrowserReplyOffice;
@@ -84,7 +86,7 @@ export class ComputerConnections implements DeliveryTransport {
 
     unregister(computerId: string) {
         this.screens.disconnect(computerId);
-        this.devServers.disconnect(computerId);
+        this.devServers.forget(computerId);
         this.devServerStops.disconnect(computerId);
         this.hostSkillFiles.disconnect(computerId);
         this.inventoryRefresh.disconnect(computerId);
@@ -96,6 +98,7 @@ export class ComputerConnections implements DeliveryTransport {
     }
 
     disconnectComputer(computerId: string) {
+        this.taskCheckouts.forget(computerId);
         const computer = this.attached.get(computerId);
         if (!computer) {
             return false;
@@ -142,6 +145,7 @@ export class ComputerConnections implements DeliveryTransport {
     }
 
     cleanupServer(serverId: string) {
+        this.taskCheckouts.forgetServer(serverId);
         let sent = 0;
         for (const [computerId, computer] of this.attached) {
             if (computer.serverId !== serverId) {

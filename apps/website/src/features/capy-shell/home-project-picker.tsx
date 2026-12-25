@@ -3,7 +3,7 @@ import { InlineSelect } from '@heroui-pro/react';
 import { Label, ListBox } from '@heroui/react';
 import { ChannelIconBox } from '../../components/chats/channel-icon-box.tsx';
 
-export type HomeProject = Pick<Chat, 'color' | 'icon' | 'id' | 'name'>;
+export type HomeProject = Pick<Chat, 'color' | 'icon' | 'id' | 'name' | 'participantAgentIds'>;
 
 export function HomeProjectPicker({
     onChange,

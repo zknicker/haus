@@ -147,6 +147,7 @@ test('a crew Task reads the Haus and Project rules and its Captain’s WORKER.md
                 issues: [],
                 repo: null,
                 shortId: 'k3mq7xta',
+                startedByPerson: false,
                 title: 'Rotate the signing key',
             },
             warmIdleMs: taskWarmIdleMs,

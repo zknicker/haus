@@ -70,7 +70,7 @@ export async function insertStartedTask(
         origin: input.origin,
         projectId: input.projectId,
         serverId,
-        starter: input.captainId === null ? input.starter : null,
+        starter: input.starter.kind === 'user' || input.captainId === null ? input.starter : null,
     });
     const record: StartedTaskRecord = { agentId, chatId, shortId, taskId };
     return record;

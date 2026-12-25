@@ -4,6 +4,14 @@ export function serverRoute(slug: string) {
     return `${serversRoute}/${slug}`;
 }
 
+export const homeCaptainParam = 'captain';
+
+export function homeRoute(slug: string, captainId: string | null) {
+    return captainId
+        ? `${serverRoute(slug)}?${homeCaptainParam}=${encodeURIComponent(captainId)}`
+        : serverRoute(slug);
+}
+
 export function serverSearchRoute(slug: string, query?: string) {
     const route = `${serverRoute(slug)}/search`;
     return query ? `${route}?q=${encodeURIComponent(query)}` : route;

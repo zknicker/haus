@@ -1,11 +1,12 @@
 import * as React from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { buildClaimCommandGroup } from '../../commands/claim-commands.ts';
 import { buildCommandGroups } from '../../commands/server-commands.ts';
 import { buildThemeCommandGroup } from '../../commands/theme-commands.ts';
 import { useDevMode } from '../../components/dev-mode-provider.tsx';
 import { useTheme } from '../../components/theme-provider.tsx';
 import { useOpenCaptain } from '../../hooks/agents/use-open-captain.ts';
+import { useFocusedPathname } from '../../hooks/desktop-panes/use-focused-pane.ts';
 import { useAgents } from '../../hooks/members/use-agents.ts';
 import { useChats } from '../../hooks/servers/use-chats.ts';
 import { useColorThemeDefinition } from '../../hooks/shell/use-color-theme.ts';
@@ -18,7 +19,7 @@ import { CommandMenuTasks } from './command-menu-tasks.tsx';
 import { type AgentAvatarLookup, CommandMenuShell } from './command-menu.tsx';
 
 export function CommandMenu({ server }: { server: ServerSummary }) {
-    const { pathname } = useLocation();
+    const pathname = useFocusedPathname();
     const navigateRoute = useNavigate();
     const { devMode, setDevMode } = useDevMode();
     const { forcedTheme, setTheme } = useTheme();

@@ -78,6 +78,7 @@ export function DecisionsInbox({ serverId }: { serverId: string }) {
     return (
         <div
             className="@container min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]"
+            data-page-scroll=""
             ref={pageRef}
         >
             <PageColumn className="max-w-none">

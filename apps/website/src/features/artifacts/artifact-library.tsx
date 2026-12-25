@@ -162,7 +162,6 @@ export function ArtifactLibrary({
                 <PageBand.Trail
                     crumbs={libraryTrail(slug, { ...filters, folder: bandFolder }, drag, agentName)}
                     current={driveFolderLabel(bandFolder, agentName)}
-                    navigates
                 />
                 {workspace ? null : <PageBand.Controls>{tools}</PageBand.Controls>}
             </PageBand>
@@ -180,6 +179,7 @@ export function ArtifactLibrary({
             <ArtifactLibraryContextMenu
                 actions={actions}
                 className="artifact-library-drop flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]"
+                data-page-scroll=""
                 acceptsFiles={acceptsFiles}
                 items={items}
                 onAreaAction={(id) => {

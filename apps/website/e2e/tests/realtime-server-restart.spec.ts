@@ -8,7 +8,7 @@ import { installRealtimeProxy } from '../support/realtime-proxy.ts';
 import {
     createRealtimeScene,
     expectConverged,
-    showTab,
+    showChat,
     visibleSurface,
 } from '../support/realtime-scene.ts';
 import { restartHausServer } from '../support/server.ts';
@@ -78,14 +78,14 @@ test('A: one failed stream restarts alone and recovers only its owned reads', as
     expectNoRemovedProcedures(traffic);
 });
 
-test('A2: an Agent reply into a kept tab recovers through the message stream alone', async ({
+test('A2: an Agent reply into a kept chat recovers through the message stream alone', async ({
     page,
 }) => {
     test.setTimeout(150_000);
     const proxy = await installRealtimeProxy(page);
     const traffic = recordAppTraffic(page);
     const scene = await createRealtimeScene(page, 'realtime-agent');
-    await showTab(page, 'product');
+    await showChat(page, 'product');
     await traffic.settled();
 
     const stream = proxy.latest('chat.onMessageCreated');

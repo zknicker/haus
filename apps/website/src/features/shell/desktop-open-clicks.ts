@@ -1,11 +1,13 @@
-import type { DesktopTabCommands } from '../../hooks/desktop-tabs/desktop-tabs-context.ts';
-import type { TabLocation } from '../../hooks/desktop-tabs/desktop-tabs-model.ts';
+import type { DesktopPaneCommands } from '../../hooks/desktop-panes/desktop-panes-context.ts';
 import {
+    type OpenGesture,
     openIntentFromEvent,
     opensPlaceAttribute,
-} from '../../hooks/desktop-tabs/tab-open-gesture.ts';
+} from '../../hooks/desktop-panes/open-gesture.ts';
+import { openWithGesture } from '../../hooks/desktop-panes/pane-navigation.ts';
+import type { PaneSide } from '../../hooks/desktop-panes/panes-model.ts';
 
-export function newTabLink(event: MouseEvent, serverPath: string) {
+export function elsewhereLink(event: MouseEvent, serverPath: string) {
     const gesture = openIntentFromEvent(event);
     if (event.defaultPrevented || gesture === 'auto') {
         return null;
@@ -14,27 +16,20 @@ export function newTabLink(event: MouseEvent, serverPath: string) {
         return null;
     }
     const path = inServerLinkPath(event.target, serverPath, event.type === 'auxclick');
-    return (
-        path ? { background: gesture === 'backgroundTab', location: { kind: 'app', path } } : null
-    ) satisfies { background: boolean; location: TabLocation } | null;
+    return path ? { gesture, path } : null;
 }
 
-export function openNewTabLink(
-    tabs: Pick<DesktopTabCommands, 'openTab'>,
-    link: { background: boolean; location: TabLocation },
-    fromTabId: string | null
+export function openElsewhereLink(
+    panes: Pick<DesktopPaneCommands, 'open' | 'openInNewWindow' | 'openOnRight'>,
+    link: { gesture: OpenGesture; path: string }
 ) {
-    tabs.openTab(fromTabId, link.location, { background: link.background });
+    openWithGesture(panes, null, { kind: 'app', path: link.path }, link.gesture);
 }
 
-export function clickTabId(event: Pick<Event, 'target'>) {
+export function clickPane(event: Pick<Event, 'target'>) {
     const target = event.target as Partial<Element> | null;
-    const frame = target?.closest?.('[data-desktop-tab-id], [data-source-tab-id]') ?? null;
-    return (
-        frame?.getAttribute('data-desktop-tab-id') ??
-        frame?.getAttribute('data-source-tab-id') ??
-        null
-    );
+    const pane = target?.closest?.('[data-desktop-pane]')?.getAttribute('data-desktop-pane');
+    return (pane === 'primary' || pane === 'secondary' ? pane : null) satisfies PaneSide | null;
 }
 
 export function relayPlaceClick(

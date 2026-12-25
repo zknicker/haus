@@ -39,6 +39,8 @@ export const runnerSessionPolicySchema = z.object({
                 })
                 .nullable(),
             shortId: z.string().min(1).max(16),
+            /** A person started it, with or without a Captain over it. */
+            startedByPerson: z.boolean(),
             /** Null unless someone else chose it: the Task names itself, and may again. */
             title: z.string().min(1).max(200).nullable(),
         })

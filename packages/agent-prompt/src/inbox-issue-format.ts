@@ -1,4 +1,5 @@
 import type { AgentIssueAssignment, AgentIssueEvent, AgentIssueEventChange } from '@haus/api';
+import { shortInboxId } from './inbox-header-format.ts';
 
 export const nextTurnNoticeGuidance =
     'Their details arrive in your next turn. Keep working; the notice is not itself a request, so do not acknowledge it.';
@@ -11,6 +12,9 @@ const crewGuidance =
 
 const eventGuidance =
     '`haus issue show <code>` prints the whole Issue, and `haus issue comment <code> --reply-to <commentId>` answers a comment on it. An update that needs nothing from you needs no reply, and `haus issue unsubscribe <code>` stops an Issue you no longer need to hear.';
+
+const askedGuidance =
+    'You filed an Issue marked `asked in` for the message it names. Whoever wrote that message reads that chat, not the Issue, so an answer reaches them when you post it there with the command on its line.';
 
 function waitGuidance(code: string) {
     return [
@@ -53,11 +57,12 @@ export function composeIssueAssignmentInput(
 }
 
 export function composeIssueEventInput(events: readonly AgentIssueEvent[]) {
+    const asked = events.some((event) => event.askedIn);
     return [
         `${events.length} ${plural(events.length, 'update')} on Issues:`,
         ...events.flatMap(formatEvent),
         '',
-        eventGuidance,
+        asked ? `${eventGuidance} ${askedGuidance}` : eventGuidance,
     ].join('\n');
 }
 
@@ -67,11 +72,20 @@ export function formatIssueItemsNotice(total: number) {
 
 function formatEvent(event: AgentIssueEvent) {
     const head = `[Haus issue ${changeLabel(event.code, event.change)}${byField(event)}] ${flattened(event.title)}`;
+    const asked = event.askedIn ? [formatAskedIn(event.askedIn)] : [];
     if (event.change.kind !== 'commented') {
-        return [head];
+        return [head, ...asked];
     }
     const more = event.change.truncated ? ' …' : '';
-    return [head, `> ${flattened(event.change.body)}${more}`];
+    return [head, `> ${flattened(event.change.body)}${more}`, ...asked];
+}
+
+function formatAskedIn({ messageId, target }: NonNullable<AgentIssueEvent['askedIn']>) {
+    const message = shortInboxId(messageId);
+    const answer = target.startsWith('task:')
+        ? `haus task send ${target.slice('task:'.length)}`
+        : `haus message send --target "${target}" --reply-to ${message}`;
+    return `  asked in ${target} msg=${message}: \`${answer}\``;
 }
 
 function changeLabel(code: string, change: AgentIssueEventChange) {

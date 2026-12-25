@@ -71,7 +71,6 @@ test('an insight waits for its own Captain chat, deduplicates retries and respec
             mentioned: true,
             content: 'Hi',
             noticeRunId: null,
-            taskFollowReactivated: false,
         };
         const take = (chatId: string) =>
             takeInsight(conn.db, agentId, 'run_demo', [{ ...human, chatId }]);

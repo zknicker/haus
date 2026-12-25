@@ -57,11 +57,9 @@ describe('desktop preload bridge', () => {
         ]) {
             expect(bridge[name]).toBeUndefined();
         }
-        for (const name of ['tabDragClaim', 'tabDragDetach', 'tabDragEnd', 'tabDragStart']) {
+        for (const name of ['closeWindow', 'onCloseWindowRequest', 'openWindow']) {
             expect(typeof bridge[name]).toBe('function');
         }
-        expect(typeof bridge.tabStripReport).toBe('function');
-        expect(typeof bridge.onTabDrag).toBe('function');
     });
 
     test('openedFromWindow reflects the renderer argv main set for opened windows', () => {

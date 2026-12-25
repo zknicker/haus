@@ -136,7 +136,7 @@ async function startTask(
             `Task target: ${response.target}`,
             ...facts,
             'Use haus task list to see your active Tasks.',
-            'You hear when each of its turns ends; its chat holds what it did.',
+            'You hear when a turn you asked for ends; its chat holds what it did.',
             '',
         ].join('\n')
     );

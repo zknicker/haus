@@ -1,6 +1,6 @@
 import { ItemCard, PressableFeedback } from '@heroui-pro/react';
 import type { ReactNode } from 'react';
-import { opensPlace } from '../../hooks/desktop-tabs/tab-open-gesture.ts';
+import { opensPlace } from '../../hooks/desktop-panes/open-gesture.ts';
 import { cn } from '../../lib/utils.ts';
 
 export const stripMarkSize = 32;

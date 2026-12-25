@@ -1,6 +1,6 @@
 'use strict';
 const { expect, test } = require('bun:test');
-const { tabMenuItems, windowMenu } = require('./browser-menu-items.cjs');
+const { windowMenu } = require('./browser-menu-items.cjs');
 const { runBrowserWindowAction } = require('./browser-window-actions.cjs');
 const { FakeContents } = require('./browser-test-fakes.cjs');
 
@@ -11,7 +11,7 @@ const fakeWindow = () => {
 
 test('⌘W from a focused page asks the renderer without refocusing the App first', () => {
     const win = fakeWindow();
-    runBrowserWindowAction(win, { hasActiveTab: () => true }, 'close-tab');
+    runBrowserWindowAction(win, { hasFocusedPage: () => true }, 'close');
     expect(win.webContents.calls).toEqual([]);
     expect(win.webContents.sent).toEqual([['desktop:window:close-request', undefined]]);
 });
@@ -23,23 +23,7 @@ test('⌘⇧W closes the window directly', () => {
     expect(win.webContents.sent).toBeUndefined();
 });
 
-test('File menu routes ⌘W to the tab action and ⌘⇧W to the window', () => {
-    const actions = [];
-    const items = tabMenuItems((action) => actions.push(action));
-    for (const item of items) {
-        item.click?.();
-    }
-    const accelerators = items.map((item) => item.accelerator).filter(Boolean);
-    expect(accelerators).toEqual([
-        'CmdOrCtrl+T',
-        'CmdOrCtrl+Shift+T',
-        'CmdOrCtrl+W',
-        'CmdOrCtrl+Shift+W',
-    ]);
-    expect(actions).toEqual(['new-tab', 'reopen-tab', 'close-tab', 'close-window']);
-});
-
-test('the Window menu never carries a Close that would bypass tab closing', () => {
+test('the Window menu never carries a Close that would bypass closing a pane', () => {
     expect(windowMenu('darwin')).toEqual({ role: 'windowMenu' });
     for (const platform of ['win32', 'linux']) {
         const menu = windowMenu(platform);
@@ -63,4 +47,10 @@ test('Reload Page reloads the focused web page, else asks the renderer to refetc
     runBrowserWindowAction(appPage, { pageAction: () => false }, 'reload');
     expect(appPage.webContents.sent).toEqual([['desktop:browser:shortcut', 'reload']]);
     expect(appPage.webContents.loads).toEqual([]);
+});
+
+test('a shortcut pressed inside a web page names that page', () => {
+    const win = fakeWindow();
+    runBrowserWindowAction(win, { hasFocusedPage: () => true, viewId: 'app-1' }, 'find');
+    expect(win.webContents.sent).toEqual([['desktop:browser:shortcut', 'find', 'app-1']]);
 });

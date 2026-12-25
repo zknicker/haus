@@ -34,6 +34,7 @@ const strictByDesign = {
         'computerSecretItemSchema',
         'invocationPayloadReferenceSchema',
         'onePasswordVaultSchema',
+        'reportedCheckoutSchema',
         'usageOverviewSchema',
     ],
     runner: [

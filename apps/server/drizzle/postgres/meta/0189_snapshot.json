@@ -1,5 +1,5 @@
 {
-  "id": "568771ca-4643-456f-b496-5aa29e1ff559",
+  "id": "9bc54ad6-8bfb-484e-b801-ce21b41094cd",
   "prevId": "fdf4ba87-4c42-485a-88c9-c2ac80d2d4d5",
   "version": "7",
   "dialect": "postgresql",
@@ -10912,6 +10912,18 @@
           "primaryKey": false,
           "notNull": true
         },
+        "origin_chat_id": {
+          "name": "origin_chat_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "origin_message_id": {
+          "name": "origin_message_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "parent_id": {
           "name": "parent_id",
           "type": "text",
@@ -11101,6 +11113,34 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "issues_origin_idx": {
+          "name": "issues_origin_idx",
+          "columns": [
+            {
+              "expression": "server_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "origin_chat_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "origin_message_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"issues\".\"origin_chat_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -11253,6 +11293,23 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "issues_origin_fk": {
+          "name": "issues_origin_fk",
+          "tableFrom": "issues",
+          "tableTo": "chat_messages",
+          "columnsFrom": [
+            "server_id",
+            "origin_chat_id",
+            "origin_message_id"
+          ],
+          "columnsTo": [
+            "server_id",
+            "chat_id",
+            "id"
+          ],
+          "onDelete": "set null (origin_chat_id, origin_message_id)",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -11277,6 +11334,10 @@
       },
       "policies": {},
       "checkConstraints": {
+        "issues_origin_shape": {
+          "name": "issues_origin_shape",
+          "value": "(\"issues\".\"origin_chat_id\" is null) = (\"issues\".\"origin_message_id\" is null)"
+        },
         "issues_state": {
           "name": "issues_state",
           "value": "\"issues\".\"state\" in ('backlog', 'todo', 'in_progress', 'done', 'canceled')"
@@ -12709,7 +12770,7 @@
         },
         "model_connections_auth_kind": {
           "name": "model_connections_auth_kind",
-          "value": "(\"model_connections\".\"provider\" = 'claude' and \"model_connections\".\"auth_kind\" = 'setup-token')\n                or (\"model_connections\".\"provider\" in ('chatgpt', 'xai') and \"model_connections\".\"auth_kind\" in ('oauth', 'api-key'))\n                or (\"model_connections\".\"provider\" in ('gemini', 'openrouter') and \"model_connections\".\"auth_kind\" = 'api-key')"
+          "value": "(\"model_connections\".\"provider\" = 'claude' and \"model_connections\".\"auth_kind\" = 'setup-token')\n                or (\"model_connections\".\"provider\" = 'chatgpt' and \"model_connections\".\"auth_kind\" = 'oauth')\n                or (\"model_connections\".\"provider\" = 'xai' and \"model_connections\".\"auth_kind\" in ('oauth', 'api-key'))\n                or (\"model_connections\".\"provider\" in ('gemini', 'openrouter') and \"model_connections\".\"auth_kind\" = 'api-key')"
         },
         "model_connections_status": {
           "name": "model_connections_status",

@@ -12,11 +12,12 @@ export async function killActiveRun(
     input: { agentId: string; serverId: string },
     options: { stop?: boolean } = {}
 ) {
-    const kill = await interruptActiveRun(deps.db, input, options);
+    const { ended: kill, leftTextEvents } = await interruptActiveRun(deps.db, input, options);
+    publishRealtime(leftTextEvents);
     if (!kill) {
         return;
     }
-    publishRealtime(kill.claimEvents);
+    publishRealtime(kill.runEvents);
     if (kill.activity) {
         publishCommittedAgentActivity(kill.activity);
     }

@@ -1,21 +1,17 @@
-import {
-    taskBriefNonce,
-    type Task,
-    type TaskActor,
-    type TaskOrigin as TaskOriginRecord,
-} from '@haus/api';
+import type { Task, TaskActor, TaskOrigin as TaskOriginRecord } from '@haus/api';
 import { EmptyState } from '@heroui-pro/react';
 import { Task01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../../components/ui/icon.tsx';
-import { useDesktopPageOpeners } from '../../../hooks/desktop-tabs/use-desktop-page-openers.ts';
+import { useDesktopPageOpeners } from '../../../hooks/desktop-panes/use-desktop-page-openers.ts';
 import {
     type ScrollToMessage,
     useChatMessageNavigation,
 } from '../../../hooks/servers/use-chat-message-navigation.ts';
 import { useChatMessages } from '../../../hooks/servers/use-chat-messages.ts';
 import { usePendingMessageReveal } from '../../../hooks/servers/use-pending-message-reveal.ts';
+import { agentPanelKey } from '../../agent-panel/agent-panel-model.ts';
 import { LiveRequest } from '../../agent-panel/live/live-toggle.tsx';
 import { openDesktopArtifact } from '../../chats/artifact-panel-context.tsx';
 import { ChatDetailFrame } from '../../chats/chat-detail-frame.tsx';
@@ -33,13 +29,13 @@ import { useVisibleChatSequenceSource } from '../../servers/chat/use-visible-cha
 import { useServerContext } from '../../servers/server-context.ts';
 import { serverChatRoute } from '../../servers/server-routes.ts';
 import { useTaskAgentName } from '../use-task-agent-name.ts';
-import { TaskOrchestration } from './task-orchestration.tsx';
 import {
     renderTaskRowLead,
     renderTaskTurnLead,
     TaskRunTranscriptProvider,
     TaskTrailingRuns,
 } from './task-run-leads.tsx';
+import { useTaskOpening } from './use-task-opening.tsx';
 import { useTaskRunTranscript } from './use-task-run-transcript.ts';
 
 export function TaskConversation({
@@ -47,6 +43,7 @@ export function TaskConversation({
     captainId,
     chatId,
     createdBy,
+    header,
     origin,
     parentTask,
     taskId,
@@ -62,6 +59,7 @@ export function TaskConversation({
     captainId: string | null;
     chatId: string;
     createdBy: TaskActor;
+    header?: React.ReactNode;
     origin: TaskOriginRecord | null;
     parentTask: Task['parentTask'];
     taskId: string;
@@ -77,21 +75,15 @@ export function TaskConversation({
     const scrollerRef = React.useRef<ScrollToMessage | null>(null);
     const renderWindowRef = React.useRef<TranscriptRenderWindowHandle | null>(null);
     const entries = messages.data?.entries;
-    const first = messages.hasOlderHistory ? undefined : entries?.[0];
-    const taskBrief = React.useMemo(() => {
-        return createdBy.kind === 'agent' &&
-            first?.author.kind === 'agent' &&
-            first.author.agentId === createdBy.agentId &&
-            first.nonce === taskBriefNonce(taskId)
-            ? { messageId: first.id, origin, parentTask, taskId }
-            : undefined;
-    }, [createdBy, first, origin, parentTask, taskId]);
-    const orchestration =
-        captainId && !messages.hasOlderHistory && !taskBrief ? (
-            <div className="pt-6">
-                <TaskOrchestration captainId={captainId} origin={origin} taskId={taskId} />
-            </div>
-        ) : null;
+    const { orchestration, taskBrief } = useTaskOpening({
+        captainId,
+        createdBy,
+        entries,
+        hasOlderHistory: messages.hasOlderHistory,
+        origin,
+        parentTask,
+        taskId,
+    });
     const pendingMessages = usePendingChatMessages(chatId, entries);
     const { transcript: runTranscript, ...reading } = useTaskRunTranscript({
         activeRunId: agent?.activeRunId ?? null,
@@ -122,7 +114,7 @@ export function TaskConversation({
     const activateReference = useChatReferenceActivation(openChat);
     const openArtifact = (target: HausResourceTarget) => {
         if (openers) {
-            openDesktopArtifact(target, undefined, { openArtifactTab: openers.openArtifact });
+            openDesktopArtifact(target, undefined, { openArtifactPage: openers.openArtifact });
         } else if (origin) {
             openChat(origin.chatId);
         }
@@ -137,7 +129,6 @@ export function TaskConversation({
             <ChatDetailFrame
                 activeReplies={[]}
                 chatId={chatId}
-                column="reading"
                 empty={<NoMessages />}
                 error={messages.error}
                 fetchOlderHistory={() => {
@@ -151,7 +142,10 @@ export function TaskConversation({
                             serverId={messages.data ? server.id : undefined}
                             visibleSequence={visibleSequence}
                         />
-                        <LiveRequest subject={{ kind: 'task', shortId }} serverId={server.id} />
+                        <LiveRequest
+                            panelKey={agentPanelKey({ kind: 'task', shortId })}
+                            serverId={server.id}
+                        />
                         <TaskComposer
                             agent={agent}
                             chatId={chatId}
@@ -162,6 +156,7 @@ export function TaskConversation({
                     </>
                 }
                 hasOlderHistory={messages.hasOlderHistory}
+                header={header}
                 hasTransientTimelineContent={pendingMessages.length > 0 || Boolean(orchestration)}
                 historyLoaded={reading.historyLoaded}
                 isFetchingOlderHistory={messages.isFetchingOlderHistory}

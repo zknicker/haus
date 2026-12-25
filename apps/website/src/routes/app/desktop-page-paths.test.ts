@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { tabPageKey } from '../../hooks/desktop-tabs/desktop-tabs-model.ts';
+import { pageKey } from '../../hooks/desktop-panes/panes-model.ts';
 import {
     artifactPagePath,
     filesPagePath,
@@ -17,7 +17,7 @@ test('an artifact page address round-trips its Agent-bound target', () => {
     expect(parseArtifactPageKey(key)).toEqual(target);
 });
 
-test('a page card tab address round-trips its path and pinned revision', () => {
+test('a page card address round-trips its path and pinned revision', () => {
     const pinned = {
         agentId: 'agt_1',
         kind: 'drivePage',
@@ -43,11 +43,11 @@ test('malformed artifact keys name no target', () => {
 });
 
 test('Attachments is its own page, one per chat', () => {
-    expect(tabPageKey({ kind: 'app', path: filesPagePath('acme', 'c1') })).toBe('files/c1');
-    expect(tabPageKey({ kind: 'app', path: filesPagePath('acme', 'c2') })).toBe('files/c2');
+    expect(pageKey({ kind: 'app', path: filesPagePath('acme', 'c1') })).toBe('files/c1');
+    expect(pageKey({ kind: 'app', path: filesPagePath('acme', 'c2') })).toBe('files/c2');
 });
 
-test('only desktop tabs route Attachments and artifact pages; both redirect retired pages', () => {
+test('only the desktop App routes Attachments and artifact pages; both redirect retired pages', () => {
     const paths = (desktop: boolean) =>
         serverPageRoutes({ desktop }).map((route) => route.path ?? '(index)');
     const retiredPage = 'threads/:chatId/:anchorMessageId';
@@ -59,7 +59,7 @@ test('only desktop tabs route Attachments and artifact pages; both redirect reti
     expect(paths(true).at(-1)).toBe('*');
 });
 
-test("a window seeds its first tab only from its own Server's route", () => {
+test("a window opens on its route only from its own Server's route", () => {
     expect(windowSeedPath({ pathname: '/s/acme/chats/c1', search: '?m=1' }, 'acme')).toBe(
         '/s/acme/chats/c1?m=1'
     );

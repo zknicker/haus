@@ -15,7 +15,7 @@ export function DmActions({
 }: {
     content: { chatId: string; onOpenFiles: () => void } | null;
     chatName: string;
-    peerAgent: Agent | null;
+    peerAgent: Pick<Agent, 'id'> | null;
 }) {
     const actions = useDmActions({ openFiles: content?.onOpenFiles });
     const runAction = (key: React.Key) =>

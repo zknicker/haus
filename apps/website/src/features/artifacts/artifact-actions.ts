@@ -11,17 +11,20 @@ import {
     FolderTransferIcon,
     FolderUploadIcon,
     Globe02Icon,
+    LayoutRightIcon,
     Link01Icon,
-    PlusSignIcon,
+    LinkSquare02Icon,
     RestoreBinIcon,
     Unlink02Icon,
     WorkHistoryIcon,
 } from '@hugeicons-pro/core-stroke-rounded';
 import type { HugeiconsIconProps } from '@hugeicons/react';
 
+export type OpenElsewhereActionId = 'open-new-window' | 'open-on-right';
+
 export type FileActionId =
     | 'open'
-    | 'open-new-tab'
+    | OpenElsewhereActionId
     | 'show-in-folder'
     | 'download'
     | 'copy-link'
@@ -37,7 +40,7 @@ export type FileActionId =
 export type FolderActionId =
     | 'download'
     | 'open'
-    | 'open-new-tab'
+    | OpenElsewhereActionId
     | 'show-in-folder'
     | 'copy-link'
     | 'copy-path'
@@ -58,7 +61,7 @@ export interface ArtifactAction<Id extends string = string> {
 export type FileActionSurface = 'library' | 'viewer';
 
 export interface ItemActionContext {
-    canOpenInTab: boolean;
+    canOpenElsewhere: boolean;
     canShowInFolder: boolean;
 }
 
@@ -71,9 +74,7 @@ export function fileActions(surface: FileActionSurface, access: FileActionAccess
     const viewer = surface === 'viewer';
     const actions: (ArtifactAction<FileActionId> | null)[] = [
         viewer ? null : { group: 0, icon: ArrowUpRight01Icon, id: 'open', label: 'Open' },
-        access.canOpenInTab
-            ? { group: 0, icon: PlusSignIcon, id: 'open-new-tab', label: 'Open in new tab' }
-            : null,
+        ...elsewhereActions(access),
         access.canShowInFolder
             ? { group: 0, icon: FolderOpenIcon, id: 'show-in-folder', label: 'Show in folder' }
             : null,
@@ -107,6 +108,14 @@ export function fileActions(surface: FileActionSurface, access: FileActionAccess
     return actions.filter((action) => action !== null);
 }
 
+function elsewhereActions({ canOpenElsewhere }: Pick<ItemActionContext, 'canOpenElsewhere'>) {
+    const actions: ArtifactAction<OpenElsewhereActionId>[] = [
+        { group: 0, icon: LayoutRightIcon, id: 'open-on-right', label: 'Open on the right' },
+        { group: 0, icon: LinkSquare02Icon, id: 'open-new-window', label: 'Open in new window' },
+    ];
+    return canOpenElsewhere ? actions : [];
+}
+
 const recentlyDeleted = {
     icon: RestoreBinIcon,
     id: 'recently-deleted',
@@ -117,9 +126,7 @@ export function folderActions(context: ItemActionContext & { isFixed: boolean })
     const rearrange = !context.isFixed;
     const actions: (ArtifactAction<FolderActionId> | null)[] = [
         { group: 0, icon: ArrowUpRight01Icon, id: 'open', label: 'Open' },
-        context.canOpenInTab
-            ? { group: 0, icon: PlusSignIcon, id: 'open-new-tab', label: 'Open in new tab' }
-            : null,
+        ...elsewhereActions(context),
         context.canShowInFolder
             ? { group: 0, icon: FolderOpenIcon, id: 'show-in-folder', label: 'Show in folder' }
             : null,

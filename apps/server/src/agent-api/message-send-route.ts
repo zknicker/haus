@@ -6,6 +6,7 @@ import {
     endChatEngagement,
 } from '../agent-delivery/chat-engagement-events.ts';
 import { publishAgentLifecycle } from '../agent-delivery/lifecycle.ts';
+import { isActiveRun } from '../agent-delivery/run-end.ts';
 import { AttachmentAssociationError } from '../attachments/message-attachments.ts';
 import { resolveAgentMessageCause } from '../automations/infer-message-cause.ts';
 import { MessageCauseError } from '../automations/message-cause.ts';
@@ -90,6 +91,7 @@ export function registerAgentMessageSendRoute(
                         completesReply: input.done,
                         content: prepared.outgoing.content,
                         nonce: input.nonce,
+                        progress: input.spoken && (await isActiveRun(tx, runner)),
                         ...(prepared.outgoing.replyToMessageId
                             ? { replyToMessageId: prepared.outgoing.replyToMessageId }
                             : {}),

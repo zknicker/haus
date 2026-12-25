@@ -31,7 +31,6 @@ export async function enqueueMessageRecipients(
             sequence: input.sequence,
             serverId: input.serverId,
             source: input.source,
-            taskFollowReactivated: recipient.taskFollowReactivated,
         });
         if (delivery === 'interrupt') {
             interrupts.push({ agentId: recipient.agentId, serverId: input.serverId });

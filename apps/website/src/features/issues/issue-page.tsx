@@ -32,7 +32,7 @@ export function IssuePage({ code }: { code: string }) {
         return null;
     }
     return (
-        <div className="issue-viewport min-h-0 flex-1 overflow-y-auto">
+        <div className="issue-viewport min-h-0 flex-1 overflow-y-auto" data-page-scroll="">
             <div className="issue-page">
                 <IssueHeader detail={data} />
                 <aside aria-label="Issue properties" className="issue-sidebar">

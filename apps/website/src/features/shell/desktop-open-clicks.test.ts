@@ -1,14 +1,15 @@
 import { expect, test } from 'bun:test';
-import { openWithGesture } from '../../hooks/desktop-tabs/tab-navigation.ts';
 import {
     currentOpenGesture,
     opensPlaceAttribute,
     trackOpenGestures,
-} from '../../hooks/desktop-tabs/tab-open-gesture.ts';
+} from '../../hooks/desktop-panes/open-gesture.ts';
+import { openWithGesture } from '../../hooks/desktop-panes/pane-navigation.ts';
+import { app, paneWindow } from '../../test-support/desktop-panes.ts';
 import {
-    clickTabId,
-    newTabLink,
-    openNewTabLink,
+    clickPane,
+    elsewhereLink,
+    openElsewhereLink,
     preventsMiddlePress,
     relayPlaceClick,
 } from './desktop-open-clicks.ts';
@@ -39,64 +40,69 @@ function element(attributes: Record<string, string>, onClick: () => void = () =>
     return self;
 }
 
-test('Command- and middle-click on an in-Server link name a background tab; Shift a selected one', () => {
-    const anchor = (href: string) => element({ href });
-    const inbox = { kind: 'app', path: '/s/acme/inbox' } as const;
-    expect(newTabLink(click(modifier, anchor('#/s/acme/chats/c2')), '/s/acme')).toEqual({
-        background: true,
-        location: { kind: 'app', path: '/s/acme/chats/c2' },
-    });
-    expect(
-        newTabLink(click({ ...modifier, shiftKey: true }, anchor('/s/acme/inbox')), '/s/acme')
-    ).toEqual({ background: false, location: inbox });
-    expect(
-        newTabLink(click({ button: 1, type: 'auxclick' }, anchor('/s/acme/inbox')), '/s/acme')
-    ).toEqual({ background: true, location: inbox });
+const middle = { button: 1, type: 'auxclick' };
+const anchor = (href: string) => element({ href });
+const link = (init: Partial<MouseEvent>, target: unknown) =>
+    elsewhereLink(click(init, target), '/s/acme');
+
+test('Command- and middle-click take an in-Server link to the right; Shift to a new window', () => {
+    const path = '/s/acme/chats/c2';
+    expect(link(modifier, anchor(`#${path}`))).toEqual({ gesture: 'right', path });
+    expect(link(middle, anchor(path))).toEqual({ gesture: 'right', path });
+    expect(link({ shiftKey: true }, anchor(path))).toEqual({ gesture: 'newWindow', path });
+});
+
+test('a list row with an address answers a middle-click, and handles Command-click itself', () => {
     const row = element({ 'data-href': '/s/acme/inbox' });
-    expect(newTabLink(click({ button: 1, type: 'auxclick' }, row), '/s/acme')).toEqual({
-        background: true,
-        location: inbox,
+    expect(link(middle, row)).toEqual({ gesture: 'right', path: '/s/acme/inbox' });
+    expect(link(modifier, row)).toBeNull();
+});
+
+test('plain clicks, handled clicks and links that leave the Server are left alone', () => {
+    expect(link({}, anchor('/s/acme/inbox'))).toBeNull();
+    expect(link({ ...modifier, defaultPrevented: true }, anchor('/s/acme/inbox'))).toBeNull();
+    expect(link({ ...modifier, button: 2, type: 'auxclick' }, anchor('/s/acme/inbox'))).toBeNull();
+    expect(link(modifier, anchor('https://example.com'))).toBeNull();
+    expect(link(modifier, anchor('/s/acmeco/inbox'))).toBeNull();
+});
+
+test('a link taken elsewhere leaves the page it was clicked in', () => {
+    const { newWindows, panes, shown } = paneWindow();
+    openElsewhereLink(panes, { gesture: 'right', path: '/s/acme/chats/c1' });
+    openElsewhereLink(panes, { gesture: 'newWindow', path: '/s/acme/chats/c2' });
+    expect(shown()).toEqual({
+        focused: 'secondary',
+        primary: '[inbox]',
+        secondary: '[chats/c1]',
     });
-    expect(newTabLink(click(modifier, row), '/s/acme')).toBeNull();
-    expect(newTabLink(click({}, anchor('/s/acme/inbox')), '/s/acme')).toBeNull();
-    expect(newTabLink(click(modifier, anchor('https://example.com')), '/s/acme')).toBeNull();
-    expect(newTabLink(click(modifier, anchor('/s/other/inbox')), '/s/acme')).toBeNull();
+    expect(newWindows).toEqual(['/s/acme/chats/c2']);
 });
 
-test('a new-tab link opens beside its own tab; from window chrome beside the left pane’s', () => {
-    const calls: unknown[][] = [];
-    const tabs = { openTab: (...args: unknown[]) => calls.push(args) };
-    const link = { background: true, location: { kind: 'app', path: '/s/acme/inbox' } } as const;
-    const inTab = element({ 'data-desktop-tab-id': 't2', href: '/s/acme/inbox' });
-    openNewTabLink(tabs, link, clickTabId(click({}, inTab)));
-    openNewTabLink(tabs, link, clickTabId(click({}, element({ href: '/s/acme/inbox' }))));
-    expect(calls).toEqual([
-        ['t2', link.location, { background: true }],
-        [null, link.location, { background: true }],
-    ]);
+test('a click knows the side it is in; window chrome is in neither', () => {
+    expect(clickPane(click({}, element({ 'data-desktop-pane': 'secondary' })))).toBe('secondary');
+    expect(clickPane(click({}, element({ href: '/s/acme/inbox' })))).toBeNull();
 });
 
-test('middle-click on a plain onClick button that opens a page (an Inbox row) opens a background tab', () => {
+test('middle-click on a plain onClick button that opens a page (an Inbox row) opens it on the right', () => {
     const listeners = new Map<string, (event: Event) => void>();
     const uninstall = trackOpenGestures({
         addEventListener: (type: string, listener: (event: Event) => void) =>
             listeners.set(type, listener),
         removeEventListener: (type: string) => listeners.delete(type),
     } as unknown as Window);
-    const calls: unknown[][] = [];
-    const tabs = {
-        open: (...args: unknown[]) => calls.push(['open', ...args]),
-        openTab: (...args: unknown[]) => calls.push(['openTab', ...args]),
-    };
-    const chat = { kind: 'app', path: '/s/acme/chats/c1' } as const;
-    const row = element({ [opensPlaceAttribute]: '', 'data-desktop-tab-id': 't0' }, () =>
-        openWithGesture(tabs, 't0', chat, currentOpenGesture())
+    const { panes, shown } = paneWindow();
+    const row = element({ [opensPlaceAttribute]: '' }, () =>
+        openWithGesture(panes, 'primary', app('chats/c1'), currentOpenGesture())
     );
-    const auxclick = click({ button: 1, isTrusted: true, type: 'auxclick' }, row);
+    const auxclick = click({ ...middle, isTrusted: true }, row);
     listeners.get('auxclick')?.(auxclick);
     expect(preventsMiddlePress(auxclick)).toBe(true);
     expect(relayPlaceClick(auxclick)).toBe(true);
-    expect(relayPlaceClick(click({ button: 1, type: 'auxclick' }, element({})))).toBe(false);
+    expect(relayPlaceClick(click(middle, element({})))).toBe(false);
     uninstall();
-    expect(calls).toEqual([['openTab', 't0', chat, { background: true }]]);
+    expect(shown()).toEqual({
+        focused: 'secondary',
+        primary: '[inbox]',
+        secondary: '[chats/c1]',
+    });
 });

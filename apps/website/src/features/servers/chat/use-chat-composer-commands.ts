@@ -5,7 +5,8 @@ import {
     useChatComposerInsertRequest,
 } from '../../../commands/chat-composer-insert.ts';
 import { useChatComposerMentionRequest } from '../../../commands/chat-composer-mention.ts';
-import { useViewShown, useViewShownChange } from '../../../hooks/desktop-tabs/view-shown.ts';
+import { useInFocusedPane } from '../../../hooks/desktop-panes/use-focused-pane.ts';
+import { useViewShown, useViewShownChange } from '../../../hooks/desktop-panes/view-shown.ts';
 import { buildAgentMentionOption } from '../../mentions/mention-options.ts';
 import type { MentionOption } from '../../mentions/mention-types.ts';
 
@@ -25,18 +26,19 @@ export function useChatComposerCommands({
     updateContent: (update: (current: string) => string) => void;
 }) {
     const viewShown = useViewShown();
+    const inFocusedPane = useInFocusedPane();
     useViewShownChange((shown) => {
         if (shown && focusOnReveal) {
             requestAnimationFrame(focusTextEditor);
         }
     });
     useChatComposerFocusRequest(() => {
-        if (viewShown.isShown()) {
+        if (viewShown.isShown() && inFocusedPane()) {
             focusTextEditor();
         }
     });
     useChatComposerInsertRequest((text) => {
-        if (!viewShown.isShown()) {
+        if (!(viewShown.isShown() && inFocusedPane())) {
             return;
         }
         updateContent((current) => appendComposerInsert(current, text));

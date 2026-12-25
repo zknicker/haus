@@ -4,6 +4,7 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { appendServerAgentActivity } from '../server-agents/agent-activity.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { rotateDeferredConfiguration } from './deferred-configuration.ts';
+import { countLastText, endRunRecord, prepareLastTextEvents } from './run-end.ts';
 import * as store from './store.ts';
 import { retireQueuedSubagentWakes } from './subagent-wake-request.ts';
 import { retireTurnContinuation } from './turn-cut.ts';
@@ -31,7 +32,8 @@ export async function interruptActiveRun(
         if (options.stop) {
             await retireTurnContinuation(tx, input.agentId);
         }
-        return ended;
+        const leftText = ended ? null : await countLastText(tx, input);
+        return { ended, leftTextEvents: await prepareLastTextEvents(tx, leftText) };
     });
 }
 
@@ -64,15 +66,16 @@ export async function endActiveRun(
         agentId: input.agentId,
         serverId: input.serverId,
     });
-    const claimEvents = await settleAgentBackgroundClaims(tx, killedRun(input, state));
-    await store.clearActiveRun(tx, input.agentId);
+    const run = killedRun(input, state);
+    const claimEvents = await settleAgentBackgroundClaims(tx, run);
+    const lastText = await endRunRecord(tx, run);
     return {
         activity,
         chatId: state.activeRunChatId,
         computerId: state.activeRunComputerId,
         configuration,
         runId: state.activeRunId,
-        claimEvents,
+        runEvents: [...claimEvents, ...(await prepareLastTextEvents(tx, lastText))],
     };
 }
 

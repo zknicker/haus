@@ -1,7 +1,9 @@
 import { toast } from '@heroui/react';
 import * as React from 'react';
 import { useConnectionOauthStart } from '../../../hooks/servers/use-connection-oauth-start.ts';
+import { getDesktopBridge } from '../../../lib/desktop-bridge.ts';
 import { getHausServerOrigin } from '../../../lib/haus-server.tsx';
+import { openExternalLink } from '../../../lib/open-external-link.ts';
 import { createAndSignIn, type SignInFlow, signIn } from './connection-sign-in-flow.ts';
 import { type McpConnection, mcpOAuthRedirectUrl } from './mcp-server-shared.ts';
 
@@ -43,13 +45,13 @@ export function useConnectionSignIn({
             },
             onTrustRequired: (connection, origin) => setTrustRequest({ connection, origin }),
             openPopup: () => {
-                const popup = window.open('about:blank', '_blank');
+                const popup = getDesktopBridge() ? null : window.open('about:blank', '_blank');
                 if (popup) {
                     popup.opener = null;
                 }
                 return popup;
             },
-            openUrl: (url) => window.open(url, '_blank', 'noopener,noreferrer'),
+            openUrl: openExternalLink,
             startOAuth: (id, allowAuthorizationServerOrigin) =>
                 startOAuth.mutateAsync({
                     allowAuthorizationServerOrigin,

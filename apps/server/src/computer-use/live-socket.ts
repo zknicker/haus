@@ -5,9 +5,10 @@ import {
     idSchema,
     liveActionSchema,
     liveViewSchema,
+    type LiveAction,
     type LiveEvent,
 } from '@haus/api';
-import { WebSocketServer, type WebSocket } from 'ws';
+import { type RawData, WebSocketServer, type WebSocket } from 'ws';
 import * as z from 'zod';
 import type { HausContext } from '../haus-api/context.ts';
 import { findUserById } from '../users/haus-user.ts';
@@ -58,6 +59,7 @@ function serve(client: WebSocket, ctx: HausContext) {
     let lastContact = Date.now();
     let checking = false;
     let validate: (() => Promise<boolean>) | undefined;
+    let sizeBeforeOpen: LiveAction | undefined;
     const fail = () => {
         connection?.close();
         client.close(4403, 'Live view unavailable');
@@ -96,6 +98,7 @@ function serve(client: WebSocket, ctx: HausContext) {
     });
     client.on('error', () => client.terminate());
     client.once('message', (data) => {
+        client.on('message', act);
         void connect(data.toString()).catch(fail);
     });
     function deliver(event: LiveEvent) {
@@ -109,6 +112,20 @@ function serve(client: WebSocket, ctx: HausContext) {
         client.send(JSON.stringify(event));
         if (event.kind === 'error') {
             client.close();
+        }
+    }
+    function act(data: RawData) {
+        try {
+            const action = liveActionSchema.parse(JSON.parse(data.toString()));
+            if (!connection) {
+                sizeBeforeOpen = action.kind === 'resize' ? action : sizeBeforeOpen;
+                return;
+            }
+            if (client.readyState !== 1 || action.kind === 'keepalive' || !connection.act(action)) {
+                fail();
+            }
+        } catch {
+            fail();
         }
     }
     async function connect(message: string) {
@@ -126,7 +143,9 @@ function serve(client: WebSocket, ctx: HausContext) {
             );
         const isRunning =
             view.surface !== 'dev-server' ||
-            ctx.computerConnections.devServers.ports(computerId, agentId).includes(view.port);
+            ctx.computerConnections.devServers
+                .of(computerId, agentId)
+                .some(({ port }) => port === view.port);
         if (!isRunning || !(await allowed()) || client.readyState !== 1) {
             fail();
             return;
@@ -151,19 +170,8 @@ function serve(client: WebSocket, ctx: HausContext) {
             deliver({ kind: 'error', message: 'Live view is busy or the Computer is offline.' });
             return;
         }
-        client.on('message', (data) => {
-            try {
-                const action = liveActionSchema.parse(JSON.parse(data.toString()));
-                if (client.readyState !== 1 || action.kind === 'keepalive') {
-                    fail();
-                    return;
-                }
-                if (!connection?.act(action)) {
-                    fail();
-                }
-            } catch {
-                fail();
-            }
-        });
+        if (sizeBeforeOpen) {
+            connection.act(sizeBeforeOpen);
+        }
     }
 }

@@ -20,7 +20,8 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
 - **No Threads.** With several homes for work, Agents needed placement rules and still put results in
   the wrong place. Channels, DMs, Captain chats and Tasks are the only places.
 - **No Agent-to-Agent DMs.** Agents reach each other where people can see it, and ask another Project
-  through an Issue.
+  through an Issue. The Issue keeps the message it was filed for, because the person waits in that
+  chat and never sees an answer left on the Issue.
 - **Captains hear and post only in their home Project, their own chat and `#all`.** Outsiders who
   could be mentioned dropped out of hearing, and follow-ups reached the wrong Captain.
 - **A new Server has only `#all`:** no setup gate or built-in Agent, which would pick a model, Device
@@ -40,6 +41,15 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   means a separate Agent.
 - **A Task is a hidden `agents` row of kind `task`.** Every people list, roster, routing or access
   query over `agents` must filter to captains.
+- **A turn a person steers never wakes the Task's Captain.** People work with a Task directly, and a
+  Captain woken on every turn spent its session on work it was not running. It hears the turns it
+  asked for, a merge and an archive. An @mention in a Task brings it that one message.
+- **What a Claude Task writes mid-turn is posted at once but counts only when the turn ends.** Five
+  progress lines were five unread and five pushes for one piece of work. The last text of the turn
+  counts and notifies once; a mention still does so straight away. A turn a deploy or crash cut stays
+  uncounted until the turn that continues it ends, or is stopped.
+- **A failed turn tells the person steering it only once Haus stops retrying.** Most failures recover
+  on the next try.
 - **Archiving a Task never uses the runner's retire,** which bars the agent id for the runner's
   lifetime and would break unarchive.
 - **A person merges a pull request from Haus; no Agent has a merge tool.** The press merges only the
@@ -128,6 +138,13 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   carries `HAUS_STARTED_BY`, and Haus follows parent processes until it finds one. macOS hides the
   environment of its own programs, so the Task's known background commands count too. When neither
   names a Task, the server is left out rather than guessed, and Haus never stops it.
+- **A dev server page opened from afar has the viewer's size and pixels.** Chrome streams the pixels
+  of its Mac's display, so the Computer enlarges the tab's view to stay sharp on a 1x Mac. A frame
+  stops at 4.5 megapixels, because colorful noise past that breaks the 4,000,000-character frame
+  limit; a larger window keeps its layout and loses some sharpness.
+- **A Task's checkouts stay listed while its Computer is offline; its dev servers do not.** A branch
+  cannot move on a Mac that is off, and a page there cannot be opened. The Server keeps the list in
+  memory, so after its restart a Task shows the repo it started on until the Computer reports again.
 - **Repos belong to the Server, not a Project,** because work crosses Projects.
 - **Clones and pushes use the Haus GitHub App, never the machine's login.** That login would let any
   member reach any private repo the person can.
@@ -193,8 +210,8 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   membership only when their own topic delivers.
 - **The Server shell stays mounted through token refresh and reconnects.** Only a change of person is a
   React key.
-- **The five kept chat views stay alive while hidden.** Code that relied on remounting must gate on tab
-  presence or `useViewShown`. A component that builds DOM from props must rebuild from the latest ones.
+- **The five kept chat views stay alive while hidden.** Code that relied on remounting must gate on
+  `usePanePresence` or `useViewShown`. A component that builds DOM from props must rebuild from the latest ones.
 - **Page code never sits behind `React.lazy`.** It suspends even when loaded, and React then holds the
   blank fallback for about 300 ms. Use `loadedModule`.
 - **Never set `refetchOnMount: false`** on a query that navigation unmounts. Events that marked it

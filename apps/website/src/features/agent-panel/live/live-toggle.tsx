@@ -2,8 +2,6 @@ import { Button, Tooltip } from '@heroui/react';
 import { ComputerIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { TooltipGroupContent } from '../../../components/ui/tooltip-group.tsx';
-import { agentPanelKey, type AgentPanelSubject } from '../agent-panel-model.ts';
-import { useAgentPanelState } from '../agent-panel-store.ts';
 import { setLiveOpen, useLivePanel } from './live-state.ts';
 
 export function LiveToggle({ panelKey }: { panelKey: string }) {
@@ -43,37 +41,28 @@ export function LiveToggle({ panelKey }: { panelKey: string }) {
     );
 }
 
-export function LiveRequest({
-    subject,
-    serverId,
-    inPanel = false,
-}: {
-    subject: AgentPanelSubject | null;
-    serverId: string;
-    inPanel?: boolean;
-}) {
-    const key = subject ? agentPanelKey(subject) : '';
-    const { open } = useAgentPanelState(key);
-    const panel = useLivePanel(key);
+export function LiveRequest({ panelKey, serverId }: { panelKey: string; serverId: string }) {
+    const panel = useLivePanel(panelKey);
     if (
         !panel ||
         panel.target.serverId !== serverId ||
         panel.opened ||
-        panel.target.phase !== 'request' ||
-        open !== inPanel
+        panel.target.phase !== 'request'
     ) {
         return null;
     }
     return (
-        <div
-            className="bg-surface mx-3 my-2 flex items-center gap-2 rounded-xl p-2 text-sm"
-            role="status"
-        >
-            <Icon aria-hidden="true" icon={ComputerIcon} size={16} />
-            <span className="flex-1">Waiting for you on {panel.target.name}</span>
-            <Button onPress={() => setLiveOpen(panel.key, true)} size="sm">
-                Open Live
-            </Button>
+        <div className="chat-composer-dock">
+            <div
+                className="bg-surface flex items-center gap-2 rounded-xl p-2 text-sm"
+                role="status"
+            >
+                <Icon aria-hidden="true" icon={ComputerIcon} size={16} />
+                <span className="flex-1">Waiting for you on {panel.target.name}</span>
+                <Button onPress={() => setLiveOpen(panel.key, true)} size="sm">
+                    Open Live
+                </Button>
+            </div>
         </div>
     );
 }

@@ -1,9 +1,8 @@
 import { Alert, Button } from '@heroui/react';
 import { AlertCircleIcon, Unlink02Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../../components/ui/icon.tsx';
-import { useOptionalDesktopTabs } from '../../../hooks/desktop-tabs/desktop-tabs-context.ts';
+import { useSettingsPageOpener } from '../../../hooks/shell/use-settings-opener.ts';
 import { useServerContext } from '../../servers/server-context.ts';
 import { serverSettingsSectionRoute } from '../../servers/server-routes.ts';
 import { TraceFailure } from '../../turn-trace/turn-trace-call-body.tsx';
@@ -87,18 +86,13 @@ export function RunFailureAlert({
 
 function ConnectAction() {
     const { server } = useServerContext();
-    const navigate = useNavigate();
-    const tabs = useOptionalDesktopTabs();
-    const open = () => {
-        const path = serverSettingsSectionRoute(server.slug, 'models');
-        if (tabs) {
-            tabs.openTab(null, { kind: 'app', path }, { background: false });
-        } else {
-            navigate(path);
-        }
-    };
+    const openSettingsPage = useSettingsPageOpener();
     return (
-        <Button onPress={open} size="sm" variant="ghost">
+        <Button
+            onPress={() => openSettingsPage(serverSettingsSectionRoute(server.slug, 'models'))}
+            size="sm"
+            variant="ghost"
+        >
             Connect
         </Button>
     );

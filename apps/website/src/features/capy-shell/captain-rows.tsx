@@ -2,7 +2,6 @@ import { Sidebar } from '@heroui-pro/react';
 import { mergeRefs } from '@react-aria/utils';
 import * as React from 'react';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
-import { showCaptainPanel } from '../../hooks/agents/use-open-captain.ts';
 import { usePreloadAgentRecord } from '../../hooks/members/use-preload-agent-profile.ts';
 import { usePreloadChat } from '../../hooks/servers/use-preload-chat.ts';
 import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
@@ -40,7 +39,6 @@ export const CaptainNavigationRow = React.memo(function CaptainNavigationRow({
     const pressRef = usePressNavigationWith(useSidebarNavigate(), href, () => {
         preloadChat();
         preloadAgent();
-        showCaptainPanel(agentId);
     });
     const sortableRef = sortable.ref;
     const rowRef = React.useMemo(
@@ -57,7 +55,6 @@ export const CaptainNavigationRow = React.memo(function CaptainNavigationRow({
             href={href}
             id={agentId}
             isCurrent={isCurrent}
-            onAction={() => showCaptainPanel(agentId)}
             onHoverStart={() => {
                 preloadChat();
                 preloadAgent();

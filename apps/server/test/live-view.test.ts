@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import {
     appProtocolVersion,
     liveCommandSchema,
+    type LiveSize,
     computerBootstrapProtocolVersion,
     computerProtocolVersion,
 } from '@haus/api';
@@ -108,6 +109,29 @@ function message(connection: WebSocket) {
     });
 }
 
+function collectActions() {
+    const seen: unknown[] = [];
+    let arrived = Promise.withResolvers<void>();
+    const collect = (event: MessageEvent) => {
+        const command = liveCommandSchema.safeParse(JSON.parse(String(event.data)));
+        if (command.success && command.data.action.kind !== 'keepalive') {
+            seen.push(command.data.action);
+            arrived.resolve();
+        }
+    };
+    socket.addEventListener('message', collect);
+    return {
+        next: async () => {
+            while (seen.length === 0) {
+                await arrived.promise;
+                arrived = Promise.withResolvers<void>();
+            }
+            return seen.shift();
+        },
+        stop: () => socket.removeEventListener('message', collect),
+    };
+}
+
 function closed(client: WebSocket) {
     return new Promise<void>((done) => {
         if (client.readyState === 3) {
@@ -119,7 +143,9 @@ function closed(client: WebSocket) {
 
 async function view(
     user: HausClient,
-    shown: { surface: 'browser' | 'desktop' } | { port: number; surface: 'dev-server' }
+    shown:
+        | { surface: 'browser' | 'desktop' }
+        | { port: number; size?: LiveSize; surface: 'dev-server' }
 ) {
     const url = new URL('/trpc/live', harness.url);
     url.protocol = 'ws:';
@@ -219,6 +245,33 @@ test('a dev server opens only for the attaching user, and only while the Compute
         });
     } finally {
         client.close();
+    }
+});
+
+test('a dev server opens at the size asked for, and follows the last size sent while it opened', async () => {
+    const answer = message(socket);
+    socket.send(JSON.stringify({ servers: [{ agentId, port: 5173 }], type: 'dev-servers' }));
+    socket.send(JSON.stringify({ type: 'heartbeat-negotiate' }));
+    await answer;
+    const size = { height: 900, scale: 2, width: 700 };
+    const actions = collectActions();
+    const client = await view(owner, { port: 5173, size, surface: 'dev-server' });
+    try {
+        client.send(JSON.stringify({ kind: 'resize', ...size, width: 710 }));
+        client.send(JSON.stringify({ kind: 'resize', ...size, width: 720 }));
+        expect(await actions.next()).toEqual({
+            kind: 'open',
+            view: { agentId, port: 5173, size, surface: 'dev-server' },
+        });
+        expect(await actions.next()).toEqual({ kind: 'resize', ...size, width: 720 });
+        client.send(JSON.stringify({ kind: 'resize', ...size, scale: 1.5 }));
+        expect(await actions.next()).toEqual({ kind: 'resize', ...size, scale: 1.5 });
+        client.send(JSON.stringify({ kind: 'resize', ...size, width: 100 }));
+        await closed(client);
+        expect(await actions.next()).toEqual({ kind: 'close' });
+    } finally {
+        client.close();
+        actions.stop();
     }
 });
 

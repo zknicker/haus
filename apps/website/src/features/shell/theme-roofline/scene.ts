@@ -3,7 +3,7 @@ import { artImage, hollyArt, isArtReady, snowArt } from './art.ts';
 import { paintBulbs } from './bulbs.ts';
 import { createFlurriesRenderer, type FlurriesRenderer } from './flurries-gl.ts';
 import { type FrameLoop, type FrameMode, startFrameLoop } from './frame-loop.ts';
-import { hollySprigs } from './geometry.ts';
+import { hollySprig } from './geometry.ts';
 import {
     initialLightsOn,
     type LightsOn,
@@ -11,13 +11,7 @@ import {
     spendLightsOn,
     stepLightsOn,
 } from './lights-on.ts';
-import {
-    emptyLayout,
-    measureRoofline,
-    type RooflineLayout,
-    type RooflinePlacement,
-    rooflineNeighbors,
-} from './measure.ts';
+import { emptyLayout, measureRoofline, type RooflineLayout, rooflineStrip } from './measure.ts';
 import { paintSnowLayer } from './snow-layer.ts';
 
 export interface RooflineParts {
@@ -39,7 +33,7 @@ export interface Roofline {
 
 const maxScale = 2;
 
-export function startRoofline(parts: RooflineParts, placement: RooflinePlacement) {
+export function startRoofline(parts: RooflineParts) {
     const bulbContext = parts.bulbs.getContext('2d');
     const snowContext = parts.snow.getContext('2d');
     const scratch = document.createElement('canvas');
@@ -65,9 +59,8 @@ export function startRoofline(parts: RooflineParts, placement: RooflinePlacement
             dark: current.dark,
             holly: sprig,
             scale,
-            sprigs: hollySprigs({
+            sprig: hollySprig({
                 aspect: sprig ? sprig.naturalHeight / sprig.naturalWidth : 1,
-                leadEnd: layout.leadEnd,
                 width: layout.width,
             }),
             tile: isArtReady(tile) ? tile : null,
@@ -126,16 +119,17 @@ export function startRoofline(parts: RooflineParts, placement: RooflinePlacement
     requestArt(hollyArt);
 
     const measure = () => {
-        layout = measureRoofline(parts.root, placement);
+        layout = measureRoofline(parts.root);
         snowDirty = true;
         loop.wake();
     };
     const resizeObserver = new ResizeObserver(measure);
     const neighborObserver = new MutationObserver(measure);
     resizeObserver.observe(parts.root);
-    for (const neighbor of rooflineNeighbors(parts.root, placement)) {
-        resizeObserver.observe(neighbor);
-        neighborObserver.observe(neighbor, { childList: true, subtree: true });
+    const strip = rooflineStrip(parts.root);
+    if (strip) {
+        resizeObserver.observe(strip);
+        neighborObserver.observe(strip, { childList: true, subtree: true });
     }
 
     const onContextLost = (event: Event) => {

@@ -20,6 +20,13 @@ test('a person start takes a repo, a base ref and a reasoning effort', () => {
     ).toMatchObject({ reasoningEffort: 'high', ref: 'release/31', repo: 'haus/web' });
 });
 
+test('a person start names a Captain or none', () => {
+    expect(taskStartInputSchema.parse({ ...start, captainId: 'agt_orbit' }).captainId).toBe(
+        'agt_orbit'
+    );
+    expect(taskStartInputSchema.parse(start).captainId).toBeUndefined();
+});
+
 test('a person start takes attachments, with or without a prompt, and never nothing', () => {
     const attached = { ...start, attachmentIds: ['att_one', 'att_two'] };
     expect(taskStartInputSchema.parse(attached).attachmentIds).toEqual(['att_one', 'att_two']);

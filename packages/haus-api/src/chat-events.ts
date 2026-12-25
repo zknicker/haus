@@ -13,6 +13,10 @@ export const messageCreatedEventSchema = z
         conversationKind: z.enum(['channel', 'dm', 'captain']),
         mentionedUserIds: z.array(idSchema),
         messageId: idSchema,
+        /** People this message already notified; the event that counts a turn's last text names them. */
+        notifiedUserIds: z.array(idSchema),
+        /** Text a Task wrote while its turn runs. Its last one is announced again, counted, at the end. */
+        progress: z.boolean(),
         replyToAuthorUserId: idSchema.nullable(),
         sequence: z.number().int().positive(),
         serverId: idSchema,

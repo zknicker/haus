@@ -1,5 +1,7 @@
-import type { LiveInput } from '@haus/api';
+import type { LiveInput, LiveSize } from '@haus/api';
 import * as z from 'zod';
+import { jpegPixels } from './jpeg-pixels.ts';
+import { createPageSize } from './page-size.ts';
 import { coordinate, type ScreenHost, type ScreenSource } from './source.ts';
 
 const frame = z.object({
@@ -15,11 +17,12 @@ const message = z.object({
     params: z.unknown().optional(),
     error: z.unknown().optional(),
 });
+const ownTabFrameLimit = { maxHeight: 8192, maxWidth: 8192 };
 type Dispatch = (method: string, params?: Record<string, unknown>) => void;
 
 interface BrowserPage {
     origin: string;
-    prepare?: readonly [string, Record<string, unknown>][];
+    ownTab?: { displayScale: number; size: LiveSize };
     socket: WebSocket;
     valid(): boolean;
 }
@@ -71,23 +74,39 @@ export function streamPage(host: ScreenHost, page: BrowserPage, closedText: stri
         const { metadata, data, sessionId } = next.data;
         width = Math.round(metadata.deviceWidth);
         height = Math.round(metadata.deviceHeight);
-        if (width && height) {
-            host.frame({ kind: 'frame', format: 'jpeg', data, width, height, origin });
+        const shown = pageSize
+            ? pageSize.frameArrived({ height, width }, jpegPixels(data))
+            : { height, width };
+        if (shown?.width && shown.height) {
+            host.frame({ kind: 'frame', format: 'jpeg', data, ...shown, origin });
         }
         dispatch('Page.screencastFrameAck', { sessionId });
     };
     dispatch('Page.enable');
-    for (const [method, params] of page.prepare ?? []) {
-        dispatch(method, params);
+    if (page.ownTab) {
+        dispatch('Emulation.setFocusEmulationEnabled', { enabled: true });
     }
-    dispatch('Page.startScreencast', {
-        format: 'jpeg',
-        quality: 65,
-        maxWidth: 1600,
-        maxHeight: 1200,
-    });
+    const startScreencast = () =>
+        dispatch('Page.startScreencast', {
+            format: 'jpeg',
+            quality: 65,
+            ...(page.ownTab ? ownTabFrameLimit : { maxHeight: 1200, maxWidth: 1600 }),
+        });
+    const pageSize = page.ownTab
+        ? createPageSize({
+              ...page.ownTab,
+              dispatch,
+              refresh: () => {
+                  dispatch('Page.stopScreencast');
+                  startScreencast();
+              },
+              signal: host.signal,
+          })
+        : null;
+    startScreencast();
     const pressed = new Map<string, LiveInput>();
     return {
+        resize: (size) => pageSize?.resize(size),
         valid: () => page.valid() && socket.readyState === 1,
         input(event) {
             if (event.kind === 'release') {

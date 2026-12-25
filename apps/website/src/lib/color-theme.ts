@@ -1,5 +1,6 @@
 const presetThemeIds = [
     'default',
+    'contrast',
     'oled',
     'charcoal',
     'catppuccin',

@@ -1,5 +1,6 @@
 import type { Agent, Chat } from '@haus/api';
 import * as React from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useProjects } from '../../hooks/projects/use-projects.ts';
 import { useChatListSelection } from '../../hooks/servers/use-chats.ts';
 import { useWindowTitle } from '../../hooks/shell/use-window-title.ts';
@@ -9,8 +10,10 @@ import { ComputerDiskNotices } from '../computers/computer-disk-notices.tsx';
 import { HomeBackground } from '../home-background/home-background.tsx';
 import { composerDropSurfaceProps } from '../servers/chat/composer-file-drop.ts';
 import { readLastChatId } from '../servers/server-choice.ts';
+import { homeCaptainParam, homeRoute } from '../servers/server-routes.ts';
 import { PageBand } from '../shell/page-band.tsx';
 import { orderSidebarIds, storedSidebarOrder } from '../shell/sidebar-order.ts';
+import type { HomeCaptain } from './home-captain-picker.tsx';
 import { HomeComposer } from './home-composer.tsx';
 import { HomeFirstRun } from './home-first-run.tsx';
 import { homeState } from './home-state.ts';
@@ -25,6 +28,8 @@ export function CapyHomePage({
     slug: string;
 }) {
     useWindowTitle('Home');
+    const navigate = useNavigate();
+    const captainId = useSearchParams()[0].get(homeCaptainParam);
     const captains = hausTrpc.agent.list.useQuery(
         { serverId },
         { ...queryPolicy.syncedSnapshot, select: selectCaptainChoices }
@@ -71,8 +76,13 @@ export function CapyHomePage({
                     <ComputerDiskNotices />
                     {state.kind === 'ready' ? (
                         <HomeComposer
+                            captain={state.captains.find(({ id }) => id === captainId) ?? null}
+                            captains={state.captains}
                             initialProjectId={state.initialProjectId}
                             key={serverId}
+                            onCaptainChange={(next) =>
+                                navigate(homeRoute(slug, next), { replace: true })
+                            }
                             projects={state.projects}
                             serverId={serverId}
                             slug={slug}
@@ -99,11 +109,17 @@ function countDevices(devices: readonly unknown[]) {
 }
 
 function selectCaptainChoices(agents: Agent[]) {
-    return agents.map((agent) => ({
-        avatarUrl: agent.avatarUrl,
-        displayName: agent.displayName,
-        id: agent.id,
-    }));
+    return agents.map(
+        ({ avatarUrl, crewComputerId, crewModel, desiredModelId, displayName, id }) =>
+            ({
+                avatarUrl,
+                crewComputerId,
+                crewModel,
+                desiredModelId,
+                displayName,
+                id,
+            }) satisfies HomeCaptain
+    );
 }
 
 function homeProjects(chats: Chat[], storedOrder: readonly string[]) {

@@ -14,7 +14,7 @@ import {
     unique,
     uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { agentsTable } from './agents-chats-messages.ts';
+import { agentsTable, chatMessagesTable } from './agents-chats-messages.ts';
 import { projectsTable } from './projects.ts';
 import { serverMembershipsTable } from './server-memberships.ts';
 import { serversTable } from './servers.ts';
@@ -38,6 +38,8 @@ export const issuesTable = pgTable(
         id: text('id').primaryKey(),
         keyId: text('key_id').notNull(),
         number: integer('number').notNull(),
+        originChatId: text('origin_chat_id'),
+        originMessageId: text('origin_message_id'),
         parentId: text('parent_id'),
         priority: text('priority').notNull().default('normal').$type<IssuePriority>(),
         projectId: text('project_id').notNull(),
@@ -98,6 +100,19 @@ export const issuesTable = pgTable(
             foreignColumns: [tasksTable.serverId, tasksTable.id],
             name: 'issues_creator_task_fk',
         }),
+        foreignKey({
+            columns: [table.serverId, table.originChatId, table.originMessageId],
+            foreignColumns: [
+                chatMessagesTable.serverId,
+                chatMessagesTable.chatId,
+                chatMessagesTable.id,
+            ],
+            name: 'issues_origin_fk',
+        }).onDelete('set null (origin_chat_id, origin_message_id)' as UpdateDeleteAction),
+        check(
+            'issues_origin_shape',
+            sql`(${table.originChatId} is null) = (${table.originMessageId} is null)`
+        ),
         check(
             'issues_state',
             sql`${table.state} in ('backlog', 'todo', 'in_progress', 'done', 'canceled')`
@@ -136,6 +151,9 @@ export const issuesTable = pgTable(
         index('issues_assignee_task_idx')
             .on(table.serverId, table.assigneeTaskId)
             .where(sql`${table.assigneeTaskId} is not null`),
+        index('issues_origin_idx')
+            .on(table.serverId, table.originChatId, table.originMessageId)
+            .where(sql`${table.originChatId} is not null`),
     ]
 );
 

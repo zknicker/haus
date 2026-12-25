@@ -8,8 +8,8 @@
  * The sky is a WebGL canvas (`features/shell/halloween-sky.tsx`), mounted only
  * under this theme. These rules only place it.
  *
- * Drag contract (desktop-window-layout.md → Window drag): the sky takes no
- * pointer events and has no `app-region`, and it stacks behind the band's
+ * Drag contract (shell.css → the one window-drag contract): the sky takes no
+ * pointer events and has no `app-region`, and it stacks behind the strip's
  * controls. It adds no drag or no-drag box.
  */
 @layer components {
@@ -23,39 +23,17 @@
         pointer-events: none;
     }
 
-    /*
-     * Desktop: behind the window band's lead, the segment over the rail and
-     * the sidebar. The sky fades out by the band's bottom edge, so the card
-     * starts under an edge that is already clear.
-     */
-    :root[data-color-theme="halloween"] .shell-window-band__lead {
-        position: relative;
-        isolation: isolate;
-    }
-
-    :root[data-color-theme="halloween"] .halloween-sky--band {
-        z-index: -1;
-        height: 100%;
-    }
-
     /* Mute with the sidebar when the window loses focus, as native chrome does. */
     html.macos-electron.window-blurred[data-color-theme="halloween"] .halloween-sky {
         opacity: 0.55;
     }
 
     /*
-     * Web: no window band, so the sky sits over the titlebar strip's mask
-     * (shell.css) and under the strip's contents. The mask still paints the
-     * sidebar's surface beneath it, so scrolled navigation stays hidden under
-     * the strip; the sky reaches a little past the strip and fades out over
-     * the first row's top air.
+     * It sits under the strip's contents and reaches a little past the strip,
+     * fading out over the first row's top air.
      */
-    :root[data-color-theme="halloween"] .app-shell [data-slot="sidebar"] > .halloween-sky--sidebar {
+    :root[data-color-theme="halloween"] .app-shell [data-slot="sidebar"] > .halloween-sky {
         z-index: 1;
         height: calc(var(--app-shell-titlebar-inset) + 0.875rem);
-    }
-
-    :root[data-color-theme="halloween"] .app-shell [data-slot="sidebar"].sidebar--default > .halloween-sky--sidebar {
-        width: calc(100% - 1px);
     }
 }

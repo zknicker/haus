@@ -25,14 +25,6 @@ export function setPrimaryPaneShare(percent: number) {
     }
 }
 
-export function useDesktopPaneDivider() {
-    return React.useSyncExternalStore(dividerStore.subscribe, dividerStore.get, dividerStore.get);
-}
-
-export function setDesktopPaneDivider(element: HTMLElement | null) {
-    dividerStore.set(element);
-}
-
 function createStore<T>(initial: T) {
     let value = initial;
     const listeners = new Set<() => void>();
@@ -57,4 +49,3 @@ function createStore<T>(initial: T) {
 }
 
 const shareStore = createStore(50);
-const dividerStore = createStore<HTMLElement | null>(null);

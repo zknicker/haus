@@ -1,13 +1,13 @@
 import type * as React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useOptionalDesktopTabs } from '../../hooks/desktop-tabs/desktop-tabs-context.ts';
-import { opensPlaceAttribute } from '../../hooks/desktop-tabs/tab-open-gesture.ts';
+import { useOptionalDesktopPanes } from '../../hooks/desktop-panes/desktop-panes-context.ts';
+import { opensPlaceAttribute } from '../../hooks/desktop-panes/open-gesture.ts';
 import { artifactPath } from '../artifacts/artifact-format.ts';
 import type { SharedArtifactLinkTarget } from './shared-artifact-link.ts';
 
 export function useSharedArtifactOpen(slug: string, target: SharedArtifactLinkTarget) {
     const navigate = useNavigate();
-    const desktop = useOptionalDesktopTabs() !== null;
+    const desktop = useOptionalDesktopPanes() !== null;
     const href = artifactPath(slug, target.artifactId, target.revisionId);
     return {
         [opensPlaceAttribute]: '',

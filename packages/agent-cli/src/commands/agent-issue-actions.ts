@@ -12,6 +12,7 @@ import * as z from 'zod';
 import { AgentCliError } from '../agent-error.ts';
 import type { ParsedArgs } from '../parse.ts';
 import { optionalInteger, requiredValue, valuesFor } from './agent-command-utils.ts';
+import { issueOriginValues } from './agent-issue-origin.ts';
 import {
     commentLine,
     describeIssue,
@@ -31,6 +32,7 @@ export async function runIssueCreate(args: ParsedArgs, deps: IssueDeps) {
                 ...(args.values['--project'] === undefined
                     ? {}
                     : { project: args.values['--project'] }),
+                ...issueOriginValues(args),
                 title: requiredValue(args, '--title'),
             },
             method: 'POST',

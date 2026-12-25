@@ -50,6 +50,23 @@ test('ChatMarkdownText renders compact heading blocks', () => {
     expect(markup).not.toContain('# Test');
 });
 
+test('ChatMarkdownText lays out text the same way while it streams and once it settles', () => {
+    const content = '### Checks\n\nRan `bun test`.';
+    const settled = renderToStaticMarkup(<ChatMarkdownText content={content} />);
+    const streaming = renderToStaticMarkup(
+        <ChatMarkdownText
+            animatedRanges={[{ end: content.length, id: 'range-1', start: 0 }]}
+            content={content}
+        />
+    );
+
+    for (const markup of [settled, streaming]) {
+        expect(markup).toMatch(/class="[^"]*markdown chat-markdown text-base/u);
+        expect(markup).toMatch(/class="markdown__block"[^>]*><h3/u);
+        expect(markup).toMatch(/<code class="markdown__inline-code/u);
+    }
+});
+
 test('ChatMarkdownText renders settled chat with HeroUI Markdown', () => {
     const markup = renderToStaticMarkup(
         <ChatMarkdownText content={'A list:\n\n- one\n- two\n\n> useful context'} />

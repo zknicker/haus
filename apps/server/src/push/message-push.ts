@@ -7,6 +7,7 @@ import { buildPushPayload } from './push-payload.ts';
 import { createPushQueue } from './push-queue.ts';
 import { readPushRecipients } from './push-recipients.ts';
 import type { PushSender } from './push-sender.ts';
+import { listenForTaskFailurePushes } from './task-failure-push.ts';
 
 export interface MessagePush {
     close(): Promise<void>;
@@ -33,10 +34,11 @@ export function startMessagePush(
     const seen = new Set<string>();
 
     const track = (event: MessageCreatedEvent) => {
-        if (seen.has(event.messageId)) {
+        const announcement = `${event.messageId}:${event.progress}`;
+        if (seen.has(announcement)) {
             return;
         }
-        seen.add(event.messageId);
+        seen.add(announcement);
         if (seen.size > rememberedMessages) {
             seen.delete(seen.values().next().value as string);
         }
@@ -73,12 +75,17 @@ export function startMessagePush(
         readGraceMs: options.readGraceMs ?? pushReadGraceMs,
         signal: abort.signal,
     });
+    const listeningForTaskFailures = listenForTaskFailurePushes(db, sender, queue, {
+        appOrigin: options.appOrigin,
+        signal: abort.signal,
+    });
 
     return {
         async close() {
             abort.abort();
             await listening;
             await listeningForIssues;
+            await listeningForTaskFailures;
             await queue.drain();
             await sender.close();
         },

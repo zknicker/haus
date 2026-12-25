@@ -17,7 +17,7 @@ import { startTestTask, type TestTask } from './task-place.fixture.ts';
 
 const url = 'https://github.com/Acme/Api/pull/1423';
 const headSha = 'ec26c3e57ca3a959ca5aad62de7213c562f8c821';
-const pull: PullRequestWakeReading = { checks: 'pending', draft: true };
+const pull: PullRequestWakeReading = { checks: 'pending', draft: true, mergedAt: null };
 
 let app: GithubApp;
 let connection: HausConnection;
@@ -165,6 +165,32 @@ test('attaching an unread pull request seeds its reading with one GitHub read', 
     );
     expect(await harness.sql`select task_id from task_pull_requests where number = 78`).toEqual([
         { task_id: task.id },
+    ]);
+});
+
+test('a merge tells the Task’s Captain once, and a Task with no Captain tells no one', async () => {
+    await attachPullRequestToTask(
+        { app, db: connection.db },
+        { serverId: world.serverId, taskId: task.id, url }
+    );
+    pull.mergedAt = '2026-12-24T12:00:00.000Z';
+    await markAndRefresh();
+    expect(wakes).toContainEqual({ agentId: world.agentId, serverId: world.serverId });
+    await harness.sql`update pull_request_readings set state = 'open' where number = 1423`;
+    await markAndRefresh();
+    const rows = (await harness.sql`
+        select agent_id, content from agent_inbox where source = 'crew_finish'
+    `) as { agent_id: string; content: string }[];
+    expect(rows.map((row) => row.agent_id)).toEqual([world.agentId]);
+    expect(rows.map((row) => JSON.parse(row.content))).toEqual([
+        {
+            ending: 'merged',
+            id: `crew-finish:${crew.taskId}:merged:acme/api#1423`,
+            issueCodes: [],
+            pullRequest: 'acme/api#1423',
+            taskShortId: crew.shortId,
+            title: expect.any(String),
+        },
     ]);
 });
 

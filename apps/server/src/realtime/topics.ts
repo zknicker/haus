@@ -25,6 +25,7 @@ import {
     reminderUpdatedEventSchema,
     repoUpdatedEventSchema,
     serverUpdatedEventSchema,
+    taskCheckoutsChangedEventSchema,
     taskCreatedEventSchema,
     taskFollowUpdatedEventSchema,
     taskLabelUpdatedEventSchema,
@@ -85,6 +86,10 @@ export const taskFollowUpdatedTopic = createTopic(
 export const devServersChangedTopic = createTopic(
     'devServer.changed',
     devServersChangedEventSchema
+);
+export const taskCheckoutsChangedTopic = createTopic(
+    'taskCheckout.changed',
+    taskCheckoutsChangedEventSchema
 );
 
 export const issueCreatedTopic = createTopic('issue.created', issueCreatedEventSchema);

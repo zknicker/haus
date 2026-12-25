@@ -7,12 +7,18 @@ import type { AgentModelCatalog } from '../server-agents/agent-model-catalog.ts'
 import { lockServerRow } from '../servers/server-lock.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { memberTaskActor, requireTaskActor } from './task-actor.ts';
+import { requireStartCaptain } from './task-captain.ts';
 import { TaskInvariantError } from './task-errors.ts';
 import { requireStartOrigin } from './task-origin.ts';
 import { requireFilingProject } from './task-project.ts';
 import { chooseTaskSession } from './task-session-choice.ts';
 import { moveStartAttachments, requireStartAttachments } from './task-start-attachments.ts';
-import { insertStartedTask, readStartedByRequest, requireServerRepo } from './task-start-record.ts';
+import {
+    insertStartedTask,
+    readStartedByRequest,
+    requireServerRepo,
+    unfollowAsCaptain,
+} from './task-start-record.ts';
 import { startedResult } from './task-start.ts';
 import { autoTaskTitle } from './task-title.ts';
 import type { TaskWriteResult } from './task-write-result.ts';
@@ -33,6 +39,9 @@ export async function startPersonTask(
             return await startedResult(tx, serverId, repeated);
         }
         const project = await requireFilingProject(tx, input);
+        const captainId = input.captainId
+            ? await requireStartCaptain(tx, { captainId: input.captainId, serverId })
+            : null;
         const origin = input.origin
             ? await requireStartOrigin(tx, { ...input.origin, serverId })
             : null;
@@ -62,7 +71,7 @@ export async function startPersonTask(
             serverId,
         });
         const record = await insertStartedTask(tx, {
-            captainId: null,
+            captainId,
             origin,
             projectId: project.projectId,
             repo,
@@ -73,6 +82,9 @@ export async function startPersonTask(
             title: input.title ?? autoTaskTitle(input.prompt || (attachments[0]?.filename ?? '')),
             titleCustom: input.title !== undefined,
         });
+        if (captainId) {
+            await unfollowAsCaptain(tx, { captainId, chatId: record.chatId, serverId });
+        }
         const attachmentIds = attachments.map((attachment) => attachment.id);
         await moveStartAttachments(tx, { attachmentIds, chatId: record.chatId, serverId });
         const prompt = await sendChatMessage(

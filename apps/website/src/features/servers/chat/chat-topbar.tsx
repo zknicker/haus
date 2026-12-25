@@ -5,9 +5,10 @@ import type * as React from 'react';
 import { ChannelIconBox } from '../../../components/chats/channel-icon-box.tsx';
 import { EntityAvatar } from '../../../components/ui/entity-avatar.tsx';
 import { Icon } from '../../../components/ui/icon.tsx';
-import { useAgents } from '../../../hooks/members/use-agents.ts';
+import { useAgentMark } from '../../../hooks/members/use-agents.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
-import { AgentPanelToggle } from '../../agent-panel/agent-panel-toggle.tsx';
+import { CaptainPanelToggle } from '../../agent-panel/agent-panel-toggle.tsx';
+import { CaptainNewTaskButton } from '../../capy-shell/captain-new-task-button.tsx';
 import { SectionHeader, shellBandIconSize } from '../../shell/section-header.tsx';
 import { ChannelActions } from './channel-actions.tsx';
 import { DmActions } from './dm-actions.tsx';
@@ -29,11 +30,8 @@ export function ChatTopbar({
     panelKey: string | null;
     server: ServerDetail;
 }) {
-    const agents = useAgents(chat.serverId);
-    const peerAgent =
-        chat.kind === 'captain' && chat.peerAgentId
-            ? (agents.data?.find((agent) => agent.id === chat.peerAgentId) ?? null)
-            : null;
+    const captainId = chat.kind === 'captain' ? chat.peerAgentId : null;
+    const peerAgent = useAgentMark(chat.serverId, captainId ?? '') ?? null;
 
     const actions =
         chat.kind === 'channel' ? (
@@ -70,9 +68,12 @@ export function ChatTopbar({
             }
             meta={<ChatTopbarMeta chat={chat} />}
         >
+            {peerAgent ? (
+                <CaptainNewTaskButton captainId={peerAgent.id} slug={server.slug} />
+            ) : null}
             {actions}
             {panelKey ? (
-                <AgentPanelToggle panelKey={panelKey} />
+                <CaptainPanelToggle panelKey={panelKey} />
             ) : (
                 <Tooltip>
                     <Button

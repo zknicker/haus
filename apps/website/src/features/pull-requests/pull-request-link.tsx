@@ -1,6 +1,7 @@
 import type * as React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { pullRequestDestination } from './pull-request-destination.ts';
+import { usePullRequestPanel } from './pull-request-panel.ts';
 
 export function PullRequestLink({
     children,
@@ -12,8 +13,17 @@ export function PullRequestLink({
 }) {
     const { slug } = useParams();
     const route = pullRequestDestination(url, slug);
+    const showInPanel = usePullRequestPanel();
     return route ? (
-        <Link {...props} to={route}>
+        <Link
+            {...props}
+            onClick={(event) => {
+                if (showInPanel(url)) {
+                    event.preventDefault();
+                }
+            }}
+            to={route}
+        >
             {children}
         </Link>
     ) : (

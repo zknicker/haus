@@ -29,6 +29,8 @@ interface AgentCreationFormProps {
     serverId: string;
 }
 
+type PickedSetup = Pick<AgentCreationSubmitValues, 'computerId' | 'modelId' | 'runtimeId'>;
+
 export function AgentCreationForm({
     agents,
     error,
@@ -43,14 +45,10 @@ export function AgentCreationForm({
         () => resolveAgentCreationDefaults(reported, agents),
         [agents, reported]
     );
-    const defaultsKey = JSON.stringify(defaults);
-    const initializedKey = React.useRef<string | null>(null);
-    const [computerId, setComputerId] = React.useState(defaults.computerId);
-    const [runtimeId, setRuntimeId] = React.useState(defaults.runtimeId);
-    const [modelId, setModelId] = React.useState(defaults.modelId);
-    const [reasoningEffort, setReasoningEffort] = React.useState<AgentReasoningEffort>(
-        defaults.reasoningEffort
-    );
+    const [pickedSetup, setPickedSetup] = React.useState<PickedSetup | null>(null);
+    const [pickedEffort, setPickedEffort] = React.useState<AgentReasoningEffort | null>(null);
+    const { computerId, modelId, runtimeId } = pickedSetup ?? defaults;
+    const reasoningEffort = pickedEffort ?? defaults.reasoningEffort;
     const [displayName, setDisplayName] = React.useState('');
     const [homeProjectId, setHomeProjectId] = React.useState<string | null>(null);
     const [description, setDescription] = React.useState('');
@@ -58,23 +56,6 @@ export function AgentCreationForm({
     const [avatar, setAvatar] = React.useState<AvatarImage | null>(null);
     const [avatarError, setAvatarError] = React.useState<string | null>(null);
     const formId = React.useId();
-
-    React.useEffect(() => {
-        if (initializedKey.current === defaultsKey) {
-            return;
-        }
-        initializedKey.current = defaultsKey;
-        setComputerId(defaults.computerId);
-        setRuntimeId(defaults.runtimeId);
-        setModelId(defaults.modelId);
-        setReasoningEffort(defaults.reasoningEffort);
-        setDisplayName('');
-        setHomeProjectId(null);
-        setDescription('');
-        setSignatureEmoji(null);
-        setAvatar(null);
-        setAvatarError(null);
-    }, [defaults, defaultsKey]);
 
     const { computer, runtime, model, runtimes } = selectedSetup(
         reported,
@@ -170,9 +151,11 @@ export function AgentCreationForm({
                                 onChange={(nextId) => {
                                     const next = reported.find((entry) => entry.id === nextId);
                                     const firstRuntime = next?.inventory.runtimes[0];
-                                    setComputerId(nextId);
-                                    setRuntimeId(firstRuntime?.id ?? '');
-                                    setModelId(firstRuntime?.models[0]?.id ?? '');
+                                    setPickedSetup({
+                                        computerId: nextId,
+                                        modelId: firstRuntime?.models[0]?.id ?? '',
+                                        runtimeId: firstRuntime?.id ?? '',
+                                    });
                                 }}
                                 options={reported}
                                 placeholder="No devices available"
@@ -182,8 +165,11 @@ export function AgentCreationForm({
                         <Separator />
                         <AgentModelCell
                             onPick={(option) => {
-                                setRuntimeId(option.runtimeId);
-                                setModelId(option.model.id);
+                                setPickedSetup({
+                                    computerId,
+                                    modelId: option.model.id,
+                                    runtimeId: option.runtimeId,
+                                });
                             }}
                             options={agentModelOptions(runtimes, null)}
                             selectedKey={agentModelKey(runtime?.id ?? '', model?.id ?? '')}
@@ -191,7 +177,7 @@ export function AgentCreationForm({
                         <Separator />
                         <ReasoningCell
                             model={model}
-                            onChange={setReasoningEffort}
+                            onChange={setPickedEffort}
                             value={supportedReasoningEffort(model, reasoningEffort)}
                         />
                         <Separator />

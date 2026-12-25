@@ -3,7 +3,6 @@ import { EmptyState } from '@heroui-pro/react';
 import { Message01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { Icon } from '../../../components/ui/icon.tsx';
-import { useOptionalDesktopTabs } from '../../../hooks/desktop-tabs/desktop-tabs-context.ts';
 import {
     type ScrollToMessage,
     useChatMessageNavigation,
@@ -14,15 +13,9 @@ import { useHumanDirectory } from '../../../hooks/servers/use-human-directory.ts
 import { WindowTitle } from '../../../hooks/shell/use-window-title.ts';
 import { useViewportBelow } from '../../../hooks/use-viewport-below.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
-import {
-    type AgentPanelSubject,
-    agentPanelKey,
-    agentPanelSubject,
-} from '../../agent-panel/agent-panel-model.ts';
-import { AgentPanel } from '../../agent-panel/agent-panel.tsx';
+import { agentPanelKey, agentPanelSubject } from '../../agent-panel/agent-panel-model.ts';
+import { CaptainSidePanel } from '../../agent-panel/agent-panel.tsx';
 import { LiveRequest } from '../../agent-panel/live/live-toggle.tsx';
-import { CaptainTabs } from '../../captain-tabs/captain-tabs.tsx';
-import { useCaptainTranscriptReady } from '../../captain-tabs/use-captain-transcript-ready.ts';
 import { ChatDetailFrame } from '../../chats/chat-detail-frame.tsx';
 import type { TranscriptRenderWindowHandle } from '../../chats/use-transcript-render-window.ts';
 import { PageTopbar } from '../../shell/shell-topbar.tsx';
@@ -49,7 +42,6 @@ export function ChatView({
     onOpenChat: (chatId: string) => void;
     server: ServerDetail;
 }) {
-    const desktopTabs = useOptionalDesktopTabs() !== null;
     const filesPane = useChatFilesPane(chat.id);
     const artifactState = useChatArtifactPanel(chat.id);
     const paneTakeover = useViewportBelow(1024);
@@ -70,10 +62,9 @@ export function ChatView({
     });
     const pendingMessages = usePendingChatMessages(chat.id, messages.data?.entries);
     const transcriptMessages = messages.data?.entries;
-    const transcriptReady = useCaptainTranscriptReady(chat, transcriptMessages !== undefined);
     useChatRouteMessage({
         chatId: chat.id,
-        ready: transcriptReady,
+        ready: transcriptMessages !== undefined,
         revealMessage,
         serverId: chat.serverId,
     });
@@ -102,127 +93,106 @@ export function ChatView({
             {...composerDropSurfaceProps}
         >
             <WindowTitle title={chat.kind === 'channel' ? `#${chatName}` : chatName} />
-            {desktopTabs ? (
-                <h1 className="sr-only">{chatName}</h1>
-            ) : (
-                <PageTopbar>
-                    <ChatTopbar
-                        artifactVisible={artifactState.visible}
-                        chat={chat}
-                        chatName={chatName}
-                        onOpenFiles={filesPane.open}
-                        onToggleArtifacts={artifactState.toggleVisible}
-                        panelKey={panelSubject ? agentPanelKey(panelSubject) : null}
-                        server={server}
-                    />
-                </PageTopbar>
-            )}
-            {desktopTabs ? null : (
-                <ChatViewSidePanel
-                    artifactState={artifactState}
+            <PageTopbar>
+                <ChatTopbar
+                    artifactVisible={artifactState.visible}
                     chat={chat}
-                    filesPane={filesPane}
-                    messages={messages.data?.entries}
-                    takeover={paneTakeover}
+                    chatName={chatName}
+                    onOpenFiles={filesPane.open}
+                    onToggleArtifacts={artifactState.toggleVisible}
+                    panelKey={panelSubject ? agentPanelKey(panelSubject) : null}
+                    server={server}
                 />
-            )}
-            <ChatColumn captain={panelSubject} captainName={chatName}>
-                <ChatDetailFrame
-                    activeReplies={[]}
-                    chatId={chat.id}
-                    empty={
-                        <EmptyState>
-                            <EmptyState.Header>
-                                <EmptyState.Media variant="icon">
-                                    <Icon aria-hidden="true" icon={Message01Icon} />
-                                </EmptyState.Media>
-                                <EmptyState.Title>No messages yet</EmptyState.Title>
-                                <EmptyState.Description>
-                                    {chat.kind === 'channel'
-                                        ? `Start the conversation in #${chatName}.`
-                                        : `Send the first message to ${chatName}.`}
-                                </EmptyState.Description>
-                            </EmptyState.Header>
-                        </EmptyState>
-                    }
-                    error={messages.error}
-                    fetchOlderHistory={() => {
-                        void messages.fetchOlderHistory();
-                    }}
-                    footer={
-                        <>
-                            <ChatReadState
-                                chatId={messages.data ? chat.id : undefined}
-                                enabled
-                                serverId={messages.data ? chat.serverId : undefined}
-                                visibleSequence={visibleSequence}
-                            />
-                            <LiveRequest subject={panelSubject} serverId={server.id} />
-                            <ChatViewFooter
-                                chat={chat}
-                                chatName={chatName}
-                                ensureDmError={ensureDmError}
-                                inlineReply={inlineReply}
-                                onInlineReplyCancel={clearInlineReply}
-                                onInlineReplySent={clearSentInlineReply}
-                                peerRetired={peerRetired}
-                                server={server}
-                            />
-                        </>
-                    }
-                    hasOlderHistory={messages.hasOlderHistory}
-                    hasTransientTimelineContent={pendingMessages.length > 0}
-                    historyLoaded={Boolean(messages.data)}
-                    isFetchingOlderHistory={messages.isFetchingOlderHistory}
-                    isPending={messages.isPending}
-                    rowCount={transcriptMessages?.length ?? 0}
-                    scrollerRef={scrollerRef}
-                    renderTimelineContent={(scrollContentRef) => (
-                        <ChatTranscript
-                            chatId={chat.id}
-                            messages={transcriptMessages}
-                            onOpenArtifact={openArtifact}
-                            onOpenInlineReply={revealMessage}
-                            onReferenceActivate={handleReferenceActivate}
-                            onSelectInlineReply={selectInlineReply}
-                            onStartDm={startDm}
-                            onVisibleSequenceChange={visibleSequence.set}
-                            ownerAgentId={
-                                chat.kind === 'captain'
-                                    ? (chat.peerAgentId ?? undefined)
-                                    : undefined
-                            }
-                            pendingMessages={pendingMessages}
-                            renderWindowRef={renderWindowRef}
-                            replyTargetMessageId={inlineReply?.messageId}
-                            scrollContentRef={scrollContentRef}
-                            serverId={chat.serverId}
-                            turnDetailsAccess={server.role === 'member' ? 'summary' : 'journal'}
-                            viewerUserId={server.viewerUserId}
+            </PageTopbar>
+            <ChatViewSidePanel
+                artifactState={artifactState}
+                chat={chat}
+                filesPane={filesPane}
+                messages={messages.data?.entries}
+                takeover={paneTakeover}
+            />
+            <ChatDetailFrame
+                activeReplies={[]}
+                chatId={chat.id}
+                empty={
+                    <EmptyState>
+                        <EmptyState.Header>
+                            <EmptyState.Media variant="icon">
+                                <Icon aria-hidden="true" icon={Message01Icon} />
+                            </EmptyState.Media>
+                            <EmptyState.Title>No messages yet</EmptyState.Title>
+                            <EmptyState.Description>
+                                {chat.kind === 'channel'
+                                    ? `Start the conversation in #${chatName}.`
+                                    : `Send the first message to ${chatName}.`}
+                            </EmptyState.Description>
+                        </EmptyState.Header>
+                    </EmptyState>
+                }
+                error={messages.error}
+                fetchOlderHistory={() => {
+                    void messages.fetchOlderHistory();
+                }}
+                footer={
+                    <>
+                        <ChatReadState
+                            chatId={messages.data ? chat.id : undefined}
+                            enabled
+                            serverId={messages.data ? chat.serverId : undefined}
+                            visibleSequence={visibleSequence}
                         />
-                    )}
-                    transcriptRef={transcriptRef}
-                />
-            </ChatColumn>
-            {panelSubject ? <AgentPanel server={server} subject={panelSubject} /> : null}
+                        {panelSubject ? (
+                            <LiveRequest
+                                panelKey={agentPanelKey(panelSubject)}
+                                serverId={server.id}
+                            />
+                        ) : null}
+                        <ChatViewFooter
+                            chat={chat}
+                            chatName={chatName}
+                            ensureDmError={ensureDmError}
+                            inlineReply={inlineReply}
+                            onInlineReplyCancel={clearInlineReply}
+                            onInlineReplySent={clearSentInlineReply}
+                            peerRetired={peerRetired}
+                            server={server}
+                        />
+                    </>
+                }
+                hasOlderHistory={messages.hasOlderHistory}
+                hasTransientTimelineContent={pendingMessages.length > 0}
+                historyLoaded={Boolean(messages.data)}
+                isFetchingOlderHistory={messages.isFetchingOlderHistory}
+                isPending={messages.isPending}
+                rowCount={transcriptMessages?.length ?? 0}
+                scrollerRef={scrollerRef}
+                renderTimelineContent={(scrollContentRef) => (
+                    <ChatTranscript
+                        chatId={chat.id}
+                        messages={transcriptMessages}
+                        onOpenArtifact={openArtifact}
+                        onOpenInlineReply={revealMessage}
+                        onReferenceActivate={handleReferenceActivate}
+                        onSelectInlineReply={selectInlineReply}
+                        onStartDm={startDm}
+                        onVisibleSequenceChange={visibleSequence.set}
+                        ownerAgentId={
+                            chat.kind === 'captain' ? (chat.peerAgentId ?? undefined) : undefined
+                        }
+                        pendingMessages={pendingMessages}
+                        renderWindowRef={renderWindowRef}
+                        replyTargetMessageId={inlineReply?.messageId}
+                        scrollContentRef={scrollContentRef}
+                        serverId={chat.serverId}
+                        turnDetailsAccess={server.role === 'member' ? 'summary' : 'journal'}
+                        viewerUserId={server.viewerUserId}
+                    />
+                )}
+                transcriptRef={transcriptRef}
+            />
+            {panelSubject ? (
+                <CaptainSidePanel agentId={panelSubject.agentId} server={server} />
+            ) : null}
         </section>
-    );
-}
-
-function ChatColumn({
-    captain,
-    captainName,
-    children,
-}: {
-    captain: AgentPanelSubject | null;
-    captainName: string;
-    children: React.ReactNode;
-}) {
-    return captain?.kind === 'captain' ? (
-        <CaptainTabs captainId={captain.agentId} captainName={captainName}>
-            {children}
-        </CaptainTabs>
-    ) : (
-        children
     );
 }

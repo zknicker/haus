@@ -35,7 +35,9 @@ function recordingFlow(startResult: () => Promise<unknown>) {
             events.push('popup:open');
             return popup;
         },
-        openUrl: (url) => events.push(`url:${url}`),
+        openUrl: async (url) => {
+            events.push(`url:${url}`);
+        },
         startOAuth: (connectionId) => {
             events.push(`start:${connectionId}`);
             return startResult() as ReturnType<SignInFlow['startOAuth']>;

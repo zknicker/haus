@@ -30,7 +30,7 @@ export function IssuesPage() {
     const filters = readIssuesPageFilters(params);
     const viewerUserId = useMembers(server.id).data?.viewerUserId ?? null;
     return (
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto" data-page-scroll="">
             <PageColumn className="@container max-w-none gap-2 px-3 pt-1">
                 <IssueFilters view={filters.view} />
                 {viewerUserId ? (

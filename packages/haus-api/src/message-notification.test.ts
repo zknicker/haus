@@ -11,6 +11,8 @@ const channel: MessageNotificationFacts = {
     authorUserId: null,
     conversationKind: 'channel',
     mentionedUserIds: [],
+    notifiedUserIds: [],
+    progress: false,
     replyToAuthorUserId: null,
     taskOriginAuthorUserId: null,
 };
@@ -41,6 +43,26 @@ test('a Channel message notifies only the humans it mentions or answers', () => 
     expect(messageNotificationReason({ ...channel, mentionedUserIds: ['usr_bo'] }, 'usr_ada')).toBe(
         null
     );
+});
+
+test('text from a running turn notifies only who it mentions, and its count at the end everyone else', () => {
+    const text = {
+        ...channel,
+        conversationKind: 'captain',
+        mentionedUserIds: ['usr_bo'],
+        progress: true,
+        taskOriginAuthorUserId: 'usr_ada',
+    } as const;
+    const reasons = (message: MessageNotificationFacts) => [
+        messageNotificationReason(message, 'usr_ada'),
+        messageNotificationReason(message, 'usr_bo'),
+        messageNotificationReason(message, 'usr_cass', { subscribed: true }),
+    ];
+    expect(reasons(text)).toEqual([null, 'mention', null]);
+    expect(messageNotificationCandidates(text)).toEqual(['usr_bo']);
+    const counted = { ...text, notifiedUserIds: ['usr_bo'], progress: false };
+    expect(reasons(counted)).toEqual(['reply', null, 'subscribed']);
+    expect(reasons({ ...text, conversationKind: 'dm' })).toEqual([null, 'mention', null]);
 });
 
 test('a Captain chat message notifies its subscribed members, and others only when named', () => {
@@ -86,26 +108,31 @@ const turn: TaskTurnNotificationFacts = {
     originMessageId: null,
     outcome: 'finished',
     starterUserId: 'usr_ada',
+    steererUserId: null,
 };
 
-test('a settled Task turn notifies only the person who started the Task', () => {
+test('a finished Task turn that posted notifies only the person who started the Task', () => {
     expect(taskTurnNotificationReason(turn, 'usr_ada')).toBe('task-finished');
     expect(taskTurnNotificationReason(turn, 'usr_bo')).toBeNull();
     expect(taskTurnNotificationReason({ ...turn, starterUserId: null }, 'usr_ada')).toBeNull();
+    expect(taskTurnNotificationReason({ ...turn, messageIds: [] }, 'usr_ada')).toBeNull();
 });
 
-test('a finished turn needs a message, and a failed one notifies without any', () => {
-    const silent = { ...turn, messageIds: [] };
-    expect(taskTurnNotificationReason(silent, 'usr_ada')).toBeNull();
-    expect(taskTurnNotificationReason({ ...silent, outcome: 'failed' }, 'usr_ada')).toBe(
-        'task-failed'
-    );
+test('a failed Task turn notifies whoever steered it, not the person who started the Task', () => {
+    const failed = {
+        ...turn,
+        messageIds: [],
+        originMessageId: 'msg_origin',
+        outcome: 'failed',
+        steererUserId: 'usr_bo',
+    } as const;
+    expect(taskTurnNotificationReason(failed, 'usr_bo')).toBe('task-failed');
+    expect(taskTurnNotificationReason(failed, 'usr_ada')).toBeNull();
 });
 
-test('a Task started from a Message leaves its turns to the message rule', () => {
+test('a Task started from a Message leaves its finished turns to the message rule', () => {
     const fromMessage = { ...turn, originMessageId: 'msg_origin' };
     expect(taskTurnNotificationReason(fromMessage, 'usr_ada')).toBeNull();
-    expect(taskTurnNotificationReason({ ...fromMessage, outcome: 'failed' }, 'usr_ada')).toBeNull();
 });
 
 test('candidates are the named humans the rule notifies, once each', () => {

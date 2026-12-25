@@ -108,7 +108,6 @@ function ambientRecipients(agentIds: string[]) {
         addressedReason: null,
         agentId,
         mentioned: false,
-        taskFollowReactivated: false,
     }));
 }
 
@@ -149,7 +148,6 @@ test('a narrow at the gate marks the surviving recipient addressed', async () =>
             addressedReason: 'routing',
             agentId: winner,
             mentioned: false,
-            taskFollowReactivated: false,
         },
     ]);
 });
@@ -231,7 +229,6 @@ test('a judgment over one eligible Agent addresses it at the gate and never chan
             addressedReason: 'routing',
             agentId,
             mentioned: false,
-            taskFollowReactivated: false,
         },
     ]);
     expect(await commit(channel, uncertain)).toEqual([
@@ -239,7 +236,6 @@ test('a judgment over one eligible Agent addresses it at the gate and never chan
             addressedReason: null,
             agentId,
             mentioned: false,
-            taskFollowReactivated: false,
         },
     ]);
 });

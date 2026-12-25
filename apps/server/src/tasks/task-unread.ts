@@ -53,7 +53,7 @@ function countedMessages(userId: string) {
             and (reply.author_user_id is null or reply.author_user_id <> ${userId})
             and reply.sequence > coalesce(task_read.sequence, 0)
             and (
-                follow.followed is true
+                (follow.followed is true and not reply.progress)
                 or reply.mentioned_user_ids @> array[${userId}]::text[]
             )
     `;

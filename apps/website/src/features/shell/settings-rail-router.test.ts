@@ -1,28 +1,32 @@
 import { expect, test } from 'bun:test';
-import type { DesktopTabsAction } from '../../hooks/desktop-tabs/desktop-tabs-reducer.ts';
-import { app, describeTabs, run, split } from '../../hooks/desktop-tabs/desktop-tabs.fixture.ts';
-import { settingsRailNavigate } from './settings-rail-router.tsx';
+import { app, paneWindow } from '../../test-support/desktop-panes.ts';
+import { exitSettings, settingsRailNavigate } from './settings-rail-router.tsx';
 
-test('Settings opened from a right-pane page: a rail section pushes in that tab and stays there', () => {
-    const base = run(split(), {
-        fromTabId: 't1',
-        kind: 'open',
-        location: app('settings/profile'),
-        newId: 's',
+const fallback = '/s/acme/chats/all';
+
+test('Settings sections push on the left, and leaving returns to the page before Settings', () => {
+    const { panes, shown } = paneWindow();
+    panes.goTo(app('tasks/t1'));
+    panes.openOnRight(app('chats/c1'));
+    panes.openSettings(app('settings'));
+    const go = settingsRailNavigate(panes);
+    go('/s/acme/settings/members');
+    go('/s/acme/settings/usage');
+    expect(shown()).toEqual({
+        focused: 'primary',
+        primary: 'inbox tasks/t1 settings settings/members [settings/usage]',
+        secondary: '[chats/c1]',
     });
-    const actions: DesktopTabsAction[] = [];
-    settingsRailNavigate(
-        {
-            navigate: (tabId, location, mode) =>
-                actions.push({ kind: 'navigate', location, mode, newId: 'e1', tabId }),
-        },
-        's'
-    )('/s/acme/settings/members');
-    const state = run(base, ...actions);
-    expect(describeTabs(state)).toEqual({
-        focused: 'secondary',
-        primary: 'inbox*',
-        secondary: 'tasks settings/members*',
+    exitSettings(panes, 'acme', fallback);
+    expect(shown()).toEqual({
+        focused: 'primary',
+        primary: 'inbox [tasks/t1] settings settings/members settings/usage',
+        secondary: '[chats/c1]',
     });
-    expect(state.tabs.s?.history.entries).toHaveLength(2);
+});
+
+test('leaving Settings in a window that opened there goes to the fallback', () => {
+    const { panes, shown } = paneWindow(app('settings/members'));
+    exitSettings(panes, 'acme', fallback);
+    expect(shown().primary).toBe('[chats/all]');
 });

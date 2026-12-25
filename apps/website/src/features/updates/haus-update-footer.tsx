@@ -40,7 +40,7 @@ export function HausUpdateFooter({
                 <section
                     aria-label="Haus status"
                     aria-live="polite"
-                    className="flex w-full items-center gap-2"
+                    className="flex shrink-0 items-center gap-2"
                     key="haus-status"
                 >
                     <AnimatePresence propagate>

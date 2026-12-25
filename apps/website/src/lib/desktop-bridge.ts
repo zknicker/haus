@@ -1,5 +1,4 @@
 import type { BrowserCommand, BrowserViewPlacement } from './desktop-browser.ts';
-import type { TabDragDetach, TabDragStart, TabStripReport } from './desktop-tab-drag.ts';
 
 export type DesktopUpdateBridgeStatus =
     | { phase: 'unsupported' }
@@ -12,13 +11,7 @@ export type DesktopUpdateBridgeStatus =
     | { phase: 'error'; message: string };
 
 export interface DesktopMenuState {
-    sidebarOpen?: boolean;
-    tabs?: {
-        duplicate: boolean;
-        moveToNewWindow: boolean;
-        moveToOtherPane: boolean;
-        selectOther: boolean;
-    };
+    sidebarOpen: boolean;
 }
 
 export type DesktopEditCommand = 'copy' | 'cut' | 'paste' | 'redo' | 'selectAll' | 'undo';
@@ -44,7 +37,7 @@ export interface HausDesktopBridge {
     onBrowserClosed?: (listener: (viewId: unknown) => void) => () => void;
     onBrowserFocus?: (listener: (viewId: unknown) => void) => () => void;
     onBrowserOpenRequest?: (listener: (request: unknown) => void) => () => void;
-    onBrowserShortcut?: (listener: (shortcut: string) => void) => () => void;
+    onBrowserShortcut?: (listener: (shortcut: string, viewId?: unknown) => void) => () => void;
     onBrowserState?: (listener: (state: unknown) => void) => () => void;
     onCloseWindowRequest?: (listener: () => void) => () => void;
     onDevModeToggle?: (listener: () => void) => () => void;
@@ -60,12 +53,10 @@ export interface HausDesktopBridge {
     onePasswordItems?: (request: { account: string; vaultId: string }) => Promise<unknown>;
     onePasswordVaults?: () => Promise<unknown>;
     onHistoryNavigate?: (listener: (direction: 'back' | 'forward') => void) => () => void;
-    onNewTabRequest?: (listener: () => void) => () => void;
     onOpenSearch?: (listener: () => void) => () => void;
     onOpenSettings?: (listener: () => void) => () => void;
     onQueryCacheRequest?: (listener: () => unknown) => () => void;
     onSidebarToggle?: (listener: () => void) => () => void;
-    onTabDrag?: (listener: (message: unknown) => void) => () => void;
     onUpdateStatus: (listener: (status: DesktopUpdateBridgeStatus) => void) => () => void;
     onWindowFocusChanged?: (listener: (focused: boolean) => void) => () => void;
     openExternal: (url: string) => Promise<void>;
@@ -80,12 +71,6 @@ export interface HausDesktopBridge {
     setDockBadge?: (count: number) => Promise<void>;
     setTheme: (theme: 'dark' | 'light' | null) => Promise<void>;
     skoolLogin?: (viewId: string) => Promise<unknown>;
-    tabDragClaim?: (serverId: string) => unknown;
-    tabDragDetach?: (request: TabDragDetach) => Promise<unknown>;
-    tabDragEnd?: (outcome: 'cancel' | 'drop') => Promise<unknown>;
-    tabDragStart?: (start: TabDragStart) => Promise<void>;
-    tabMoveToNewWindow?: (move: TabDragStart) => Promise<unknown>;
-    tabStripReport?: (report: TabStripReport | null) => Promise<void>;
 }
 
 export function resolveDesktopBridge(host: Partial<Window> | undefined | null) {

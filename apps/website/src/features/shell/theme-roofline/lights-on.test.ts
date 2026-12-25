@@ -43,7 +43,7 @@ test('a long strand compresses its wave, so it is lit by 1.5s', () => {
     expect(last + flickerSeconds).toBeCloseTo(1.5, 6);
 });
 
-test('the wave keeps its pace under the tabs it skips', () => {
+test('the wave keeps its pace across the controls it skips', () => {
     const xs = [120, 160, 200, 480, 520];
     const delays = xs.map((x) => bulbDelay(x, runOf(xs)));
 

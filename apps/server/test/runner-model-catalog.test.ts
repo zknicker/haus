@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { type InvocationHarness, startInvocationHarness } from './agent-invocations.fixture.ts';
+import { connectionsAnnounced } from './model-connection.fixture.ts';
 import {
     connectRunner,
     frameOfType,
@@ -54,7 +55,9 @@ test('on the runner loop an Agent model must be one the runner catalog offers', 
 
     runner = connectRunner(setup.harness, testRunnerToken);
     await runner.next(frameOfType('runner-hello-accepted'));
+    const heard = connectionsAnnounced(setup.serverId);
     await reportRunnerModels(setup.harness, { attached: runner, runtimes });
+    await heard;
 
     expect((await list()).runnerModels).toEqual(runtimes);
     await expect(configure('gemini-4-argon', 'max')).rejects.toThrow(

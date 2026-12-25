@@ -1,7 +1,7 @@
 import type { TaskListItem } from '@haus/api';
 import { Command } from '@heroui-pro/react';
 import { useMemo } from 'react';
-import { opensPlace } from '../../hooks/desktop-tabs/tab-open-gesture.ts';
+import { opensPlace } from '../../hooks/desktop-panes/open-gesture.ts';
 import { useTaskList } from '../../hooks/tasks/use-task-list.ts';
 import { formatRelativeTime } from '../../lib/format.ts';
 import { hausTrpc } from '../../lib/haus-server.tsx';
