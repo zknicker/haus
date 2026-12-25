@@ -8,7 +8,7 @@ import {
 } from './vendor/pi-web-search/grounding-redirects.ts';
 import { normalizeSearchUrl } from './vendor/pi-web-search/search-url.ts';
 
-const webSearchProviders = ['openai-codex', 'xai', 'google', 'openrouter'] as const;
+const webSearchProviders = ['openai', 'openai-codex', 'xai', 'google', 'openrouter'] as const;
 
 type WebSearchProvider = (typeof webSearchProviders)[number];
 
@@ -18,6 +18,7 @@ type ProviderSearch = { route: 'grounded' } | { route: 'hosted'; tool: { type: s
 
 const searches = {
     google: { route: 'grounded' },
+    openai: { route: 'hosted', tool: { type: 'web_search' } },
     'openai-codex': { route: 'hosted', tool: { type: 'web_search' } },
     openrouter: { route: 'hosted', tool: { type: 'openrouter:web_search' } },
     xai: { route: 'hosted', tool: { type: 'web_search' } },

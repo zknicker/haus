@@ -9,7 +9,7 @@ export type ModelConnectionAuthKind = z.infer<typeof modelConnectionAuthKindSche
 
 /** The sign-in kinds each provider accepts; the first is offered first in the App. */
 export const modelProviderAuthKinds = {
-    chatgpt: ['oauth'],
+    chatgpt: ['oauth', 'api-key'],
     claude: ['setup-token'],
     gemini: ['api-key'],
     openrouter: ['api-key'],

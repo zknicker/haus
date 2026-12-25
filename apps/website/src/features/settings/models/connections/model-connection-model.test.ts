@@ -24,11 +24,12 @@ test('each provider offers exactly the sign-in kinds the Server accepts', () => 
     }
 });
 
-test('an xAI sign-in reads as SuperGrok, the plan people sign into; an xAI key stays xAI', () => {
+test('a sign-in is named after the plan people sign into, and a key after the company that sold it', () => {
     const [signIn, apiKey] = connectFlows.xai;
     expect(signIn && connectionName({ authKind: signIn.kind, provider: 'xai' })).toBe('SuperGrok');
     expect(apiKey && connectionName({ authKind: apiKey.kind, provider: 'xai' })).toBe('xAI');
     expect(connectionName({ authKind: 'oauth', provider: 'chatgpt' })).toBe('ChatGPT');
+    expect(connectionName({ authKind: 'api-key', provider: 'chatgpt' })).toBe('OpenAI');
     expect(connectionInfo({ authKind: 'oauth', provider: 'xai' })).toBe(
         'Signed in to SuperGrok with a device code. The Server keeps the login encrypted and refreshes it.'
     );

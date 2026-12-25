@@ -1,10 +1,11 @@
 import type { Api, AuthContext, Model, Models, Provider } from '@earendil-works/pi-ai';
 import { createModels, isModelType } from '@earendil-works/pi-ai/models';
 import { googleProvider } from '@earendil-works/pi-ai/providers/google';
+import { openaiProvider } from '@earendil-works/pi-ai/providers/openai';
 import { openaiCodexProvider } from '@earendil-works/pi-ai/providers/openai-codex';
 import { openrouterProvider } from '@earendil-works/pi-ai/providers/openrouter';
 import { xaiProvider } from '@earendil-works/pi-ai/providers/xai';
-import type { ModelProvider } from '@haus/api';
+import type { ModelConnectionAuthKind, ModelProvider } from '@haus/api';
 import type { ConnectionBook } from '../model-connections/connection-book.ts';
 import type { RunnerLink } from '../run-context.ts';
 import { connectionCredentialStore } from './pi-connection-credentials.ts';
@@ -14,10 +15,10 @@ export interface PiConnectionModels {
     readonly providerId: string;
 }
 
-export function piProviderFor(provider: ModelProvider) {
+export function piProviderFor(provider: ModelProvider, authKind?: ModelConnectionAuthKind) {
     switch (provider) {
         case 'chatgpt':
-            return openaiCodexProvider();
+            return authKind === 'api-key' ? openaiProvider() : openaiCodexProvider();
         case 'xai':
             return xaiProvider();
         case 'gemini':

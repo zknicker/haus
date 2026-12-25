@@ -23,10 +23,15 @@ export const signInProviderNames: Record<ModelSignInProvider, string> = {
     xai: 'SuperGrok',
 };
 
+const apiKeyNames: Record<ModelProvider, string> = { ...modelProviderNames, chatgpt: 'OpenAI' };
+
 export function connectionName({
     authKind,
     provider,
 }: Pick<ModelConnection, 'authKind' | 'provider'>) {
+    if (authKind === 'api-key') {
+        return apiKeyNames[provider];
+    }
     const signInProvider = modelSignInProviderSchema.safeParse(provider);
     return authKind === 'oauth' && signInProvider.success
         ? signInProviderNames[signInProvider.data]
@@ -58,6 +63,7 @@ export const connectFlows: Record<ModelProvider, readonly ConnectFlow[]> = {
             kind: 'oauth',
             signInProvider: 'chatgpt',
         },
+        { choice: 'API key', defaultLabel: 'OpenAI API key', kind: 'api-key' },
     ],
     claude: [{ choice: 'Setup token', defaultLabel: 'Claude plan', kind: 'setup-token' }],
     gemini: [{ choice: 'API key', defaultLabel: 'Gemini API key', kind: 'api-key' }],
