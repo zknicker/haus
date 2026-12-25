@@ -8,6 +8,7 @@ import {
 import type { RunnerToolDescriptions } from '@haus/agent-prompt';
 import type { ModelConnectionCapacityWindow } from '@haus/api';
 import { EventQueue } from '../turn/event-queue.ts';
+import type { ProcessSlot } from '../turn/process-slots.ts';
 import { ClaudeBackgroundTasks } from './claude-background-tasks.ts';
 import { claudeCapacityWindows } from './claude-capacity.ts';
 import { runClaudeCompaction } from './claude-compaction.ts';
@@ -20,7 +21,6 @@ import {
     parseClaudeMessage,
 } from './claude-messages.ts';
 import { ClaudeNormalizer } from './claude-normalizer.ts';
-import type { ClaudeSlot } from './claude-slots.ts';
 import { createHausMcpServer, HausToolBinding } from './haus-tools.ts';
 import type { IdleCompactable, IdleCompactionOwner } from './idle-compaction.ts';
 
@@ -86,7 +86,7 @@ export class ClaudeConnection implements IdleCompactable {
         onCapacity?: CapacitySink;
         options: Options;
         sessionId: string;
-        slot: ClaudeSlot;
+        slot: ProcessSlot;
         toolDescriptions: RunnerToolDescriptions;
     }) {
         let connection: ClaudeConnection;

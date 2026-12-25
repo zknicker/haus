@@ -1,6 +1,6 @@
-import { ClaudeSlots } from '../claude/claude-slots.ts';
 import { toolDescriptionsFor } from '../tools/tool-descriptions.ts';
 import { estimateTokens } from '../turn/context-snapshot.ts';
+import { ProcessSlots } from '../turn/process-slots.ts';
 import type {
     OpenSessionOptions,
     RuntimeDriverFactory,
@@ -32,7 +32,7 @@ export function createCodexHarness(options: {
     const running = new Map<string, CodexProcess>();
     const closeAll = (processes: readonly CodexProcess[]) =>
         Promise.all(processes.map((process) => process.rpc.close()));
-    const slots = new ClaudeSlots({
+    const slots = new ProcessSlots({
         evict: () => void closeAll(pool.evictOldest((process) => process.rpc.alive)),
         limit: options.maxCodex,
     });

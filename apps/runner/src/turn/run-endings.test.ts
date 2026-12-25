@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test';
-import { ClaudeSlots } from '../claude/claude-slots.ts';
+import { ProcessSlots } from './process-slots.ts';
 import { thrownRunResult } from './run-endings.ts';
 
 test('a turn stopped while it waits for a Claude slot is interrupted, and an unstopped throw still fails', async () => {
-    const slots = new ClaudeSlots({ evict: () => undefined, limit: 1 });
+    const slots = new ProcessSlots({ evict: () => undefined, limit: 1 });
     await slots.acquire();
     const stop = new AbortController();
     const waiting = slots.acquire(stop.signal);

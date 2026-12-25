@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test';
 import { manualClock } from '../manual-clock.ts';
-import { WarmPool, warmIdleMs } from '../turn/warm-pool.ts';
-import { type ClaudeSlot, ClaudeSlots } from './claude-slots.ts';
+import { type ProcessSlot, ProcessSlots } from './process-slots.ts';
+import { WarmPool, warmIdleMs } from './warm-pool.ts';
 
 const minute = 60_000;
 
-test('the seventh Claude process waits, and the first turn to wait is the first admitted', async () => {
+test('the seventh process waits, and the first turn to wait is the first admitted', async () => {
     const runner = admission(6);
     for (const process of ['p1', 'p2', 'p3', 'p4', 'p5', 'p6']) {
         expect((await runner.start(process)).waitedMs).toBeNull();
@@ -89,10 +89,10 @@ test('a waiting turn has no deadline: it waits as long as it takes and leaves on
 function admission(limit: number) {
     const time = manualClock();
     const pool = new WarmPool<string>({ idleMs: warmIdleMs, maxWarm: 16 });
-    const held = new Map<string, ClaudeSlot>();
+    const held = new Map<string, ProcessSlot>();
     const exited = new Set<string>();
     const evicted: string[] = [];
-    const slots = new ClaudeSlots({
+    const slots = new ProcessSlots({
         evict: () => {
             for (const process of pool.evictOldest((candidate) => !exited.has(candidate))) {
                 evicted.push(process);

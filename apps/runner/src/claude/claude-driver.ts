@@ -1,5 +1,6 @@
 import type { ModelConnectionCapacityWindow, RunnerModelConnection } from '@haus/api';
 import { toolDescriptionsFor } from '../tools/tool-descriptions.ts';
+import { ProcessSlots } from '../turn/process-slots.ts';
 import type {
     OpenSessionOptions,
     RuntimeDriverFactory,
@@ -16,7 +17,6 @@ import {
     claudePaths,
     claudeQueryOptions,
 } from './claude-launch.ts';
-import { ClaudeSlots } from './claude-slots.ts';
 import { ClaudeTurn } from './claude-turn.ts';
 import { CompactingPool } from './compacting-pool.ts';
 import type { IdleCompactionGate, IdleCompactionHooks } from './idle-compaction-scheduler.ts';
@@ -47,7 +47,7 @@ export function createClaudeHarness(options: {
         }
         return Promise.all(connections.map((connection) => connection.ended));
     };
-    const slots = new ClaudeSlots({
+    const slots = new ProcessSlots({
         evict: () => closeAll(pool.evictOldest()),
         limit: options.maxClaude,
     });

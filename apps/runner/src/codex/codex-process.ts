@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { ClaudeSlot } from '../claude/claude-slots.ts';
+import type { ProcessSlot } from '../turn/process-slots.ts';
 import { RuntimeResumeRejectedError } from '../turn/resume-rejected.ts';
 import type { RuntimeLaunch } from '../turn/runtime-driver.ts';
 import { SessionFailureError } from '../turn/turn-failure.ts';
@@ -19,7 +19,7 @@ export async function openCodexProcess(input: {
     log: (line: string) => void;
     settings: CodexSettings;
     signIn: CodexSignIn;
-    slot: ClaudeSlot;
+    slot: ProcessSlot;
 }) {
     const { launch, signIn, slot } = input;
     let rpc: CodexRpc | null = null;

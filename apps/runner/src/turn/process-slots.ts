@@ -1,4 +1,4 @@
-export interface ClaudeSlot {
+export interface ProcessSlot {
     release(): void;
     readonly waitedMs: number | null;
 }
@@ -7,7 +7,7 @@ interface Waiter {
     admit(): void;
 }
 
-export class ClaudeSlots {
+export class ProcessSlots {
     private held = 0;
     private readonly waiters: Waiter[] = [];
 
@@ -65,7 +65,7 @@ export class ClaudeSlots {
 
     private slot(waitedMs: number | null) {
         let released = false;
-        const slot: ClaudeSlot = {
+        const slot: ProcessSlot = {
             release: () => {
                 if (released) {
                     return;
