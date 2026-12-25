@@ -8,6 +8,7 @@ import {
 import { estimateTokens, type HarnessContext } from '../turn/context-snapshot.ts';
 import { codexItemParams, codexTurnCompletedParams, codexUsageParams } from './codex-messages.ts';
 import type { CodexProcess } from './codex-process.ts';
+import type { CodexToolNews } from './codex-tool-news.ts';
 import { type CodexToolSpecs, failed } from './codex-tools.ts';
 
 export class CodexThread {
@@ -18,7 +19,12 @@ export class CodexThread {
     constructor(
         readonly process: CodexProcess,
         readonly threadId: string,
-        private readonly input: { minTokens: number; modelId: string; tools: CodexToolSpecs }
+        private readonly input: {
+            minTokens: number;
+            modelId: string;
+            toolNews: CodexToolNews | null;
+            tools: CodexToolSpecs;
+        }
     ) {
         this.toolTokens = estimateTokens(JSON.stringify(input.tools));
     }
@@ -29,6 +35,10 @@ export class CodexThread {
 
     get contextTokens() {
         return this.sample?.contextTokens ?? null;
+    }
+
+    get toolNews() {
+        return this.input.toolNews;
     }
 
     close() {

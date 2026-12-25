@@ -22,8 +22,9 @@ function parts(name: string, text: string | null) {
 }
 
 function part(name: string, index: number, value: string) {
-    return [
-        `${name}-${String(index + 1).padStart(2, '0')}`,
-        { kind: 'application', value },
-    ] as const;
+    return contextPart(`${name}-${String(index + 1).padStart(2, '0')}`, value);
+}
+
+export function contextPart(name: string, value: string) {
+    return [name, { kind: 'application', value }] as const;
 }

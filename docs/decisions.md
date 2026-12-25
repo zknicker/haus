@@ -83,6 +83,9 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   message through a compaction, so copies sent in the turn's text pile up. Of additional context it
   keeps only the current set. People's messages survive a compaction word for word, up to 64,000
   tokens of them. A part that stops being sent stays in force, so each set ends with a part that says so.
+- **Haus tells a GPT session once when its tools changed.** Codex swaps the tool list without a word in
+  the conversation, and some Captains kept to their old calls until the next compaction. Codex's own
+  notice (`incremental_tools`) needs its lite request format, which turns off parallel tool calls.
 - **Token counts for GPT leave out what a compaction used.** Codex reports it only for a session it
   has just created, not for one it resumed.
 - **Unsettled deliveries replay at least once.** A duplicate effect is better than a dropped human

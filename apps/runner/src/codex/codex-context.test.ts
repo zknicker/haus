@@ -174,3 +174,66 @@ test('half an emoji in the rules, memory or a carried conversation still gets an
     const asked = JSON.stringify(rig.openAi.requests[0]?.input);
     expect(asked.match(/-01>Waves \ufffd</gu)).toHaveLength(3);
 });
+
+test('changed, new and gone tools are named once, and not carried through a compaction', async () => {
+    let compacting = 0;
+    let offered: CodexToolSpecs = codexToolSpecs();
+    const rig = await codexRig({
+        answer: ({ input }) => {
+            if (input.at(-1)?.type === 'compaction_trigger') {
+                compacting += 1;
+                return responds([
+                    { encrypted_content: 'made-by-openai', id: 'cmp_1', type: 'compaction' },
+                ]);
+            }
+            return says('msg_1', 'Noted.', JSON.stringify(input).includes('Grow.') ? 60_000 : 100);
+        },
+        settings: { compactAtTokens: 50_000 },
+        toolSpecs: () => offered,
+    });
+    const news = () =>
+        JSON.stringify(rig.openAi.requests.at(-1)?.input).match(/Haus updated your tools[^<]*/gu) ??
+        [];
+    let session = await rig.open(undefined, { policy: captainPolicy });
+    await ask(session, 'Hello.', 'Rule one.');
+    expect(news()).toEqual([]);
+
+    const release = async (tools: CodexToolSpecs) => {
+        offered = tools;
+        session = await rig.open(await session.stop(), { policy: captainPolicy });
+    };
+    await release(offered);
+    await ask(session, 'Same release.', 'Rule one.');
+    expect(news()).toEqual([]);
+
+    await release(
+        offered.map((tool) => {
+            switch (tool.name) {
+                case 'shell':
+                    return { ...tool, description: 'Second text.' };
+                case 'browser':
+                    return { ...tool, name: 'tide' };
+                default:
+                    return tool;
+            }
+        })
+    );
+    await ask(session, 'New release.', 'Rule one.');
+    expect(news()).toHaveLength(1);
+    expect(news()[0]).toContain('Changed: shell. New: tide. Gone: browser.');
+    await release(
+        offered.map((tool) =>
+            tool.name === 'shell' ? { ...tool, description: 'Third text.' } : tool
+        )
+    );
+    await ask(session, 'Another release.', 'Rule one.');
+    expect(news()).toHaveLength(2);
+    expect(news()[1]).toContain('Changed: shell. Your');
+
+    await ask(session, 'Grow.', 'Rule one.');
+    expect(news()).toHaveLength(2);
+    await ask(session, 'After compaction.', 'Rule one.');
+    expect(compacting).toBe(1);
+    expect(news()).toEqual([]);
+    expect(JSON.stringify(rig.openAi.requests.at(-1)?.input)).toContain('Rule one.');
+});

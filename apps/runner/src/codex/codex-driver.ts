@@ -18,6 +18,7 @@ import { digest, openCodexProcess, resumeThread, startThread } from './codex-pro
 import { codexSession } from './codex-session.ts';
 import type { CodexSignIn } from './codex-sign-in.ts';
 import { CodexThread } from './codex-thread.ts';
+import { type CodexToolNews, codexToolNews } from './codex-tool-news.ts';
 import { createCodexToolServer } from './codex-tool-server.ts';
 import { type CodexToolSpecs, codexToolSpecs } from './codex-tools.ts';
 
@@ -59,8 +60,10 @@ export function createCodexHarness(options: {
         process: CodexThread['process'],
         threadId: string,
         launch: RuntimeLaunch,
-        tools: CodexToolSpecs
-    ) => new CodexThread(process, threadId, { minTokens, modelId: launch.modelId, tools });
+        tools: CodexToolSpecs,
+        toolNews: CodexToolNews | null
+    ) =>
+        new CodexThread(process, threadId, { minTokens, modelId: launch.modelId, toolNews, tools });
 
     const openThread = async (
         launch: RuntimeLaunch,
@@ -103,7 +106,8 @@ export function createCodexHarness(options: {
                     ? resumeThread(process, launch, resumeFrom)
                     : startThread(process, launch, { ephemeral: false })
             );
-            return threadOf(process, threadId, launch, tools);
+            const toolNews = await codexToolNews(launch.agentDir, threadId, tools);
+            return threadOf(process, threadId, launch, tools, toolNews);
         } catch (error) {
             await process.rpc.close();
             throw error;
@@ -129,7 +133,7 @@ export function createCodexHarness(options: {
             isResume: false,
             launch,
             park: () => void leave(),
-            thread: threadOf(process, threadId, launch, tools),
+            thread: threadOf(process, threadId, launch, tools, null),
         });
     };
 

@@ -42,7 +42,7 @@ export class CodexTurn {
     private readonly tools = new AbortController();
     private readonly answers: CodexAnswers;
     private aborting = false;
-    private context: CodexTurnRequest['context'];
+    private context: ReturnType<typeof codexContext> = {};
     private finished = false;
     private outgrew = false;
     private stopListening: () => void = () => undefined;
@@ -110,17 +110,16 @@ export class CodexTurn {
         });
         void rpc.exited.then((error) => this.fail({ error, type: 'error' }));
         signal.addEventListener('abort', this.onAbort, { once: true });
-        this.context = context;
+        this.context = { ...(context && codexContext(context)), ...thread.toolNews?.context };
         await this.submit([textInput(prompt)]);
     }
 
     private async submit(input: readonly ReturnType<typeof textInput>[]) {
         const { effort, modelId, thread } = this.deps;
-        const { context } = this;
         try {
             const { turn } = codexTurnResult.parse(
                 await this.rpc.request('turn/start', {
-                    ...(context ? { additionalContext: codexContext(context) } : {}),
+                    additionalContext: this.context,
                     effort: effort === 'default' ? defaultEffort : effort,
                     input,
                     model: modelId,
@@ -130,6 +129,7 @@ export class CodexTurn {
             );
             this.turnId = turn.id;
             this.isSubmitted = true;
+            await thread.toolNews?.told();
             if (this.aborting) {
                 this.interrupt();
             }
