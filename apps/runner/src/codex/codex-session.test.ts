@@ -178,7 +178,7 @@ test('a subagent works in its Task’s process, without a slot of its own, and l
                 const child = await rig.open(undefined, {
                     agentId: 'agt_1:sub:c_1',
                     instructions: 'You are a subagent.\n',
-                    parentAgentId: 'agt_1',
+                    parent: { agentId: 'agt_1', kind: 'task' },
                 });
                 for (const event of await ask(child, prompt)) {
                     if (event.type === 'text-delta') {
@@ -200,4 +200,27 @@ test('a subagent works in its Task’s process, without a slot of its own, and l
     expect(JSON.stringify(child?.input)).not.toContain('Delegate.');
     expect(JSON.stringify(parent?.input.at(-1))).toContain('Found it.');
     expect(events.at(-1)?.type).toBe('turn-finish');
+});
+
+test('a Captain’s subagent gets the Haus instructions alone, and a Task’s works as Codex too', async () => {
+    const rig = await codexRig({ answer: () => says('msg_1', 'Found it.') });
+    const instructed = async (kind: 'captain' | 'task') => {
+        const parent = await rig.open(
+            undefined,
+            kind === 'captain' ? { policy: captainPolicy } : {}
+        );
+        await ask(parent, 'Hello.');
+        const child = await rig.open(undefined, {
+            agentId: 'agt_1:sub:c_1',
+            instructions: 'You are a subagent.\n',
+            parent: { agentId: 'agt_1', kind },
+        });
+        await ask(child, 'Find it.');
+        await child.destroy();
+        await parent.destroy();
+        return JSON.stringify(rig.openAi.requests.at(-1)?.input[0]?.content);
+    };
+
+    expect(await instructed('captain')).toContain('"text":"You are a subagent.\\n"');
+    expect(await instructed('task')).toMatch(/You are Codex.*You are a subagent/su);
 });

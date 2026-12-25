@@ -151,8 +151,8 @@ export function createCodexHarness(options: {
             harness: 'codex-app-server',
             async openSession(session) {
                 session.signal?.throwIfAborted();
-                if (launch.parentAgentId) {
-                    return await openSubagent(launch, launch.parentAgentId, tools);
+                if (launch.parent) {
+                    return await openSubagent(launch, launch.parent.agentId, tools);
                 }
                 const turnSlot =
                     launch.policy?.kind === 'task' ? await taskTurns.acquire(session.signal) : null;

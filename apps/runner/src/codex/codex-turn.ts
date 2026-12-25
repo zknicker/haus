@@ -2,7 +2,7 @@ import type { AgentReasoningEffort } from '@haus/api';
 import type { RunTools } from '../run-context.ts';
 import { journaledInput, toolOutputOf } from '../tools/tool-journal.ts';
 import { EventQueue } from '../turn/event-queue.ts';
-import type { SteerResult, TurnRequest } from '../turn/runtime-driver.ts';
+import type { TurnRequest } from '../turn/runtime-driver.ts';
 import { addTokenUsage, type RuntimeTokenUsage, type TurnEvent } from '../turn/turn-event.ts';
 import { CodexAnswers } from './codex-answers.ts';
 import { codexContext } from './codex-context.ts';
@@ -16,7 +16,7 @@ import {
     codexTurnResult,
     codexUsageParams,
 } from './codex-messages.ts';
-import { CodexSteers } from './codex-steers.ts';
+import { CodexSteers, delivered, idle, refused } from './codex-steers.ts';
 import type { CodexThread } from './codex-thread.ts';
 import { type CodexToolCall, runCodexTool } from './codex-tools.ts';
 
@@ -141,17 +141,16 @@ export class CodexTurn {
     private readonly onAbort = () => {
         this.aborting = true;
         this.tools.abort();
-        if (this.turnId) {
-            this.interrupt();
-        }
+        const killAfter = setTimeout(() => void this.rpc.close(), interruptGraceMs);
+        this.settled.promise.then(() => clearTimeout(killAfter));
+        this.interrupt();
     };
 
     private interrupt() {
-        const { rpc } = this;
-        const { threadId } = this.deps.thread;
-        const killAfter = setTimeout(() => void rpc.close(), interruptGraceMs);
-        this.settled.promise.then(() => clearTimeout(killAfter));
-        rpc.request('turn/interrupt', { threadId, turnId: this.turnId }).catch(() => undefined);
+        if (this.turnId) {
+            const params = { threadId: this.deps.thread.threadId, turnId: this.turnId };
+            this.rpc.request('turn/interrupt', params).catch(() => undefined);
+        }
     }
 
     private async call({ signal, ...call }: CodexToolCall) {
@@ -187,7 +186,12 @@ export class CodexTurn {
                 return;
             case 'thread/tokenUsage/updated': {
                 const { tokenUsage, turnId } = codexUsageParams.parse(params);
-                if (turnId !== this.turnId || !this.answers.countsAnother(tokenUsage)) {
+                const { process, threadId } = this.deps.thread;
+                if (turnId !== this.turnId) {
+                    return;
+                }
+                this.answers.measured(tokenUsage.last);
+                if (!process.isNewAnswer(threadId)) {
                     return;
                 }
                 this.failures.recovered();
@@ -284,14 +288,6 @@ export class CodexTurn {
         this.steers.close();
         this.settled.resolve();
     }
-}
-
-const delivered: SteerResult = { delivered: true };
-const idle: SteerResult = { delivered: false, reason: 'idle' };
-
-function refused(error: unknown) {
-    const result: SteerResult = { delivered: false, error, reason: 'failed' };
-    return result;
 }
 
 function textInput(text: string) {

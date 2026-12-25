@@ -1,7 +1,12 @@
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { renderSubagentInstructions } from '@haus/agent-prompt';
-import type { AgentReasoningEffort, AgentStartCommand, RunnerModelConnection } from '@haus/api';
+import type {
+    AgentReasoningEffort,
+    AgentStartCommand,
+    RunnerModelConnection,
+    RunnerSessionPolicy,
+} from '@haus/api';
 import type { RunTools, SubagentToolInput, ToolOutcome } from '../run-context.ts';
 import type { HarnessId, RuntimeDriverFactory, RuntimeSession } from '../turn/runtime-driver.ts';
 import { subagentTools } from './subagent-tools.ts';
@@ -11,6 +16,7 @@ export interface SubagentParentInput {
     readonly connection: RunnerModelConnection;
     readonly factory: RuntimeDriverFactory;
     readonly harness: HarnessId;
+    readonly kind: RunnerSessionPolicy['kind'];
     readonly reasoningEffort: AgentReasoningEffort;
     readonly start: Pick<
         AgentStartCommand,
@@ -31,7 +37,7 @@ export function createSubagentRunner(parent: SubagentParentInput) {
             harness: parent.harness,
             instructions: `${renderSubagentInstructions()}\n`,
             modelId: parent.start.modelId,
-            parentAgentId: parent.start.agentId,
+            parent: { agentId: parent.start.agentId, kind: parent.kind },
             reasoningEffort: parent.reasoningEffort,
             runId: parent.start.runId,
             runtimeId: parent.start.runtimeId,

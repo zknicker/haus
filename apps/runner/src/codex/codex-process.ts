@@ -13,6 +13,7 @@ import { type CodexRpc, CodexRpcError, startCodexRpc } from './codex-rpc.ts';
 import type { CodexSignIn } from './codex-sign-in.ts';
 import type { CodexToolServer } from './codex-tool-server.ts';
 import type { CodexToolSpecs } from './codex-tools.ts';
+import { CodexTotals } from './codex-totals.ts';
 
 const nearLimitPercent = 90;
 
@@ -67,6 +68,8 @@ export async function openCodexProcess(input: {
             const { primary, secondary } = codexRateLimitsParams.parse(params).rateLimits;
             usedPercent = Math.max(primary?.usedPercent ?? 0, secondary?.usedPercent ?? 0);
         });
+        const totals = new CodexTotals();
+        rpc.observe('thread/tokenUsage/updated', totals.observe);
         const started = rpc;
         await started.opening(signal, async () => {
             await started.request('initialize', {
@@ -80,6 +83,7 @@ export async function openCodexProcess(input: {
             baseInstructions,
             context,
             cwd,
+            isNewAnswer: (threadId: string) => totals.grew(threadId),
             lostSignIn: () => lostSignIn,
             nearUsageLimit: () => usedPercent >= nearLimitPercent,
             rpc,
@@ -153,8 +157,8 @@ function textOfError(error: unknown) {
     return error instanceof Error ? error.message : String(error);
 }
 
-function worksAsCodex({ parentAgentId, policy }: RuntimeLaunch) {
-    return policy?.kind === 'task' || parentAgentId !== undefined;
+function worksAsCodex({ parent, policy }: RuntimeLaunch) {
+    return (parent?.kind ?? policy?.kind) === 'task';
 }
 
 const refusedResumes: readonly (readonly [string, RuntimeResumeRejection])[] = [

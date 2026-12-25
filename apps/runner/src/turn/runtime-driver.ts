@@ -31,7 +31,7 @@ export interface RuntimeLaunch {
     readonly harness: HarnessId;
     readonly instructions: string;
     readonly modelId: string;
-    readonly parentAgentId?: string;
+    readonly parent?: { readonly agentId: string; readonly kind: RunnerSessionPolicy['kind'] };
     readonly policy?: RunnerSessionPolicy;
     readonly reasoningEffort: AgentReasoningEffort;
     readonly runId: string;

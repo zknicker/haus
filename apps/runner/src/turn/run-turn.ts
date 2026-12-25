@@ -86,6 +86,7 @@ export async function runTurn(input: RunTurnInput) {
         modelId: start.modelId,
         provider: input.connection.provider,
     });
+    const { kind } = context.policy;
     const composed = composeInstructions(start, context.skills, harness, context.policy);
     const assigned = {
         generation: start.sessionGeneration,
@@ -107,7 +108,7 @@ export async function runTurn(input: RunTurnInput) {
         runtimeId: start.runtimeId,
         sessionGeneration: start.sessionGeneration,
         skillListing: composed.skillListing,
-        tools: { ...input.tools, subagent: createSubagentRunner({ ...input, harness }) },
+        tools: { ...input.tools, subagent: createSubagentRunner({ ...input, harness, kind }) },
     });
     const bootstrapFingerprint = await driver.bootstrapFingerprint(input.signal);
     input.timings.mark('harnessReadyMs');

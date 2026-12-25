@@ -54,7 +54,7 @@ export function startCodexRpc(input: {
     let closing = false;
 
     const send = (message: object) => {
-        child.stdin.write(`${JSON.stringify(message)}\n`);
+        child.stdin.write(`${wellFormedJson(message)}\n`);
         child.stdin.flush();
     };
 
@@ -202,6 +202,12 @@ export function startCodexRpc(input: {
             served.set(method, handler);
         },
     };
+}
+
+export function wellFormedJson(message: object) {
+    return JSON.stringify(message, (_key, value: unknown) =>
+        typeof value === 'string' ? value.toWellFormed() : value
+    );
 }
 
 async function readLines(stream: ReadableStream<Uint8Array>, line: (text: string) => void) {

@@ -30,6 +30,7 @@ const usageSchema = z.object({
     total: z.object({ totalTokens: z.number() }),
 });
 export const codexUsageParams = z.object({ tokenUsage: usageSchema, turnId: z.string() });
+export const codexThreadUsage = z.object({ threadId: z.string(), tokenUsage: usageSchema });
 export const codexErrorParams = z.object({ error: errorSchema, willRetry: z.boolean() });
 const rateLimitWindow = z.object({ usedPercent: z.number() }).nullish();
 

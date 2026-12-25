@@ -136,3 +136,26 @@ test('rules stay current and single through compactions, one of them in the midd
     expect(count('The word is heron.')).toEqual([1, 1, 1, 1]);
     expect(count('truncated')).toEqual([0, 0, 0, 0]);
 });
+
+test('rules that got shorter or went away say what no longer applies', async () => {
+    const rig = await codexRig({ answer: () => says('msg_1', 'Noted.') });
+    const session = await rig.open(undefined, { policy: captainPolicy });
+    const added = async (rules: string | null) => {
+        const seen = rig.openAi.requests.at(-1)?.input.length ?? 0;
+        const turn = await session.startTurn({
+            context: { changes: '', current: { conversation: null, memory: null, rules } },
+            prompt: 'Go on.',
+            signal: live(),
+        });
+        await eventsOf(turn.events);
+        await turn.settle();
+        return JSON.stringify(rig.openAi.requests.at(-1)?.input.slice(seen));
+    };
+
+    await added(`Rule one. ${'Be brief. '.repeat(2000)}Rule end.`);
+    const shorter = await added('Rule one.');
+    expect(shorter).toContain('<haus-rules-01>Rule one.</haus-rules-01>');
+    expect(shorter).toContain('<haus-rules-02>haus-rules ends before this part.');
+    expect(await added('Rule one.')).not.toContain('haus-rules-');
+    expect(await added(null)).toContain('<haus-rules-01>haus-rules ends before this part.');
+});

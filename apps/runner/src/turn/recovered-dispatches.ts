@@ -34,5 +34,5 @@ async function calledAs({ key, kind }: RecoveredDispatch, agentDir: string) {
     const journal = await readComputerExecutionJournal(agentDir, key.runId);
     const tool = journal?.tools.find(({ toolCallId }) => toolCallId === key.toolCallId);
     const text = tool ? `${tool.toolName} ${JSON.stringify(tool.input ?? {})}` : kind;
-    return text.length > longestCall ? `${text.slice(0, longestCall)}…` : text;
+    return text.length > longestCall ? `${text.slice(0, longestCall).toWellFormed()}…` : text;
 }

@@ -2,6 +2,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import * as z from 'zod';
 import type { ToolOutcome } from '../run-context.ts';
 import { codexMcpCall } from './codex-messages.ts';
+import { wellFormedJson } from './codex-rpc.ts';
 import { type CodexToolCall, type CodexToolSpecs, failed } from './codex-tools.ts';
 
 const requestSchema = z.object({
@@ -48,7 +49,10 @@ export function createCodexToolServer() {
         if (id === undefined) {
             return new Response(null, { status: 202 });
         }
-        const reply = (body: object) => Response.json({ id, jsonrpc: '2.0', ...body });
+        const reply = (body: object) =>
+            new Response(wellFormedJson({ id, jsonrpc: '2.0', ...body }), {
+                headers: { 'content-type': 'application/json' },
+            });
         switch (method) {
             case 'initialize':
                 return reply({

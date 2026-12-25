@@ -3,6 +3,7 @@ import * as z from 'zod';
 import type { RunTools, ToolOutcome } from '../run-context.ts';
 import { computerTargetBounds, computerTargetDescription } from '../tools/computer-target.ts';
 import { webFetch } from '../web/web-fetch.ts';
+import { mendedArgs, withinOutputLimit } from './codex-tool-limits.ts';
 
 const computer = z
     .string()
@@ -11,7 +12,11 @@ const computer = z
     .describe(computerTargetDescription)
     .optional();
 
-const commandArgs = z.array(z.string().max(32_768)).min(1).max(100);
+const commandArgs = z
+    .array(z.string().max(32_768))
+    .min(1)
+    .max(100)
+    .describe('At most 100 arguments.');
 
 export interface CodexToolCall {
     readonly args?: unknown;
@@ -36,13 +41,14 @@ function codexTool<Schema extends z.ZodType>(
         signal: AbortSignal
     ) => Promise<ToolOutcome>
 ) {
-    const execute: RunCodexTool = (tools, callId, args, signal) => {
-        const parsed = parameters.safeParse(args);
+    const inputSchema = z.toJSONSchema(parameters, { io: 'input' });
+    const execute: RunCodexTool = async (tools, callId, args, signal) => {
+        const parsed = parameters.safeParse(mendedArgs(args, inputSchema.properties));
         return parsed.success
-            ? run(tools, callId, parsed.data, signal)
-            : Promise.resolve(failed(`Invalid arguments: ${z.prettifyError(parsed.error)}`));
+            ? withinOutputLimit(await run(tools, callId, parsed.data, signal))
+            : failed(`Invalid arguments: ${z.prettifyError(parsed.error)}`);
     };
-    return { execute, parameters };
+    return { execute, inputSchema };
 }
 
 const codexTools = {
@@ -72,15 +78,15 @@ const codexTools = {
             background: z.boolean().optional(),
             command: z.array(z.string()).min(1),
             computer,
-            timeout_ms: z.int().min(1).max(600_000).optional(),
+            timeout_ms: z.int().min(1).max(600_000).describe('At most 600000.').optional(),
             workdir: z.string().min(1).optional(),
         }),
         (tools, callId, args, signal) => tools.shell(callId, args, signal)
     ),
     subagent: codexTool(
         z.object({
-            description: z.string().min(1).max(120),
-            prompt: z.string().min(1).max(32_000),
+            description: z.string().min(1).max(120).describe('At most 120 characters.'),
+            prompt: z.string().min(1).max(32_000).describe('At most 32,000 characters.'),
         }),
         (tools, callId, args, signal) => tools.subagent(callId, args, signal)
     ),
@@ -97,7 +103,7 @@ const codexTools = {
 export function codexToolSpecs(descriptions: RunnerToolDescriptions = runnerToolDescriptions) {
     return Object.entries(codexTools).map(([name, tool]) => ({
         description: descriptions[name as keyof typeof codexTools],
-        inputSchema: z.toJSONSchema(tool.parameters, { io: 'input' }),
+        inputSchema: tool.inputSchema,
         name,
     }));
 }
