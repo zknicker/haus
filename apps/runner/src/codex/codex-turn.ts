@@ -2,7 +2,6 @@ import type { AgentReasoningEffort } from '@haus/api';
 import type { RunTools, ToolOutcome } from '../run-context.ts';
 import { journaledInput, toolOutputOf } from '../tools/tool-journal.ts';
 import { EventQueue } from '../turn/event-queue.ts';
-import type { SteerResult } from '../turn/runtime-driver.ts';
 import { addTokenUsage, type RuntimeTokenUsage, type TurnEvent } from '../turn/turn-event.ts';
 import { CodexAnswers } from './codex-answers.ts';
 import { CodexItemEvents, codexTokenUsage } from './codex-events.ts';
@@ -17,7 +16,7 @@ import {
     codexUsageParams,
 } from './codex-messages.ts';
 import type { CodexRpc } from './codex-rpc.ts';
-import { CodexSteers } from './codex-steers.ts';
+import { CodexSteers, delivered, idle, refused } from './codex-steers.ts';
 import { runCodexTool } from './codex-tools.ts';
 
 const interruptGraceMs = 5000;
@@ -277,14 +276,6 @@ export class CodexTurn {
         this.steers.close();
         this.settled.resolve();
     }
-}
-
-const delivered: SteerResult = { delivered: true };
-const idle: SteerResult = { delivered: false, reason: 'idle' };
-
-function refused(error: unknown) {
-    const result: SteerResult = { delivered: false, error, reason: 'failed' };
-    return result;
 }
 
 function textInput(text: string) {

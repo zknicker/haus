@@ -1,6 +1,16 @@
+import type { SteerResult } from '../turn/runtime-driver.ts';
+
 interface QueuedSteer {
     readonly placement: ReturnType<typeof Promise.withResolvers<boolean>>;
     readonly text: string;
+}
+
+export const delivered: SteerResult = { delivered: true };
+export const idle: SteerResult = { delivered: false, reason: 'idle' };
+
+export function refused(error: unknown) {
+    const result: SteerResult = { delivered: false, error, reason: 'failed' };
+    return result;
 }
 
 export class CodexSteers {
