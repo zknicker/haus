@@ -42,7 +42,7 @@ export function createHarnesses(input: {
             book: input.book,
             connectionId: connection.id,
             link: input.link,
-            provider: piProviderFor(connection.provider, connection.credential.kind),
+            provider: piProviderFor(connection.provider),
         });
     const codex = createCodexHarness({
         hooks,

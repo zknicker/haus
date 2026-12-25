@@ -73,23 +73,6 @@ const hostedEvents = [
 ];
 
 describe('native web search on Pi', () => {
-    test('the ChatGPT plan request carries the hosted web_search tool and its citations reach the turn', async () => {
-        const { events, requests } = await searchTurn({
-            answers: [hostedSearch],
-            modelId: 'gpt-5.6-sol',
-            webSearch: true,
-        });
-
-        expect(requests.map((request) => request.path)).toEqual(['/chatgpt/codex/responses']);
-        expect(toolsOf(requests[0]?.body ?? {}).slice(0, 2)).toEqual([
-            'function shell',
-            'function apply_patch',
-        ]);
-        expect(toolsOf(requests[0]?.body ?? {}).at(-1)).toBe('web_search');
-        expect(events.steps).toEqual(hostedEvents);
-        expect(events.text).toBe('Haus ships on Tuesdays.');
-    });
-
     test('the xAI request carries the hosted web_search tool and its citations reach the turn', async () => {
         const { events, requests } = await searchTurn({
             answers: [hostedSearch],

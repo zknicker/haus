@@ -183,18 +183,7 @@ export function geminiParts(parts: readonly Record<string, unknown>[], extra = {
 
 function standInConnection(provider: ModelProvider, webSearch: boolean) {
     const connection: RunnerModelConnection = {
-        credential:
-            provider === 'chatgpt'
-                ? {
-                      credential: {
-                          access: fakeChatGptToken,
-                          accountId: 'acct_1',
-                          expires: Date.now() + 3_600_000,
-                          refresh: 'refresh-1',
-                      },
-                      kind: 'oauth',
-                  }
-                : { key: `${provider}-key`, kind: 'api-key' },
+        credential: { key: `${provider}-key`, kind: 'api-key' },
         credentialVersion: 1,
         id: `mc_${provider}`,
         label: provider,
@@ -207,8 +196,6 @@ function standInConnection(provider: ModelProvider, webSearch: boolean) {
 
 function standInProvider(provider: ModelProvider, origin: string) {
     switch (provider) {
-        case 'chatgpt':
-            return rebased(piProviderFor(provider), `${origin}/chatgpt`);
         case 'xai':
             return rebased(piProviderFor(provider), `${origin}/xai/v1`);
         case 'gemini':
@@ -232,9 +219,3 @@ function rebased(provider: Provider, baseUrl: string | ((upstream: URL) => strin
     const moved: Provider = { ...provider, getAllModels: models, getModels: models };
     return moved;
 }
-
-const fakeChatGptToken = [
-    btoa(JSON.stringify({ alg: 'none' })),
-    btoa(JSON.stringify({ 'https://api.openai.com/auth': { chatgpt_account_id: 'acct_1' } })),
-    'signature',
-].join('.');

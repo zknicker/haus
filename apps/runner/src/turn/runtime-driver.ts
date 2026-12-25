@@ -14,12 +14,11 @@ export type HarnessId = (typeof harnessIds)[number];
 
 export function harnessFor(session: {
     readonly modelId: string;
-    readonly policy: RunnerSessionPolicy | null;
     readonly provider: ModelProvider;
 }) {
     const harness: HarnessId = session.modelId.startsWith('claude-')
         ? 'claude-agent-sdk'
-        : session.provider === 'chatgpt' && session.policy?.kind === 'task'
+        : session.provider === 'chatgpt'
           ? 'codex-app-server'
           : 'pi-durable';
     return harness;

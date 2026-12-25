@@ -6,6 +6,7 @@ import { createSubagentRunner } from '../subagent/run-subagent.ts';
 import { createRunThoughts } from '../thoughts/run-thoughts.ts';
 import { turnKnownSecrets } from '../thoughts/thought-redaction.ts';
 import { readAgentContext } from './agent-context.ts';
+import { carriedConversation } from './carried-conversation.ts';
 import { attestComposedDrain } from './composed-drain.ts';
 import type { inboxStore } from './inbox-store.ts';
 import {
@@ -81,7 +82,6 @@ export async function runTurn(input: RunTurnInput) {
     const context = await readAgentContext(input);
     const harness = harnessFor({
         modelId: start.modelId,
-        policy: context.policy,
         provider: input.connection.provider,
     });
     const composed = composeInstructions(start, context.skills, harness, context.policy);
@@ -90,7 +90,8 @@ export async function runTurn(input: RunTurnInput) {
         harness,
         modelId: start.modelId,
     };
-    const stored = resolveTurnSession(await readAgentSession(input.agentDir), assigned);
+    const previous = await readAgentSession(input.agentDir);
+    const stored = resolveTurnSession(previous, assigned);
     const driver = input.factory({
         agentDir: input.agentDir,
         agentId: start.agentId,
@@ -124,6 +125,8 @@ export async function runTurn(input: RunTurnInput) {
     );
     input.activity.finish('idle-compaction', 'completed');
     const session = resolveTurnSession(await readAgentSession(input.agentDir), assigned);
+    const carried = await carriedConversation({ ...input, assigned, previous });
+    const goesOn = live.isResume || carried !== null;
     const memory = planMemoryDelivery({
         content: context.memory,
         isResume: live.isResume,
@@ -156,19 +159,17 @@ export async function runTurn(input: RunTurnInput) {
     const turnInput = composeTurnInput(
         start,
         {
-            isColdStart: !live.isResume,
+            isColdStart: !goesOn,
             postsOwnText: postsOwnText(harness, context.policy),
             resumesInterruptedTurn:
-                live.isResume && session.interruptedTurn && start.turnCut === undefined,
+                goesOn && previous?.interruptedTurn === true && start.turnCut === undefined,
             sessionGeneration: session.generation,
             sessionKind: sessionKindOf(context.policy),
         },
         await unknown.read()
     );
     await attestComposedDrain(input, turnInput.drained);
-    const opening = live.isResume
-        ? null
-        : await composeTaskOpening({ ...input, policy: context.policy });
+    const opening = goesOn ? null : await composeTaskOpening({ ...input, policy: context.policy });
     let turn: RuntimeTurn;
     try {
         turn = await live.startTurn({
@@ -176,9 +177,7 @@ export async function runTurn(input: RunTurnInput) {
                 memoryBlock: memory.block,
                 rulesBlock: rules.block,
                 skillNotice: context.skillNotice,
-                turnContent: opening
-                    ? `${opening}\n\n${turnInput.turnContent}`
-                    : turnInput.turnContent,
+                turnContent: [opening, carried, turnInput.turnContent].filter(Boolean).join('\n\n'),
             }),
             signal: input.signal,
         });

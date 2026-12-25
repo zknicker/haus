@@ -2,6 +2,7 @@ export type { AgentInboxItem, PullRequestChange } from './agent-inbox-item.ts';
 export { renderClaudeTaskNote, renderCodexTaskNote } from './task-note.ts';
 export { composeDriveConflictInput } from './inbox-drive-conflict-format.ts';
 export { composeProcessExitInput } from './inbox-process-exit-format.ts';
+export { composeCarriedConversation } from './carried-conversation.ts';
 export { composeTurnCutInput } from './inbox-turn-cut-format.ts';
 export {
     composeInboxDrain,

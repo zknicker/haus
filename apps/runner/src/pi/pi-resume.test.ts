@@ -82,7 +82,7 @@ describe('Pi Durable session resume', () => {
         ]);
     });
 
-    test('a resumed Sol session sends the changed prompt alone at the top, with the earlier turn kept', async () => {
+    test('a resumed Grok session sends the changed prompt alone at the top, with the earlier turn kept', async () => {
         const { run } = await startedRun();
         const dir = await agentDir();
         const standIn = providerStandIn([
@@ -90,12 +90,12 @@ describe('Pi Durable session resume', () => {
             () => responsesAnswer({ text: 'Two.' }),
         ]);
         const { connection, opened } = await standInModels(
-            { modelId: 'gpt-6.1-sol', webSearch: false },
+            { modelId: 'grok-4.7', webSearch: false },
             standIn.origin
         );
         const harness = createPiHarness({ log: () => undefined, maxWarm: 1, models: () => opened });
         cleanups.push(() => harness.close());
-        const launched = { ...launch(dir, run.tools, 'gpt-6.1-sol'), connection };
+        const launched = { ...launch(dir, run.tools, 'grok-4.7'), connection };
         const first = await harness
             .factory(launched)
             .openSession({ resumeFrom: undefined, sessionId: 'agt_1-1' });
@@ -110,8 +110,8 @@ describe('Pi Durable session resume', () => {
         const request = standIn.requests[1]?.body ?? {};
         const input = JSON.stringify(request.input);
         expect(standIn.requests.map((seen) => seen.path)).toEqual([
-            '/chatgpt/codex/responses',
-            '/chatgpt/codex/responses',
+            '/xai/v1/responses',
+            '/xai/v1/responses',
         ]);
         expect(JSON.parse(input)[0]).toEqual({
             content: 'You are Blippy, renamed.\n',

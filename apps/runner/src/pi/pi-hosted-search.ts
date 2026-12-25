@@ -31,7 +31,6 @@ export class HostedSearchLog {
         const messages = new MessagesSearchReader();
         this.readers = {
             'anthropic-messages': (event) => messages.read(event),
-            'openai-codex-responses': responsesNotes,
             'openai-completions': completionsNotes,
             'openai-responses': responsesNotes,
         };

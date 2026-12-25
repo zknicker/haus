@@ -24,7 +24,6 @@ export async function runMemoryTidy(input: RunTurnInput, attention: MemoryTidyAt
         connection: input.connection,
         harness: harnessFor({
             modelId: start.modelId,
-            policy: null,
             provider: input.connection.provider,
         }),
         instructions: `${renderMemoryTidyPrompt({ handle: context.handle })}\n`,

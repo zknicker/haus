@@ -212,7 +212,7 @@ export async function codexRig(input: {
                     book,
                     connectionId: connection.id,
                     link: { send: () => undefined },
-                    provider: piProviderFor(connection.provider, connection.credential.kind),
+                    provider: piProviderFor(connection.provider),
                 }),
             }),
         ...(input.toolDescriptions ? { toolDescriptions: input.toolDescriptions } : {}),

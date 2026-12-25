@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { readFile } from 'node:fs/promises';
 import {
     type ModelConnectionCredential,
-    modelOAuthCredentialSchema,
     modelProviderFor,
     type RunnerModelConnection,
 } from '@haus/api';
@@ -17,23 +15,17 @@ const liveTest = process.env.HAUS_RUN_LIVE_RUNNER_PI_SEARCH_TEST === '1' ? test 
 
 afterEach(drainCleanups);
 
-async function liveCredential(modelId: string) {
+function liveCredential(modelId: string) {
     const apiKeys = {
         gemini: process.env.HAUS_RUNNER_TEST_GEMINI_API_KEY,
         openrouter: process.env.HAUS_RUNNER_TEST_OPENROUTER_API_KEY,
         xai: process.env.HAUS_RUNNER_TEST_XAI_API_KEY,
     };
     const provider = modelProviderFor(modelId);
-    if (provider === 'chatgpt') {
-        const file = process.env.HAUS_RUNNER_TEST_CHATGPT_CREDENTIAL_FILE ?? '';
-        const credential: ModelConnectionCredential = {
-            credential: modelOAuthCredentialSchema.parse(JSON.parse(await readFile(file, 'utf8'))),
-            kind: 'oauth',
-        };
-        return credential;
-    }
     const credential: ModelConnectionCredential = {
-        key: provider === 'claude' ? '' : (apiKeys[provider] ?? ''),
+        key: Object.hasOwn(apiKeys, provider)
+            ? (apiKeys[provider as keyof typeof apiKeys] ?? '')
+            : '',
         kind: 'api-key',
     };
     return credential;
@@ -41,7 +33,7 @@ async function liveCredential(modelId: string) {
 
 async function searchedTurn(modelId: string) {
     const connection: RunnerModelConnection = {
-        credential: await liveCredential(modelId),
+        credential: liveCredential(modelId),
         credentialVersion: 1,
         id: 'mc_live',
         label: 'Live',
@@ -88,17 +80,6 @@ function searchResults(events: readonly TurnEvent[]) {
 }
 
 describe('native web search against live providers', () => {
-    liveTest(
-        'the ChatGPT plan searches inside the response',
-        async () => {
-            const events = await searchedTurn('gpt-5.6-sol');
-
-            expect(searchResults(events).length).toBeGreaterThan(0);
-            expect(events.at(-1)?.type).toBe('turn-finish');
-        },
-        180_000
-    );
-
     liveTest(
         'xAI searches inside the response',
         async () => {
