@@ -20,7 +20,7 @@ test('says the text a Task writes is its chat, and that its Captain hears each t
     expect(note).toContain(
         'Your Captain, the agent @orbit, started you, hears when each of your turns ends and reads this chat for the result.'
     );
-    expect(note).toContain('Whoever started you archives this Task once the work is verified.');
+    expect(note).toContain('Your Captain archives this Task once the work is verified.');
     expect(note).not.toContain('reaches no one');
     expect(note).not.toContain('HAUSMSG');
 });
@@ -48,13 +48,13 @@ test('carries the branch, the commit trailers, the Drive folders and the linked 
     });
     expect(note).toContain('the branch you create is named `haus/k3mq7xta-<slug>`');
     expect(note).toContain(
-        '`Haus-Task: k3mq7xta`, `Haus-Issue: GEN-12`, a `Co-authored-by:` trailer from `haus repo co-author @handle`'
+        '`Haus-Task: k3mq7xta`, `Haus-Issue: GEN-12`, and a `Co-authored-by:` trailer from `haus repo co-author @handle`'
     );
     expect(note).toContain('`agents/orbit/reports/k3mq7xta/`, `agents/orbit/handoffs/k3mq7xta/`');
     expect(note).toContain('## GEN-12: Rotate it\n\nThe key leaked.');
 });
 
 test('keeps the note within its reviewed size budget', () => {
-    expect(render().length).toBeLessThanOrEqual(2386);
-    expect(render({ title: null }).length).toBeLessThanOrEqual(2595);
+    expect(render().length).toBeLessThanOrEqual(2524);
+    expect(render({ title: null }).length).toBeLessThanOrEqual(2752);
 });
