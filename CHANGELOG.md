@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## v35.1.0 - 2026-12-25
+
+- GPT Captains and Tasks run on Codex, OpenAI’s own agent, instead of Pi. Captains bring their conversation, rules and open work with them. Tasks already open on GPT keep their chat and carry on from it.
+- Claude Tasks run on Claude Code’s own instructions, so they work the way Claude Code does. Haus Agent 19.4.0 adds this.
+- Tasks post short updates in their chat while they work. You get one unread and one notification when the turn ends, and an @mention still reaches you at once.
+- Settings accept an OpenAI API key for GPT models, beside a ChatGPT sign-in.
+- Stop ends a GPT Agent within seconds, even while it is starting. Pressing Stop as a Task opens its repo no longer blocks later Tasks.
+- GPT Agents say when they cannot reach OpenAI instead of thinking forever.
+- Captains save a note or a rule you give them in a channel without claiming your message first, so they answer sooner.
+
 ## v35.0.0 - 2026-12-24
 
 - The sidebar holds everything in one column: Inbox, Work, Drive and Activity in a row at the top, then Captains, Tasks, Projects and People. Projects folds away and stays how you left it.
