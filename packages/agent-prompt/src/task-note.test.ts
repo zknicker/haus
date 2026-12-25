@@ -72,15 +72,14 @@ test('a Task on Codex hears that both its channels are the chat, and not about a
         'Every message you write, in `commentary` and in `final`, is posted to that chat as you finish it and stays in view there.'
     );
     expect(note).toContain('A file path on a Computer opens nothing for the people reading.');
-    expect(note).toContain('MCP connections are reached through `tools.execute({code})`.');
     expect(note).not.toContain('environment section');
 });
 
-test('Claude Code and Codex read the same Haus facts apart from the four lines about their harness', () => {
+test('Claude Code and Codex read the same Haus facts apart from the three lines about their harness', () => {
     const claude = render().split('\n');
     const codex = renderCodex().split('\n');
     expect(codex).toHaveLength(claude.length);
-    expect(codex.filter((line) => !claude.includes(line))).toHaveLength(4);
+    expect(codex.filter((line) => !claude.includes(line))).toHaveLength(3);
 });
 
 test('keeps the note within its reviewed size budget', () => {

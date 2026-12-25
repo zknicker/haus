@@ -4,13 +4,13 @@ import { drainCleanups, live } from '../runner-test-server.ts';
 import { classifyFailure } from '../turn/turn-failure.ts';
 import {
     apiKeyConnection,
+    calls,
     chatGptConnection,
     codexRig,
     eventsOf,
     failsWith,
     inTurn,
     responds,
-    runs,
     says,
 } from './codex-stand-in.ts';
 
@@ -26,7 +26,7 @@ test.each(signIns)(
     async (_name, connection) => {
         const rig = await codexRig({
             answer: inTurn(
-                () => runs('c_1', 'text("read")', 60_000),
+                () => calls('c_1', 'shell', { command: ['read'] }, 60_000),
                 () =>
                     responds([
                         { encrypted_content: 'made-by-openai', id: 'cmp_1', type: 'compaction' },
@@ -35,6 +35,7 @@ test.each(signIns)(
             ),
             connection,
             settings: { compactAtTokens: 50_000 },
+            tools: { shell: () => Promise.resolve(read) },
         });
         const session = await rig.open();
         const turn = await session.startTurn({ prompt: 'Read a lot.', signal: live() });
@@ -59,6 +60,8 @@ test.each(signIns)(
         });
     }
 );
+
+const read = { content: [{ text: 'read', type: 'text' as const }], isError: false };
 
 const compacted = () =>
     responds([{ encrypted_content: 'made-by-openai', id: 'cmp_1', type: 'compaction' }]);

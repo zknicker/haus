@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import type { ShellToolInput, ToolOutcome } from '../run-context.ts';
 import { drainCleanups, live } from '../runner-test-server.ts';
-import { codexRig, eventsOf, inTurn, responds, runs, says } from './codex-stand-in.ts';
+import { calls, codexRig, eventsOf, inTurn, responds, says, toolCall } from './codex-stand-in.ts';
 
 afterEach(drainCleanups);
 
@@ -14,7 +14,7 @@ function printed(text: string) {
 }
 
 test('thoughts, a tool call on the person’s Computer and each written text come out in order', async () => {
-    const calls: { id: string; input: ShellToolInput }[] = [];
+    const ran: { id: string; input: ShellToolInput }[] = [];
     const rig = await codexRig({
         answer: inTurn(
             () =>
@@ -34,19 +34,13 @@ test('thoughts, a tool call on the person’s Computer and each written text com
                         status: 'completed',
                         type: 'message',
                     },
-                    {
-                        call_id: 'c_1',
-                        id: 'ctc_1',
-                        input: 'text(await tools.shell({ command: ["ls"], workdir: "/repo" }))',
-                        name: 'exec',
-                        type: 'custom_tool_call',
-                    },
+                    toolCall('c_1', 'shell', { command: ['ls'], workdir: '/repo' }),
                 ]),
             () => says('msg_2', 'One file.', 200)
         ),
         tools: {
             shell(id, input) {
-                calls.push({ id, input });
+                ran.push({ id, input });
                 return Promise.resolve(printed('README.md'));
             },
         },
@@ -55,7 +49,7 @@ test('thoughts, a tool call on the person’s Computer and each written text com
     const turn = await session.startTurn({ prompt: 'What is here?', signal: live() });
     const events = await eventsOf(turn.events);
 
-    expect(calls.map(({ input }) => input)).toEqual([{ command: ['ls'], workdir: '/repo' }]);
+    expect(ran.map(({ input }) => input)).toEqual([{ command: ['ls'], workdir: '/repo' }]);
     expect(events.map((event) => event.type)).toEqual([
         'reasoning-start',
         'reasoning-end',
@@ -70,7 +64,7 @@ test('thoughts, a tool call on the person’s Computer and each written text com
         'turn-finish',
     ]);
     expect(events.filter((event) => event.type === 'tool-call')).toEqual([
-        expect.objectContaining({ toolCallId: calls[0]?.id, toolName: 'shell' }),
+        expect.objectContaining({ toolCallId: ran[0]?.id, toolName: 'shell' }),
     ]);
     expect(JSON.stringify(rig.openAi.requests[1]?.input.at(-1))).toContain('README.md');
     expect(events.at(-1)).toMatchObject({
@@ -78,16 +72,19 @@ test('thoughts, a tool call on the person’s Computer and each written text com
     });
 });
 
-test('an image a tool returns reaches the model as an image', async () => {
+test('an image a tool returns reaches the model as an image, beside its text', async () => {
     const rig = await codexRig({
         answer: inTurn(
-            () => runs('c_1', 'image(await tools.view_image({ path: "/repo/pixel.png" }))'),
+            () => calls('c_1', 'view_image', { path: '/repo/pixel.png' }),
             () => says('msg_1', 'A pixel.')
         ),
         tools: {
             viewImage: () =>
                 Promise.resolve({
-                    content: [{ data: pixel, mimeType: 'image/png', type: 'image' }],
+                    content: [
+                        { text: 'pixel.png, 1 by 1', type: 'text' },
+                        { data: pixel, mimeType: 'image/png', type: 'image' },
+                    ],
                     isError: false,
                 }),
         },
@@ -96,9 +93,59 @@ test('an image a tool returns reaches the model as an image', async () => {
     const turn = await session.startTurn({ prompt: 'Look.', signal: live() });
     await eventsOf(turn.events);
 
-    expect(JSON.stringify(rig.openAi.requests[1]?.input.at(-1))).toContain(
-        `"image_url":"data:image/png;base64,${pixel}`
-    );
+    const seen = JSON.stringify(rig.openAi.requests[1]?.input.at(-1));
+    expect(seen).toContain('pixel.png, 1 by 1');
+    expect(seen).toContain(`"image_url":"data:image/png;base64,${pixel}`);
+});
+
+test('two commands asked for together run together, and one that fails leaves the other alone', async () => {
+    const started = new Set<string>();
+    const bothStarted = Promise.withResolvers<void>();
+    const rig = await codexRig({
+        answer: inTurn(
+            () =>
+                responds([
+                    toolCall('c_1', 'shell', { command: ['tests'] }),
+                    toolCall('c_2', 'shell', { command: ['lint'] }),
+                ]),
+            () => says('msg_1', 'Tests fail.')
+        ),
+        tools: {
+            async shell(id, { command }) {
+                started.add(id);
+                if (started.size === 2) {
+                    bothStarted.resolve();
+                }
+                await bothStarted.promise;
+                return command[0] === 'tests'
+                    ? { content: [{ text: '3 failed', type: 'text' }], isError: true }
+                    : printed('lint is clean');
+            },
+        },
+    });
+    const session = await rig.open();
+    const turn = await session.startTurn({ prompt: 'Check it.', signal: live() });
+    await eventsOf(turn.events);
+
+    const seen = JSON.stringify(rig.openAi.requests[1]?.input.slice(-2));
+    expect(seen).toContain('3 failed');
+    expect(seen).toContain('lint is clean');
+});
+
+test('the model gets all of the longest output a Computer returns', async () => {
+    const long = `${'a'.repeat(25_000)}MIDDLE${'b'.repeat(25_000)}`;
+    const rig = await codexRig({
+        answer: inTurn(
+            () => calls('c_1', 'shell', { command: ['cat', 'big.log'] }),
+            () => says('msg_1', 'Read.')
+        ),
+        tools: { shell: () => Promise.resolve(printed(long)) },
+    });
+    const session = await rig.open();
+    const turn = await session.startTurn({ prompt: 'Read it.', signal: live() });
+    await eventsOf(turn.events);
+
+    expect(JSON.stringify(rig.openAi.requests[1]?.input)).toContain(long);
 });
 
 test('a message sent while a tool runs is delivered once the model gets it', async () => {
@@ -106,7 +153,7 @@ test('a message sent while a tool runs is delivered once the model gets it', asy
     const release = Promise.withResolvers<ToolOutcome>();
     const rig = await codexRig({
         answer: inTurn(
-            () => runs('c_1', 'text(await tools.shell({ command: ["build"] }))'),
+            () => calls('c_1', 'shell', { command: ['build'] }),
             () => says('msg_1', 'Done.')
         ),
         tools: {
@@ -133,7 +180,7 @@ test('a message sent while a tool runs is delivered once the model gets it', asy
 test('Stop cancels the running tool, hands back the message the model never saw, and posts no cut-off text', async () => {
     const started = Promise.withResolvers<AbortSignal>();
     const rig = await codexRig({
-        answer: inTurn(() => runs('c_1', 'text(await tools.shell({ command: ["build"] }))')),
+        answer: inTurn(() => calls('c_1', 'shell', { command: ['build'] })),
         tools: {
             shell(_id, _input, signal) {
                 started.resolve(signal);
@@ -162,7 +209,7 @@ test('after a cut turn, only Haus says why it ended', async () => {
     const started = Promise.withResolvers<void>();
     const rig = await codexRig({
         answer: inTurn(
-            () => runs('c_1', 'text(await tools.shell({ command: ["build"] }))'),
+            () => calls('c_1', 'shell', { command: ['build'] }),
             () => says('msg_1', 'Back.')
         ),
         tools: {
@@ -192,7 +239,7 @@ test('after a cut turn, only Haus says why it ended', async () => {
 
 test('a Codex process that dies mid-turn ends the turn with an error', async () => {
     const rig = await codexRig({
-        answer: inTurn(() => runs('c_1', 'text(await tools.shell({ command: ["build"] }))')),
+        answer: inTurn(() => calls('c_1', 'shell', { command: ['build'] })),
         tools: {
             async shell() {
                 await rig.harness.close();

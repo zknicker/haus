@@ -4,7 +4,7 @@ import type { TurnEvent } from '../turn/turn-event.ts';
 import { classifyFailure, type FailureFields } from '../turn/turn-failure.ts';
 import { CodexFailures, outageBoundMs } from './codex-failure.ts';
 import type { CodexError } from './codex-messages.ts';
-import { codexRig, eventsOf, failsWith, responds, runs } from './codex-stand-in.ts';
+import { calls, codexRig, eventsOf, failsWith, responds } from './codex-stand-in.ts';
 
 afterEach(drainCleanups);
 
@@ -108,8 +108,12 @@ test('a compaction OpenAI refuses says the conversation could not be compacted',
         answer: ({ input }) =>
             input.at(-1)?.type === 'compaction_trigger'
                 ? responds([])
-                : runs('c_1', 'text("read")', 60_000),
+                : calls('c_1', 'shell', { command: ['read'] }, 60_000),
         settings: { compactAtTokens: 50_000 },
+        tools: {
+            shell: () =>
+                Promise.resolve({ content: [{ text: 'read', type: 'text' }], isError: false }),
+        },
     });
 
     expect(await failureOf(rig)).toEqual({

@@ -3,7 +3,7 @@ import { rm, truncate } from 'node:fs/promises';
 import { join } from 'node:path';
 import { drainCleanups, live } from '../runner-test-server.ts';
 import type { RuntimeSession } from '../turn/runtime-driver.ts';
-import { codexRig, eventsOf, filesUnder, inTurn, runs, says } from './codex-stand-in.ts';
+import { calls, codexRig, eventsOf, filesUnder, inTurn, says } from './codex-stand-in.ts';
 
 afterEach(drainCleanups);
 
@@ -141,8 +141,7 @@ test('a subagent works in its Task’s process, without a slot of its own, and l
     const texts: string[] = [];
     const rig = await codexRig({
         answer: inTurn(
-            () =>
-                runs('c_1', 'text(await tools.subagent({ description: "x", prompt: "Find it." }))'),
+            () => calls('c_1', 'subagent', { description: 'x', prompt: 'Find it.' }),
             () => says('msg_sub', 'Found it.'),
             () => says('msg_1', 'Done.')
         ),

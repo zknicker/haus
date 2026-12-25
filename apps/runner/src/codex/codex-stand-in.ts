@@ -78,11 +78,18 @@ export function says(id: string, text: string, inputTokens = 100) {
     );
 }
 
-export function runs(id: string, script: string, inputTokens = 100) {
-    return responds(
-        [{ call_id: id, id: `ctc_${id}`, input: script, name: 'exec', type: 'custom_tool_call' }],
-        inputTokens
-    );
+export function calls(id: string, name: string, args: object, inputTokens = 100) {
+    return responds([toolCall(id, name, args)], inputTokens);
+}
+
+export function toolCall(id: string, name: string, args: object) {
+    return {
+        arguments: JSON.stringify(args),
+        call_id: id,
+        id: `fc_${id}`,
+        name,
+        type: 'function_call',
+    };
 }
 
 export function responds(items: readonly Record<string, unknown>[], inputTokens = 100) {
