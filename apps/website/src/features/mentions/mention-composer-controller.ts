@@ -14,7 +14,7 @@ export interface MentionComposerState {
     hasQuery: boolean;
     isPathSearchActive: boolean;
     isPathSearchLoading: boolean;
-    mentions: Mention[];
+    mentions: readonly Mention[];
     onActiveQueryChange: (query: ActiveMentionQuery | null) => void;
     options: MentionOption[];
     prefetchMentionOptions: () => void;
@@ -45,41 +45,25 @@ export function useMentionComposerController({
     const editorRef = React.useRef<MentionEditorHandle | null>(null);
     const dismissedQueryRef = React.useRef<ActiveMentionQuery | null>(null);
     const [activeIndex, setActiveIndex] = React.useState(0);
-    const { activeQuery, mentions, setActiveQuery, setMentions } = scaffold;
+    const { activeQuery, mentions, setActiveQuery } = scaffold;
     const trigger = activeQuery?.trigger ?? '@';
     const visibleMentionOptions = selectVisibleOptions({
         activeQuery,
         mentionOptions: mentionOptionsState.options,
     });
 
+    const lastIndex = Math.max(0, visibleMentionOptions.length - 1);
+    if (activeIndex > lastIndex) {
+        setActiveIndex(lastIndex);
+    }
+
     React.useEffect(() => {
         prefetchMentionOptions();
     }, [prefetchMentionOptions]);
 
-    React.useEffect(() => {
-        if (visibleMentionOptions.length === 0) {
-            setActiveIndex(0);
-            return;
-        }
-
-        setActiveIndex((index) => Math.min(index, visibleMentionOptions.length - 1));
-    }, [visibleMentionOptions.length]);
-
-    React.useEffect(() => {
-        if (content.length === 0 && mentions.length > 0) {
-            setMentions([]);
-            onMentionsChange?.([]);
-        }
-    }, [content.length, mentions.length, onMentionsChange, setMentions]);
-
-    function commitMentions(nextMentions: Mention[]) {
-        setMentions(nextMentions);
-        onMentionsChange?.(nextMentions);
-    }
-
     function handleTextChange(nextContent: string, nextMentions: Mention[]) {
         onTextChange(nextContent);
-        commitMentions(nextMentions);
+        onMentionsChange?.(nextMentions);
     }
 
     function handleMentionSelect(option: MentionOption) {

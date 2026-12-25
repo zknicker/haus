@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useKeyedState } from '../../hooks/use-keyed-state.ts';
 
 const zoomStops = [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4] as const;
 const maxZoom = 4;
@@ -24,12 +25,10 @@ export function zoomOutFrom(scale: number, fit: number) {
     return stop === undefined || stop <= fit + 1e-6 ? null : stop;
 }
 
-export function useLightboxZoom(image: ImageSize | null, resetKey: unknown) {
-    const [zoom, setZoom] = React.useState<number | 'fit'>('fit');
+export function useLightboxZoom(image: ImageSize | null, shownImage: string | null) {
+    const [zoom, setZoom] = useKeyedState<number | 'fit'>(shownImage, 'fit');
     const [stage, setStage] = React.useState<ImageSize | null>(null);
     const observer = React.useRef<ResizeObserver | null>(null);
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- resetKey names the image shown.
-    React.useEffect(() => setZoom('fit'), [resetKey]);
     const stageRef = React.useCallback((element: HTMLElement | null) => {
         observer.current?.disconnect();
         if (!element) {

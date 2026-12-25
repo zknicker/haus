@@ -96,7 +96,7 @@ export function ServerChatComposer({
         agents: agentList,
         chatTarget: target,
         content: draft,
-        initialMentions: mentions,
+        mentions,
         mentionableAgentIds,
         onMentionsChange: updateMentions,
         onSubmit: () => {
@@ -215,7 +215,6 @@ export function ServerChatComposer({
                                 autoFocus={autoFocus}
                                 composer={mentionComposer}
                                 key={draftKey}
-                                mentions={mentions}
                                 name="chat-message"
                                 placeholder={resolveChatComposerPlaceholder(placeholder)}
                             />

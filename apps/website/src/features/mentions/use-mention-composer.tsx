@@ -28,7 +28,7 @@ export function useServerMentionComposer({
     agents,
     chatTarget,
     content,
-    initialMentions,
+    mentions,
     mentionableAgentIds,
     onMentionsChange,
     onSubmit,
@@ -38,7 +38,7 @@ export function useServerMentionComposer({
     agents: readonly Agent[];
     chatTarget: { agentId: string; kind: 'agent-dm' } | { chatId: string; kind: 'chat' };
     content: string;
-    initialMentions?: readonly Mention[];
+    mentions?: readonly Mention[];
     mentionableAgentIds: readonly string[];
     onMentionsChange?: (mentions: Mention[]) => void;
     onSubmit?: () => void;
@@ -56,7 +56,7 @@ export function useServerMentionComposer({
     );
     const scaffold = useMentionComposerScaffold({
         agentId: mentionableAgentIds[0] ?? '',
-        initialMentions,
+        mentions,
         mentionableAgentIds,
     });
     const targetAgentId = chatTarget.kind === 'agent-dm' ? chatTarget.agentId : null;
@@ -124,7 +124,6 @@ export function MentionComposerEditor({
     composer,
     disabled,
     id,
-    mentions,
     name,
     placeholder,
 }: {
@@ -133,7 +132,6 @@ export function MentionComposerEditor({
     composer: MentionComposerState;
     disabled?: boolean;
     id?: string;
-    mentions?: readonly Mention[];
     name: string;
     placeholder?: string;
 }) {
@@ -143,7 +141,7 @@ export function MentionComposerEditor({
             autoFocus={autoFocus}
             disabled={disabled}
             id={id}
-            mentions={mentions ?? composer.mentions}
+            mentions={composer.mentions}
             name={name}
             onActiveQueryChange={composer.onActiveQueryChange}
             onChange={composer.handleTextChange}
