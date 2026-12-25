@@ -9,14 +9,7 @@ interface ContextReader {
 }
 
 export async function readAgentContext(input: ContextReader) {
-    const profile = await readAgentProfile(input.authority).catch((error: unknown) => {
-        input.log(`Runner could not read the Agent's profile: ${String(error)}`);
-        return null;
-    });
-    if (!profile) {
-        return { memory: null, policy: null, rules: [], skillNotice: null, skills: [] };
-    }
-    const { handle, session } = profile;
+    const { handle, session } = await readAgentProfile(input.authority);
     const [memory, rules, skills, skillNotice] = await Promise.all([
         session.memoryPath === null
             ? null

@@ -95,7 +95,7 @@ export function classifyFailure(error: unknown) {
         return failure('provider-unavailable', 'timeout');
     }
     if (
-        /econn|connection (closed|failed|refused|reset)|network|fetch failed|overloaded|internal server error|bad gateway|service unavailable|\b(?:500|502|503|504|529)\b/u.test(
+        /econn|connection (closed|failed|refused|reset)|network|fetch failed|unable to connect|overloaded|internal server error|bad gateway|service unavailable|\b(?:500|502|503|504|529)\b/u.test(
             text
         )
     ) {

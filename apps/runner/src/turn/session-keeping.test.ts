@@ -6,6 +6,7 @@ import { xaiProvider } from '@earendil-works/pi-ai/providers/xai';
 import { connectedRunner } from '../model-connections/connection-test-host.ts';
 import { refused, xaiKey } from '../model-connections/connection-turns.fixture.ts';
 import { fauxProviderAs, roles } from '../pi/pi-faux-run.ts';
+import { captainSession } from '../runner-drive-routes.ts';
 import { drainCleanups } from '../runner-test-server.ts';
 import { readAgentSession } from './session-file.ts';
 
@@ -61,4 +62,45 @@ test('a first turn’s session is on disk, marked unfinished, while the model st
         interruptedTurn: false,
         nativeSessionId: during?.nativeSessionId,
     });
+});
+
+test('a turn whose profile the Server could not serve fails to be tried again, and the session stays', async () => {
+    let answers = true;
+    const seen: string[][] = [];
+    const faux = fauxProviderAs('xai', xaiProvider().auth, ['grok-faux']);
+    const answer = (context: TranscriptContext) => {
+        seen.push(roles(context));
+        return fauxAssistantMessage([fauxText('Noted.')]);
+    };
+    faux.core.setResponses([answer, answer]);
+    const runner = await connectedRunner(faux.provider, {
+        usageRoutes: {
+            '/api/agent/profile': () =>
+                answers
+                    ? Response.json({
+                          profile: { handle: 'agt' },
+                          session: captainSession('agt', null),
+                      })
+                    : new Response(null, { status: 503 }),
+        },
+    });
+    runner.server.send({ connections: [xaiKey], type: 'runner-model-connections' });
+
+    runner.server.start({ ...run, runId: 'run_1' });
+    await runner.server.frame('turn');
+    answers = false;
+    runner.server.start({ ...run, runId: 'run_2' });
+    expect(await runner.server.frame('turn')).toMatchObject({
+        failureKind: 'transport',
+        runId: 'run_2',
+        status: 'failed',
+    });
+    answers = true;
+    runner.server.start({ ...run, runId: 'run_3' });
+    await runner.server.frame('turn');
+
+    expect(seen).toEqual([
+        ['system', 'user'],
+        ['system', 'user', 'assistant', 'user'],
+    ]);
 });
