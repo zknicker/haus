@@ -6,10 +6,10 @@ export function renderClaudeTaskNote(task: TaskPromptRenderInput['task']) {
     const target = formatTaskTarget(task.shortId);
     const title = task.title ? `, "${task.title}"` : '';
     const starter = task.parentTaskShortId
-        ? `Your parent Task \`${formatTaskTarget(task.parentTaskShortId)}\` started you, hears when each of your turns ends and reads this chat for the result.`
-        : task.captainHandle
-          ? `Your Captain, the agent @${task.captainHandle}, started you, hears when each of your turns ends and reads this chat for the result.`
-          : 'A person started you with the first message in the chat.';
+        ? `Your parent Task \`${formatTaskTarget(task.parentTaskShortId)}\` started you, hears when a turn it asked for ends and reads this chat for the result.`
+        : task.captainHandle && !task.startedByPerson
+          ? `Your Captain, the agent @${task.captainHandle}, started you, hears when a turn it asked for ends and reads this chat for the result.`
+          : `A person started you with the first message in the chat.${task.captainHandle ? ` Your Captain is the agent @${task.captainHandle}.` : ''}`;
     const naming =
         task.title === null
             ? [
@@ -22,10 +22,14 @@ export function renderClaudeTaskNote(task: TaskPromptRenderInput['task']) {
         'and a `Co-authored-by:` trailer from `haus repo co-author @handle` for the person who asked',
     ].join(', ');
     const folders = task.driveFolders.map((folder) => `\`${folder}/\``).join(', ');
-    const archive =
-        task.parentTaskShortId || task.captainHandle
-            ? `${task.parentTaskShortId ? 'Your parent Task' : 'Your Captain'} archives this Task once the work is verified.`
-            : '`haus task archive` ends this Task when the work is finished or unneeded.';
+    const captainHearing = task.captainHandle
+        ? ` Your Captain isn't told about a turn a person asked for, so mention @${task.captainHandle} here when you need it.`
+        : '';
+    const archive = task.parentTaskShortId
+        ? 'Your parent Task archives this Task once the work is verified.'
+        : task.captainHandle
+          ? 'Your Captain or a person archives this Task once the work is verified; run `haus task archive` only when one of them asks.'
+          : '`haus task archive` ends this Task when the work is finished or unneeded.';
     const issues = task.issues.map((issue) =>
         [`## ${issue.code}: ${issue.title}`, issue.description.trim()].filter(Boolean).join('\n\n')
     );
@@ -33,7 +37,7 @@ export function renderClaudeTaskNote(task: TaskPromptRenderInput['task']) {
         ...naming,
         '- A message in the chat starts your next turn, or reaches you between tool calls when you are already working.',
         "- `haus decision ask` puts a question in one person's Inbox and returns at once; their answer reaches you as a message.",
-        '- `@handle` notifies that person or agent. `GEN-12`, `[title](task://<shortId>)` and `[label](drive://<path>)` become links.',
+        `- \`@handle\` notifies that person or agent.${captainHearing} \`GEN-12\`, \`[title](task://<shortId>)\` and \`[label](drive://<path>)\` become links.`,
         "- Your tools run on your default Computer, each call starting in your working directory there. The working directory and platform in your environment section describe Haus's own runner, which your tools cannot reach. `haus computer list` names the other Computers, and `computer` on a tool call picks one.",
         "- The Server's rules arrive in your input as `<haus-rules>`.",
         `- \`haus repo list\` names the Server's repos, and \`haus repo checkout <owner/name>\` makes your own worktree of one. In any repo, the branch you create is named \`haus/${task.shortId}-<slug>\` and your commits end with the trailers ${trailers}. \`haus task attach-pr ${task.shortId} <url>\` shows a pull request on the Task.`,

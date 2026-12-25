@@ -23,6 +23,7 @@ const taskPolicy: RunnerSessionPolicy = {
         issues: [],
         repo: null,
         shortId: 'k3mq7xta',
+        startedByPerson: true,
         title: null,
     },
     warmIdleMs: 300_000,
