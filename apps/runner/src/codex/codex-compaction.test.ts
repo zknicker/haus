@@ -48,6 +48,12 @@ test.each(signIns)(
                 .filter((event) => 'toolName' in event && event.toolName === 'compaction')
                 .map((event) => event.type)
         ).toEqual(['tool-call', 'tool-result']);
-        expect(events.at(-1)?.type).toBe('turn-finish');
+        expect(
+            events.flatMap((event) => (event.type === 'step-finish' ? [event.contextTokens] : []))
+        ).toEqual([60_000, 100]);
+        expect(events.at(-1)).toMatchObject({
+            type: 'turn-finish',
+            usage: { inputTokens: 60_100, outputTokens: 20, totalTokens: 60_120 },
+        });
     }
 );

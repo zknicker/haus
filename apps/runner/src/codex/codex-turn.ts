@@ -4,7 +4,13 @@ import { journaledInput, toolOutputOf } from '../tools/tool-journal.ts';
 import { EventQueue } from '../turn/event-queue.ts';
 import type { SteerResult } from '../turn/runtime-driver.ts';
 import { addTokenUsage, type RuntimeTokenUsage, type TurnEvent } from '../turn/turn-event.ts';
-import { CodexItemEvents, codexFailure, codexTokenUsage, refusesAccess } from './codex-events.ts';
+import {
+    CodexItemEvents,
+    codexFailure,
+    codexTokenUsage,
+    isMeasured,
+    refusesAccess,
+} from './codex-events.ts';
 import {
     codexErrorParams,
     codexItemParams,
@@ -169,7 +175,7 @@ export class CodexTurn {
                 return;
             case 'thread/tokenUsage/updated': {
                 const { tokenUsage, turnId } = codexUsageParams.parse(params);
-                return turnId === this.turnId
+                return turnId === this.turnId && isMeasured(tokenUsage.last)
                     ? this.step(codexTokenUsage(tokenUsage.last))
                     : undefined;
             }

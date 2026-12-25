@@ -75,6 +75,10 @@ export function codexTokenUsage(tokens: CodexTokens) {
     return usage;
 }
 
+export function isMeasured({ inputTokens, outputTokens }: CodexTokens) {
+    return inputTokens + outputTokens > 0;
+}
+
 export function codexFailure(error: CodexError, lostSignIn: string | null) {
     const event: TurnEvent =
         lostSignIn || refusesAccess(error.codexErrorInfo)
