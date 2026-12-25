@@ -21,10 +21,11 @@ export async function openCodexProcess(input: {
     launch: RuntimeLaunch;
     log: (line: string) => void;
     settings: CodexSettings;
+    signal: AbortSignal | undefined;
     signIn: CodexSignIn;
     slot: ProcessSlot;
 }) {
-    const { launch, signIn, slot } = input;
+    const { launch, signal, signIn, slot } = input;
     let rpc: CodexRpc | null = null;
     let lostSignIn: string | null = null;
     try {
@@ -48,12 +49,15 @@ export async function openCodexProcess(input: {
                 throw error;
             }
         });
-        await rpc.request('initialize', {
-            capabilities: { experimentalApi: true },
-            clientInfo: { name: 'haus-runner', title: 'Haus', version: '0' },
+        const started = rpc;
+        await started.opening(signal, async () => {
+            await started.request('initialize', {
+                capabilities: { experimentalApi: true },
+                clientInfo: { name: 'haus-runner', title: 'Haus', version: '0' },
+            });
+            started.notify('initialized');
+            await login(started, signIn);
         });
-        rpc.notify('initialized');
-        await login(rpc, signIn);
         return { context, cwd, home, lostSignIn: () => lostSignIn, rpc };
     } catch (error) {
         await rpc?.close();
@@ -71,9 +75,10 @@ async function login(rpc: CodexRpc, signIn: CodexSignIn) {
             type: 'session-failure',
         });
     });
-    const settled = rpc.notified('account/login/completed');
-    await rpc.request('account/login/start', credentials);
-    await settled;
+    await Promise.all([
+        rpc.notified('account/login/completed'),
+        rpc.request('account/login/start', credentials),
+    ]);
 }
 
 export async function startThread(
@@ -110,7 +115,7 @@ export async function resumeThread(
     const receipt = receiptOf(home, threadId);
     const next = digest(launch.instructions);
     if ((await readReceipt(receipt)) === next) {
-        return;
+        return threadId;
     }
     await rpc.request('thread/inject_items', {
         items: [
@@ -123,6 +128,7 @@ export async function resumeThread(
         threadId,
     });
     await writeFile(receipt, next);
+    return threadId;
 }
 
 export function digest(text: string) {

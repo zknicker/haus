@@ -90,6 +90,31 @@ test('a session without its instructions receipt resumes and is told them again'
     expect(JSON.stringify(rig.openAi.requests.at(-1)?.input)).toContain('The word is heron.');
 });
 
+test('Stop while Codex is still signing in ends the start and frees the slot', async () => {
+    const signingIn = Promise.withResolvers<void>();
+    const rig = await codexRig({
+        answer: () => says('msg_1', 'Noted.'),
+        maxCodex: 1,
+        signIn: {
+            login() {
+                signingIn.resolve();
+                return new Promise(() => undefined);
+            },
+        },
+    });
+    const stop = new AbortController();
+    const opening = rig.harness
+        .factory(rig.launch())
+        .openSession({ resumeFrom: undefined, sessionId: 's', signal: stop.signal });
+    const refused = opening.catch((error: unknown) => error);
+    await signingIn.promise;
+    expect(rig.harness.inUse).toBe(1);
+    stop.abort();
+
+    expect(await refused).toBeInstanceOf(Error);
+    expect(rig.harness.inUse).toBe(0);
+});
+
 test('at the cap, a warm session gives up its process and a running one makes the next Task wait', async () => {
     const rig = await codexRig({ answer: () => says('msg_1', 'Noted.'), maxCodex: 1 });
     const parked = await rig.open();

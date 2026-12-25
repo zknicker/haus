@@ -11,7 +11,7 @@ import type { RuntimeLaunch } from '../turn/runtime-driver.ts';
 import type { TurnEvent } from '../turn/turn-event.ts';
 import { createCodexHarness } from './codex-driver.ts';
 import type { CodexSettings } from './codex-home.ts';
-import { codexSignIn } from './codex-sign-in.ts';
+import { type CodexSignIn, codexSignIn } from './codex-sign-in.ts';
 
 export interface OpenAiRequest {
     readonly authorization: string | null;
@@ -175,6 +175,7 @@ export async function codexRig(input: {
     connection?: RunnerModelConnection;
     maxCodex?: number;
     settings?: CodexSettings;
+    signIn?: Partial<CodexSignIn>;
     tools?: Partial<RunTools>;
 }) {
     const connection = input.connection ?? chatGptConnection('first');
@@ -187,8 +188,8 @@ export async function codexRig(input: {
         maxCodex: input.maxCodex ?? 2,
         maxWarm: 4,
         settings: { origin: openAi.origin, ...input.settings },
-        signIn: () =>
-            codexSignIn({
+        signIn: () => ({
+            ...codexSignIn({
                 book,
                 connectionId: connection.id,
                 refresher: connectionModels({
@@ -198,6 +199,8 @@ export async function codexRig(input: {
                     provider: piProviderFor(connection.provider, connection.credential.kind),
                 }),
             }),
+            ...input.signIn,
+        }),
     });
     cleanups.push(async () => {
         await harness.close();

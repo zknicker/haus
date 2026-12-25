@@ -124,15 +124,17 @@ export function startCodexRpc(input: {
         return error;
     });
 
+    const close = async () => {
+        closing = true;
+        child.kill('SIGKILL');
+        await exited;
+    };
+
     return {
         get alive() {
             return alive;
         },
-        async close() {
-            closing = true;
-            child.kill('SIGKILL');
-            await exited;
-        },
+        close,
         exited,
         listen(threadId: string, handlers: CodexThreadHandlers) {
             threads.set(threadId, handlers);
@@ -158,6 +160,20 @@ export function startCodexRpc(input: {
         },
         notify(method: string) {
             send({ method });
+        },
+        async opening<Opened>(signal: AbortSignal | undefined, open: () => Promise<Opened>) {
+            signal?.throwIfAborted();
+            signal?.addEventListener('abort', close);
+            try {
+                return await Promise.race([
+                    open(),
+                    exited.then((error) => {
+                        throw error;
+                    }),
+                ]);
+            } finally {
+                signal?.removeEventListener('abort', close);
+            }
         },
         request(method: string, params: object) {
             if (!alive) {
