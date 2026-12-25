@@ -83,15 +83,8 @@ export function planMemoryDelivery(input: {
     return { block, characters: input.content?.trimEnd().length ?? null, digest, priorReceipt };
 }
 
-export function composeTurnPrompt(input: {
-    memoryBlock: string | null;
-    rulesBlock: string | null;
-    skillNotice: { readonly text: string } | null;
-    turnContent: string;
-}) {
-    return [input.rulesBlock, input.memoryBlock, input.turnContent, input.skillNotice?.text]
-        .filter(Boolean)
-        .join('\n\n');
+export function joinBlocks(blocks: readonly (string | null | undefined)[]) {
+    return blocks.filter(Boolean).join('\n\n');
 }
 
 export function sessionAfterTurn(input: {

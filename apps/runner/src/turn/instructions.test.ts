@@ -1,13 +1,10 @@
 import { expect, test } from 'bun:test';
 import { memoryWarningCharacters, planRulesDelivery } from '@haus/agent-prompt';
 import { skillEntry } from './agent-drive.ts';
-import {
-    composeTurnPrompt,
-    crossesMemoryWarning,
-    planMemoryDelivery,
-    sessionAfterTurn,
-} from './instructions.ts';
+import { crossesMemoryWarning, planMemoryDelivery, sessionAfterTurn } from './instructions.ts';
+import { turnText } from './runtime-driver.ts';
 import { freshSession } from './session-file.ts';
+import { standingContext } from './standing-context.ts';
 
 const resumed = {
     ...freshSession({ generation: 2, harness: 'claude-agent-sdk', modelId: 'claude-sonnet-5' }),
@@ -22,11 +19,14 @@ test('a resumed turn carries a changed MEMORY.md ahead of its input and never th
         receipt: null,
     });
     expect(
-        composeTurnPrompt({
-            memoryBlock: memory.block,
-            rulesBlock: null,
-            skillNotice: null,
-            turnContent: 'Start.',
+        turnText({
+            context: standingContext({
+                carried: null,
+                current: { memory: '# Memory\n- ship R3\n', rules: [] },
+                memory,
+                rules: planRulesDelivery({ files: [], isResume: true, receipts: {} }),
+            }),
+            prompt: 'Start.',
         })
     ).toBe(
         [

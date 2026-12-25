@@ -16,8 +16,14 @@ import {
 
 afterEach(drainCleanups);
 
-async function ask(session: RuntimeSession, prompt: string) {
-    const turn = await session.startTurn({ prompt, signal: live() });
+async function ask(session: RuntimeSession, prompt: string, rules?: string) {
+    const turn = await session.startTurn({
+        ...(rules
+            ? { context: { changes: '', current: { conversation: null, memory: null, rules } } }
+            : {}),
+        prompt,
+        signal: live(),
+    });
     const events = await eventsOf(turn.events);
     await turn.settle();
     return events;
@@ -94,6 +100,40 @@ test('changed instructions and tool descriptions replace the old ones, before an
     expect(last.includes('made-by-openai')).toBe(true);
     expect(last.match(/You are Blippy, version \w+/gu)).toEqual(['You are Blippy, version three']);
     expect(last.match(/Runs a command, \w+/gu)).toEqual(['Runs a command, third']);
+});
+
+test('rules stay current and single through compactions, one of them in the middle of a turn', async () => {
+    let compacting = 0;
+    const rig = await codexRig({
+        answer: ({ input }) => {
+            if (input.at(-1)?.type === 'compaction_trigger') {
+                compacting += 1;
+                return responds([
+                    { encrypted_content: 'made-by-openai', id: 'cmp_1', type: 'compaction' },
+                ]);
+            }
+            return JSON.stringify(input).includes('Look it up.') && compacting === 1
+                ? runs('call_1', "text('looked')", 60_000)
+                : says('msg_1', 'Noted.', compacting === 0 ? 60_000 : 100);
+        },
+        settings: { compactAtTokens: 50_000 },
+    });
+    const session = await rig.open(undefined, { policy: captainPolicy });
+    const long = `Rule two. ${'Be brief. '.repeat(5000)}Rule end.`;
+    await ask(session, 'The word is heron.', 'Rule one.');
+    await ask(session, 'Look it up.', long);
+    await ask(session, 'And now?', long);
+
+    const requests = rig.openAi.requests
+        .map(({ input }) => JSON.stringify(input))
+        .filter((input) => !input.includes('compaction_trigger'));
+    const count = (text: string) => requests.map((input) => input.split(text).length - 1);
+    expect(compacting).toBe(2);
+    expect(count('Rule one.')).toEqual([1, 1, 0, 0]);
+    expect(count('Rule two.')).toEqual([0, 1, 1, 1]);
+    expect(count('Rule end.')).toEqual([0, 1, 1, 1]);
+    expect(count('The word is heron.')).toEqual([1, 1, 1, 1]);
+    expect(count('truncated')).toEqual([0, 0, 0, 0]);
 });
 
 test('a Captain has the Haus prompt alone, and a Task has Codex’s own with its note after it', async () => {

@@ -11,8 +11,8 @@ import { attestComposedDrain } from './composed-drain.ts';
 import type { inboxStore } from './inbox-store.ts';
 import {
     composeInstructions,
-    composeTurnPrompt,
     crossesMemoryWarning,
+    joinBlocks,
     planMemoryDelivery,
 } from './instructions.ts';
 import { ackManagedSkillNotice, type ManagedSkillNotice } from './managed-skill-notice.ts';
@@ -23,6 +23,7 @@ import { createRunActivity } from './run-activity.ts';
 import type { runRecords } from './run-records.ts';
 import { harnessFor, type RuntimeDriverFactory, type RuntimeTurn } from './runtime-driver.ts';
 import { readAgentSession, resolveTurnSession } from './session-file.ts';
+import { standingContext } from './standing-context.ts';
 import { composeTaskOpening } from './task-opening.ts';
 import type { RuntimeTokenUsage } from './turn-event.ts';
 import { type RunnerReplacedError, TurnStalledError } from './turn-failure.ts';
@@ -173,12 +174,8 @@ export async function runTurn(input: RunTurnInput) {
     let turn: RuntimeTurn;
     try {
         turn = await live.startTurn({
-            prompt: composeTurnPrompt({
-                memoryBlock: memory.block,
-                rulesBlock: rules.block,
-                skillNotice: context.skillNotice,
-                turnContent: [opening, carried, turnInput.turnContent].filter(Boolean).join('\n\n'),
-            }),
+            context: standingContext({ carried, current: context, memory, rules }),
+            prompt: joinBlocks([opening, turnInput.turnContent, context.skillNotice?.text]),
             signal: input.signal,
         });
     } catch (error) {

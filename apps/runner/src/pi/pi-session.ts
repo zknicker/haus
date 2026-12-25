@@ -12,7 +12,7 @@ import {
 import type { RunnerToolDescriptions } from '@haus/agent-prompt';
 import type { HarnessContext } from '../turn/context-snapshot.ts';
 import { RuntimeResumeRejectedError } from '../turn/resume-rejected.ts';
-import type { RuntimeSession, SteerResult } from '../turn/runtime-driver.ts';
+import { type RuntimeSession, type SteerResult, turnText } from '../turn/runtime-driver.ts';
 import { HostedSearchLog, withHostedSearch } from './pi-hosted-search.ts';
 import type { PiToolFamily } from './pi-models.ts';
 import { hausSection } from './pi-prompt.ts';
@@ -148,7 +148,7 @@ export function piSession(deps: {
             return stored;
         },
         sessionId: handle.sessionId,
-        async startTurn({ prompt, signal }) {
+        async startTurn({ signal, ...request }) {
             if (released) {
                 throw new Error('The Pi session is parked.');
             }
@@ -164,7 +164,7 @@ export function piSession(deps: {
                     searches: handle.searches,
                     signal,
                 },
-                prompt
+                turnText(request)
             );
             turn = next;
             stored ||= next.isSubmitted;

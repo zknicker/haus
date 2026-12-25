@@ -2,8 +2,9 @@ import type { AgentReasoningEffort } from '@haus/api';
 import type { RunTools } from '../run-context.ts';
 import { journaledInput, toolOutputOf } from '../tools/tool-journal.ts';
 import { EventQueue } from '../turn/event-queue.ts';
-import type { SteerResult } from '../turn/runtime-driver.ts';
+import type { SteerResult, TurnRequest } from '../turn/runtime-driver.ts';
 import { addTokenUsage, type RuntimeTokenUsage, type TurnEvent } from '../turn/turn-event.ts';
+import { codexContext } from './codex-context.ts';
 import { CodexItemEvents, codexFailure, codexTokenUsage, refusesAccess } from './codex-events.ts';
 import {
     codexErrorParams,
@@ -18,6 +19,8 @@ import { type CodexToolCall, runCodexTool } from './codex-tools.ts';
 
 const interruptGraceMs = 5000;
 const defaultEffort = 'medium';
+
+type CodexTurnRequest = Pick<TurnRequest, 'context' | 'prompt'>;
 
 interface CodexTurnDeps {
     readonly effort: AgentReasoningEffort;
@@ -42,9 +45,9 @@ export class CodexTurn {
 
     private constructor(private readonly deps: CodexTurnDeps) {}
 
-    static async start(deps: CodexTurnDeps, prompt: string) {
+    static async start(deps: CodexTurnDeps, request: CodexTurnRequest) {
         const turn = new CodexTurn(deps);
-        await turn.begin(prompt);
+        await turn.begin(request);
         return turn;
     }
 
@@ -83,7 +86,7 @@ export class CodexTurn {
         return (await placed) ? delivered : idle;
     }
 
-    private async begin(prompt: string) {
+    private async begin({ context, prompt }: CodexTurnRequest) {
         const { effort, modelId, signal, thread } = this.deps;
         const { rpc } = this;
         const { threadId } = thread;
@@ -101,6 +104,7 @@ export class CodexTurn {
         try {
             const { turn } = codexTurnResult.parse(
                 await rpc.request('turn/start', {
+                    ...(context ? { additionalContext: codexContext(context) } : {}),
                     effort: effort === 'default' ? defaultEffort : effort,
                     input: [textInput(prompt)],
                     model: modelId,

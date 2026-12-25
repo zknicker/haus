@@ -28,7 +28,7 @@ export function codexSession(deps: {
             return stored;
         },
         sessionId: threadId,
-        async startTurn({ prompt, signal }) {
+        async startTurn({ signal, ...request }) {
             if (turn && !turn.isSettled) {
                 throw new Error('A Codex turn is already running.');
             }
@@ -40,7 +40,7 @@ export function codexSession(deps: {
                     thread,
                     tools: launch.tools,
                 },
-                prompt
+                request
             );
             turn = next;
             stored ||= next.isSubmitted;

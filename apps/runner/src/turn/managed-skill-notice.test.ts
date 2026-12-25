@@ -7,7 +7,7 @@ import {
     serverStandIn,
 } from '../runner-test-server.ts';
 import { readAgentContext } from './agent-context.ts';
-import { composeTurnPrompt } from './instructions.ts';
+import { joinBlocks } from './instructions.ts';
 import { ackManagedSkillNotice } from './managed-skill-notice.ts';
 
 afterEach(drainCleanups);
@@ -55,12 +55,7 @@ async function completedTurn(server: ServerStandIn) {
             throw new Error(line);
         },
     });
-    const prompt = composeTurnPrompt({
-        memoryBlock: null,
-        rulesBlock: null,
-        skillNotice: context.skillNotice,
-        turnContent: 'Start.',
-    });
+    const prompt = joinBlocks(['Start.', context.skillNotice?.text]);
     if (context.skillNotice) {
         await ackManagedSkillNotice(authority, context.skillNotice);
     }

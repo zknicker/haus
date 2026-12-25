@@ -13,7 +13,7 @@ import {
     serverStandIn,
 } from '../runner-test-server.ts';
 import { readAgentContext } from './agent-context.ts';
-import { composeTurnPrompt, planMemoryDelivery, sessionAfterTurn } from './instructions.ts';
+import { joinBlocks, planMemoryDelivery, sessionAfterTurn } from './instructions.ts';
 import { readAgentSession, resolveTurnSession, writeAgentSession } from './session-file.ts';
 
 afterEach(drainCleanups);
@@ -221,10 +221,5 @@ async function runnerTurn(server: ServerStandIn, agentDir: string, isResume: boo
             turn: { bootstrapFingerprint: 'boot', compacted: false },
         })
     );
-    return composeTurnPrompt({
-        memoryBlock: memory.block,
-        rulesBlock: rules.block,
-        skillNotice: context.skillNotice,
-        turnContent: 'Start.',
-    });
+    return joinBlocks([rules.block, memory.block, 'Start.', context.skillNotice?.text]);
 }

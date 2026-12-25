@@ -57,6 +57,25 @@ export interface OpenSessionOptions {
     readonly signal?: AbortSignal;
 }
 
+export interface StandingContext {
+    readonly changes: string;
+    readonly current: {
+        readonly conversation: string | null;
+        readonly memory: string | null;
+        readonly rules: string | null;
+    };
+}
+
+export interface TurnRequest {
+    readonly context?: StandingContext;
+    readonly prompt: string;
+    readonly signal: AbortSignal;
+}
+
+export function turnText({ context, prompt }: Pick<TurnRequest, 'context' | 'prompt'>) {
+    return context?.changes ? `${context.changes}\n\n${prompt}` : prompt;
+}
+
 export interface RuntimeSession {
     contextUsage(): Promise<HarnessContext | null>;
     destroy(): Promise<void>;
@@ -64,7 +83,7 @@ export interface RuntimeSession {
     readonly isResume: boolean;
     readonly isStored: boolean;
     readonly sessionId: string;
-    startTurn(options: { prompt: string; signal: AbortSignal }): Promise<RuntimeTurn>;
+    startTurn(options: TurnRequest): Promise<RuntimeTurn>;
     steer(text: string): Promise<SteerResult>;
     stop(): Promise<string>;
 }

@@ -8,12 +8,13 @@ import type {
 import { idleCompactionMinTokens } from '../idle-compaction/idle-compaction.ts';
 import { toolDescriptionsFor } from '../tools/tool-descriptions.ts';
 import { ProcessSlots } from '../turn/process-slots.ts';
-import type {
-    OpenSessionOptions,
-    RuntimeDriverFactory,
-    RuntimeLaunch,
-    RuntimeSession,
-    SteerResult,
+import {
+    type OpenSessionOptions,
+    type RuntimeDriverFactory,
+    type RuntimeLaunch,
+    type RuntimeSession,
+    type SteerResult,
+    turnText,
 } from '../turn/runtime-driver.ts';
 import { warmIdleMs } from '../turn/warm-pool.ts';
 import { ClaudeConnection } from './claude-connection.ts';
@@ -209,7 +210,7 @@ function claudeSession(deps: {
         get sessionId() {
             return connection.sessionId;
         },
-        async startTurn({ prompt, signal }) {
+        async startTurn({ signal, ...request }) {
             if (closed) {
                 throw new Error('The Claude session is parked.');
             }
@@ -221,7 +222,7 @@ function claudeSession(deps: {
             }
             const next = new ClaudeTurn(connection, signal);
             turn = next;
-            next.start(prompt);
+            next.start(turnText(request));
             return {
                 events: next.events,
                 settle: () => next.settle(),

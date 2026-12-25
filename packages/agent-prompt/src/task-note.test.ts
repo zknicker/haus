@@ -72,7 +72,7 @@ test('a Task on Codex hears that both its channels are the chat, and not about a
         'Every message you write, in `commentary` and in `final`, is posted to that chat as you finish it and stays in view there.'
     );
     expect(note).toContain('A file path on a Computer opens nothing for the people reading.');
-    expect(note).toContain('MCP connections are reached through `tools.execute({code})`.');
+    expect(note).toContain('MCP connections are reached through `tools.mcp__haus__execute({code})`.');
     expect(note).not.toContain('environment section');
 });
 
