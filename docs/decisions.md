@@ -47,11 +47,19 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   Haus bot.
 - **Whoever may message a Task may stop its dev servers,** since they could ask its agent to. Only the
   person who attached a Mac may open a page on it.
-- **Text outside `haus message send` reaches nobody, except from a Task on Claude Code.** Silence is the
-  default for a Captain. New product actions are CLI verbs, not engine tools.
-- **A Task on Claude Code keeps Claude Code's own prompt, and Haus posts the text it writes.** The model
-  is tuned for that harness, so Haus appends only facts it cannot know. Its text skips the freshness
+- **Text outside `haus message send` reaches nobody, except from a Task on Claude Code or Codex.**
+  Silence is the default for a Captain. New product actions are CLI verbs, not engine tools.
+- **A Claude Task runs on Claude Code and a GPT Task on Codex, each with its vendor's own prompt, and
+  Haus posts the text they write.** The models are tuned for those harnesses, so Haus appends only
+  facts they cannot know. GPT Captains stay on Pi until a long session has been proven on Codex. Its text skips the freshness
   hold and the rule on naming Captains from other Projects, because nobody would tell it to rewrite.
+- **Codex runs with no environment, so its own shell and file tools have nowhere to act.** They would
+  run on the runner, not the person's Computer. `codex-isolation.test.ts` fails if an upgrade offers
+  its model a new tool.
+- **Codex signs in with tokens the runner hands it over stdio.** Its credential store is memory only,
+  so no token reaches an Agent's folder.
+- **A Codex session keeps the tool list it started with.** Codex takes tools only at `thread/start`, so
+  a tool changed in a release reaches new Tasks, not open ones.
 - **Unsettled deliveries replay at least once.** A duplicate effect is better than a dropped human
   message.
 - **The runner posts the composed-drain receipt before the model streams.** Otherwise the send

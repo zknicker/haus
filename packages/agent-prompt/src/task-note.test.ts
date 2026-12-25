@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { renderClaudeTaskNote } from './claude-task-note.ts';
+import { renderClaudeTaskNote, renderCodexTaskNote } from './task-note.ts';
 
 const task = {
     captainHandle: 'orbit',
@@ -11,6 +11,7 @@ const task = {
 };
 const render = (facts: Partial<Parameters<typeof renderClaudeTaskNote>[0]> = {}) =>
     renderClaudeTaskNote({ ...task, ...facts });
+const renderCodex = () => renderCodexTaskNote(task);
 
 test('says the text a Task writes is its chat, and that its Captain hears each turn end', () => {
     const note = render();
@@ -54,7 +55,25 @@ test('carries the branch, the commit trailers, the Drive folders and the linked 
     expect(note).toContain('## GEN-12: Rotate it\n\nThe key leaked.');
 });
 
+test('a Task on Codex hears that both its channels are the chat, and not about an environment section it lacks', () => {
+    const note = renderCodex();
+    expect(note).toContain(
+        'Every message you write, in `commentary` and in `final`, is posted to that chat as you finish it and stays in view there.'
+    );
+    expect(note).toContain('A file path on a Computer opens nothing for the people reading.');
+    expect(note).toContain('MCP connections are reached through `tools.execute({code})`.');
+    expect(note).not.toContain('environment section');
+});
+
+test('Claude Code and Codex read the same Haus facts apart from the four lines about their harness', () => {
+    const claude = render().split('\n');
+    const codex = renderCodex().split('\n');
+    expect(codex).toHaveLength(claude.length);
+    expect(codex.filter((line) => !claude.includes(line))).toHaveLength(4);
+});
+
 test('keeps the note within its reviewed size budget', () => {
     expect(render().length).toBeLessThanOrEqual(2524);
     expect(render({ title: null }).length).toBeLessThanOrEqual(2752);
+    expect(renderCodex().length).toBeLessThanOrEqual(2720);
 });

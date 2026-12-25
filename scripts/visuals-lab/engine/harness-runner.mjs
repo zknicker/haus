@@ -21,13 +21,16 @@ export async function createHarnessRunner({
         link: login.link,
         log: (line) => process.stderr.write(`${line}\n`),
         maxClaude: 1,
+        maxCodex: 1,
         maxWarm: 1,
     });
+    const harness = harnessFor({ modelId, policy: null, provider: login.connection.provider });
     const runId = crypto.randomUUID();
     const driver = harnesses.factory({
         agentDir: path.join(runnerRoot, agentId),
         agentId,
         connection: login.connection,
+        harness,
         instructions,
         modelId,
         reasoningEffort,
@@ -43,7 +46,7 @@ export async function createHarnessRunner({
             await harnesses.close();
             await login.close();
         },
-        harness: harnessFor(modelId),
+        harness,
         runTurn: ({ prompt, timeoutMs }) => runTurn({ driver, prompt, timeoutMs }),
     };
 }

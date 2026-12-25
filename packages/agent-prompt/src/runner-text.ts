@@ -7,6 +7,7 @@ export const runnerMachineFacts = {
 /** The Runtime line of the Current Runtime Context, by the runner harness the Agent's model runs on. */
 export const runnerRuntimeVersions = {
     'claude-agent-sdk': 'Haus runner, Claude Agent SDK',
+    'codex-app-server': 'Haus runner, Codex',
     'pi-durable': 'Haus runner, Pi Durable',
 } as const;
 

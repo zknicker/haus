@@ -76,6 +76,7 @@ function launch(connection: RunnerModelConnection, agentDir: string, tools: RunT
         agentDir,
         agentId: 'agt_1',
         connection,
+        harness: 'pi-durable' as const,
         instructions:
             'You are a terse test Agent. Use your shell tool when asked to look at files, then answer in one sentence.\n',
         modelId,

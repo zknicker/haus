@@ -33,7 +33,7 @@ export function reportRunnerCatalog(serverPort: string) {
             if (frame.type === 'runner-hello-accepted') {
                 socket.send(
                     JSON.stringify({
-                        harnesses: ['claude-agent-sdk', 'pi-durable'],
+                        harnesses: ['claude-agent-sdk', 'codex-app-server', 'pi-durable'],
                         runtimes: e2eRunnerRuntimes,
                         type: 'runner-inventory',
                     })

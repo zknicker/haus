@@ -4,7 +4,7 @@ import type { HarnessId } from './runtime-driver.ts';
 import type { TurnEvent } from './turn-event.ts';
 
 export function postsOwnText(harness: HarnessId, policy: RunnerSessionPolicy | null) {
-    return harness === 'claude-agent-sdk' && Boolean(policy?.task);
+    return harness !== 'pi-durable' && Boolean(policy?.task);
 }
 
 export function postedTurn(

@@ -1,14 +1,27 @@
-import type { AgentReasoningEffort, RunnerModelConnection, RunnerSessionPolicy } from '@haus/api';
+import type {
+    AgentReasoningEffort,
+    ModelProvider,
+    RunnerModelConnection,
+    RunnerSessionPolicy,
+} from '@haus/api';
 import type { RunTools } from '../run-context.ts';
 import type { HarnessContext } from './context-snapshot.ts';
 import type { TurnEvent } from './turn-event.ts';
 
-export const harnessIds = ['claude-agent-sdk', 'pi-durable'] as const;
+export const harnessIds = ['claude-agent-sdk', 'codex-app-server', 'pi-durable'] as const;
 
 export type HarnessId = (typeof harnessIds)[number];
 
-export function harnessFor(modelId: string) {
-    const harness: HarnessId = modelId.startsWith('claude-') ? 'claude-agent-sdk' : 'pi-durable';
+export function harnessFor(session: {
+    readonly modelId: string;
+    readonly policy: RunnerSessionPolicy | null;
+    readonly provider: ModelProvider;
+}) {
+    const harness: HarnessId = session.modelId.startsWith('claude-')
+        ? 'claude-agent-sdk'
+        : session.provider === 'chatgpt' && session.policy?.kind === 'task'
+          ? 'codex-app-server'
+          : 'pi-durable';
     return harness;
 }
 
@@ -16,8 +29,10 @@ export interface RuntimeLaunch {
     readonly agentDir: string;
     readonly agentId: string;
     readonly connection: RunnerModelConnection;
+    readonly harness: HarnessId;
     readonly instructions: string;
     readonly modelId: string;
+    readonly parentAgentId?: string;
     readonly policy?: RunnerSessionPolicy;
     readonly reasoningEffort: AgentReasoningEffort;
     readonly runId: string;

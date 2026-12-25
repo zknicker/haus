@@ -79,7 +79,11 @@ export interface RunTurnInput {
 export async function runTurn(input: RunTurnInput) {
     const { start } = input;
     const context = await readAgentContext(input);
-    const harness = harnessFor(start.modelId);
+    const harness = harnessFor({
+        modelId: start.modelId,
+        policy: context.policy,
+        provider: input.connection.provider,
+    });
     const composed = composeInstructions(start, context.skills, harness, context.policy);
     const assigned = {
         generation: start.sessionGeneration,
@@ -91,6 +95,7 @@ export async function runTurn(input: RunTurnInput) {
         agentDir: input.agentDir,
         agentId: start.agentId,
         connection: input.connection,
+        harness,
         instructions: composed.instructions,
         modelId: start.modelId,
         ...(context.policy ? { policy: context.policy } : {}),
@@ -99,7 +104,7 @@ export async function runTurn(input: RunTurnInput) {
         runtimeId: start.runtimeId,
         sessionGeneration: start.sessionGeneration,
         skillListing: composed.skillListing,
-        tools: { ...input.tools, subagent: createSubagentRunner(input) },
+        tools: { ...input.tools, subagent: createSubagentRunner({ ...input, harness }) },
     });
     const bootstrapFingerprint = await driver.bootstrapFingerprint(input.signal);
     input.timings.mark('harnessReadyMs');
@@ -109,7 +114,7 @@ export async function runTurn(input: RunTurnInput) {
             onSlotWait: (waitedMs) => {
                 input.timings.record('slotWaitMs', waitedMs);
                 input.log(
-                    `Runner held ${start.agentId}'s turn ${start.runId} ${waitedMs} ms for a Claude slot.`
+                    `Runner held ${start.agentId}'s turn ${start.runId} ${waitedMs} ms for a free ${harness} slot.`
                 );
             },
             resumeFrom: stored.nativeSessionId ?? undefined,

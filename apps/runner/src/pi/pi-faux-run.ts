@@ -63,6 +63,7 @@ export function launch(dir: string, tools: RunTools, modelId = 'faux-1') {
         agentDir: dir,
         agentId: 'agt_1',
         connection: fauxConnection,
+        harness: 'pi-durable' as const,
         instructions: 'You are Blippy, a Haus Agent.\n',
         modelId,
         reasoningEffort: 'default' as const,

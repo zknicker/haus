@@ -1,5 +1,5 @@
 export type { AgentInboxItem, PullRequestChange } from './agent-inbox-item.ts';
-export { renderClaudeTaskNote } from './claude-task-note.ts';
+export { renderClaudeTaskNote, renderCodexTaskNote } from './task-note.ts';
 export { composeDriveConflictInput } from './inbox-drive-conflict-format.ts';
 export { composeProcessExitInput } from './inbox-process-exit-format.ts';
 export { composeTurnCutInput } from './inbox-turn-cut-format.ts';

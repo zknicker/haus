@@ -5,6 +5,7 @@ import {
     type planRulesDelivery,
     renderAgentInstructions,
     renderClaudeTaskNote,
+    renderCodexTaskNote,
     renderSkillListing,
     renderTaskInstructions,
     runnerMachineFacts,
@@ -39,14 +40,19 @@ function renderTask(
     harness: HarnessId,
     task: NonNullable<RunnerSessionPolicy['task']>
 ) {
-    return harness === 'claude-agent-sdk'
-        ? renderClaudeTaskNote(task)
-        : renderTaskInstructions({
-              ...runnerMachineFacts,
-              task,
-              agentId: start.agentId,
-              runtimeVersion: runnerRuntimeVersions[harness],
-          });
+    switch (harness) {
+        case 'claude-agent-sdk':
+            return renderClaudeTaskNote(task);
+        case 'codex-app-server':
+            return renderCodexTaskNote(task);
+        default:
+            return renderTaskInstructions({
+                ...runnerMachineFacts,
+                task,
+                agentId: start.agentId,
+                runtimeVersion: runnerRuntimeVersions[harness],
+            });
+    }
 }
 
 function renderCaptainInstructions(start: AgentStartCommand, harness: HarnessId) {

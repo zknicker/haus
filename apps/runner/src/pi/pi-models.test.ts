@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { RunnerModelConnection } from '@haus/api';
 import { createConnectionBook } from '../model-connections/connection-book.ts';
-import { harnessFor } from '../turn/runtime-driver.ts';
 import { connectionModels, piModelRef, piProviderFor, piToolFamily } from './pi-models.ts';
 
 const xaiKey: RunnerModelConnection = {
@@ -29,24 +28,6 @@ async function opened(
 }
 
 describe('Pi model selection', () => {
-    test('Claude models stay on the Claude Agent SDK and every other model runs on Pi', () => {
-        expect(
-            [
-                'claude-opus-4-5',
-                'claude-haiku-4-5',
-                'gpt-5.6-sol',
-                'grok-4.7',
-                'anthropic/claude-fable-5',
-            ].map(harnessFor)
-        ).toEqual([
-            'claude-agent-sdk',
-            'claude-agent-sdk',
-            'pi-durable',
-            'pi-durable',
-            'pi-durable',
-        ]);
-    });
-
     test('the connection’s provider picks the Pi provider, and the model must be in its catalog', async () => {
         const pairs = [
             ['chatgpt', 'gpt-5.6-sol'],

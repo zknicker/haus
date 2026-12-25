@@ -3,13 +3,14 @@ import { join } from 'node:path';
 import { renderSubagentInstructions } from '@haus/agent-prompt';
 import type { AgentReasoningEffort, AgentStartCommand, RunnerModelConnection } from '@haus/api';
 import type { RunTools, SubagentToolInput, ToolOutcome } from '../run-context.ts';
-import type { RuntimeDriverFactory, RuntimeSession } from '../turn/runtime-driver.ts';
+import type { HarnessId, RuntimeDriverFactory, RuntimeSession } from '../turn/runtime-driver.ts';
 import { subagentTools } from './subagent-tools.ts';
 
 export interface SubagentParentInput {
     readonly agentDir: string;
     readonly connection: RunnerModelConnection;
     readonly factory: RuntimeDriverFactory;
+    readonly harness: HarnessId;
     readonly reasoningEffort: AgentReasoningEffort;
     readonly start: Pick<
         AgentStartCommand,
@@ -27,8 +28,10 @@ export function createSubagentRunner(parent: SubagentParentInput) {
             agentDir: subagentDir,
             agentId: subagentAgentId,
             connection: parent.connection,
+            harness: parent.harness,
             instructions: `${renderSubagentInstructions()}\n`,
             modelId: parent.start.modelId,
+            parentAgentId: parent.start.agentId,
             reasoningEffort: parent.reasoningEffort,
             runId: parent.start.runId,
             runtimeId: parent.start.runtimeId,

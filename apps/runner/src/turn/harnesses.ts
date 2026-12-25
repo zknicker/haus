@@ -1,13 +1,15 @@
 import { createClaudeHarness } from '../claude/claude-driver.ts';
 import { createIdleCompactionReporter } from '../claude/idle-compaction-reporter.ts';
 import type { IdleCompactionGate } from '../claude/idle-compaction-scheduler.ts';
+import { createCodexHarness } from '../codex/codex-driver.ts';
+import { codexSignIn } from '../codex/codex-sign-in.ts';
 import type { JournalUploads } from '../journal/journal-uploads.ts';
 import type { ConnectionBook } from '../model-connections/connection-book.ts';
 import type { CapacityReader } from '../model-connections/connection-capacity.ts';
 import { createPiHarness } from '../pi/pi-driver.ts';
 import { connectionModels, piProviderFor } from '../pi/pi-models.ts';
 import type { RunnerLink } from '../run-context.ts';
-import { harnessFor, type RuntimeDriverFactory } from './runtime-driver.ts';
+import type { RuntimeDriverFactory, RuntimeLaunch } from './runtime-driver.ts';
 
 export function createHarnesses(input: {
     agentBusy: (agentId: string) => boolean;
@@ -17,6 +19,7 @@ export function createHarnesses(input: {
     link: RunnerLink;
     log: (line: string) => void;
     maxClaude: number;
+    maxCodex: number;
     maxWarm: number;
 }) {
     const { capacity } = input;
@@ -33,30 +36,46 @@ export function createHarnesses(input: {
             ? { onCapacity: (connection, windows) => capacity.observed(connection, windows) }
             : {}),
     });
-    const pi = createPiHarness({
+    const models = ({ connection }: RuntimeLaunch) =>
+        connectionModels({
+            book: input.book,
+            connectionId: connection.id,
+            link: input.link,
+            provider: piProviderFor(connection.provider, connection.credential.kind),
+        });
+    const codex = createCodexHarness({
         log: input.log,
+        maxCodex: input.maxCodex,
         maxWarm: input.maxWarm,
-        models: (launch) =>
-            connectionModels({
+        signIn: (launch) =>
+            codexSignIn({
                 book: input.book,
                 connectionId: launch.connection.id,
-                link: input.link,
-                provider: piProviderFor(launch.connection.provider),
+                refresher: models(launch),
             }),
     });
-    const factory: RuntimeDriverFactory = (launch) =>
-        harnessFor(launch.modelId) === 'pi-durable' ? pi.factory(launch) : claude.factory(launch);
+    const pi = createPiHarness({ log: input.log, maxWarm: input.maxWarm, models });
+    const factories = {
+        'claude-agent-sdk': claude.factory,
+        'codex-app-server': codex.factory,
+        'pi-durable': pi.factory,
+    } as const;
+    const factory: RuntimeDriverFactory = (launch) => factories[launch.harness](launch);
     return {
         close() {
             claude.close();
-            return pi.close();
+            return Promise.all([codex.close(), pi.close()]);
         },
         factory,
         setIdleCompaction(gate: IdleCompactionGate) {
             claude.setIdleCompaction(gate);
         },
         release(agentId: string) {
-            return Promise.all([claude.release(agentId), pi.release(agentId)]);
+            return Promise.all([
+                claude.release(agentId),
+                codex.release(agentId),
+                pi.release(agentId),
+            ]);
         },
     };
 }

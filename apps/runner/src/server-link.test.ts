@@ -20,7 +20,7 @@ describe('runner server link', () => {
         const runner = await attachRunner(server);
         expect(server.agentVersion).toBe(hausAgentVersion);
         expect(await server.frame('runner-inventory')).toEqual({
-            harnesses: ['claude-agent-sdk', 'pi-durable'],
+            harnesses: ['claude-agent-sdk', 'codex-app-server', 'pi-durable'],
             runtimes: runnerModelCatalog(),
             type: 'runner-inventory',
         });

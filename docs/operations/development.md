@@ -59,9 +59,12 @@ Add a new Task UI state to `seed-task-showcase-specs*.ts`, and a new message sta
   `react-aria-components`, `react-aria`, `react-stately`, `@react-aria/interactions`). Bun does not
   install them for us. Set `frozenLockfile = false` for that install, restore it, and rerun setup.
 - **Patched packages**: read [dependency patches](dependency-patches.md) first.
-- **Codex CLI**: edit `apps/computer/src/runtime/codex/pin/` and `CODEX_CLI_VERSION`, then regenerate
+- **Codex CLI on a Computer**: edit `apps/computer/src/runtime/codex/pin/` and `CODEX_CLI_VERSION`, then regenerate
   the lockfile beside a copy of the manifest with
   `corepack pnpm@10.32.1 install --ignore-workspace --lockfile-only`.
+- **Codex on the runner**: bump the exact `@openai/codex` version in `apps/runner/package.json`, then
+  run `apps/runner/src/codex/`. Its tests run the real binary, and `codex-isolation.test.ts` lists
+  every tool it may offer.
 - **A new model**: add it to `apps/runner/src/model-catalog.ts`. Nothing checks the id with the vendor,
   so run one real turn in the [visuals lab](testing.md#visuals-lab) before shipping.
 

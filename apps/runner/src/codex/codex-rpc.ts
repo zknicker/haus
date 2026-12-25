@@ -1,0 +1,184 @@
+import * as z from 'zod';
+
+const messageSchema = z.object({
+    error: z.object({ code: z.number(), message: z.string() }).optional(),
+    id: z.union([z.number(), z.string()]).optional(),
+    method: z.string().optional(),
+    params: z.unknown().optional(),
+    result: z.unknown().optional(),
+});
+
+const threadParams = z.looseObject({ threadId: z.string() });
+
+export interface CodexThreadHandlers {
+    notification(method: string, params: unknown): void;
+    request(method: string, params: unknown): Promise<unknown>;
+}
+
+export class CodexRpcError extends Error {
+    constructor(
+        readonly code: number,
+        message: string
+    ) {
+        super(message);
+        this.name = 'CodexRpcError';
+    }
+}
+
+export type CodexRpc = ReturnType<typeof startCodexRpc>;
+
+export function startCodexRpc(input: {
+    command: readonly string[];
+    cwd: string;
+    env: Record<string, string>;
+    log: (line: string) => void;
+}) {
+    const child = Bun.spawn([...input.command], {
+        cwd: input.cwd,
+        env: input.env,
+        stderr: 'pipe',
+        stdin: 'pipe',
+        stdout: 'pipe',
+    });
+    const waiting = new Map<number, ReturnType<typeof Promise.withResolvers<unknown>>>();
+    const served = new Map<string, () => Promise<unknown>>();
+    const threads = new Map<string, CodexThreadHandlers>();
+    const awaited = new Map<string, (params: unknown) => void>();
+    let nextId = 0;
+    let alive = true;
+
+    const send = (message: object) => {
+        child.stdin.write(`${JSON.stringify(message)}\n`);
+        child.stdin.flush();
+    };
+
+    const threadOf = (params: unknown) => {
+        const { data } = threadParams.safeParse(params);
+        return data ? threads.get(data.threadId) : undefined;
+    };
+
+    const answer = async (id: number | string, method: string, params: unknown) => {
+        try {
+            const result = served.get(method)?.() ?? threadOf(params)?.request(method, params);
+            if (!result) {
+                throw new Error(`Haus does not answer ${method} here.`);
+            }
+            send({ id, result: await result });
+        } catch (error) {
+            send({
+                error: {
+                    code: -32_000,
+                    message: error instanceof Error ? error.message : 'Failed.',
+                },
+                id,
+            });
+        }
+    };
+
+    const receive = (line: string) => {
+        const { error, id, method, params, result } = messageSchema.parse(JSON.parse(line));
+        if (method !== undefined) {
+            if (id === undefined) {
+                awaited.get(method)?.(params);
+                threadOf(params)?.notification(method, params);
+            } else {
+                void answer(id, method, params);
+            }
+            return;
+        }
+        const pending = typeof id === 'number' ? waiting.get(id) : undefined;
+        if (typeof id !== 'number' || !pending) {
+            return;
+        }
+        waiting.delete(id);
+        if (error) {
+            pending.reject(new CodexRpcError(error.code, error.message));
+        } else {
+            pending.resolve(result);
+        }
+    };
+
+    readLines(child.stdout, receive).catch((error: unknown) => {
+        input.log(`Haus could not read a Codex message: ${String(error).slice(0, 400)}`);
+        child.kill('SIGKILL');
+    });
+    void readLines(child.stderr, (line) => {
+        if (/\b(?:ERROR|panicked)\b/u.test(line)) {
+            input.log(`Codex: ${line.slice(0, 400)}`);
+        }
+    });
+    const exited = child.exited.then((code) => {
+        alive = false;
+        const error = new Error(`The Codex app-server exited with code ${code}.`);
+        for (const pending of waiting.values()) {
+            pending.reject(error);
+        }
+        waiting.clear();
+        awaited.clear();
+        return error;
+    });
+
+    return {
+        get alive() {
+            return alive;
+        },
+        async close() {
+            child.kill('SIGKILL');
+            await exited;
+        },
+        exited,
+        listen(threadId: string, handlers: CodexThreadHandlers) {
+            threads.set(threadId, handlers);
+            return () => {
+                if (threads.get(threadId) === handlers) {
+                    threads.delete(threadId);
+                }
+            };
+        },
+        notified(method: string) {
+            const arrival = new Promise<unknown>((resolve) => {
+                awaited.set(method, (params) => {
+                    awaited.delete(method);
+                    resolve(params);
+                });
+            });
+            return Promise.race([
+                arrival,
+                exited.then((error) => {
+                    throw error;
+                }),
+            ]);
+        },
+        notify(method: string) {
+            send({ method });
+        },
+        request(method: string, params: object) {
+            if (!alive) {
+                return Promise.reject(new Error('The Codex app-server is not running.'));
+            }
+            nextId += 1;
+            const pending = Promise.withResolvers<unknown>();
+            waiting.set(nextId, pending);
+            send({ id: nextId, method, params });
+            return pending.promise;
+        },
+        serve(method: string, handler: () => Promise<unknown>) {
+            served.set(method, handler);
+        },
+    };
+}
+
+async function readLines(stream: ReadableStream<Uint8Array>, line: (text: string) => void) {
+    const decoder = new TextDecoder();
+    let rest = '';
+    for await (const chunk of stream) {
+        rest += decoder.decode(chunk, { stream: true });
+        const lines = rest.split('\n');
+        rest = lines.pop() ?? '';
+        for (const text of lines) {
+            if (text) {
+                line(text);
+            }
+        }
+    }
+}

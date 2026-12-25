@@ -37,6 +37,7 @@ liveTest(
                 serverId: 'srv_live',
                 webSearch: true,
             },
+            harness: 'claude-agent-sdk' as const,
             instructions:
                 'You are a test agent. Use the bash tool when asked to run a command. Answer in one short line.',
             modelId: 'claude-haiku-4-5',

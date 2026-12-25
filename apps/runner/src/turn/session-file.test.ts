@@ -83,6 +83,16 @@ test('a new generation, a model change, or no record starts fresh with nothing t
     ).toEqual({ ...fresh, generation: 1, modelId: 'claude-haiku-4-5' });
 });
 
+test('the same model on another harness starts fresh, since neither reads the other’s session', () => {
+    expect(
+        resolveTurnSession(stored, {
+            generation: 3,
+            harness: 'pi-durable',
+            modelId: 'claude-sonnet-5',
+        })
+    ).toEqual({ ...fresh, generation: 3, harness: 'pi-durable', modelId: 'claude-sonnet-5' });
+});
+
 test('a model change that crosses to Pi Durable is the same reset, and the Pi record round-trips', async () => {
     const crossed = resolveTurnSession(stored, {
         generation: 3,

@@ -6,7 +6,7 @@ import type {
     RunFailure,
 } from '@earendil-works/pi-durable';
 import type { InvocationOutcome } from '@haus/api';
-import { shellCommandOf } from '../tools/shell-command.ts';
+import { journaledInput, textOf, toolOutputOf } from '../tools/tool-journal.ts';
 import { addTokenUsage, type RuntimeTokenUsage, type TurnEvent } from '../turn/turn-event.ts';
 import { PiCompactions } from './pi-compactions.ts';
 
@@ -165,41 +165,4 @@ export function piTokenUsage(usage: Usage) {
 
 export function liveOf(view: ConversationView) {
     return (view.docs['pi.live'] ?? {}) as LiveState;
-}
-
-function journaledInput(toolName: string, input: Record<string, unknown>) {
-    const { command, workdir, ...rest } = input;
-    if (!(toolName === 'shell' && isArgv(command))) {
-        return input;
-    }
-    return {
-        ...rest,
-        command: shellCommandOf(command).script,
-        ...(typeof workdir === 'string' ? { cwd: workdir } : {}),
-    };
-}
-
-function isArgv(value: unknown): value is readonly string[] {
-    return (
-        Array.isArray(value) && value.length > 0 && value.every((part) => typeof part === 'string')
-    );
-}
-
-function toolOutputOf(content: ToolResultMessage['content']) {
-    if (content.some((part) => part.type !== 'text')) {
-        return content;
-    }
-    const text = textOf(content);
-    try {
-        const parsed: unknown = JSON.parse(text);
-        return typeof parsed === 'object' && parsed !== null ? parsed : text;
-    } catch {
-        return text;
-    }
-}
-
-function textOf(content: string | readonly { readonly text?: string; readonly type: string }[]) {
-    return typeof content === 'string'
-        ? content
-        : content.map((part) => (part.type === 'text' ? (part.text ?? '') : '')).join('');
 }

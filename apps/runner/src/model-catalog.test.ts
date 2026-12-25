@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test';
 import { computerRuntimeSchema, modelProviderFor } from '@haus/api';
 import { runnerModelCatalog } from './model-catalog.ts';
-import { harnessFor } from './turn/runtime-driver.ts';
 
 test('the runner catalog lists every curated model with Pi metadata, one provider per family', () => {
     const catalog = runnerModelCatalog();
@@ -24,9 +23,6 @@ test('the runner catalog lists every curated model with Pi metadata, one provide
             expect(model.label).not.toBe(model.id);
         }
     }
-    expect(catalog[0]?.models.map((model) => harnessFor(model.id))).toEqual(
-        catalog[0]?.models.map(() => 'claude-agent-sdk')
-    );
     expect(catalog[4]?.models.map((model) => model.label)).toEqual([
         'DeepSeek V4.1 Flash',
         'GLM 5.3',

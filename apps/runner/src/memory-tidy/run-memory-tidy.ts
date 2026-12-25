@@ -6,7 +6,7 @@ import { createRunThoughts } from '../thoughts/run-thoughts.ts';
 import { turnKnownSecrets } from '../thoughts/thought-redaction.ts';
 import { observeTurn } from '../turn/observe-turn.ts';
 import { type RunTurnInput, type RunTurnResult, settleWithin } from '../turn/run-turn.ts';
-import type { RuntimeSession } from '../turn/runtime-driver.ts';
+import { harnessFor, type RuntimeSession } from '../turn/runtime-driver.ts';
 import type { TurnEvent } from '../turn/turn-event.ts';
 import { TurnStalledError } from '../turn/turn-failure.ts';
 import { composeMemoryTidyInput, readMemoryTidyContext } from './memory-tidy-context.ts';
@@ -22,6 +22,11 @@ export async function runMemoryTidy(input: RunTurnInput, attention: MemoryTidyAt
         agentDir: tidyDir,
         agentId: start.agentId,
         connection: input.connection,
+        harness: harnessFor({
+            modelId: start.modelId,
+            policy: null,
+            provider: input.connection.provider,
+        }),
         instructions: `${renderMemoryTidyPrompt({ handle: context.handle })}\n`,
         modelId: start.modelId,
         reasoningEffort: input.reasoningEffort,

@@ -40,7 +40,7 @@ interface ActiveRun {
 export function createTurnHost(input: {
     book: ConnectionBook;
     capacity?: CapacityReader;
-    config: Pick<RunnerConfig, 'dataDir' | 'maxClaude' | 'maxWarm'>;
+    config: Pick<RunnerConfig, 'dataDir' | 'maxClaude' | 'maxCodex' | 'maxWarm'>;
     journal?: JournalUploads;
     ledger: DispatchLedger;
     link: RunnerLink;
@@ -55,6 +55,7 @@ export function createTurnHost(input: {
         link: input.link,
         log,
         maxClaude: input.config.maxClaude,
+        maxCodex: input.config.maxCodex,
         maxWarm: input.config.maxWarm,
     });
     const host = createTurnHostWith({

@@ -6,6 +6,7 @@ import { manualTopics, resolveManualTopic } from '../packages/agent-manual/src/i
 import {
     renderAgentInstructions,
     renderClaudeTaskNote,
+    renderCodexTaskNote,
     renderTaskInstructions,
 } from '../packages/agent-prompt/src/index.ts';
 
@@ -41,6 +42,7 @@ test('Manual and prompt guidance reference registered Haus subcommands and flags
         }),
         renderTaskInstructions(taskSession),
         renderClaudeTaskNote({ ...taskSession.task, title: null }),
+        renderCodexTaskNote({ ...taskSession.task, title: null }),
     ];
     let references = 0;
     const recovery = [

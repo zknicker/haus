@@ -79,6 +79,7 @@ describe('ephemeral subagents', () => {
             agentDir: dir,
             connection: parentLaunch.connection,
             factory: harness.factory,
+            harness: 'pi-durable',
             reasoningEffort: 'default',
             start: {
                 agentId: 'agt_1',
@@ -121,6 +122,7 @@ describe('ephemeral subagents', () => {
             agentDir: dir,
             connection: launch(dir, run.tools).connection,
             factory: harness.factory,
+            harness: 'pi-durable',
             reasoningEffort: 'default',
             start: {
                 agentId: 'agt_1',

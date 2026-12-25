@@ -1,8 +1,41 @@
 import { formatTaskTarget } from '@haus/api';
 import type { TaskPromptRenderInput } from './task-session-instructions.ts';
 
+type NoteTask = TaskPromptRenderInput['task'];
+
 /** What a Task on Claude Code needs to know about Haus, appended to Claude Code's own system prompt. */
-export function renderClaudeTaskNote(task: TaskPromptRenderInput['task']) {
+export function renderClaudeTaskNote(task: NoteTask) {
+    return renderTaskNote(task, {
+        connections:
+            'MCP connections are reached through `execute`: `await tools.search({query})` finds them.',
+        paths: '',
+        runner: " The working directory and platform in your environment section describe Haus's own runner, which your tools cannot reach.",
+        written:
+            'The text you write, between tool calls and at the end of your turn, is posted to that chat as you finish it, and it is what the people following this Task read.',
+    });
+}
+
+/** What a Task on Codex needs to know about Haus, given to Codex as its developer instructions. */
+export function renderCodexTaskNote(task: NoteTask) {
+    return renderTaskNote(task, {
+        connections:
+            'MCP connections are reached through `tools.execute({code})`. Its `code` is a second program that runs in Haus with its own `tools`: `await tools.search({query})` in there finds them.',
+        paths: ' A file path on a Computer opens nothing for the people reading.',
+        runner: '',
+        written:
+            'Every message you write, in `commentary` and in `final`, is posted to that chat as you finish it and stays in view there. It is what the people following this Task read, so the final message adds to the ones above it.',
+    });
+}
+
+function renderTaskNote(
+    task: NoteTask,
+    harness: {
+        readonly connections: string;
+        readonly paths: string;
+        readonly runner: string;
+        readonly written: string;
+    }
+) {
     const target = formatTaskTarget(task.shortId);
     const title = task.title ? `, "${task.title}"` : '';
     const starter = task.parentTaskShortId
@@ -33,12 +66,12 @@ export function renderClaudeTaskNote(task: TaskPromptRenderInput['task']) {
         ...naming,
         '- A message in the chat starts your next turn, or reaches you between tool calls when you are already working.',
         "- `haus decision ask` puts a question in one person's Inbox and returns at once; their answer reaches you as a message.",
-        '- `@handle` notifies that person or agent. `GEN-12`, `[title](task://<shortId>)` and `[label](drive://<path>)` become links.',
-        "- Your tools run on your default Computer, each call starting in your working directory there. The working directory and platform in your environment section describe Haus's own runner, which your tools cannot reach. `haus computer list` names the other Computers, and `computer` on a tool call picks one.",
+        `- \`@handle\` notifies that person or agent. \`GEN-12\`, \`[title](task://<shortId>)\` and \`[label](drive://<path>)\` become links.${harness.paths}`,
+        `- Your tools run on your default Computer, each call starting in your working directory there.${harness.runner} \`haus computer list\` names the other Computers, and \`computer\` on a tool call picks one.`,
         "- The Server's rules arrive in your input as `<haus-rules>`.",
         `- \`haus repo list\` names the Server's repos, and \`haus repo checkout <owner/name>\` makes your own worktree of one. In any repo, the branch you create is named \`haus/${task.shortId}-<slug>\` and your commits end with the trailers ${trailers}. \`haus task attach-pr ${task.shortId} <url>\` shows a pull request on the Task.`,
         `- Drive holds the shared files: \`haus drive view <path>\` reads one, and \`haus drive write <path> --from <file>\` saves a deliverable under ${folders}.`,
-        '- MCP connections are reached through `execute`: `await tools.search({query})` finds them.',
+        `- ${harness.connections}`,
         `- \`haus task start\` opens another Task for separate work. ${archive}`,
         '- `haus --help` lists the commands, `haus <group> --help` their syntax, and `haus manual search` finds how-tos.',
         "- Never ask for, show or paste a secret in chat or Drive. Irreversible actions wait for a person's explicit yes.",
@@ -46,7 +79,7 @@ export function renderClaudeTaskNote(task: TaskPromptRenderInput['task']) {
     return `${[
         '# Haus',
         `You are running inside Haus, where people and agents share chats. You are a Haus Task: one session with its own chat, \`${target}\`, for one piece of work${title}. ${starter}`,
-        `Nobody is watching a terminal. The text you write, between tool calls and at the end of your turn, is posted to that chat as you finish it, and it is what the people following this Task read. Your tool calls show there only as folded steps. To post a file, \`haus attachment upload --path <file>\` prints its id and \`haus message send --target ${target} --attachment-id <id>\` sends it with a message; anything else you say is already there.`,
+        `Nobody is watching a terminal. ${harness.written} Your tool calls show there only as folded steps. To post a file, \`haus attachment upload --path <file>\` prints its id and \`haus message send --target ${target} --attachment-id <id>\` sends it with a message; anything else you say is already there.`,
         facts,
         ...issues,
     ].join('\n\n')}\n`;
