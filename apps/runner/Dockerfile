@@ -17,5 +17,10 @@ ENV HAUS_RUNNER_DATA_DIR=/data
 VOLUME /data
 
 WORKDIR /app/apps/runner
+
+# A Codex that cannot start fails the build here instead of every GPT Task after the deploy.
+RUN setpriv --reuid=haus-runner --regid=haus-runner --init-groups \
+    env HOME=/home/haus-runner sh -c '"$(bun src/codex/print-binary.ts)" --version'
+
 ENTRYPOINT ["/app/apps/runner/container/entrypoint.sh"]
 CMD ["bun", "src/index.ts"]
