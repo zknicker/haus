@@ -49,7 +49,7 @@ test('thoughts, a tool call on the person’s Computer and each written text com
     const turn = await session.startTurn({ prompt: 'What is here?', signal: live() });
     const events = await eventsOf(turn.events);
 
-    expect(ran.map(({ input }) => input)).toEqual([{ command: ['ls'], workdir: '/repo' }]);
+    expect(ran).toEqual([{ id: 'c_1', input: { command: ['ls'], workdir: '/repo' } }]);
     expect(events.map((event) => event.type)).toEqual([
         'reasoning-start',
         'reasoning-end',
@@ -64,7 +64,7 @@ test('thoughts, a tool call on the person’s Computer and each written text com
         'turn-finish',
     ]);
     expect(events.filter((event) => event.type === 'tool-call')).toEqual([
-        expect.objectContaining({ toolCallId: ran[0]?.id, toolName: 'shell' }),
+        expect.objectContaining({ toolCallId: 'c_1', toolName: 'shell' }),
     ]);
     expect(JSON.stringify(rig.openAi.requests[1]?.input.at(-1))).toContain('README.md');
     expect(events.at(-1)).toMatchObject({

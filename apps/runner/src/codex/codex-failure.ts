@@ -1,9 +1,11 @@
 import * as z from 'zod';
+import { RuntimeResumeRejectedError } from '../turn/resume-rejected.ts';
 import type { TurnEvent } from '../turn/turn-event.ts';
 import { type FailureFields, ProviderFailureError } from '../turn/turn-failure.ts';
 import type { CodexError } from './codex-messages.ts';
 
 const compacting = 'Error running remote compact task';
+const refusedHistory = 'invalid_encrypted_content';
 
 export const outageBoundMs = 3 * 60_000;
 
@@ -52,6 +54,13 @@ export class CodexFailures {
                 : error.codexErrorInfo;
         const fields = fieldsOf(info, message.startsWith(compacting));
         const text = `The Codex turn failed: ${message}`;
+        if (message.includes(refusedHistory)) {
+            const refused: TurnEvent = {
+                error: new RuntimeResumeRejectedError('codex-app-server', 'invalid-state', text),
+                type: 'error',
+            };
+            return refused;
+        }
         const event: TurnEvent =
             lostSignIn || refusesAccess(info)
                 ? {

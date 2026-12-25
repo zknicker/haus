@@ -103,6 +103,27 @@ test('Codex may look for a connection for three minutes, and one it finds starts
     });
 });
 
+test('history another ChatGPT account sealed counts as a refused session, so the Server starts a fresh one', async () => {
+    const rig = await codexRig({
+        answer: () =>
+            Response.json(
+                {
+                    error: {
+                        code: 'invalid_encrypted_content',
+                        message: 'The encrypted content for item rs_1 could not be verified.',
+                        type: 'invalid_request_error',
+                    },
+                },
+                { status: 400 }
+            ),
+    });
+
+    expect(await failureOf(rig)).toEqual({
+        failureCode: 'session-resume-rejected',
+        failureKind: 'session-resume',
+    });
+});
+
 test('a compaction OpenAI refuses says the conversation could not be compacted', async () => {
     const rig = await codexRig({
         answer: ({ input }) =>

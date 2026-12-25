@@ -1,6 +1,7 @@
 import * as z from 'zod';
 
 const itemSchema = z.looseObject({
+    action: z.looseObject({ url: z.string().nullish() }).nullish(),
     clientId: z.string().nullish(),
     id: z.string(),
     query: z.string().optional(),
@@ -23,14 +24,7 @@ const errorSchema = z.looseObject({
 });
 
 export const codexItemParams = z.object({ item: itemSchema });
-export const codexDeltaParams = z.object({
-    delta: z.string(),
-    itemId: z.string(),
-});
-export const codexReasoningPartParams = z.object({
-    itemId: z.string(),
-    summaryIndex: z.number(),
-});
+export const codexDeltaParams = z.object({ delta: z.string() });
 export const codexUsageParams = z.object({
     tokenUsage: z.object({ last: breakdownSchema }),
     turnId: z.string(),

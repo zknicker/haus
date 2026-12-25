@@ -4,61 +4,113 @@ import {
     type CodexTokens,
     codexDeltaParams,
     codexItemParams,
-    codexReasoningPartParams,
 } from './codex-messages.ts';
 
 const partBreak = '\n\n';
 
+interface Thought {
+    readonly id: string;
+    isStarted: boolean;
+    part: string;
+    shown: number;
+}
+
 export class CodexItemEvents {
-    private readonly streamed = new Set<string>();
+    private readonly parts = { seen: 0, shown: 0 };
+    private thought: Thought | null = null;
+
+    answered() {
+        this.parts.seen = 0;
+        this.parts.shown = 0;
+    }
+
+    retrying() {
+        this.parts.seen = 0;
+        return this.endThought();
+    }
 
     of(method: string, params: unknown) {
         switch (method) {
             case 'item/started':
-                return started(codexItemParams.parse(params).item);
+                return this.started(codexItemParams.parse(params).item);
             case 'item/completed':
                 return this.completed(codexItemParams.parse(params).item);
-            case 'item/agentMessage/delta': {
-                const { delta, itemId } = codexDeltaParams.parse(params);
-                this.streamed.add(itemId);
-                return emitted({ id: itemId, text: delta, type: 'text-delta' });
-            }
-            case 'item/reasoning/summaryPartAdded': {
-                const { itemId, summaryIndex } = codexReasoningPartParams.parse(params);
-                return summaryIndex > 0
-                    ? emitted({ id: itemId, text: partBreak, type: 'reasoning-delta' })
-                    : emitted();
-            }
-            case 'item/reasoning/summaryTextDelta': {
-                const { delta, itemId } = codexDeltaParams.parse(params);
-                return emitted({ id: itemId, text: delta, type: 'reasoning-delta' });
-            }
+            case 'item/reasoning/summaryPartAdded':
+                return this.endPart();
+            case 'item/reasoning/summaryTextDelta':
+                if (this.thought) {
+                    this.thought.part += codexDeltaParams.parse(params).delta;
+                }
+                return emitted({ nativeType: method, type: 'progress' });
             default:
                 return emitted({ nativeType: method, type: 'progress' });
         }
     }
 
+    private started(item: CodexItem) {
+        if (item.type === 'reasoning') {
+            const isStarted = this.parts.seen >= this.parts.shown;
+            this.thought = { id: item.id, isStarted, part: '', shown: 0 };
+            return isStarted ? emitted({ id: item.id, type: 'reasoning-start' }) : emitted();
+        }
+        if (item.type === 'contextCompaction') {
+            return emitted({ ...compactionFacts(item.id), input: {}, type: 'tool-call' });
+        }
+        return emitted({ nativeType: `item/started ${item.type}`, type: 'progress' });
+    }
+
     private completed(item: CodexItem) {
         switch (item.type) {
-            case 'agentMessage': {
-                const whole =
-                    item.text && !this.streamed.has(item.id)
-                        ? emitted({ id: item.id, text: item.text, type: 'text-delta' })
-                        : emitted();
-                return emitted(...whole, { id: item.id, type: 'text-end' });
-            }
+            case 'agentMessage':
+                return emitted(
+                    { id: item.id, text: item.text ?? '', type: 'text-delta' },
+                    { id: item.id, type: 'text-end' }
+                );
             case 'contextCompaction':
                 return emitted({ ...compactionFacts(item.id), output: {}, type: 'tool-result' });
             case 'reasoning':
-                return emitted({ id: item.id, type: 'reasoning-end' });
-            case 'webSearch':
+                return emitted(...this.endPart(), ...this.endThought());
+            case 'webSearch': {
+                const { input, toolName } = searched(item);
+                const facts = {
+                    nativeName: 'web_search',
+                    providerExecuted: true,
+                    toolCallId: item.id,
+                    toolName,
+                } as const;
                 return emitted(
-                    { ...searchFacts(item), input: { query: item.query }, type: 'tool-call' },
-                    { ...searchFacts(item), output: { query: item.query }, type: 'tool-result' }
+                    { ...facts, input, type: 'tool-call' },
+                    { ...facts, output: input, type: 'tool-result' }
                 );
+            }
             default:
                 return emitted();
         }
+    }
+
+    private endPart() {
+        const { parts, thought } = this;
+        if (!thought?.part) {
+            return emitted();
+        }
+        const { id, isStarted, part } = thought;
+        thought.part = '';
+        parts.seen += 1;
+        if (parts.seen <= parts.shown) {
+            return emitted();
+        }
+        parts.shown = parts.seen;
+        thought.isStarted = true;
+        thought.shown += 1;
+        const text = thought.shown > 1 ? partBreak + part : part;
+        const delta: TurnEvent = { id, text, type: 'reasoning-delta' };
+        return isStarted ? emitted(delta) : emitted({ id, type: 'reasoning-start' }, delta);
+    }
+
+    private endThought() {
+        const { thought } = this;
+        this.thought = null;
+        return thought?.isStarted ? emitted({ id: thought.id, type: 'reasoning-end' }) : emitted();
     }
 }
 
@@ -81,21 +133,8 @@ function emitted(...events: readonly TurnEvent[]) {
     return events;
 }
 
-function started(item: CodexItem) {
-    if (item.type === 'reasoning') {
-        return emitted({ id: item.id, type: 'reasoning-start' });
-    }
-    if (item.type === 'contextCompaction') {
-        return emitted({ ...compactionFacts(item.id), input: {}, type: 'tool-call' });
-    }
-    return emitted({ nativeType: `item/started ${item.type}`, type: 'progress' });
-}
-
-function searchFacts(item: CodexItem) {
-    return {
-        nativeName: 'web_search',
-        providerExecuted: true,
-        toolCallId: item.id,
-        toolName: 'webSearch',
-    } as const;
+function searched({ action, query }: CodexItem) {
+    return action?.url
+        ? { input: { url: action.url }, toolName: 'WebFetch' }
+        : { input: { query }, toolName: 'webSearch' };
 }

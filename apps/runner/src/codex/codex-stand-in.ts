@@ -120,7 +120,7 @@ export function responds(items: readonly Record<string, unknown>[], inputTokens 
     return streamed(events);
 }
 
-function streamed(events: readonly { type: string }[]) {
+export function streamed(events: readonly (Record<string, unknown> & { type: string })[]) {
     return new Response(
         events.map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join(''),
         { headers: { 'content-type': 'text/event-stream' } }

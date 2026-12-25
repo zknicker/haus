@@ -192,7 +192,10 @@ export class CodexTurn {
                 const lostSignIn = this.deps.thread.process.lostSignIn();
                 if (willRetry && !lostSignIn && !refusesAccess(error.codexErrorInfo)) {
                     this.failures.retrying(error);
-                    return this.events.push({ nativeType: method, type: 'progress' });
+                    return this.events.push(...this.items.retrying(), {
+                        nativeType: method,
+                        type: 'progress',
+                    });
                 }
                 if (this.canCompact(error)) {
                     return this.events.push({ nativeType: method, type: 'progress' });
@@ -222,6 +225,7 @@ export class CodexTurn {
     }
 
     private step(usage: RuntimeTokenUsage) {
+        this.items.answered();
         this.usage = addTokenUsage(this.usage, usage);
         this.deps.thread.sampled(usage.inputTokens);
         this.events.push({ contextTokens: usage.inputTokens, type: 'step-finish', usage });
