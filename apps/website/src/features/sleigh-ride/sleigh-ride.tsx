@@ -10,7 +10,7 @@ import {
     readDebugSleigh,
     useSleighFlownOn,
 } from './flown-today.ts';
-import { dayKey, departureHour, shouldArm } from './schedule.ts';
+import { type ArmInput, dayKey, departureHour, shouldArm } from './schedule.ts';
 
 export function SleighRide() {
     const definition = useColorThemeDefinition();
@@ -30,22 +30,17 @@ const idle: Ride = { kind: 'idle' };
 function SleighRideSchedule({ departureHour: hour }: { departureHour: number }) {
     const today = dayKey(useLocalToday());
     const flownOn = useSleighFlownOn();
-    const [ride, setRide] = React.useState<Ride>(idle);
-
-    React.useEffect(() => {
-        const forced = readDebugSleigh();
-        const armed = shouldArm({
-            departureHour: hour,
-            flownOn,
-            forced,
-            hour: new Date().getHours(),
-            reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-            today,
-        });
-        if (armed) {
-            setRide((current) => (current.kind === 'idle' ? { forced, kind: 'armed' } : current));
+    const checkedFor = JSON.stringify([flownOn, hour, today]);
+    const [ride, setRide] = React.useState<Ride>(() =>
+        nextRide({ departureHour: hour, flownOn, today })
+    );
+    const [heldCheck, setHeldCheck] = React.useState(checkedFor);
+    if (heldCheck !== checkedFor) {
+        setHeldCheck(checkedFor);
+        if (ride.kind === 'idle') {
+            setRide(nextRide({ departureHour: hour, flownOn, today }));
         }
-    }, [flownOn, hour, today]);
+    }
 
     if (ride.kind === 'idle') {
         return null;
@@ -61,6 +56,17 @@ function SleighRideSchedule({ departureHour: hour }: { departureHour: number }) 
             onLand={() => setRide(idle)}
         />
     );
+}
+
+function nextRide(input: Pick<ArmInput, 'departureHour' | 'flownOn' | 'today'>) {
+    const forced = readDebugSleigh();
+    const armed = shouldArm({
+        ...input,
+        forced,
+        hour: new Date().getHours(),
+        reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    });
+    return (armed ? { forced, kind: 'armed' } : idle) satisfies Ride;
 }
 
 function SleighRideLayer({

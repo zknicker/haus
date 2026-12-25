@@ -24,3 +24,20 @@ test('a value set for one key is gone on the next, and again on the way back', a
     expect(committed).toEqual(['first fit', 'first 200%', 'second fit', 'first fit']);
     await mounted.unmount();
 });
+
+test('a timer the previous key left behind cannot set the next one', async () => {
+    const { harness, hook, mounted } = await mountCallHook(() => {
+        const [key, setKey] = React.useState('first');
+        const [zoom, setZoom] = useKeyedState(key, 'fit');
+        const lateTimer = React.useRef<(() => void) | null>(null);
+        React.useLayoutEffect(() => lateTimer.current?.(), [key]);
+        return { lateTimer, setKey, setZoom, zoom };
+    });
+
+    const { setZoom } = hook();
+    hook().lateTimer.current = () => setZoom('200%');
+    await harness.act(async () => hook().setKey('second'));
+
+    expect(hook().zoom).toBe('fit');
+    await mounted.unmount();
+});

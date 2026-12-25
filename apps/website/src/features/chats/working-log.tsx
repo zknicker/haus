@@ -15,6 +15,7 @@ import {
 } from './chat-transcript-activity-utils.ts';
 import { ThinkingSteps, ThinkingStepsContent, ThinkingStepsHeader } from './thinking-steps.tsx';
 import { ToolRowHoverRoot, useToolRowHoverGroup } from './tool-row-hover.ts';
+import { useWorkingLogOpen } from './use-working-log-open.ts';
 import { useStableWorkGroupLabel, WorkGroupHeaderText } from './work-group-header-text.tsx';
 
 export function WorkingLog({
@@ -45,30 +46,13 @@ export function WorkingLog({
     const thinkingOnly = isThinkingOnly(items);
     const firstPendingClarificationId = findFirstPendingClarificationId(items);
     const hasPendingPrompt = Boolean(firstPendingClarificationId);
-    const [open, setOpen] = React.useState(
+    const [open, setOpen] = useWorkingLogOpen(
+        { groupMode, hasPendingPrompt, isActive, thinkingOnly },
         () =>
             defaultOpenOverride ??
             inferDefaultOpen({ groupMode, hasPendingPrompt, isActive, items, thinkingOnly })
     );
     const panelId = React.useId();
-
-    React.useEffect(() => {
-        if (groupMode) {
-            if (hasPendingPrompt) {
-                setOpen(true);
-            }
-            return;
-        }
-
-        if (isActive) {
-            setOpen(true);
-            return;
-        }
-
-        if (thinkingOnly) {
-            setOpen(false);
-        }
-    }, [groupMode, hasPendingPrompt, isActive, thinkingOnly]);
 
     const rawGroupLabel = groupMode
         ? isActive

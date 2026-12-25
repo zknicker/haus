@@ -26,7 +26,6 @@ export function WorkGroupHeaderText({
 
     React.useEffect(() => {
         if (!canSlot) {
-            setSlotReady(false);
             return;
         }
 
@@ -51,8 +50,6 @@ export function WorkGroupHeaderText({
             }
         };
 
-        setSlotReady(false);
-
         if (typeof window.requestAnimationFrame === 'function') {
             const primeFrame = window.requestAnimationFrame(() => {
                 revealFrame = window.requestAnimationFrame(reveal);
@@ -60,6 +57,7 @@ export function WorkGroupHeaderText({
 
             return () => {
                 cancelled = true;
+                setSlotReady(false);
                 window.cancelAnimationFrame(primeFrame);
 
                 if (revealFrame !== null) {
@@ -76,6 +74,7 @@ export function WorkGroupHeaderText({
 
         return () => {
             cancelled = true;
+            setSlotReady(false);
             window.clearTimeout(timeout);
 
             if (revealTimeout !== null) {
@@ -151,38 +150,31 @@ const slotTextOptions = {
 
 export function useStableWorkGroupLabel(label: string | null, enabled: boolean) {
     const [stableLabel, setStableLabel] = React.useState(label);
-    const stableLabelRef = React.useRef(label);
+    const change = enabled ? nextStableLabel(stableLabel, label) : 'now';
+    const shownLabel = change === 'now' ? label : stableLabel;
+    if (shownLabel !== stableLabel) {
+        setStableLabel(shownLabel);
+    }
 
     React.useEffect(() => {
-        if (!enabled) {
-            stableLabelRef.current = label;
-            setStableLabel(label);
+        if (change !== 'after-dwell') {
             return;
         }
-
-        if (!label || label === stableLabelRef.current) {
-            return;
-        }
-
-        if (isFallbackWorkGroupLabel(label) && stableLabelRef.current) {
-            return;
-        }
-
-        if (!stableLabelRef.current || isFallbackWorkGroupLabel(stableLabelRef.current)) {
-            stableLabelRef.current = label;
-            setStableLabel(label);
-            return;
-        }
-
-        const timeout = window.setTimeout(() => {
-            stableLabelRef.current = label;
-            setStableLabel(label);
-        }, activeHeaderDwellMs);
-
+        const timeout = window.setTimeout(() => setStableLabel(label), activeHeaderDwellMs);
         return () => window.clearTimeout(timeout);
-    }, [enabled, label]);
+    }, [change, label]);
 
-    return stableLabel;
+    return shownLabel;
+}
+
+function nextStableLabel(stable: string | null, label: string | null) {
+    if (!label || label === stable) {
+        return 'keep';
+    }
+    if (isFallbackWorkGroupLabel(label) && stable) {
+        return 'keep';
+    }
+    return !stable || isFallbackWorkGroupLabel(stable) ? 'now' : 'after-dwell';
 }
 
 function isFallbackWorkGroupLabel(label: string) {

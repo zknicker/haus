@@ -2,24 +2,33 @@ import * as React from 'react';
 import { formatRelativeTime } from '../../lib/format.ts';
 
 export function useRelativeNow(intervalMs: number | null = 30_000) {
-    const [now, setNow] = React.useState(() => Date.now());
+    const [clock] = React.useState(createClock);
+    const subscribe = React.useCallback(
+        (listener: () => void) => clock.run(intervalMs, listener),
+        [clock, intervalMs]
+    );
+    return React.useSyncExternalStore(subscribe, clock.read, clock.read);
+}
 
-    React.useEffect(() => {
-        if (intervalMs === null) {
-            return;
-        }
-        const startedAt = Date.now();
-        setNow((current) => (startedAt - current >= intervalMs ? startedAt : current));
-        const interval = window.setInterval(() => {
-            setNow(Date.now());
-        }, intervalMs);
-
-        return () => {
-            window.clearInterval(interval);
-        };
-    }, [intervalMs]);
-
-    return now;
+function createClock() {
+    let now = Date.now();
+    return {
+        read: () => now,
+        run(intervalMs: number | null, listener: () => void) {
+            if (intervalMs === null) {
+                return () => undefined;
+            }
+            const tick = () => {
+                now = Date.now();
+                listener();
+            };
+            if (Date.now() - now >= intervalMs) {
+                tick();
+            }
+            const interval = window.setInterval(tick, intervalMs);
+            return () => window.clearInterval(interval);
+        },
+    };
 }
 
 export function RelativeTime({
