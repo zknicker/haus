@@ -1,17 +1,17 @@
 {
-    "notes": "Component renders per scenario in e2e/tests/render-budget.spec.ts (dev bundle, kept chat views). A ratchet: over budget by >20% fails; >20% under prints a hint to lower it. Reseed with HAUS_RENDER_BUDGET_RECORD=<file> over 5+ runs and take p90 plus ~2%. web = the browser layout; desktop = the two-pane desktop shell under the browser stub, with one pane showing and the other chats kept hidden in it; reseeded 2026-12-24 from five runs when the shell lost its tabs. agent-burst-in-hidden-chat ranges from 5300 to 7450 with how many batches the 30 messages arrive in. Web burst scenarios (30 Agent messages into an open Chat, a reaction burst on one message) seeded 2026-10-09 from three runs on the realtime redesign branch; appended rows mount once each. open-captain (2026-11-26, five runs on captain-panel, p90 1711 +2%) replaced open-agent-profile when the Captain profile page became the Captain chat plus its panel: the step now mounts the DM transcript and the panel instead of a page.",
+    "notes": "Component renders per scenario in e2e/tests/render-budget.spec.ts (dev bundle, kept chat views). A ratchet: over budget by >20% fails; >20% under prints a hint to lower it. Reseed with HAUS_RENDER_BUDGET_RECORD=<file> over 5+ runs and take p90 plus ~2%. web = the browser layout; desktop = the two-pane desktop shell under the browser stub, with one pane showing and the other chats kept hidden in it; reseeded 2026-12-24 from five runs when the shell lost its tabs. agent-burst-in-hidden-chat ranges from 5300 to 7450 with how many batches the 30 messages arrive in. Web burst scenarios (30 Agent messages into an open Chat, a reaction burst on one message) seeded 2026-10-09 from three runs on the realtime redesign branch; appended rows mount once each. open-captain (2026-11-26, five runs on captain-panel, p90 1711 +2%) replaced open-agent-profile when the Captain profile page became the Captain chat plus its panel: the step now mounts the DM transcript and the panel instead of a page. All but the two Agent bursts reseeded 2026-12-25 from five runs on React 19.3.1: dnd-kit settles its sortable context one render after the Project order changes, and that render now lands on warm-channel-switch instead of the message before it (their sum fell from 1969 to 1763). Burst counts follow how many batches the events arrive in: about 255 renders per message batch and 200 per reaction batch, so a loaded machine reads high.",
     "web": {
-        "idle-30s": 210,
-        "message-in-kept-chat": 1240,
-        "message-in-open-chat": 1035,
-        "warm-channel-switch": 825,
-        "open-captain": 1745,
+        "idle-30s": 35,
+        "message-in-kept-chat": 425,
+        "message-in-open-chat": 777,
+        "warm-channel-switch": 1021,
+        "open-captain": 1575,
         "agent-burst-in-open-chat": 8720,
-        "reaction-burst-one-message": 585
+        "reaction-burst-one-message": 817
     },
     "desktop": {
-        "warm-chat-switch": 740,
-        "message-in-hidden-chat": 960,
+        "warm-chat-switch": 708,
+        "message-in-hidden-chat": 713,
         "agent-burst-in-hidden-chat": 7545
     }
 }
