@@ -4,13 +4,8 @@ import { journaledInput, toolOutputOf } from '../tools/tool-journal.ts';
 import { EventQueue } from '../turn/event-queue.ts';
 import type { SteerResult } from '../turn/runtime-driver.ts';
 import { addTokenUsage, type RuntimeTokenUsage, type TurnEvent } from '../turn/turn-event.ts';
-import {
-    CodexItemEvents,
-    codexFailure,
-    codexTokenUsage,
-    isMeasured,
-    refusesAccess,
-} from './codex-events.ts';
+import { CodexItemEvents, codexTokenUsage, isMeasured } from './codex-events.ts';
+import { CodexFailures, refusesAccess } from './codex-failure.ts';
 import {
     codexErrorParams,
     codexItemParams,
@@ -38,6 +33,7 @@ interface CodexTurnDeps {
 
 export class CodexTurn {
     readonly events = new EventQueue<TurnEvent>();
+    private readonly failures = new CodexFailures();
     private readonly items = new CodexItemEvents();
     private readonly settled = Promise.withResolvers<void>();
     private readonly steers = new CodexSteers();
@@ -182,9 +178,11 @@ export class CodexTurn {
             case 'error': {
                 const { error, willRetry } = codexErrorParams.parse(params);
                 const lostSignIn = this.deps.lostSignIn();
-                return willRetry && !lostSignIn && !refusesAccess(error.codexErrorInfo)
-                    ? this.events.push({ nativeType: method, type: 'progress' })
-                    : this.fail(codexFailure(error, lostSignIn));
+                if (willRetry && !lostSignIn && !refusesAccess(error.codexErrorInfo)) {
+                    this.failures.retrying(error);
+                    return this.events.push({ nativeType: method, type: 'progress' });
+                }
+                return this.fail(this.failures.of(error, lostSignIn));
             }
             case 'turn/completed':
                 return this.completed(params);
@@ -208,6 +206,7 @@ export class CodexTurn {
     }
 
     private step(usage: RuntimeTokenUsage) {
+        this.failures.recovered();
         this.usage = addTokenUsage(this.usage, usage);
         this.events.push({ contextTokens: usage.inputTokens, type: 'step-finish', usage });
     }
@@ -218,7 +217,7 @@ export class CodexTurn {
             return;
         }
         if (turn.error) {
-            this.fail(codexFailure(turn.error, this.deps.lostSignIn()));
+            this.fail(this.failures.of(turn.error, this.deps.lostSignIn()));
         } else {
             this.finish();
         }

@@ -3,7 +3,7 @@ import type { AgentTurnSummary } from '@haus/api';
 import { isRuntimeResumeRejection } from './resume-rejected.ts';
 import type { SessionFailureTurnEvent } from './turn-event.ts';
 
-type FailureFields = Required<Pick<AgentTurnSummary, 'failureCode' | 'failureKind'>>;
+export type FailureFields = Required<Pick<AgentTurnSummary, 'failureCode' | 'failureKind'>>;
 
 export class SessionFailureError extends Error {
     readonly category: string;
@@ -12,6 +12,16 @@ export class SessionFailureError extends Error {
         super(failure.title);
         this.name = 'SessionFailureError';
         this.category = failure.category;
+    }
+}
+
+export class ProviderFailureError extends Error {
+    constructor(
+        message: string,
+        readonly fields: FailureFields
+    ) {
+        super(message);
+        this.name = 'ProviderFailureError';
     }
 }
 
@@ -54,6 +64,9 @@ export function classifyFailure(error: unknown) {
     };
     if (isRuntimeResumeRejection(error)) {
         return failure('session-resume-rejected', 'session-resume');
+    }
+    if (error instanceof ProviderFailureError) {
+        return error.fields;
     }
     if (error instanceof TurnStalledError) {
         return failure('turn-stalled', 'timeout');

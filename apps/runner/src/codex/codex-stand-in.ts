@@ -106,10 +106,22 @@ export function responds(items: readonly Record<string, unknown>[], inputTokens 
             type: 'response.completed',
         },
     ];
+    return streamed(events);
+}
+
+function streamed(events: readonly { type: string }[]) {
     return new Response(
         events.map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join(''),
         { headers: { 'content-type': 'text/event-stream' } }
     );
+}
+
+export function failsWith(code: string) {
+    const events = [
+        { response: { id: 'resp_1' }, type: 'response.created' },
+        { response: { error: { code, message: code }, id: 'resp_1' }, type: 'response.failed' },
+    ];
+    return () => streamed(events);
 }
 
 export function chatGptToken(name: string) {
