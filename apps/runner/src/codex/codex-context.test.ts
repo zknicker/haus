@@ -159,3 +159,18 @@ test('rules that got shorter or went away say what no longer applies', async () 
     expect(await added('Rule one.')).not.toContain('haus-rules-');
     expect(await added(null)).toContain('<haus-rules-01>haus-rules ends before this part.');
 });
+
+test('half an emoji in the rules, memory or a carried conversation still gets an answer', async () => {
+    const half = 'Waves 🌊'.slice(0, -1);
+    const rig = await codexRig({ answer: () => says('msg_1', 'Noted.') });
+    const session = await rig.open(undefined, { policy: captainPolicy });
+    const turn = await session.startTurn({
+        context: { changes: '', current: { conversation: half, memory: half, rules: half } },
+        prompt: 'Go on.',
+        signal: live(),
+    });
+
+    expect((await eventsOf(turn.events)).at(-1)?.type).toBe('turn-finish');
+    const asked = JSON.stringify(rig.openAi.requests[0]?.input);
+    expect(asked.match(/-01>Waves \ufffd</gu)).toHaveLength(3);
+});
