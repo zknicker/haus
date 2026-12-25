@@ -1,5 +1,5 @@
+import { claudeHarnessContext } from '../claude/claude-context.ts';
 import type { HarnessContext } from '../turn/context-snapshot.ts';
-import { claudeHarnessContext } from './claude-context.ts';
 import type { CompactedProcess } from './idle-compaction-reporter.ts';
 import type { IdleCompactionOwner } from './idle-compaction.ts';
 

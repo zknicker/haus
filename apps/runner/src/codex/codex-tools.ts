@@ -13,6 +13,13 @@ const computer = z
 
 const commandArgs = z.array(z.string().max(32_768)).min(1).max(100);
 
+export interface CodexToolCall {
+    readonly args?: unknown;
+    readonly callId: string;
+    readonly name: string;
+    readonly signal: AbortSignal;
+}
+
 type RunCodexTool = (
     tools: RunTools,
     callId: string,
@@ -92,16 +99,12 @@ export function codexToolSpecs(descriptions: RunnerToolDescriptions = runnerTool
         description: descriptions[name as keyof typeof codexTools],
         inputSchema: z.toJSONSchema(tool.parameters, { io: 'input' }),
         name,
-        type: 'function' as const,
     }));
 }
 
 export type CodexToolSpecs = ReturnType<typeof codexToolSpecs>;
 
-export function runCodexTool(
-    tools: RunTools,
-    call: { args: unknown; callId: string; name: string; signal: AbortSignal }
-) {
+export function runCodexTool(tools: RunTools, call: CodexToolCall) {
     if (!Object.hasOwn(codexTools, call.name)) {
         return Promise.resolve(failed(`Haus has no tool named ${call.name}.`));
     }
@@ -109,7 +112,8 @@ export function runCodexTool(
     return tool.execute(tools, call.callId, call.args, call.signal);
 }
 
-function failed(text: string) {
+export function failed(reason: unknown) {
+    const text = reason instanceof Error ? reason.message : String(reason);
     const outcome: ToolOutcome = { content: [{ text, type: 'text' }], isError: true };
     return outcome;
 }

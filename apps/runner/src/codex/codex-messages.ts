@@ -32,14 +32,21 @@ export const codexUsageParams = z.object({
     turnId: z.string(),
 });
 export const codexErrorParams = z.object({ error: errorSchema, willRetry: z.boolean() });
+const rateLimitWindow = z.object({ usedPercent: z.number() }).nullish();
+
+export const codexRateLimitsParams = z.object({
+    rateLimits: z.object({ primary: rateLimitWindow, secondary: rateLimitWindow }),
+});
 export const codexTurnCompletedParams = z.object({
     turn: z.object({ error: errorSchema.nullable(), id: z.string(), status: z.string() }),
 });
-export const codexToolCallParams = z.object({
-    arguments: z.unknown().optional(),
-    callId: z.string(),
-    tool: z.string(),
-});
+export const codexMcpCall = z
+    .object({
+        _meta: z.object({ callId: z.string(), threadId: z.string() }),
+        arguments: z.unknown().optional(),
+        name: z.string(),
+    })
+    .transform(({ _meta, arguments: args, name }) => ({ ..._meta, args, name }));
 export const codexThreadResult = z.object({ thread: z.object({ id: z.string() }) });
 export const codexTurnResult = z.object({ turn: z.object({ id: z.string() }) });
 

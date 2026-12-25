@@ -2,6 +2,7 @@ import * as z from 'zod';
 import { codexBinary } from './codex-binary.ts';
 
 const modelSchema = z.looseObject({
+    base_instructions: z.string().min(1),
     context_window: z.number().int().positive(),
     effective_context_window_percent: z.number().positive().max(100),
     slug: z.string(),
@@ -24,6 +25,7 @@ export async function codexModel(modelId: string, env: Record<string, string>) {
         throw new Error(`Codex does not know the model ${modelId}.`);
     }
     return {
+        baseInstructions: model.base_instructions,
         catalog: JSON.stringify({ ...catalog, models: [withoutRunnerTools(model)] }),
         compactAtTokens: Math.floor(model.context_window * compactAtShare),
         contextWindow: Math.floor(

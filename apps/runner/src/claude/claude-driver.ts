@@ -1,4 +1,11 @@
 import type { ModelConnectionCapacityWindow, RunnerModelConnection } from '@haus/api';
+import { CompactingPool } from '../idle-compaction/compacting-pool.ts';
+import { idleCompactionOwner } from '../idle-compaction/idle-compaction-owner.ts';
+import type {
+    IdleCompactionGate,
+    IdleCompactionHooks,
+} from '../idle-compaction/idle-compaction-scheduler.ts';
+import { idleCompactionMinTokens } from '../idle-compaction/idle-compaction.ts';
 import { toolDescriptionsFor } from '../tools/tool-descriptions.ts';
 import { ProcessSlots } from '../turn/process-slots.ts';
 import type {
@@ -18,9 +25,6 @@ import {
     claudeQueryOptions,
 } from './claude-launch.ts';
 import { ClaudeTurn } from './claude-turn.ts';
-import { CompactingPool } from './compacting-pool.ts';
-import type { IdleCompactionGate, IdleCompactionHooks } from './idle-compaction-scheduler.ts';
-import { type IdleCompactionOwner, idleCompactionMinTokens } from './idle-compaction.ts';
 
 const expiryIntervalMs = 60_000;
 
@@ -114,7 +118,7 @@ export function createClaudeHarness(options: {
             options.signal?.throwIfAborted();
             const connection = await connect(launch, resumeFrom, options);
             connection.binding.bind(launch.tools);
-            connection.owner = owner(launch);
+            connection.owner = idleCompactionOwner(launch);
             return claudeSession({
                 connection,
                 isResume: resumeFrom !== undefined,
@@ -136,7 +140,7 @@ export function createClaudeHarness(options: {
                 relaunch: async (nativeSessionId, signal) => {
                     const next = await connect(launch, nativeSessionId, { signal });
                     next.binding.bind(launch.tools);
-                    next.owner = owner(launch);
+                    next.owner = idleCompactionOwner(launch);
                     return next;
                 },
             });
@@ -161,28 +165,6 @@ export function createClaudeHarness(options: {
             return pool.size;
         },
     };
-}
-
-function owner(launch: RuntimeLaunch) {
-    if (!launch.runtimeId) {
-        return null;
-    }
-    const idleOwner: IdleCompactionOwner = {
-        agentDir: launch.agentDir,
-        agentId: launch.agentId,
-        context: {
-            instructions: launch.instructions,
-            skillListing: launch.skillListing,
-            start: {
-                agentId: launch.agentId,
-                modelId: launch.modelId,
-                runId: launch.runId,
-                sessionGeneration: launch.sessionGeneration,
-            },
-        },
-        runtimeId: launch.runtimeId,
-    };
-    return idleOwner;
 }
 
 function claudeSession(deps: {

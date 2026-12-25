@@ -19,7 +19,7 @@ export function renderClaudeTaskNote(task: NoteTask) {
 export function renderCodexTaskNote(task: NoteTask) {
     return renderTaskNote(task, {
         connections:
-            'MCP connections are reached through `tools.execute({code})`. Its `code` is a second program that runs in Haus with its own `tools`: `await tools.search({query})` in there finds them.',
+            'MCP connections are reached through `tools.mcp__haus__execute({code})`. Its `code` is a second program that runs in Haus with its own `tools`: `await tools.search({query})` in there finds them.',
         paths: ' A file path on a Computer opens nothing for the people reading.',
         runner: '',
         written:

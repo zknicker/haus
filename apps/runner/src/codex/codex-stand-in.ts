@@ -2,7 +2,9 @@ import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { zstdDecompressSync } from 'node:zlib';
-import type { RunnerModelConnection } from '@haus/api';
+import type { RunnerToolDescriptions } from '@haus/agent-prompt';
+import type { RunnerModelConnection, RunnerSessionPolicy } from '@haus/api';
+import type { IdleCompactionHooks } from '../idle-compaction/idle-compaction-scheduler.ts';
 import { createConnectionBook } from '../model-connections/connection-book.ts';
 import { connectionModels, piProviderFor } from '../pi/pi-models.ts';
 import type { RunTools } from '../run-context.ts';
@@ -12,6 +14,7 @@ import type { TurnEvent } from '../turn/turn-event.ts';
 import { createCodexHarness } from './codex-driver.ts';
 import type { CodexSettings } from './codex-home.ts';
 import { codexSignIn } from './codex-sign-in.ts';
+import type { CodexThread } from './codex-thread.ts';
 
 export interface OpenAiRequest {
     readonly authorization: string | null;
@@ -158,11 +161,29 @@ export function apiKeyConnection(key: string) {
     return connection;
 }
 
+export const captainPolicy: RunnerSessionPolicy = {
+    idleCompaction: true,
+    kind: 'captain',
+    memoryPath: null,
+    rulePaths: [],
+    task: null,
+    warmIdleMs: 60 * 60_000,
+};
+
+const taskPolicy: RunnerSessionPolicy = {
+    ...captainPolicy,
+    idleCompaction: false,
+    kind: 'task',
+    warmIdleMs: 10 * 60_000,
+};
+
 export async function codexRig(input: {
     answer: Answer;
     connection?: RunnerModelConnection;
     maxCodex?: number;
+    hooks?: Partial<IdleCompactionHooks<CodexThread>>;
     settings?: CodexSettings;
+    toolDescriptions?: () => RunnerToolDescriptions;
     tools?: Partial<RunTools>;
 }) {
     const connection = input.connection ?? chatGptConnection('first');
@@ -171,6 +192,14 @@ export async function codexRig(input: {
     await book.replace([connection]);
     const logs: string[] = [];
     const harness = createCodexHarness({
+        hooks: {
+            busy: () => false,
+            compacted: () => Promise.resolve(),
+            failed: (_agentId, error) => logs.push(String(error)),
+            report: () => Promise.resolve(),
+            skipped: (_agentId, reason) => logs.push(reason),
+            ...input.hooks,
+        },
         log: (line) => logs.push(line),
         maxCodex: input.maxCodex ?? 2,
         maxWarm: 4,
@@ -186,6 +215,7 @@ export async function codexRig(input: {
                     provider: piProviderFor(connection.provider, connection.credential.kind),
                 }),
             }),
+        ...(input.toolDescriptions ? { toolDescriptions: input.toolDescriptions } : {}),
     });
     cleanups.push(async () => {
         await harness.close();
@@ -202,6 +232,7 @@ export async function codexRig(input: {
             harness: 'codex-app-server',
             instructions: 'You are a Haus Task.\n',
             modelId: 'gpt-6.2-sol',
+            policy: taskPolicy,
             reasoningEffort: 'default',
             runId: 'run_1',
             sessionGeneration: 1,

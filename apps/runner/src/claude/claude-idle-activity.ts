@@ -1,6 +1,9 @@
+import {
+    type IdleCompactionSnapshot,
+    ONE_HOUR_CACHE_MS,
+} from '../idle-compaction/idle-compaction.ts';
 import type { RuntimeTokenUsage } from '../turn/turn-event.ts';
 import type { ClaudeModelUsage, ClaudeUsage, ParsedClaudeMessage } from './claude-messages.ts';
-import { type IdleCompactionSnapshot, ONE_HOUR_CACHE_MS } from './idle-compaction.ts';
 
 const fiveMinuteCacheMs = 5 * 60_000;
 

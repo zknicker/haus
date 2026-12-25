@@ -1,5 +1,5 @@
 import type { AgentReasoningEffort } from '@haus/api';
-import type { RunTools, ToolOutcome } from '../run-context.ts';
+import type { RunTools } from '../run-context.ts';
 import { journaledInput, toolOutputOf } from '../tools/tool-journal.ts';
 import { EventQueue } from '../turn/event-queue.ts';
 import type { SteerResult } from '../turn/runtime-driver.ts';
@@ -8,25 +8,22 @@ import { CodexItemEvents, codexFailure, codexTokenUsage, refusesAccess } from '.
 import {
     codexErrorParams,
     codexItemParams,
-    codexToolCallParams,
     codexTurnCompletedParams,
     codexTurnResult,
     codexUsageParams,
 } from './codex-messages.ts';
-import type { CodexRpc } from './codex-rpc.ts';
 import { CodexSteers } from './codex-steers.ts';
-import { runCodexTool } from './codex-tools.ts';
+import type { CodexThread } from './codex-thread.ts';
+import { type CodexToolCall, runCodexTool } from './codex-tools.ts';
 
 const interruptGraceMs = 5000;
 const defaultEffort = 'medium';
 
 interface CodexTurnDeps {
     readonly effort: AgentReasoningEffort;
-    readonly lostSignIn: () => string | null;
     readonly modelId: string;
-    readonly rpc: CodexRpc;
     readonly signal: AbortSignal;
-    readonly threadId: string;
+    readonly thread: CodexThread;
     readonly tools: RunTools;
 }
 
@@ -51,6 +48,10 @@ export class CodexTurn {
         return turn;
     }
 
+    private get rpc() {
+        return this.deps.thread.process.rpc;
+    }
+
     get isSettled() {
         return this.finished;
     }
@@ -69,11 +70,11 @@ export class CodexTurn {
         }
         const { id, placed } = this.steers.add(text);
         try {
-            await this.deps.rpc.request('turn/steer', {
+            await this.rpc.request('turn/steer', {
                 clientUserMessageId: id,
                 expectedTurnId: this.turnId,
                 input: [textInput(text)],
-                threadId: this.deps.threadId,
+                threadId: this.deps.thread.threadId,
             });
         } catch (error) {
             this.steers.refused(id);
@@ -83,15 +84,17 @@ export class CodexTurn {
     }
 
     private async begin(prompt: string) {
-        const { effort, modelId, rpc, signal, threadId } = this.deps;
+        const { effort, modelId, signal, thread } = this.deps;
+        const { rpc } = this;
+        const { threadId } = thread;
         if (signal.aborted) {
             this.aborting = true;
             this.finish();
             return;
         }
         this.stopListening = rpc.listen(threadId, {
+            call: (call) => this.call(call),
             notification: (method, params) => this.receive(method, params),
-            request: (method, params) => this.serve(method, params),
         });
         void rpc.exited.then((error) => this.fail({ error, type: 'error' }));
         signal.addEventListener('abort', this.onAbort, { once: true });
@@ -124,29 +127,24 @@ export class CodexTurn {
     };
 
     private interrupt() {
-        const { rpc, threadId } = this.deps;
+        const { rpc } = this;
+        const { threadId } = this.deps.thread;
         const killAfter = setTimeout(() => void rpc.close(), interruptGraceMs);
         this.settled.promise.then(() => clearTimeout(killAfter));
         rpc.request('turn/interrupt', { threadId, turnId: this.turnId }).catch(() => undefined);
     }
 
-    private async serve(method: string, params: unknown) {
-        if (method !== 'item/tool/call') {
-            throw new Error(`Haus does not answer ${method}.`);
-        }
-        const call = codexToolCallParams.parse(params);
-        const facts = { toolCallId: call.callId, toolName: call.tool };
+    private async call({ signal, ...call }: CodexToolCall) {
+        const facts = { toolCallId: call.callId, toolName: call.name };
         this.events.push({
             ...facts,
-            input: journaledInput(call.tool, call.arguments),
+            input: journaledInput(call.name, call.args),
             type: 'tool-call',
         });
         try {
             const outcome = await runCodexTool(this.deps.tools, {
-                args: call.arguments,
-                callId: call.callId,
-                name: call.tool,
-                signal: this.tools.signal,
+                ...call,
+                signal: AbortSignal.any([signal, this.tools.signal]),
             });
             this.events.push({
                 ...facts,
@@ -155,7 +153,7 @@ export class CodexTurn {
                 output: toolOutputOf(outcome.content),
                 type: 'tool-result',
             });
-            return toolResponse(outcome);
+            return outcome;
         } catch (error) {
             this.events.push({ ...facts, error, type: 'tool-error' });
             throw error;
@@ -175,7 +173,7 @@ export class CodexTurn {
             }
             case 'error': {
                 const { error, willRetry } = codexErrorParams.parse(params);
-                const lostSignIn = this.deps.lostSignIn();
+                const lostSignIn = this.deps.thread.process.lostSignIn();
                 return willRetry && !lostSignIn && !refusesAccess(error.codexErrorInfo)
                     ? this.events.push({ nativeType: method, type: 'progress' })
                     : this.fail(codexFailure(error, lostSignIn));
@@ -203,6 +201,7 @@ export class CodexTurn {
 
     private step(usage: RuntimeTokenUsage) {
         this.usage = addTokenUsage(this.usage, usage);
+        this.deps.thread.sampled(usage.inputTokens);
         this.events.push({ contextTokens: usage.inputTokens, type: 'step-finish', usage });
     }
 
@@ -212,7 +211,7 @@ export class CodexTurn {
             return;
         }
         if (turn.error) {
-            this.fail(codexFailure(turn.error, this.deps.lostSignIn()));
+            this.fail(codexFailure(turn.error, this.deps.thread.process.lostSignIn()));
         } else {
             this.finish();
         }
@@ -260,15 +259,4 @@ function refused(error: unknown) {
 
 function textInput(text: string) {
     return { text, text_elements: [], type: 'text' };
-}
-
-function toolResponse(outcome: ToolOutcome) {
-    return {
-        contentItems: outcome.content.map((part) =>
-            part.type === 'text'
-                ? { text: part.text, type: 'inputText' }
-                : { imageUrl: `data:${part.mimeType};base64,${part.data}`, type: 'inputImage' }
-        ),
-        success: !outcome.isError,
-    };
 }

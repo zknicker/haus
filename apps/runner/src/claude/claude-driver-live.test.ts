@@ -2,11 +2,11 @@ import { afterAll, expect, test } from 'bun:test';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createIdleCompactionReporter } from '../idle-compaction/idle-compaction-reporter.ts';
 import type { RunTools, ToolOutcome } from '../run-context.ts';
 import type { RuntimeTurn } from '../turn/runtime-driver.ts';
 import type { TurnEvent } from '../turn/turn-event.ts';
 import { createClaudeHarness } from './claude-driver.ts';
-import { createIdleCompactionReporter } from './idle-compaction-reporter.ts';
 
 const idleCompactionHooks = () =>
     createIdleCompactionReporter({

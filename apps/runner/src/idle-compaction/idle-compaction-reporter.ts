@@ -9,6 +9,7 @@ import type { IdleCompactionHooks } from './idle-compaction-scheduler.ts';
 import type { IdleCompactionOwner, IdleCompactionResult } from './idle-compaction.ts';
 
 export interface CompactedProcess {
+    readonly contextTokens?: number | null;
     contextUsage(): Promise<HarnessContext>;
     readonly owner: IdleCompactionOwner | null;
 }
@@ -36,6 +37,7 @@ export function createIdleCompactionReporter(deps: {
                 basis: process.owner.context,
                 link: deps.link,
                 log: deps.log,
+                providerTokens: process.contextTokens ?? null,
                 usage: () => process.contextUsage(),
             });
         },

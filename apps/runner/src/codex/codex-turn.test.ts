@@ -37,7 +37,7 @@ test('thoughts, a tool call on the person’s Computer and each written text com
                     {
                         call_id: 'c_1',
                         id: 'ctc_1',
-                        input: 'text(await tools.shell({ command: ["ls"], workdir: "/repo" }))',
+                        input: 'text((await tools.mcp__haus__shell({ command: ["ls"], workdir: "/repo" })).content[0].text)',
                         name: 'exec',
                         type: 'custom_tool_call',
                     },
@@ -81,7 +81,11 @@ test('thoughts, a tool call on the person’s Computer and each written text com
 test('an image a tool returns reaches the model as an image', async () => {
     const rig = await codexRig({
         answer: inTurn(
-            () => runs('c_1', 'image(await tools.view_image({ path: "/repo/pixel.png" }))'),
+            () =>
+                runs(
+                    'c_1',
+                    'image((await tools.mcp__haus__view_image({ path: "/repo/pixel.png" })).content[0])'
+                ),
             () => says('msg_1', 'A pixel.')
         ),
         tools: {
@@ -101,12 +105,92 @@ test('an image a tool returns reaches the model as an image', async () => {
     );
 });
 
+test('two tool calls from one script run at the same time', async () => {
+    const started: string[] = [];
+    const both = Promise.withResolvers<void>();
+    const rig = await codexRig({
+        answer: inTurn(
+            () =>
+                runs(
+                    'c_1',
+                    'await Promise.all(["one", "two"].map((name) => tools.mcp__haus__shell({ command: [name] })))'
+                ),
+            () => says('msg_1', 'Both.')
+        ),
+        tools: {
+            async shell(_id, { command }) {
+                started.push(...command);
+                if (started.length === 2) {
+                    both.resolve();
+                }
+                await both.promise;
+                return printed('ran');
+            },
+        },
+    });
+    const session = await rig.open();
+    const turn = await session.startTurn({ prompt: 'Run both.', signal: live() });
+
+    expect((await eventsOf(turn.events)).at(-1)?.type).toBe('turn-finish');
+    expect(started.toSorted()).toEqual(['one', 'two']);
+});
+
+test('ending a script cancels the tool it was waiting on, and the turn goes on', async () => {
+    const cancelled = Promise.withResolvers<void>();
+    const rig = await codexRig({
+        answer: inTurn(
+            () =>
+                runs(
+                    'c_1',
+                    '// @exec: {"yield_time_ms": 1}\nawait tools.mcp__haus__shell({ command: ["build"] })'
+                ),
+            ({ input }) =>
+                responds([
+                    {
+                        arguments: JSON.stringify({
+                            cell_id: /cell ID (\S+)/u
+                                .exec(JSON.stringify(input.at(-1)))?.[1]
+                                ?.replace(/\W+.*$/u, ''),
+                            terminate: true,
+                        }),
+                        call_id: 'c_2',
+                        id: 'fc_2',
+                        name: 'wait',
+                        type: 'function_call',
+                    },
+                ]),
+            () => says('msg_1', 'Ended it.')
+        ),
+        tools: {
+            shell(_id, _input, signal) {
+                const stopped = Promise.withResolvers<ToolOutcome>();
+                signal.addEventListener('abort', () => {
+                    cancelled.resolve();
+                    stopped.reject(signal.reason);
+                });
+                return stopped.promise;
+            },
+        },
+    });
+    const session = await rig.open();
+    const turn = await session.startTurn({ prompt: 'Build.', signal: live() });
+    const events = eventsOf(turn.events);
+    await cancelled.promise;
+
+    expect((await events).at(-1)?.type).toBe('turn-finish');
+    expect(JSON.stringify(rig.openAi.requests[2]?.input.at(-1))).toContain('terminated');
+});
+
 test('a message sent while a tool runs is delivered once the model gets it', async () => {
     const started = Promise.withResolvers<void>();
     const release = Promise.withResolvers<ToolOutcome>();
     const rig = await codexRig({
         answer: inTurn(
-            () => runs('c_1', 'text(await tools.shell({ command: ["build"] }))'),
+            () =>
+                runs(
+                    'c_1',
+                    'text((await tools.mcp__haus__shell({ command: ["build"] })).content[0].text)'
+                ),
             () => says('msg_1', 'Done.')
         ),
         tools: {
@@ -133,7 +217,12 @@ test('a message sent while a tool runs is delivered once the model gets it', asy
 test('Stop cancels the running tool, hands back the message the model never saw, and posts no cut-off text', async () => {
     const started = Promise.withResolvers<AbortSignal>();
     const rig = await codexRig({
-        answer: inTurn(() => runs('c_1', 'text(await tools.shell({ command: ["build"] }))')),
+        answer: inTurn(() =>
+            runs(
+                'c_1',
+                'text((await tools.mcp__haus__shell({ command: ["build"] })).content[0].text)'
+            )
+        ),
         tools: {
             shell(_id, _input, signal) {
                 started.resolve(signal);
@@ -160,7 +249,12 @@ test('Stop cancels the running tool, hands back the message the model never saw,
 
 test('a Codex process that dies mid-turn ends the turn with an error', async () => {
     const rig = await codexRig({
-        answer: inTurn(() => runs('c_1', 'text(await tools.shell({ command: ["build"] }))')),
+        answer: inTurn(() =>
+            runs(
+                'c_1',
+                'text((await tools.mcp__haus__shell({ command: ["build"] })).content[0].text)'
+            )
+        ),
         tools: {
             async shell() {
                 await rig.harness.close();

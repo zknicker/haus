@@ -7,8 +7,11 @@ import {
     type RunnerUpFrame,
     replayExecutionJournalUpload,
 } from '@haus/api';
-import { createIdleCompactionReporter } from '../claude/idle-compaction-reporter.ts';
-import { compactedProcess, compactionOwner } from '../claude/idle-compaction.test-support.ts';
+import { createIdleCompactionReporter } from '../idle-compaction/idle-compaction-reporter.ts';
+import {
+    compactedProcess,
+    compactionOwner,
+} from '../idle-compaction/idle-compaction.test-support.ts';
 import { createJournalUploads } from './journal-uploads.ts';
 
 let dataDir: string;

@@ -1,22 +1,20 @@
-import type { HarnessContext } from '../turn/context-snapshot.ts';
 import type { RuntimeLaunch, RuntimeSession, SteerResult } from '../turn/runtime-driver.ts';
-import type { CodexProcess } from './codex-process.ts';
+import type { CodexThread } from './codex-thread.ts';
 import { CodexTurn } from './codex-turn.ts';
 
 export function codexSession(deps: {
     close(): Promise<unknown>;
-    context: HarnessContext;
     isResume: boolean;
     launch: RuntimeLaunch;
     park(): void;
-    process: CodexProcess;
-    threadId: string;
+    thread: CodexThread;
 }) {
-    const { launch, process, threadId } = deps;
+    const { launch, thread } = deps;
+    const { threadId } = thread;
     let turn: CodexTurn | null = null;
     let stored = deps.isResume;
     const session: RuntimeSession = {
-        contextUsage: () => Promise.resolve(deps.context),
+        contextUsage: () => thread.contextUsage(),
         async destroy() {
             await deps.close();
         },
@@ -37,11 +35,9 @@ export function codexSession(deps: {
             const next = await CodexTurn.start(
                 {
                     effort: launch.reasoningEffort,
-                    lostSignIn: process.lostSignIn,
                     modelId: launch.modelId,
-                    rpc: process.rpc,
                     signal,
-                    threadId,
+                    thread,
                     tools: launch.tools,
                 },
                 prompt

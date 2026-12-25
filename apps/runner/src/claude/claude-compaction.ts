@@ -1,11 +1,12 @@
+import {
+    IDLE_COMPACTION_TIMEOUT_MS,
+    type IdleCompactionResult,
+} from '../idle-compaction/idle-compaction.ts';
 import type { ClaudeConnection, TurnSink } from './claude-connection.ts';
 import { ClaudeSessionEndedError, ClaudeTurnError } from './claude-errors.ts';
 import { cumulativeDifference } from './claude-idle-activity.ts';
 import type { ClaudeResult, ParsedClaudeMessage } from './claude-messages.ts';
 import { answeredMessages } from './claude-result.ts';
-import type { IdleCompactionResult } from './idle-compaction.ts';
-
-export const DEFAULT_COMPACTION_TIMEOUT_MS = 10 * 60_000;
 
 export type CompactionPort = Pick<
     ClaudeConnection,
@@ -28,7 +29,7 @@ export async function runClaudeCompaction(
     const timer = setTimeout(() => {
         connection.close();
         timeout.reject(new ClaudeTurnError('Claude Code did not finish compacting in time.'));
-    }, options.timeoutMs ?? DEFAULT_COMPACTION_TIMEOUT_MS);
+    }, options.timeoutMs ?? IDLE_COMPACTION_TIMEOUT_MS);
     try {
         connection.sendUser('/compact', { uuid });
         const compacted = await Promise.race([sink.done, timeout.promise]);

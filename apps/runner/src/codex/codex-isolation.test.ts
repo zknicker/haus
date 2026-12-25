@@ -33,7 +33,7 @@ test('Codex offers its model the Haus tools and web search, and nothing that act
     const listed = outputText(second?.input.at(-1)).split('\n').at(-1)?.split(',');
     expect(listed?.toSorted()).toEqual(
         [
-            ...codexToolSpecs().map((tool) => tool.name),
+            ...codexToolSpecs().map((tool) => `mcp__haus__${tool.name}`),
             ...readOnlyWithNothingToRead,
             'web__run',
         ].toSorted()

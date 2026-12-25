@@ -1,82 +1,107 @@
+import type { RunnerToolDescriptions } from '@haus/agent-prompt';
+import { CompactingPool } from '../idle-compaction/compacting-pool.ts';
+import { idleCompactionOwner } from '../idle-compaction/idle-compaction-owner.ts';
+import type {
+    IdleCompactionGate,
+    IdleCompactionHooks,
+} from '../idle-compaction/idle-compaction-scheduler.ts';
+import { idleCompactionMinTokens } from '../idle-compaction/idle-compaction.ts';
 import { toolDescriptionsFor } from '../tools/tool-descriptions.ts';
-import { estimateTokens } from '../turn/context-snapshot.ts';
-import { ProcessSlots } from '../turn/process-slots.ts';
+import { type ProcessSlot, ProcessSlots } from '../turn/process-slots.ts';
 import type {
     OpenSessionOptions,
     RuntimeDriverFactory,
     RuntimeLaunch,
 } from '../turn/runtime-driver.ts';
-import { WarmPool, warmIdleMs } from '../turn/warm-pool.ts';
+import { warmIdleMs } from '../turn/warm-pool.ts';
 import type { CodexSettings } from './codex-home.ts';
-import {
-    type CodexProcess,
-    digest,
-    openCodexProcess,
-    resumeThread,
-    startThread,
-} from './codex-process.ts';
+import { digest, openCodexProcess, resumeThread, startThread } from './codex-process.ts';
 import { codexSession } from './codex-session.ts';
 import type { CodexSignIn } from './codex-sign-in.ts';
+import { CodexThread } from './codex-thread.ts';
+import { createCodexToolServer } from './codex-tool-server.ts';
 import { type CodexToolSpecs, codexToolSpecs } from './codex-tools.ts';
 
 const expiryIntervalMs = 60_000;
+const keptForCaptains = 2;
 
 export function createCodexHarness(options: {
+    env?: Readonly<Record<string, string | undefined>>;
+    hooks: IdleCompactionHooks<CodexThread>;
     log: (line: string) => void;
     maxCodex: number;
     maxWarm: number;
     settings?: CodexSettings;
     signIn: (launch: RuntimeLaunch) => CodexSignIn;
+    toolDescriptions?: () => RunnerToolDescriptions;
 }) {
-    const pool = new WarmPool<CodexProcess>({ idleMs: warmIdleMs, maxWarm: options.maxWarm });
-    const running = new Map<string, CodexProcess>();
-    const closeAll = (processes: readonly CodexProcess[]) =>
-        Promise.all(processes.map((process) => process.rpc.close()));
+    const minTokens = idleCompactionMinTokens(options.env ?? process.env);
+    const pool = new CompactingPool<CodexThread>({
+        hooks: options.hooks,
+        idleMs: warmIdleMs,
+        maxWarm: options.maxWarm,
+    });
+    const running = new Map<string, CodexThread>();
+    const closeAll = (threads: readonly CodexThread[]) =>
+        Promise.all(threads.map((thread) => thread.close()));
     const slots = new ProcessSlots({
-        evict: () => void closeAll(pool.evictOldest((process) => process.rpc.alive)),
+        evict: () => void closeAll(pool.evictOldest()),
         limit: options.maxCodex,
+    });
+    const taskTurns = new ProcessSlots({
+        evict: () => undefined,
+        limit: Math.max(1, options.maxCodex - keptForCaptains),
     });
     const expiry = setInterval(() => void closeAll(pool.expire(Date.now())), expiryIntervalMs);
     expiry.unref();
+    const toolServer = createCodexToolServer();
 
-    const openProcess = async (launch: RuntimeLaunch, session: OpenSessionOptions) => {
-        const slot = await slots.acquire(session.signal);
-        if (slot.waitedMs !== null) {
-            session.onSlotWait?.(slot.waitedMs);
-        }
-        return await openCodexProcess({
-            launch,
-            log: options.log,
-            settings: options.settings ?? {},
-            signIn: options.signIn(launch),
-            slot,
-        });
-    };
+    const threadOf = (
+        process: CodexThread['process'],
+        threadId: string,
+        launch: RuntimeLaunch,
+        tools: CodexToolSpecs
+    ) => new CodexThread(process, threadId, { minTokens, modelId: launch.modelId, tools });
 
     const openThread = async (
         launch: RuntimeLaunch,
         launchKey: string,
         tools: CodexToolSpecs,
-        session: OpenSessionOptions
+        session: OpenSessionOptions,
+        turnSlot: ProcessSlot | null
     ) => {
-        const { resumeFrom } = session;
-        const claim = resumeFrom
-            ? pool.claim(launch.agentId, { launchKey, nativeSessionId: resumeFrom }, Date.now())
-            : { closing: pool.take(launch.agentId), process: undefined };
-        await closeAll(claim.closing);
-        if (resumeFrom && claim.process?.rpc.alive) {
-            return { process: claim.process, threadId: resumeFrom };
-        }
-        const process = await openProcess(launch, session);
-        try {
-            if (resumeFrom) {
-                await resumeThread(process, launch, resumeFrom);
-                return { process, threadId: resumeFrom };
+        const { resumeFrom, signal } = session;
+        if (resumeFrom) {
+            const claim = await pool.claim(
+                launch.agentId,
+                { launchKey, nativeSessionId: resumeFrom },
+                Date.now(),
+                session
+            );
+            await closeAll(claim.closing);
+            if (claim.process?.alive) {
+                reportWait(session, turnSlot);
+                return claim.process;
             }
-            return {
-                process,
-                threadId: await startThread(process, launch, { ephemeral: false, tools }),
-            };
+        } else {
+            await closeAll(pool.take(launch.agentId));
+        }
+        const slot = await slots.acquire(signal);
+        reportWait(session, turnSlot, slot);
+        const process = await openCodexProcess({
+            launch,
+            log: options.log,
+            settings: options.settings ?? {},
+            signIn: options.signIn(launch),
+            slot,
+            tools,
+            toolServer,
+        });
+        try {
+            const threadId = resumeFrom
+                ? await resumeThread(process, launch, resumeFrom)
+                : await startThread(process, launch, { ephemeral: false });
+            return threadOf(process, threadId, launch, tools);
         } catch (error) {
             await process.rpc.close();
             throw error;
@@ -88,31 +113,32 @@ export function createCodexHarness(options: {
         parentAgentId: string,
         tools: CodexToolSpecs
     ) => {
-        const process = running.get(parentAgentId);
+        const process = running.get(parentAgentId)?.process;
         if (!process) {
-            throw new Error('The Task that started this subagent is no longer running.');
+            throw new Error('The Agent that started this subagent is no longer running.');
         }
-        const threadId = await startThread(process, launch, { ephemeral: true, tools });
+        const threadId = await startThread(process, launch, { ephemeral: true });
         const leave = () =>
             process.rpc.alive
                 ? process.rpc.request('thread/unsubscribe', { threadId })
                 : Promise.resolve();
         return codexSession({
             close: leave,
-            context: contextOf(process, tools),
             isResume: false,
             launch,
             park: () => void leave(),
-            process,
-            threadId,
+            thread: threadOf(process, threadId, launch, tools),
         });
     };
 
     const factory: RuntimeDriverFactory = (launch) => {
-        const tools = codexToolSpecs(toolDescriptionsFor(launch.policy));
+        const tools = codexToolSpecs(
+            options.toolDescriptions?.() ?? toolDescriptionsFor(launch.policy)
+        );
         const fingerprint = digest(JSON.stringify(tools));
         const launchKey = digest(
             JSON.stringify([
+                fingerprint,
                 launch.modelId,
                 launch.instructions,
                 launch.connection.id,
@@ -128,33 +154,46 @@ export function createCodexHarness(options: {
                 if (launch.parentAgentId) {
                     return await openSubagent(launch, launch.parentAgentId, tools);
                 }
-                const { process, threadId } = await openThread(launch, launchKey, tools, session);
-                running.set(launch.agentId, process);
+                const turnSlot =
+                    launch.policy?.kind === 'task' ? await taskTurns.acquire(session.signal) : null;
+                const leave = () => {
+                    running.delete(launch.agentId);
+                    turnSlot?.release();
+                };
+                const thread = await openThread(launch, launchKey, tools, session, turnSlot).catch(
+                    (error: unknown) => {
+                        turnSlot?.release();
+                        throw error;
+                    }
+                );
+                thread.owner = idleCompactionOwner(launch);
+                running.set(launch.agentId, thread);
                 return codexSession({
                     close() {
-                        running.delete(launch.agentId);
-                        return process.rpc.close();
+                        leave();
+                        return thread.close();
                     },
-                    context: contextOf(process, tools),
                     isResume: session.resumeFrom !== undefined,
                     launch,
                     park() {
-                        running.delete(launch.agentId);
-                        if (process.rpc.alive) {
+                        leave();
+                        if (thread.alive) {
                             void closeAll(
                                 pool.park(
                                     launch.agentId,
-                                    { launchKey, nativeSessionId: threadId },
-                                    process,
+                                    { launchKey, nativeSessionId: thread.threadId },
+                                    thread,
                                     Date.now(),
-                                    launch.policy?.warmIdleMs
+                                    {
+                                        idleCompaction: launch.policy?.idleCompaction ?? true,
+                                        idleMs: launch.policy?.warmIdleMs ?? warmIdleMs,
+                                    }
                                 )
                             );
                             slots.parked();
                         }
                     },
-                    process,
-                    threadId,
+                    thread,
                 });
             },
         };
@@ -164,21 +203,24 @@ export function createCodexHarness(options: {
         async close() {
             clearInterval(expiry);
             await closeAll([...pool.drain(), ...running.values()]);
+            await toolServer.close();
         },
         factory,
         get inUse() {
             return slots.inUse;
         },
         release: (agentId: string) => closeAll(pool.take(agentId)),
+        setIdleCompaction(gate: IdleCompactionGate) {
+            pool.setIdleCompaction(gate);
+        },
     };
 }
 
-function contextOf(process: CodexProcess, tools: CodexToolSpecs) {
-    return {
-        ...process.context,
-        kind: 'window' as const,
-        toolTokens: estimateTokens(JSON.stringify(tools)),
-    };
+function reportWait({ onSlotWait }: OpenSessionOptions, ...slots: (ProcessSlot | null)[]) {
+    const waits = slots.flatMap((slot) => slot?.waitedMs ?? []);
+    if (waits.length > 0) {
+        onSlotWait?.(waits.reduce((sum, ms) => sum + ms, 0));
+    }
 }
 
 function accountOf({ connection: { credential } }: RuntimeLaunch) {

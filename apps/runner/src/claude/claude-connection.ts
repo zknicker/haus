@@ -7,6 +7,7 @@ import {
 } from '@anthropic-ai/claude-agent-sdk';
 import type { RunnerToolDescriptions } from '@haus/agent-prompt';
 import type { ModelConnectionCapacityWindow } from '@haus/api';
+import type { IdleCompactable, IdleCompactionOwner } from '../idle-compaction/idle-compaction.ts';
 import { EventQueue } from '../turn/event-queue.ts';
 import type { ProcessSlot } from '../turn/process-slots.ts';
 import { ClaudeBackgroundTasks } from './claude-background-tasks.ts';
@@ -22,7 +23,6 @@ import {
 } from './claude-messages.ts';
 import { ClaudeNormalizer } from './claude-normalizer.ts';
 import { createHausMcpServer, HausToolBinding } from './haus-tools.ts';
-import type { IdleCompactable, IdleCompactionOwner } from './idle-compaction.ts';
 
 export interface TurnSink {
     readonly accepting: boolean;

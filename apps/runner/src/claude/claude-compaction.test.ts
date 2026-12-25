@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
+import { ONE_HOUR_CACHE_MS } from '../idle-compaction/idle-compaction.ts';
 import { type CompactionPort, runClaudeCompaction } from './claude-compaction.ts';
 import type { TurnSink } from './claude-connection.ts';
 import { ClaudeIdleActivity, cumulativeDifference } from './claude-idle-activity.ts';
 import { type ParsedClaudeMessage, parseClaudeMessage } from './claude-messages.ts';
 import { ClaudeNormalizer } from './claude-normalizer.ts';
-import { ONE_HOUR_CACHE_MS } from './idle-compaction.ts';
 
 interface Recorded {
     line: string;

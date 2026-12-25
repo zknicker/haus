@@ -12,6 +12,7 @@ export async function reportCompactedContext(input: {
     basis: CompactedContextBasis;
     link: RunnerLink;
     log: (line: string) => void;
+    providerTokens: number | null;
     usage: () => Promise<HarnessContext>;
 }) {
     const { basis } = input;
@@ -24,7 +25,7 @@ export async function reportCompactedContext(input: {
                 skillListing: basis.skillListing,
             },
             measuredAt: new Date().toISOString(),
-            providerTokens: null,
+            providerTokens: input.providerTokens,
             start: basis.start,
         });
         if (snapshot) {

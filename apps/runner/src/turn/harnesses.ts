@@ -1,8 +1,8 @@
 import { createClaudeHarness } from '../claude/claude-driver.ts';
-import { createIdleCompactionReporter } from '../claude/idle-compaction-reporter.ts';
-import type { IdleCompactionGate } from '../claude/idle-compaction-scheduler.ts';
 import { createCodexHarness } from '../codex/codex-driver.ts';
 import { codexSignIn } from '../codex/codex-sign-in.ts';
+import { createIdleCompactionReporter } from '../idle-compaction/idle-compaction-reporter.ts';
+import type { IdleCompactionGate } from '../idle-compaction/idle-compaction-scheduler.ts';
 import type { JournalUploads } from '../journal/journal-uploads.ts';
 import type { ConnectionBook } from '../model-connections/connection-book.ts';
 import type { CapacityReader } from '../model-connections/connection-capacity.ts';
@@ -23,13 +23,14 @@ export function createHarnesses(input: {
     maxWarm: number;
 }) {
     const { capacity } = input;
+    const hooks = createIdleCompactionReporter({
+        agentBusy: input.agentBusy,
+        link: input.link,
+        log: input.log,
+        ...(input.journal ? { uploads: input.journal } : {}),
+    });
     const claude = createClaudeHarness({
-        hooks: createIdleCompactionReporter({
-            agentBusy: input.agentBusy,
-            link: input.link,
-            log: input.log,
-            ...(input.journal ? { uploads: input.journal } : {}),
-        }),
+        hooks,
         maxClaude: input.maxClaude,
         maxWarm: input.maxWarm,
         ...(capacity
@@ -44,6 +45,7 @@ export function createHarnesses(input: {
             provider: piProviderFor(connection.provider, connection.credential.kind),
         });
     const codex = createCodexHarness({
+        hooks,
         log: input.log,
         maxCodex: input.maxCodex,
         maxWarm: input.maxWarm,
@@ -69,6 +71,7 @@ export function createHarnesses(input: {
         factory,
         setIdleCompaction(gate: IdleCompactionGate) {
             claude.setIdleCompaction(gate);
+            codex.setIdleCompaction(gate);
         },
         release(agentId: string) {
             return Promise.all([

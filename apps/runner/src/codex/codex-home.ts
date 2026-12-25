@@ -10,6 +10,7 @@ const disabledFeatures = [
     'goals',
     'hooks',
     'image_generation',
+    'incremental_tools',
     'multi_agent',
     'plugins',
     'shell_tool',
@@ -20,6 +21,9 @@ const disabledFeatures = [
     'view_image',
 ] as const;
 
+const toolsToken = 'HAUS_TOOLS_TOKEN';
+const longestToolCallSeconds = 86_400;
+
 const environments = 'include_local = false\ndefault = "none"\n';
 
 export interface CodexSettings {
@@ -28,7 +32,12 @@ export interface CodexSettings {
 }
 
 export async function openCodexHome(
-    launch: { agentDir: string; modelId: string; webSearch: boolean },
+    launch: {
+        agentDir: string;
+        modelId: string;
+        tools: { token: string; url: string };
+        webSearch: boolean;
+    },
     settings: CodexSettings
 ) {
     const home = join(launch.agentDir, 'codex');
@@ -36,24 +45,32 @@ export async function openCodexHome(
     const env = {
         CODEX_EXEC_SERVER_URL: 'none',
         CODEX_HOME: home,
+        [toolsToken]: launch.tools.token,
         HOME: home,
         PATH: process.env.PATH ?? '',
     };
     await mkdir(cwd, { mode: 0o700, recursive: true });
-    const { catalog, ...context } = await codexModel(launch.modelId, env);
+    const { baseInstructions, catalog, ...context } = await codexModel(launch.modelId, env);
     const catalogPath = join(home, 'models.json');
     await Promise.all([
         writeFile(catalogPath, catalog),
         writeFile(
             join(home, 'config.toml'),
-            codexConfig({ ...settings, catalogPath, webSearch: launch.webSearch })
+            codexConfig({
+                ...settings,
+                catalogPath,
+                toolsUrl: launch.tools.url,
+                webSearch: launch.webSearch,
+            })
         ),
         writeFile(join(home, 'environments.toml'), environments),
     ]);
-    return { context, cwd, env, home };
+    return { baseInstructions, context, cwd, env };
 }
 
-function codexConfig(input: CodexSettings & { catalogPath: string; webSearch: boolean }) {
+function codexConfig(
+    input: CodexSettings & { catalogPath: string; toolsUrl: string; webSearch: boolean }
+) {
     return [
         ...(input.origin
             ? [
@@ -75,6 +92,14 @@ function codexConfig(input: CodexSettings & { catalogPath: string; webSearch: bo
         'enabled = false',
         '[feedback]',
         'enabled = false',
+        '[mcp_servers.haus]',
+        `bearer_token_env_var = "${toolsToken}"`,
+        'default_tools_approval_mode = "approve"',
+        'omit_tools_from = ["deferred"]',
+        'required = true',
+        'supports_parallel_tool_calls = true',
+        `tool_timeout_sec = ${longestToolCallSeconds}`,
+        `url = ${JSON.stringify(input.toolsUrl)}`,
         '[skills]',
         'include_instructions = false',
         '[skills.bundled]',

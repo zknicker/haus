@@ -1,4 +1,6 @@
 import * as z from 'zod';
+import type { ToolOutcome } from '../run-context.ts';
+import { type CodexToolCall, failed } from './codex-tools.ts';
 
 const messageSchema = z.object({
     error: z.object({ code: z.number(), message: z.string() }).optional(),
@@ -11,8 +13,8 @@ const messageSchema = z.object({
 const threadParams = z.looseObject({ threadId: z.string() });
 
 export interface CodexThreadHandlers {
+    call(call: CodexToolCall): Promise<ToolOutcome>;
     notification(method: string, params: unknown): void;
-    request(method: string, params: unknown): Promise<unknown>;
 }
 
 export class CodexRpcError extends Error {
@@ -44,6 +46,7 @@ export function startCodexRpc(input: {
     });
     const waiting = new Map<number, ReturnType<typeof Promise.withResolvers<unknown>>>();
     const served = new Map<string, () => Promise<unknown>>();
+    const observed = new Map<string, (params: unknown) => void>();
     const threads = new Map<string, CodexThreadHandlers>();
     const awaited = new Map<string, (params: unknown) => void>();
     let nextId = 0;
@@ -60,9 +63,9 @@ export function startCodexRpc(input: {
         return data ? threads.get(data.threadId) : undefined;
     };
 
-    const answer = async (id: number | string, method: string, params: unknown) => {
+    const answer = async (id: number | string, method: string) => {
         try {
-            const result = served.get(method)?.() ?? threadOf(params)?.request(method, params);
+            const result = served.get(method)?.();
             if (!result) {
                 throw new Error(`Haus does not answer ${method} here.`);
             }
@@ -83,9 +86,10 @@ export function startCodexRpc(input: {
         if (method !== undefined) {
             if (id === undefined) {
                 awaited.get(method)?.(params);
+                observed.get(method)?.(params);
                 threadOf(params)?.notification(method, params);
             } else {
-                void answer(id, method, params);
+                void answer(id, method);
             }
             return;
         }
@@ -128,6 +132,12 @@ export function startCodexRpc(input: {
         get alive() {
             return alive;
         },
+        callTool(threadId: string, call: CodexToolCall) {
+            return (
+                threads.get(threadId)?.call(call) ??
+                Promise.resolve(failed('No Haus run is active for this tool call.'))
+            );
+        },
         async close() {
             closing = true;
             child.kill('SIGKILL');
@@ -158,6 +168,9 @@ export function startCodexRpc(input: {
         },
         notify(method: string) {
             send({ method });
+        },
+        observe(method: string, handler: (params: unknown) => void) {
+            observed.set(method, handler);
         },
         request(method: string, params: object) {
             if (!alive) {

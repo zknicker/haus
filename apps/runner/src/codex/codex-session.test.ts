@@ -1,9 +1,18 @@
 import { afterEach, expect, test } from 'bun:test';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
+import { runnerToolDescriptions } from '@haus/agent-prompt';
 import { drainCleanups, live } from '../runner-test-server.ts';
 import type { RuntimeSession } from '../turn/runtime-driver.ts';
-import { codexRig, eventsOf, inTurn, runs, says } from './codex-stand-in.ts';
+import {
+    captainPolicy,
+    codexRig,
+    eventsOf,
+    inTurn,
+    responds,
+    runs,
+    says,
+} from './codex-stand-in.ts';
 
 afterEach(drainCleanups);
 
@@ -40,21 +49,93 @@ test('a parked session keeps its process, and one closed by a runner restart res
     expect(resumed).not.toContain('changed instructions');
 });
 
-test('a session resumed after its instructions changed tells the model the new ones once', async () => {
-    const rig = await codexRig({ answer: () => says('msg_1', 'Noted.') });
-    const first = await rig.open();
+test('changed instructions and tool descriptions replace the old ones, before and after a compaction', async () => {
+    let compacting = 0;
+    let shell = 'Runs a command, first text.';
+    const rig = await codexRig({
+        answer: ({ input }) => {
+            if (input.at(-1)?.type === 'compaction_trigger') {
+                compacting += 1;
+                return responds([
+                    { encrypted_content: 'made-by-openai', id: 'cmp_1', type: 'compaction' },
+                ]);
+            }
+            return says('msg_1', 'Noted.', compacting === 0 ? 60_000 : 100);
+        },
+        settings: { compactAtTokens: 50_000 },
+        toolDescriptions: () => ({ ...runnerToolDescriptions, shell }),
+    });
+    const first = await rig.open(undefined, {
+        instructions: 'You are Blippy, version one.\n',
+        policy: captainPolicy,
+    });
     await ask(first, 'Hello.');
     const sessionId = await first.stop();
+    const described = JSON.stringify(rig.openAi.requests[0]?.input);
+    expect(described.includes('You are Blippy, version one.')).toBe(true);
+    expect(described.includes('first text')).toBe(true);
 
-    const changed = { instructions: 'You are a Haus Task with changed instructions.\n' };
-    const second = await rig.open(sessionId, changed);
-    await ask(second, 'Again.');
-    await second.stop();
-    const third = await rig.open(sessionId, changed);
-    await ask(third, 'And again.');
+    shell = 'Runs a command, second text.';
+    let changed = await rig.open(sessionId, {
+        instructions: 'You are Blippy, version two.\n',
+        policy: captainPolicy,
+    });
+    await ask(changed, 'Again.');
+    await changed.stop();
+    shell = 'Runs a command, third text.';
+    changed = await rig.open(sessionId, {
+        instructions: 'You are Blippy, version three.\n',
+        policy: captainPolicy,
+    });
+    await ask(changed, 'And again.');
 
-    const [, , last] = rig.openAi.requests;
-    expect(JSON.stringify(last?.input).split('changed instructions')).toHaveLength(2);
+    const last = JSON.stringify(rig.openAi.requests.at(-1)?.input);
+    expect(compacting).toBe(1);
+    expect(last.includes('made-by-openai')).toBe(true);
+    expect(last.match(/You are Blippy, version \w+/gu)).toEqual(['You are Blippy, version three']);
+    expect(last.match(/Runs a command, \w+/gu)).toEqual(['Runs a command, third']);
+});
+
+test('a Captain has the Haus prompt alone, and a Task has Codex’s own with its note after it', async () => {
+    const rig = await codexRig({ answer: () => says('msg_1', 'Noted.') });
+    const captain = await rig.open(undefined, {
+        instructions: 'You are Blippy.\n',
+        policy: captainPolicy,
+    });
+    await ask(captain, 'Hello.');
+    const task = await rig.open(undefined, { agentId: 'agt_2' });
+    await ask(task, 'Hello.');
+
+    const [ofCaptain, ofTask] = rig.openAi.requests.map(({ input }) => JSON.stringify(input));
+    expect(ofCaptain?.includes('You are Blippy.')).toBe(true);
+    expect(ofCaptain?.includes('You are Codex')).toBe(false);
+    expect(ofTask).toMatch(/You are Codex.*You are a Haus Task\./u);
+});
+
+test('Tasks leave room for a Captain, and a warm session makes way for it', async () => {
+    const rig = await codexRig({ answer: () => says('msg_1', 'Noted.'), maxCodex: 4 });
+    const busy = await Promise.all(
+        ['agt_1', 'agt_2'].map((agentId) => rig.open(undefined, { agentId }))
+    );
+    const waited: number[] = [];
+    const third = rig.harness.factory(rig.launch({ agentId: 'agt_3' })).openSession({
+        onSlotWait: (ms) => waited.push(ms),
+        resumeFrom: undefined,
+        sessionId: 's',
+    });
+    const captains: RuntimeSession[] = [];
+    for (const agentId of ['cap_1', 'cap_2', 'cap_3']) {
+        const captain = await rig.open(undefined, { agentId, policy: captainPolicy });
+        await ask(captain, 'Hello.');
+        captains.push(captain);
+        await captain.detach();
+    }
+    expect(rig.harness.inUse).toBe(4);
+    expect(waited).toEqual([]);
+
+    await busy[0]?.stop();
+    await (await third).stop();
+    expect(waited).toHaveLength(1);
 });
 
 test('a session whose files are gone is refused as missing', async () => {
@@ -94,7 +175,10 @@ test('a subagent works in its Task’s process, without a slot of its own, and l
     const rig = await codexRig({
         answer: inTurn(
             () =>
-                runs('c_1', 'text(await tools.subagent({ description: "x", prompt: "Find it." }))'),
+                runs(
+                    'c_1',
+                    'text(await tools.mcp__haus__subagent({ description: "x", prompt: "Find it." }))'
+                ),
             () => says('msg_sub', 'Found it.'),
             () => says('msg_1', 'Done.')
         ),
