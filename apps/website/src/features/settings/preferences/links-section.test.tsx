@@ -20,9 +20,9 @@ describe('open links in your browser', () => {
         expect(getOpenLinksIn()).toBe('haus');
     });
 
-    test('nothing stored and anything unrecognized both mean Haus', () => {
-        expect(readOpenLinksIn({ getItem: () => null })).toBe('haus');
-        expect(readOpenLinksIn({ getItem: () => 'chrome' })).toBe('haus');
-        expect(readOpenLinksIn({ getItem: () => 'browser' })).toBe('browser');
+    test('nothing stored and anything unrecognized both mean your browser', () => {
+        expect(readOpenLinksIn({ getItem: () => null })).toBe('browser');
+        expect(readOpenLinksIn({ getItem: () => 'chrome' })).toBe('browser');
+        expect(readOpenLinksIn({ getItem: () => 'haus' })).toBe('haus');
     });
 });

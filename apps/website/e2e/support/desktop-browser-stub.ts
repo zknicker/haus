@@ -1,11 +1,12 @@
 import type { Page } from '@playwright/test';
+import type { PaneSide } from '../../src/hooks/desktop-panes/panes-model.ts';
 import type { BrowserCommand, BrowserWorkspaceState } from '../../src/lib/desktop-browser.ts';
 
 export async function installDesktopBrowserStub(page: Page) {
     await page.addInitScript((flag) => {
         if (sessionStorage.getItem(flag)) {
             for (const key of Object.keys(sessionStorage)) {
-                if (key === flag || key.startsWith('haus.desktopTabs.')) {
+                if (key === flag || key.startsWith('haus.desktopPanes.')) {
                     sessionStorage.removeItem(key);
                 }
             }
@@ -35,7 +36,7 @@ export async function installDesktopBrowserStub(page: Page) {
             state.tabs.push({
                 id: viewId,
                 url,
-                title: url === 'about:blank' ? 'New tab' : new URL(url).hostname,
+                title: new URL(url).hostname,
                 loading: false,
                 error: null,
                 faviconUrl: null,
@@ -71,8 +72,6 @@ export async function installDesktopBrowserStub(page: Page) {
         };
         const apply = (input: BrowserCommand) => {
             switch (input.kind) {
-                case 'new':
-                    return input.viewId ? openView('about:blank', input.viewId) : undefined;
                 case 'open':
                     return input.viewId
                         ? openView(input.url, input.viewId)
@@ -140,12 +139,11 @@ export async function installDesktopBrowserStub(page: Page) {
                     window.addEventListener('test:desktop-close', listener);
                     return () => window.removeEventListener('test:desktop-close', listener);
                 },
-                onNewTabRequest: (listener: () => void) => {
-                    window.addEventListener('test:desktop-new-tab', listener);
-                    return () => window.removeEventListener('test:desktop-new-tab', listener);
-                },
                 closeWindow: async () => {
                     document.documentElement.dataset.windowClosed = 'true';
+                },
+                openExternal: async (url: string) => {
+                    document.documentElement.dataset.openedExternally = url;
                 },
                 runEditCommand: async () => undefined,
                 checkForUpdate: async () => undefined,
@@ -161,14 +159,10 @@ export async function openDesktopWindow(page: Page, path: string) {
     await page.goto(`/#${path}`);
 }
 
-export async function moveTabToRightPane(page: Page, tabName: string) {
-    await page
-        .getByRole('navigation', { exact: true, name: 'Tabs' })
-        .locator('.workspace-tab')
-        .filter({ hasText: tabName })
-        .click({ button: 'right' });
-    await page.getByRole('menuitem', { name: 'Move to right pane' }).click();
-    await page
-        .getByRole('navigation', { exact: true, name: 'Right pane tabs' })
-        .waitFor({ state: 'visible' });
+export function desktopPane(page: Page, side: PaneSide) {
+    return page.locator(`[data-desktop-pane="${side}"]`);
+}
+
+export async function sendDesktopEvent(page: Page, name: 'close' | 'history') {
+    await page.evaluate((event) => window.dispatchEvent(new Event(event)), `test:desktop-${name}`);
 }

@@ -1,9 +1,14 @@
+import { AppLayout } from '@heroui-pro/react';
+import { SidebarLeftIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { createPortal } from 'react-dom';
+import { Icon } from '../../components/ui/icon.tsx';
 import { TooltipGroup } from '../../components/ui/tooltip-group.tsx';
-import { useTabId } from '../../hooks/desktop-tabs/tab-presence.ts';
-import { cn } from '../../lib/utils.ts';
+import { usePane } from '../../hooks/desktop-panes/pane-presence.ts';
+import { useAppSidebarOpen } from '../../hooks/shell/use-app-sidebar-open.ts';
+import { ClosePaneButton } from './close-pane-button.tsx';
 import { WebHistoryButtons } from './history-buttons.tsx';
+import { WindowControls } from './window-controls.tsx';
 
 type RegisterTopbar = (element: HTMLElement | null) => void;
 
@@ -21,29 +26,36 @@ export function TopbarProvider({ children }: { children: React.ReactNode }) {
 
 export function ShellTopbar() {
     const register = React.use(RegisterTopbarContext);
-    const inTab = useTabId() !== null;
+    const pane = usePane();
     return (
-        <header
-            className={cn(
-                'app-shell-band flex shrink-0 items-center gap-3 px-3',
-                inTab ? 'page-header' : 'h-[var(--app-shell-band-height)]',
-                inTab &&
-                    '[&:not(:has(>[data-topbar-slot]>:not([data-topbar-scope]):not(:empty),>[data-topbar-slot]>[data-topbar-scope]:not([hidden])>:not(:empty)))]:hidden'
-            )}
-            data-window-drag-region={inTab ? undefined : ''}
-        >
-            {inTab ? null : (
-                <TooltipGroup placement="bottom">
-                    <WebHistoryButtons />
-                </TooltipGroup>
-            )}
+        <header className="app-shell-topbar app-shell-band" data-window-drag-region="">
+            {pane === null ? <WebLead /> : null}
+            {pane === 'primary' ? <DesktopLead /> : null}
             <div
                 className="flex min-w-0 flex-1 items-center"
                 data-topbar-slot=""
                 ref={register ?? undefined}
             />
+            {pane === 'secondary' ? <ClosePaneButton /> : null}
         </header>
     );
+}
+
+function WebLead() {
+    return (
+        <>
+            <AppLayout.MenuToggle aria-label="Show sidebar">
+                <Icon aria-hidden="true" icon={SidebarLeftIcon} />
+            </AppLayout.MenuToggle>
+            <TooltipGroup placement="bottom">
+                <WebHistoryButtons />
+            </TooltipGroup>
+        </>
+    );
+}
+
+function DesktopLead() {
+    return useAppSidebarOpen() ? null : <WindowControls />;
 }
 
 export function KeptTopbarScope({

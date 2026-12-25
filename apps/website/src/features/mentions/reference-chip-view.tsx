@@ -2,7 +2,7 @@ import { Chip } from '@heroui/react';
 import type * as React from 'react';
 import { getChannelColorStyle } from '../../components/chats/channel-color-options.ts';
 import { CursorHoverCard } from '../../components/ui/cursor-hover-card.tsx';
-import { opensPlaceAttribute } from '../../hooks/desktop-tabs/tab-open-gesture.ts';
+import { opensPlaceAttribute } from '../../hooks/desktop-panes/open-gesture.ts';
 import { cn } from '../../lib/utils.ts';
 import { captainInk } from '../agents/captain-ink.ts';
 import { getMentionAppearance, MentionAppearanceIcon } from './mention-appearance.tsx';

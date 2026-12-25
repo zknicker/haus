@@ -48,13 +48,13 @@ DOM mutations 135 → 0; CPU×4: visible 177 → 149, presented 249 → 177, blo
 unchanged. The price is that nothing rides remount any more:
 
 - Every mount-time effect in the subtree must gate on presence or re-run on reveal. Render
-  differences read `useTabPresence().shown` in a leaf; imperative work reads `useViewShown()`
-  (`hooks/desktop-tabs/view-shown.ts`): listeners and rAF loops check `isShown()` when they fire,
+  differences read `usePanePresence().shown` in a leaf; imperative work reads `useViewShown()`
+  (`hooks/desktop-panes/view-shown.ts`): listeners and rAF loops check `isShown()` when they fire,
   reveal work runs from `useViewShownChange`. Each gate has a test in
   `kept-chat-view-invariants.test.tsx`; audit the subtree for new effects when adding one.
 - A hidden view must not read the shown chat's route: `HeldRoute` holds the location and route
   match it last saw (a hidden view saw `?thread=` and opened Threads for the wrong chat). A hidden
-  `<Navigate>` would navigate the shown tab; `ChatPageView` renders it only while active.
+  `<Navigate>` would navigate the shown page; `ChatPageView` renders it only while active.
 - A hidden view's queries stay observed, so it re-renders on every change it subscribes to, at
   sync priority. Agent availability flips every turn and was in the transcript's row context, so
   each send re-rendered every row of all five kept transcripts (~450 ms script per send). Rows now
@@ -109,24 +109,24 @@ Electron cold visible 102 → 40, presented 130 → 72 (results-2026-10.md).
 
 ## Shared state across kept views
 
-A context value that changes on every dispatch re-renders every kept tab. Use an external store
-with selectors and stable command functions: `hooks/desktop-tabs/desktop-tabs-store.ts`.
+A context value that changes on every dispatch re-renders every kept chat view. Use an external store
+with selectors and stable command functions: `hooks/desktop-panes/panes-store.ts`.
 
 ## Desktop is its own render profile
 
 A warm desktop channel switch rendered ~24,600 components against ~2,800 on the web, invisible to
-the web harness. Each desktop tab runs under a declarative `<Router>` (`IsolatedTabRouter`), and
+the web harness. Each desktop pane runs under a declarative `<Router>` (`IsolatedPaneRouter`), and
 stock React Router hands out a new `navigate` (so a new `setSearchParams`) there on every location
 change; the web's data router does not. Every callback built on them (reference activation,
 thread open) changed per switch, rebuilt the transcript's row context, and re-rendered every row
 in every kept view, revealed and hidden. `patches/react-router@7.13.1.patch` makes declarative
-`useNavigate` stable (`features/shell/tab-router-stability.test.tsx`): warm renders 24.8k → 2.6k,
+`useNavigate` stable (`features/shell/pane-router-stability.test.tsx`): warm renders 24.8k → 2.6k,
 warm visible 95 → 51 ms, LoAF blocking 53 → 10 ms (prod, CPU×1).
 
 - Count renders in real Electron, not just Chrome: `scripts/perf/render-audit.mjs` against a
   `HAUS_PERF_RENDER_AUDIT=1` bundle (a build-time `renderWithHooks` hook; node_modules stays
   untouched). A total far above the web's names the cascade.
-- Tab presence flips on every tab and kept-view show/hide. Id-only readers use `useTabId()`; a
+- Pane presence flips on every pane and kept-view show/hide. Side-only readers use `usePane()`; a
   large view keeps its presence read in a leaf (`ChatReadState`).
 - Never read layout in a layout effect or rAF on the switch path: each read forced a full style
   and layout (~10 ms over ~1,440 elements). Measure in a ResizeObserver callback
@@ -161,7 +161,7 @@ roots (components re-rendering with unchanged props) name new ones.
   subscription lived beside the activity snapshot; it has its own context now.
 - **Router hooks per row.** `useOpenAgentProfile` read `useParams` in every avatar. The opener is
   route-stable and handed down through the transcript render context; `useStableNavigate` keeps
-  HeroUI's router and sidebar providers from changing with the focused tab.
+  HeroUI's router and sidebar providers from changing with the focused pane.
 - **Activity hide/reveal re-ran image loading.** Radix Avatar reset its status in effect
   cleanup, so every avatar re-rendered on each desktop tab hide and reveal. Patched
   (`patches/@radix-ui%2Freact-avatar@1.2.6.patch`); `EntityAvatar` keys its root by `src`.

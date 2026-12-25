@@ -43,14 +43,7 @@ function actionsWith(runs) {
     };
 }
 
-const allTabs = {
-    duplicate: true,
-    moveToNewWindow: true,
-    moveToOtherPane: true,
-    selectOther: true,
-};
-
-test('the Tab menu sits between Go and Window and runs shared window actions', () => {
+test('the menu bar runs File, Edit, View, Go, Window, Developer, Help', () => {
     const h = harness();
     const labels = h.installed.at(-1).map((item) => item.label ?? item.role);
     expect(labels).toEqual([
@@ -59,72 +52,41 @@ test('the Tab menu sits between Go and Window and runs shared window actions', (
         'Edit',
         'View',
         'Go',
-        'Tab',
         'windowMenu',
         'Developer',
         'help',
     ]);
-    const tabItems = h.submenu('Tab').filter((item) => item.label);
-    expect(tabItems.map((item) => [item.label, item.accelerator])).toEqual([
-        ['Select Next Tab', 'Alt+CmdOrCtrl+Right'],
-        ['Select Previous Tab', 'Alt+CmdOrCtrl+Left'],
-        ['Duplicate Tab', undefined],
-        ['Move Tab to New Window', undefined],
-        ['Move Tab to Other Pane', undefined],
+});
+
+test('File starts a task, opens a window, and closes the pane or the window', () => {
+    const h = harness();
+    const items = h.submenu('File').filter((item) => item.label);
+    expect(items.map((item) => [item.label, item.accelerator])).toEqual([
+        ['New Task', 'CmdOrCtrl+N'],
+        ['New Window', 'CmdOrCtrl+Shift+N'],
+        ['Close', 'CmdOrCtrl+W'],
+        ['Close Window', 'CmdOrCtrl+Shift+W'],
     ]);
-    for (const item of tabItems) {
+    for (const item of items) {
         item.click();
     }
-    expect(h.runs).toEqual([
-        'next-tab',
-        'previous-tab',
-        'duplicate-tab',
-        'move-tab-to-new-window',
-        'move-tab-to-other-pane',
-    ]);
+    expect(h.runs).toEqual(['new-task', 'new-window', 'close', 'close-window']);
 });
 
-test('⌘N starts a task and ⇧⌘N opens a window', () => {
-    const h = harness();
-    const task = h.item('File', 'New Task');
-    const window = h.item('File', 'New Window');
-    expect([task.accelerator, window.accelerator]).toEqual(['CmdOrCtrl+N', 'CmdOrCtrl+Shift+N']);
-    task.click();
-    window.click();
-    expect(h.runs).toEqual(['new-task', 'new-window']);
-});
-
-test('Tab items follow the focused window’s report and stay disabled before one', () => {
-    const h = harness();
-    const one = {};
-    const two = {};
-    h.focus(one);
-    expect(
-        h
-            .submenu('Tab')
-            .filter((item) => item.label)
-            .every((item) => !item.enabled)
-    ).toBe(true);
-    h.menu.report(one, { tabs: { ...allTabs, moveToNewWindow: false } });
-    expect(h.item('Tab', 'Duplicate Tab').enabled).toBe(true);
-    expect(h.item('Tab', 'Move Tab to New Window').enabled).toBe(false);
-    h.menu.report(two, { tabs: allTabs });
-    expect(h.item('Tab', 'Move Tab to New Window').enabled).toBe(false);
-    h.focus(two);
-    expect(h.item('Tab', 'Move Tab to New Window').enabled).toBe(true);
-});
-
-test('View carries Reload Page and a sidebar toggle labelled by the sidebar’s state', () => {
+test('View carries Reload Page and a sidebar toggle labelled by the focused window’s sidebar', () => {
     const h = harness();
     const window = {};
+    const other = {};
     h.focus(window);
     expect(h.item('View', 'Reload Page').accelerator).toBe('CmdOrCtrl+R');
     expect(h.item('View', 'Hide Sidebar').enabled).toBe(false);
     h.menu.report(window, { sidebarOpen: false });
     const show = h.item('View', 'Show Sidebar');
     expect(show).toMatchObject({ accelerator: 'Ctrl+Cmd+S', enabled: true });
-    h.menu.report(window, { tabs: allTabs });
+    h.menu.report(other, { sidebarOpen: true });
     expect(h.item('View', 'Show Sidebar')).toBeDefined();
+    h.focus(other);
+    expect(h.item('View', 'Hide Sidebar').enabled).toBe(true);
     show.click();
     h.item('View', 'Reload Page').click();
     expect(h.runs).toEqual(['toggle-sidebar', 'reload']);
@@ -138,7 +100,7 @@ test('an unchanged state does not rebuild the menu; a malformed report throws', 
     const count = h.installed.length;
     h.menu.report(window, { sidebarOpen: true });
     expect(h.installed).toHaveLength(count);
-    expect(() => h.menu.report(window, { tabs: { duplicate: 'yes' } })).toThrow();
+    expect(() => h.menu.report(window, { sidebarOpen: 'yes' })).toThrow();
     expect(() => h.menu.report(window, null)).toThrow();
 });
 

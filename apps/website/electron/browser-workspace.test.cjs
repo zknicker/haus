@@ -41,6 +41,7 @@ describe('desktop browser workspace', () => {
         const view = [...window.children][0];
         expect(view.options.webPreferences).toEqual({
             session: browserSession,
+            focusOnNavigation: true,
             nodeIntegration: false,
             contextIsolation: true,
             sandbox: true,
@@ -165,7 +166,7 @@ describe('desktop browser workspace', () => {
         workspace.command({ kind: 'close', id: 'two' });
         expect(window.webContents.calls).toEqual(['focus']);
     });
-    test('App-window links ask the App for a tab instead of opening a view', () => {
+    test('App-window links ask the App to place the page instead of opening a view', () => {
         const { workspace, window } = fixture();
         open(workspace, 'https://example.com', 'one');
         const contents = [...window.children][0].webContents;

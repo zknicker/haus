@@ -7,10 +7,10 @@ import {
 } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
+import { useCollapsed } from '../../hooks/shell/use-collapsed.ts';
 import { CaptainFolderMenuContext } from './captain-folder-menu.tsx';
 import type { CaptainFolderGroup as Folder } from './captain-groups.ts';
 import { CapySectionHeader } from './capy-section.tsx';
-import { useFolderCollapsed } from './use-folder-collapsed.ts';
 
 export function CaptainFolderGroup({
     children,
@@ -20,7 +20,7 @@ export function CaptainFolderGroup({
     folder: Folder;
 }) {
     const menu = React.use(CaptainFolderMenuContext);
-    const [collapsed, toggle] = useFolderCollapsed(folder.id);
+    const [collapsed, toggle] = useCollapsed(`haus.sidebar.captain-folder-collapsed.${folder.id}`);
     const labelId = React.useId();
     const onAction = (key: React.Key) => {
         if (key === 'rename') {

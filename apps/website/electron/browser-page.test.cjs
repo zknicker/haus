@@ -54,7 +54,7 @@ describe('page context menu', () => {
                 contents,
                 inspect: false,
                 openExternal: async (url) => log.push(['external', url]),
-                openTab: (url, options) => log.push(['tab', url, options]),
+                openPage: (url, options) => log.push(['page', url, options]),
             },
         };
     };
@@ -74,11 +74,11 @@ describe('page context menu', () => {
         item(dev, 'Inspect Element').click();
         expect(log).toEqual([['inspect', 1, 2]]);
     });
-    test('links open in a background tab, the default browser, or the clipboard', () => {
+    test('links open on the right, in the default browser, or copy to the clipboard', () => {
         const { actions, log } = services();
         const template = browserPageMenuTemplate({ linkURL: 'https://example.com/a' }, actions);
         expect(labels(template)).toEqual([
-            'Open Link in New Tab',
+            'Open Link on the Right',
             'Open Link in Default Browser',
             'Copy Link Address',
         ]);
@@ -86,12 +86,12 @@ describe('page context menu', () => {
             entry.click();
         }
         expect(log).toEqual([
-            ['tab', 'https://example.com/a', { background: true }],
+            ['page', 'https://example.com/a', { background: true }],
             ['external', 'https://example.com/a'],
             ['clipboard', 'https://example.com/a'],
         ]);
         const script = browserPageMenuTemplate({ linkURL: 'javascript:alert(1)' }, actions);
-        expect(item(script, 'Open Link in New Tab').enabled).toBe(false);
+        expect(item(script, 'Open Link on the Right').enabled).toBe(false);
         expect(item(script, 'Open Link in Default Browser').enabled).toBe(false);
     });
     test('selections copy or search Google, and images copy or open', () => {
@@ -104,7 +104,7 @@ describe('page context menu', () => {
         ]);
         selection[1].click();
         expect(log.at(-1)).toEqual([
-            'tab',
+            'page',
             `https://www.google.com/search?q=${encodeURIComponent(long)}`,
             { background: false },
         ]);
@@ -112,7 +112,7 @@ describe('page context menu', () => {
             { mediaType: 'image', srcURL: 'data:image/png;base64,AA', x: 5, y: 6 },
             actions
         );
-        expect(labels(image)).toEqual(['Open Image in New Tab', 'Copy Image']);
+        expect(labels(image)).toEqual(['Open Image on the Right', 'Copy Image']);
         expect(image[0].enabled).toBe(false);
         image[1].click();
         expect(log.at(-1)).toEqual(['copyImageAt', 5, 6]);
@@ -135,14 +135,14 @@ describe('window actions', () => {
     };
     test('reload acts on the selected page only and never reloads the App', () => {
         const win = window();
-        const workspace = { pageAction: () => false, hasActiveTab: () => false };
+        const workspace = { pageAction: () => false, hasFocusedPage: () => false };
         runBrowserWindowAction(win, workspace, 'reload');
         runBrowserWindowAction(win, null, 'hard-reload');
         expect(win.webContents.calls).toEqual([]);
         const handled = [];
         runBrowserWindowAction(
             win,
-            { pageAction: (action) => handled.push(action) > 0, hasActiveTab: () => true },
+            { pageAction: (action) => handled.push(action) > 0, hasFocusedPage: () => true },
             'zoom-in'
         );
         expect(handled).toEqual(['zoom-in']);
@@ -159,22 +159,20 @@ describe('window actions', () => {
     });
     test('find goes to the page find bar with a selected page, otherwise to Search', () => {
         const win = window();
-        runBrowserWindowAction(win, { hasActiveTab: () => false }, 'find');
-        runBrowserWindowAction(win, { hasActiveTab: () => true }, 'find');
-        runBrowserWindowAction(win, null, 'reopen-tab');
-        runBrowserWindowAction(win, null, 'new-tab');
-        runBrowserWindowAction(win, null, 'close-tab');
+        runBrowserWindowAction(win, { hasFocusedPage: () => false }, 'find');
+        runBrowserWindowAction(win, { hasFocusedPage: () => true }, 'find');
+        runBrowserWindowAction(win, null, 'new-task');
+        runBrowserWindowAction(win, null, 'close');
         runBrowserWindowAction(win, null, 'settings');
         expect(win.webContents.sent).toEqual([
             ['desktop:search:open', undefined],
             ['desktop:browser:shortcut', 'find'],
-            ['desktop:browser:shortcut', 'reopen-tab'],
-            ['desktop:window:new-tab', undefined],
+            ['desktop:browser:shortcut', 'new-task'],
             ['desktop:window:close-request', undefined],
             ['desktop:settings:open', undefined],
         ]);
         win.webContents.isCrashed = () => true;
-        runBrowserWindowAction(win, null, 'close-tab');
+        runBrowserWindowAction(win, null, 'close');
         expect(win.webContents.calls.at(-1)).toBe('window-close');
     });
 });

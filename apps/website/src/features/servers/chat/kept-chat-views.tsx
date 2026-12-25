@@ -2,11 +2,14 @@ import { QueryClientContext } from '@tanstack/react-query';
 import * as React from 'react';
 import { UNSAFE_LocationContext, UNSAFE_RouteContext } from 'react-router-dom';
 import {
-    type TabPresence,
-    TabPresenceContext,
-    useTabPresence,
-} from '../../../hooks/desktop-tabs/tab-presence.ts';
-import { createViewShownSource, ViewShownContext } from '../../../hooks/desktop-tabs/view-shown.ts';
+    type PanePresence,
+    PanePresenceContext,
+    usePanePresence,
+} from '../../../hooks/desktop-panes/pane-presence.ts';
+import {
+    createViewShownSource,
+    ViewShownContext,
+} from '../../../hooks/desktop-panes/view-shown.ts';
 import { ChatMessageSubscriptionContext } from '../../../hooks/servers/use-chat-message.ts';
 import { subscribeChatPurges } from '../../../lib/targeted-read-coalescer.ts';
 import { cn } from '../../../lib/utils.ts';
@@ -84,9 +87,9 @@ function KeptChatView({ active, children }: { active: boolean; children: React.R
 }
 
 function KeptChatPresence({ active, children }: { active: boolean; children: React.ReactNode }) {
-    const presence = useTabPresence();
+    const presence = usePanePresence();
     const shown = active && presence.shown;
-    const value = React.useMemo<TabPresence>(
+    const value = React.useMemo<PanePresence>(
         () => (active ? presence : { ...presence, focusedPane: false, shown: false }),
         [active, presence]
     );
@@ -98,13 +101,13 @@ function KeptChatPresence({ active, children }: { active: boolean; children: Rea
         viewShown.notify(shown);
     }, [shown, viewShown]);
     return (
-        <TabPresenceContext value={value}>
+        <PanePresenceContext value={value}>
             <ViewShownContext value={viewShown}>
                 <ChatMessageSubscriptionContext value={shown}>
                     {children}
                 </ChatMessageSubscriptionContext>
             </ViewShownContext>
-        </TabPresenceContext>
+        </PanePresenceContext>
     );
 }
 

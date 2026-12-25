@@ -4,11 +4,18 @@ import { devServerPortSchema } from './dev-servers.ts';
 
 export const liveSurfaceSchema = z.enum(['browser', 'desktop']);
 export type LiveSurface = z.infer<typeof liveSurfaceSchema>;
+export const liveSizeSchema = z.object({
+    height: z.int().min(200).max(4096),
+    scale: z.number().min(1).max(2),
+    width: z.int().min(200).max(4096),
+});
+export type LiveSize = z.infer<typeof liveSizeSchema>;
 export const liveViewSchema = z.discriminatedUnion('surface', [
     z.object({ agentId: idSchema, surface: liveSurfaceSchema }),
     z.object({
         agentId: idSchema,
         port: devServerPortSchema,
+        size: liveSizeSchema.optional(),
         surface: z.literal('dev-server'),
     }),
 ]);
@@ -50,6 +57,7 @@ export const liveActionSchema = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('switch') }),
     z.object({ kind: z.literal('keepalive') }),
     z.object({ kind: z.literal('input'), event: liveInputSchema }),
+    liveSizeSchema.extend({ kind: z.literal('resize') }),
 ]);
 export type LiveAction = z.infer<typeof liveActionSchema>;
 export const liveCommandSchema = z.object({

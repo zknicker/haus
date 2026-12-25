@@ -6,7 +6,6 @@ import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
 import { useSignOut } from '../auth/use-sign-out.ts';
 import { humanDisplayName } from '../servers/human-identity.ts';
-import { shellRailItemClassName } from '../shell/shell-rail.tsx';
 import { useHausUpdate } from '../updates/use-haus-update.ts';
 
 export const CapyAccountMenu = React.memo(function CapyAccountMenu({
@@ -23,16 +22,10 @@ export const CapyAccountMenu = React.memo(function CapyAccountMenu({
     const signOut = useSignOut();
     return (
         <Dropdown onOpenChange={(open) => open && onPreloadSettings()}>
-            <Button
-                aria-label="Account"
-                className={shellRailItemClassName}
-                isIconOnly
-                size="sm"
-                variant="ghost"
-            >
+            <Button aria-label="Account" className="capy-account" size="sm" variant="ghost">
                 <ViewerFace serverId={serverId} />
             </Button>
-            <Dropdown.Popover placement="right bottom">
+            <Dropdown.Popover placement="top start">
                 <Dropdown.Menu
                     aria-label="Account"
                     disabledKeys={['version']}
@@ -69,7 +62,12 @@ export function ViewerFace({ serverId }: { serverId: string }) {
         { serverId },
         { ...queryPolicy.syncedSnapshot, select: selectViewerFace }
     ).data;
-    return viewer ? <EntityAvatar name={viewer.name} size={24} src={viewer.avatarUrl} /> : null;
+    return viewer ? (
+        <>
+            <EntityAvatar name={viewer.name} size={24} src={viewer.avatarUrl} />
+            <span className="capy-account__name">{viewer.name}</span>
+        </>
+    ) : null;
 }
 
 function VersionItem() {

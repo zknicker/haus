@@ -47,7 +47,7 @@ export function ComputerPage({
                     />
                 </PageTopbar>
             ) : null}
-            <main className="min-w-0 flex-1 overflow-y-auto">
+            <main className="min-w-0 flex-1 overflow-y-auto" data-page-scroll="">
                 {computers.error && !computers.data ? (
                     <SettingsPageColumn>
                         <SettingsEmptyState

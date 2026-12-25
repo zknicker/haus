@@ -75,14 +75,16 @@ describe('haus issue', () => {
         );
     });
 
-    test('create --project files on another board for the named Captain', async () => {
+    test('create --project files on another board for the named Captain, with the message that asked', async () => {
         const stub = issueHarness(() => ({ issue: { ...issue, code: 'TECH-4' } }));
         await stub.exec(
             runIssueCreate,
             args({
                 values: {
                     '--assignee': '@forge',
+                    '--from': '1a2b3c4d',
                     '--project': 'TECH',
+                    '--target': '#product',
                     '--title': 'Fix pagination',
                 },
             })
@@ -90,7 +92,9 @@ describe('haus issue', () => {
         expect(stub.calls[0]?.input?.body).toEqual({
             assignee: '@forge',
             description: 'From stdin',
+            from: '1a2b3c4d',
             project: 'TECH',
+            target: '#product',
             title: 'Fix pagination',
         });
     });

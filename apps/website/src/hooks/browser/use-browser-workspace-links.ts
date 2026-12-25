@@ -1,11 +1,12 @@
 import * as React from 'react';
-import { clickTabId } from '../../features/shell/desktop-open-clicks.ts';
+import { clickPane } from '../../features/shell/desktop-open-clicks.ts';
 import { getDesktopBridge } from '../../lib/desktop-bridge.ts';
-import { type OpenGesture, openIntentFromEvent } from '../desktop-tabs/tab-open-gesture.ts';
+import { type OpenGesture, openIntentFromEvent } from '../desktop-panes/open-gesture.ts';
+import type { PaneSide } from '../desktop-panes/panes-model.ts';
 import { getOpenLinksIn } from './open-links-preference.ts';
 
 export interface WebLinkOpen {
-    fromTabId: string | null;
+    from: PaneSide | null;
     gesture: OpenGesture;
     url: string;
 }
@@ -61,7 +62,7 @@ export function webLinkOpen(
         return null;
     }
     return {
-        fromTabId: clickTabId(event),
+        from: clickPane(event),
         gesture: openIntentFromEvent(event),
         url: url.href,
     } satisfies WebLinkOpen | null;

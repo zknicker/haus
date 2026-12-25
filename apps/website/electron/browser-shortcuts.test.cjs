@@ -24,14 +24,14 @@ test('keys pressed in an isolated website run the shared action and never reach 
         return prevented;
     };
     expect(press(key('l', { meta: true }))).toBe(true);
-    expect(press(key('T', { meta: true, shift: true }))).toBe(true);
+    expect(press(key('R', { meta: true, shift: true }))).toBe(true);
     expect(press(key('Escape'))).toBe(false);
     contents.isLoading = () => true;
     expect(press(key('Escape'))).toBe(true);
     expect(press(key('a'))).toBe(false);
     expect(press(key('w', { control: true }))).toBe(false);
-    expect(press(key('t', { control: true }))).toBe(false);
-    expect(actions).toEqual(['address', 'reopen-tab', 'stop']);
+    expect(press(key('t', { meta: true }))).toBe(false);
+    expect(actions).toEqual(['address', 'hard-reload', 'stop']);
 });
 
 test('browser shortcuts map Chrome keys and leave ordinary website input alone', () => {
@@ -39,8 +39,6 @@ test('browser shortcuts map Chrome keys and leave ordinary website input alone',
     expect(browserShortcut(key('r'))).toBeNull();
     expect(browserShortcut({ type: 'keyUp', key: 'l', meta: true })).toBeNull();
     expect(browserShortcut(key('l', { meta: true, alt: true }))).toBeNull();
-    expect(browserShortcut(key('Tab', { control: true, shift: true }))).toBe('previous-tab');
-    expect(browserShortcut(key('9', { meta: true }))).toBe('tab-9');
     expect(browserShortcut(key('r', { meta: true }))).toBe('reload');
     expect(browserShortcut(key('R', { meta: true, shift: true }))).toBe('hard-reload');
     expect(browserShortcut(key('f', { meta: true }))).toBe('find');
@@ -50,45 +48,40 @@ test('browser shortcuts map Chrome keys and leave ordinary website input alone',
     expect(browserShortcut(key('+', { meta: true, shift: true }))).toBe('zoom-in');
     expect(browserShortcut(key('-', { meta: true }))).toBe('zoom-out');
     expect(browserShortcut(key('0', { meta: true }))).toBe('zoom-reset');
-    expect(browserShortcut(key('t', { meta: true }))).toBe('new-tab');
-    expect(browserShortcut(key('w', { meta: true }))).toBe('close-tab');
+    expect(browserShortcut(key('w', { meta: true }))).toBe('close');
     expect(browserShortcut(key(',', { meta: true }))).toBe('settings');
     expect(browserShortcut(key('W', { meta: true, shift: true }))).toBe('close-window');
-    expect(browserShortcut(key('{', { meta: true, shift: true, code: 'BracketLeft' }))).toBe(
-        'previous-tab'
-    );
-    expect(browserShortcut(key('}', { meta: true, shift: true }))).toBe('next-tab');
     expect(browserShortcut(key('[', { meta: true }))).toBeNull();
     expect(browserShortcut(key('Escape', { meta: true }))).toBeNull();
-    for (const action of [
-        'find',
-        'new-tab',
-        'close-tab',
-        'close-window',
-        'reopen-tab',
-        'settings',
-        'zoom-in',
-        'reload',
-    ]) {
+    for (const action of ['find', 'close', 'close-window', 'settings', 'zoom-in', 'reload']) {
         expect(appMenuShortcuts.has(action)).toBe(true);
     }
     expect(appMenuShortcuts.has('hard-reload')).toBe(false);
-    expect(browserShortcut(key('ArrowRight', { alt: true, meta: true }))).toBe('next-tab');
-    expect(browserShortcut(key('ArrowLeft', { alt: true, meta: true }))).toBe('previous-tab');
-    expect(browserShortcut(key('ArrowLeft', { alt: true, meta: true, shift: true }))).toBeNull();
-    expect(browserShortcut(key('t', { alt: true, meta: true }))).toBeNull();
+});
+
+test('a page keeps the keys browsers give to tabs', () => {
+    for (const [value, modifiers] of [
+        ['t', { meta: true }],
+        ['T', { meta: true, shift: true }],
+        ['1', { meta: true }],
+        ['{', { code: 'BracketLeft', meta: true, shift: true }],
+        ['ArrowRight', { alt: true, meta: true }],
+        ['Tab', { control: true }],
+    ]) {
+        expect(browserShortcutOn(key(value, modifiers), 'darwin')).toBeNull();
+    }
 });
 
 test('Control is the command key off macOS only', () => {
-    for (const letter of ['w', 't', 'l', '1']) {
+    for (const letter of ['w', 'l', 'r']) {
         expect(browserShortcutOn(key(letter, { control: true }), 'darwin')).toBeNull();
         expect(browserShortcutOn(key(letter, { meta: true }), 'linux')).toBeNull();
     }
-    expect(browserShortcutOn(key('w', { control: true }), 'win32')).toBe('close-tab');
-    expect(browserShortcutOn(key('T', { control: true, shift: true }), 'linux')).toBe('reopen-tab');
-    expect(browserShortcutOn(key('w', { meta: true }), 'darwin')).toBe('close-tab');
+    expect(browserShortcutOn(key('w', { control: true }), 'win32')).toBe('close');
+    expect(browserShortcutOn(key('W', { control: true, shift: true }), 'linux')).toBe(
+        'close-window'
+    );
+    expect(browserShortcutOn(key('w', { meta: true }), 'darwin')).toBe('close');
     expect(browserShortcutOn(key('f', { meta: true, control: true }), 'darwin')).toBeNull();
-    expect(browserShortcutOn(key('Tab', { control: true }), 'darwin')).toBe('next-tab');
-    expect(browserShortcutOn(key('Tab', { control: true }), 'linux')).toBe('next-tab');
     expect(browserShortcutOn(key('Escape', { control: true }), 'darwin')).toBeNull();
 });

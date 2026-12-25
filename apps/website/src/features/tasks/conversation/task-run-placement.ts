@@ -19,6 +19,7 @@ export interface TaskWorkStretch {
 
 export interface TaskRunPlacement {
     readonly beforeMessage: ReadonlyMap<string, readonly TaskWorkStretch[]>;
+    readonly disconnectedAgain: ReadonlySet<string>;
     readonly inTurn: ReadonlyMap<string, TaskWorkStretch>;
     readonly outlineRunIds: readonly string[];
     readonly trailing: readonly TaskWorkStretch[];
@@ -26,6 +27,7 @@ export interface TaskRunPlacement {
 
 export const emptyTaskRunPlacement: TaskRunPlacement = {
     beforeMessage: new Map(),
+    disconnectedAgain: new Set(),
     inTurn: new Map(),
     outlineRunIds: [],
     trailing: [],
@@ -76,6 +78,9 @@ export function placeTaskRuns(input: {
     }
     const placement: TaskRunPlacement = {
         beforeMessage,
+        disconnectedAgain: new Set(
+            [...beforeMessage.values(), trailing].flatMap(readDisconnectedAgain)
+        ),
         inTurn,
         outlineRunIds: shown
             .flatMap((run) => (run.status === 'running' ? [] : [run.runId]))
@@ -83,6 +88,14 @@ export function placeTaskRuns(input: {
         trailing,
     };
     return placement;
+}
+
+function readDisconnectedAgain(stretches: readonly TaskWorkStretch[]) {
+    return stretches.flatMap(({ run }) => (isDisconnected(run) ? [run.runId] : [])).slice(0, -1);
+}
+
+function isDisconnected(run: TaskRun) {
+    return run.status === 'failed' && run.failureKind === 'authentication';
 }
 
 export function readTurnBreaks(

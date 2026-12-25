@@ -3,6 +3,7 @@ import type { ComposerAttachment } from '../servers/chat/chat-draft-attachments.
 
 export interface HomeAsk {
     attachments: readonly ComposerAttachment[];
+    captainId: null | string;
     computerId: null | string;
     model: string;
     projectChatId: string;
@@ -16,6 +17,7 @@ export interface HomeAsk {
 export function planHomeTask(ask: HomeAsk, attachmentIds: string[]) {
     return {
         ...(attachmentIds.length > 0 ? { attachmentIds } : {}),
+        ...(ask.captainId ? { captainId: ask.captainId } : {}),
         ...(ask.computerId ? { computerId: ask.computerId } : {}),
         model: ask.model,
         projectId: ask.projectChatId,

@@ -36,7 +36,6 @@ export async function pullAgentEvents(db: HausDatabase, runner: ResolvedRunner) 
         const messages: Array<{
             message: Awaited<ReturnType<typeof resolveAgentMessage>>;
             target: string;
-            taskFollowReactivated?: boolean;
         }> = [];
         const automations: AgentAutomationEvent[] = [];
         for (const row of selected) {
@@ -56,7 +55,6 @@ export async function pullAgentEvents(db: HausDatabase, runner: ResolvedRunner) 
             messages.push({
                 message: await resolveAgentMessage(tx, runner, row.dedupeKey),
                 target,
-                ...(row.taskFollowReactivated ? { taskFollowReactivated: true } : {}),
             });
         }
         await attachQueuedItemsToRun(tx, {

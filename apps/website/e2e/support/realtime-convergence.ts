@@ -1,7 +1,8 @@
 import type { Page, Route } from '@playwright/test';
+import { sendDesktopEvent } from './desktop-browser-stub.ts';
 import { captainsProjectId } from './project.ts';
 import type { RealtimeProxy } from './realtime-proxy.ts';
-import { type createRealtimeScene, showTab, tabs, visibleSurface } from './realtime-scene.ts';
+import { type createRealtimeScene, showChat, visibleSurface } from './realtime-scene.ts';
 import { expect } from './test.ts';
 
 type Scene = Awaited<ReturnType<typeof createRealtimeScene>>;
@@ -22,7 +23,7 @@ export async function expectStaleEntityReadLoses(page: Page, scene: Scene) {
         }
         await route.continue();
     });
-    await showTab(page, 'product');
+    await showChat(page, 'product');
     const react = (emoji: string, remove = false) =>
         scene.client.chat.react.mutate({ emoji, messageId, remove, serverId: scene.server.id });
 
@@ -39,7 +40,7 @@ export async function expectStaleEntityReadLoses(page: Page, scene: Scene) {
 }
 
 export async function expectEventsConverge(page: Page, scene: Scene, proxy: RealtimeProxy) {
-    await showTab(page, 'all');
+    await showChat(page, 'all');
     proxy.duplicateNext('chat.onMessageCreated');
     await scene.changes.allReply('A reply exactly once', 'converge-duplicate');
     await expect(visibleSurface(page).getByText('A reply exactly once')).toHaveCount(1, {
@@ -48,7 +49,7 @@ export async function expectEventsConverge(page: Page, scene: Scene, proxy: Real
     await page.waitForTimeout(500);
     await expect(visibleSurface(page).getByText('A reply exactly once')).toHaveCount(1);
 
-    await showTab(page, 'product');
+    await showChat(page, 'product');
     proxy.reverseNextPair('chat.onMessageReactionUpdated');
     const react = (emoji: string, remove = false) =>
         scene.client.chat.react.mutate({
@@ -66,7 +67,7 @@ export async function expectEventsConverge(page: Page, scene: Scene, proxy: Real
 }
 
 export async function expectDeletedChatPurged(page: Page, scene: Scene) {
-    await showTab(page, 'all');
+    await showChat(page, 'all');
     const captains = await captainsProjectId(scene.client, scene.server.id);
     for (const agentId of scene.homedAgentIds) {
         await scene.client.agent.setHome.mutate({
@@ -83,7 +84,8 @@ export async function expectDeletedChatPurged(page: Page, scene: Scene) {
     await expect(page.getByRole('row', { exact: true, name: 'product' })).toHaveCount(0, {
         timeout: 15_000,
     });
-    await tabs(page).nth(0).getByRole('button').first().click();
+    await sendDesktopEvent(page, 'history');
+    await expect(page.getByRole('textbox', { name: 'Message all' })).toBeHidden();
     await expect(
         page.locator('[data-slot="chat-surface"]').getByText('Product anchor for inline replies')
     ).toHaveCount(0, { timeout: 15_000 });

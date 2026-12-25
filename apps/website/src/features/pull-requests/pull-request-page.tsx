@@ -95,7 +95,7 @@ function PullRequestContent({
 }) {
     const task = owningTask(page.tasks);
     return (
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto" data-page-scroll="">
             <PageColumn className="max-w-4xl">
                 <PullRequestHeader page={page} />
                 <PullRequestStatus onCheckAgain={onCheckAgain} page={page} task={task} />

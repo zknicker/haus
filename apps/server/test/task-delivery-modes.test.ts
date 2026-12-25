@@ -159,6 +159,86 @@ test('only a Task’s own Captain messages it; another Captain and a crew siblin
     ).toMatchObject({ status: 200 });
 });
 
+test('a Captain messages a Task a person started under it, and no other Captain does', async () => {
+    const { task } = await fixture.owner.trpc.task.start.mutate({
+        captainId: fixture.orbitAgentId,
+        computerId: fixture.computerId,
+        model: 'gpt-5.6-sol',
+        projectId: fixture.channelId,
+        prompt: 'Fix the importer',
+        requestId: 'req-captain-sends',
+        serverId: fixture.serverId,
+    });
+    const send = (runner: { token: string }) =>
+        call(runner, '/api/agent/tasks/send', { body: 'Keep the old ids.', task: task.shortId });
+    expect(await send(orbit)).toMatchObject({ status: 200 });
+    expect(await send(peer)).toMatchObject({
+        body: {
+            code: 'TASK_SEND_NOT_CAPTAIN',
+            message: expect.stringContaining("Only this Task's Captain"),
+        },
+        status: 403,
+    });
+    expect(
+        await fixture.harness.sql`
+            select content from agent_inbox where agent_id = ${task.agentId} order by created_at
+        `
+    ).toEqual([{ content: 'Fix the importer' }, { content: 'Keep the old ids.' }]);
+
+    const alone = await fixture.owner.trpc.task.start.mutate({
+        computerId: fixture.computerId,
+        model: 'gpt-5.6-sol',
+        projectId: fixture.channelId,
+        prompt: 'Fix the exporter',
+        requestId: 'req-no-captain',
+        serverId: fixture.serverId,
+    });
+    expect(
+        await call(orbit, '/api/agent/tasks/send', { body: 'Hi.', task: alone.task.shortId })
+    ).toMatchObject({
+        body: { message: expect.stringContaining('This Task has no Captain') },
+        status: 403,
+    });
+});
+
+test('a Task’s own message can @mention the Captain it was started under', async () => {
+    const { task } = await fixture.owner.trpc.task.start.mutate({
+        captainId: fixture.orbitAgentId,
+        computerId: fixture.computerId,
+        model: 'gpt-5.6-sol',
+        projectId: fixture.channelId,
+        prompt: 'Fix the scheduler',
+        requestId: 'req-task-mentions',
+        serverId: fixture.serverId,
+    });
+    const asTask = await fixture.mintRunner(
+        'run_delivery_modes_mention',
+        task.agentId ?? '',
+        task.chatId ?? '',
+        false
+    );
+    const target = `task:${task.shortId}`;
+    const send = { content: '@orbit is the old schedule still used?', nonce: 'mention', target };
+    const first = await call(asTask, '/api/agent/messages/send', send);
+    const sent =
+        first.body.state === 'held'
+            ? await call(asTask, '/api/agent/messages/send', {
+                  nonce: 'mention-again',
+                  sendDraft: true,
+                  target,
+              })
+            : first;
+    expect(sent.status).toBe(200);
+    expect(
+        await fixture.harness.sql`
+            select content, mentioned from agent_inbox
+            where agent_id = ${fixture.orbitAgentId} and chat_id = ${task.chatId}
+        `
+    ).toEqual([
+        { content: expect.stringContaining('is the old schedule still used?'), mentioned: true },
+    ]);
+});
+
 async function startCrew(runner: { token: string }, brief: string) {
     const reply = await call(runner, '/api/agent/tasks/start', {
         brief,

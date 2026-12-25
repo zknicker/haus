@@ -5,13 +5,18 @@ const { installBrowserPageLinks } = require('./browser-page-links.cjs');
 const { installBrowserPageMenu } = require('./browser-page-menu.cjs');
 const { trackBrowserTabState } = require('./browser-tab-state.cjs');
 
-function createBrowserView(host, url, { WebContentsView, browserSession, page, webContents }) {
+function createBrowserView(
+    host,
+    url,
+    { WebContentsView, browserSession, page, takesFocus = true, webContents }
+) {
     const view = new WebContentsView(
         webContents
             ? { webContents }
             : {
                   webPreferences: {
                       session: browserSession,
+                      focusOnNavigation: takesFocus,
                       nodeIntegration: false,
                       contextIsolation: true,
                       sandbox: true,
@@ -32,32 +37,31 @@ function createBrowserView(host, url, { WebContentsView, browserSession, page, w
         find: null,
     };
     const contents = view.webContents;
-    const entry = { host, view, state, load: () => undefined };
-    const publish = () => entry.host.publish();
-    const openTab = (target, options) => entry.host.requestOpen(target, options);
-    installBrowserShortcuts(contents, (action) => entry.host.runShortcut(action));
+    const entry = { view, state, load: () => undefined };
+    const { openPopup, publish, requestOpen: openPage } = host;
+    installBrowserShortcuts(contents, host.runShortcut);
     trackBrowserTabState(contents, state, {
         fallbackUrl: url,
-        isLive: () => entry.host.isLive(entry),
+        isLive: () => host.isLive(entry),
         publish,
     });
     installBrowserPageLinks(contents, {
         openExternal: page.openExternal,
-        openPopup: (target, options) => entry.host.openPopup(target, options),
-        openTab,
+        openPage,
+        openPopup,
         onNavigate: () => {
             state.error = null;
         },
     });
-    installBrowserPageMenu(contents, () => entry.host.window, { ...page, openTab });
-    contents.on('focus', () => entry.host.onFocus());
-    contents.once('destroyed', () => entry.host.onClosed(entry));
+    installBrowserPageMenu(contents, host.window, { ...page, openPage });
+    contents.on('focus', host.onFocus);
+    contents.once('destroyed', () => host.onClosed(entry));
     if (webContents) {
         return entry;
     }
     entry.load = () =>
         contents.loadURL(url).catch((error) => {
-            if (entry.host.isLive(entry) && error.code !== 'ERR_ABORTED') {
+            if (host.isLive(entry) && error.code !== 'ERR_ABORTED') {
                 state.error = error.message;
                 state.loading = false;
                 publish();

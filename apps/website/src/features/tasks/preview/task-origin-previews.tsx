@@ -6,7 +6,7 @@ import {
     hausHoverCardClassName,
 } from '../../../components/ui/cursor-hover-card.tsx';
 import { Icon } from '../../../components/ui/icon.tsx';
-import { opensPlace } from '../../../hooks/desktop-tabs/tab-open-gesture.ts';
+import { opensPlace } from '../../../hooks/desktop-panes/open-gesture.ts';
 import { useActiveTask } from '../../../hooks/tasks/use-active-task.ts';
 import { useOpenTaskReference } from '../../../hooks/tasks/use-open-task-reference.ts';
 import { cn } from '../../../lib/utils.ts';

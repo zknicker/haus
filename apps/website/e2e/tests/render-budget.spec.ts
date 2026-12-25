@@ -90,33 +90,25 @@ test('web Capy shell: idle, realtime messages, and a warm switch stay within the
     });
 });
 
-test('desktop: a warm tab switch stays within budget', async ({ page }, testInfo) => {
+test('desktop: a warm chat switch and messages in a hidden chat stay within budget', async ({
+    page,
+}, testInfo) => {
     test.setTimeout(180_000);
     const budget = await installRenderBudget(page, testInfo, 'desktop');
     await installDesktopBrowserStub(page);
     const app = await openKeptChannels(page, 'render-budget-desktop', { desktop: true });
-    const tabs = page
-        .getByRole('navigation', { exact: true, name: 'Tabs' })
-        .locator('.workspace-tab');
-    await sidebarRow(page, 'all').click({ modifiers: ['Meta'] });
-    await expect(tabs).toHaveCount(2);
-    await tabs.nth(1).getByRole('button', { exact: true, name: 'all' }).click();
-    await expect(composer(page, 'all')).toBeVisible();
-    await budget.settle();
-    await tabs.nth(0).getByRole('button', { exact: true, name: 'design' }).click();
-    await expect(composer(page, 'design')).toBeVisible();
 
-    await budget.measure('warm-tab-switch', async () => {
-        await tabs.nth(1).getByRole('button', { exact: true, name: 'all' }).click();
+    await budget.measure('warm-chat-switch', async () => {
+        await openChannel(page, 'all');
         await expect(composer(page, 'all')).toBeVisible();
     });
-    await budget.measure('message-in-background-tab', async () => {
-        await app.sendAsPeerDevice('design', 'A note for the background tab');
+    await budget.measure('message-in-hidden-chat', async () => {
+        await app.sendAsPeerDevice('design', 'A note for the hidden chat');
         await realtimeDelivery(page);
     });
-    await tabs.nth(0).getByRole('button', { exact: true, name: 'design' }).click();
+    await openChannel(page, 'design');
     await expect(composer(page, 'design')).toBeVisible();
-    await budget.measure('agent-burst-in-background-tab', async () => {
+    await budget.measure('agent-burst-in-hidden-chat', async () => {
         for (let index = 0; index < 30; index += 1) {
             await app.agent.send(`Hidden burst ${index}`, `render-budget-hidden-${index}`);
         }
@@ -221,10 +213,6 @@ async function openKeptChannels(
 
 function realtimeDelivery(page: Page) {
     return page.waitForTimeout(1000);
-}
-
-function sidebarRow(page: Page, name: string) {
-    return page.getByRole('row', { exact: true, name });
 }
 
 function composer(page: Page, channel: string) {

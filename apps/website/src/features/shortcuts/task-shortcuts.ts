@@ -1,4 +1,4 @@
-import { hasOptionCommand, type ShortcutPress } from './rail-shortcuts.ts';
+import { hasOptionCommand, type ShortcutPress } from './section-shortcuts.ts';
 import type { KeyChord } from './shortcut-registry.ts';
 
 export const taskShortcuts = [

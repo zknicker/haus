@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { type TabPresence, useTabPresence } from '../../hooks/desktop-tabs/tab-presence.ts';
+import { type PanePresence, usePanePresence } from '../../hooks/desktop-panes/pane-presence.ts';
 
 interface DecisionKeyHandlers {
     onAnswer?: (index: number) => void;
@@ -9,7 +9,7 @@ interface DecisionKeyHandlers {
 export type DecisionKey = { index: number; kind: 'answer' } | { kind: 'move'; step: 1 | -1 };
 
 export function useDecisionKeys(handlers: DecisionKeyHandlers) {
-    const active = decisionKeysActive(useTabPresence());
+    const active = decisionKeysActive(usePanePresence());
     const onKeyDown = React.useEffectEvent((event: KeyboardEvent) => {
         const key = decisionKey(event);
         const { onAnswer, onMove } = handlers;
@@ -30,7 +30,7 @@ export function useDecisionKeys(handlers: DecisionKeyHandlers) {
     }, [active]);
 }
 
-export function decisionKeysActive(presence: Pick<TabPresence, 'focusedPane' | 'shown'>) {
+export function decisionKeysActive(presence: Pick<PanePresence, 'focusedPane' | 'shown'>) {
     return presence.shown && presence.focusedPane;
 }
 

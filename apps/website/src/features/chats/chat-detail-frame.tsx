@@ -17,7 +17,6 @@ import { useDisclosureScrollHold } from './use-disclosure-scroll-hold.ts';
 export function ChatDetailFrame({
     activeReplies,
     chatId,
-    column = 'full',
     empty,
     error,
     body,
@@ -36,7 +35,6 @@ export function ChatDetailFrame({
 }: {
     activeReplies: readonly TranscriptActiveReply[];
     chatId: string;
-    column?: 'full' | 'reading';
     empty: React.ReactNode;
     error?: unknown;
     body?: React.ReactNode;
@@ -87,10 +85,7 @@ export function ChatDetailFrame({
         >
             {scrollerRef ? <MessageScrollerJump target={scrollerRef} /> : null}
             <div className="flex min-h-0 flex-1 overflow-hidden">
-                <div
-                    className="chat-detail-frame relative flex min-w-0 flex-1 flex-col"
-                    data-column={column}
-                >
+                <div className="relative flex min-w-0 flex-1 flex-col">
                     {header}
                     <ChatFooterSurface footer={footer}>
                         {body === undefined ? (
@@ -103,7 +98,7 @@ export function ChatDetailFrame({
                                 </div>
                                 <MessageScroller>
                                     <MessageScrollerViewport
-                                        className={`px-5 pt-4 ${chatFooterClearanceClassName}`}
+                                        className={`chat-column pt-4 ${chatFooterClearanceClassName}`}
                                         onScroll={handleScroll}
                                         ref={viewportRef}
                                     >

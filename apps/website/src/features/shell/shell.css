@@ -1,14 +1,12 @@
 @layer base {
     :root {
         /*
-         * The height every top-of-column band shares: the web's shell topbar,
-         * local SectionBars, and the sidebar header band. Declared as a length
-         * rather than a spacing-scale step so a band's height never moves with
-         * density. The desktop window band is its own height
-         * (--app-shell-top-band-height, default-theme.css → Desktop window shell).
+         * The height every top-of-column band shares: the page header and
+         * local SectionBars. Declared as a length rather than a spacing-scale
+         * step so a band's height never moves with density.
          */
-        --app-shell-band-height: 3rem;
-        /* The invisible window-drag strip (AppShellDragRegion); the desktop window band re-points it. */
+        --app-shell-band-height: 2.75rem;
+        /* The invisible window-drag strip on signed-out screens (AppShellDragRegion). */
         --app-shell-drag-height: calc(var(--app-shell-band-height) + 2px);
         /*
          * Every control keeps the arrow, links included: a sidebar row, a rail
@@ -64,7 +62,7 @@
     }
 
     /*
-     * The one window-drag contract (desktop-window-layout.md → Window drag):
+     * The one window-drag contract:
      * a top bar is a single `drag` region, and only the controls on it opt
      * out, each on itself. No wrapper, row, or container sets `no-drag` and
      * no inner layout box sets `drag` — Electron subtracts every `no-drag`
@@ -76,7 +74,6 @@
         -webkit-app-region: drag;
     }
 
-    /* A tab's whole box is a control: its padding must not drag the window, and tab reorder needs it. */
     html.macos-electron
         :is(
             button,
@@ -87,7 +84,6 @@
             summary,
             [role='button'],
             [role='tab'],
-            .workspace-tab,
             [contenteditable='true'],
             [contenteditable='plaintext-only'],
             [data-slot='input-control'],
@@ -102,81 +98,34 @@
     }
 
     /*
-     * The titlebar strip: the web's opening at the top of the sidebar, before
-     * the navigation starts — the home of the Haus mark and the Settings gear.
-     * The desktop window layouts drop the strip (their window band holds the
-     * traffic lights and Settings; see default-theme.css → Desktop window shell).
+     * The strip at the top of the sidebar: the window controls beside the
+     * traffic lights on macOS, the Haus mark on the web. Both stand on the
+     * page header's midline (`--app-shell-midline`, default-theme.css → App
+     * frame), and the sidebar's first row follows close under them.
      */
     .app-shell {
-        --app-shell-titlebar-inset: calc(var(--app-shell-band-height) * 0.8);
+        --app-shell-titlebar-inset: calc(var(--app-shell-midline) + var(--spacing) * 4.5);
     }
 
-    /*
-     * Keep HeroUI's sidebar panels full-height, then reserve the titlebar strip
-     * inside them. The band paints the sidebar's own surface and draws no
-     * line: the tint already separates chrome from content, so the sidebar is
-     * one unbroken column and the topbar's rule stops at it.
-     */
     .app-shell [data-slot='sidebar'] {
-        /*
-         * The strip's clearance and nothing else. The rest of the air before
-         * the first navigation row is that row's own half-band offset (the
-         * lead-row rule in the components layer).
-         */
         padding-block-start: var(--app-shell-titlebar-inset);
     }
 
-    /* The strip's mask, painted in the sidebar's own surface. */
-    .app-shell [data-slot='sidebar']::before {
-        position: absolute;
-        z-index: 1;
-        inset-block-start: 0;
-        inset-inline: 0;
-        height: var(--app-shell-titlebar-inset);
-        background: var(--sidebar-surface, var(--background));
-        content: '';
-        pointer-events: none;
-    }
-
-    /*
-     * The strip's contents: the Haus mark at the leading end and Settings at
-     * the trailing one. Neither earned a row, so neither takes one. One
-     * absolute box spans the strip, centred on the band's midline; it runs
-     * over the first navigation row, so it takes no pointer events and hands
-     * them back to its contents.
-     */
     .app-shell [data-slot='sidebar'] .app-shell-titlebar-strip {
         position: absolute;
         z-index: 2;
         display: flex;
-        /*
-         * The navigation's icon column, so the mark reads as its head: the
-         * sidebar content's own inset in the compact density the rows run at,
-         * plus HeroUI's fixed inset from a menu row's edge to its icon.
-         */
-        inset-inline: calc(var(--spacing-compact) * 3 + 8px) calc(var(--spacing) * 3);
+        inset-inline: 0;
         inset-block-start: 0;
-        height: calc(var(--app-shell-band-height) - 2px);
+        height: var(--app-shell-titlebar-inset);
         align-items: center;
-        /*
-         * End-justified, with the mark pushing itself away rather than the box
-         * spreading its contents: `space-between` would strand a lone gear at
-         * the leading edge on the surface where the mark is absent.
-         */
-        justify-content: flex-end;
-        pointer-events: none;
+        /* Centers the contents on the midline, which sits below the strip's own. */
+        padding-block-start: calc(var(--app-shell-midline) * 2 - var(--app-shell-titlebar-inset));
     }
 
-    .app-shell [data-slot='sidebar'] .app-shell-titlebar-strip > * {
-        pointer-events: auto;
-    }
-
+    /* The mark starts on the navigation's own icon column. */
     .app-shell [data-slot='sidebar'] .app-shell-titlebar-mark {
-        margin-inline-end: auto;
-    }
-
-    .app-shell [data-slot='sidebar'].sidebar--default::before {
-        inset-inline-end: 1px;
+        margin-inline-start: calc(var(--spacing-compact) * 3 + var(--sidebar-mark-inset));
     }
 }
 
@@ -190,11 +139,7 @@
         height: var(--app-shell-band-icon-size, var(--chrome-glyph-size));
     }
 
-    .app-shell-band .shell-history {
-        --app-shell-band-icon-size: 18px;
-    }
-
-    .app-shell-band .button.button--icon-only:not(.shell-history *, .workspace-tab *, [data-header-action='add']) {
+    .app-shell-band .button.button--icon-only:not(.shell-history *, [data-header-action='add']) {
         --button-fg: var(--chrome-glyph-ink);
 
         &:is([aria-pressed='true'], [aria-expanded='true']) {
@@ -209,53 +154,6 @@
     }
 
     /*
-     * The sidebar's lead navigation row meets the shared shell band's midline.
-     *
-     * Every top-of-column zone is one `--app-shell-band-height` box — the
-     * content topbar, a local SectionBar, the titlebar strip — and the
-     * sidebar used to lead with one too, a Server band whose midline met the
-     * content topbar's across the divider. The Inbox row replaced that band
-     * with a stock menu row, and the midlines came apart.
-     *
-     * Standing the row in a full band put it back on the line but left the
-     * band's lower half as a gap: 11px under Inbox where every other pair of
-     * rows sits 1.6px apart. So only the row's top edge moves now — half the
-     * difference between the band and the row's own box — and the menu's own
-     * pitch continues underneath, unbroken.
-     *
-     * The row's box is HeroUI's `.sidebar__menu-item-content` min-height,
-     * `--spacing * 9`, read here in the sidebar's compact density scope. The
-     * label's line box runs the row 0.9px past that min-height, so this lands
-     * the midline within half a pixel of the topbar's rather than exactly on
-     * it — the honest cost of deriving the offset from a token instead of
-     * measuring one page's row and freezing the number.
-     *
-     * It is the sidebar's first navigation row that leads the column, whichever
-     * page is mounted — Inbox in chat navigation, Back on the settings pages —
-     * so the offset is keyed on that position rather than on one page's row.
-     * This is the web's rule; the desktop window shell sets its own lead
-     * offset in `default-theme.css`.
-     */
-    .app-shell
-        [data-slot='sidebar-content']:not(.settings-rail)
-        > [data-slot='sidebar-group']:first-child
-        [data-slot='sidebar-menu-item']:first-child {
-        margin-block-start: calc(
-            (var(--app-shell-band-height) - var(--spacing) * 9) / 2
-        );
-    }
-
-    /* The Settings rail's rows are shorter (`default-theme.css`), so its lead row centres on that. */
-    .app-shell
-        .settings-rail-lead
-        > [data-slot='sidebar-group']:first-child
-        [data-slot='sidebar-menu-item']:first-child {
-        margin-block-start: calc(
-            (var(--app-shell-band-height) - var(--settings-rail-row)) / 2
-        );
-    }
-
-    /*
      * Route changes may add or remove the contextual left sidebar. Reflow the
      * workspace immediately; right-side inspector panes own their own motion.
      */
@@ -265,24 +163,10 @@
     }
 
     /*
-     * Desktop panes (features/shell/desktop-panes.tsx). Layout only:
-     * the body is a stage holding the pane group (empty pane rects and the
-     * divider) and, above it, one layer of every mounted tab frame. Each frame
-     * sits over its pane's rect, published as custom properties by
-     * use-pane-rects.ts, so a tab changing pane never moves in the tree. The
-     * layer passes pointers through to the divider, which stacks above it so
-     * its whole hit area stays grabbable. In split mode the band's left row
-     * is sized from the measured divider position (use-split-row-geometry.ts),
-     * so the right row and its hairline start exactly on the divider's line.
+     * Desktop panes (features/shell/desktop-panes.tsx): one page, or two side
+     * by side in the card with a divider between them. The divider stacks
+     * above both so its whole hit area stays grabbable.
      */
-    .desktop-panes {
-        position: relative;
-        display: flex;
-        min-width: 0;
-        min-height: 0;
-        flex: 1 1 0;
-    }
-
     .desktop-pane-group {
         min-width: 0;
         min-height: 0;
@@ -290,43 +174,14 @@
     }
 
     .desktop-pane {
+        display: flex;
         height: 100%;
+        min-width: 0;
+        min-height: 0;
+        flex-direction: column;
     }
 
     .desktop-pane-divider {
         z-index: 1;
-    }
-
-    .desktop-tab-layer {
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-    }
-
-    .desktop-tab-frame {
-        position: absolute;
-        display: flex;
-        min-width: 0;
-        min-height: 0;
-        flex-direction: column;
-        pointer-events: auto;
-    }
-
-    .desktop-tab-frame[data-frame-pane='primary'] {
-        top: var(--desktop-pane-primary-y, 0);
-        left: var(--desktop-pane-primary-x, 0);
-        width: var(--desktop-pane-primary-w, 100%);
-        height: var(--desktop-pane-primary-h, 100%);
-    }
-
-    .desktop-tab-frame[data-frame-pane='secondary'] {
-        top: var(--desktop-pane-secondary-y, 0);
-        left: var(--desktop-pane-secondary-x, 50%);
-        width: var(--desktop-pane-secondary-w, 50%);
-        height: var(--desktop-pane-secondary-h, 100%);
-    }
-
-    .workspace-titlebar[data-split] > .workspace-tabs[data-pane='primary'] {
-        flex: 0 0 var(--desktop-pane-primary-row, 50%);
     }
 }

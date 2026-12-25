@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import * as React from 'react';
 import { EntityAvatar } from '../../../components/ui/entity-avatar.tsx';
 import { useAgentActivityListener } from '../../../hooks/agents/use-current-agent-activity.tsx';
-import { useTabPresence } from '../../../hooks/desktop-tabs/tab-presence.ts';
+import { usePanePresence } from '../../../hooks/desktop-panes/pane-presence.ts';
 import { useAgentAppearances } from '../../../hooks/members/use-agents.ts';
 import { useChatEngagement } from '../../../hooks/servers/use-chat-engagement.ts';
 import { springs } from '../../../lib/springs.ts';
@@ -37,7 +37,7 @@ export function ChatTypingIndicator({
     chatId: string | undefined;
     serverId: string;
 }) {
-    const chatId = useTabPresence().shown ? ownChatId : undefined;
+    const chatId = usePanePresence().shown ? ownChatId : undefined;
     const launcher = useChatTypingLauncher();
     const ends = useChatTypingEnds(serverId, chatId, launcher.launch);
     const engagements = useChatEngagement(serverId, chatId, ends.onEnded);

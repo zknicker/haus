@@ -134,10 +134,12 @@ not looked up yet.
   hues cannot all separate, so icons and labels carry identity.
 - Summary activity uses broad verbs and the turn trace shows real tools. Keep them different.
 
-## Desktop tabs
+## Desktop window
 
-Copy Chrome's tab strip for any new tab behaviour. Where a click lands depends only on the surface
-and the modifier keys, never on the focused pane or which tabs are open.
+One page, or two side by side. There is no tab strip: the sidebar gets you around. A click opens in
+the pane it was made in, Command-click on the right, Shift-click in a new window. Files and web
+pages open on the right and Settings on the left, whichever side the click was on. A sidebar row
+whose page is already open on the right goes there instead of showing it twice.
 
 ## iPhone
 

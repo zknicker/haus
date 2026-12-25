@@ -1,6 +1,6 @@
 import type * as React from 'react';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
-import { opensPlace } from '../../hooks/desktop-tabs/tab-open-gesture.ts';
+import { opensPlace } from '../../hooks/desktop-panes/open-gesture.ts';
 import { cn } from '../../lib/utils.ts';
 import { AgentHoverCard } from '../members/agent-hover-card.tsx';
 import { transcriptTurnGeometry } from './chat-transcript-turn-geometry.ts';

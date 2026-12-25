@@ -1,24 +1,11 @@
 'use strict';
 
-function tabMenuItems(run) {
+function closeMenuItems(run) {
     return [
         {
-            accelerator: 'CmdOrCtrl+T',
-            click: () => run('new-tab'),
-            id: 'new-tab',
-            label: 'New Tab',
-        },
-        {
-            accelerator: 'CmdOrCtrl+Shift+T',
-            click: () => run('reopen-tab'),
-            id: 'reopen-tab',
-            label: 'Reopen Closed Tab',
-        },
-        { type: 'separator' },
-        {
             accelerator: 'CmdOrCtrl+W',
-            click: () => run('close-tab'),
-            id: 'close-tab',
+            click: () => run('close'),
+            id: 'close',
             label: 'Close',
         },
         {
@@ -65,4 +52,4 @@ function zoomMenuItems(run) {
     ];
 }
 
-module.exports = { tabMenuItems, windowMenu, zoomMenuItems };
+module.exports = { closeMenuItems, windowMenu, zoomMenuItems };

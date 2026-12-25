@@ -76,6 +76,7 @@ function turnEvent(runId: string, facts: Partial<TaskTurnSettledEvent> = {}) {
         sequence: 4,
         serverId: 'server_one',
         starterUserId: 'usr_ada',
+        steererUserId: null,
         taskId: 'tsk_login',
         ...facts,
     } satisfies TaskTurnSettledEvent;
@@ -184,14 +185,23 @@ test('a message its Chat has been read through never notifies', async () => {
     expect(shown).toHaveLength(1);
 });
 
-test('a Task I started notifies once for each turn that finishes or fails', async () => {
+test('a finished turn notifies who started the Task, a failed one who was steering it, once each', async () => {
     const subject = notifier();
     await subject.taskTurnSettled(turnEvent('run_1'));
     await subject.taskTurnSettled(turnEvent('run_1'));
     await subject.taskTurnSettled(
-        turnEvent('run_2', { messageIds: [], outcome: 'failed', sequence: 0 })
+        turnEvent('run_2', {
+            messageIds: [],
+            outcome: 'failed',
+            sequence: 0,
+            starterUserId: 'bo',
+            steererUserId: 'usr_ada',
+        })
     );
     await subject.taskTurnSettled(turnEvent('run_3', { messageIds: ['m'], starterUserId: 'bo' }));
+    await subject.taskTurnSettled(
+        turnEvent('run_4', { messageIds: ['n'], outcome: 'failed', steererUserId: 'bo' })
+    );
     expect(shown.map((item) => [item.title, item.options])).toEqual([
         ['Fix login', { body: 'task-finished', tag: 'cht_task' }],
         ['Fix login', { body: 'task-failed', tag: 'cht_task' }],
@@ -213,11 +223,22 @@ test('a turn whose message already notified me stays quiet, in either order', as
     expect(described).toEqual(['message_3', 'run_1']);
 });
 
+test('a failed turn notifies even when a message from it already did', async () => {
+    const subject = notifier();
+    await subject.messageCreated(messageEvent(3, 'cht_task', { mentionedUserIds: ['usr_ada'] }));
+    await subject.taskTurnSettled(
+        turnEvent('run_1', { outcome: 'failed', steererUserId: 'usr_ada' })
+    );
+    expect(described).toEqual(['message_3', 'run_1']);
+});
+
 test('a finished turn I have read stays quiet; a failed one still notifies', async () => {
     const subject = notifier();
     subject.chatRead({ chatId: 'cht_task', sequence: 4 });
     await subject.taskTurnSettled(turnEvent('run_1'));
-    await subject.taskTurnSettled(turnEvent('run_2', { outcome: 'failed' }));
+    await subject.taskTurnSettled(
+        turnEvent('run_2', { outcome: 'failed', steererUserId: 'usr_ada' })
+    );
     expect(described).toEqual(['run_2']);
 });
 

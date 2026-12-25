@@ -98,6 +98,7 @@ function WorkBlock({
         <TaskWorkStretchRow
             agentId={transcript.agentId}
             className={className}
+            failsAgain={transcript.placement.disconnectedAgain.has(stretch.run.runId)}
             outline={transcript.outlines.get(stretch.run.runId) ?? null}
             run={stretch.run}
             serverId={transcript.serverId}

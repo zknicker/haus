@@ -19,6 +19,8 @@ export interface ShowcaseTask {
     readonly entries: readonly ShowcaseEntry[];
     readonly model: string;
     readonly pullRequest?: ShowcasePullRequest;
+    readonly repo?: string;
+    readonly startedByPerson?: true;
     readonly title: string;
 }
 
@@ -46,6 +48,8 @@ export const liveTask: ShowcaseTask = {
         },
     ],
     model: 'gpt-5.6-sol',
+    repo: showcaseRepository,
+    startedByPerson: true,
     title: 'Live run: keep composer drafts when switching Tasks',
 };
 
@@ -165,7 +169,7 @@ export const finishedTask: ShowcaseTask = {
             summary: 'Built Inbox keyboard shortcuts and opened #518.',
         },
         {
-            content: 'Merged, thanks. Can you add them to the shortcuts sheet too?',
+            content: 'Feels great. Can you add them to the shortcuts sheet too?',
             kind: 'owner',
             minutesAgo: 120,
         },
@@ -216,6 +220,8 @@ export const finishedTask: ShowcaseTask = {
         state: 'merged',
         title: 'Inbox: keyboard shortcuts for moving, opening, and archiving',
     },
+    repo: showcaseRepository,
+    startedByPerson: true,
     title: 'Finished turns: add keyboard shortcuts to the Inbox',
 };
 
@@ -280,5 +286,6 @@ export const thinkingTask: ShowcaseTask = {
         },
     ],
     model: 'gpt-5.6-terra',
+    repo: showcaseRepository,
     title: 'Long thinking: choose the message search index',
 };

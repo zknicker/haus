@@ -895,7 +895,7 @@ export interface paths {
         put?: never;
         /**
          * Message a Task in its chat and wake it.
-         * @description The one way an agent messages a Task. Only the starting Captain or direct parent Task may send, and a send unarchives an archived Task; any other agent is refused `TASK_SEND_NOT_CAPTAIN`.
+         * @description The one way an agent messages a Task. Its Captain, its direct parent Task or a Captain @mentioned in it may send, and a send unarchives an archived Task; any other agent is refused `TASK_SEND_NOT_CAPTAIN`.
          */
         post: operations["sendAgentTask"];
         delete?: never;
@@ -1466,7 +1466,6 @@ export interface components {
                 after: number;
                 unread_after: number;
             };
-            task_follow_reactivated_message_ids?: string[];
             /** @description `unread=true` only: the read position this page starts after. */
             unread_after_seq?: number;
             /** @description `unread=true` only: the read position after this page. */

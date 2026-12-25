@@ -1,5 +1,6 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
+import type { IssueOrigin } from '../issues/issue-create.ts';
 import {
     IssueAssigneeNotInProjectError,
     IssueAssigneeRequiredError,
@@ -12,6 +13,8 @@ import {
     resolveIssueActorRef,
     resolveProjectKey,
 } from './issue-refs.ts';
+import { resolveAgentMessage } from './message-read.ts';
+import { AgentTargetError, resolveAgentTarget } from './resolve-target.ts';
 
 type Reader = Pick<HausDatabase, 'select'>;
 
@@ -40,6 +43,22 @@ export async function resolveIssueCreateProject(
         throw new IssueAssigneeNotInProjectError(input.project, input.assignee, handles);
     }
     return projectId;
+}
+
+export async function resolveIssueOrigin(
+    db: HausDatabase,
+    runner: ResolvedRunner,
+    input: { from?: string; target?: string }
+) {
+    if (input.from === undefined || input.target === undefined) {
+        return null;
+    }
+    const chatId = await resolveAgentTarget(db, runner, input.target);
+    const message = await resolveAgentMessage(db, runner, input.from);
+    if (message.chat_id !== chatId) {
+        throw new AgentTargetError(`That message is not in ${input.target}.`);
+    }
+    return { chatId, messageId: message.id } satisfies IssueOrigin | null;
 }
 
 async function projectCaptains(db: Reader, serverId: string, projectId: string) {

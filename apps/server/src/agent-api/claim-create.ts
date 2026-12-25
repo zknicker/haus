@@ -183,7 +183,6 @@ export async function createAgentClaims(
                     addressedReason: null,
                     agentId: assigneeAgentId,
                     mentioned: false,
-                    taskFollowReactivated: false,
                 });
             }
             for (const recipient of dedupeRecipients(recipients)) {
@@ -197,7 +196,6 @@ export async function createAgentClaims(
                     sequence: message.sequence,
                     serverId: runner.serverId,
                     source: `agent:${await agentHandle(tx, runner)}`,
-                    taskFollowReactivated: recipient.taskFollowReactivated,
                 });
                 wakes.add(recipient.agentId);
             }

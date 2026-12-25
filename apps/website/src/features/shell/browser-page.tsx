@@ -15,6 +15,7 @@ export function BrowserPage({ className, tab }: { className?: string; tab: Brows
         <section
             aria-label={`Browser: ${tab.title}`}
             className={cn('bg-background flex min-h-0 flex-col', className)}
+            data-browser-page={tab.id}
         >
             <BrowserWorkspaceToolbar tab={tab} />
             <BrowserFindBar tab={tab} />

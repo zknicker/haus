@@ -127,6 +127,7 @@ function createHome(answers: (() => unknown)[]) {
 
 const ask = {
     attachments: [],
+    captainId: null,
     computerId: 'cmp_mini',
     model: 'claude-opus-5-5',
     projectChatId: 'cht_eng',

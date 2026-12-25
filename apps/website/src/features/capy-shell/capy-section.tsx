@@ -1,20 +1,24 @@
 import { ArrowDown01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
+import { useCollapsed } from '../../hooks/shell/use-collapsed.ts';
 import { cn } from '../../lib/utils.ts';
 
 export function CapySection({
     actions,
     children,
+    id,
     label,
+    unread,
 }: {
     actions?: React.ReactNode;
     children?: React.ReactNode;
+    id: string;
     label: string;
+    unread?: React.ReactNode;
 }) {
-    const [collapsed, setCollapsed] = React.useState(false);
+    const [collapsed, toggle] = useCollapsed(`haus.sidebar.section-collapsed.${id}`);
     const labelId = React.useId();
-    const toggle = React.useCallback(() => setCollapsed((current) => !current), []);
 
     return (
         <section aria-labelledby={labelId} className="flex flex-col gap-1">
@@ -24,6 +28,7 @@ export function CapySection({
                 label={label}
                 labelId={labelId}
                 onToggle={toggle}
+                unread={collapsed ? unread : null}
             />
             {children ? <div className={collapsed ? 'hidden' : undefined}>{children}</div> : null}
         </section>
@@ -37,6 +42,7 @@ export const CapySectionHeader = React.memo(function CapySectionHeader({
     labelId,
     onToggle,
     tone = 'section',
+    unread,
 }: {
     actions?: React.ReactNode;
     collapsed: boolean;
@@ -44,6 +50,7 @@ export const CapySectionHeader = React.memo(function CapySectionHeader({
     labelId: string;
     onToggle: () => void;
     tone?: 'folder' | 'section';
+    unread?: React.ReactNode;
 }) {
     return (
         <div className="capy-section-header group/section flex min-h-7 items-center ps-(--sidebar-mark-inset)">
@@ -70,6 +77,7 @@ export const CapySectionHeader = React.memo(function CapySectionHeader({
                     size={12}
                 />
             </button>
+            {unread ? <div className="ms-auto">{unread}</div> : null}
             {actions ? <div className="capy-section-header__actions">{actions}</div> : null}
         </div>
     );

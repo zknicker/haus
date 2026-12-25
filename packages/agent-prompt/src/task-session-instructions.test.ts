@@ -18,6 +18,7 @@ const task = {
     issues: [],
     repo: { name: 'haus/haus', ref: 'main' },
     shortId: 'k3mq7xta',
+    startedByPerson: false,
     title: 'Rotate the signing key',
 };
 
@@ -56,13 +57,13 @@ test('a crew Task works in its one chat, defaults to its Machine while reaching 
         'write deliverables to Drive with `haus drive write <path> --from <file>` under `agents/orbit/reports/k3mq7xta/`, `agents/orbit/renders/k3mq7xta/`, `agents/orbit/handoffs/k3mq7xta/`, citing the link it prints.'
     );
     expect(prompt).toContain(
-        'Your Captain hears when each of your turns ends and reads your chat for what you did, so a question for it goes there like anything else.'
+        "Whoever wrote to you last, your Captain or a person, is steering you and reads your chat for what you did. Your Captain isn't told about turns a person steers, so mention @orbit in your chat when you need it."
     );
     expect(prompt).toContain(
         "When something needs a specific person's decision, ask them in your chat with `haus decision ask`, one Decision per thing (a choice only they can make, an approval, or work ready for their sign-off), with a short question, one-line options, and your recommendation; their answer wakes you. What you can settle yourself you just do; anything else for people is an ordinary message. `haus task attach-pr k3mq7xta <url>` attaches each pull request you open."
     );
     expect(prompt).toContain(
-        '- Your Captain archives you once your work is verified; do not run `haus task archive` unless your Captain or a person asks you to.'
+        '- Your Captain or a person archives you once your work is verified; run `haus task archive` only when one of them asks.'
     );
     expect(prompt).toContain("Irreversible actions wait for a person's explicit yes.");
     expect(prompt).toContain('Credentials follow human intent');
@@ -83,6 +84,7 @@ test('a Task a person started is read by its starter, has no Captain, and archiv
             captainHandle: null,
             driveFolders: ['projects/GEN/tasks/k3mq7xta'],
             repo: null,
+            startedByPerson: true,
         },
     });
     expect(prompt).toContain(
@@ -100,6 +102,16 @@ test('a Task a person started is read by its starter, has no Captain, and archiv
     );
     expect(prompt).not.toContain('Captain');
     expect(prompt).not.toContain('Haus checks out');
+});
+
+test('a Task a person started under a Captain names both and says how to reach the Captain', () => {
+    const prompt = renderTaskInstructions({ ...base, task: { ...task, startedByPerson: true } });
+    expect(prompt).toContain(
+        'A person started you; their first message in your chat is your brief. Your Captain is @orbit.'
+    );
+    expect(prompt).not.toContain('started you as crew');
+    expect(prompt).toContain('- The people following this Task read its chat.');
+    expect(prompt).toContain('so mention @orbit in your chat when you need it.');
 });
 
 test('a Task working an Issue carries its code, title and description, and its trailer', () => {
@@ -130,7 +142,7 @@ test('a child reports to its parent without claiming a Captain or a human starte
         task: { ...task, captainHandle: null, parentTaskShortId: '7krm934t' },
     });
     expect(prompt).toContain('Your parent task:7krm934t');
-    expect(prompt).toContain('Your parent hears when your turn ends');
+    expect(prompt).toContain('Your parent hears when a turn it asked for ends');
     expect(prompt).not.toContain('A person started you');
     expect(prompt).not.toContain('Captain');
     expect(prompt).toContain('haus task start --title');
@@ -154,8 +166,8 @@ test('a Task with a chosen name is not asked to name itself', () => {
 });
 
 test('keeps the Task prompt within its reviewed size budget', () => {
-    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(4435);
+    expect(renderTaskInstructions({ ...base, task }).length).toBeLessThanOrEqual(4494);
     expect(
         renderTaskInstructions({ ...base, task: { ...task, title: null } }).length
-    ).toBeLessThanOrEqual(4644);
+    ).toBeLessThanOrEqual(4703);
 });

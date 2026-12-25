@@ -1,5 +1,5 @@
 import {
-    type AgentLifecycleEvent,
+    type TaskActor,
     type TaskTurnSettledEvent,
     taskTurnMessagesMax,
     taskTurnNotificationReason,
@@ -8,63 +8,82 @@ import { and, desc, eq } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { chatMessagesTable } from '../postgres/schema.ts';
 import { taskTurnSettledTopic } from '../realtime/topics.ts';
-import { isNewFailure } from './task-turn-failure.ts';
+import { taskForAgent } from './task-descendants.ts';
+import type { TaskRun } from './task-steerer.ts';
 
-type SettledTurn = Extract<AgentLifecycleEvent, { phase: 'settled' }>;
 type TurnReader = Pick<HausDatabase, 'select'>;
 
-export async function prepareTaskTurnSettledEvent(
+interface SettledTask {
+    chatId: string | null;
+    id: string;
+    originMessageId: string | null;
+    starterUserId: string | null;
+}
+
+export async function prepareTurnFinishedEvent(db: TurnReader, task: SettledTask, run: TaskRun) {
+    return await prepareEvent(db, task, run, {
+        outcome: 'finished',
+        steererUserId: null,
+        userId: task.starterUserId,
+    });
+}
+
+export async function prepareTurnFailedEvent(
     db: TurnReader,
-    task: {
-        chatId: string | null;
-        id: string;
-        originMessageId: string | null;
-        starterUserId: string | null;
-    },
-    turn: SettledTurn
+    run: TaskRun,
+    steerer: TaskActor | null
 ) {
-    const outcome = turnOutcomes[turn.outcome];
-    if (!(outcome && task.chatId && task.starterUserId)) {
+    if (steerer?.kind !== 'user') {
         return null;
     }
-    const messages = await readTurnMessages(db, task.chatId, turn);
+    const task = await taskForAgent(db, run.serverId, run.agentId);
+    if (!task || task.archivedAt) {
+        return null;
+    }
+    return await prepareEvent(db, { ...task, starterUserId: task.createdByUserId }, run, {
+        outcome: 'failed',
+        steererUserId: steerer.userId,
+        userId: steerer.userId,
+    });
+}
+
+async function prepareEvent(
+    db: TurnReader,
+    task: SettledTask,
+    run: TaskRun,
+    turn: Pick<TaskTurnSettledEvent, 'outcome' | 'steererUserId'> & { userId: string | null }
+) {
+    if (!(task.chatId && turn.userId)) {
+        return null;
+    }
+    const messages = await readTurnMessages(db, task.chatId, run);
     const event: TaskTurnSettledEvent = {
         chatId: task.chatId,
         messageIds: messages.map((message) => message.id),
         originMessageId: task.originMessageId,
-        outcome,
-        runId: turn.runId,
+        outcome: turn.outcome,
+        runId: run.runId,
         sequence: messages[0]?.sequence ?? 0,
-        serverId: turn.serverId,
+        serverId: run.serverId,
         starterUserId: task.starterUserId,
+        steererUserId: turn.steererUserId,
         taskId: task.id,
     };
-    if (!taskTurnNotificationReason(event, task.starterUserId)) {
-        return null;
-    }
-    if (outcome === 'failed' && !(await isNewFailure(db, turn))) {
-        return null;
-    }
-    return taskTurnSettledTopic.prepare(event, { audienceUserId: task.starterUserId });
+    return taskTurnNotificationReason(event, turn.userId)
+        ? taskTurnSettledTopic.prepare(event, { audienceUserId: turn.userId })
+        : null;
 }
 
-const turnOutcomes: Record<SettledTurn['outcome'], TaskTurnSettledEvent['outcome'] | null> = {
-    completed: 'finished',
-    failed: 'failed',
-    interrupted: null,
-    stopped: null,
-};
-
-async function readTurnMessages(db: TurnReader, chatId: string, turn: SettledTurn) {
+async function readTurnMessages(db: TurnReader, chatId: string, run: TaskRun) {
     return await db
         .select({ id: chatMessagesTable.id, sequence: chatMessagesTable.sequence })
         .from(chatMessagesTable)
         .where(
             and(
-                eq(chatMessagesTable.serverId, turn.serverId),
+                eq(chatMessagesTable.serverId, run.serverId),
                 eq(chatMessagesTable.chatId, chatId),
-                eq(chatMessagesTable.authorAgentId, turn.agentId),
-                eq(chatMessagesTable.runId, turn.runId)
+                eq(chatMessagesTable.authorAgentId, run.agentId),
+                eq(chatMessagesTable.runId, run.runId)
             )
         )
         .orderBy(desc(chatMessagesTable.sequence))

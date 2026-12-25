@@ -1,35 +1,39 @@
 import { expect, test } from 'bun:test';
-import { bulbSpacing } from './geometry.ts';
 import { measureRoofline } from './measure.ts';
 
-test('on the band the bulbs start past the sidebar lead and leave room for every tab', () => {
-    const tab = box(242, 482);
-    const newTab = box(486, 514);
-    const layout = measureRoofline(band({ controls: [tab, newTab], leadEnd: 236 }), 'band');
+test('bulbs leave room for every control in the strip, measured from the sidebar’s own edge', () => {
+    const roofline = sidebar({
+        controls: [box(120, 148), box(152, 204), box(210, 210)],
+        left: 20,
+        right: 300,
+    });
 
-    expect(layout.leadEnd).toBe(236);
-    expect(layout.bulbs.length).toBeGreaterThan(0);
-    for (const { x } of layout.bulbs) {
-        expect(x).toBeGreaterThan(236);
-        for (const control of [tab, newTab]) {
-            const rect = control.getBoundingClientRect();
-            expect(x < rect.left || x > rect.right).toBe(true);
-        }
-    }
-    const after = layout.bulbs.filter(({ x }) => x > 514).map(({ x }) => x);
-    expect(after.slice(1).map((x, index) => x - (after[index] ?? 0))).toEqual(
-        after.slice(1).map(() => bulbSpacing)
-    );
+    expect(measureRoofline(roofline)).toEqual({
+        bulbs: [
+            { slot: 0, x: 14 },
+            { slot: 1, x: 54 },
+            { slot: 5, x: 214 },
+            { slot: 6, x: 254 },
+        ],
+        height: 44,
+        width: 280,
+    });
 });
 
-function band({ controls, leadEnd }: { controls: Stub[]; leadEnd: number }) {
-    const lead = box(0, leadEnd);
-    const titlebar = { ...box(leadEnd, 1000), querySelectorAll: () => controls };
-    const parent = {
-        querySelector: (selector: string) =>
-            selector.includes('shell-window-band__lead') ? lead : titlebar,
-    };
-    return { ...box(0, 1000), parentElement: parent } as unknown as HTMLElement;
+test('a sidebar with no strip hangs bulbs all the way across', () => {
+    const roofline = { ...box(0, 100), parentElement: { querySelector: () => null } };
+
+    expect(measureRoofline(roofline as unknown as HTMLElement).bulbs.map(({ x }) => x)).toEqual([
+        14, 54,
+    ]);
+});
+
+function sidebar({ controls, left, right }: { controls: Stub[]; left: number; right: number }) {
+    const strip = { ...box(left, right), querySelectorAll: () => controls };
+    return {
+        ...box(left, right),
+        parentElement: { querySelector: () => strip },
+    } as unknown as HTMLElement;
 }
 
 interface Stub {

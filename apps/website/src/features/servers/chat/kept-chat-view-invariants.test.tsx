@@ -9,7 +9,7 @@ import {
     useParams,
     useSearchParams,
 } from 'react-router-dom';
-import { useViewShown, useViewShownChange } from '../../../hooks/desktop-tabs/view-shown.ts';
+import { useViewShown, useViewShownChange } from '../../../hooks/desktop-panes/view-shown.ts';
 import { WindowTitle } from '../../../hooks/shell/use-window-title.ts';
 import {
     installKeptChatViewTestDom,

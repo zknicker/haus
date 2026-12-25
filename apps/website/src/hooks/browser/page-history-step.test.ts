@@ -1,39 +1,60 @@
 import { describe, expect, test } from 'bun:test';
-import { newTabLocation, type TabHistory } from '../desktop-tabs/desktop-tabs-model.ts';
-import { web } from '../desktop-tabs/desktop-tabs.fixture.ts';
-import { pageHistoryStep } from './page-history-step.ts';
+import type { BrowserTab } from '../../lib/desktop-browser.ts';
+import { app, paneWindow, web } from '../../test-support/desktop-panes.ts';
+import { paneHistorySteps } from '../desktop-panes/use-pane-history.ts';
+import type { BrowserViews } from './browser-views-context.ts';
+import { stepPageHistory } from './page-history-step.ts';
 
-const visited: TabHistory = {
-    entries: [
-        { key: 'a', location: newTabLocation, pageState: {} },
-        { key: 'b', location: web('v1'), pageState: {} },
-    ],
-    index: 1,
-};
-const fresh = { canGoBack: false, canGoForward: false };
+function browsing(view: Pick<BrowserTab, 'canGoBack' | 'canGoForward'>) {
+    const window = paneWindow();
+    window.panes.openOnRight(app('chats/c1'));
+    window.panes.open('secondary', web('docs'));
+    const commands: unknown[] = [];
+    const views: BrowserViews = {
+        command: (command) => commands.push(command),
+        find: {} as BrowserViews['find'],
+        history: [],
+        ready: true,
+        views: new Map([['docs', { ...view, id: 'docs' } as BrowserTab]]),
+    };
+    const step = (direction: 'back' | 'forward') =>
+        stepPageHistory({ direction, pane: 'secondary', panes: window.panes, views });
+    return { ...window, commands, step, views };
+}
 
-describe('pageHistoryStep', () => {
-    test('a web page walks its own history first', () => {
-        const view = { canGoBack: true, canGoForward: false };
-        expect(pageHistoryStep({ direction: 'back', history: visited, view })).toEqual({
-            kind: 'view',
-        });
+describe('Back and Forward', () => {
+    test('walk a web page through its own history first', () => {
+        const { commands, shown, step } = browsing({ canGoBack: true, canGoForward: true });
+        step('back');
+        step('forward');
+        expect(commands).toEqual([
+            { action: 'back', id: 'docs', kind: 'navigate' },
+            { action: 'forward', id: 'docs', kind: 'navigate' },
+        ]);
+        expect(shown().secondary).toBe('chats/c1 [web:docs]');
     });
 
-    test('past the page start, Back returns to the new tab page', () => {
-        expect(pageHistoryStep({ direction: 'back', history: visited, view: fresh })).toEqual({
-            delta: -1,
-            kind: 'tab',
+    test('past the start of the web page, return to the page before it', () => {
+        const { commands, shown, step } = browsing({ canGoBack: false, canGoForward: false });
+        step('forward');
+        expect(shown().secondary).toBe('chats/c1 [web:docs]');
+        step('back');
+        expect(shown()).toEqual({
+            focused: 'secondary',
+            primary: '[inbox]',
+            secondary: '[chats/c1] web:docs',
         });
-        expect(pageHistoryStep({ direction: 'forward', history: visited, view: fresh })).toBe(null);
+        step('back');
+        step('forward');
+        expect(shown().secondary).toBe('chats/c1 [web:docs]');
+        expect(commands).toEqual([]);
     });
 
-    test('the new tab page steps the tab history only', () => {
-        const atStart = { ...visited, index: 0 };
-        expect(pageHistoryStep({ direction: 'back', history: atStart, view: null })).toBe(null);
-        expect(pageHistoryStep({ direction: 'forward', history: atStart, view: null })).toEqual({
-            delta: 1,
-            kind: 'tab',
-        });
+    test('are offered for the side in use', () => {
+        const { panes, views } = browsing({ canGoBack: false, canGoForward: true });
+        const offered = () => paneHistorySteps(panes.store.latest(), views.views);
+        expect(offered()).toEqual({ back: true, forward: true });
+        panes.focusPane('primary');
+        expect(offered()).toEqual({ back: false, forward: false });
     });
 });

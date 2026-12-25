@@ -2,9 +2,9 @@ import type { Task } from '@haus/api';
 import { ListView } from '@heroui-pro/react';
 import { Disclosure } from '@heroui/react';
 import { GitPullRequestIcon } from '@hugeicons-pro/core-stroke-rounded';
-import * as React from 'react';
 import { useRelativeNow } from '../../components/time/relative-time.tsx';
 import { Icon } from '../../components/ui/icon.tsx';
+import { useCollapsed } from '../../hooks/shell/use-collapsed.ts';
 import { useServerContext } from '../servers/server-context.ts';
 import { TaskActivityGlyph, TaskActivityMark } from './task-activity-glyph.tsx';
 import { TaskActivityChip } from './task-activity.tsx';
@@ -32,21 +32,11 @@ import { useTaskIssueCodes } from './use-task-facts.ts';
 export function TaskListRows({ tasks, view }: { tasks: readonly Task[]; view: TaskView }) {
     const { server } = useServerContext();
     const now = useRelativeNow(60_000);
-    const [collapsed, setCollapsed] = React.useState<ReadonlySet<string>>(() => new Set());
     const facts = useTaskRowFacts(server.id);
     return (
         <div className="issue-list">
             {groupTasks(tasks, view).map((group) => (
-                <TaskGroupSection
-                    expanded={!collapsed.has(group.id)}
-                    facts={facts}
-                    group={group}
-                    key={group.id}
-                    now={now}
-                    onExpandedChange={(expanded) =>
-                        setCollapsed((current) => toggled(current, group.id, !expanded))
-                    }
-                />
+                <TaskGroupSection facts={facts} group={group} key={group.id} now={now} />
             ))}
         </div>
     );
@@ -61,26 +51,19 @@ function useTaskRowFacts(serverId: string) {
 }
 
 function TaskGroupSection({
-    expanded,
     facts,
     group,
     now,
-    onExpandedChange,
 }: {
-    expanded: boolean;
     facts: TaskRowFacts;
     group: TaskGroup;
     now: number;
-    onExpandedChange: (expanded: boolean) => void;
 }) {
+    const [collapsed, toggle] = useCollapsed(`haus.work.tasks-collapsed.${group.id}`);
     const openTask = useOpenTask();
     const label = taskGroupLabels[group.id];
     return (
-        <Disclosure
-            className="issue-list__group"
-            isExpanded={expanded}
-            onExpandedChange={onExpandedChange}
-        >
+        <Disclosure className="issue-list__group" isExpanded={!collapsed} onExpandedChange={toggle}>
             <Disclosure.Heading>
                 <Disclosure.Trigger>
                     <TaskGroupMark group={group.id} />
@@ -185,16 +168,6 @@ function TaskListRow({
             </ListView.ItemAction>
         </ListView.Item>
     );
-}
-
-function toggled(current: ReadonlySet<string>, id: string, collapse: boolean) {
-    const next = new Set(current);
-    if (collapse) {
-        next.add(id);
-    } else {
-        next.delete(id);
-    }
-    return next;
 }
 
 const createdFormat = new Intl.DateTimeFormat(undefined, {

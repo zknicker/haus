@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## v35.0.0 - 2026-12-24
+
+- The sidebar holds everything in one column: Inbox, Work, Drive and Activity in a row at the top, then Captains, Tasks, Projects and People. Projects folds away and stays how you left it.
+- Haus for Mac 9.0.0 has no tabs. The sidebar changes the page, Back and Forward retrace your steps, and right-click opens a page on the right or in a new window. ⌘T, ⇧⌘T, ⌘1 to ⌘9 and ⌃Tab are gone.
+- Tasks show their repo, branch, Machine and model under the title.
+- A Task’s running app opens beside its chat and resizes to fit, so you can look at it and ask for changes together. Its pull request opens in the same place. The panel starts closed.
+- Captains hear when a Task of theirs is merged or archived, and you can @mention a Captain inside any Task. A Task you start under a Captain follows that Captain’s `WORKER.md`.
+- When one Captain opens an Issue for another, the answer comes back to the chat you asked in. Haus Agent 19.3.0 and Haus Computer 31.0.0 add this.
+- Haus tells you when a Task you were steering fails, whoever started it, and waits until its retries are done.
+- Web links and connection sign-ins open in your own browser. Settings can still open links inside Haus.
+- A Contrast theme separates the sidebar, page and cards more clearly.
+- Chats keep a comfortable reading width on wide screens. Headings in long messages stand out, and lists and paragraphs share one spacing.
+- Haus returns to the same place in a chat after a long group of messages, and New Captain keeps what you typed while its defaults load.
+- Reminders snoozed ahead of a daily or weekly time no longer fire twice that day.
+- Update Haus Computer to 31.0.0 on each Mac that runs Agents to keep using it, and Haus for Mac to 9.0.0.
+
 ## v34.1.0 - 2026-12-24
 
 - Agents name their own Tasks within seconds of starting. Your Server’s `AGENTS.md` sets the form, and new teams start with one emoji and a short title. A name you, a Captain or an Issue gave stays. Haus Agent 19.2.0 and Haus Computer 30.1.0 add this.

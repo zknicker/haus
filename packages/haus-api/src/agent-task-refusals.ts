@@ -11,7 +11,8 @@ import * as z from 'zod';
  *   one-time reminder may anchor on one.
  * - `TASK_PROJECT_ARCHIVED`: a Task was restored while its Project is archived.
  * - `TASK_NAME_CHOSEN`: an Agent renamed a Task whose name someone else chose, without `replace`.
- * - `TASK_SEND_NOT_CAPTAIN`: an agent other than a Task's starter messaged it.
+ * - `TASK_SEND_NOT_CAPTAIN`: an agent messaged a Task that is not its Captain, its parent
+ *   Task or a Captain @mentioned in it.
  * - `TASK_START_SCOPE`: a child start exceeded its parent’s scope.
  * - `TASK_START_DRAFT_NOT_FOUND`: `sendDraft` named a target with no saved held start.
  */

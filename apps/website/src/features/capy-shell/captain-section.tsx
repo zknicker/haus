@@ -56,6 +56,7 @@ export const CaptainSection = React.memo(function CaptainSection({
     return (
         <CapySection
             actions={<CaptainsSectionMenu onNewFolder={() => folderMenu.value.openCreate()} />}
+            id="captains"
             label="Captains"
         >
             <CaptainFolderMenuContext value={folderMenu.value}>

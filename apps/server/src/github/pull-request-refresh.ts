@@ -5,6 +5,7 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { githubInstallationsTable, pullRequestReadingsTable } from '../postgres/schema.ts';
 import { publishRealtime } from '../realtime/topic.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
+import { reportPullRequestMerged } from '../tasks/crew-ending.ts';
 import { GithubApiError } from './github-api.ts';
 import type { GithubApp } from './github-app.ts';
 import { createInstallationTokens } from './installation-tokens.ts';
@@ -134,12 +135,16 @@ async function writeReading(
         if (!readingChanged(row, facts)) {
             return { events: [], wakes: [] };
         }
+        const merged = row.state !== 'merged' && facts.state === 'merged';
         return {
             events: await prepareLinkedTaskEvents(tx, row),
-            wakes: await enqueuePullRequestWakes(tx, dependencies.delivery, {
-                reading: { ...row, headSha: facts.headSha },
-                transitions: pullRequestTransitions(row, facts),
-            }),
+            wakes: [
+                ...(await enqueuePullRequestWakes(tx, dependencies.delivery, {
+                    reading: { ...row, headSha: facts.headSha },
+                    transitions: pullRequestTransitions(row, facts),
+                })),
+                ...(merged ? await reportPullRequestMerged(tx, row) : []),
+            ],
         };
     });
     publishRealtime(events);

@@ -2,8 +2,7 @@ import { Link } from '@heroui/react';
 import { ArrowUpRight01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/ui/icon.tsx';
-import { tabIntentState } from '../../hooks/desktop-tabs/tab-navigation.ts';
-import { currentOpenGesture, opensPlace } from '../../hooks/desktop-tabs/tab-open-gesture.ts';
+import { opensPlace } from '../../hooks/desktop-panes/open-gesture.ts';
 
 export function OpenChatLink({ href }: { href: string }) {
     const navigate = useNavigate();
@@ -11,13 +10,7 @@ export function OpenChatLink({ href }: { href: string }) {
         <Link
             {...opensPlace}
             className="text-muted shrink-0 text-base"
-            onPress={() =>
-                navigate(href, {
-                    state: tabIntentState(
-                        currentOpenGesture() === 'backgroundTab' ? 'backgroundTab' : 'newTab'
-                    ),
-                })
-            }
+            onPress={() => navigate(href)}
         >
             Open chat
             <Icon aria-hidden="true" icon={ArrowUpRight01Icon} size={14} />

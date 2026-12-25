@@ -5,7 +5,7 @@ import { tasksTable } from '../postgres/schema.ts';
 import { publishRealtime } from '../realtime/topic.ts';
 import type { ServerPostCommitWork } from '../server-post-commit-work.ts';
 import { prepareTaskUpdatedEvent } from './task-events.ts';
-import { prepareTaskTurnSettledEvent } from './task-turn-settled.ts';
+import { prepareTurnFinishedEvent } from './task-turn-settled.ts';
 
 export function installTaskActivityEvents(
     db: Pick<HausDatabase, 'select'>,
@@ -44,8 +44,8 @@ export function installTaskActivityEvents(
                 return;
             }
             publishRealtime(prepareTaskUpdatedEvent(task));
-            if (event.phase === 'settled') {
-                publishRealtime(await prepareTaskTurnSettledEvent(db, task, event));
+            if (event.phase === 'settled' && event.outcome === 'completed') {
+                publishRealtime(await prepareTurnFinishedEvent(db, task, event));
             }
         });
     });

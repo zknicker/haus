@@ -1,12 +1,12 @@
 import { devServersInputSchema, devServersViewSchema } from '@haus/api';
-import { readDevServerAccess } from '../../dev-servers/dev-server-access.ts';
-import { devServerProcedure } from './procedure.ts';
+import { readTaskComputer } from '../../computers/task-computer.ts';
+import { taskComputerProcedure } from '../task-computer-procedure.ts';
 
-export const listDevServersProcedure = devServerProcedure
+export const listDevServersProcedure = taskComputerProcedure
     .input(devServersInputSchema)
     .output(devServersViewSchema)
     .query(async ({ ctx, input }) => {
-        const { agentId, canOpen, computerId } = await readDevServerAccess(
+        const { agentId, canOpen, computerId } = await readTaskComputer(
             ctx.hausDb,
             ctx.member,
             input
@@ -15,6 +15,9 @@ export const listDevServersProcedure = devServerProcedure
         return {
             canOpen,
             computerId,
-            ports: computerId && agentId ? [...devServers.ports(computerId, agentId)] : [],
+            ports:
+                computerId && agentId
+                    ? devServers.of(computerId, agentId).map(({ port }) => port)
+                    : [],
         };
     });

@@ -114,7 +114,7 @@ test('search finds the Background rows under Appearance', () => {
     ]);
 });
 
-test('a page names its window and tab; anything else falls back to Settings', () => {
+test('a page names its window; anything else falls back to Settings', () => {
     assert.equal(settingsPageLabel('archived'), 'Archived chats');
     assert.equal(settingsPageLabel('computers'), 'Devices');
     assert.equal(settingsPageLabel('projects'), 'Projects');

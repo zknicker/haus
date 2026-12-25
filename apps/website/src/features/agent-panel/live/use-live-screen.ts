@@ -2,6 +2,7 @@ import { appProtocolVersion, liveEventSchema, type LiveAction, type LiveView } f
 import * as React from 'react';
 import { getAppSessionAccessToken } from '../../../lib/app-auth.tsx';
 import { getHausServerOrigin } from '../../../lib/haus-server.tsx';
+import { liveSizeOf } from './live-size.ts';
 import { screenPainter } from './screen-painter.ts';
 
 const disconnected = 'Live view disconnected. Reopen it to continue.';
@@ -54,7 +55,7 @@ export function useLiveScreen(
             setState({ error, control: false, ready: false, origin: '' });
         }
         function hide() {
-            if (document.hidden) {
+            if (document.hidden && surface !== 'dev-server') {
                 fail('Live view stopped while Haus was hidden.');
             }
         }
@@ -71,6 +72,7 @@ export function useLiveScreen(
                                 serverId,
                                 computerId,
                                 port,
+                                size: surface === 'dev-server' ? liveSizeOf(element) : undefined,
                                 surface,
                             })
                         );

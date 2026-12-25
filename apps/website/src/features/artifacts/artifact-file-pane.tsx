@@ -3,7 +3,7 @@ import { HistoryIcon, SourceCodeIcon } from '@hugeicons-pro/core-stroke-rounded'
 import * as React from 'react';
 import { Link } from 'react-router-dom';
 import { useArtifactPublicLink } from '../../hooks/artifacts/use-artifact-public-link.ts';
-import { useViewShown } from '../../hooks/desktop-tabs/view-shown.ts';
+import { useViewShown } from '../../hooks/desktop-panes/view-shown.ts';
 import type { RevisionView } from './artifact-compare-url.ts';
 import { ArtifactCompare } from './artifact-compare.tsx';
 import { type ArtifactDocumentMode, ArtifactDocument } from './artifact-document.tsx';
@@ -237,7 +237,10 @@ function FilePathRow({
 
 function PaneBody({ children }: { children: React.ReactNode }) {
     return (
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 [scrollbar-gutter:stable]">
+        <div
+            className="min-h-0 flex-1 overflow-y-auto px-6 [scrollbar-gutter:stable]"
+            data-page-scroll=""
+        >
             {children}
         </div>
     );

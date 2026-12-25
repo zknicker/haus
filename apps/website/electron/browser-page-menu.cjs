@@ -5,7 +5,7 @@ const { isWebUrl } = require('./browser-page-links.cjs');
 
 const searchLabelLength = 32;
 
-function browserPageMenuTemplate(params, { clipboard, contents, inspect, openExternal, openTab }) {
+function browserPageMenuTemplate(params, { clipboard, contents, inspect, openExternal, openPage }) {
     const groups = [];
     const link = params.linkURL || '';
     const image = params.mediaType === 'image' ? params.srcURL || '' : '';
@@ -13,9 +13,9 @@ function browserPageMenuTemplate(params, { clipboard, contents, inspect, openExt
     if (link) {
         groups.push([
             {
-                label: 'Open Link in New Tab',
+                label: 'Open Link on the Right',
                 enabled: isWebUrl(link),
-                click: () => openTab(link, { background: true }),
+                click: () => openPage(link, { background: true }),
             },
             {
                 label: 'Open Link in Default Browser',
@@ -28,9 +28,9 @@ function browserPageMenuTemplate(params, { clipboard, contents, inspect, openExt
     if (image) {
         groups.push([
             {
-                label: 'Open Image in New Tab',
+                label: 'Open Image on the Right',
                 enabled: isWebUrl(image),
-                click: () => openTab(image, { background: true }),
+                click: () => openPage(image, { background: true }),
             },
             { label: 'Copy Image', click: () => contents.copyImageAt(params.x, params.y) },
         ]);
@@ -53,7 +53,7 @@ function browserPageMenuTemplate(params, { clipboard, contents, inspect, openExt
             {
                 label: `Search Google for “${truncate(selection)}”`,
                 click: () =>
-                    openTab(`https://www.google.com/search?q=${encodeURIComponent(selection)}`, {
+                    openPage(`https://www.google.com/search?q=${encodeURIComponent(selection)}`, {
                         background: false,
                     }),
             },
@@ -88,10 +88,10 @@ function browserPageMenuTemplate(params, { clipboard, contents, inspect, openExt
     );
 }
 
-function installBrowserPageMenu(contents, ownerWindow, { Menu, ...actions }) {
+function installBrowserPageMenu(contents, window, { Menu, ...actions }) {
     contents.on('context-menu', (_event, params) => {
         const template = browserPageMenuTemplate(params, { contents, ...actions });
-        Menu.buildFromTemplate(template).popup({ window: ownerWindow() });
+        Menu.buildFromTemplate(template).popup({ window });
     });
 }
 

@@ -19,7 +19,6 @@ export interface InboxItemRow {
     noticeRunId: string | null;
     serverId: string;
     source: string;
-    taskFollowReactivated: boolean;
 }
 
 export const inboxItemColumns = {
@@ -33,7 +32,6 @@ export const inboxItemColumns = {
     noticeRunId: agentInboxTable.noticeRunId,
     serverId: agentInboxTable.serverId,
     source: agentInboxTable.source,
-    taskFollowReactivated: agentInboxTable.taskFollowReactivated,
 } as const;
 
 export async function countQueuedInboxItems(db: HausDatabase, agentId: string) {
@@ -143,31 +141,6 @@ export async function listInboxItemsByDedupeKeys(
                 )
             )
         );
-}
-
-export async function listUnservedTaskFollowReactivationIds(
-    db: HausDatabase,
-    input: { agentId: string; dedupeKeys: string[]; runId: string }
-) {
-    if (input.dedupeKeys.length === 0) {
-        return [];
-    }
-    const rows = await db
-        .select({ dedupeKey: agentInboxTable.dedupeKey })
-        .from(agentInboxTable)
-        .where(
-            and(
-                eq(agentInboxTable.agentId, input.agentId),
-                inArray(agentInboxTable.dedupeKey, input.dedupeKeys),
-                eq(agentInboxTable.taskFollowReactivated, true),
-                isNull(agentInboxTable.servedAt),
-                or(
-                    and(isNull(agentInboxTable.runId), eq(agentInboxTable.state, 'queued')),
-                    eq(agentInboxTable.runId, input.runId)
-                )
-            )
-        );
-    return rows.map((row) => row.dedupeKey);
 }
 
 export async function listQueuedMessageItems(db: HausDatabase, agentId: string, limit: number) {

@@ -1,9 +1,9 @@
 import type { IssueListItem } from '@haus/api';
 import { ListView } from '@heroui-pro/react';
 import { Disclosure } from '@heroui/react';
-import * as React from 'react';
 import { useRelativeNow } from '../../components/time/relative-time.tsx';
 import { usePreloadIssue } from '../../hooks/issues/use-preload-issue.ts';
+import { useCollapsed } from '../../hooks/shell/use-collapsed.ts';
 import { useKeyColumnWidth } from '../../hooks/use-key-column-width.ts';
 import { taskAge } from '../tasks/tasks-page-model.ts';
 import { useInspectIssue } from './issue-drawer.tsx';
@@ -23,43 +23,21 @@ import { issueLane, groupIssuesByState, type IssueStateGroup } from './issues-pa
 export function IssueList({ issues }: { issues: readonly IssueListItem[] }) {
     const now = useRelativeNow(60_000);
     const listRef = useKeyColumnWidth<HTMLDivElement>();
-    const [collapsed, setCollapsed] = React.useState<ReadonlySet<string>>(() => new Set());
     return (
         <div className="issue-list" ref={listRef}>
             {groupIssuesByState(issues).map((group) => (
-                <IssueStateSection
-                    expanded={!collapsed.has(group.state)}
-                    group={group}
-                    key={group.state}
-                    now={now}
-                    onExpandedChange={(expanded) =>
-                        setCollapsed((current) => toggled(current, group.state, !expanded))
-                    }
-                />
+                <IssueStateSection group={group} key={group.state} now={now} />
             ))}
         </div>
     );
 }
 
-function IssueStateSection({
-    expanded,
-    group,
-    now,
-    onExpandedChange,
-}: {
-    expanded: boolean;
-    group: IssueStateGroup;
-    now: number;
-    onExpandedChange: (expanded: boolean) => void;
-}) {
+function IssueStateSection({ group, now }: { group: IssueStateGroup; now: number }) {
+    const [collapsed, toggle] = useCollapsed(`haus.work.issues-collapsed.${group.state}`);
     const openIssue = useInspectIssue();
     const label = issueStateLabels[group.state];
     return (
-        <Disclosure
-            className="issue-list__group"
-            isExpanded={expanded}
-            onExpandedChange={onExpandedChange}
-        >
+        <Disclosure className="issue-list__group" isExpanded={!collapsed} onExpandedChange={toggle}>
             <Disclosure.Heading>
                 <Disclosure.Trigger>
                     <IssueStateDisc state={group.state} />
@@ -127,16 +105,6 @@ function IssueRow({ issue, now }: { issue: IssueListItem; now: number }) {
             </ListView.ItemAction>
         </ListView.Item>
     );
-}
-
-function toggled(current: ReadonlySet<string>, state: string, collapse: boolean) {
-    const next = new Set(current);
-    if (collapse) {
-        next.add(state);
-    } else {
-        next.delete(state);
-    }
-    return next;
 }
 
 const createdFormat = new Intl.DateTimeFormat(undefined, {

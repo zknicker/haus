@@ -11,7 +11,7 @@ import { useArtifactSave } from '../../hooks/artifacts/use-artifact-save.ts';
 import { useArtifactZipDownload } from '../../hooks/artifacts/use-artifact-zip-download.ts';
 import { useServerContext } from '../servers/server-context.ts';
 import { appLink } from '../servers/server-routes.ts';
-import { useRowTabOpeners } from '../shell/open-in-new-tab-item.tsx';
+import { runElsewhereItem, useElsewhereOpeners } from '../shell/open-elsewhere-items.tsx';
 import {
     type ArtifactAction,
     canDeleteArtifact,
@@ -69,7 +69,7 @@ export function useArtifactActions(input: {
     const { server } = useServerContext();
     const directory = useArtifactCreatorDirectory(serverId);
     const navigate = useNavigate();
-    const tabs = useRowTabOpeners();
+    const elsewhere = useElsewhereOpeners();
     const { saveFile } = useArtifactSave(serverId);
     const { downloadZip } = useArtifactZipDownload(serverId);
     const publicLinks = usePublicLinkActions(serverId);
@@ -86,7 +86,7 @@ export function useArtifactActions(input: {
         }) as const;
     const folderView = (folder: string) => ({ creator: null, folder, kind: 'all' }) as const;
     const context = (path: string) => ({
-        canOpenInTab: tabs !== null,
+        canOpenElsewhere: elsewhere !== null,
         canShowInFolder:
             input.folder === undefined ||
             artifactPathKey(artifactPathParent(path)) !== artifactPathKey(input.folder),
@@ -127,8 +127,11 @@ export function useArtifactActions(input: {
                 case 'open':
                     onOpenFile?.(file);
                     return;
-                case 'open-new-tab':
-                    tabs?.openInNewTab(
+                case 'open-new-window':
+                case 'open-on-right':
+                    runElsewhereItem(
+                        elsewhere,
+                        id,
                         input.fileHref?.(file) ?? artifactPath(slug, file.artifact_id)
                     );
                     return;
@@ -183,8 +186,9 @@ export function useArtifactActions(input: {
                 case 'download':
                     void downloadZip({ paths: [path], root: artifactPathParent(path) });
                     return;
-                case 'open-new-tab':
-                    tabs?.openInNewTab(libraryHref(slug, folderView(path)));
+                case 'open-new-window':
+                case 'open-on-right':
+                    runElsewhereItem(elsewhere, id, libraryHref(slug, folderView(path)));
                     return;
                 case 'show-in-folder':
                     showInFolder(path, path);
