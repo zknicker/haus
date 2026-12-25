@@ -42,7 +42,7 @@ export function composeTurnInput(
 }
 
 function composeOpening(start: AgentStartCommand, session: TurnSessionView) {
-    const chatlessBody = composeChatlessBody(start, session.sessionKind);
+    const chatlessBody = composeChatlessBody(start, session);
     if (chatlessBody) {
         const input: TurnInput = {
             drained: [],
@@ -85,15 +85,12 @@ function composeOpening(start: AgentStartCommand, session: TurnSessionView) {
     return input;
 }
 
-function composeChatlessBody(
-    start: AgentStartCommand,
-    sessionKind: TurnSessionView['sessionKind']
-) {
+function composeChatlessBody(start: AgentStartCommand, session: TurnSessionView) {
     if (start.crewFinishes) {
         return composeCrewFinishInput(start.crewFinishes);
     }
     if (start.issueAssignments) {
-        return composeIssueAssignmentInput(start.issueAssignments, sessionKind);
+        return composeIssueAssignmentInput(start.issueAssignments, session.sessionKind);
     }
     if (start.issueEvents) {
         return composeIssueEventInput(start.issueEvents);
@@ -102,7 +99,7 @@ function composeChatlessBody(
         return composeProcessExitInput(start.processExit);
     }
     if (start.turnCut) {
-        return composeTurnCutInput(start.turnCut);
+        return composeTurnCutInput(start.turnCut, session);
     }
     return start.driveConflict
         ? composeDriveConflictInput(start.driveConflict, start.agentName)
