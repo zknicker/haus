@@ -118,13 +118,21 @@ test('a conversation too long for the model is compacted, and the same message i
             says('msg_1', 'It is a heron.')
         ),
     });
-    const session = await rig.open();
-    const turn = await session.startTurn({ prompt: 'Which bird is it?', signal: live() });
+    const session = await rig.open(undefined, { policy: captainPolicy });
+    const turn = await session.startTurn({
+        context: {
+            changes: '',
+            current: { conversation: null, memory: 'Ada likes herons.', rules: null },
+        },
+        prompt: 'Which bird is it?',
+        signal: live(),
+    });
     const events = await eventsOf(turn.events);
 
     const answered = rig.openAi.requests[2]?.input;
     expect(answered).toContainEqual(expect.objectContaining({ type: 'compaction' }));
     expect(JSON.stringify(answered).split('Which bird is it?')).toHaveLength(2);
+    expect(JSON.stringify(answered).split('Ada likes herons.')).toHaveLength(2);
     expect(events.map((event) => event.type)).toEqual([
         'tool-call',
         'tool-result',
