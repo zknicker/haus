@@ -85,7 +85,7 @@ test('claims lock channel work, and a held claim means someone is already doing 
     const prompt = renderPrompt();
 
     expect(prompt).toContain('In a channel, a claim is the lock on a message');
-    expect(prompt).toContain('(running tools, making changes, investigating, or starting crew)');
+    expect(prompt).toContain('changing something others share, investigating, or starting crew');
     expect(prompt).toContain('Your Captain chat has no other agent to race');
     expect(prompt).toContain('If someone else holds the claim, they are already doing it');
     expect(prompt).toContain('set the claim to `done` yourself');
@@ -129,7 +129,7 @@ test('keeps the managed prompt within its reviewed size budget', () => {
         initialRole: 'the operator’s right hand',
     });
 
-    expect(prompt.length).toBeLessThanOrEqual(29_683);
+    expect(prompt.length).toBeLessThanOrEqual(29_757);
     expect(prompt.toLowerCase()).not.toContain('thread');
     expect(prompt).not.toContain('dm:@');
     expect(prompt).not.toContain('**');

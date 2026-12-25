@@ -41,7 +41,7 @@ test('quick answers need no reaction, and longer work gets the signature emoji o
     const prompt = render({});
 
     expect(prompt).toContain(
-        '- Answer quick requests directly, even across a few tool calls, with no reaction first (claim a channel message first if it needs a claim).'
+        '- Answer quick requests directly, even across a few tool calls, with no reaction first (in a channel, a change others share is claimed first).'
     );
     expect(prompt).toContain(
         'For work that will take time, react with your signature emoji (👀) on pickup.'
