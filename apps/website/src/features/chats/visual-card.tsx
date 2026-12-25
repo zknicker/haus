@@ -50,24 +50,18 @@ function useThrottledValue<Value>(value: Value, delayMs: number) {
     const lastUpdateRef = React.useRef(0);
 
     React.useEffect(() => {
-        if (delayMs <= 0) {
-            setThrottled(value);
-            return;
-        }
         const elapsed = Date.now() - lastUpdateRef.current;
-        if (elapsed >= delayMs) {
-            lastUpdateRef.current = Date.now();
-            setThrottled(value);
-            return;
-        }
-        const timer = setTimeout(() => {
-            lastUpdateRef.current = Date.now();
-            setThrottled(value);
-        }, delayMs - elapsed);
+        const timer = setTimeout(
+            () => {
+                lastUpdateRef.current = Date.now();
+                setThrottled(value);
+            },
+            Math.max(0, delayMs - elapsed)
+        );
         return () => clearTimeout(timer);
     }, [delayMs, value]);
 
-    return throttled;
+    return delayMs <= 0 ? value : throttled;
 }
 
 function useVisualTokens() {

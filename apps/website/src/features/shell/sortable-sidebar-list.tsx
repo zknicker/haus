@@ -12,6 +12,7 @@ import { arrayMove, SortableContext, verticalListSortingStrategy } from '@dnd-ki
 import { Sidebar } from '@heroui-pro/react';
 import { useReducedMotion } from 'framer-motion';
 import * as React from 'react';
+import { useLatestCallback } from '../../hooks/use-latest-callback.ts';
 import { channelListModifiers } from './channel-drag-modifiers.ts';
 import {
     keyboardReorderAnnouncement,
@@ -85,61 +86,54 @@ export function SortableSidebarList({
         }
         onReorder(arrayMove(orderedIds, previousIndex, nextIndex));
     };
-    const runKeyboardCommand = (item: SortableSidebarItem, command: KeyboardCommand) => {
-        if (command === 'pick-up') {
-            setKeyboardDrag(item);
-            announce(item.name, { kind: 'pick-up' });
-            return;
-        }
-        if (!keyboardDrag || keyboardDrag.id !== item.id) {
-            return;
-        }
-        if (command === 'cancel') {
-            setPreviewIds(null);
-            setKeyboardDrag(null);
-            announce(keyboardDrag.name, { kind: 'cancel' });
-            return;
-        }
-        if (command === 'drop') {
-            if (previewIds) {
-                onReorder(orderedIds);
+    const runKeyboardCommand = useLatestCallback(
+        (item: SortableSidebarItem, command: KeyboardCommand) => {
+            if (command === 'pick-up') {
+                setKeyboardDrag(item);
+                announce(item.name, { kind: 'pick-up' });
+                return;
             }
-            setPreviewIds(null);
-            setKeyboardDrag(null);
-            announce(keyboardDrag.name, { kind: 'drop' });
-            return;
+            if (!keyboardDrag || keyboardDrag.id !== item.id) {
+                return;
+            }
+            if (command === 'cancel') {
+                setPreviewIds(null);
+                setKeyboardDrag(null);
+                announce(keyboardDrag.name, { kind: 'cancel' });
+                return;
+            }
+            if (command === 'drop') {
+                if (previewIds) {
+                    onReorder(orderedIds);
+                }
+                setPreviewIds(null);
+                setKeyboardDrag(null);
+                announce(keyboardDrag.name, { kind: 'drop' });
+                return;
+            }
+            const currentIndex = orderedIds.indexOf(item.id);
+            const nextIndex = Math.max(
+                0,
+                Math.min(orderedIds.length - 1, currentIndex + (command === 'move-down' ? 1 : -1))
+            );
+            if (currentIndex === nextIndex) {
+                return;
+            }
+            const nextIds = arrayMove(orderedIds, currentIndex, nextIndex);
+            setPreviewIds(nextIds);
+            announce(keyboardDrag.name, {
+                kind: 'move',
+                position: nextIndex + 1,
+                total: nextIds.length,
+            });
         }
-        const currentIndex = orderedIds.indexOf(item.id);
-        const nextIndex = Math.max(
-            0,
-            Math.min(orderedIds.length - 1, currentIndex + (command === 'move-down' ? 1 : -1))
-        );
-        if (currentIndex === nextIndex) {
-            return;
-        }
-        const nextIds = arrayMove(orderedIds, currentIndex, nextIndex);
-        setPreviewIds(nextIds);
-        announce(keyboardDrag.name, {
-            kind: 'move',
-            position: nextIndex + 1,
-            total: nextIds.length,
-        });
-    };
-    const latestCommand = React.useRef(runKeyboardCommand);
-    React.useLayoutEffect(() => {
-        latestCommand.current = runKeyboardCommand;
-    });
-    const handleKeyboardCommand = React.useCallback(
-        (item: SortableSidebarItem, command: KeyboardCommand) =>
-            latestCommand.current(item, command),
-        []
     );
     const rowContext = React.useMemo(
         () => ({
             keyboardDragId: keyboardDrag?.id ?? null,
-            onKeyboardCommand: handleKeyboardCommand,
+            onKeyboardCommand: runKeyboardCommand,
         }),
-        [handleKeyboardCommand, keyboardDrag?.id]
+        [runKeyboardCommand, keyboardDrag?.id]
     );
 
     React.useEffect(() => {
@@ -147,12 +141,12 @@ export function SortableSidebarList({
             return;
         }
         if (!ids.includes(keyboardDrag.id)) {
-            handleKeyboardCommand(keyboardDrag, 'cancel');
+            runKeyboardCommand(keyboardDrag, 'cancel');
             return;
         }
         const handleActiveDragKey = (event: KeyboardEvent) => {
             if (event.key === 'Tab') {
-                handleKeyboardCommand(keyboardDrag, 'cancel');
+                runKeyboardCommand(keyboardDrag, 'cancel');
                 return;
             }
             const command = keyboardCommand(event.key, true);
@@ -162,16 +156,16 @@ export function SortableSidebarList({
             // WARNING: HeroUI's Tree captures arrows; a picked-up row must stop them here first.
             event.preventDefault();
             event.stopImmediatePropagation();
-            handleKeyboardCommand(keyboardDrag, command);
+            runKeyboardCommand(keyboardDrag, command);
         };
-        const cancelOnPointerDown = () => handleKeyboardCommand(keyboardDrag, 'cancel');
+        const cancelOnPointerDown = () => runKeyboardCommand(keyboardDrag, 'cancel');
         window.addEventListener('keydown', handleActiveDragKey, true);
         window.addEventListener('pointerdown', cancelOnPointerDown, true);
         return () => {
             window.removeEventListener('keydown', handleActiveDragKey, true);
             window.removeEventListener('pointerdown', cancelOnPointerDown, true);
         };
-    }, [handleKeyboardCommand, ids, keyboardDrag]);
+    }, [runKeyboardCommand, ids, keyboardDrag]);
 
     return (
         <DndContext

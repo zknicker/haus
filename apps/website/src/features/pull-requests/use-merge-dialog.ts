@@ -26,6 +26,7 @@ export function useMergeDialog({ mergeability, reading }: PullRequestPage, serve
         if (!isStale || merge.isPending) {
             return;
         }
+        // oxlint-disable-next-line react/set-state-in-effect -- closing marks the toast below as shown; state alone would repeat it.
         setIsRequested(false);
         if (headMoved) {
             announceHeadMoved();

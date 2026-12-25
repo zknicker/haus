@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useLatestCallback } from '../use-latest-callback.ts';
 
 export function usePressNavigation(href: string | undefined, onPress?: () => void) {
     return usePressNavigationWith(useNavigate(), href, onPress);
@@ -10,18 +11,16 @@ export function usePressNavigationWith(
     href: string | undefined,
     onPress?: () => void
 ) {
-    const latest = React.useRef<PressNavigation>({ href, navigate, onPress });
+    const readPress = useLatestCallback(() => ({ href, navigate, onPress }));
     const pressed = React.useRef(false);
-
-    React.useLayoutEffect(() => {
-        latest.current = { href, navigate, onPress };
-    });
-
     const unbind = React.useRef<(() => void) | null>(null);
-    return React.useCallback((element: HTMLElement | null) => {
-        unbind.current?.();
-        unbind.current = element ? bindPressNavigation(element, latest, pressed) : null;
-    }, []);
+    return React.useCallback(
+        (element: HTMLElement | null) => {
+            unbind.current?.();
+            unbind.current = element ? bindPressNavigation(element, readPress, pressed) : null;
+        },
+        [readPress]
+    );
 }
 
 interface PressNavigation {
@@ -32,12 +31,12 @@ interface PressNavigation {
 
 export function bindPressNavigation(
     element: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>,
-    latest: { readonly current: PressNavigation },
+    readPress: () => PressNavigation,
     pressed: { current: boolean }
 ) {
     const handlePointerDown = (event: Event) => {
         pressed.current = false;
-        const target = latest.current.href;
+        const { href: target, navigate, onPress } = readPress();
         if (
             !(target && isPlainPrimaryPress(event as PointerEvent)) ||
             startsOnNestedButton(event, element)
@@ -45,8 +44,8 @@ export function bindPressNavigation(
             return;
         }
         pressed.current = true;
-        latest.current.onPress?.();
-        latest.current.navigate(target, { flushSync: true });
+        onPress?.();
+        navigate(target, { flushSync: true });
     };
     const handleClick = (event: Event) => {
         if (!pressed.current || (event as MouseEvent).detail === 0) {

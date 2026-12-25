@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useLatestCallback } from '../use-latest-callback.ts';
 import {
     appHistorySteps,
     historyStepsFromKey,
@@ -13,19 +14,16 @@ export function useWebHistory() {
     const key = React.useSyncExternalStore(subscribe, readSteps, () =>
         historyStepsKey(noHistorySteps)
     );
-    const latest = React.useRef(navigate);
-    React.useLayoutEffect(() => {
-        latest.current = navigate;
-    }, [navigate]);
+    const step = useLatestCallback((delta: number) => navigate(delta));
     return React.useMemo(() => {
         const steps = historyStepsFromKey(key);
         return {
-            back: () => latest.current(-1),
+            back: () => step(-1),
             canGoBack: steps.back,
             canGoForward: steps.forward,
-            forward: () => latest.current(1),
+            forward: () => step(1),
         };
-    }, [key]);
+    }, [key, step]);
 }
 
 function readSteps() {

@@ -1,34 +1,35 @@
 import * as React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useRouteHistoryMode } from './same-route-push.ts';
+import { useFocusedPathname } from '../desktop-panes/use-focused-pane.ts';
+import { useLatestCallback } from '../use-latest-callback.ts';
+import { useStableNavigate } from './use-stable-navigate.ts';
 
-export type SidebarNavigate = (
-    href: string,
-    options?: { flushSync?: boolean; replace?: boolean }
-) => void;
+export type SidebarNavigate = ReturnType<typeof useStableNavigate>;
 
 const SidebarNavigateContext = React.createContext<SidebarNavigate | null>(null);
+const ReadSidebarPathnameContext = React.createContext<(() => string) | null>(null);
 
 export function SidebarNavigateProvider({ children }: { children: React.ReactNode }) {
-    const navigate = useNavigate();
-    const historyMode = useRouteHistoryMode();
-    const latest = React.useRef({ historyMode, navigate });
-    React.useLayoutEffect(() => {
-        latest.current = { historyMode, navigate };
-    });
-    const stable = React.useCallback<SidebarNavigate>((href, options) => {
-        const mode = latest.current.historyMode(href, options?.replace);
-        if (mode !== 'skip') {
-            latest.current.navigate(href, { ...options, replace: mode === 'replace' });
-        }
-    }, []);
-    return <SidebarNavigateContext value={stable}>{children}</SidebarNavigateContext>;
+    const navigate = useStableNavigate();
+    const pathname = useFocusedPathname();
+    const readPathname = useLatestCallback(() => pathname);
+    return (
+        <SidebarNavigateContext value={navigate}>
+            <ReadSidebarPathnameContext value={readPathname}>{children}</ReadSidebarPathnameContext>
+        </SidebarNavigateContext>
+    );
 }
 
 export function useSidebarNavigate() {
-    const navigate = React.use(SidebarNavigateContext);
-    if (!navigate) {
+    return required(React.use(SidebarNavigateContext));
+}
+
+export function useReadSidebarPathname() {
+    return required(React.use(ReadSidebarPathnameContext));
+}
+
+function required<Value>(value: Value | null) {
+    if (value === null) {
         throw new Error('Sidebar rows render inside SidebarNavigateProvider.');
     }
-    return navigate;
+    return value;
 }

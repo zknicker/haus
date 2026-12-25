@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { useViewShown } from '../../hooks/desktop-panes/view-shown.ts';
+import { useMediaQuery } from '../../hooks/use-media-query.ts';
 
 const defaultCatchUpWindowMs = 650;
 const defaultMaxRevealCharsPerFrame = 12;
@@ -24,63 +25,38 @@ interface RevealStepInput {
 
 export function useRevealedText(text: string, options: RevealedTextOptions | boolean) {
     const revealOptions = normalizeRevealOptions(options);
-    const shouldReduceMotion = usePrefersReducedMotion();
+    const shouldReduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
     const catchUpWindowMs = revealOptions.catchUpWindowMs ?? defaultCatchUpWindowMs;
     const maxCharsPerFrame = revealOptions.maxCharsPerFrame ?? defaultMaxRevealCharsPerFrame;
     const maxCharsPerSecond = revealOptions.maxCharsPerSecond ?? defaultMaxRevealCharsPerSecond;
     const revealKey = revealOptions.revealKey ?? 'default';
-    const [visibleLength, setVisibleLength] = React.useState(() =>
-        revealOptions.enabled && !prefersReducedMotion() ? 0 : text.length
-    );
-    const visibleLengthRef = React.useRef(visibleLength);
+    const [revealed, setRevealed] = React.useState(() => ({
+        key: revealKey,
+        length: revealOptions.enabled ? 0 : text.length,
+        text,
+    }));
     const viewShown = useViewShown();
-    const targetRef = React.useRef(text);
-    const revealKeyRef = React.useRef(revealKey);
-
-    const commitVisibleLength = React.useCallback((nextVisibleLength: number) => {
-        visibleLengthRef.current = nextVisibleLength;
-        setVisibleLength(nextVisibleLength);
-    }, []);
-
-    React.useLayoutEffect(() => {
-        const previous = targetRef.current;
-        const previousVisibleLength = visibleLengthRef.current;
-        const keyChanged = revealKeyRef.current !== revealKey;
-
-        targetRef.current = text;
-        revealKeyRef.current = revealKey;
-
-        if (shouldReduceMotion) {
-            commitVisibleLength(text.length);
-            return;
-        }
-
-        if (keyChanged) {
-            commitVisibleLength(revealOptions.enabled ? 0 : text.length);
-            return;
-        }
-
-        if (!text.startsWith(previous.slice(0, Math.min(previousVisibleLength, previous.length)))) {
-            commitVisibleLength(
-                getReplacementVisibleLength({
-                    next: text,
-                    previous,
-                    previousVisibleLength,
-                })
-            );
-        }
-    }, [commitVisibleLength, revealKey, revealOptions.enabled, shouldReduceMotion, text]);
+    const visibleLength = shouldReduceMotion
+        ? text.length
+        : settledLength(revealed, { enabled: revealOptions.enabled, key: revealKey, text });
+    if (revealed.text !== text || revealed.key !== revealKey || revealed.length !== visibleLength) {
+        setRevealed({ key: revealKey, length: visibleLength, text });
+    }
+    const readVisibleLength = React.useEffectEvent(() => visibleLength);
 
     React.useEffect(() => {
-        if (shouldReduceMotion) {
-            commitVisibleLength(text.length);
+        const targetLength = text.length;
+        let current = readVisibleLength();
+        if (shouldReduceMotion || current >= targetLength) {
             return;
         }
 
-        if (visibleLengthRef.current >= targetRef.current.length) {
-            return;
-        }
-
+        const showLength = (length: number) => {
+            current = length;
+            setRevealed((latest) =>
+                latest.key === revealKey && latest.text === text ? { ...latest, length } : latest
+            );
+        };
         let frame = 0;
         let lastFrameAt = performance.now();
         let carriedChars = 0;
@@ -88,16 +64,9 @@ export function useRevealedText(text: string, options: RevealedTextOptions | boo
         const reveal = (now: number) => {
             const elapsedMs = Math.max(0, now - lastFrameAt);
             lastFrameAt = now;
-            const current = visibleLengthRef.current;
-            const targetLength = targetRef.current.length;
-            const remaining = targetLength - current;
-
-            if (remaining <= 0) {
-                return;
-            }
 
             if (!viewShown.isShown()) {
-                commitVisibleLength(targetLength);
+                showLength(targetLength);
                 return;
             }
 
@@ -107,16 +76,16 @@ export function useRevealedText(text: string, options: RevealedTextOptions | boo
                 elapsedMs,
                 maxCharsPerFrame,
                 maxCharsPerSecond,
-                remaining,
+                remaining: targetLength - current,
             });
 
             carriedChars = nextStep.carriedChars;
 
             if (nextStep.step > 0) {
-                commitVisibleLength(Math.min(targetLength, current + nextStep.step));
+                showLength(Math.min(targetLength, current + nextStep.step));
             }
 
-            if (visibleLengthRef.current < targetRef.current.length) {
+            if (current < targetLength) {
                 frame = requestAnimationFrame(reveal);
             }
         };
@@ -126,15 +95,32 @@ export function useRevealedText(text: string, options: RevealedTextOptions | boo
         return () => cancelAnimationFrame(frame);
     }, [
         catchUpWindowMs,
-        commitVisibleLength,
         maxCharsPerFrame,
         maxCharsPerSecond,
+        revealKey,
         shouldReduceMotion,
         text,
         viewShown,
     ]);
 
     return text.slice(0, Math.min(visibleLength, text.length));
+}
+
+function settledLength(
+    revealed: { key: string; length: number; text: string },
+    next: { enabled: boolean; key: string; text: string }
+) {
+    if (revealed.key !== next.key) {
+        return next.enabled ? 0 : next.text.length;
+    }
+    if (next.text.startsWith(revealed.text.slice(0, revealed.length))) {
+        return revealed.length;
+    }
+    return getReplacementVisibleLength({
+        next: next.text,
+        previous: revealed.text,
+        previousVisibleLength: revealed.length,
+    });
 }
 
 export function getRevealStep({
@@ -248,37 +234,4 @@ function stripRevealFormatting(text: string) {
 
 function isRevealFormattingCharacter(character: string) {
     return /[\s\p{P}]/u.test(character);
-}
-
-function usePrefersReducedMotion() {
-    const [shouldReduceMotion, setShouldReduceMotion] = React.useState(prefersReducedMotion);
-    const latest = React.useRef(shouldReduceMotion);
-
-    React.useEffect(() => {
-        if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-            return;
-        }
-
-        const query = window.matchMedia('(prefers-reduced-motion: reduce)');
-        const update = () => {
-            if (latest.current !== query.matches) {
-                latest.current = query.matches;
-                setShouldReduceMotion(query.matches);
-            }
-        };
-
-        update();
-        query.addEventListener('change', update);
-
-        return () => query.removeEventListener('change', update);
-    }, []);
-
-    return shouldReduceMotion;
-}
-
-function prefersReducedMotion() {
-    return (
-        typeof window !== 'undefined' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    );
 }

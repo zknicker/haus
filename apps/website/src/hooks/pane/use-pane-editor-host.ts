@@ -132,6 +132,7 @@ export function usePaneEditorHost<Document>(adapter: PaneEditorTargetAdapter<Doc
         if (!serverChanged) {
             if (externalChange === 'missing') {
                 externalSnapshotRef.current = undefined;
+                // oxlint-disable-next-line react/set-state-in-effect -- the held snapshot and this state clear together.
                 setExternalChange(null);
             }
             return;

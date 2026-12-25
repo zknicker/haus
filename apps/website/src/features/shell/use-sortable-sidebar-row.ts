@@ -53,27 +53,24 @@ export function useSortableSidebarRow(id: string, name: string) {
         },
         [setActivatorNodeRef, setNodeRef]
     );
-    const gesture = React.useRef({ id, keyboardActive, listeners, name, onKeyboardCommand });
-    React.useLayoutEffect(() => {
-        gesture.current = { id, keyboardActive, listeners, name, onKeyboardCommand };
+    const armDrag = React.useEffectEvent((event: PointerEvent) => {
+        listeners?.onPointerDown?.({ nativeEvent: event });
+    });
+    const runKey = React.useEffectEvent((event: KeyboardEvent) => {
+        const command = keyboardCommand(event.key, keyboardActive);
+        if (!command) {
+            return;
+        }
+        event.preventDefault();
+        onKeyboardCommand({ id, name }, command);
     });
 
     React.useEffect(() => {
         if (!row) {
             return;
         }
-        const handlePointerDown = (event: PointerEvent) => {
-            gesture.current.listeners?.onPointerDown?.({ nativeEvent: event });
-        };
-        const handleKeyDown = (event: KeyboardEvent) => {
-            const current = gesture.current;
-            const command = keyboardCommand(event.key, current.keyboardActive);
-            if (!command) {
-                return;
-            }
-            event.preventDefault();
-            current.onKeyboardCommand({ id: current.id, name: current.name }, command);
-        };
+        const handlePointerDown = (event: PointerEvent) => armDrag(event);
+        const handleKeyDown = (event: KeyboardEvent) => runKey(event);
         row.addEventListener('keydown', handleKeyDown);
         // WARNING: capture, so the drag sensor arms before press navigation re-renders the row.
         row.addEventListener('pointerdown', handlePointerDown, true);

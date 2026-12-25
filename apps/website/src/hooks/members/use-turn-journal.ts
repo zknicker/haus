@@ -7,6 +7,7 @@ import {
 import { hausTrpc, useHausServerConnectionState } from '../../lib/haus-server.tsx';
 import { useAgentActivityListener } from '../agents/use-current-agent-activity.tsx';
 import { useSubscriptionRestart } from '../realtime/use-subscription-restart.ts';
+import { useKeyedState } from '../use-keyed-state.ts';
 import {
     createTurnJournalRelay,
     emptyTurnJournal,
@@ -26,11 +27,10 @@ export function useTurnJournal(input: {
     const allowed =
         shouldRequestExecutionJournal({ access, open: enabled, runId }) && Boolean(agentId);
     const scope = JSON.stringify([serverId, agentId, runId, allowed]);
-    const [state, setState] = React.useState({ scope, snapshot: emptyTurnJournal });
+    const [snapshot, setSnapshot] = useKeyedState(scope, emptyTurnJournal);
     const relay = React.useRef<ReturnType<typeof createTurnJournalRelay> | null>(null);
 
     React.useEffect(() => {
-        setState({ scope, snapshot: emptyTurnJournal });
         if (!(allowed && agentId && runId)) {
             return;
         }
@@ -38,7 +38,7 @@ export function useTurnJournal(input: {
             isVisible: () => document.visibilityState === 'visible',
             read: () => utils.client.agent.executionJournal.query({ agentId, runId, serverId }),
             runId,
-            publish: (snapshot) => setState({ scope, snapshot }),
+            publish: setSnapshot,
         });
         relay.current = current;
         void current.refresh();
@@ -46,7 +46,7 @@ export function useTurnJournal(input: {
             current.dispose();
             relay.current = null;
         };
-    }, [agentId, allowed, runId, scope, serverId, utils]);
+    }, [agentId, allowed, runId, serverId, setSnapshot, utils]);
 
     React.useEffect(() => {
         if (allowed && !live) {
@@ -100,7 +100,5 @@ export function useTurnJournal(input: {
         });
     }, [allowed]);
 
-    return (
-        allowed && state.scope === scope ? state.snapshot : emptyTurnJournal
-    ) satisfies TurnJournalSnapshot;
+    return (allowed ? snapshot : emptyTurnJournal) satisfies TurnJournalSnapshot;
 }

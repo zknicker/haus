@@ -109,6 +109,7 @@ export function HausServerProvider({ children }: React.PropsWithChildren) {
             productVersion,
             readAccessToken: async () => getAppSessionAccessToken(),
         });
+        // oxlint-disable-next-line react/set-state-in-effect -- the socket opens and closes with this effect, so it can't be made while rendering.
         setConnection(nextConnection);
 
         return () => {

@@ -59,16 +59,15 @@ export function MentionEditor({
     const editorRef = React.useRef<HTMLDivElement | null>(null);
     const contentRef = React.useRef({ mentions, value });
     contentRef.current = { mentions, value };
-    const onActiveQueryChangeRef = React.useRef(onActiveQueryChange);
-    const onChangeRef = React.useRef(onChange);
-    const onFocusRef = React.useRef(onFocus);
-    const onKeyDownRef = React.useRef(onKeyDown);
     const viewRef = React.useRef<EditorView | null>(null);
     const valueRef = React.useRef(value);
     const disabledRef = React.useRef(disabled);
     const ariaLabelRef = React.useRef(ariaLabel);
-    const inFocusedPane = useInFocusedPane();
-    const inFocusedPaneRef = React.useRef(inFocusedPane);
+    const reportActiveQuery = React.useEffectEvent(onActiveQueryChange);
+    const reportChange = React.useEffectEvent(onChange);
+    const reportFocus = React.useEffectEvent(() => onFocus?.());
+    const reportKeyDown = React.useEffectEvent(onKeyDown);
+    const inFocusedPane = React.useEffectEvent(useInFocusedPane());
 
     React.useImperativeHandle(
         ref,
@@ -82,14 +81,6 @@ export function MentionEditor({
         }),
         []
     );
-
-    React.useEffect(() => {
-        onActiveQueryChangeRef.current = onActiveQueryChange;
-        onChangeRef.current = onChange;
-        onFocusRef.current = onFocus;
-        onKeyDownRef.current = onKeyDown;
-        inFocusedPaneRef.current = inFocusedPane;
-    }, [inFocusedPane, onActiveQueryChange, onChange, onFocus, onKeyDown]);
 
     React.useEffect(() => {
         ariaLabelRef.current = ariaLabel;
@@ -120,24 +111,18 @@ export function MentionEditor({
 
                 const serialized = serializeMentionDoc(nextState.doc);
                 valueRef.current = serialized.content;
-                onChangeRef.current(serialized.content, serialized.mentions);
-                onActiveQueryChangeRef.current(
-                    getActiveQuery(nextState.doc, nextState.selection.from)
-                );
+                reportChange(serialized.content, serialized.mentions);
+                reportActiveQuery(getActiveQuery(nextState.doc, nextState.selection.from));
             },
             editable: () => !disabledRef.current,
             handleDOMEvents: {
                 blur: (view) => {
-                    onActiveQueryChangeRef.current(
-                        getActiveQuery(view.state.doc, view.state.selection.from)
-                    );
+                    reportActiveQuery(getActiveQuery(view.state.doc, view.state.selection.from));
                     return false;
                 },
                 focus: (view) => {
-                    onFocusRef.current?.();
-                    onActiveQueryChangeRef.current(
-                        getActiveQuery(view.state.doc, view.state.selection.from)
-                    );
+                    reportFocus();
+                    reportActiveQuery(getActiveQuery(view.state.doc, view.state.selection.from));
                     return false;
                 },
                 keydown: (view, event) => {
@@ -152,7 +137,7 @@ export function MentionEditor({
                         return true;
                     }
 
-                    return onKeyDownRef.current(event);
+                    return reportKeyDown(event);
                 },
             },
             nodeViews: {
@@ -170,10 +155,10 @@ export function MentionEditor({
         });
 
         viewRef.current = view;
-        onActiveQueryChangeRef.current(getActiveQuery(view.state.doc, view.state.selection.from));
+        reportActiveQuery(getActiveQuery(view.state.doc, view.state.selection.from));
         if (autoFocus && !disabledRef.current) {
             focusFrame = requestAnimationFrame(() => {
-                if (inFocusedPaneRef.current()) {
+                if (inFocusedPane()) {
                     view.focus();
                 }
             });

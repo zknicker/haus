@@ -122,6 +122,7 @@ export function CursorHoverCard({
     });
     React.useLayoutEffect(() => {
         if (revealed !== undefined) {
+            // oxlint-disable-next-line react/set-state-in-effect -- opening first measures the trigger on the page.
             syncRevealed(revealed);
         }
     }, [revealed]);

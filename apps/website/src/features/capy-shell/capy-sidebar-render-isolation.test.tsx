@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import type { Task } from '@haus/api';
 import { Sidebar } from '@heroui-pro/react';
+import { useNavigate } from 'react-router-dom';
 import { SidebarNavigateProvider } from '../../hooks/shell/sidebar-navigate.tsx';
 import { installKeptChatViewTestDom } from '../../test-support/kept-chat-views-harness.tsx';
 import {
@@ -11,6 +12,8 @@ import {
     serverId,
 } from '../../test-support/transcript-render-harness.tsx';
 import { CommandMenuProvider } from '../shell/command-menu-provider.tsx';
+import { CapyShellKeys } from './capy-shell-keys.tsx';
+import { CapySidebarHeader } from './capy-sidebar-header.tsx';
 import { CapySidebar } from './capy-sidebar.tsx';
 
 installKeptChatViewTestDom();
@@ -54,6 +57,12 @@ const openTask = {
 } as Task;
 
 async function mountCapySidebar() {
+    const router = { navigate: (_path: string) => undefined as void };
+    function RouterProbe() {
+        const navigate = useNavigate();
+        router.navigate = (path) => void navigate(path);
+        return null;
+    }
     const harness = createTranscriptHarness();
     harness.setChats([projectA(), projectB(), blippyDm]);
     harness.utils.task.listActive.setData({ serverId }, [openTask]);
@@ -62,12 +71,15 @@ async function mountCapySidebar() {
         <CommandMenuProvider>
             <Sidebar.Provider>
                 <SidebarNavigateProvider>
+                    <RouterProbe />
+                    <CapyShellKeys serverId={serverId} slug="render" />
+                    <CapySidebarHeader canOperate serverId={serverId} slug="render" />
                     <CapySidebar serverId={serverId} slug="render" />
                 </SidebarNavigateProvider>
             </Sidebar.Provider>
         </CommandMenuProvider>
     );
-    return { ...harness, ...view };
+    return { ...harness, ...view, navigate: (path: string) => router.navigate(path) };
 }
 
 test('Captains lead in the saved order with new ones after, then Tasks, then Projects', async () => {
@@ -208,6 +220,19 @@ test('an unread message in a Task renders only that Task’s row', async () => {
     expect(census.count('OpenTaskNavigationRow', 'tsk_1')).toBe(1);
     expect(census.count('SortableProjectRow')).toBe(0);
     expect(census.count('CaptainNavigationRow')).toBe(0);
+
+    await harness.unmount();
+});
+
+test('opening another chat leaves the New menus and shortcut keys alone', async () => {
+    const harness = await mountCapySidebar();
+    await harness.change(() => harness.navigate('/s/render/chats/cht_a'));
+    const census = await harness.change(() => harness.navigate('/s/render/chats/cht_b'));
+
+    expect(census.count('CapySidebar')).toBe(1);
+    for (const name of ['NewMenu', 'NewTaskButton', 'NewTaskKeys', 'SectionKeys', 'TaskWalkKeys']) {
+        expect({ name, renders: census.count(name) }).toEqual({ name, renders: 0 });
+    }
 
     await harness.unmount();
 });
