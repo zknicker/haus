@@ -64,8 +64,7 @@ Add a new Task UI state to `seed-task-showcase-specs*.ts`, and a new message sta
   `corepack pnpm@10.32.1 install --ignore-workspace --lockfile-only`.
 - **Codex on the runner**: bump the exact `@openai/codex` version in `apps/runner/package.json`, then
   run `apps/runner/src/codex/`. Its tests run the real binary, and `codex-isolation.test.ts` lists
-  every tool it may offer. Then check by hand that `additionalContext` and `omit_tools_from` still
-  exist, since both are young settings.
+  every tool it may offer.
 - **A new model**: add it to `apps/runner/src/model-catalog.ts`. Nothing checks the id with the vendor,
   so run one real turn in the [visuals lab](testing.md#visuals-lab) before shipping.
 
