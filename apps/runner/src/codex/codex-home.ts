@@ -74,6 +74,8 @@ function codexConfig(input: CodexSettings & { catalogPath: string; webSearch: bo
         `web_search = "${input.webSearch ? 'live' : 'disabled'}"`,
         '[analytics]',
         'enabled = false',
+        '[agents]',
+        'interrupt_message = false',
         '[feedback]',
         'enabled = false',
         '[skills]',

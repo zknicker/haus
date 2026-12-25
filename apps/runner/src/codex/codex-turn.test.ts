@@ -158,6 +158,38 @@ test('Stop cancels the running tool, hands back the message the model never saw,
     expect(turn.unconsumedSteers()).toEqual(['Use blue.']);
 });
 
+test('after a cut turn, only Haus says why it ended', async () => {
+    const started = Promise.withResolvers<void>();
+    const rig = await codexRig({
+        answer: inTurn(
+            () => runs('c_1', 'text(await tools.shell({ command: ["build"] }))'),
+            () => says('msg_1', 'Back.')
+        ),
+        tools: {
+            shell(_id, _input, signal) {
+                started.resolve();
+                const stopped = Promise.withResolvers<ToolOutcome>();
+                signal.addEventListener('abort', () => stopped.reject(signal.reason));
+                return stopped.promise;
+            },
+        },
+    });
+    const cut = new AbortController();
+    const session = await rig.open();
+    const turn = await session.startTurn({ prompt: 'Build.', signal: cut.signal });
+    const events = eventsOf(turn.events);
+    await started.promise;
+    cut.abort();
+    await events;
+    const resumed = await rig.open(await session.detach());
+    const next = await resumed.startTurn({ prompt: 'Haus updated.', signal: live() });
+    await eventsOf(next.events);
+
+    const seen = JSON.stringify(rig.openAi.requests.at(-1)?.input);
+    expect(seen).toContain('Haus updated.');
+    expect(seen).not.toContain('on purpose');
+});
+
 test('a Codex process that dies mid-turn ends the turn with an error', async () => {
     const rig = await codexRig({
         answer: inTurn(() => runs('c_1', 'text(await tools.shell({ command: ["build"] }))')),
