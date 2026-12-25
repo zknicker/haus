@@ -89,6 +89,7 @@ export function createTurnHostWith(input: {
     const status = createConnectionStatus(input.link, input.book);
     const active = new Map<string, ActiveRun>();
     const turns = runningTurns(active);
+    const lastReads = new LastDriveReads();
     const gate = idleCompactionGate();
     const { busy, enqueue } = agentQueues();
     const paths = (agentId: string) => {
@@ -100,13 +101,6 @@ export function createTurnHostWith(input: {
         log: input.log,
         ...(input.journal ? { uploads: input.journal } : {}),
     });
-
-    const lastReads = new Map<string, LastDriveReads>();
-    const lastReadsOf = (agentId: string) => {
-        const reads = lastReads.get(agentId) ?? new LastDriveReads();
-        lastReads.set(agentId, reads);
-        return reads;
-    };
 
     const sessions = agentSessions({
         agentDir: (agentId) => paths(agentId).agentDir,
@@ -185,7 +179,7 @@ export function createTurnHostWith(input: {
                 connection,
                 factory: input.factory,
                 journal,
-                lastReads: lastReadsOf(start.agentId),
+                lastReads,
                 link: input.link,
                 log: input.log,
                 reasoningEffort: run.reasoningEffort,
@@ -254,11 +248,7 @@ export function createTurnHostWith(input: {
     };
 
     const recover = async (dispatches: readonly RecoveredDispatch[]) => {
-        await recoverDispatches(dispatches, {
-            agentDir: (agentId) => paths(agentId).agentDir,
-            log: input.log,
-            runtimeDir: (agentId) => paths(agentId).runtimeDir,
-        });
+        await recoverDispatches(dispatches, { log: input.log, paths });
         await journals.recovered(dispatches);
     };
 

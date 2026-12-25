@@ -51,13 +51,12 @@ async function readOrLast<T>(
     path: string,
     read: () => Promise<T>
 ) {
+    const key = `${input.authority.agentId} ${path}`;
     try {
-        last.set(path, await read());
+        last.set(key, await read());
     } catch (error) {
-        const using = last.has(path)
-            ? 'so this turn uses the last one it read'
-            : 'and has none yet';
+        const using = last.has(key) ? 'so this turn uses the last one it read' : 'and has none yet';
         input.log(`Runner could not read ${path}, ${using}: ${String(error)}`);
     }
-    return last.get(path);
+    return last.get(key);
 }

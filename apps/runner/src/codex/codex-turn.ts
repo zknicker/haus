@@ -210,24 +210,19 @@ export class CodexTurn {
             }
             case 'turn/completed':
                 return this.completed(params);
-            case 'item/started':
+            case 'item/started': {
+                const { item } = codexItemParams.parse(params);
                 this.failures.recovered();
-                this.answers.started(codexItemParams.parse(params).item);
-                this.placeSteer(params);
+                this.answers.started(item);
+                this.steers.started(item);
                 return this.events.push(...this.items.of(method, params));
+            }
             default:
                 return this.events.push(
                     ...this.items
                         .of(method, params)
                         .filter((event) => !(this.aborting && event.type === 'text-end'))
                 );
-        }
-    }
-
-    private placeSteer(params: unknown) {
-        const { item } = codexItemParams.parse(params);
-        if (item.type === 'userMessage' && item.clientId) {
-            this.steers.placed(item.clientId);
         }
     }
 

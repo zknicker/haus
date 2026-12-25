@@ -7,9 +7,8 @@ const longestCall = 300;
 export async function recoverDispatches(
     dispatches: readonly RecoveredDispatch[],
     input: {
-        agentDir: (agentId: string) => string;
         log: (line: string) => void;
-        runtimeDir: (agentId: string) => string;
+        paths: (agentId: string) => { agentDir: string; runtimeDir: string };
     }
 ) {
     const byAgent = new Map<string, string[]>();
@@ -18,14 +17,16 @@ export async function recoverDispatches(
         input.log(
             `Runner recovered dispatch ${key.runId}:${key.toolCallId}:${key.seq} for ${agentId} as unknown.`
         );
-        const call = await calledAs(dispatch, input.agentDir(agentId)).catch((error: unknown) => {
-            input.log(`Runner could not name the call ${key.toolCallId}: ${String(error)}`);
-            return dispatch.kind;
-        });
+        const call = await calledAs(dispatch, input.paths(agentId).agentDir).catch(
+            (error: unknown) => {
+                input.log(`Runner could not name the call ${key.toolCallId}: ${String(error)}`);
+                return dispatch.kind;
+            }
+        );
         byAgent.set(agentId, [...(byAgent.get(agentId) ?? []), call]);
     }
     for (const [agentId, calls] of byAgent) {
-        await unknownToolCalls(input.runtimeDir(agentId)).add(calls);
+        await unknownToolCalls(input.paths(agentId).runtimeDir).add(calls);
     }
 }
 

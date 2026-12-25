@@ -1,3 +1,5 @@
+import type { CodexItem } from './codex-messages.ts';
+
 interface QueuedSteer {
     readonly placement: ReturnType<typeof Promise.withResolvers<boolean>>;
     readonly text: string;
@@ -14,9 +16,11 @@ export class CodexSteers {
         return { id, placed: steer.placement.promise };
     }
 
-    placed(id: string) {
-        this.queued.get(id)?.placement.resolve(true);
-        this.queued.delete(id);
+    started({ clientId, type }: CodexItem) {
+        if (type === 'userMessage' && clientId) {
+            this.queued.get(clientId)?.placement.resolve(true);
+            this.queued.delete(clientId);
+        }
     }
 
     refused(id: string) {
