@@ -1,8 +1,11 @@
 import { createHash } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ProcessSlot } from '../turn/process-slots.ts';
-import { RuntimeResumeRejectedError } from '../turn/resume-rejected.ts';
+import {
+    type RuntimeResumeRejection,
+    RuntimeResumeRejectedError,
+} from '../turn/resume-rejected.ts';
 import type { RuntimeLaunch } from '../turn/runtime-driver.ts';
 import { SessionFailureError } from '../turn/turn-failure.ts';
 import { codexBinary } from './codex-binary.ts';
@@ -106,7 +109,7 @@ export async function resumeThread(
         .catch(rejectResume);
     const receipt = receiptOf(home, threadId);
     const next = digest(launch.instructions);
-    if ((await readFile(receipt, 'utf8')) === next) {
+    if ((await readReceipt(receipt)) === next) {
         return;
     }
     await rpc.request('thread/inject_items', {
@@ -144,9 +147,22 @@ function receiptOf(home: string, threadId: string) {
     return join(home, `instructions-${threadId}`);
 }
 
+async function readReceipt(path: string) {
+    const file = Bun.file(path);
+    return (await file.exists()) ? await file.text() : null;
+}
+
+const refusedResumes: readonly (readonly [string, RuntimeResumeRejection])[] = [
+    ['no rollout found', 'missing'],
+    ['failed to read session metadata', 'invalid-state'],
+];
+
 function rejectResume(error: unknown) {
-    if (error instanceof CodexRpcError && error.message.includes('no rollout found')) {
-        throw new RuntimeResumeRejectedError('codex-app-server', 'missing', error.message);
+    if (error instanceof CodexRpcError) {
+        const refused = refusedResumes.find(([text]) => error.message.includes(text));
+        if (refused) {
+            throw new RuntimeResumeRejectedError('codex-app-server', refused[1], error.message);
+        }
     }
     throw error;
 }

@@ -1,9 +1,9 @@
 import { afterEach, expect, test } from 'bun:test';
-import { rm } from 'node:fs/promises';
+import { rm, truncate } from 'node:fs/promises';
 import { join } from 'node:path';
 import { drainCleanups, live } from '../runner-test-server.ts';
 import type { RuntimeSession } from '../turn/runtime-driver.ts';
-import { codexRig, eventsOf, inTurn, runs, says } from './codex-stand-in.ts';
+import { codexRig, eventsOf, filesUnder, inTurn, runs, says } from './codex-stand-in.ts';
 
 afterEach(drainCleanups);
 
@@ -65,6 +65,29 @@ test('a session whose files are gone is refused as missing', async () => {
     await rm(join(rig.dir, 'agt_1'), { force: true, recursive: true });
 
     expect(rig.open(sessionId)).rejects.toMatchObject({ reason: 'missing' });
+});
+
+test('a session whose record was cut to nothing is refused, so the Server starts a fresh one', async () => {
+    const rig = await codexRig({ answer: () => says('msg_1', 'Noted.') });
+    const first = await rig.open();
+    await ask(first, 'Hello.');
+    const sessionId = await first.stop();
+    const [rollout] = (await filesUnder(rig.dir)).filter(({ name }) => name.includes('rollout'));
+    await truncate(join(rig.dir, rollout?.name ?? ''), 0);
+
+    expect(rig.open(sessionId)).rejects.toMatchObject({ reason: 'invalid-state' });
+});
+
+test('a session without its instructions receipt resumes and is told them again', async () => {
+    const rig = await codexRig({ answer: () => says('msg_1', 'Noted.') });
+    const first = await rig.open();
+    await ask(first, 'The word is heron.');
+    const sessionId = await first.stop();
+    await rm(join(rig.dir, 'agt_1', 'codex', `instructions-${sessionId}`));
+
+    await ask(await rig.open(sessionId), 'What was the word?');
+
+    expect(JSON.stringify(rig.openAi.requests.at(-1)?.input)).toContain('The word is heron.');
 });
 
 test('at the cap, a warm session gives up its process and a running one makes the next Task wait', async () => {
