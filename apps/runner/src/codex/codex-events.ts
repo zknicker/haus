@@ -125,10 +125,6 @@ export function codexTokenUsage(tokens: CodexTokens) {
     return usage;
 }
 
-export function isMeasured({ inputTokens, outputTokens }: CodexTokens) {
-    return inputTokens + outputTokens > 0;
-}
-
 function emitted(...events: readonly TurnEvent[]) {
     return events;
 }

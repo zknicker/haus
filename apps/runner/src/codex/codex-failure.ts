@@ -8,20 +8,20 @@ const compacting = 'Error running remote compact task';
 const refusedHistory = 'invalid_encrypted_content';
 
 export const outageBoundMs = 3 * 60_000;
+export const compactionOutageBoundMs = 10 * 60_000;
+
+const planWithoutCodex = 'To use Codex with your ChatGPT plan';
+const brokenOff = 'stream disconnected';
 
 const waits = failure('rate-limited', 'rate-limit');
 const unreachable = failure('provider-unavailable', 'transport');
 
 const named: Readonly<Record<string, FailureFields>> = {
-    apiKeySpendLimitExceeded: waits,
     contextWindowExceeded: failure('context-too-large', 'input'),
     flexUnavailable: waits,
-    gatewaySpendLimitExceeded: waits,
     internalServerError: unreachable,
     modelNotFound: failure('model-unavailable', 'configuration'),
-    organizationSpendLimitExceeded: waits,
     policyCapacityUnavailable: waits,
-    projectSpendLimitExceeded: waits,
     rateLimitExceeded: waits,
     serverOverloaded: waits,
     usageLimitExceeded: waits,
@@ -35,9 +35,12 @@ export class CodexFailures {
 
     constructor(private readonly giveUp: (failed: TurnEvent) => void) {}
 
-    retrying(error: CodexError) {
+    retrying(error: CodexError, isCompacting: boolean) {
         this.retried = error.codexErrorInfo;
-        this.outage ??= setTimeout(() => this.giveUp(this.of(error, null)), outageBoundMs);
+        this.outage ??= setTimeout(
+            () => this.giveUp(this.of(error, null)),
+            isCompacting ? compactionOutageBoundMs : outageBoundMs
+        );
     }
 
     recovered() {
@@ -49,10 +52,14 @@ export class CodexFailures {
     of(error: CodexError, lostSignIn: string | null) {
         const message = error.additionalDetails ?? error.message;
         const info =
-            error.codexErrorInfo === 'other' && this.retried !== null
+            error.codexErrorInfo === 'other' &&
+            message.startsWith(brokenOff) &&
+            this.retried !== null
                 ? this.retried
                 : error.codexErrorInfo;
-        const fields = fieldsOf(info, message.startsWith(compacting));
+        const fields = message.startsWith(planWithoutCodex)
+            ? undefined
+            : fieldsOf(info, message.startsWith(compacting));
         const text = `The Codex turn failed: ${message}`;
         if (message.includes(refusedHistory)) {
             const refused: TurnEvent = {

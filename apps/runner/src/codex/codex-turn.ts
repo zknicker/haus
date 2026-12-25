@@ -4,8 +4,9 @@ import { journaledInput, toolOutputOf } from '../tools/tool-journal.ts';
 import { EventQueue } from '../turn/event-queue.ts';
 import type { SteerResult, TurnRequest } from '../turn/runtime-driver.ts';
 import { addTokenUsage, type RuntimeTokenUsage, type TurnEvent } from '../turn/turn-event.ts';
+import { CodexAnswers } from './codex-answers.ts';
 import { codexContext } from './codex-context.ts';
-import { CodexItemEvents, codexTokenUsage, isMeasured } from './codex-events.ts';
+import { CodexItemEvents, codexTokenUsage } from './codex-events.ts';
 import { CodexFailures, outgrewContext, refusesAccess } from './codex-failure.ts';
 import {
     type CodexError,
@@ -39,6 +40,7 @@ export class CodexTurn {
     private readonly settled = Promise.withResolvers<void>();
     private readonly steers = new CodexSteers();
     private readonly tools = new AbortController();
+    private readonly answers = new CodexAnswers();
     private aborting = false;
     private context: CodexTurnRequest['context'];
     private finished = false;
@@ -181,17 +183,18 @@ export class CodexTurn {
                 this.turnId ??= codexTurnResult.parse(params).turn.id;
                 return;
             case 'thread/tokenUsage/updated': {
-                this.failures.recovered();
                 const { tokenUsage, turnId } = codexUsageParams.parse(params);
-                return turnId === this.turnId && isMeasured(tokenUsage.last)
-                    ? this.step(codexTokenUsage(tokenUsage.last))
-                    : undefined;
+                if (turnId !== this.turnId || !this.answers.countsAnother(tokenUsage)) {
+                    return;
+                }
+                this.failures.recovered();
+                return this.step(codexTokenUsage(tokenUsage.last));
             }
             case 'error': {
                 const { error, willRetry } = codexErrorParams.parse(params);
                 const lostSignIn = this.deps.thread.process.lostSignIn();
                 if (willRetry && !lostSignIn && !refusesAccess(error.codexErrorInfo)) {
-                    this.failures.retrying(error);
+                    this.failures.retrying(error, this.answers.isCompacting);
                     return this.events.push(...this.items.retrying(), {
                         nativeType: method,
                         type: 'progress',
@@ -206,6 +209,7 @@ export class CodexTurn {
                 return this.completed(params);
             case 'item/started':
                 this.failures.recovered();
+                this.answers.started(codexItemParams.parse(params).item);
                 this.placeSteer(params);
                 return this.events.push(...this.items.of(method, params));
             default:

@@ -25,10 +25,11 @@ const errorSchema = z.looseObject({
 
 export const codexItemParams = z.object({ item: itemSchema });
 export const codexDeltaParams = z.object({ delta: z.string() });
-export const codexUsageParams = z.object({
-    tokenUsage: z.object({ last: breakdownSchema }),
-    turnId: z.string(),
+const usageSchema = z.object({
+    last: breakdownSchema,
+    total: z.object({ totalTokens: z.number() }),
 });
+export const codexUsageParams = z.object({ tokenUsage: usageSchema, turnId: z.string() });
 export const codexErrorParams = z.object({ error: errorSchema, willRetry: z.boolean() });
 const rateLimitWindow = z.object({ usedPercent: z.number() }).nullish();
 
@@ -51,3 +52,4 @@ export const codexTurnResult = z.object({ turn: z.object({ id: z.string() }) });
 export type CodexItem = z.infer<typeof itemSchema>;
 export type CodexError = z.infer<typeof errorSchema>;
 export type CodexTokens = z.infer<typeof breakdownSchema>;
+export type CodexUsage = z.infer<typeof usageSchema>;
