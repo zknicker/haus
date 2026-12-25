@@ -3,11 +3,10 @@ import type { RunnerModelConnection } from '@haus/api';
 import type { IdleCompactionResult } from '../idle-compaction/idle-compaction.ts';
 import { drainCleanups, live } from '../runner-test-server.ts';
 import { classifyFailure } from '../turn/turn-failure.ts';
+import { apiKeyConnection, chatGptConnection } from './codex-connections.fixture.ts';
 import {
-    apiKeyConnection,
     calls,
     captainPolicy,
-    chatGptConnection,
     codexRig,
     eventsOf,
     failsWith,

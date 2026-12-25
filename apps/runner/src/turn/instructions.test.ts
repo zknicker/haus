@@ -22,6 +22,7 @@ test('a resumed turn carries a changed MEMORY.md ahead of its input and never th
         turnText({
             context: standingContext({
                 current: { hasEveryRule: true, memory: '# Memory\n- ship R3\n', rules: [] },
+                isResume: true,
                 memory,
                 rules: planRulesDelivery({ files: [], isResume: true, receipts: {} }),
             }),

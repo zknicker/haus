@@ -71,13 +71,13 @@ export class CodexFailures {
             };
             return refused;
         }
-        const refusal = message.includes(refusedHistory) ? this.otherAccount : lostSignIn;
+        const otherAccount = message.includes(refusedHistory) ? this.otherAccount : null;
         const event: TurnEvent =
-            refusal || refusesAccess(info)
+            otherAccount || lostSignIn || refusesAccess(info)
                 ? {
-                      category: 'access',
+                      category: otherAccount ? 'account' : 'access',
                       severity: 'error',
-                      title: refusal ?? message,
+                      title: otherAccount ?? lostSignIn ?? message,
                       type: 'session-failure',
                   }
                 : {

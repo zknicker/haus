@@ -63,7 +63,8 @@ export interface StandingContext {
     readonly changes: string;
     readonly current: {
         readonly memory: string | null;
-        readonly rules: string | null | undefined;
+        readonly missesRules?: boolean;
+        readonly rules: string | null;
     };
 }
 

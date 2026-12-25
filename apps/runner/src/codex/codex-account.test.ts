@@ -1,7 +1,8 @@
 import { afterEach, expect, test } from 'bun:test';
 import type { RunnerModelConnection } from '@haus/api';
 import { drainCleanups, live } from '../runner-test-server.ts';
-import { captainPolicy, chatGptConnection, codexRig, eventsOf, says } from './codex-stand-in.ts';
+import { chatGptConnection } from './codex-connections.fixture.ts';
+import { captainPolicy, codexRig, eventsOf, refusesHistory, says } from './codex-stand-in.ts';
 
 afterEach(drainCleanups);
 
@@ -26,19 +27,7 @@ test.each(cases)(
     async (_name, other, title) => {
         let isRefusing = false;
         const rig = await codexRig({
-            answer: () =>
-                isRefusing
-                    ? Response.json(
-                          {
-                              error: {
-                                  code: 'invalid_encrypted_content',
-                                  message: 'The encrypted content could not be verified.',
-                                  type: 'invalid_request_error',
-                              },
-                          },
-                          { status: 400 }
-                      )
-                    : says('msg_1', 'Noted.'),
+            answer: () => (isRefusing ? refusesHistory() : says('msg_1', 'Noted.')),
         });
         const turnWith = async (connection: RunnerModelConnection, resumeFrom?: string) => {
             await rig.book.replace([connection]);
@@ -56,7 +45,7 @@ test.each(cases)(
         isRefusing = true;
         for (const _attempt of [1, 2]) {
             expect((await turnWith(other, sessionId)).last).toEqual({
-                category: 'access',
+                category: 'account',
                 severity: 'error',
                 title,
                 type: 'session-failure',

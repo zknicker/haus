@@ -1,16 +1,8 @@
 import { afterEach, expect, test } from 'bun:test';
 import { modelOAuthCredentialSchema } from '@haus/api';
 import { drainCleanups, live } from '../runner-test-server.ts';
-import {
-    apiKeyConnection,
-    chatGptConnection,
-    chatGptToken,
-    codexRig,
-    eventsOf,
-    filesUnder,
-    inTurn,
-    says,
-} from './codex-stand-in.ts';
+import { apiKeyConnection, chatGptConnection, chatGptToken } from './codex-connections.fixture.ts';
+import { codexRig, eventsOf, filesUnder, inTurn, says } from './codex-stand-in.ts';
 
 afterEach(drainCleanups);
 

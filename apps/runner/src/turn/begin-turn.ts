@@ -76,7 +76,7 @@ export async function beginTurn(
     await attestComposedDrain(input, turnInput.drained);
     const opening = goesOn ? null : await composeTaskOpening({ ...input, policy: context.policy });
     const turn = await live.startTurn({
-        context: standingContext({ current: context, memory, rules }),
+        context: standingContext({ current: context, isResume: live.isResume, memory, rules }),
         prompt: joinBlocks([opening, turnInput.turnContent, context.skillNotice?.text]),
         signal: input.signal,
     });

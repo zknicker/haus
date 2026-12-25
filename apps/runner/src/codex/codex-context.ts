@@ -3,10 +3,10 @@ import type { StandingContext } from '../turn/runtime-driver.ts';
 const longestPart = /[^]{1,9000}/gu;
 
 export function codexContext({ current }: StandingContext) {
-    const { memory, rules } = current;
+    const { memory, missesRules, rules } = current;
     return Object.fromEntries([
         ...(memory === null ? [] : endedParts('haus-memory', memory)),
-        ...(rules === undefined ? [] : endedParts('haus-rules', rules)),
+        ...(missesRules ? parts('haus-rules', rules) : endedParts('haus-rules', rules)),
     ]);
 }
 

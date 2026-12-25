@@ -172,7 +172,7 @@ never roll back by deleting or overwriting data.
 A Captain's first turn on Codex copies its conversation out of Pi and leaves the Pi store as it was,
 with its old record in `session.before-codex.json`. The way back is by hand, and the Captain forgets
 what it did on Codex. Take a backup, go back to a release whose runner runs GPT on Pi, stop the
-runner, then for each Captain:
+runner, run this for each Captain, then start the runner again:
 
 ```bash
 docker run --rm --network none -v haus_runner_data:/data --entrypoint sh \
@@ -181,6 +181,7 @@ docker run --rm --network none -v haus_runner_data:/data --entrypoint sh \
 ```
 
 It works until the Captain's session is reset, because the record names the session it belongs to.
+Changing the Captain's model resets it too.
 
 To see what the move would carry, as counts only, run the new release's runner image on a copy of the
 Agent's folder. Never point it at the volume: reading a Pi store writes to it.

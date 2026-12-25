@@ -139,7 +139,7 @@ test('rules Haus could not read this turn are neither sent nor called gone', asy
     const session = await rig.open(undefined, { policy: captainPolicy });
     await ask(session, 'Hello.', 'Rule one.');
     const turn = await session.startTurn({
-        context: { changes: '', current: { memory: null, rules: undefined } },
+        context: { changes: '', current: { memory: null, missesRules: true, rules: null } },
         prompt: 'Go on.',
         signal: live(),
     });

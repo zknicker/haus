@@ -77,7 +77,7 @@ export function classifyFailure(error: unknown) {
     if (error instanceof RunnerReplacedError) {
         return failure('runner-replaced', 'update');
     }
-    if (error instanceof SessionFailureError && error.category === 'access') {
+    if (error instanceof SessionFailureError && ['access', 'account'].includes(error.category)) {
         return failure('authentication-required', 'authentication');
     }
     const text = errorText(error).toLowerCase();

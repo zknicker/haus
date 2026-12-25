@@ -4,7 +4,14 @@ import type { TurnEvent } from '../turn/turn-event.ts';
 import { classifyFailure, type FailureFields } from '../turn/turn-failure.ts';
 import { CodexFailures, outageBoundMs } from './codex-failure.ts';
 import type { CodexError } from './codex-messages.ts';
-import { calls, codexRig, eventsOf, failsWith, responds } from './codex-stand-in.ts';
+import {
+    calls,
+    codexRig,
+    eventsOf,
+    failsWith,
+    refusesHistory,
+    responds,
+} from './codex-stand-in.ts';
 
 afterEach(drainCleanups);
 
@@ -119,17 +126,7 @@ test('Codex may look for a connection for three minutes, longer while it compact
 
 test('history its own account can no longer open counts as a refused session, so the Server starts a fresh one', async () => {
     const rig = await codexRig({
-        answer: () =>
-            Response.json(
-                {
-                    error: {
-                        code: 'invalid_encrypted_content',
-                        message: 'The encrypted content for item rs_1 could not be verified.',
-                        type: 'invalid_request_error',
-                    },
-                },
-                { status: 400 }
-            ),
+        answer: refusesHistory,
     });
 
     expect(await failureOf(rig)).toEqual({

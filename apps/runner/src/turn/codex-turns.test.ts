@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { fauxAssistantMessage, fauxText } from '@earendil-works/pi-ai/providers/faux';
 import { xaiProvider } from '@earendil-works/pi-ai/providers/xai';
 import type { AgentStartCommand, RunnerSessionPolicy } from '@haus/api';
-import { captainPolicy, chatGptConnection, codexRig, says } from '../codex/codex-stand-in.ts';
+import { chatGptConnection } from '../codex/codex-connections.fixture.ts';
+import { captainPolicy, codexRig, refusesHistory, says } from '../codex/codex-stand-in.ts';
 import { connectedRunner } from '../model-connections/connection-test-host.ts';
 import { collect, fauxHarness, launch } from '../pi/pi-faux-run.ts';
 import { captainSession, driveRoutes } from '../runner-drive-routes.ts';
@@ -58,7 +59,7 @@ test('a Captain that moves to Codex goes on from its conversation, and a Drive o
     const dataDir = await runnerDir();
     const agentDir = await captainOnPi(dataDir);
     const files = new Map([['agents/blippy/AGENTS.md', 'Sign off with a heron.']]);
-    let isDown = false;
+    const down: (string | null)[] = ['haus/AGENTS.md'];
     const routes = driveRoutes('blippy', files, null, captainSession('blippy', null));
     const byPath = routes['/api/agent/artifacts/by-path'];
     const rig = await codexRig({ answer: () => says('msg_1', 'Done.') });
@@ -68,8 +69,10 @@ test('a Captain that moves to Codex goes on from its conversation, and a Drive o
             dataDir,
             usageRoutes: {
                 ...routes,
-                '/api/agent/artifacts/by-path': (...request) =>
-                    isDown || !byPath ? new Response(null, { status: 503 }) : byPath(...request),
+                '/api/agent/artifacts/by-path': (body, url, request) =>
+                    down.includes(url.searchParams.get('path')) || !byPath
+                        ? new Response(null, { status: 503 })
+                        : byPath(body, url, request),
             },
         });
         connected.server.send({
@@ -84,7 +87,7 @@ test('a Captain that moves to Codex goes on from its conversation, and a Drive o
     expect(await readAgentSession(agentDir)).toMatchObject({ harness: 'codex-app-server' });
     await first.close();
 
-    isDown = true;
+    down.push('agents/blippy/AGENTS.md', 'agents/blippy/MEMORY.md');
     const second = await runner();
     second.server.start({ ...run, runId: 'run_2' });
     expect(await second.server.frame('turn')).toMatchObject({ status: 'completed' });
@@ -94,8 +97,39 @@ test('a Captain that moves to Codex goes on from its conversation, and a Drive o
         expect(input?.split('The word is heron.')).toHaveLength(2);
         expect(input?.split('Noted, heron.')).toHaveLength(2);
         expect(input).toContain('Sign off with a heron.');
-        expect(input).not.toContain('<haus-rules-01>haus-rules ends before this part');
+        expect(input).not.toContain('haus-rules ends before this part');
     }
+});
+
+test('a Captain on another ChatGPT account fails alone, and that account’s connection stays healthy', async () => {
+    let isRefusing = false;
+    const rig = await codexRig({
+        answer: () => (isRefusing ? refusesHistory() : says('msg_1', 'Done.')),
+    });
+    const runner = await connectedRunner(xaiProvider(), {
+        codex: rig.harness,
+        usageRoutes: driveRoutes('blippy', new Map(), null, captainSession('blippy', null)),
+    });
+    const signIn = async (name: string, accountId: string, credentialVersion: number) => {
+        const connection = { ...chatGptConnection(name, accountId), credentialVersion };
+        await rig.book.replace([connection]);
+        runner.server.send({ connections: [connection], type: 'runner-model-connections' });
+    };
+    await signIn('first', 'acct_1', 1);
+    runner.server.start({ ...run, runId: 'run_1' });
+    expect(await runner.server.frame('turn')).toMatchObject({ status: 'completed' });
+
+    isRefusing = true;
+    await signIn('second', 'acct_2', 2);
+    runner.server.start({ ...run, runId: 'run_2' });
+    expect(await runner.server.frame('turn')).toMatchObject({
+        failureCode: 'authentication-required',
+        failureKind: 'authentication',
+        status: 'failed',
+    });
+    expect(runner.server.received).not.toContainEqual(
+        expect.objectContaining({ status: 'failed', type: 'runner-connection-status' })
+    );
 });
 
 test('stopping a Task while its first turn is still being put together gives its slot back', async () => {

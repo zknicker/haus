@@ -10,6 +10,7 @@ import type { RunTools } from '../run-context.ts';
 import { cleanups, startedRun } from '../runner-test-server.ts';
 import type { RuntimeLaunch } from '../turn/runtime-driver.ts';
 import type { TurnEvent } from '../turn/turn-event.ts';
+import { chatGptConnection } from './codex-connections.fixture.ts';
 import { createCodexHarness } from './codex-driver.ts';
 import type { CodexSettings } from './codex-home.ts';
 import { type CodexSignIn, codexSignIn } from './codex-sign-in.ts';
@@ -127,58 +128,25 @@ export function streamed(events: readonly (Record<string, unknown> & { type: str
     );
 }
 
+export function refusesHistory() {
+    return Response.json(
+        {
+            error: {
+                code: 'invalid_encrypted_content',
+                message: 'The encrypted content could not be verified.',
+                type: 'invalid_request_error',
+            },
+        },
+        { status: 400 }
+    );
+}
+
 export function failsWith(code: string) {
     const events = [
         { response: { id: 'resp_1' }, type: 'response.created' },
         { response: { error: { code, message: code }, id: 'resp_1' }, type: 'response.failed' },
     ];
     return () => streamed(events);
-}
-
-export function chatGptToken(name: string, accountId = 'acct_1') {
-    const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
-    return [
-        part({ alg: 'none' }),
-        part({
-            exp: 4_000_000_000,
-            'https://api.openai.com/auth': {
-                chatgpt_account_id: accountId,
-                chatgpt_plan_type: 'pro',
-                chatgpt_user_id: 'user_1',
-            },
-            name,
-        }),
-        `signature-${name}`,
-    ].join('.');
-}
-
-export function chatGptConnection(name: string, accountId = 'acct_1') {
-    const connection: RunnerModelConnection = {
-        credential: {
-            credential: {
-                access: chatGptToken(name, accountId),
-                accountId,
-                expires: 4_000_000_000_000,
-                refresh: `refresh-${name}`,
-            },
-            kind: 'oauth',
-        },
-        credentialVersion: 1,
-        id: 'mc_chatgpt',
-        label: 'ChatGPT',
-        provider: 'chatgpt',
-        serverId: 'srv_1',
-        webSearch: true,
-    };
-    return connection;
-}
-
-export function apiKeyConnection(key: string) {
-    const connection: RunnerModelConnection = {
-        ...chatGptConnection('unused'),
-        credential: { key, kind: 'api-key' },
-    };
-    return connection;
 }
 
 export const captainPolicy: RunnerSessionPolicy = {

@@ -8,6 +8,7 @@ export function standingContext(input: {
         Awaited<ReturnType<typeof readAgentContext>>,
         'hasEveryRule' | 'memory' | 'rules'
     >;
+    isResume: boolean;
     memory: ReturnType<typeof planMemoryDelivery>;
     rules: ReturnType<typeof planRulesDelivery>;
 }) {
@@ -19,7 +20,8 @@ export function standingContext(input: {
         changes: joinBlocks([rules.block, memory.block]),
         current: {
             memory: current.memory === null ? null : formatMemoryBlock(current.memory),
-            rules: current.hasEveryRule ? formatRulesBlock(announced) : undefined,
+            missesRules: !current.hasEveryRule,
+            rules: current.hasEveryRule || !input.isResume ? formatRulesBlock(announced) : null,
         },
     };
     return context;

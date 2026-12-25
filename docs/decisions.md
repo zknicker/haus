@@ -87,7 +87,8 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   pages and tool output would speak with Haus's authority. Codex writes the history to disk before the
   first turn starts, so a crash cannot lose it.
 - **A GPT session belongs to the account that made it.** Another account cannot open its sealed
-  reasoning, so Haus reports a failed sign-in and keeps the session instead of starting over.
+  reasoning, so Haus fails that Captain's turn as a sign-in problem and keeps the session instead of
+  starting over. The account it tried works, so its connection stays healthy.
 - **Haus tells a GPT session once when its tools changed.** Codex swaps the tool list without a word in
   the conversation, and some Captains kept to their old calls until the next compaction. Codex's own
   notice (`incremental_tools`) needs its lite request format, which turns off parallel tool calls.
