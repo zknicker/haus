@@ -10,9 +10,10 @@ import {
     drainCleanups,
     runCredential,
     type ServerStandIn,
+    type StandInRoutes,
     serverStandIn,
 } from '../runner-test-server.ts';
-import { readAgentContext } from './agent-context.ts';
+import { LastDriveReads, readAgentContext } from './agent-context.ts';
 import { joinBlocks, planMemoryDelivery, sessionAfterTurn } from './instructions.ts';
 import { readAgentSession, resolveTurnSession, writeAgentSession } from './session-file.ts';
 
@@ -180,6 +181,47 @@ test('a crew Task reads the Haus and Project rules and its Captain’s WORKER.md
     ).toEqual([hausRules, workerRules, projectRules].toSorted());
 });
 
+test('a failed read uses what the runner read last, so nothing the Agent knows seems changed', async () => {
+    const skill = 'agents/blippy/skills/notes/SKILL.md';
+    const files = new Map([
+        ['agents/blippy/MEMORY.md', 'Ada likes herons.'],
+        [agentRules, 'Be brief.'],
+        [skill, '---\nname: notes\ndescription: Keeps notes.\n---\n'],
+    ]);
+    let isDown = false;
+    const working: StandInRoutes = {
+        ...driveRoutes('blippy', files),
+        '/api/agent/artifacts': () =>
+            Response.json({ artifacts: [{ artifact_id: 'art_2', path: skill }] }),
+    };
+    const routes: StandInRoutes = {};
+    for (const [path, route] of Object.entries(working)) {
+        routes[path] = (...request) =>
+            isDown && path.startsWith('/api/agent/artifacts')
+                ? new Response(null, { status: 503 })
+                : route(...request);
+    }
+    const server = serverStandIn(routes);
+    const lines: string[] = [];
+    const lastReads = new LastDriveReads();
+    const read = (reads = lastReads) =>
+        readAgentContext({
+            authority: { agentId: 'agt_1', runCredential, runId: 'run_1', serverUrl: server.url },
+            lastReads: reads,
+            log: (line) => lines.push(line),
+        });
+
+    const good = await read();
+    expect(good.memory).toBe('Ada likes herons.');
+    expect(good.skills).toEqual([{ description: 'Keeps notes.', name: 'notes' }]);
+    expect(lines).toEqual([]);
+
+    isDown = true;
+    expect(await read()).toEqual(good);
+    expect(lines).toHaveLength(4);
+    expect(await read(new LastDriveReads())).toMatchObject({ memory: null, rules: [], skills: [] });
+});
+
 async function agentDrive(initial: Record<string, string>, session?: RunnerSessionPolicy) {
     const files = new Map(Object.entries(initial));
     const server = serverStandIn(driveRoutes('blippy', files, 'PROD', session));
@@ -189,8 +231,10 @@ async function agentDrive(initial: Record<string, string>, session?: RunnerSessi
 }
 
 async function runnerTurn(server: ServerStandIn, agentDir: string, isResume: boolean) {
+    const lastReads = new LastDriveReads();
     const context = await readAgentContext({
         authority: { agentId: 'agt_1', runCredential, runId: 'run_1', serverUrl: server.url },
+        lastReads,
         log: (line) => {
             throw new Error(line);
         },

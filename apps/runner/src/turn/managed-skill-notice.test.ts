@@ -6,7 +6,7 @@ import {
     type ServerStandIn,
     serverStandIn,
 } from '../runner-test-server.ts';
-import { readAgentContext } from './agent-context.ts';
+import { LastDriveReads, readAgentContext } from './agent-context.ts';
 import { joinBlocks } from './instructions.ts';
 import { ackManagedSkillNotice } from './managed-skill-notice.ts';
 
@@ -51,6 +51,7 @@ async function completedTurn(server: ServerStandIn) {
     const authority = { agentId: 'agt_1', runCredential, runId: 'run_1', serverUrl: server.url };
     const context = await readAgentContext({
         authority,
+        lastReads: new LastDriveReads(),
         log: (line) => {
             throw new Error(line);
         },

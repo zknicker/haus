@@ -1,4 +1,3 @@
-import type { RunnerToolDescriptions } from '@haus/agent-prompt';
 import { CompactingPool } from '../idle-compaction/compacting-pool.ts';
 import { idleCompactionOwner } from '../idle-compaction/idle-compaction-owner.ts';
 import type {
@@ -33,7 +32,7 @@ export function createCodexHarness(options: {
     maxWarm: number;
     settings?: CodexSettings;
     signIn: (launch: RuntimeLaunch) => CodexSignIn;
-    toolDescriptions?: () => RunnerToolDescriptions;
+    toolSpecs?: () => CodexToolSpecs;
 }) {
     const minTokens = idleCompactionMinTokens(options.env ?? process.env);
     const pool = new CompactingPool<CodexThread>({
@@ -135,9 +134,7 @@ export function createCodexHarness(options: {
     };
 
     const factory: RuntimeDriverFactory = (launch) => {
-        const tools = codexToolSpecs(
-            options.toolDescriptions?.() ?? toolDescriptionsFor(launch.policy)
-        );
+        const tools = options.toolSpecs?.() ?? codexToolSpecs(toolDescriptionsFor(launch.policy));
         const fingerprint = digest(JSON.stringify(tools));
         const launchKey = digest(
             JSON.stringify([

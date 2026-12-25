@@ -2,7 +2,6 @@ import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { zstdDecompressSync } from 'node:zlib';
-import type { RunnerToolDescriptions } from '@haus/agent-prompt';
 import type { RunnerModelConnection, RunnerSessionPolicy } from '@haus/api';
 import type { IdleCompactionHooks } from '../idle-compaction/idle-compaction-scheduler.ts';
 import { createConnectionBook } from '../model-connections/connection-book.ts';
@@ -15,6 +14,7 @@ import { createCodexHarness } from './codex-driver.ts';
 import type { CodexSettings } from './codex-home.ts';
 import { type CodexSignIn, codexSignIn } from './codex-sign-in.ts';
 import type { CodexThread } from './codex-thread.ts';
+import type { CodexToolSpecs } from './codex-tools.ts';
 
 export interface OpenAiRequest {
     readonly authorization: string | null;
@@ -204,7 +204,7 @@ export async function codexRig(input: {
     hooks?: Partial<IdleCompactionHooks<CodexThread>>;
     settings?: CodexSettings;
     signIn?: Partial<CodexSignIn>;
-    toolDescriptions?: () => RunnerToolDescriptions;
+    toolSpecs?: () => CodexToolSpecs;
     tools?: Partial<RunTools>;
 }) {
     const connection = input.connection ?? chatGptConnection('first');
@@ -238,7 +238,7 @@ export async function codexRig(input: {
             }),
             ...input.signIn,
         }),
-        ...(input.toolDescriptions ? { toolDescriptions: input.toolDescriptions } : {}),
+        ...(input.toolSpecs ? { toolSpecs: input.toolSpecs } : {}),
     });
     cleanups.push(async () => {
         await harness.close();

@@ -7,8 +7,8 @@ import { noAmbientAuth } from './pi-models.ts';
 import { openPiStorage } from './pi-storage.ts';
 
 const context = BACKGROUND_CONTEXT;
-const longestToolResult = 2000;
-const longestTail = 160_000;
+const shortToolResult = 2000;
+const longestTail = 500_000;
 
 export async function readPiConversation(agentDir: string, nativeSessionId: string) {
     const storage = await openPiStorage(agentDir, { nativeSessionId, resume: true });
@@ -27,20 +27,30 @@ export async function readPiConversation(agentDir: string, nativeSessionId: stri
             await root.abort(context);
         }
         const { head, messages } = await root.context(context);
-        const said = messages.flatMap(written);
-        const summary = head ? said.slice(0, 1) : [];
-        const tail = said.slice(summary.length).join('\n\n');
-        return [
-            ...summary,
-            tail.length > longestTail
-                ? `[Earlier messages left out]\n\n${tail.slice(-longestTail)}`
-                : tail,
-        ]
-            .filter(Boolean)
-            .join('\n\n');
+        const summary = head ? messages.slice(0, 1).flatMap(written) : [];
+        const tail = fitted(messages.slice(head ? 1 : 0));
+        return [...summary, tail].filter(Boolean).join('\n\n');
     } finally {
         await harness.close(context);
     }
+}
+
+function fitted(messages: readonly Message[]) {
+    const parts = messages.map((message) => ({ message, text: written(message).join('\n\n') }));
+    let over = parts.reduce((sum, { text }) => sum + text.length + 2, 0) - longestTail;
+    for (const part of parts) {
+        if (over > 0 && part.message.role === 'toolResult') {
+            const text = shortened(part.text);
+            over -= part.text.length - text.length;
+            part.text = text;
+        }
+    }
+    const tail = parts.flatMap(({ text }) => text || []).join('\n\n');
+    return over > 0 ? `[Earlier messages left out]\n\n${tail.slice(-longestTail)}` : tail;
+}
+
+function shortened(text: string) {
+    return text.length > shortToolResult ? `${text.slice(0, shortToolResult)}…` : text;
 }
 
 function written(message: Message) {
@@ -58,13 +68,8 @@ function written(message: Message) {
                         return [];
                 }
             });
-        case 'toolResult': {
-            const text = textOf(message.content);
-            return labelled(
-                `${message.toolName} returned`,
-                text.length > longestToolResult ? `${text.slice(0, longestToolResult)}…` : text
-            );
-        }
+        case 'toolResult':
+            return labelled(`${message.toolName} returned`, textOf(message.content));
         default:
             return [];
     }

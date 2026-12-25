@@ -53,7 +53,7 @@ describe('continuing a cut turn', () => {
             {
                 roles: ['system', 'user', 'assistant', 'toolResult', 'user'],
                 text: expect.stringMatching(
-                    /may or may not have taken effect: call_1.*\[turn cut · Haus restarted\]/su
+                    /may or may not have taken effect:.*- bash .*deploy\.sh.*\[turn cut · Haus restarted\]/su
                 ),
             },
         ]);

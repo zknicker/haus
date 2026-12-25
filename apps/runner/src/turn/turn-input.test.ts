@@ -187,7 +187,7 @@ test('the turn after a runner crash names the tool calls the crash left unknown'
         ['toolu_1', 'toolu_2']
     );
     expect(input.turnContent).toBe(
-        'Haus restarted during your last turn, so these tool calls may or may not have taken effect: toolu_1, toolu_2. Check their effects before running them again.\n\nResume the interrupted turn.'
+        'Haus restarted during your last turn, so these tool calls may or may not have taken effect:\n- toolu_1\n- toolu_2\nCheck their effects before running them again.\n\nResume the interrupted turn.'
     );
 });
 

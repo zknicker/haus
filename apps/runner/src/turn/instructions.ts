@@ -112,7 +112,7 @@ export function sessionAfterTurn(input: {
               ? input.rules.digests
               : input.rules.priorReceipts,
         interruptedTurn: input.outcome === 'interrupted',
-        memoryCharacters: input.memory.characters,
+        memoryCharacters: input.memory.characters ?? session.memoryCharacters,
         nativeSessionId: input.nativeSessionId,
     };
     return record;

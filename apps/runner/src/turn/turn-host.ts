@@ -14,6 +14,7 @@ import {
 import type { CapacityReader } from '../model-connections/connection-capacity.ts';
 import { createConnectionStatus } from '../model-connections/connection-status.ts';
 import type { RunnerLink, RunStart, TurnHost } from '../run-context.ts';
+import { LastDriveReads } from './agent-context.ts';
 import { agentQueues } from './agent-queues.ts';
 import { agentSessions } from './agent-sessions.ts';
 import { finishTurn } from './finish-turn.ts';
@@ -100,6 +101,13 @@ export function createTurnHostWith(input: {
         ...(input.journal ? { uploads: input.journal } : {}),
     });
 
+    const lastReads = new Map<string, LastDriveReads>();
+    const lastReadsOf = (agentId: string) => {
+        const reads = lastReads.get(agentId) ?? new LastDriveReads();
+        lastReads.set(agentId, reads);
+        return reads;
+    };
+
     const sessions = agentSessions({
         agentDir: (agentId) => paths(agentId).agentDir,
         dataDir: input.dataDir,
@@ -177,6 +185,7 @@ export function createTurnHostWith(input: {
                 connection,
                 factory: input.factory,
                 journal,
+                lastReads: lastReadsOf(start.agentId),
                 link: input.link,
                 log: input.log,
                 reasoningEffort: run.reasoningEffort,
@@ -246,6 +255,7 @@ export function createTurnHostWith(input: {
 
     const recover = async (dispatches: readonly RecoveredDispatch[]) => {
         await recoverDispatches(dispatches, {
+            agentDir: (agentId) => paths(agentId).agentDir,
             log: input.log,
             runtimeDir: (agentId) => paths(agentId).runtimeDir,
         });

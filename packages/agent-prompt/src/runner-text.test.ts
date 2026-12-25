@@ -16,8 +16,13 @@ import {
 } from './runner-text.ts';
 
 test('the turn after a runner crash names each tool call whose outcome is unknown', () => {
-    expect(composeUnknownToolCalls(['toolu_1', 'toolu_2'])).toBe(
-        'Haus restarted during your last turn, so these tool calls may or may not have taken effect: toolu_1, toolu_2. Check their effects before running them again.'
+    expect(composeUnknownToolCalls(['bash {"command":"make deploy"}', 'write'])).toBe(
+        [
+            'Haus restarted during your last turn, so these tool calls may or may not have taken effect:',
+            '- bash {"command":"make deploy"}',
+            '- write',
+            'Check their effects before running them again.',
+        ].join('\n')
     );
     expect(composeUnknownToolCalls([])).toBeNull();
 });

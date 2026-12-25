@@ -4,7 +4,7 @@
  */
 export function composeCarriedConversation(conversation: string) {
     return [
-        'Haus moved you to a new runtime. This is your own conversation up to now, kept as text: a summary of the older part when there was one, then what followed. It already happened, so messages it shows you sending were sent, and long tool results are cut short.',
+        'Haus moved you to a new runtime. This is your own conversation up to now, kept as text: a summary of the older part when there was one, then what followed. It already happened, so a message whose send returned a success was sent. When it is very long, older tool results are cut short.',
         '<conversation>',
         conversation,
         '</conversation>',

@@ -12,11 +12,15 @@ export const runnerRuntimeVersions = {
 } as const;
 
 /** Leads the turn after a runner crash, naming the tool calls whose outcome died with it. */
-export function composeUnknownToolCalls(toolCallIds: readonly string[]) {
-    if (toolCallIds.length === 0) {
+export function composeUnknownToolCalls(calls: readonly string[]) {
+    if (calls.length === 0) {
         return null;
     }
-    return `Haus restarted during your last turn, so these tool calls may or may not have taken effect: ${toolCallIds.join(', ')}. Check their effects before running them again.`;
+    return [
+        'Haus restarted during your last turn, so these tool calls may or may not have taken effect:',
+        ...calls.map((call) => `- ${call}`),
+        'Check their effects before running them again.',
+    ].join('\n');
 }
 
 /** The model-facing descriptions of the runner's Haus tools, keyed by tool name. */

@@ -5,7 +5,7 @@ import type { RunAuthority, RunnerLink, RunTools } from '../run-context.ts';
 import { createSubagentRunner } from '../subagent/run-subagent.ts';
 import { createRunThoughts } from '../thoughts/run-thoughts.ts';
 import { turnKnownSecrets } from '../thoughts/thought-redaction.ts';
-import { readAgentContext } from './agent-context.ts';
+import { type LastDriveReads, readAgentContext } from './agent-context.ts';
 import { carriedConversation } from './carried-conversation.ts';
 import { attestComposedDrain } from './composed-drain.ts';
 import type { inboxStore } from './inbox-store.ts';
@@ -65,6 +65,7 @@ export interface RunTurnInput {
     readonly connection: RunnerModelConnection;
     readonly factory: RuntimeDriverFactory;
     readonly journal: RunJournal;
+    readonly lastReads: LastDriveReads;
     readonly link: RunnerLink;
     readonly log: (line: string) => void;
     readonly reasoningEffort: AgentReasoningEffort;
@@ -110,6 +111,7 @@ export async function runTurn(input: RunTurnInput) {
     });
     const bootstrapFingerprint = await driver.bootstrapFingerprint(input.signal);
     input.timings.mark('harnessReadyMs');
+    const carried = await carriedConversation({ ...input, assigned, previous });
     const live = await input.timings.measure('sessionCreateMs', () =>
         driver.openSession({
             onCompactionWait: () => input.activity.start('idle-compaction', 'compacting'),
@@ -125,8 +127,13 @@ export async function runTurn(input: RunTurnInput) {
         })
     );
     input.activity.finish('idle-compaction', 'completed');
-    const session = resolveTurnSession(await readAgentSession(input.agentDir), assigned);
-    const carried = await carriedConversation({ ...input, assigned, previous });
+    const resolved = resolveTurnSession(await readAgentSession(input.agentDir), assigned);
+    const session = {
+        ...resolved,
+        memoryCharacters: carried
+            ? (previous?.memoryCharacters ?? null)
+            : resolved.memoryCharacters,
+    };
     const goesOn = live.isResume || carried !== null;
     const memory = planMemoryDelivery({
         content: context.memory,

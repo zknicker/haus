@@ -1,11 +1,11 @@
 import { composeCarriedConversation } from '@haus/agent-prompt';
 import { readPiConversation } from '../pi/pi-conversation.ts';
+import { RuntimeResumeRejectedError } from './resume-rejected.ts';
 import type { AgentSessionRecord, AssignedSession } from './session-file.ts';
 
 export async function carriedConversation(input: {
     agentDir: string;
     assigned: AssignedSession;
-    log: (line: string) => void;
     previous: AgentSessionRecord | null;
 }) {
     const { agentDir, assigned, previous } = input;
@@ -18,13 +18,13 @@ export async function carriedConversation(input: {
     ) {
         return null;
     }
-    try {
-        const conversation = await readPiConversation(agentDir, previous.nativeSessionId);
-        return conversation ? composeCarriedConversation(conversation) : null;
-    } catch (error) {
-        input.log(
-            `Runner could not carry over the Pi conversation in ${agentDir}: ${String(error)}`
+    const conversation = await readPiConversation(agentDir, previous.nativeSessionId);
+    if (!conversation) {
+        throw new RuntimeResumeRejectedError(
+            'pi-durable',
+            'invalid-state',
+            `The Pi session store in ${agentDir} holds no conversation.`
         );
-        return null;
     }
+    return composeCarriedConversation(conversation);
 }

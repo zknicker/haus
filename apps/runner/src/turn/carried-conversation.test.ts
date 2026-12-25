@@ -1,4 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import {
     type FauxResponseStep,
     fauxAssistantMessage,
@@ -6,8 +8,10 @@ import {
     fauxToolCall,
 } from '@earendil-works/pi-ai/providers/faux';
 import { agentDir, collect, fauxHarness, launch } from '../pi/pi-faux-run.ts';
+import { piSessionFile } from '../pi/pi-storage.ts';
 import { drainCleanups, live, startedRun } from '../runner-test-server.ts';
 import { carriedConversation } from './carried-conversation.ts';
+import { RuntimeResumeRejectedError } from './resume-rejected.ts';
 import { type AgentSessionRecord, freshSession } from './session-file.ts';
 
 afterEach(drainCleanups);
@@ -42,15 +46,13 @@ async function piSession(prompts: readonly string[], answers: FauxResponseStep[]
     }
     const nativeSessionId = await session.stop();
     const previous: AgentSessionRecord = { ...freshSession(onPi), nativeSessionId };
-    const logs: string[] = [];
     const carry = (assigned: typeof onCodex | typeof onPi, record = previous) =>
         carriedConversation({
             agentDir: dir,
             assigned,
-            log: (line) => logs.push(line),
             previous: record,
         });
-    return { carry, logs, previous };
+    return { carry, dir, previous };
 }
 
 test('a GPT session moving from Pi to Codex takes what was said and done with it, once', async () => {
@@ -72,7 +74,7 @@ test('a GPT session moving from Pi to Codex takes what was said and done with it
         '[You wrote] Noted, heron.',
         '[Input] Check the build.',
         '[You called shell] {"command":["make"]}',
-        `[shell returned] ${'x'.repeat(2000)}…`,
+        `[shell returned] ${'x'.repeat(5000)}`,
         '[You wrote] The build passed.',
     ]);
 
@@ -81,24 +83,46 @@ test('a GPT session moving from Pi to Codex takes what was said and done with it
     expect(await carry(onCodex, { ...previous, harness: 'codex-app-server' })).toBeNull();
 });
 
-test('a very long Pi conversation carries its latest part', async () => {
+test('a very long Pi conversation cuts old tool results before anything people said', async () => {
     const { carry } = await piSession(
-        ['The oldest words.', 'filler '.repeat(40_000), 'The newest words.'],
+        ['The oldest words.', 'filler '.repeat(71_000), 'The newest words.'],
+        [
+            fauxAssistantMessage([fauxToolCall('shell', { command: ['make'] }, { id: 'call_1' })], {
+                stopReason: 'toolUse',
+            }),
+            ...[1, 2, 3].map((turn) => fauxAssistantMessage([fauxText(`Answer ${turn}.`)])),
+        ]
+    );
+    const carried = (await carry(onCodex)) ?? '';
+
+    expect(carried).toContain('The oldest words.');
+    expect(carried).toContain(`[shell returned] ${'x'.repeat(1983)}…`);
+    expect(carried).toContain('The newest words.');
+    expect(carried).not.toContain('[Earlier messages left out]');
+});
+
+test('a Pi conversation too long even so carries its latest part and says the rest is gone', async () => {
+    const { carry } = await piSession(
+        ['The oldest words.', 'filler '.repeat(80_000), 'The newest words.'],
         [1, 2, 3].map((turn) => fauxAssistantMessage([fauxText(`Answer ${turn}.`)]))
     );
     const carried = (await carry(onCodex)) ?? '';
 
-    expect(carried.length).toBeLessThan(162_000);
-    expect(carried.includes('[Earlier messages left out]')).toBe(true);
-    expect(carried.includes('The newest words.')).toBe(true);
-    expect(carried.includes('The oldest words.')).toBe(false);
+    expect(carried.length).toBeLessThan(502_000);
+    expect(carried).toContain('[Earlier messages left out]');
+    expect(carried).toContain('The newest words.');
+    expect(carried).not.toContain('The oldest words.');
 });
 
-test('a Pi session whose files are gone starts fresh and says so in the log', async () => {
-    const { carry, logs, previous } = await piSession(
+test('a Pi session whose files are gone or empty asks for a new session instead of forgetting in silence', async () => {
+    const { carry, dir, previous } = await piSession(
         ['Hello.'],
         [fauxAssistantMessage([fauxText('Hi.')])]
     );
-    expect(await carry(onCodex, { ...previous, nativeSessionId: crypto.randomUUID() })).toBeNull();
-    expect(logs).toHaveLength(1);
+    const gone = { ...previous, nativeSessionId: crypto.randomUUID() };
+    await expect(carry(onCodex, gone)).rejects.toThrow(RuntimeResumeRejectedError);
+
+    await mkdir(dirname(piSessionFile(dir, gone.nativeSessionId)), { recursive: true });
+    await writeFile(piSessionFile(dir, gone.nativeSessionId), '');
+    await expect(carry(onCodex, gone)).rejects.toThrow(RuntimeResumeRejectedError);
 });
