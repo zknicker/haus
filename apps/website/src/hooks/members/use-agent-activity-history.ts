@@ -3,8 +3,10 @@ import { useQueries } from '@tanstack/react-query';
 import * as React from 'react';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
+import { useKeyedState } from '../use-keyed-state.ts';
 
 const activityPageSize = 50;
+const firstPage: ReadonlyArray<AgentActivityCursor | undefined> = [undefined];
 
 export function agentActivityHistoryInput(serverId: string, agentId: string) {
     return { agentId, limit: activityPageSize, serverId };
@@ -12,23 +14,10 @@ export function agentActivityHistoryInput(serverId: string, agentId: string) {
 
 export function useAgentActivityHistory(serverId: string, agentId: string) {
     const utils = hausTrpc.useUtils();
-    const scope = `${serverId}:${agentId}`;
-    const [cursors, setCursors] = React.useState<Array<AgentActivityCursor | undefined>>([
-        undefined,
-    ]);
-    const scopeRef = React.useRef(scope);
-    const activeCursors = scopeRef.current === scope ? cursors : [undefined];
-
-    React.useEffect(() => {
-        if (scopeRef.current === scope) {
-            return;
-        }
-        scopeRef.current = scope;
-        setCursors([undefined]);
-    }, [scope]);
+    const [cursors, setCursors] = useKeyedState(`${serverId}:${agentId}`, firstPage);
 
     const pages = useQueries({
-        queries: activeCursors.map((before) =>
+        queries: cursors.map((before) =>
             utils.agent.activityHistory.queryOptions(
                 { ...agentActivityHistoryInput(serverId, agentId), ...(before ? { before } : {}) },
                 {
@@ -55,7 +44,7 @@ export function useAgentActivityHistory(serverId: string, agentId: string) {
             }
             return [...current, nextBefore];
         });
-    }, [isFetching, nextBefore]);
+    }, [isFetching, nextBefore, setCursors]);
 
     return {
         error,

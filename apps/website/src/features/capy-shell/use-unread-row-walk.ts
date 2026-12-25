@@ -1,6 +1,6 @@
-import * as React from 'react';
 import { useLocation } from 'react-router-dom';
 import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
+import { useWindowEvent } from '../../hooks/use-window-event.ts';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { storedSidebarOrder } from '../shell/sidebar-order.ts';
 import type { CapySidebarSection } from './sidebar-layout.ts';
@@ -18,35 +18,27 @@ export function useUnreadRowWalk({
     const utils = hausTrpc.useUtils();
     const navigate = useSidebarNavigate();
     const { pathname } = useLocation();
-    const latest = React.useRef({ pathname, sections });
-    React.useLayoutEffect(() => {
-        latest.current = { pathname, sections };
-    });
 
-    React.useEffect(() => {
-        const onKeyDown = (event: KeyboardEvent) => {
-            const direction = walkDirection(event);
-            if (!direction || event.defaultPrevented || ignoresTarget(event.target)) {
-                return;
-            }
-            const rows = walkRows({
-                captainFolders: utils.captainFolder.list.getData({ serverId })?.folders ?? null,
-                captainOrder: storedSidebarOrder('captains', serverId),
-                channelOrder: storedSidebarOrder('projects', serverId),
-                chats: utils.chat.list.getData({ serverId }) ?? [],
-                previews: utils.chat.unreadPreviews.getData({ serverId })?.previews ?? [],
-                sections: latest.current.sections ?? [],
-                slug,
-            });
-            const href = nextUnreadHref(rows, latest.current.pathname, direction);
-            if (href) {
-                event.preventDefault();
-                navigate(href);
-            }
-        };
-        window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
-    }, [navigate, serverId, slug, utils]);
+    useWindowEvent('keydown', (event) => {
+        const direction = walkDirection(event);
+        if (!direction || event.defaultPrevented || ignoresTarget(event.target)) {
+            return;
+        }
+        const rows = walkRows({
+            captainFolders: utils.captainFolder.list.getData({ serverId })?.folders ?? null,
+            captainOrder: storedSidebarOrder('captains', serverId),
+            channelOrder: storedSidebarOrder('projects', serverId),
+            chats: utils.chat.list.getData({ serverId }) ?? [],
+            previews: utils.chat.unreadPreviews.getData({ serverId })?.previews ?? [],
+            sections: sections ?? [],
+            slug,
+        });
+        const href = nextUnreadHref(rows, pathname, direction);
+        if (href) {
+            event.preventDefault();
+            navigate(href);
+        }
+    });
 }
 
 function walkDirection(event: KeyboardEvent) {

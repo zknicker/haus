@@ -1,32 +1,26 @@
 import { parseAgentReferenceTarget } from '@haus/api/rich-references';
 import * as React from 'react';
-import { areMentionsEqual } from './mention-metadata.ts';
 import type { ActiveMentionQuery, Mention } from './mention-types.ts';
 
 export interface MentionComposerScaffold {
     activeQuery: ActiveMentionQuery | null;
-    mentions: Mention[];
+    mentions: readonly Mention[];
     setActiveQuery: React.Dispatch<React.SetStateAction<ActiveMentionQuery | null>>;
-    setMentions: React.Dispatch<React.SetStateAction<Mention[]>>;
     skillScopeAgentIds: string[];
 }
 
+const noMentions: readonly Mention[] = [];
+
 export function useMentionComposerScaffold({
     agentId,
-    initialMentions = [],
     mentionableAgentIds,
+    mentions = noMentions,
 }: {
     agentId: string;
-    initialMentions?: readonly Mention[];
     mentionableAgentIds: readonly string[];
+    mentions?: readonly Mention[];
 }) {
-    const [mentions, setMentions] = React.useState<Mention[]>(() => [...initialMentions]);
     const [activeQuery, setActiveQuery] = React.useState<ActiveMentionQuery | null>(null);
-    React.useEffect(() => {
-        if (!areMentionsEqual(mentions, initialMentions)) {
-            setMentions([...initialMentions]);
-        }
-    }, [initialMentions, mentions]);
     const skillScopeAgentIdsKey = resolveSkillScopeAgentIdsKey({
         agentId,
         mentionableAgentIds,
@@ -42,7 +36,6 @@ export function useMentionComposerScaffold({
         activeQuery,
         mentions,
         setActiveQuery,
-        setMentions,
         skillScopeAgentIds,
     } satisfies MentionComposerScaffold;
 }

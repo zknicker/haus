@@ -3,6 +3,7 @@ import * as React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ActivationShell, ActivationStep } from '../../components/activation/activation-shell.tsx';
 import { LoadingMark } from '../../components/ui/loading-mark.tsx';
+import { useKeyedState } from '../../hooks/use-keyed-state.ts';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { loginDescription, loginTitle } from './computer-login-copy.tsx';
 
@@ -41,7 +42,7 @@ export function ComputerLoginApproval({
 }) {
     const [searchParams, setSearchParams] = useSearchParams();
     const codeFromUrl = slotsFromCode(searchParams.get('code') ?? '');
-    const [slots, setSlots] = React.useState(codeFromUrl);
+    const [slots, setSlots] = useKeyedState(codeFromUrl, codeFromUrl);
     const userCode = codeFromSlots(slots);
     const statusQuery = hausTrpc.computer.login.status.useQuery(
         { userCode },
@@ -62,10 +63,6 @@ export function ComputerLoginApproval({
             utils.computer.login.status.setData({ userCode: variables.userCode }, result);
         },
     });
-
-    React.useEffect(() => {
-        setSlots(codeFromUrl);
-    }, [codeFromUrl]);
 
     const status = statusQuery.data?.status;
     const setupFlow = Boolean(

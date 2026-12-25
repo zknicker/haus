@@ -1,7 +1,6 @@
 import type { MessageCreatedEvent } from '@haus/api';
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { getQueryKey } from '@trpc/react-query';
-import * as React from 'react';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import {
     type TargetedReadCoalescer,
@@ -16,10 +15,6 @@ export function useMessageCreatedStream(
 ) {
     const coalescer = useTargetedReadCoalescer();
     const queryClient = useQueryClient();
-    const latestOnEvent = React.useRef(onEvent);
-    React.useLayoutEffect(() => {
-        latestOnEvent.current = onEvent;
-    });
     const stream = useSubscriptionRestart('chat.onMessageCreated', serverId, () => {
         if (serverId) {
             recoverMessageCreatedReads(coalescer, serverId);
@@ -33,7 +28,7 @@ export function useMessageCreatedStream(
             onComplete: () => stream.completed(reset),
             onData: (event) => {
                 applyMessageCreated(coalescer, queryClient, event);
-                latestOnEvent.current?.(event);
+                onEvent?.(event);
             },
             onError: (error) => stream.failed(error, reset),
             onStarted: stream.started,

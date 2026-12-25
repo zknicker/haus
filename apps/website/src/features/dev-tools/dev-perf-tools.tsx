@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useWindowEvent } from '../../hooks/use-window-event.ts';
 import { startRenderLog } from './render-log.ts';
 
 const ReactQueryDevtools = React.lazy(() =>
@@ -11,22 +12,18 @@ export default function DevPerfTools() {
     const [queryDevtools, toggleQueryDevtools] = useStoredToggle('haus.dev.queryDevtools');
     const [renderLog, toggleRenderLog] = useStoredToggle('haus.dev.renderLog');
 
-    React.useEffect(() => {
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (!(event.altKey && event.shiftKey) || event.metaKey || event.ctrlKey) {
-                return;
-            }
-            if (event.code === 'KeyQ') {
-                event.preventDefault();
-                toggleQueryDevtools();
-            } else if (event.code === 'KeyR') {
-                event.preventDefault();
-                toggleRenderLog();
-            }
-        };
-        window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
-    }, [toggleQueryDevtools, toggleRenderLog]);
+    useWindowEvent('keydown', (event) => {
+        if (!(event.altKey && event.shiftKey) || event.metaKey || event.ctrlKey) {
+            return;
+        }
+        if (event.code === 'KeyQ') {
+            event.preventDefault();
+            toggleQueryDevtools();
+        } else if (event.code === 'KeyR') {
+            event.preventDefault();
+            toggleRenderLog();
+        }
+    });
 
     React.useEffect(() => (renderLog ? startRenderLog() : undefined), [renderLog]);
 

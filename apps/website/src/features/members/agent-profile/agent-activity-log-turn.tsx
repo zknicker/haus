@@ -1,5 +1,6 @@
 import { Disclosure } from '@heroui/react';
 import * as React from 'react';
+import { useRelativeNow } from '../../../components/time/relative-time.tsx';
 import { formatShortTime } from '../../../lib/format.ts';
 import { cn } from '../../../lib/utils.ts';
 import { TraceNested } from '../../turn-trace/turn-trace-depth.tsx';
@@ -14,7 +15,6 @@ import { TurnTraceScroll } from '../../turn-trace/turn-trace-scroll.tsx';
 import { TurnTraceSteps } from '../../turn-trace/turn-trace-steps-view.tsx';
 import { buildTurnTraceView, type TurnTraceView } from '../../turn-trace/turn-trace-view.ts';
 import { readTurnTraceAxis } from '../../turn-trace/turn-trace.tsx';
-import { useTurnTraceNow } from '../../turn-trace/use-turn-trace-now.ts';
 import { type ActivityLogEntry, readStepMarks } from './agent-activity-log-entries.ts';
 import { useLogTurnJournal } from './agent-activity-log-journal.ts';
 import { useActivityLogStores, useIsLinkedFromOverview } from './agent-activity-log-stores.ts';
@@ -54,7 +54,7 @@ export function ActivityLogTurn({
     });
     const journal = presentation?.kind === 'available' ? presentation.journal : null;
     const isRunning = journal?.status === 'running' || turn.kind === 'active';
-    const now = useTurnTraceNow(isRunning);
+    const now = useRelativeNow(isRunning ? 1000 : null);
     const view = buildTurnTraceView(journal, turn.events, now);
     const turnMs = turn.kind === 'active' ? now - Date.parse(turn.startedAt) : turn.durationMs;
     const axisMs = Math.max(readTurnTraceAxis(view), turnMs);

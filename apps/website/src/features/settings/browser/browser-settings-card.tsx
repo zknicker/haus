@@ -90,17 +90,12 @@ export function BrowserSettingsControl({
     const [draft, setDraft] = React.useState<BrowserSettingsDraft>(() => createDraft(settings));
     const [settingsDialogOpen, setSettingsDialogOpen] = React.useState(false);
 
-    React.useEffect(() => {
-        if (!settingsDialogOpen) {
-            setDraft(createDraft(settings));
-        }
-    }, [settings, settingsDialogOpen]);
-
     const currentSettings = settings;
     const normalized = draft;
     const hasChanges = hasDraftChanges(currentSettings, normalized);
     const setupError = draftError(currentSettings, normalized);
-    const canSave = !setupError && (hasChanges || !currentSettings.configured);
+    const canSave =
+        settingsDialogOpen && !setupError && (hasChanges || !currentSettings.configured);
 
     function openSettingsDialog(nextDraft?: Partial<BrowserSettingsDraft>) {
         setDraft({ ...createDraft(currentSettings), ...nextDraft });

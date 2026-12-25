@@ -8,6 +8,7 @@ import {
 } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
+import { useWindowEvent } from '../../hooks/use-window-event.ts';
 import { cn } from '../../lib/utils.ts';
 import { Icon } from '../ui/icon.tsx';
 import { type ImageSize, useLightboxZoom } from './image-lightbox-zoom.ts';
@@ -179,11 +180,9 @@ export function ImageLightboxDownload({
 function useArrowKeySteps(navigation: ImageLightboxProps['navigation']) {
     const onPrevious = navigation?.onPrevious;
     const onNext = navigation?.onNext;
-    React.useEffect(() => {
-        if (!(onPrevious || onNext)) {
-            return;
-        }
-        const onKeyDown = (event: KeyboardEvent) => {
+    useWindowEvent(
+        'keydown',
+        (event) => {
             const step =
                 event.key === 'ArrowLeft'
                     ? onPrevious
@@ -194,10 +193,9 @@ function useArrowKeySteps(navigation: ImageLightboxProps['navigation']) {
                 event.preventDefault();
                 step();
             }
-        };
-        window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
-    }, [onNext, onPrevious]);
+        },
+        Boolean(onPrevious || onNext)
+    );
 }
 
 function ImageLightboxSteps({

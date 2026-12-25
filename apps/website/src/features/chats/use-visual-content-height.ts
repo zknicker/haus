@@ -1,5 +1,6 @@
 import { visualSizeMessageType } from '@haus/api/widgets/visual/frame';
 import * as React from 'react';
+import { useWindowEvent } from '../../hooks/use-window-event.ts';
 import { visualHeightCache, visualIdentity } from './visual-height-cache.ts';
 
 export function useVisualContentHeight({
@@ -49,29 +50,20 @@ function useReportedContentHeight(
     onReport: (height: number) => void
 ) {
     const [height, setHeight] = React.useState<number | null>(null);
-    const onReportRef = React.useRef(onReport);
-    React.useLayoutEffect(() => {
-        onReportRef.current = onReport;
-    });
 
-    React.useEffect(() => {
-        function onMessage(event: MessageEvent) {
-            if (!frameRef.current || event.source !== frameRef.current.contentWindow) {
-                return;
-            }
-            const data = event.data as { height?: unknown; type?: unknown } | null;
-            if (data?.type !== visualSizeMessageType || typeof data.height !== 'number') {
-                return;
-            }
-            if (Number.isFinite(data.height) && data.height > 0) {
-                setHeight(data.height);
-                onReportRef.current(data.height);
-            }
+    useWindowEvent('message', (event) => {
+        if (!frameRef.current || event.source !== frameRef.current.contentWindow) {
+            return;
         }
-
-        window.addEventListener('message', onMessage);
-        return () => window.removeEventListener('message', onMessage);
-    }, [frameRef]);
+        const data = event.data as { height?: unknown; type?: unknown } | null;
+        if (data?.type !== visualSizeMessageType || typeof data.height !== 'number') {
+            return;
+        }
+        if (Number.isFinite(data.height) && data.height > 0) {
+            setHeight(data.height);
+            onReport(data.height);
+        }
+    });
 
     return height;
 }

@@ -152,11 +152,6 @@ const slotTextOptions = {
 export function useStableWorkGroupLabel(label: string | null, enabled: boolean) {
     const [stableLabel, setStableLabel] = React.useState(label);
     const stableLabelRef = React.useRef(label);
-    const latestLabelRef = React.useRef(label);
-
-    React.useEffect(() => {
-        latestLabelRef.current = label;
-    }, [label]);
 
     React.useEffect(() => {
         if (!enabled) {
@@ -180,14 +175,8 @@ export function useStableWorkGroupLabel(label: string | null, enabled: boolean) 
         }
 
         const timeout = window.setTimeout(() => {
-            const nextLabel = latestLabelRef.current;
-
-            if (!nextLabel || isFallbackWorkGroupLabel(nextLabel)) {
-                return;
-            }
-
-            stableLabelRef.current = nextLabel;
-            setStableLabel(nextLabel);
+            stableLabelRef.current = label;
+            setStableLabel(label);
         }, activeHeaderDwellMs);
 
         return () => window.clearTimeout(timeout);

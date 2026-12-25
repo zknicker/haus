@@ -25,11 +25,12 @@ export function PickerPopover<Item extends PickerPopoverItem>({
     const [open, setOpen] = React.useState(false);
     const [query, setQuery] = React.useState('');
 
-    React.useEffect(() => {
-        if (open) {
+    const changeOpen = (next: boolean) => {
+        setOpen(next);
+        if (next) {
             setQuery('');
         }
-    }, [open]);
+    };
 
     const normalizedQuery = query.trim().toLowerCase();
     const visibleItems = normalizedQuery
@@ -37,7 +38,7 @@ export function PickerPopover<Item extends PickerPopoverItem>({
         : items;
 
     return (
-        <Popover isOpen={open} onOpenChange={setOpen}>
+        <Popover isOpen={open} onOpenChange={changeOpen}>
             <AddButton label={label} />
             <Popover.Content offset={8} placement="bottom end">
                 <Popover.Dialog>

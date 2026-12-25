@@ -39,13 +39,10 @@ const broadRefetch = {
 };
 
 const timers = {
-    'apps/website/src/components/time/relative-time.tsx': 'relative timestamps',
+    'apps/website/src/components/time/relative-time.tsx': 'relative timestamps and running clocks',
     'apps/website/src/features/chats/working-log.tsx': 'live turn elapsed time',
     'apps/website/src/features/dev-tools/render-log.ts':
         'dev-build render log flushes its counts to the console once per second',
-    'apps/website/src/features/members/agent-profile/agent-activity-log.tsx':
-        'activity log elapsed time',
-    'apps/website/src/features/turn-trace/use-turn-trace-now.ts': 'turn trace clock',
     'apps/website/src/features/updates/use-haus-update-run.ts':
         'deadlines and step waits inside a human-pressed update run',
     'apps/website/src/hooks/realtime/use-artifact-update-stream.ts':

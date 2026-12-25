@@ -2,6 +2,7 @@ import type { ComputerPermissionWatch } from '@haus/api';
 import * as React from 'react';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { useComputerInventoryRefresh } from '../servers/use-computer-inventory-refresh.ts';
+import { useWindowEvent } from '../use-window-event.ts';
 
 export function useComputerUseRecheck(input: {
     active: boolean;
@@ -18,13 +19,6 @@ export function useComputerUseRecheck(input: {
             watch({ computerId, serverId, permission });
         }
     }, [active, computerId, serverId, permission, watch]);
-    React.useEffect(() => {
-        if (!active) {
-            return;
-        }
-        const recheck = () => mutate({ computerId, serverId });
-        window.addEventListener('focus', recheck);
-        return () => window.removeEventListener('focus', recheck);
-    }, [active, computerId, mutate, serverId]);
+    useWindowEvent('focus', () => mutate({ computerId, serverId }), active);
     return refresh;
 }

@@ -13,6 +13,7 @@ import { getCustomThemes, useCustomThemesSync } from '../hooks/shell/use-custom-
 import { stampStoredTextSize, useTextSize } from '../hooks/shell/use-text-size.ts';
 import { useThemeAppIcon } from '../hooks/shell/use-theme-app-icon.ts';
 import { usePresetBackgroundsSync } from '../hooks/shell/use-theme-background.ts';
+import { useMediaQuery } from '../hooks/use-media-query.ts';
 import {
     installCustomThemeStyles,
     resolveColorTheme,
@@ -33,11 +34,12 @@ interface ThemeContextValue {
 }
 
 const storageKey = 'the-haus-theme';
+const darkSchemeQuery = '(prefers-color-scheme: dark)';
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: PropsWithChildren) {
     const [theme, setThemeState] = useState<ThemePreference>(() => getStoredTheme());
-    const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(() => getSystemTheme());
+    const systemTheme = useMediaQuery(darkSchemeQuery, true) ? 'dark' : 'light';
     const colorTheme = useColorThemeSync();
     useCustomThemesSync();
     usePresetBackgroundsSync();
@@ -46,20 +48,9 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     const forcedTheme = colorThemeDefinition(colorTheme).forcedMode;
     const resolvedTheme = resolveTheme(theme, colorTheme, systemTheme);
 
-    useEffect(() => {
-        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-        const handleChange = () => setSystemTheme(getSystemTheme());
-        mediaQuery.addEventListener('change', handleChange);
-        return () => mediaQuery.removeEventListener('change', handleChange);
-    }, []);
-
     useLayoutEffect(() => {
         stampAppearance(document.documentElement, resolvedTheme, colorTheme);
     }, [colorTheme, resolvedTheme]);
-
-    useEffect(() => {
-        window.localStorage.setItem(storageKey, theme);
-    }, [theme]);
 
     useEffect(() => {
         const nativeTheme = forcedTheme ?? (theme === 'system' ? null : theme);
@@ -74,6 +65,7 @@ export function ThemeProvider({ children }: PropsWithChildren) {
                 startTransition(() => {
                     setThemeState(nextTheme);
                 });
+                window.localStorage.setItem(storageKey, nextTheme);
             },
             theme,
         }),
@@ -125,9 +117,7 @@ function getSystemTheme() {
         return 'dark' satisfies ResolvedTheme;
     }
 
-    return (
-        window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-    ) satisfies ResolvedTheme;
+    return (window.matchMedia(darkSchemeQuery).matches ? 'dark' : 'light') satisfies ResolvedTheme;
 }
 
 function getStoredTheme() {
