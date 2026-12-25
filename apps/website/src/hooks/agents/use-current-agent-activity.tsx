@@ -169,9 +169,6 @@ export function useOptionalCurrentAgentActivity() {
 
 export function useAgentActivityListener(listener: AgentActivityListener) {
     const subscribe = React.use(AgentActivitySubscriptionContext);
-    const latest = React.useRef(listener);
-    React.useLayoutEffect(() => {
-        latest.current = listener;
-    });
-    React.useEffect(() => subscribe?.((event) => latest.current(event)), [subscribe]);
+    const onActivity = React.useEffectEvent(listener);
+    React.useEffect(() => subscribe?.((event) => onActivity(event)), [subscribe]);
 }

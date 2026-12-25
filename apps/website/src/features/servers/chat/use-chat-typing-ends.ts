@@ -18,22 +18,15 @@ export function useChatTypingEnds(
 ) {
     const messages = useChatMessages(serverId, chatId).data?.entries ?? noMessages;
     const [holds, setHolds] = React.useState<readonly ChatTypingHold[]>([]);
-    const latestMessages = React.useRef(messages);
-    React.useEffect(() => {
-        latestMessages.current = messages;
-    }, [messages]);
 
-    const onEnded = React.useCallback(
-        (end: ChatEngagementEnd) => {
-            const outcome = resolveChatTypingEnd(end, latestMessages.current, Date.now());
-            if (outcome.kind === 'face') {
-                launch(outcome.face);
-            } else if (outcome.kind === 'hold') {
-                setHolds((current) => [...current, outcome.hold]);
-            }
-        },
-        [launch]
-    );
+    const onEnded = (end: ChatEngagementEnd) => {
+        const outcome = resolveChatTypingEnd(end, messages, Date.now());
+        if (outcome.kind === 'face') {
+            launch(outcome.face);
+        } else if (outcome.kind === 'hold') {
+            setHolds((current) => [...current, outcome.hold]);
+        }
+    };
 
     const chatHolds = React.useMemo(
         () => holds.filter((hold) => hold.end.chatId === chatId),
@@ -59,10 +52,7 @@ export function useChatTypingEnds(
             return;
         }
         const nextDeadline = Math.min(...kept.map((hold) => hold.expiresAt));
-        const timer = setTimeout(
-            () => release(latestMessages.current),
-            Math.max(0, nextDeadline - Date.now())
-        );
+        const timer = setTimeout(() => release(messages), Math.max(0, nextDeadline - Date.now()));
         return () => clearTimeout(timer);
     }, [chatHolds, holds.length, launch, messages]);
 

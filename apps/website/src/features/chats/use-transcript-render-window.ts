@@ -17,24 +17,15 @@ export function useTranscriptRenderWindow(
 ) {
     const [renderWindow] = React.useState(createTranscriptRenderWindow);
     renderWindow.admit(rows, getOpeningAnchor(chatId), getViewportHeight());
-    const rowsRef = React.useRef(rows);
 
-    React.useLayoutEffect(() => {
-        rowsRef.current = rows;
-    }, [rows]);
-
-    React.useLayoutEffect(() => {
-        if (!handleRef) {
-            return;
-        }
-        handleRef.current = {
+    React.useImperativeHandle(
+        handleRef,
+        () => ({
             renderMessage: (messageId) =>
-                renderWindow.renderAroundMessage(rowsRef.current, messageId, getViewportHeight()),
-        };
-        return () => {
-            handleRef.current = null;
-        };
-    }, [handleRef, renderWindow]);
+                renderWindow.renderAroundMessage(rows, messageId, getViewportHeight()),
+        }),
+        [renderWindow, rows]
+    );
 
     React.useEffect(() => {
         renderWindow.connect();

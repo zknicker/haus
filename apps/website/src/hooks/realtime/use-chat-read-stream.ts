@@ -1,7 +1,6 @@
 import type { ChatReadEvent } from '@haus/api';
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { getQueryKey } from '@trpc/react-query';
-import * as React from 'react';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import {
     type TargetedReadCoalescer,
@@ -20,10 +19,6 @@ export function useChatReadStream(
     const coalescer = useTargetedReadCoalescer();
     const queryClient = useQueryClient();
     const utils = hausTrpc.useUtils();
-    const latestOnEvent = React.useRef(onEvent);
-    React.useLayoutEffect(() => {
-        latestOnEvent.current = onEvent;
-    });
     const stream = useSubscriptionRestart('chat.onRead', serverId, () => {
         if (serverId) {
             coalescer.recoverTranscriptLists({ serverId });
@@ -42,7 +37,7 @@ export function useChatReadStream(
             onComplete: () => stream.completed(reset),
             onData: (event) => {
                 applyChatRead({ coalescer, event, queryClient, utils });
-                latestOnEvent.current?.(event);
+                onEvent?.(event);
             },
             onError: (error) => stream.failed(error, reset),
             onStarted: stream.started,
