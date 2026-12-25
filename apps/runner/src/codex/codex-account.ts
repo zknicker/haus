@@ -11,10 +11,14 @@ const madeWithSchema = z.object({
     threadId: z.string(),
 });
 
-export async function codexAccount({ agentDir, connection }: RuntimeLaunch, threadId: string) {
+export async function codexAccount(
+    { agentDir, connection }: RuntimeLaunch,
+    account: string,
+    threadId: string
+) {
     const path = join(agentDir, 'codex', 'haus-account.json');
     const now = {
-        account: digest(String(accountOf(connection))),
+        account: digest(account),
         connectionId: connection.id,
         label: connection.label,
         threadId,
@@ -49,10 +53,10 @@ function refusalOf(madeWith: z.infer<typeof madeWithSchema>, now: z.infer<typeof
         madeWith.connectionId === now.connectionId
             ? [
                   `the account ${madeWith.label} was signed in to before`,
-                  'Sign in to that account again',
+                  'Sign in to that account again in Settings → Models',
               ]
-            : [madeWith.label, 'Turn it back on'];
-    return `This conversation was made with ${name}. ${fix} in Settings → Models, or start a fresh session to go on without the conversation.`;
+            : [madeWith.label, 'Switch back to it'];
+    return `This conversation was made with ${name}. ${fix}, or start a fresh session to go on without the conversation.`;
 }
 
 async function readMadeWith(path: string) {

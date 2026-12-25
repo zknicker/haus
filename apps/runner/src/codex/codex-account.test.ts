@@ -6,25 +6,17 @@ import { captainPolicy, chatGptConnection, codexRig, eventsOf, says } from './co
 afterEach(drainCleanups);
 
 const first = chatGptConnection('first');
-const secondAccount: RunnerModelConnection['credential'] = {
-    credential: {
-        access: 'second',
-        accountId: 'acct_2',
-        expires: 4_000_000_000_000,
-        refresh: 'refresh-second',
-    },
-    kind: 'oauth',
-};
+const second = chatGptConnection('second', 'acct_2');
 
 const cases: [string, RunnerModelConnection, string][] = [
     [
         'another connection',
-        { ...first, credential: secondAccount, id: 'mc_other', label: 'ChatGPT 2' },
-        'This conversation was made with ChatGPT. Turn it back on in Settings → Models, or start a fresh session to go on without the conversation.',
+        { ...second, id: 'mc_other', label: 'ChatGPT 2' },
+        'This conversation was made with ChatGPT. Switch back to it, or start a fresh session to go on without the conversation.',
     ],
     [
         'the same connection, signed in again as someone else',
-        { ...first, credential: secondAccount },
+        second,
         'This conversation was made with the account ChatGPT was signed in to before. Sign in to that account again in Settings → Models, or start a fresh session to go on without the conversation.',
     ],
 ];
@@ -49,7 +41,12 @@ test.each(cases)(
                     : says('msg_1', 'Noted.'),
         });
         const turnWith = async (connection: RunnerModelConnection, resumeFrom?: string) => {
-            const session = await rig.open(resumeFrom, { connection, policy: captainPolicy });
+            await rig.book.replace([connection]);
+            const launched = connection.id === first.id ? first : connection;
+            const session = await rig.open(resumeFrom, {
+                connection: launched,
+                policy: captainPolicy,
+            });
             const turn = await session.startTurn({ prompt: 'Heron.', signal: live() });
             const last = (await eventsOf(turn.events)).at(-1);
             return { last, sessionId: await session.stop() };

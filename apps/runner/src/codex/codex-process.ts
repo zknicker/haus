@@ -36,6 +36,7 @@ export async function openCodexProcess(input: {
     let pass: ReturnType<CodexToolServer['admit']> | null = null;
     let lostSignIn: string | null = null;
     let usedPercent = 0;
+    let account = '';
     try {
         const admitted = input.toolServer.admit({
             call: (threadId, call) =>
@@ -81,9 +82,10 @@ export async function openCodexProcess(input: {
                 clientInfo: { name: 'haus-runner', title: 'Haus', version: '0' },
             });
             started.notify('initialized');
-            await login(started, signIn);
+            account = await login(started, signIn);
         });
         return {
+            account,
             baseInstructions,
             context,
             cwd,
@@ -113,6 +115,7 @@ async function login(rpc: CodexRpc, signIn: CodexSignIn) {
         rpc.notified('account/login/completed'),
         rpc.request('account/login/start', credentials),
     ]);
+    return credentials.type === 'apiKey' ? credentials.apiKey : credentials.chatgptAccountId;
 }
 
 export async function startThread(

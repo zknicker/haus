@@ -135,14 +135,14 @@ export function failsWith(code: string) {
     return () => streamed(events);
 }
 
-export function chatGptToken(name: string) {
+export function chatGptToken(name: string, accountId = 'acct_1') {
     const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
     return [
         part({ alg: 'none' }),
         part({
             exp: 4_000_000_000,
             'https://api.openai.com/auth': {
-                chatgpt_account_id: 'acct_1',
+                chatgpt_account_id: accountId,
                 chatgpt_plan_type: 'pro',
                 chatgpt_user_id: 'user_1',
             },
@@ -152,12 +152,12 @@ export function chatGptToken(name: string) {
     ].join('.');
 }
 
-export function chatGptConnection(name: string) {
+export function chatGptConnection(name: string, accountId = 'acct_1') {
     const connection: RunnerModelConnection = {
         credential: {
             credential: {
-                access: chatGptToken(name),
-                accountId: 'acct_1',
+                access: chatGptToken(name, accountId),
+                accountId,
                 expires: 4_000_000_000_000,
                 refresh: `refresh-${name}`,
             },
@@ -227,15 +227,15 @@ export async function codexRig(input: {
         maxWarm: 4,
         ...(input.largestWarmBytes ? { largestWarmBytes: input.largestWarmBytes } : {}),
         settings: { origin: openAi.origin, ...input.settings },
-        signIn: () => ({
+        signIn: (launch) => ({
             ...codexSignIn({
                 book,
-                connectionId: connection.id,
+                connectionId: launch.connection.id,
                 refresher: connectionModels({
                     book,
-                    connectionId: connection.id,
+                    connectionId: launch.connection.id,
                     link: { send: () => undefined },
-                    provider: piProviderFor(connection.provider),
+                    provider: piProviderFor(launch.connection.provider),
                 }),
             }),
             ...input.signIn,

@@ -87,7 +87,7 @@ docker exec -u haus-runner haus-runner /app/apps/runner/container/prove-network-
 - The 4 GB limit fits six live Claude processes and six Codex ones, so a spike kills the runner and
   not PostgreSQL. Tasks may hold four of the six, and a Captain never waits: past six it starts its
   own.
-- A Codex process keeps the memory a turn grew it to, so one over 256 MB closes when its turn ends and
+- A Codex process keeps the memory a turn grew it to, so one over 300 MB closes when its turn ends and
   reopens from disk. On a Mac, text work took 104 to 176 MB. Sixty 0.7 MB screenshots took 327 MB over
   WebSocket, 1.5 GB over the HTTP fallback, and 275 MB after reopening, which takes 55 ms. Linux was
   not measured.

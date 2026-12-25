@@ -26,7 +26,7 @@ import { type CodexToolSpecs, codexToolSpecs } from './codex-tools.ts';
 
 const expiryIntervalMs = 60_000;
 const keptForCaptains = 2;
-const largestWarmBytes = 256 * 1024 * 1024;
+const largestWarmBytes = 300 * 1024 * 1024;
 
 export function createCodexHarness(options: {
     env?: Readonly<Record<string, string | undefined>>;
@@ -117,7 +117,7 @@ export function createCodexHarness(options: {
                     : startThread(process, launch, { ephemeral: false, history: session.history })
             );
             const [account, toolNews] = await Promise.all([
-                codexAccount(launch, threadId),
+                codexAccount(launch, process.account, threadId),
                 codexToolNews(launch.agentDir, threadId, tools),
             ]);
             return threadOf(process, threadId, launch, tools, { account, toolNews });

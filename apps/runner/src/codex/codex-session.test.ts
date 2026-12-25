@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { rm, truncate } from 'node:fs/promises';
+import { mkdir, rm, truncate } from 'node:fs/promises';
 import { join } from 'node:path';
 import { drainCleanups, live } from '../runner-test-server.ts';
 import type { RuntimeSession } from '../turn/runtime-driver.ts';
@@ -233,4 +233,16 @@ test('a process that grew too large is closed after its turn, not kept warm, and
     const next = await rig.open(sessionId, { policy: captainPolicy });
     await ask(next, 'Which word?');
     expect(JSON.stringify(rig.openAi.requests.at(-1)?.input)).toContain('The word is heron.');
+});
+
+test('a turn that cannot save its account file still gives its slot back', async () => {
+    const rig = await codexRig({ answer: () => says('msg_1', 'Noted.') });
+    const session = await rig.open();
+    await ask(session, 'Hello.');
+    const file = join(rig.dir, 'agt_1', 'codex', 'haus-account.json');
+    await rm(file);
+    await mkdir(file);
+    await expect(session.detach()).rejects.toThrow('EISDIR');
+    await rig.harness.release('agt_1');
+    expect(rig.harness.inUse).toBe(0);
 });

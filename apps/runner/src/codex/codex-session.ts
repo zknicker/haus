@@ -21,10 +21,13 @@ export function codexSession(deps: {
         },
         async detach() {
             await turn?.settle();
-            if (thread.contextTokens !== null) {
-                await thread.account?.keep();
+            try {
+                if (thread.contextTokens !== null) {
+                    await thread.account?.keep();
+                }
+            } finally {
+                await deps.park();
             }
-            await deps.park();
             return threadId;
         },
         isResume: deps.isResume,
