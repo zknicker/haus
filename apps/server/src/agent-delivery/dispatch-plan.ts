@@ -20,6 +20,7 @@ import { startFrame } from './drain-selection.ts';
 import { AgentLoopRoute, type LoopFrame } from './loop-host.ts';
 import { planNewRun } from './new-run-plan.ts';
 import { isBackedOff } from './retry-policy.ts';
+import { endRunRecord, prepareLastTextEvents } from './run-end.ts';
 import * as store from './store.ts';
 import { withholdContinuation } from './withheld-continuation.ts';
 
@@ -142,13 +143,15 @@ async function planActiveRun(
                 runId,
                 serverId: state.serverId,
             });
-            await store.clearActiveRun(tx, agentId);
+            const lastText = await endRunRecord(tx, { agentId, serverId: state.serverId });
+            const lastTextEvents = await prepareLastTextEvents(tx, lastText);
             const next = await planDispatchFrame(tx, route, transport, agentId);
             if (next) {
                 return {
                     ...next,
                     activities: [...(activity ? [activity] : []), ...(next.activities ?? [])],
                     configuration: configuration ?? next.configuration,
+                    startEvents: [...lastTextEvents, ...(next.startEvents ?? [])],
                 } satisfies DispatchPlan | null;
             }
             return {
@@ -157,6 +160,7 @@ async function planActiveRun(
                 configuration: configuration ?? undefined,
                 frame,
                 serverId: state.serverId,
+                startEvents: lastTextEvents,
                 suppressSend: true,
             } satisfies DispatchPlan | null;
         }

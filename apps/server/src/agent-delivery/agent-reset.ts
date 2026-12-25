@@ -16,7 +16,7 @@ export async function resetAgent(
     if (result.deletedArtifacts > 0) {
         artifactUpdatedTopic.announce({ artifactId: null, serverId: input.serverId });
     }
-    publishRealtime(result.claimEvents);
+    publishRealtime(result.runEvents);
     if (result.activity) {
         publishCommittedAgentActivity(result.activity);
     }

@@ -58,7 +58,7 @@ export async function settleHostedTurn(
         if (!recovery) {
             return;
         }
-        publishRealtime(recovery.claimEvents);
+        publishRealtime(recovery.runEvents);
         if (recovery.activity) {
             publishCommittedAgentActivity(recovery.activity);
         }
@@ -100,7 +100,7 @@ export async function settleHostedTurn(
         return;
     }
     const { summary } = settlement;
-    publishRealtime(settlement.claimEvents);
+    publishRealtime(settlement.runEvents);
     publishRealtime(settlement.turnFailed);
     if (settlement.activity) {
         publishCommittedAgentActivity(settlement.activity);

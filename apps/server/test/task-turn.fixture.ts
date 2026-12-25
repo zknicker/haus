@@ -34,27 +34,36 @@ export function taskTurns(
         runId: string,
         turn: Partial<Pick<AgentTurnSummary, 'failureKind' | 'outputProduced'>> = {}
     ) {
+        await end(runId, {
+            failureCode: 'compaction-failed',
+            failureFingerprint: '0123456789abcdef',
+            failureKind: turn.failureKind ?? 'unknown',
+            outputProduced: turn.outputProduced ?? false,
+            status: 'failed',
+            summary: 'failed',
+        });
+    }
+
+    async function end(runId: string, turn: Partial<AgentTurnSummary> = {}) {
         const at = new Date().toISOString();
         await delivery.onTurnSettled(computerId, {
             activity: { operations: [] },
             agentId,
             endedAt: at,
-            failureCode: 'compaction-failed',
-            failureFingerprint: '0123456789abcdef',
-            failureKind: turn.failureKind ?? 'unknown',
             messageCount: 0,
             modelId: 'gpt-5.6-sol',
-            outputProduced: turn.outputProduced ?? false,
+            outputProduced: true,
             runId,
             runtimeId: 'codex',
             startedAt: at,
-            status: 'failed',
-            summary: 'failed',
+            status: 'completed',
+            summary: 'Done.',
             tokenUsage: null,
             type: 'turn',
             visibleMessages: [],
+            ...turn,
         } satisfies AgentTurnSummary);
     }
 
-    return { fail, start };
+    return { delivery, end, fail, runner, start };
 }

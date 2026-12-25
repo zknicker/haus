@@ -11,6 +11,8 @@ const channel: MessageNotificationFacts = {
     authorUserId: null,
     conversationKind: 'channel',
     mentionedUserIds: [],
+    notifiedUserIds: [],
+    progress: false,
     replyToAuthorUserId: null,
     taskOriginAuthorUserId: null,
 };
@@ -41,6 +43,26 @@ test('a Channel message notifies only the humans it mentions or answers', () => 
     expect(messageNotificationReason({ ...channel, mentionedUserIds: ['usr_bo'] }, 'usr_ada')).toBe(
         null
     );
+});
+
+test('text from a running turn notifies only who it mentions, and its count at the end everyone else', () => {
+    const text = {
+        ...channel,
+        conversationKind: 'captain',
+        mentionedUserIds: ['usr_bo'],
+        progress: true,
+        taskOriginAuthorUserId: 'usr_ada',
+    } as const;
+    const reasons = (message: MessageNotificationFacts) => [
+        messageNotificationReason(message, 'usr_ada'),
+        messageNotificationReason(message, 'usr_bo'),
+        messageNotificationReason(message, 'usr_cass', { subscribed: true }),
+    ];
+    expect(reasons(text)).toEqual([null, 'mention', null]);
+    expect(messageNotificationCandidates(text)).toEqual(['usr_bo']);
+    const counted = { ...text, notifiedUserIds: ['usr_bo'], progress: false };
+    expect(reasons(counted)).toEqual(['reply', null, 'subscribed']);
+    expect(reasons({ ...text, conversationKind: 'dm' })).toEqual([null, 'mention', null]);
 });
 
 test('a Captain chat message notifies its subscribed members, and others only when named', () => {

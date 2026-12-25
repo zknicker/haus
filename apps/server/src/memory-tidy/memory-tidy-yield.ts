@@ -54,7 +54,7 @@ export function planAfterYield(yielded: YieldedRun, next: DispatchPlan | null) {
         activities: yielded.activity ? [yielded.activity] : [],
         computerId: yielded.computerId,
         configuration: yielded.configuration ?? undefined,
-        startEvents: yielded.claimEvents,
+        startEvents: yielded.runEvents,
         stoppedRun: { agentId: yielded.agentId, runId: yielded.runId },
     };
     if (!next) {

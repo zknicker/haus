@@ -44,6 +44,10 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
 - **A turn a person steers never wakes the Task's Captain.** People work with a Task directly, and a
   Captain woken on every turn spent its session on work it was not running. It hears the turns it
   asked for, a merge and an archive. An @mention in a Task brings it that one message.
+- **What a Claude Task writes mid-turn is posted at once but counts only when the turn ends.** Five
+  progress lines were five unread and five pushes for one piece of work. The last text of the turn
+  counts and notifies once; a mention still does so straight away. A turn a deploy or crash cut stays
+  uncounted until the turn that continues it ends, or is stopped.
 - **A failed turn tells the person steering it only once Haus stops retrying.** Most failures recover
   on the next try.
 - **Archiving a Task never uses the runner's retire,** which bars the agent id for the runner's

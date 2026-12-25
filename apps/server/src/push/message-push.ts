@@ -34,10 +34,11 @@ export function startMessagePush(
     const seen = new Set<string>();
 
     const track = (event: MessageCreatedEvent) => {
-        if (seen.has(event.messageId)) {
+        const announcement = `${event.messageId}:${event.progress}`;
+        if (seen.has(announcement)) {
             return;
         }
-        seen.add(event.messageId);
+        seen.add(announcement);
         if (seen.size > rememberedMessages) {
             seen.delete(seen.values().next().value as string);
         }

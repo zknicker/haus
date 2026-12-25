@@ -20,6 +20,8 @@ test('prepare rejects a malformed event before anything is published', () => {
             conversationKind: 'channel',
             mentionedUserIds: [],
             messageId: 'msg_reply',
+            notifiedUserIds: [],
+            progress: false,
             replyToAuthorUserId: null,
             sequence: 0,
             serverId: 'srv_one',

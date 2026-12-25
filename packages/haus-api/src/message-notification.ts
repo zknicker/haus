@@ -15,6 +15,10 @@
  * A Captain chat is visible to everyone, so only its subscribed members hear
  * every message (`subscribed`); the Server adds them from the chat itself.
  *
+ * The text a Task writes while its turn runs is `progress`: only the people it
+ * mentions hear it. When the turn ends, its last text is announced again and
+ * notifies everyone else once.
+ *
  * A Task that started from no Message has nobody to reply to, so its finished
  * turns notify the person who started it, and a turn that failed for good
  * notifies whoever was steering it: `taskTurnNotificationReason`.
@@ -28,6 +32,9 @@ export interface MessageNotificationFacts {
     authorUserId: string | null;
     conversationKind: 'channel' | 'dm' | 'captain';
     mentionedUserIds: readonly string[];
+    notifiedUserIds: readonly string[];
+    /** Text a Task wrote while its turn runs: only a mention notifies until the turn ends. */
+    progress: boolean;
     /** The human author of the message this one inline-replies to. */
     replyToAuthorUserId: string | null;
     /** The human author of the origin Message of the Task this message is in. */
@@ -45,8 +52,13 @@ export function messageNotificationReason(
     userId: string,
     viewer: { subscribed?: boolean } = {}
 ) {
-    if (message.authorUserId === userId) {
+    if (message.authorUserId === userId || message.notifiedUserIds.includes(userId)) {
         return null;
+    }
+    if (message.progress) {
+        return (
+            message.mentionedUserIds.includes(userId) ? 'mention' : null
+        ) satisfies MessageNotificationReason | null;
     }
     if (message.conversationKind === 'dm') {
         return 'dm' satisfies MessageNotificationReason | null;

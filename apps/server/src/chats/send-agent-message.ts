@@ -23,7 +23,7 @@ import { agentsTable, chatMessagesTable, chatsTable } from '../postgres/schema.t
 import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
 import { appendServerAgentActivity } from '../server-agents/agent-activity.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
-import { canonicalizeAgentMessageContentForPersistence } from './canonicalize-agent-references.ts';
+import { canonicalAgentContent } from './canonical-agent-content.ts';
 import { requireChatWritable } from './chat-access.ts';
 import { requireAgentMessageInLane } from './chat-lane.ts';
 import { mentionedUserIds } from './mentioned-user-ids.ts';
@@ -35,15 +35,12 @@ import {
 } from './message-links.ts';
 import { applyPostFollows } from './post-follows.ts';
 import { readInlineReplyContext, resolveInlineReplyParent } from './reply-context.ts';
-import { AgentMessageContentTooLongError } from './send-agent-message-errors.ts';
 import {
     readExistingAgentMessage,
     replayAgentMessage,
     toAgentCliMessage,
 } from './send-agent-message-replay.ts';
 import type { TypedSendBody } from './send-message.ts';
-
-const maxAgentMessageContentLength = 32_000;
 
 type AgentTypedBody = Pick<TypedSendBody, 'record'> & { body: { kind: MessageBodyKind } };
 
@@ -56,6 +53,7 @@ export interface SendAgentMessageInput {
     content: string;
     delivery?: TaskDeliveryMode;
     nonce: string;
+    progress?: boolean;
     replyToMessageId?: string;
     runId: string;
     serverId: string;
@@ -168,6 +166,7 @@ export async function sendAgentMessage(
                 id: messageId,
                 mentionedUserIds: mentionedUserIds(content),
                 nonce: input.nonce,
+                progress: input.progress,
                 replyRootMessageId: replyParent?.root.id ?? messageId,
                 replyToMessageId: replyParent?.parent.id ?? null,
                 runId: input.runId,
@@ -277,23 +276,4 @@ export async function sendAgentMessage(
         };
         return sent;
     });
-}
-
-async function canonicalAgentContent(
-    tx: Pick<HausDatabase, 'select'>,
-    input: SendAgentMessageInput,
-    existingContent: string | undefined
-) {
-    const canonical =
-        existingContent === input.content
-            ? input.content
-            : await canonicalizeAgentMessageContentForPersistence(tx, {
-                  content: input.content,
-                  existingContent,
-                  serverId: input.serverId,
-              });
-    if (canonical.length > maxAgentMessageContentLength) {
-        throw new AgentMessageContentTooLongError();
-    }
-    return canonical;
 }

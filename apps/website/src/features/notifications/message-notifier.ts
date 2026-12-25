@@ -44,6 +44,7 @@ const rememberedIds = 500;
 export function createMessageNotifier(options: MessageNotifierOptions) {
     const seen = new Set<string>();
     const announced = new Set<string>();
+    const announcedMidTurn = new Set<string>();
     const readThrough = new Map<string, number>();
     const isRead = (event: { chatId: string; sequence: number }) =>
         (readThrough.get(event.chatId) ?? 0) >= event.sequence;
@@ -57,7 +58,7 @@ export function createMessageNotifier(options: MessageNotifierOptions) {
 
     const messageReason = (event: MessageCreatedEvent) => {
         const viewerUserId = notifiableViewer();
-        if (!firstSight(event.messageId) || announced.has(event.messageId)) {
+        if (!firstSight(`${event.messageId}:${event.progress}`) || announced.has(event.messageId)) {
             return null;
         }
         if (isRead(event) || !viewerUserId) {
@@ -79,7 +80,9 @@ export function createMessageNotifier(options: MessageNotifierOptions) {
         event.outcome === 'finished' && isRead(event);
     const isFinishedAndKnown = (event: TaskTurnSettledEvent) =>
         event.outcome === 'finished' &&
-        (isRead(event) || event.messageIds.some((id) => announced.has(id)));
+        (isRead(event) ||
+            event.messageIds.some((id) => announced.has(id)) ||
+            announcedMidTurn.has(event.messageIds[0] ?? ''));
 
     return {
         async messageCreated(event: MessageCreatedEvent) {
@@ -87,7 +90,7 @@ export function createMessageNotifier(options: MessageNotifierOptions) {
             if (!reason) {
                 return;
             }
-            remember(announced, event.messageId);
+            remember(event.progress ? announcedMidTurn : announced, event.messageId);
             const text = await options.describe(event, reason);
             if (text && !isRead(event)) {
                 notify(options, event.chatId, text);

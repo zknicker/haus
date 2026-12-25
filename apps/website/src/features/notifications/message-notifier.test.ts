@@ -1,105 +1,18 @@
 import { beforeEach, expect, test } from 'bun:test';
-import type { MessageCreatedEvent, TaskTurnSettledEvent } from '@haus/api';
+import {
+    described,
+    desktop,
+    dm,
+    FakeNotification,
+    messageEvent,
+    notifier,
+    opened,
+    resetDesktop,
+    shown,
+} from './message-notifier.fixture.ts';
 import { createMessageNotifier, type NotificationApi } from './message-notifier.ts';
 
-interface Shown {
-    close: () => void;
-    onclick: ((event: Event) => void) | null;
-    options: { body: string; tag: string };
-    title: string;
-}
-
-let shown: Shown[] = [];
-let permission: NotificationPermission = 'granted';
-let background = true;
-let enabled = true;
-let described: string[] = [];
-let opened: string[] = [];
-
-class FakeNotification {
-    static get permission() {
-        return permission;
-    }
-    onclick: ((event: Event) => void) | null = null;
-    options: { body: string; tag: string };
-    title: string;
-    constructor(title: string, options: { body: string; tag: string }) {
-        this.title = title;
-        this.options = options;
-        shown.push(this);
-    }
-    close() {}
-}
-
-beforeEach(() => {
-    shown = [];
-    described = [];
-    opened = [];
-    permission = 'granted';
-    background = true;
-    enabled = true;
-});
-
-function messageEvent(
-    sequence: number,
-    chatId: string,
-    facts: Partial<
-        Pick<
-            MessageCreatedEvent,
-            'authorUserId' | 'conversationKind' | 'mentionedUserIds' | 'replyToAuthorUserId'
-        >
-    > = {}
-) {
-    return {
-        authorUserId: facts.authorUserId ?? null,
-        chatId,
-        conversationKind: facts.conversationKind ?? 'channel',
-        mentionedUserIds: facts.mentionedUserIds ?? [],
-        messageId: `message_${sequence}`,
-        replyToAuthorUserId: facts.replyToAuthorUserId ?? null,
-        sequence,
-        serverId: 'server_one',
-        taskId: null,
-        taskOriginAuthorUserId: null,
-    } satisfies MessageCreatedEvent;
-}
-
-const dm = (sequence: number) => messageEvent(sequence, 'cht_dm', { conversationKind: 'dm' });
-
-function turnEvent(runId: string, facts: Partial<TaskTurnSettledEvent> = {}) {
-    return {
-        chatId: 'cht_task',
-        messageIds: ['message_4', 'message_3'],
-        originMessageId: null,
-        outcome: 'finished',
-        runId,
-        sequence: 4,
-        serverId: 'server_one',
-        starterUserId: 'usr_ada',
-        steererUserId: null,
-        taskId: 'tsk_login',
-        ...facts,
-    } satisfies TaskTurnSettledEvent;
-}
-
-function notifier() {
-    return createMessageNotifier({
-        describe: async (event, reason) => {
-            described.push(event.messageId);
-            return { body: `body ${event.messageId}`, path: `/open/${reason}`, title: 'Orbit' };
-        },
-        describeTaskTurn: async (event, reason) => {
-            described.push(event.runId);
-            return { body: reason, path: `/task/${event.taskId}`, title: 'Fix login' };
-        },
-        isBackground: () => background,
-        isEnabled: () => enabled,
-        isSubscribed: (chatId) => chatId === 'cht_captain_subscribed',
-        notificationApi: FakeNotification as unknown as NotificationApi,
-        onOpen: (path) => opened.push(path),
-        viewerUserId: () => 'usr_ada',
-    });
-}
+beforeEach(resetDesktop);
 
 test('every DM message notifies, tagged by its Chat so newer ones replace older', async () => {
     const subject = notifier();
@@ -154,13 +67,13 @@ test('my own messages never notify', async () => {
 
 test('nothing is read or shown while Haus is in view, off, or not permitted', async () => {
     const subject = notifier();
-    background = false;
+    desktop.background = false;
     await subject.messageCreated(dm(1));
-    background = true;
-    enabled = false;
+    desktop.background = true;
+    desktop.enabled = false;
     await subject.messageCreated(dm(2));
-    enabled = true;
-    permission = 'denied';
+    desktop.enabled = true;
+    desktop.permission = 'denied';
     await subject.messageCreated(dm(3));
     expect(described).toEqual([]);
     expect(shown).toEqual([]);
@@ -183,72 +96,6 @@ test('a message its Chat has been read through never notifies', async () => {
     await subject.messageCreated(dm(7));
     expect(described).toEqual(['message_7']);
     expect(shown).toHaveLength(1);
-});
-
-test('a finished turn notifies who started the Task, a failed one who was steering it, once each', async () => {
-    const subject = notifier();
-    await subject.taskTurnSettled(turnEvent('run_1'));
-    await subject.taskTurnSettled(turnEvent('run_1'));
-    await subject.taskTurnSettled(
-        turnEvent('run_2', {
-            messageIds: [],
-            outcome: 'failed',
-            sequence: 0,
-            starterUserId: 'bo',
-            steererUserId: 'usr_ada',
-        })
-    );
-    await subject.taskTurnSettled(turnEvent('run_3', { messageIds: ['m'], starterUserId: 'bo' }));
-    await subject.taskTurnSettled(
-        turnEvent('run_4', { messageIds: ['n'], outcome: 'failed', steererUserId: 'bo' })
-    );
-    expect(shown.map((item) => [item.title, item.options])).toEqual([
-        ['Fix login', { body: 'task-finished', tag: 'cht_task' }],
-        ['Fix login', { body: 'task-failed', tag: 'cht_task' }],
-    ]);
-    shown[0]?.onclick?.(new Event('click'));
-    expect(opened).toEqual(['/task/tsk_login']);
-});
-
-test('a turn whose message already notified me stays quiet, in either order', async () => {
-    const mention = (sequence: number) =>
-        messageEvent(sequence, 'cht_task', { mentionedUserIds: ['usr_ada'] });
-    const messageFirst = notifier();
-    await messageFirst.messageCreated(mention(3));
-    await messageFirst.taskTurnSettled(turnEvent('run_1'));
-    expect(described).toEqual(['message_3']);
-    const turnFirst = notifier();
-    await turnFirst.taskTurnSettled(turnEvent('run_1'));
-    await turnFirst.messageCreated(mention(4));
-    expect(described).toEqual(['message_3', 'run_1']);
-});
-
-test('a failed turn notifies even when a message from it already did', async () => {
-    const subject = notifier();
-    await subject.messageCreated(messageEvent(3, 'cht_task', { mentionedUserIds: ['usr_ada'] }));
-    await subject.taskTurnSettled(
-        turnEvent('run_1', { outcome: 'failed', steererUserId: 'usr_ada' })
-    );
-    expect(described).toEqual(['message_3', 'run_1']);
-});
-
-test('a finished turn I have read stays quiet; a failed one still notifies', async () => {
-    const subject = notifier();
-    subject.chatRead({ chatId: 'cht_task', sequence: 4 });
-    await subject.taskTurnSettled(turnEvent('run_1'));
-    await subject.taskTurnSettled(
-        turnEvent('run_2', { outcome: 'failed', steererUserId: 'usr_ada' })
-    );
-    expect(described).toEqual(['run_2']);
-});
-
-test('a turn that settles while Haus is in view never notifies later', async () => {
-    const subject = notifier();
-    background = false;
-    await subject.taskTurnSettled(turnEvent('run_1'));
-    background = true;
-    await subject.taskTurnSettled(turnEvent('run_1'));
-    expect(shown).toEqual([]);
 });
 
 test('a read arriving while the message text is fetched cancels its notification', async () => {

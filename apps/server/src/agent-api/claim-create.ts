@@ -217,6 +217,7 @@ export async function createAgentClaims(
                     {
                         ...message,
                         mentionedUserIds: mentionedUserIds(message.content),
+                        progress: false,
                         serverId: runner.serverId,
                     },
                     null

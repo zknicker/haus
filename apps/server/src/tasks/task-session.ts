@@ -18,7 +18,7 @@ export interface TaskSessionReset {
     activity: AgentActivityEvent | null;
     agentId: string;
     archived: boolean;
-    claimEvents: PreparedRealtimeEvent[];
+    runEvents: PreparedRealtimeEvent[];
     computerId: string;
     generation: number;
     killedRun: { chatId: string | null; runId: string } | null;
@@ -52,7 +52,7 @@ export async function rotateTaskSession(
         activity: reset.activity,
         agentId,
         archived: input.archived,
-        claimEvents: reset.claimEvents,
+        runEvents: reset.runEvents,
         computerId: reset.computerId,
         generation: reset.sessionGeneration,
         killedRun: reset.runId ? { chatId: reset.chatId, runId: reset.runId } : null,
@@ -88,7 +88,7 @@ export function publishTaskSessionResets(resets: readonly TaskSessionReset[]) {
         if (reset.activity) {
             publishCommittedAgentActivity(reset.activity);
         }
-        publishRealtime(reset.claimEvents);
+        publishRealtime(reset.runEvents);
         if (reset.killedRun) {
             publishAgentLifecycle({
                 agentId,

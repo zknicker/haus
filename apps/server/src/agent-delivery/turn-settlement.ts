@@ -18,6 +18,7 @@ import { advanceSeenForRun } from './cursors.ts';
 import { rotateDeferredConfiguration } from './deferred-configuration.ts';
 import { readAgentDispatchConfig } from './dispatch-config.ts';
 import * as failureHold from './failure-hold.ts';
+import { endRunRecord, prepareLastTextEvents } from './run-end.ts';
 import { recordSessionRotation } from './session-rotation.ts';
 import * as store from './store.ts';
 import { attachSummaryVisibility } from './summary-visibility.ts';
@@ -53,12 +54,10 @@ export async function recoverSessionResume(
         runId: summary.runId,
         serverId,
     });
-    const claimEvents = await runLivenessClaimEvents(tx, {
-        agentId: summary.agentId,
-        runId: summary.runId,
-        serverId,
-    });
-    await store.clearActiveRun(tx, summary.agentId);
+    const run = { agentId: summary.agentId, runId: summary.runId, serverId };
+    const claimEvents = await runLivenessClaimEvents(tx, run);
+    const lastText = await endRunRecord(tx, run);
+    const runEvents = [...claimEvents, ...(await prepareLastTextEvents(tx, lastText))];
     const [rotated] = await tx
         .update(agentsTable)
         .set({
@@ -81,7 +80,7 @@ export async function recoverSessionResume(
         reason: 'recovery',
         serverId,
     });
-    return { activity, chatId: state.activeRunChatId, claimEvents, config };
+    return { activity, chatId: state.activeRunChatId, runEvents, config };
 }
 
 export async function settleRun(tx: HausDatabase, run: SettlingRun) {
@@ -89,14 +88,16 @@ export async function settleRun(tx: HausDatabase, run: SettlingRun) {
     const taskRun: TaskRun = { agentId: summary.agentId, runId: summary.runId, serverId };
     await attachSummaryVisibility(tx, state, summary.visibleMessages);
     const steerer = await readTurnSteerer(tx, taskRun);
-    const settled = await settleRunRecords(tx, run);
+    const { claimEvents, lastText, ...settled } = await settleRunRecords(tx, run);
     const tidyCause = memoryTidyCauseOf(summary);
     if (tidyCause) {
         await queueMemoryTidy(tx, { agentId: summary.agentId, cause: tidyCause, serverId });
     }
     const crewFinish = await settleCrewTurn(tx, { ...taskRun, status: summary.status, steerer });
     const turnFailed = settled.gaveUp ? await prepareTurnFailedEvent(tx, taskRun, steerer) : null;
-    return { ...settled, crewFinish, turnFailed };
+    const told = turnFailed && steerer?.kind === 'user' ? [steerer.userId] : [];
+    const runEvents = [...claimEvents, ...(await prepareLastTextEvents(tx, lastText, told))];
+    return { ...settled, crewFinish, runEvents, turnFailed };
 }
 
 async function settleRunRecords(tx: HausDatabase, { serverId, state, summary }: SettlingRun) {
@@ -154,8 +155,8 @@ async function settleRunRecords(tx: HausDatabase, { serverId, state, summary }: 
             serverId,
         });
         const claimEvents = await settleAgentBackgroundClaims(tx, runScope);
-        await store.clearActiveRun(tx, summary.agentId);
-        return { activity, chatId, configuration, claimEvents, gaveUp: false };
+        const lastText = await endRunRecord(tx, runScope);
+        return { activity, chatId, claimEvents, configuration, gaveUp: false, lastText };
     }
     const cause = turnCutCause(summary);
     // WARNING: requeueing a failed run that produced model-visible output re-triggers that output.
@@ -205,14 +206,19 @@ async function settleRunRecords(tx: HausDatabase, { serverId, state, summary }: 
         serverId,
     });
     const claimEvents = await settleAgentBackgroundClaims(tx, runScope);
-    await store.clearActiveRun(tx, summary.agentId);
+    const continues = summary.status === 'interrupted' && summary.outputProduced ? cause : null;
+    const lastText = continues ? null : await endRunRecord(tx, runScope);
+    if (continues) {
+        await store.clearActiveRun(tx, summary.agentId);
+    }
     if (await settleMemoryTidyFailure(tx, runScope)) {
         return {
             activity,
             chatId,
-            configuration,
             claimEvents,
+            configuration,
             gaveUp: false,
+            lastText,
             memoryTidyFailed: true,
         };
     }
@@ -224,15 +230,16 @@ async function settleRunRecords(tx: HausDatabase, { serverId, state, summary }: 
                   failureFingerprint: summary.failureFingerprint,
                   failureKind: summary.failureKind,
               });
-    if (cause && summary.status === 'interrupted' && summary.outputProduced) {
-        await queueTurnContinuation(tx, runScope, cause);
+    if (continues) {
+        await queueTurnContinuation(tx, runScope, continues);
     }
     const paused = state.pausedAt === null && next.pausedAt !== null;
     return {
         activity,
         chatId,
-        configuration,
         claimEvents,
+        configuration,
         gaveUp: summary.status === 'failed' && (summary.outputProduced || paused),
+        lastText,
     };
 }
