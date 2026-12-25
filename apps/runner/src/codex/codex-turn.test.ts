@@ -148,6 +148,33 @@ test('the model gets all of the longest output a Computer returns', async () => 
     expect(JSON.stringify(rig.openAi.requests[1]?.input)).toContain(long);
 });
 
+test('a usage limit counts no tokens again, in the turn it cuts off or in a later one', async () => {
+    const limited = () =>
+        Response.json(
+            { error: { message: 'limit', resets_at: 4_000_000_000, type: 'usage_limit_reached' } },
+            { headers: { 'x-codex-primary-used-percent': '100' }, status: 429 }
+        );
+    const rig = await codexRig({
+        answer: inTurn(() => calls('c_1', 'shell', { command: ['ls'] }, 60_000), limited, limited),
+        tools: { shell: () => Promise.resolve(printed('README.md')) },
+    });
+    const counted = async (sessionId?: string) => {
+        const session = await rig.open(sessionId);
+        const turn = await session.startTurn({ prompt: 'Look.', signal: live() });
+        const events = await eventsOf(turn.events);
+        return {
+            sessionId: await session.stop(),
+            tokens: events.flatMap((event) =>
+                event.type === 'step-finish' ? [event.contextTokens] : []
+            ),
+        };
+    };
+
+    const cut = await counted();
+    expect(cut.tokens).toEqual([60_000]);
+    expect((await counted(cut.sessionId)).tokens).toEqual([]);
+});
+
 test('a message sent while a tool runs is delivered once the model gets it', async () => {
     const started = Promise.withResolvers<void>();
     const release = Promise.withResolvers<ToolOutcome>();

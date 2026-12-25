@@ -19,6 +19,7 @@ async function failureOf(rig: Awaited<ReturnType<typeof codexRig>>) {
 }
 
 const waits: FailureFields = { failureCode: 'rate-limited', failureKind: 'rate-limit' };
+const needsPerson: FailureFields = { failureCode: 'provider-error', failureKind: 'unknown' };
 const unreachable: FailureFields = {
     failureCode: 'provider-unavailable',
     failureKind: 'transport',
@@ -26,11 +27,16 @@ const unreachable: FailureFields = {
 
 test.each([
     'usage_not_included',
-    'insufficient_quota',
-    'credit_balance_exhausted',
     'api_key_spend_limit_exceeded',
     'project_spend_limit_exceeded',
     'organization_spend_limit_exceeded',
+])('%s from OpenAI pauses the Agent after a few tries, so a person hears of it', async (code) => {
+    expect(await failureOf(await codexRig({ answer: failsWith(code) }))).toEqual(needsPerson);
+});
+
+test.each([
+    'insufficient_quota',
+    'credit_balance_exhausted',
     'server_is_overloaded',
     'policy_capacity_unavailable',
 ])('%s from OpenAI makes the Agent wait, not pause', async (code) => {
@@ -40,7 +46,7 @@ test.each([
 const reported: [string, CodexError['codexErrorInfo'], FailureFields][] = [
     ['rateLimitExceeded', 'rateLimitExceeded', waits],
     ['flexUnavailable', 'flexUnavailable', waits],
-    ['gatewaySpendLimitExceeded', 'gatewaySpendLimitExceeded', waits],
+    ['gatewaySpendLimitExceeded', 'gatewaySpendLimitExceeded', needsPerson],
     ['a 429', { responseTooManyFailedAttempts: { httpStatusCode: 429 } }, waits],
     ['high demand', 'internalServerError', unreachable],
     ['a 503', { httpConnectionFailed: { httpStatusCode: 503 } }, unreachable],
@@ -50,7 +56,7 @@ const reported: [string, CodexError['codexErrorInfo'], FailureFields][] = [
         'modelNotFound',
         { failureCode: 'model-unavailable', failureKind: 'configuration' },
     ],
-    ['a bad request', 'badRequest', { failureCode: 'provider-error', failureKind: 'unknown' }],
+    ['a bad request', 'badRequest', needsPerson],
 ];
 
 test.each(reported)('%s keeps its own meaning', (_name, codexErrorInfo, expected) => {
@@ -62,23 +68,26 @@ test.each(reported)('%s keeps its own meaning', (_name, codexErrorInfo, expected
     expect(meaningOf(event)).toEqual(expected);
 });
 
-test('an answer that kept breaking off reads as the provider being unreachable', () => {
+test('an answer that kept breaking off reads as the provider being unreachable, and a refusal after it as a refusal', () => {
     const failures = new CodexFailures(() => undefined);
     const broken = { codexErrorInfo: 'other', message: 'stream disconnected before completion' };
-    failures.retrying({
-        codexErrorInfo: { responseStreamDisconnected: { httpStatusCode: null } },
-        message: 'Reconnecting... 5/5',
-    });
+    failures.retrying(
+        {
+            codexErrorInfo: { responseStreamDisconnected: { httpStatusCode: null } },
+            message: 'Reconnecting... 5/5',
+        },
+        false
+    );
     expect(meaningOf(failures.of(broken, null))).toEqual(unreachable);
+    expect(meaningOf(failures.of({ ...broken, message: 'Bad tool schema' }, null))).toEqual(
+        needsPerson
+    );
 
     failures.recovered();
-    expect(meaningOf(failures.of(broken, null))).toEqual({
-        failureCode: 'provider-error',
-        failureKind: 'unknown',
-    });
+    expect(meaningOf(failures.of(broken, null))).toEqual(needsPerson);
 });
 
-test('Codex may look for a connection for three minutes, and one it finds starts the count again', () => {
+test('Codex may look for a connection for three minutes, longer while it compacts, and one it finds starts the count again', () => {
     jest.useFakeTimers();
     cleanups.push(() => void jest.useRealTimers());
     const gaveUp: TurnEvent[] = [];
@@ -88,12 +97,12 @@ test('Codex may look for a connection for three minutes, and one it finds starts
         codexErrorInfo: { responseStreamDisconnected: { httpStatusCode: null } },
         message: 'Reconnecting... 2/5',
     };
-    failures.retrying(lost);
+    failures.retrying(lost, false);
     jest.advanceTimersByTime(outageBoundMs - 1);
     failures.recovered();
-    failures.retrying(lost);
+    failures.retrying(lost, false);
     jest.advanceTimersByTime(outageBoundMs - 1);
-    failures.retrying(lost);
+    failures.retrying(lost, false);
     expect(gaveUp).toEqual([]);
     jest.advanceTimersByTime(1);
 
@@ -101,6 +110,11 @@ test('Codex may look for a connection for three minutes, and one it finds starts
     expect(gaveUp[0]).toMatchObject({
         error: { message: 'The Codex turn failed: Connection failed: error sending request' },
     });
+
+    failures.recovered();
+    failures.retrying(lost, true);
+    jest.advanceTimersByTime(outageBoundMs);
+    expect(gaveUp).toHaveLength(1);
 });
 
 test('a compaction OpenAI refuses says the conversation could not be compacted', async () => {
