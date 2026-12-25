@@ -157,7 +157,7 @@ test('a Captain has the Haus prompt alone, and a Task has Codex’s own with its
     expect(ofTask).toMatch(/You are Codex.*You are a Haus Task\./u);
 });
 
-test('Tasks leave room for a Captain, and a warm session makes way for it', async () => {
+test('a Captain never waits for a slot, and a Task waits for one', async () => {
     const rig = await codexRig({ answer: () => says('msg_1', 'Noted.'), maxCodex: 4 });
     const busy = await Promise.all(
         ['agt_1', 'agt_2'].map((agentId) => rig.open(undefined, { agentId }))
@@ -173,10 +173,10 @@ test('Tasks leave room for a Captain, and a warm session makes way for it', asyn
         const captain = await rig.open(undefined, { agentId, policy: captainPolicy });
         await ask(captain, 'Hello.');
         captains.push(captain);
-        await captain.detach();
     }
-    expect(rig.harness.inUse).toBe(4);
+    expect(rig.harness.inUse).toBe(5);
     expect(waited).toEqual([]);
+    await Promise.all(captains.map((captain) => captain.detach()));
 
     await busy[0]?.stop();
     await (await third).stop();

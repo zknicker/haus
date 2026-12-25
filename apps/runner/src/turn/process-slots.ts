@@ -39,8 +39,16 @@ export class ProcessSlots {
         return this.slot(Math.max(0, Math.round(now() - askedAt)));
     }
 
+    takeNow() {
+        this.held += 1;
+        if (this.held > this.options.limit) {
+            this.options.evict();
+        }
+        return this.slot(null);
+    }
+
     parked() {
-        if (this.waiters.length > 0) {
+        if (this.waiters.length > 0 || this.held > this.options.limit) {
             this.options.evict();
         }
     }
@@ -71,11 +79,11 @@ export class ProcessSlots {
                     return;
                 }
                 released = true;
-                const next = this.waiters.shift();
+                this.held -= 1;
+                const next = this.held < this.options.limit ? this.waiters.shift() : undefined;
                 if (next) {
+                    this.held += 1;
                     next.admit();
-                } else {
-                    this.held -= 1;
                 }
             },
             waitedMs,

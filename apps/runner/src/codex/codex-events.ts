@@ -1,4 +1,5 @@
 import { compactionFacts, type RuntimeTokenUsage, type TurnEvent } from '../turn/turn-event.ts';
+import type { CodexAnswers } from './codex-answers.ts';
 import {
     type CodexItem,
     type CodexTokens,
@@ -18,6 +19,8 @@ interface Thought {
 export class CodexItemEvents {
     private readonly parts = { seen: 0, shown: 0 };
     private thought: Thought | null = null;
+
+    constructor(private readonly answers: CodexAnswers) {}
 
     answered() {
         this.parts.seen = 0;
@@ -67,7 +70,11 @@ export class CodexItemEvents {
                     { id: item.id, type: 'text-end' }
                 );
             case 'contextCompaction':
-                return emitted({ ...compactionFacts(item.id), output: {}, type: 'tool-result' });
+                return emitted({
+                    ...compactionFacts(item.id),
+                    output: this.answers.compaction,
+                    type: 'tool-result',
+                });
             case 'reasoning':
                 return emitted(...this.endPart(), ...this.endThought());
             case 'webSearch': {

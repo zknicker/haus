@@ -4,7 +4,6 @@ import { codexBinary } from './codex-binary.ts';
 const modelSchema = z.looseObject({
     base_instructions: z.string().min(1),
     context_window: z.number().int().positive(),
-    effective_context_window_percent: z.number().positive().max(100),
     slug: z.string(),
 });
 
@@ -42,9 +41,7 @@ export async function codexModel(modelId: string, env: Record<string, string>) {
         baseInstructions: direct.base_instructions,
         catalog: JSON.stringify({ ...catalog, models: [direct] }),
         compactAtTokens: Math.floor(model.context_window * compactAtShare),
-        contextWindow: Math.floor(
-            (model.context_window * model.effective_context_window_percent) / 100
-        ),
+        contextWindow: model.context_window,
     };
 }
 

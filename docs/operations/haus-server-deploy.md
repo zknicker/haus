@@ -86,7 +86,7 @@ docker exec -u haus-runner haus-runner /app/apps/runner/container/prove-network-
   on Colima, not the Mac.
 - The 4 GB limit fits six live Claude processes and six Codex ones, so a spike kills the runner and
   not PostgreSQL. A Codex process took about 170 MB at work on a Mac, its code host included.
-  Tasks may hold all but two Codex processes, so a Captain always finds one.
+  Tasks may hold four of the six, and a Captain never waits: past six it starts its own.
 - `haus_runner_data` holds every Agent's session. Losing it costs their context, not Haus history.
 - If the start or the proof fails, the previous image comes back and the Server stays on the new
   release.

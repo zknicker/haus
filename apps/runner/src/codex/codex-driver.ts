@@ -86,7 +86,7 @@ export function createCodexHarness(options: {
         } else {
             await closeAll(pool.take(launch.agentId));
         }
-        const slot = await slots.acquire(signal);
+        const slot = turnSlot ? await slots.acquire(signal) : slots.takeNow();
         reportWait(session, turnSlot, slot);
         const process = await openCodexProcess({
             launch,

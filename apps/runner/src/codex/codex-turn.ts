@@ -36,11 +36,11 @@ interface CodexTurnDeps {
 export class CodexTurn {
     readonly events = new EventQueue<TurnEvent>();
     private readonly failures = new CodexFailures((failed) => this.fail(failed));
-    private readonly items = new CodexItemEvents();
+    private readonly items: CodexItemEvents;
     private readonly settled = Promise.withResolvers<void>();
     private readonly steers = new CodexSteers();
     private readonly tools = new AbortController();
-    private readonly answers = new CodexAnswers();
+    private readonly answers: CodexAnswers;
     private aborting = false;
     private context: CodexTurnRequest['context'];
     private finished = false;
@@ -50,7 +50,10 @@ export class CodexTurn {
     private usage: RuntimeTokenUsage | null = null;
     isSubmitted = false;
 
-    private constructor(private readonly deps: CodexTurnDeps) {}
+    private constructor(private readonly deps: CodexTurnDeps) {
+        this.answers = new CodexAnswers(deps.thread.contextTokens);
+        this.items = new CodexItemEvents(this.answers);
+    }
 
     static async start(deps: CodexTurnDeps, request: CodexTurnRequest) {
         const turn = new CodexTurn(deps);

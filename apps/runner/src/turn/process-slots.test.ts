@@ -86,6 +86,24 @@ test('a waiting turn has no deadline: it waits as long as it takes and leaves on
     expect(runner.slots.inUse).toBe(1);
 });
 
+test('a process that may not wait goes past the limit, and the limit is back once one parks', async () => {
+    const runner = admission(1);
+    await runner.start('p1');
+    const waiting = runner.start('p2');
+    runner.startNow('urgent');
+    expect(runner.slots.inUse).toBe(2);
+
+    runner.exit('p1');
+    expect(runner.slots.waiting).toBe(1);
+    runner.park('urgent');
+    await waiting;
+    expect(runner.evicted).toEqual(['urgent']);
+
+    runner.startNow('late');
+    runner.park('late');
+    expect(runner.slots.inUse).toBe(1);
+});
+
 function admission(limit: number) {
     const time = manualClock();
     const pool = new WarmPool<string>({ idleMs: warmIdleMs, maxWarm: 16 });
@@ -123,6 +141,9 @@ function admission(limit: number) {
             const slot = await slots.acquire(signal);
             held.set(process, slot);
             return slot;
+        },
+        startNow: (process: string) => {
+            held.set(process, slots.takeNow());
         },
         time,
     };

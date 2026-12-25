@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 import { drainCleanups, live } from '../runner-test-server.ts';
+import { CodexAnswers } from './codex-answers.ts';
 import { CodexItemEvents } from './codex-events.ts';
 import { codexRig, eventsOf, responds, streamed } from './codex-stand-in.ts';
 
@@ -64,7 +65,7 @@ test('an answer that breaks off and is asked for again shows each thought once',
 });
 
 test('a page the model opened reads as opening that page, and a search as a search', () => {
-    const items = new CodexItemEvents();
+    const items = new CodexItemEvents(new CodexAnswers(null));
     const shown = [
         { action: { queries: ['herons'], type: 'search' }, query: 'herons' },
         { action: { type: 'openPage', url: 'https://birds.test/heron' }, query: '' },

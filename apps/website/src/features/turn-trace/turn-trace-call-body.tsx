@@ -88,7 +88,7 @@ function hasCallKindBody(tool: TurnTraceTool) {
         case 'image':
             return Boolean(tool.image?.prompt || tool.image?.file);
         case 'compaction':
-            return readRecord(tool.output) !== null;
+            return hasCompactionBody(tool);
         case 'mcp':
             return true;
         default:
@@ -102,6 +102,11 @@ function hasValue(value: unknown) {
     }
     const json = stableJson(value);
     return json !== null && json !== '{}' && json !== '[]' && json !== '""';
+}
+
+function hasCompactionBody({ output }: TurnTraceTool) {
+    const { summary, tokensAfter, tokensBefore } = readRecord(output) ?? {};
+    return Boolean(summary) || (hasValue(tokensAfter) && hasValue(tokensBefore));
 }
 
 function hasWebBody(tool: TurnTraceTool) {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { AgentExecutionJournalTool } from '@haus/api';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { TurnTraceCallBody } from './turn-trace-call-body.tsx';
+import { hasCallBody, TurnTraceCallBody } from './turn-trace-call-body.tsx';
 import { classifyTraceTool } from './turn-trace-tool-model.ts';
 import { traceTextMaxChars } from './turn-trace-values.ts';
 
@@ -70,6 +70,19 @@ test('a call states what the runtime changed and compacted, not raw arguments', 
     assert.match(markup, /Condensed the earlier turns\./);
     assert.doesNotMatch(markup, /Used compaction/);
     assert.doesNotMatch(markup, /Used fileChange/);
+});
+
+test('a compaction with no numbers and no summary opens nothing', () => {
+    const compaction = (output: object) =>
+        hasCallBody(
+            classifyTraceTool(
+                tool({ input: {}, output, toolCallId: 'call-compaction', toolName: 'compaction' })
+            )
+        );
+
+    assert.equal(compaction({}), false);
+    assert.equal(compaction({ tokensAfter: 20_000, tokensBefore: 140_000 }), true);
+    assert.equal(compaction({ summary: 'Condensed the earlier turns.' }), true);
 });
 
 test('a call shows the evidence codex-acp journals for a command, an edit, and a read', () => {

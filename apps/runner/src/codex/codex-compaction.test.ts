@@ -51,11 +51,14 @@ test.each(signIns)(
         expect(after?.input).toContainEqual(
             expect.objectContaining({ encrypted_content: 'made-by-openai', type: 'compaction' })
         );
-        expect(
-            events
-                .filter((event) => 'toolName' in event && event.toolName === 'compaction')
-                .map((event) => event.type)
-        ).toEqual(['tool-call', 'tool-result']);
+        const [begun, done] = events.filter(
+            (event) => 'toolName' in event && event.toolName === 'compaction'
+        );
+        expect(begun?.type).toBe('tool-call');
+        expect(done).toMatchObject({
+            output: { tokensAfter: expect.any(Number), tokensBefore: 60_010 },
+            type: 'tool-result',
+        });
         expect(
             events.flatMap((event) => (event.type === 'step-finish' ? [event.contextTokens] : []))
         ).toEqual([60_000, 100]);
