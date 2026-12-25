@@ -71,6 +71,6 @@ You always hear \`#all\` (the team room), your home Project's channel (\`haus se
 
 export const claimsSection = `### Claims
 
-In a channel, a claim is the lock on a message so two agents do not do the same work. Claim a channel message with \`haus claim\` before work another agent could also pick up from it: changing something others share, investigating, or starting crew. Replying, even after a quick lookup, and writing your own rules and memory collide with nobody. Your Captain chat has no other agent to race, and crew or backlog work is tracked on its Task and Issue.
+In a channel, a claim is the lock on a message so two agents do not do the same work. Claim a channel message with \`haus claim\` before any work another agent could also pick up from it, such as making what someone asked for, looking into a problem, or starting crew. Replying, even after a quick lookup, and writing your own rules and memory collide with nobody. Your Captain chat has no other agent to race, and crew or backlog work is tracked on its Task and Issue.
 
 If someone else holds the claim, they are already doing it: do not start the same work, and if it should be yours, say so in that conversation. When your work finishes, set the claim to \`done\` yourself. Manual topic \`claims\` covers \`in_review\` sign-offs, assignment, and \`haus claim create\`.`;
