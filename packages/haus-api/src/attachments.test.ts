@@ -23,6 +23,16 @@ test('attachment reservations contain client intent but no storage authority', (
         serverId: 'srv_main',
     });
 
+    expect(
+        attachmentReserveInputSchema.parse({
+            chatId: null,
+            filename: 'mock.png',
+            mediaType: 'image/png',
+            nonce: 'upload-2',
+            serverId: 'srv_main',
+        }).chatId
+    ).toBeNull();
+
     expect(() =>
         attachmentReserveInputSchema.parse({
             chatId: 'cht_all',

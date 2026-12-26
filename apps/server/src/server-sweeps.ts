@@ -5,6 +5,7 @@ import { startInvocationRetentionSweep } from './agent-invocations/invocation-re
 import { startArtifactRetentionSweep } from './artifacts/retention.ts';
 import type { ArtifactStorage } from './artifacts/storage.ts';
 import type { AttachmentRoot } from './attachments/attachment-root.ts';
+import { startUnusedUploadRetentionSweep } from './attachments/unused-upload-retention.ts';
 import type { BootSweep, SweepTimers } from './boot-sweep.ts';
 import { startStaleClaimSweep } from './claims/close-stale-claims.ts';
 import type { GithubDelivery, GithubIngestOutcome } from './github/delivery-ingest.ts';
@@ -90,6 +91,16 @@ export async function startServerSweeps(
             'invocation-retention',
             () =>
                 startInvocationRetentionSweep(
+                    input.db,
+                    input.attachmentRoot,
+                    input.clock,
+                    input.timers
+                ),
+        ],
+        [
+            'unused-upload-retention',
+            () =>
+                startUnusedUploadRetentionSweep(
                     input.db,
                     input.attachmentRoot,
                     input.clock,
