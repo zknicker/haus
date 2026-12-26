@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import {
+    newcomersIn,
     orderSidebarIds,
     placeGroupOrder,
     readSidebarOrder,
@@ -13,6 +14,20 @@ test('restores known rows and appends unplaced rows in their incoming order', ()
         'one',
         'three',
         'four',
+    ]);
+});
+
+test('a new channel comes first and a new Captain comes last', () => {
+    const stored = ['two', 'one'];
+    expect(orderSidebarIds(['new', 'one', 'two'], stored, newcomersIn.channels)).toEqual([
+        'new',
+        'two',
+        'one',
+    ]);
+    expect(orderSidebarIds(['new', 'one', 'two'], stored, newcomersIn.captains)).toEqual([
+        'two',
+        'one',
+        'new',
     ]);
 });
 

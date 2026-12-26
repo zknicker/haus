@@ -3,7 +3,7 @@ import { Button, FieldError, Form, Input, Label, Modal, TextField } from '@herou
 import * as React from 'react';
 import { useChannelRename } from '../../hooks/servers/use-channel-rename.ts';
 import { SettingsRowError } from '../settings/layout/settings-text.tsx';
-import { channelNameIssue } from './channel-handle.ts';
+import { channelNameIssue, dashSpaces } from './channel-handle.ts';
 
 export function ChannelRenameDialog({ chat, onClose }: { chat: Chat; onClose: () => void }) {
     const { error, rename } = useChannelRename(chat);
@@ -42,7 +42,7 @@ export function ChannelRenameDialog({ chat, onClose }: { chat: Chat; onClose: ()
                                 fullWidth
                                 isDisabled={isPending}
                                 isInvalid={Boolean(nameIssue)}
-                                onChange={setName}
+                                onChange={(value) => setName(dashSpaces(value))}
                                 value={name}
                                 variant="secondary"
                             >

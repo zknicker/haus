@@ -4,7 +4,7 @@ import { ChannelIconBox } from '../../components/chats/channel-icon-box.tsx';
 import { useChannelCreate } from '../../hooks/servers/use-channel-create.ts';
 import { useServer } from '../../hooks/servers/use-server.ts';
 import { SettingsRowError } from '../settings/layout/settings-text.tsx';
-import { channelNameIssue } from './channel-handle.ts';
+import { channelNameIssue, dashSpaces } from './channel-handle.ts';
 import { ChannelMemberPicker } from './channel-member-picker.tsx';
 import { peopleWhere, useChannelPeople } from './use-channel-people.ts';
 
@@ -100,7 +100,7 @@ function ChannelCreateForm({
                         fullWidth
                         isDisabled={create.isPending}
                         isInvalid={Boolean(nameIssue)}
-                        onChange={setName}
+                        onChange={(value) => setName(dashSpaces(value))}
                         value={name}
                         variant="secondary"
                     >

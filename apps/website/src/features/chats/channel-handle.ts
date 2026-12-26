@@ -4,6 +4,10 @@ export function isValidChannelHandle(value: string) {
     return handlePattern.test(value);
 }
 
+export function dashSpaces(value: string) {
+    return value.trimStart().replace(/\s+/gu, '-');
+}
+
 export function projectNameIssue(value: string) {
     return handleIssue('Project', value);
 }

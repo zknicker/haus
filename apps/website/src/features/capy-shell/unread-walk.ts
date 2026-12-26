@@ -1,7 +1,7 @@
 import type { CaptainFolder, Chat, ChatUnreadPreview } from '@haus/api';
 import { captainChatRoute } from '../agent-panel/captain-chat-route.ts';
 import { serverChatRoute, taskRoute } from '../servers/server-routes.ts';
-import { orderSidebarIds } from '../shell/sidebar-order.ts';
+import { newcomersIn, orderSidebarIds } from '../shell/sidebar-order.ts';
 import { captainsInSidebarOrder } from './captain-groups.ts';
 import type { CapySidebarSection } from './sidebar-layout.ts';
 import { taskUnread } from './sidebar-model.ts';
@@ -49,7 +49,9 @@ export function walkRows({
                     };
                 });
             case 'channels':
-                return orderSidebarIds(section.chatIds, channelOrder).map(chatRow);
+                return orderSidebarIds(section.chatIds, channelOrder, newcomersIn.channels).map(
+                    chatRow
+                );
             case 'people':
                 return section.chatIds.map(chatRow);
             default:

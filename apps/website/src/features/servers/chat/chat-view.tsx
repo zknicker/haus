@@ -12,6 +12,7 @@ import { useDmEnsure } from '../../../hooks/servers/use-dm-ensure.ts';
 import { useHumanDirectory } from '../../../hooks/servers/use-human-directory.ts';
 import { WindowTitle } from '../../../hooks/shell/use-window-title.ts';
 import { useViewportBelow } from '../../../hooks/use-viewport-below.ts';
+import { canPostIn } from '../../../lib/channel-membership.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { agentPanelKey, agentPanelSubject } from '../../agent-panel/agent-panel-model.ts';
 import { CaptainSidePanel } from '../../agent-panel/agent-panel.tsx';
@@ -173,7 +174,9 @@ export function ChatView({
                         onOpenArtifact={openArtifact}
                         onOpenInlineReply={revealMessage}
                         onReferenceActivate={handleReferenceActivate}
-                        onSelectInlineReply={selectInlineReply}
+                        onSelectInlineReply={
+                            canPostIn(chat, server.viewerUserId) ? selectInlineReply : undefined
+                        }
                         onStartDm={startDm}
                         onVisibleSequenceChange={visibleSequence.set}
                         ownerAgentId={

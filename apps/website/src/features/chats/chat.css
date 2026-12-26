@@ -168,6 +168,29 @@
         white-space: nowrap;
     }
 
+    /* Under the message it belongs to, on that bubble's side. On a person's side the hover time would
+       land on the link, so it moves beside the bubble. */
+    .channel-post-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 0.5rem;
+        max-width: 100%;
+        margin-top: 4px;
+        padding-inline: var(--transcript-bubble-padding-inline);
+        font-size: var(--text-xs);
+        line-height: var(--text-xs--line-height);
+    }
+
+    [data-from="user"] + .channel-post-links {
+        justify-content: flex-end;
+    }
+
+    [data-from="user"]:has(+ .channel-post-links) .transcript-hover-time {
+        top: auto;
+        right: calc(100% + 8px);
+        bottom: 0;
+    }
+
     /* The author's name above a bubble
        starts where the bubble's text starts: past the avatar rail and the
        bubble's inline padding on an Agent's side, the padding alone on a

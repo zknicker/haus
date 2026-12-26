@@ -10,6 +10,13 @@ export function isChannelMember(
     return userId !== undefined && chat.participantUserIds.includes(userId);
 }
 
+export function canPostIn(
+    chat: Pick<Chat, 'kind' | 'participantUserIds'>,
+    userId: string | undefined
+) {
+    return chat.kind !== 'channel' || isChannelMember(chat, userId);
+}
+
 export function mentionedOutsiders(
     channel: ChannelMembers,
     mentions: readonly { id: string; kind: string }[]

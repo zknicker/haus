@@ -8,7 +8,7 @@ export function ChannelPostLinks({ posts }: { posts: readonly MessageChannelPost
         return null;
     }
     return (
-        <div className="flex max-w-full flex-wrap gap-x-2 text-xs">
+        <div className="channel-post-links">
             {firstPostPerChannel(posts).map(({ channelName, chatId, messageId }) => (
                 <Link
                     className="text-muted hover:text-foreground truncate"

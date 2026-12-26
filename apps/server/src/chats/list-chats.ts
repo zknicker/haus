@@ -1,5 +1,5 @@
 import type { Chat } from '@haus/api';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, chatsTable } from '../postgres/schema.ts';
 import { requireServerMembership } from '../servers/server-access.ts';
@@ -122,7 +122,11 @@ export async function listChats(
         )
         .leftJoinLateral(lastMessage, sql`true`)
         .where(and(eq(chatsTable.serverId, serverId), listedChats(member.id, archive)))
-        .orderBy(sql`${chatsTable.lastActivityAt} desc nulls last`, chatsTable.createdAt);
+        .orderBy(
+            ...(archive === 'archived' ? [desc(chatsTable.archivedAt)] : []),
+            sql`coalesce(${chatsTable.lastActivityAt}, ${chatsTable.createdAt}) desc`,
+            chatsTable.createdAt
+        );
 
     return rows.map(({ captainMember, lastMessage: lastMessageRow, ...chat }) => ({
         ...chat,

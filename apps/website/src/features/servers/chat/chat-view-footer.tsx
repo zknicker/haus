@@ -1,6 +1,6 @@
 import type { Chat } from '@haus/api';
 import * as React from 'react';
-import { isChannelMember } from '../../../lib/channel-membership.ts';
+import { canPostIn } from '../../../lib/channel-membership.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { canRunAgentActions } from '../../members/agent-profile/agent-actions-model.ts';
 import { ChatComposer } from './chat-composer-variants.tsx';
@@ -33,7 +33,7 @@ export const ChatViewFooter = React.memo(function ChatViewFooter({
             {ensureDmError && !peerRetired ? (
                 <p className="text-danger px-9 text-sm">{ensureDmError.message}</p>
             ) : null}
-            {chat.kind === 'channel' && !isChannelMember(chat, server.viewerUserId) ? (
+            {!canPostIn(chat, server.viewerUserId) ? (
                 <JoinChannelBar chat={chat} viewerUserId={server.viewerUserId} />
             ) : peerRetired ? (
                 <p className="text-muted mx-auto w-full max-w-none px-9 pb-4 text-sm">
