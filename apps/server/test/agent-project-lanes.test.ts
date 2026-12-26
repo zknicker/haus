@@ -133,7 +133,7 @@ test('a mention in a Captain chat still renders and wakes only that Captain', as
     expect(await heard(sent.message.id)).toEqual(['ari']);
 });
 
-test("an Agent cannot post in a channel it is not in, but still reads it", async () => {
+test('an Agent cannot post in a channel it is not in, but still reads it', async () => {
     const posted = await send(channel('web'), 'Images are slow on mobile.');
     const bex = await fixture.mintRunner(createOpaqueId('run'), agents.bex, channel('web'));
 
