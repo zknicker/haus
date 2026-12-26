@@ -71,7 +71,7 @@ test('chat.unreadPreviews previews exactly the unread Inbox rows with their coun
         inTask.message.id,
     ]);
     expect(byChat.get(task.chatId)?.task).toMatchObject({
-        projectId: channelId,
+        projectId: task.projectId,
         taskId: task.id,
         title: 'Ship Friday',
     });
