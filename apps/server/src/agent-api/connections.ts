@@ -7,7 +7,6 @@ import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
-    chatsTable,
     mcpConnectionsTable,
     projectMcpConnectionGrantsTable,
     projectsTable,
@@ -46,13 +45,12 @@ export async function listAgentConnections(db: HausDatabase, runner: ResolvedRun
             projectsTable,
             and(
                 eq(projectsTable.serverId, projectMcpConnectionGrantsTable.serverId),
-                eq(projectsTable.chatId, projectMcpConnectionGrantsTable.projectId)
+                eq(projectsTable.id, projectMcpConnectionGrantsTable.projectId)
             )
         )
-        .innerJoin(chatsTable, projectChatJoin)
         .innerJoin(taskKeysTable, projectKeyJoin)
         .where(and(eq(projectMcpConnectionGrantsTable.serverId, runner.serverId), liveProject))
-        .orderBy(asc(chatsTable.name));
+        .orderBy(asc(projectsTable.name));
     return {
         connections: connections.map((connection) => ({
             ...connection,
@@ -92,15 +90,11 @@ export async function changeAgentConnectionGrant(
 }
 
 const projectColumns = {
-    id: projectsTable.chatId,
+    id: projectsTable.id,
     key: taskKeysTable.key,
-    name: sql<string>`coalesce(${chatsTable.name}, '')`,
+    name: projectsTable.name,
 };
-const projectChatJoin = and(
-    eq(chatsTable.serverId, projectsTable.serverId),
-    eq(chatsTable.id, projectsTable.chatId)
-);
-const liveProject = and(isNull(chatsTable.archivedAt), isNull(chatsTable.deletedAt));
+const liveProject = and(isNull(projectsTable.archivedAt), isNull(projectsTable.deletedAt));
 const projectKeyJoin = and(
     eq(taskKeysTable.serverId, projectsTable.serverId),
     eq(taskKeysTable.id, projectsTable.taskKeyId)
@@ -111,15 +105,14 @@ async function resolveProject(db: HausDatabase, serverId: string, reference: str
     const matches = await db
         .select(projectColumns)
         .from(projectsTable)
-        .innerJoin(chatsTable, projectChatJoin)
         .innerJoin(taskKeysTable, projectKeyJoin)
         .where(
             and(
                 eq(projectsTable.serverId, serverId),
                 liveProject,
-                sql`(${projectsTable.chatId} = ${reference}
+                sql`(${projectsTable.id} = ${reference}
                     or lower(${taskKeysTable.key}) = lower(${reference})
-                    or lower(${chatsTable.name}) = lower(${name}))`
+                    or lower(${projectsTable.name}) = lower(${name}))`
             )
         )
         .limit(5);

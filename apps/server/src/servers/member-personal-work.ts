@@ -2,13 +2,13 @@ import { and, eq } from 'drizzle-orm';
 import { visibleChats } from '../chats/chat-visibility.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
-    channelParticipantsTable,
+    channelMembersTable,
     chatReadsTable,
     chatsTable,
     taskFollowsTable,
 } from '../postgres/schema.ts';
 
-type PersonalWorkWriter = Pick<HausDatabase, 'delete' | 'insert' | 'select'>;
+type PersonalWorkWriter = Pick<HausDatabase, 'delete' | 'select'>;
 
 export async function clearPersonalWork(db: PersonalWorkWriter, serverId: string, userId: string) {
     const departed = await db
@@ -17,12 +17,9 @@ export async function clearPersonalWork(db: PersonalWorkWriter, serverId: string
         .where(and(eq(chatsTable.serverId, serverId), visibleChats(userId)));
 
     await db
-        .delete(channelParticipantsTable)
+        .delete(channelMembersTable)
         .where(
-            and(
-                eq(channelParticipantsTable.serverId, serverId),
-                eq(channelParticipantsTable.userId, userId)
-            )
+            and(eq(channelMembersTable.serverId, serverId), eq(channelMembersTable.userId, userId))
         );
     await db
         .delete(chatReadsTable)
@@ -32,25 +29,4 @@ export async function clearPersonalWork(db: PersonalWorkWriter, serverId: string
         .where(and(eq(taskFollowsTable.serverId, serverId), eq(taskFollowsTable.userId, userId)));
 
     return departed.map((chat) => chat.id);
-}
-
-export async function joinAllChannel(
-    db: Pick<HausDatabase, 'insert' | 'select'>,
-    serverId: string,
-    userId: string
-) {
-    const [allChannel] = await db
-        .select({ id: chatsTable.id })
-        .from(chatsTable)
-        .where(and(eq(chatsTable.serverId, serverId), eq(chatsTable.isAll, true)))
-        .limit(1);
-
-    if (!allChannel) {
-        throw new Error('This Haus server has no #all channel to join.');
-    }
-
-    await db
-        .insert(channelParticipantsTable)
-        .values({ chatId: allChannel.id, serverId, userId })
-        .onConflictDoNothing();
 }

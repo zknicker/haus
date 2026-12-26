@@ -13,7 +13,7 @@ import {
     InvitationNotAcceptableError,
 } from './invitation-access.ts';
 import { hashInvitationToken } from './invitation-token.ts';
-import { clearPersonalWork, joinAllChannel } from './member-personal-work.ts';
+import { clearPersonalWork } from './member-personal-work.ts';
 import { lockServerRow } from './server-lock.ts';
 
 export interface AcceptedServerInvitation {
@@ -109,7 +109,6 @@ export async function acceptServerInvitation(db: HausDatabase, userId: string, t
         }
 
         await clearPersonalWork(tx, invitation.serverId, userId);
-        await joinAllChannel(tx, invitation.serverId, userId);
 
         await tx
             .update(serverInvitationsTable)

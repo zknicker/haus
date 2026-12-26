@@ -1,13 +1,8 @@
 import type { HausDatabase } from '../postgres/connection.ts';
 import { violatesConstraint } from '../postgres/constraint-violation.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
-import {
-    channelParticipantsTable,
-    chatsTable,
-    serverMembershipsTable,
-    serversTable,
-} from '../postgres/schema.ts';
-import { allChannelDescription, allChannelName, type ServerDetail } from './contracts.ts';
+import { serverMembershipsTable, serversTable } from '../postgres/schema.ts';
+import type { ServerDetail } from './contracts.ts';
 
 export interface CreateServerInput {
     displayName: string;
@@ -24,18 +19,9 @@ export class ServerSlugTakenError extends Error {
 
 export async function createServer(db: HausDatabase, input: CreateServerInput) {
     const server = { displayName: input.displayName, id: createOpaqueId('srv'), slug: input.slug };
-    let viewerUserId = '';
-    const channel = {
-        description: allChannelDescription,
-        id: createOpaqueId('cht'),
-        isAll: true,
-        name: allChannelName,
-    };
 
     try {
         await db.transaction(async (tx) => {
-            viewerUserId = input.userId;
-
             await tx.insert(serversTable).values(server);
             await tx.insert(serverMembershipsTable).values({
                 id: createOpaqueId('mem'),
@@ -43,12 +29,6 @@ export async function createServer(db: HausDatabase, input: CreateServerInput) {
                 serverId: server.id,
                 userId: input.userId,
             });
-            await tx
-                .insert(chatsTable)
-                .values({ ...channel, kind: 'channel', serverId: server.id });
-            await tx
-                .insert(channelParticipantsTable)
-                .values({ chatId: channel.id, serverId: server.id, userId: input.userId });
         });
     } catch (cause) {
         if (violatesConstraint(cause, 'servers_slug_key')) {
@@ -59,11 +39,11 @@ export async function createServer(db: HausDatabase, input: CreateServerInput) {
     }
 
     return {
-        channels: [{ id: channel.id, name: channel.name }],
+        channels: [],
         displayName: server.displayName,
         id: server.id,
         role: 'owner',
         slug: server.slug,
-        viewerUserId,
+        viewerUserId: input.userId,
     } satisfies ServerDetail;
 }
