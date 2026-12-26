@@ -35,6 +35,7 @@ test('the runner process gets the Server origin, token, and data dir, and never 
         },
     });
     assert.deepEqual(environment, {
+        HAUS_DEV_ANTIGRAVITY_THIS_MAC: '1',
         HAUS_RUNNER_DATA_DIR: '/data/runner',
         HAUS_RUNNER_MAX_WARM: '2',
         HAUS_RUNNER_TOKEN: 'token-a',

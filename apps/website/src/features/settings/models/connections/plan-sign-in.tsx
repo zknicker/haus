@@ -6,12 +6,13 @@ import { LoadingMark } from '../../../../components/ui/loading-mark.tsx';
 import { useModelSignIn } from '../../../../hooks/servers/use-model-sign-in.ts';
 import { openSystemBrowserLink } from '../../../../lib/open-external-link.ts';
 import { SettingsRowError } from '../../layout/settings-text.tsx';
+import { GoogleCodeStep } from './google-code-step.tsx';
 import { connectionErrorMessage, signInProviderNames } from './model-connection-model.ts';
 import { useLandedSignIn } from './use-landed-sign-in.ts';
 
 const FORM_ID = 'model-sign-in-form';
 
-export function DeviceSignInFlow({
+export function PlanSignInFlow({
     busy,
     cancelling,
     children,
@@ -56,11 +57,23 @@ export function DeviceSignInFlow({
         );
     }
 
+    if (signIn.data?.state === 'link') {
+        return (
+            <GoogleCodeStep
+                busy={busy}
+                cancelling={cancelling}
+                onCancel={onCancel}
+                serverId={serverId}
+                signIn={signIn.data}
+            />
+        );
+    }
+
     return (
         <>
             <Modal.Body>
                 {signIn.data ? (
-                    <DeviceSignInStatus signIn={signIn.data} />
+                    <PlanSignInStatus signIn={signIn.data} />
                 ) : (
                     <SettingsRowError>{signIn.error?.message}</SettingsRowError>
                 )}
@@ -88,7 +101,7 @@ export function DeviceSignInFlow({
     );
 }
 
-export function DeviceSignInStatus({ signIn }: { signIn: ModelSignIn }) {
+export function PlanSignInStatus({ signIn }: { signIn: Exclude<ModelSignIn, { state: 'link' }> }) {
     const name = signInProviderNames[signIn.provider];
     switch (signIn.state) {
         case 'waiting-for-code':
@@ -122,6 +135,10 @@ export function DeviceSignInStatus({ signIn }: { signIn: ModelSignIn }) {
                     <p className="text-muted text-sm">This closes once {name} confirms.</p>
                 </div>
             );
+        case 'waiting-for-link':
+            return <LoadingMark color="accent" label={`Waiting for a link from ${name}…`} />;
+        case 'checking':
+            return <LoadingMark color="accent" label={`Checking the code with ${name}…`} />;
         case 'storing':
             return <LoadingMark color="accent" label="Saving the connection…" />;
         case 'connected':

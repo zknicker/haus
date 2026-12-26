@@ -43,6 +43,17 @@ export function useStartModelSignIn(serverId: string) {
     };
 }
 
+export function useSubmitModelSignInCode() {
+    const utils = hausTrpc.useUtils();
+    return hausTrpc.modelConnections.submitSignInCode.useMutation({
+        onSuccess: (signIn, { serverId, signInId }) => {
+            const target = { serverId, signInId };
+            utils.modelConnections.signIn.setData(target, signIn);
+            void utils.modelConnections.signIn.invalidate(target);
+        },
+    });
+}
+
 export function useCancelModelSignIn(serverId: string) {
     const utils = hausTrpc.useUtils();
     return hausTrpc.modelConnections.cancelSignIn.useMutation({

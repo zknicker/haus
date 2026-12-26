@@ -44,6 +44,12 @@ signed-in runtime.
 - After changing a browser dependency, restart the stack so Vite rebuilds it.
 - Files go to a local S3 gateway. Set `HAUS_ARTIFACT_R2_ENDPOINT` and its keys to use a real bucket.
 
+### Gemini on this Mac's login
+
+`bun run gemini:this-mac` adds a Gemini connection named **This Mac** to the running stack. Google's CLI
+then reads the login it already keeps in your keychain, and Haus copies nothing. Sign in first with
+`agy`. Only a dev stack's runner accepts this connection.
+
 ### Demo data
 
 `apps/server/src/development/seed-*.ts` seeds one demo Server. Most seeds are idempotent and add what

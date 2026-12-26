@@ -24,6 +24,16 @@ final class ModelConnectionContractTests: XCTestCase {
         XCTAssertEqual(read.runtimeCatalog.first?.models.first?.reasoningEfforts, [.low, .medium, .high])
     }
 
+    func testAGooglePlanReadsLikeAnyOtherConnection() throws {
+        let google = connection
+            .replacingOccurrences(of: #""authKind":"oauth""#, with: #""authKind":"antigravity-login""#)
+            .replacingOccurrences(of: #""provider":"chatgpt""#, with: #""provider":"gemini""#)
+        let read = try ContractFixtures.decode(ModelConnection.self, google)
+        XCTAssertEqual(read.authKind, .antigravityLogin)
+        XCTAssertEqual(read.provider, .gemini)
+        XCTAssertEqual(read.capacity?.first?.usedPercent, 42.5)
+    }
+
     func testAComputerLoopServerHasNoRunnerCatalog() throws {
         let read = try ContractFixtures.decode(ModelConnectionsRead.self, #"{"connections":[],"runnerModels":null}"#)
         XCTAssertNil(read.runnerModels)

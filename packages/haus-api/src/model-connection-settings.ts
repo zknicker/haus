@@ -1,15 +1,17 @@
 import * as z from 'zod';
+import { googleSignInLinkSchema } from './antigravity-login.ts';
 import { idSchema, timestampSchema } from './chat-contract-primitives.ts';
 import { computerRuntimeSchema } from './computer-inventory.ts';
 import {
     credentialFitsProvider,
+    isPastedCredential,
     modelConnectionAuthKindSchema,
     modelConnectionCapacityWindowSchema,
     modelConnectionCredentialSchema,
     modelConnectionLabelSchema,
     modelConnectionStatusSchema,
+    modelPlanProviderSchema,
     modelProviderSchema,
-    modelSignInProviderSchema,
 } from './model-connections.ts';
 
 /** One connection as Settings shows it: never a credential, nor any hint of one. */
@@ -49,7 +51,7 @@ export type ModelConnectionsRead = z.infer<typeof modelConnectionsReadSchema>;
 
 export const modelConnectionListInputSchema = z.object({ serverId: idSchema }).strict();
 
-/** A pasted setup-token or API key. OAuth connections arrive only through sign-in. */
+/** A pasted setup-token or API key. Plans arrive only through sign-in. */
 export const modelConnectionAddInputSchema = z
     .object({
         credential: modelConnectionCredentialSchema,
@@ -60,7 +62,7 @@ export const modelConnectionAddInputSchema = z
     .strict()
     .refine(
         (input) =>
-            input.credential.kind !== 'oauth' &&
+            isPastedCredential(input.credential) &&
             credentialFitsProvider(input.provider, input.credential),
         { message: 'That provider does not accept this kind of credential.', path: ['credential'] }
     );
@@ -74,7 +76,7 @@ export const modelConnectionReplaceCredentialInputSchema = z
         serverId: idSchema,
     })
     .strict()
-    .refine((input) => input.credential.kind !== 'oauth', {
+    .refine((input) => isPastedCredential(input.credential), {
         message: 'Signed-in connections reconnect by signing in again.',
         path: ['credential'],
     });
@@ -108,7 +110,7 @@ export type ModelConnectionSetEnabledInput = z.infer<typeof modelConnectionSetEn
 export const modelSignInStartInputSchema = z
     .object({
         label: modelConnectionLabelSchema,
-        provider: modelSignInProviderSchema,
+        provider: modelPlanProviderSchema,
         replaceConnectionId: idSchema.optional(),
         serverId: idSchema,
     })
@@ -120,14 +122,24 @@ export const modelSignInTargetInputSchema = z
     .strict();
 export type ModelSignInTargetInput = z.infer<typeof modelSignInTargetInputSchema>;
 
+/** The code from Google's page, or that page's address, for a sign-in in its `link` state. */
+export const modelSignInCodeInputSchema = z
+    .object({ code: z.string().trim().min(1).max(16_384), serverId: idSchema, signInId: idSchema })
+    .strict();
+export type ModelSignInCodeInput = z.infer<typeof modelSignInCodeInputSchema>;
+
 const modelSignInBase = {
     expiresAt: timestampSchema,
     label: modelConnectionLabelSchema,
-    provider: modelSignInProviderSchema,
+    provider: modelPlanProviderSchema,
     signInId: idSchema,
 };
 
-/** A device-code sign-in the runner is running for the App: `waiting-for-code → code → storing → connected | failed`, or `cancelled` before `storing`. */
+/**
+ * A sign-in the runner is running for the App. A device code goes `waiting-for-code → code`, and
+ * Google goes `waiting-for-link → link → checking`. Both then go `storing → connected | failed`, or
+ * `cancelled` before `storing`.
+ */
 export const modelSignInSchema = z.discriminatedUnion('state', [
     z.object({ ...modelSignInBase, state: z.literal('waiting-for-code') }).strict(),
     z
@@ -138,6 +150,11 @@ export const modelSignInSchema = z.discriminatedUnion('state', [
             verificationUri: z.url(),
         })
         .strict(),
+    z.object({ ...modelSignInBase, state: z.literal('waiting-for-link') }).strict(),
+    z
+        .object({ ...modelSignInBase, link: googleSignInLinkSchema, state: z.literal('link') })
+        .strict(),
+    z.object({ ...modelSignInBase, state: z.literal('checking') }).strict(),
     z.object({ ...modelSignInBase, state: z.literal('storing') }).strict(),
     z
         .object({ ...modelSignInBase, connectionId: idSchema, state: z.literal('connected') })

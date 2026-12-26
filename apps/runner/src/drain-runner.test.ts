@@ -128,7 +128,7 @@ describe('replacing a runner', () => {
 const hello = {
     token: runnerToken,
     type: 'runner-hello' as const,
-    understands: ['invocation-started', 'turn-cut'],
+    understands: ['antigravity-login', 'invocation-started', 'turn-cut'],
 };
 const firstCall = { runId: 'run_1', seq: 0, toolCallId: 'call_1' };
 

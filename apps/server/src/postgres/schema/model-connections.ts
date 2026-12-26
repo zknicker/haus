@@ -52,7 +52,8 @@ export const modelConnectionsTable = pgTable(
             'model_connections_auth_kind',
             sql`(${table.provider} = 'claude' and ${table.authKind} = 'setup-token')
                 or (${table.provider} in ('chatgpt', 'xai') and ${table.authKind} in ('oauth', 'api-key'))
-                or (${table.provider} in ('gemini', 'openrouter') and ${table.authKind} = 'api-key')`
+                or (${table.provider} = 'gemini' and ${table.authKind} in ('antigravity-login', 'api-key'))
+                or (${table.provider} = 'openrouter' and ${table.authKind} = 'api-key')`
         ),
         check('model_connections_status', sql`${table.status} in ('ready', 'failed')`),
         check('model_connections_position', sql`${table.position} >= 0`),

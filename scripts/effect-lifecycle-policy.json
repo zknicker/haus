@@ -747,6 +747,17 @@
                 "timer": 0
             }
         },
+        "apps/server/src/model-connections/model-connection-relay.ts": {
+            "disposition": "external-adapter",
+            "reason": "Snapshots to the runner chain on one Promise so an older login list never follows a newer one. Each caller still gets its own failure; only the chain ignores it, so the next snapshot is sent.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 1,
+                "finallyBlock": 0,
+                "manualPromise": 0,
+                "timer": 0
+            }
+        },
         "apps/server/src/push/push-queue.ts": {
             "disposition": "external-adapter",
             "reason": "Bounded-concurrency queue for iPhone push tasks owned by message-push; a task's read-grace delay is one setTimeout counted in the backlog, tasks settle their own errors, and drain resolves once every delayed, queued, and running task has settled.",

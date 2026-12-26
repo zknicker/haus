@@ -42,6 +42,23 @@ export async function readRunnerConnections(db: HausDatabase, key: SecretsKey) {
     return connections;
 }
 
+// WARNING: the runner deletes logins missing here, so this counts connections that are off or on a deleted Server.
+export async function readAntigravityLoginIds(db: HausDatabase, key: SecretsKey) {
+    const rows = await db
+        .select({ sealedCredential: modelConnectionsTable.sealedCredential })
+        .from(modelConnectionsTable)
+        .where(eq(modelConnectionsTable.authKind, 'antigravity-login'));
+    try {
+        return rows.flatMap(({ sealedCredential }) => {
+            const credential = openCredential(key, sealedCredential);
+            return credential.kind === 'antigravity-login' ? [credential.loginId] : [];
+        });
+    } catch (error) {
+        console.error('[haus] a Google login could not be opened, so none are cleaned up', error);
+        return null;
+    }
+}
+
 export async function storeRotatedCredential(
     db: HausDatabase,
     key: SecretsKey | null,

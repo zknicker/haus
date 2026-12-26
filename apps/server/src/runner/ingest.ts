@@ -40,6 +40,8 @@ type LoopReport = Exclude<
             | 'agent-execution-journal-records'
             | 'invocation-cancel'
             | 'invocation-request'
+            | 'runner-antigravity-login-finished'
+            | 'runner-antigravity-login-link'
             | 'runner-connection-capacity'
             | 'runner-connection-credential'
             | 'runner-connection-status'
@@ -88,6 +90,8 @@ export async function ingestRunnerFrame(ingest: RunnerIngest, raw: string) {
                 writer: { kind: 'runner' },
             });
             return;
+        case 'runner-antigravity-login-finished':
+        case 'runner-antigravity-login-link':
         case 'runner-connection-capacity':
         case 'runner-connection-credential':
         case 'runner-connection-status':

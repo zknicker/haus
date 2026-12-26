@@ -7,7 +7,7 @@ import type {
 import type { RunnerLink } from '../run-context.ts';
 import type { ConnectionBook } from './connection-book.ts';
 import {
-    type CapacityUsageUrls,
+    type CapacitySources,
     readFailure,
     readsCapacity,
     readWindows,
@@ -37,7 +37,7 @@ export function createCapacityReader(input: {
     link: RunnerLink;
     log: (line: string) => void;
     now?: () => Date;
-    usageUrls?: CapacityUsageUrls;
+    sources: CapacitySources;
 }) {
     const now = input.now ?? (() => new Date());
     const lastRead = new Map<
@@ -67,7 +67,7 @@ export function createCapacityReader(input: {
 
     const attempt = async (connection: RunnerModelConnection, readAt: Date) => {
         try {
-            send(connection, await readWindows(connection, readAt, input.usageUrls ?? {}), readAt);
+            send(connection, await readWindows(connection, readAt, input.sources), readAt);
             return 'read' as const;
         } catch (error) {
             input.log(

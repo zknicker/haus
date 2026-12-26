@@ -1,7 +1,9 @@
-import type {
-    ModelConnectionCredential,
-    ModelConnectionReplaceCredentialInput,
-    ModelProvider,
+import {
+    type ModelConnectionAuthKind,
+    type ModelConnectionReplaceCredentialInput,
+    type ModelPlanProvider,
+    modelProviderAuthKinds,
+    type SignedInCredential,
 } from '@haus/api';
 import { and, eq, sql } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -41,14 +43,10 @@ export async function replaceModelConnectionCredential(
 
 export async function requireSignInTarget(
     db: Pick<HausDatabase, 'select'>,
-    input: { connectionId: string; provider: ModelProvider; serverId: string }
+    input: { connectionId: string; provider: ModelPlanProvider; serverId: string }
 ) {
     const target = await readModelConnection(db, input.serverId, input.connectionId);
-    if (target.provider !== input.provider || target.authKind !== 'oauth') {
-        throw new ModelConnectionMismatchError(
-            'That connection does not sign in with this provider.'
-        );
-    }
+    requireSignedIn(target, input.provider);
 }
 
 export async function replaceSignedInCredential(
@@ -56,8 +54,8 @@ export async function replaceSignedInCredential(
     key: SecretsKey | null,
     input: {
         connectionId: string;
-        credential: Extract<ModelConnectionCredential, { kind: 'oauth' }>;
-        provider: ModelProvider;
+        credential: SignedInCredential;
+        provider: ModelPlanProvider;
         serverId: string;
     }
 ) {
@@ -65,13 +63,21 @@ export async function replaceSignedInCredential(
     await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
         const target = await lockedConnection(tx, input.serverId, input.connectionId);
-        if (target.provider !== input.provider || target.authKind !== 'oauth') {
-            throw new ModelConnectionMismatchError(
-                'That connection does not sign in with this provider.'
-            );
-        }
+        requireSignedIn(target, input.provider);
         await storeReplacement(tx, input.connectionId, sealedCredential);
     });
+}
+
+function requireSignedIn(
+    target: { authKind: ModelConnectionAuthKind; provider: string },
+    provider: ModelPlanProvider
+) {
+    const [signIn] = modelProviderAuthKinds[provider];
+    if (target.provider !== provider || target.authKind !== signIn) {
+        throw new ModelConnectionMismatchError(
+            'That connection does not sign in with this provider.'
+        );
+    }
 }
 
 async function lockedConnection(tx: Writer, serverId: string, connectionId: string) {
@@ -110,6 +116,7 @@ async function storeReplacement(tx: Writer, connectionId: string, sealedCredenti
 }
 
 const authKindNames = {
+    'antigravity-login': 'a sign-in',
     'api-key': 'an API key',
     oauth: 'a sign-in',
     'setup-token': 'a setup-token',

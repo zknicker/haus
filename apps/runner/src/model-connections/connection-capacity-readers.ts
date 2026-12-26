@@ -5,9 +5,15 @@ import {
     type CodexUsageWindowId,
     getCodexUsage,
 } from '@haus/codex-usage';
+import {
+    AntigravitySignedOutError,
+    readAntigravityUsage,
+} from '../antigravity/antigravity-usage.ts';
 
-export interface CapacityUsageUrls {
-    readonly chatgpt?: string;
+export interface CapacitySources {
+    readonly antigravity?: readonly string[];
+    readonly chatgptUrl?: string;
+    readonly dataDir: string;
 }
 
 export type ReadFailure =
@@ -16,15 +22,26 @@ export type ReadFailure =
     | { readonly kind: 'refused' };
 
 export function readsCapacity(connection: RunnerModelConnection) {
-    return connection.provider === 'chatgpt' && connection.credential.kind === 'oauth';
+    const { credential, provider } = connection;
+    return (
+        (provider === 'chatgpt' && credential.kind === 'oauth') ||
+        credential.kind === 'antigravity-login'
+    );
 }
 
 export async function readWindows(
     connection: RunnerModelConnection,
     readAt: Date,
-    urls: CapacityUsageUrls
+    sources: CapacitySources
 ) {
     const { credential } = connection;
+    if (credential.kind === 'antigravity-login') {
+        return await readAntigravityUsage({
+            ...(sources.antigravity ? { command: sources.antigravity } : {}),
+            dataDir: sources.dataDir,
+            loginId: credential.loginId,
+        });
+    }
     if (!(connection.provider === 'chatgpt' && credential.kind === 'oauth')) {
         throw new Error(
             `A ${connection.provider} ${credential.kind} connection has no capacity reader.`
@@ -42,13 +59,13 @@ export async function readWindows(
             refreshToken: null,
         },
         now: readAt,
-        ...(urls.chatgpt ? { usageUrl: urls.chatgpt } : {}),
+        ...(sources.chatgptUrl ? { usageUrl: sources.chatgptUrl } : {}),
     });
     return usage.windows.map((window) => capacityWindow(window, chatgptLabels[window.id]));
 }
 
 export function readFailure(error: unknown) {
-    if (error instanceof CodexUsageAuthError) {
+    if (error instanceof CodexUsageAuthError || error instanceof AntigravitySignedOutError) {
         const refused: ReadFailure = { kind: 'refused' };
         return refused;
     }

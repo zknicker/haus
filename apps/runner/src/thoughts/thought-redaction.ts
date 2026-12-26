@@ -24,6 +24,8 @@ function credentialValues(credential: ModelConnectionCredential) {
             return [credential.token];
         case 'api-key':
             return [credential.key];
+        case 'antigravity-login':
+            return [];
         default:
             return [credential.credential.access, credential.credential.refresh];
     }

@@ -32,7 +32,9 @@ function approval() {
 
 async function signInRunner(providers: Record<ModelSignInProvider, ReturnType<typeof signInAs>>) {
     const server = serverStandIn();
-    await attachRunner(server, { signInProvider: (provider) => providers[provider] });
+    await attachRunner(server, {
+        connections: { signInProvider: (provider) => providers[provider] },
+    });
     await server.frame('runner-inventory');
     return server;
 }

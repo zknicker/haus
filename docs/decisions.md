@@ -89,6 +89,14 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
 - **A GPT session belongs to the account that made it.** Another account cannot open its sealed
   reasoning, so Haus fails that Captain's turn as a sign-in problem and keeps the session instead of
   starting over. The account it tried works, so its connection stays healthy.
+- **Google's CLI keeps its own login, and Haus never reads it.** Google's terms allow running its
+  unmodified CLI but not using its tokens in other software. So the login stays on the runner's disk,
+  and the Server stores only which folder holds it. A runner deletes a folder only when the Server
+  sends the whole list of logins still in use.
+- **Each launch links the Agent's profile to that login again.** When the CLI refreshes a login it
+  replaces the link with its own copy, which would go on working after a new sign-in or a disconnect.
+- **Google's sign-in runs with nothing on its PATH.** The CLI opens Google's page itself, on whichever
+  machine the runner is, and on macOS it ignores `BROWSER`.
 - **Haus tells a GPT session once when its tools changed.** Codex swaps the tool list without a word in
   the conversation, and some Captains kept to their old calls until the next compaction. Codex's own
   notice (`incremental_tools`) needs its lite request format, which turns off parallel tool calls.

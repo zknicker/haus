@@ -18,6 +18,7 @@ public enum ModelConnectionAuthKind: String, Codable, Hashable, Sendable {
     case setupToken = "setup-token"
     case oauth
     case apiKey = "api-key"
+    case antigravityLogin = "antigravity-login"
 }
 
 public enum ModelConnectionStatus: String, Codable, Hashable, Sendable {

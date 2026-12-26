@@ -1,12 +1,13 @@
 import {
     type ModelConnection,
-    type ModelConnectionCredential,
+    type ModelPlanProvider,
     type ModelProvider,
     type ModelSignIn,
     type ModelSignInCancelResult,
-    type ModelSignInProvider,
     modelConnectionCredentialSchema,
     modelSignInProviderSchema,
+    type PastedCredential,
+    type SignedInCredential,
 } from '@haus/api';
 import { TRPCClientError } from '@trpc/client';
 
@@ -18,8 +19,9 @@ export const modelProviderNames: Record<ModelProvider, string> = {
     xai: 'xAI',
 };
 
-export const signInProviderNames: Record<ModelSignInProvider, string> = {
+export const signInProviderNames: Record<ModelPlanProvider, string> = {
     chatgpt: 'ChatGPT',
+    gemini: 'Google',
     xai: 'SuperGrok',
 };
 
@@ -44,16 +46,23 @@ export function connectionInfo(connection: Pick<ModelConnection, 'authKind' | 'p
             return 'A pasted API key. The Server keeps it encrypted and never shows it again.';
         case 'oauth':
             return `Signed in to ${connectionName(connection)} with a device code. The Server keeps the login encrypted and refreshes it.`;
+        case 'antigravity-login':
+            return 'Signed in with Google.';
         case 'setup-token':
             return 'A pasted setup token. The Server keeps it encrypted and never shows it again.';
     }
 }
 
-export type PastedCredentialKind = Exclude<ModelConnectionCredential['kind'], 'oauth'>;
+export type PastedCredentialKind = PastedCredential['kind'];
 
 export type ConnectFlow =
     | { choice: string; defaultLabel: string; kind: PastedCredentialKind }
-    | { choice: string; defaultLabel: string; kind: 'oauth'; signInProvider: ModelSignInProvider };
+    | {
+          choice: string;
+          defaultLabel: string;
+          kind: SignedInCredential['kind'];
+          signInProvider: ModelPlanProvider;
+      };
 
 export const connectFlows: Record<ModelProvider, readonly ConnectFlow[]> = {
     chatgpt: [
@@ -66,7 +75,15 @@ export const connectFlows: Record<ModelProvider, readonly ConnectFlow[]> = {
         { choice: 'API key', defaultLabel: 'OpenAI API key', kind: 'api-key' },
     ],
     claude: [{ choice: 'Setup token', defaultLabel: 'Claude plan', kind: 'setup-token' }],
-    gemini: [{ choice: 'API key', defaultLabel: 'Gemini API key', kind: 'api-key' }],
+    gemini: [
+        {
+            choice: 'Google plan',
+            defaultLabel: 'Google plan',
+            kind: 'antigravity-login',
+            signInProvider: 'gemini',
+        },
+        { choice: 'API key', defaultLabel: 'Gemini API key', kind: 'api-key' },
+    ],
     openrouter: [{ choice: 'API key', defaultLabel: 'OpenRouter API key', kind: 'api-key' }],
     xai: [
         {
@@ -148,6 +165,9 @@ export function signInCloseStep(signIn: ModelSignIn | undefined) {
     switch (signIn?.state) {
         case 'waiting-for-code':
         case 'code':
+        case 'waiting-for-link':
+        case 'link':
+        case 'checking':
             return 'cancel' as const;
         case 'storing':
             return 'wait' as const;

@@ -43,7 +43,7 @@ test('a stored rotation is acked before the snapshot that carries it, and a repl
     runner.send(first);
     const stored = await runner.next(snapshotAfter(runner, seen));
 
-    expect(runner.frames.slice(seen)).toEqual([ack(first, 'stored', 2), stored]);
+    expect(answersAfter(seen)).toEqual([ack(first, 'stored', 2), stored]);
     expect(heldIn(stored)).toEqual({ credential: credential(2), credentialVersion: 2 });
 
     seen = runner.frames.length;
@@ -53,7 +53,7 @@ test('a stored rotation is acked before the snapshot that carries it, and a repl
     const staleAck = await runner.next(ackOf(stale));
     const last = await runner.next(snapshotAfter(runner, runner.frames.indexOf(staleAck)));
 
-    expect(runner.frames.slice(seen)).toEqual([
+    expect(answersAfter(seen)).toEqual([
         ack(first, 'stored', 2),
         expect.objectContaining({ type: 'runner-model-connections' }),
         ack(stale, 'superseded', 2),
@@ -74,7 +74,7 @@ test('a write the database refuses is acked failed with no snapshot, and the res
     runner.send(stale);
     const answered = await runner.next(snapshotAfter(runner, seen));
 
-    expect(runner.frames.slice(seen)).toEqual([
+    expect(answersAfter(seen)).toEqual([
         ack(refused, 'failed', 2),
         ack(stale, 'superseded', 2),
         answered,
@@ -85,9 +85,13 @@ test('a write the database refuses is acked failed with no snapshot, and the res
     const resent = runner.frames.length;
     runner.send(refused);
     const stored = await runner.next(snapshotAfter(runner, resent));
-    expect(runner.frames.slice(resent)).toEqual([ack(refused, 'stored', 3), stored]);
+    expect(answersAfter(resent)).toEqual([ack(refused, 'stored', 3), stored]);
     expect(heldIn(stored)).toEqual({ credential: credential(4), credentialVersion: 3 });
 });
+
+function answersAfter(seen: number) {
+    return runner.frames.slice(seen).filter((frame) => frame.type !== 'runner-antigravity-logins');
+}
 
 function credential(n: number) {
     return { access: `access-${n}`, accountId: 'acct_1', expires: n, refresh: `refresh-${n}` };

@@ -1,17 +1,30 @@
 import * as z from 'zod';
+import {
+    antigravityLoginCredentialSchema,
+    runnerAntigravityLoginCodeFrameSchema,
+    runnerAntigravityLoginFinishedFrameSchema,
+    runnerAntigravityLoginLinkFrameSchema,
+    runnerAntigravityLoginsFrameSchema,
+    runnerAntigravityLoginStartFrameSchema,
+} from './antigravity-login.ts';
 import { idSchema, timestampSchema } from './chat-contract-primitives.ts';
 
 export const modelProviderSchema = z.enum(['claude', 'chatgpt', 'xai', 'gemini', 'openrouter']);
 export type ModelProvider = z.infer<typeof modelProviderSchema>;
 
-export const modelConnectionAuthKindSchema = z.enum(['setup-token', 'oauth', 'api-key']);
+export const modelConnectionAuthKindSchema = z.enum([
+    'setup-token',
+    'oauth',
+    'api-key',
+    'antigravity-login',
+]);
 export type ModelConnectionAuthKind = z.infer<typeof modelConnectionAuthKindSchema>;
 
 /** The sign-in kinds each provider accepts; the first is offered first in the App. */
 export const modelProviderAuthKinds = {
     chatgpt: ['oauth', 'api-key'],
     claude: ['setup-token'],
-    gemini: ['api-key'],
+    gemini: ['antigravity-login', 'api-key'],
     openrouter: ['api-key'],
     xai: ['oauth', 'api-key'],
 } as const satisfies Record<ModelProvider, readonly ModelConnectionAuthKind[]>;
@@ -28,8 +41,13 @@ export function providerSearchesWeb(provider: ModelProvider) {
     return (modelProvidersWithWebSearch as readonly ModelProvider[]).includes(provider);
 }
 
+/** The providers that sign in with a device code. */
 export const modelSignInProviderSchema = z.enum(['chatgpt', 'xai']);
 export type ModelSignInProvider = z.infer<typeof modelSignInProviderSchema>;
+
+/** Every provider whose plan a person signs in to: with a device code, or with a code brought back from Google. */
+export const modelPlanProviderSchema = z.enum([...modelSignInProviderSchema.options, 'gemini']);
+export type ModelPlanProvider = z.infer<typeof modelPlanProviderSchema>;
 
 export const modelConnectionStatusSchema = z.enum(['ready', 'failed']);
 export type ModelConnectionStatus = z.infer<typeof modelConnectionStatusSchema>;
@@ -52,8 +70,22 @@ export const modelConnectionCredentialSchema = z.discriminatedUnion('kind', [
         .strict(),
     z.object({ credential: modelOAuthCredentialSchema, kind: z.literal('oauth') }).strict(),
     z.object({ key: z.string().trim().min(8).max(4096), kind: z.literal('api-key') }).strict(),
+    antigravityLoginCredentialSchema,
 ]);
 export type ModelConnectionCredential = z.infer<typeof modelConnectionCredentialSchema>;
+
+/** The credentials a sign-in makes. A person pastes the others. */
+export type SignedInCredential = Extract<
+    ModelConnectionCredential,
+    { kind: 'antigravity-login' | 'oauth' }
+>;
+export type PastedCredential = Exclude<ModelConnectionCredential, SignedInCredential>;
+
+export function isPastedCredential(
+    credential: ModelConnectionCredential
+): credential is PastedCredential {
+    return credential.kind === 'api-key' || credential.kind === 'setup-token';
+}
 
 export function credentialFitsProvider(
     provider: ModelProvider,
@@ -211,6 +243,9 @@ export const runnerModelConnectionDownFrameSchemas = [
     runnerConnectionCredentialAckFrameSchema,
     runnerSignInStartFrameSchema,
     runnerSignInCancelFrameSchema,
+    runnerAntigravityLoginStartFrameSchema,
+    runnerAntigravityLoginCodeFrameSchema,
+    runnerAntigravityLoginsFrameSchema,
 ] as const;
 
 export const runnerModelConnectionUpFrameSchemas = [
@@ -219,6 +254,8 @@ export const runnerModelConnectionUpFrameSchemas = [
     runnerConnectionStatusFrameSchema,
     runnerSignInCodeFrameSchema,
     runnerSignInFinishedFrameSchema,
+    runnerAntigravityLoginLinkFrameSchema,
+    runnerAntigravityLoginFinishedFrameSchema,
 ] as const;
 
 /** Which provider's connection a model needs. The Server resolves an Agent's connection with it, and the runner opens that provider. */

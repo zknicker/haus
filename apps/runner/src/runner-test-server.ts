@@ -2,14 +2,12 @@ import { createHash } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Provider } from '@earendil-works/pi-ai';
 import {
     type AgentStartCommand,
     type AgentTurnCutAttention,
     type DispatchKey,
     type InvocationOutcome,
     type InvocationOutput,
-    type ModelSignInProvider,
     type RunnerUpFrame,
     runnerSocketPath,
     runnerUpFrameSchema,
@@ -18,6 +16,7 @@ import { chatMessage } from './chat-message.fixture.ts';
 import { openDispatchLedger } from './dispatch/ledger.ts';
 import type { InvocationClock } from './invocations/invocation-clock.ts';
 import { createConnectionBook } from './model-connections/connection-book.ts';
+import type { ConnectionFrameOptions } from './model-connections/connection-frames.ts';
 import type { AgentReset, RunnerLink, RunStart, TurnHost } from './run-context.ts';
 import { captainSession } from './runner-drive-routes.ts';
 import { openServerLink } from './server-link.ts';
@@ -52,8 +51,8 @@ export async function drainCleanups() {
 export async function attachRunner(
     server: ServerStandIn,
     options: {
+        connections?: ConnectionFrameOptions;
         invocationClock?: InvocationClock;
-        signInProvider?: (provider: ModelSignInProvider) => Provider;
         whileConnecting?: (link: RunnerLink) => void;
     } = {}
 ) {
@@ -63,7 +62,7 @@ export async function attachRunner(
     const book = createConnectionBook();
     const link = openServerLink({
         book,
-        config: { runnerToken, serverUrl: server.url },
+        config: { dataDir, runnerToken, serverUrl: server.url },
         ...linkOptions,
         ledger: openDispatchLedger(dataDir),
         log: () => undefined,

@@ -2,6 +2,7 @@ import type { components, operations, paths } from './generated/openapi.d.ts';
 
 export * from './advent.ts';
 export * from './amazon-products.ts';
+export * from './antigravity-login.ts';
 export * from './app-session.ts';
 export type { components, operations, paths, webhooks } from './generated/openapi.d.ts';
 export * from './voice.ts';

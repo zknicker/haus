@@ -39,10 +39,10 @@ export const runnerSocketPath = '/runner/attachment';
 /**
  * What a runner says it understands beyond the frames every runner reads. A deploy can bring an
  * older runner back against a newer Server, which then sends that runner nothing it did not name:
- * `turn-cut` is a start that continues a cut turn, and `invocation-started` a call whose timeout
- * counts from its start.
+ * `turn-cut` is a start that continues a cut turn, `invocation-started` a call whose timeout counts
+ * from its start, and `antigravity-login` Google's sign-in and the connections it makes.
  */
-export const runnerFeatures = ['invocation-started', 'turn-cut'] as const;
+export const runnerFeatures = ['antigravity-login', 'invocation-started', 'turn-cut'] as const;
 
 export type RunnerFeature = (typeof runnerFeatures)[number];
 

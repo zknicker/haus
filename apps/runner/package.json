@@ -8,7 +8,7 @@
     "type": "module",
     "scripts": {
         "start": "bun src/index.ts",
-        "test": "bun test --max-concurrency 1 --timeout 10000 src",
+        "test": "bun src/antigravity/install-antigravity.ts && bun test --max-concurrency 1 --timeout 10000 src",
         "typecheck": "bunx tsc --noEmit"
     },
     "dependencies": {
