@@ -6,9 +6,9 @@ import { connectHausDatabase, type HausConnection } from '../src/postgres/connec
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import {
     agentsTable,
-    channelParticipantsTable,
     chatsTable,
     computersTable,
+    projectsTable,
     serverMembershipsTable,
     serversTable,
     tasksTable,
@@ -19,6 +19,7 @@ import {
     assertAgentResetAccess,
     assertAgentRestartAccess,
 } from '../src/server-agents/agent-delivery-control.ts';
+import { ServerAccessDeniedError } from '../src/servers/server-access.ts';
 import { restoreTaskForMessage } from '../src/tasks/task-restore-on-message.ts';
 import { testAgentHome } from './agent-home.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
@@ -36,10 +37,11 @@ afterAll(async () => {
     await cluster?.stop();
 });
 
-test('a member who can write in a Task may stop and start its agent, but not restart or reset it', async () => {
+test('any Server member may stop and start a Task agent, but not restart or reset it', async () => {
     const seed = await seedTask();
     const input = { agentId: seed.taskAgentId, serverId: seed.serverId };
     await assertAgentDeliveryAccess(connection.db, { id: seed.writerId }, input);
+    await assertAgentDeliveryAccess(connection.db, { id: seed.bystanderId }, input);
     await expect(
         assertAgentRestartAccess(connection.db, { id: seed.writerId }, input)
     ).rejects.toThrow(/Only a Server Owner or Admin can restart an Agent/u);
@@ -49,18 +51,18 @@ test('a member who can write in a Task may stop and start its agent, but not res
     await assertAgentRestartAccess(connection.db, { id: seed.ownerId }, input);
 });
 
-test('a member outside the Task, or on another Agent, is refused', async () => {
+test('a person outside the Server, or a member on another Agent, is refused', async () => {
     const seed = await seedTask();
     await expect(
         assertAgentDeliveryAccess(
             connection.db,
-            { id: seed.bystanderId },
+            { id: await seedUser() },
             {
                 agentId: seed.taskAgentId,
                 serverId: seed.serverId,
             }
         )
-    ).rejects.toThrow(/someone who can write in its Task/u);
+    ).rejects.toBeInstanceOf(ServerAccessDeniedError);
     await expect(
         assertAgentDeliveryAccess(
             connection.db,
@@ -79,6 +81,19 @@ test('an archived Task leaves its agent to an Owner or Admin', async () => {
         .update(tasksTable)
         .set({ archivedAt: new Date() })
         .where(eq(tasksTable.id, seed.taskId));
+    const input = { agentId: seed.taskAgentId, serverId: seed.serverId };
+    await expect(
+        assertAgentDeliveryAccess(connection.db, { id: seed.writerId }, input)
+    ).rejects.toThrow(/someone who can write in its Task/u);
+    await assertAgentDeliveryAccess(connection.db, { id: seed.ownerId }, input);
+});
+
+test('a Task in an archived Project leaves its agent to an Owner or Admin', async () => {
+    const seed = await seedTask();
+    await connection.db
+        .update(projectsTable)
+        .set({ archivedAt: new Date(), archivedByUserId: seed.ownerId })
+        .where(eq(projectsTable.id, seed.projectId));
     const input = { agentId: seed.taskAgentId, serverId: seed.serverId };
     await expect(
         assertAgentDeliveryAccess(connection.db, { id: seed.writerId }, input)
@@ -131,17 +146,8 @@ async function seedTask() {
         seedAgent(serverId, computerId, projectId),
         seedAgent(serverId, computerId, projectId),
     ]);
-    await db
-        .insert(channelParticipantsTable)
-        .values({ chatId: projectId, serverId, userId: writerId });
     const taskChatId = createOpaqueId('cht');
-    await db.insert(chatsTable).values({
-        id: taskChatId,
-        kind: 'task',
-        parentChatId: projectId,
-        parentChatKind: 'channel',
-        serverId,
-    });
+    await db.insert(chatsTable).values({ id: taskChatId, kind: 'task', serverId });
     const taskId = createOpaqueId('tsk');
     await db.insert(tasksTable).values({
         agentId: taskAgentId,
@@ -159,6 +165,7 @@ async function seedTask() {
         bystanderId,
         captainAgentId,
         ownerId,
+        projectId,
         serverId,
         taskAgentId,
         taskChatId,
