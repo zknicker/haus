@@ -141,7 +141,7 @@ test('a Machine badge is worth showing only when the rows span Machines', () => 
     expect(spansMachines([{ computerId: 'cmp_1' }, { computerId: 'cmp_2' }])).toBe(true);
 });
 
-test('Captain, Machine, Model and Status filters read from the URL and narrow the list', () => {
+test('Project, Captain, Machine, Model and Status filters read from the URL and narrow the list', () => {
     const tasks = [
         {
             activity: 'working',
@@ -149,6 +149,7 @@ test('Captain, Machine, Model and Status filters read from the URL and narrow th
             computerId: 'cmp_1',
             id: 'a',
             model: 'm1',
+            projectId: 'prj_1',
         },
         {
             activity: 'idle',
@@ -156,11 +157,13 @@ test('Captain, Machine, Model and Status filters read from the URL and narrow th
             computerId: 'cmp_2',
             id: 'b',
             model: 'm2',
+            projectId: 'prj_2',
         },
     ] as unknown as Task[];
     const ids = (query: string) =>
         filterTasks(tasks, readTaskFilters(new URLSearchParams(query))).map((task) => task.id);
     expect(ids('')).toEqual(['a', 'b']);
+    expect(ids('project=prj_2')).toEqual(['b']);
     expect(ids('captain=agt_a')).toEqual(['a']);
     expect(ids('machine=cmp_2')).toEqual(['b']);
     expect(ids('model=m1')).toEqual(['a']);

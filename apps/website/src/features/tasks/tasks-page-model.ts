@@ -32,6 +32,7 @@ export interface TaskFilters {
     captain: null | string;
     machine: null | string;
     model: null | string;
+    project: null | string;
     status: null | string;
 }
 
@@ -40,6 +41,7 @@ export function readTaskFilters(params: URLSearchParams) {
         captain: params.get('captain'),
         machine: params.get('machine'),
         model: params.get('model'),
+        project: params.get('project'),
         status: params.get('status'),
     } satisfies TaskFilters;
 }
@@ -50,6 +52,7 @@ export function filterTasks(tasks: readonly Task[], filters: TaskFilters) {
             (filters.captain === null || task.captainId === filters.captain) &&
             (filters.machine === null || task.computerId === filters.machine) &&
             (filters.model === null || task.model === filters.model) &&
+            (filters.project === null || task.projectId === filters.project) &&
             (filters.status === null || taskStatus(task) === filters.status)
     );
 }
