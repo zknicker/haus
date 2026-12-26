@@ -75,7 +75,7 @@ test('idle pickup chooses one eligible Issue by priority and dedupes it', async 
     expect(JSON.parse(rows[0]?.content ?? '{}')).toMatchObject({
         code: urgent.code,
         issueId: urgent.id,
-        pickup: { channelName: 'product' },
+        pickup: true,
     });
     expect(await queuePickup()).toBeNull();
 });
