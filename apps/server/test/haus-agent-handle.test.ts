@@ -125,11 +125,11 @@ test('saved links and retries keep the original Captain when a bare handle goes 
     }
 });
 
-test('each effective rename queues one request to the Captain in #all', async () => {
+test('each effective rename queues one request in the Captain’s own chat', async () => {
     const { serverId, owner, harness } = fixture;
     const agentId = await fixture.createAgent('Beacon', 'beacon');
     const notices = () => harness.sql`
-        select chats.is_all as "isAll", agent_inbox.content
+        select chats.captain_agent_id, agent_inbox.content
         from agent_inbox join chats on chats.id = agent_inbox.chat_id
         where agent_inbox.agent_id = ${agentId} and agent_inbox.source = 'agent_rename'
     `;
@@ -144,7 +144,7 @@ test('each effective rename queues one request to the Captain in #all', async ()
     await save({ ...profile, description: 'Business lead' });
     const rows = await notices();
     expect(rows).toHaveLength(1);
-    expect(rows[0]?.isAll).toBe(true);
+    expect(rows[0]?.captain_agent_id).toBe(agentId);
     expect(rows[0]?.content).toContain('Beacon');
     expect(rows[0]?.content).toContain('Rally');
     await save({ ...profile, displayName: 'Beacon' });

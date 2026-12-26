@@ -3,6 +3,7 @@ import { agentUpdatedTopic, chatLifecycleTopic } from '../src/realtime/topics.ts
 import { agentCreationFixture } from './agent-creation.fixture.ts';
 import { createTestProject } from './project.fixture.ts';
 import { captureTopic, settleRealtime } from './realtime-capture.ts';
+import { startTestTask } from './task-place.fixture.ts';
 
 const fixture = agentCreationFixture();
 
@@ -33,7 +34,7 @@ test('creation records the Agent and memberships without messages, Tasks, or inb
     });
     expect(await conversationCounts()).toEqual(before);
     await settleRealtime();
-    expect(lifecycle.events.map((event) => event.action)).toEqual(['created', 'updated']);
+    expect(lifecycle.events.map((event) => event.action)).toEqual(['created']);
     expect(await updates.next()).toMatchObject({ agentId, serverId: fixture.serverId });
     lifecycle.stop();
     updates.stop();
@@ -50,10 +51,15 @@ test('the creator introduces the returned handle through ordinary send with a se
     );
     expect(created.status).toBe(200);
     const handle = created.body.agent?.handle ?? '';
+    const added = await fixture.post('/api/agent/channels/add', runner, {
+        members: [`@${handle}`],
+        target: '#product',
+    });
+    expect(added.status).toBe(200);
     const sent = await fixture.post('/api/agent/messages/send', runner, {
         content: `Meet @${handle}, our delivery teammate.`,
         nonce: 'ordinary-introduction',
-        target: '#all',
+        target: '#product',
     });
     expect(sent.status).toBe(200);
     const [message] = await fixture.harness.sql`
@@ -97,28 +103,27 @@ test('a reused nonce with different values is refused as a conflict', async () =
     expect(await countAgentsNamed('Tally Two')).toBe(0);
 });
 
-test('an archived target refuses the creation', async () => {
-    const archived = await createTestProject(fixture.owner, {
-        agentIds: [],
+test('a Task in an archived Project refuses the creation', async () => {
+    const { serverId } = fixture;
+    const { id: projectId } = await createTestProject(fixture.owner, {
         name: 'retired-lane',
-        serverId: fixture.serverId,
+        serverId,
     });
-    await fixture.owner.trpc.chat.archiveChannel.mutate({
-        chatId: archived.id,
-        serverId: fixture.serverId,
+    const task = await startTestTask(fixture.harness, fixture.owner, {
+        channelId: fixture.channelId,
+        projectId,
+        serverId,
+        title: 'Left behind',
     });
-    const runner = await fixture.mintRunner(
-        'run_create_archived',
-        fixture.orbitAgentId,
-        archived.id
-    );
+    await fixture.owner.trpc.project.archive.mutate({ projectId, serverId });
+    const runner = await fixture.mintRunner('run_create_archived');
 
     const refused = await fixture.postCreate(
         runner,
         fixture.createBody({
             displayName: 'Archived',
             nonce: 'create-archived',
-            target: '#retired-lane',
+            target: `task:${task.shortId}`,
         })
     );
 

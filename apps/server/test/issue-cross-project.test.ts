@@ -83,7 +83,7 @@ beforeAll(async () => {
     kitAgentId = await fixture.createAgent('Kit', 'kit');
     await fixture.owner.trpc.agent.setHome.mutate({
         agentId: kitAgentId,
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         serverId: fixture.serverId,
     });
     orbit = await fixture.mintRunner('run_cross_project_orbit');

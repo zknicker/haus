@@ -26,7 +26,7 @@ beforeAll(async () => {
                     true, '{}', ARRAY['search'])
         `;
     }
-    await setConnection(fixture.channelId, linearId, true);
+    await setConnection(fixture.projectId, linearId, true);
     await setConnection(await ensureCaptainsProject(fixture.owner, fixture.serverId), jiraId, true);
 
     const captain = await fixture.mintRunner('run_project_connection_captain');
@@ -41,7 +41,7 @@ beforeAll(async () => {
     const { task } = await fixture.owner.trpc.task.start.mutate({
         computerId: fixture.computerId,
         model: 'gpt-5.6-sol',
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         prompt: 'Triage the new Linear issues',
         requestId: 'req-project-connection-person',
         serverId: fixture.serverId,
@@ -73,13 +73,13 @@ test('a Captain and every Task in its Project use the Project’s connections, a
 });
 
 test('removing a connection from a Project cuts off its Captain and Tasks at the next call', async () => {
-    await setConnection(fixture.channelId, linearId, false);
+    await setConnection(fixture.projectId, linearId, false);
     for (const agentId of [fixture.orbitAgentId, crewAgentId, personTaskAgentId]) {
         expect(await granted(agentId)).toEqual([]);
         expect(await agentHasConnection(connection.db, scope(agentId), linearId)).toBe(false);
         await expect(authorize(agentId, linearId)).rejects.toMatchObject({ code: 'MCP_DENIED' });
     }
-    await setConnection(fixture.channelId, linearId, true);
+    await setConnection(fixture.projectId, linearId, true);
     expect(await agentHasConnection(connection.db, scope(crewAgentId), linearId)).toBe(true);
 });
 

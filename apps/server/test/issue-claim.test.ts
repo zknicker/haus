@@ -49,7 +49,7 @@ beforeAll(async () => {
     const kitAgentId = await fixture.createAgent('Kit', 'kit');
     await fixture.owner.trpc.agent.setHome.mutate({
         agentId: kitAgentId,
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         serverId: fixture.serverId,
     });
     orbit = await fixture.mintRunner('run_issue_claim_orbit');

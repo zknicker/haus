@@ -1,6 +1,5 @@
 import { expect, test } from 'bun:test';
 import { agentCreationFixture } from './agent-creation.fixture.ts';
-import { ensureCaptainsProject } from './agent-home.fixture.ts';
 
 const fixture = agentCreationFixture();
 
@@ -12,14 +11,6 @@ test('deleting a legacy creation announcement detaches its link and preserves th
         target: '#product',
     });
     expect(sent.status).toBe(200);
-    const spare = await fixture.owner.trpc.project.create.mutate({
-        name: 'spare',
-        serverId: fixture.serverId,
-    });
-    await fixture.harness.sql`
-        update agents set home_project_id = ${spare.chat.id} where id = ${fixture.orbitAgentId}
-    `;
-
     const created = await fixture.postCreate(
         runner,
         fixture.createBody({ displayName: 'Tether', nonce: 'create-detach' })
@@ -48,20 +39,13 @@ test('deleting a legacy creation announcement detaches its link and preserves th
     const before = await fixture.readAgentRow(agentId);
     expect(before?.creation_message_id).toBeTruthy();
 
-    const children = (await fixture.harness.sql`
-        select id from chats
-        where server_id = ${fixture.serverId} and parent_chat_id = ${fixture.channelId}
-    `) as { id: string }[];
-    const chatIds = [fixture.channelId, ...children.map((child) => child.id)];
-
-    await fixture.owner.trpc.agent.setHome.mutate({
-        agentId: fixture.orbitAgentId,
-        projectId: await ensureCaptainsProject(fixture.owner, fixture.serverId),
-        serverId: fixture.serverId,
-    });
     await expect(
-        fixture.owner.trpc.dev.cleanupEvalChats.mutate({ chatIds, serverId: fixture.serverId })
-    ).resolves.toMatchObject({ count: chatIds.length });
+        fixture.owner.trpc.dev.cleanupEvalChats.mutate({
+            chatIds: [fixture.channelId],
+            projectIds: [],
+            serverId: fixture.serverId,
+        })
+    ).resolves.toEqual({ deletedChatIds: [fixture.channelId], deletedProjectIds: [] });
 
     const [row] = (await fixture.harness.sql`
         select creation_message_id, server_id from agents where id = ${agentId}

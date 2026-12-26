@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { randomBytes } from 'node:crypto';
 import type { AgentCommand, AgentTurnSummary } from '@haus/api';
+import { eq } from 'drizzle-orm';
 import { AgentDelivery, type DeliveryTransport } from '../src/agent-delivery/delivery.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import {
     agentsTable,
-    channelParticipantsTable,
+    channelMembersTable,
     chatsTable,
     computersTable,
     serverMembershipsTable,
@@ -96,7 +97,7 @@ test('gates triggers by Chat visibility and refuses non-members', async () => {
     const delivery = new AgentDelivery(connection.db, transport, undefined, runner);
     await deliverHumanMessage(connection.db, delivery, {
         agentId: seed.ada,
-        chatId: seed.captainChatId,
+        chatId: seed.channelId,
         content: 'summarize the week',
         dedupeKey: 'msg_servertrigger01',
         serverId: seed.serverId,
@@ -118,11 +119,19 @@ test('gates triggers by Chat visibility and refuses non-members', async () => {
     });
 
     const member = await addUser(seed.serverId);
-    const hidden = await listServerTurns(connection.db, member, {
-        limit: 10,
-        serverId: seed.serverId,
-    });
-    expect(hidden.turns[0]?.trigger).toEqual({ kind: 'private' });
+    const read = async () => {
+        const { turns } = await listServerTurns(connection.db, member, {
+            limit: 10,
+            serverId: seed.serverId,
+        });
+        return turns[0]?.trigger;
+    };
+    expect(await read()).toEqual(owner.turns[0]?.trigger ?? null);
+    await connection.db
+        .update(chatsTable)
+        .set({ deletedAt: new Date(), deletedByUserId: seed.owner.id })
+        .where(eq(chatsTable.id, seed.channelId));
+    expect(await read()).toEqual({ kind: 'private' });
 
     const stranger = await addUser(null);
     await expect(
@@ -171,7 +180,7 @@ async function seedServer() {
     const userId = createOpaqueId('usr');
     const serverId = createOpaqueId('srv');
     const computerId = createOpaqueId('cmp');
-    const captainChatId = createOpaqueId('cht');
+    const channelId = createOpaqueId('cht');
     await db.insert(usersTable).values({ authSubject: createOpaqueId('clk'), id: userId });
     await db
         .insert(serversTable)
@@ -207,13 +216,13 @@ async function seedServer() {
     const ada = await agent('Ada');
     const bo = await agent('Bo');
     await db.insert(chatsTable).values({
-        id: captainChatId,
+        id: channelId,
         kind: 'channel',
         name: `room-${randomBytes(4).toString('hex')}`,
         serverId,
     });
-    await db.insert(channelParticipantsTable).values({ chatId: captainChatId, serverId, userId });
-    return { ada, bo, computerId, captainChatId, owner: { id: userId } as HausUser, serverId };
+    await db.insert(channelMembersTable).values({ chatId: channelId, serverId, userId });
+    return { ada, bo, computerId, channelId, owner: { id: userId } as HausUser, serverId };
 }
 
 async function addUser(serverId: string | null) {

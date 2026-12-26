@@ -35,7 +35,7 @@ beforeAll(async () => {
 describe('the reader lens on issue.list', () => {
     test('subscribed lists the Issues the reader follows, mentioned the ones that @mention them', async () => {
         const { issue: filed } = await fixture.owner.trpc.issue.create.mutate({
-            projectId: fixture.channelId,
+            projectId: fixture.projectId,
             serverId: fixture.serverId,
             title: 'Filed by Ada',
         });

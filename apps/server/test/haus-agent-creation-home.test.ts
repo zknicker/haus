@@ -6,7 +6,7 @@ const fixture = agentCreationFixture();
 
 test('a created Agent lives in the Project its request names', async () => {
     const runner = await fixture.mintRunner('run_create_home');
-    const product = await readProjectKey(fixture.channelId);
+    const product = await readProjectKey(fixture.projectId);
 
     const created = await fixture.postCreate(
         runner,
@@ -19,7 +19,7 @@ test('a created Agent lives in the Project its request names', async () => {
 
     expect(created.status).toBe(200);
     expect(created.body.project).toBe(product);
-    expect(await readHome(created.body.agent?.agentId ?? '')).toBe(fixture.channelId);
+    expect(await readHome(created.body.agent?.agentId ?? '')).toBe(fixture.projectId);
 });
 
 test('an Agent created with no --project lives in its creator’s home Project', async () => {
@@ -31,8 +31,8 @@ test('an Agent created with no --project lives in its creator’s home Project',
     );
 
     expect(created.status).toBe(200);
-    expect(created.body.project).toBe(await readProjectKey(fixture.channelId));
-    expect(await readHome(created.body.agent?.agentId ?? '')).toBe(fixture.channelId);
+    expect(created.body.project).toBe(await readProjectKey(fixture.projectId));
+    expect(await readHome(created.body.agent?.agentId ?? '')).toBe(fixture.projectId);
 });
 
 test('agent.create without a home Project is refused by input validation', async () => {
@@ -54,39 +54,33 @@ test('agent.create homes the Agent in the Project it names', async () => {
         computerId: fixture.computerId,
         displayName: 'Tally',
         handle: 'tally',
-        homeProjectId: fixture.channelId,
+        homeProjectId: fixture.projectId,
         modelId: 'gpt-5.6-sol',
         runtimeId: 'codex',
         serverId: fixture.serverId,
     });
 
-    expect(await readHome(created.agent.id)).toBe(fixture.channelId);
+    expect(await readHome(created.agent.id)).toBe(fixture.projectId);
 });
 
-test('agent.create refuses #all and an archived Project as a home', async () => {
+test('agent.create refuses a channel and an archived Project as a home', async () => {
     const archived = await createTestProject(fixture.owner, {
-        agentIds: [],
         key: 'OLD',
         name: 'old-lane',
         serverId: fixture.serverId,
     });
-    await fixture.owner.trpc.chat.archiveChannel.mutate({
-        chatId: archived.id,
+    await fixture.owner.trpc.project.archive.mutate({
+        projectId: archived.id,
         serverId: fixture.serverId,
     });
 
     for (const [handle, homeProjectId, code, refusal] of [
-        [
-            'allie',
-            await readAllChannelId(),
-            'NOT_FOUND',
-            'That Project does not exist on this Server.',
-        ],
+        ['allie', fixture.channelId, 'NOT_FOUND', 'That Project does not exist on this Server.'],
         [
             'olde',
             archived.id,
             'CONFLICT',
-            'This channel is archived. Restore it before adding new work.',
+            'This Project is archived. Restore it before adding new work.',
         ],
     ] as const) {
         await expect(
@@ -127,14 +121,13 @@ test('a Project key that names nothing refuses the whole creation before generat
 });
 
 test('an archived Project is refused the same way', async () => {
-    const channel = await createTestProject(fixture.owner, {
-        agentIds: [],
+    const project = await createTestProject(fixture.owner, {
         key: 'RET',
         name: 'retired-lane',
         serverId: fixture.serverId,
     });
-    await fixture.owner.trpc.chat.archiveChannel.mutate({
-        chatId: channel.id,
+    await fixture.owner.trpc.project.archive.mutate({
+        projectId: project.id,
         serverId: fixture.serverId,
     });
     const runner = await fixture.mintRunner('run_create_archived_home');
@@ -200,22 +193,15 @@ async function readHome(agentId: string) {
     return row?.home_project_id ?? null;
 }
 
-async function readAllChannelId() {
-    const [row] = (await fixture.harness.sql`
-        select id from chats where server_id = ${fixture.serverId} and is_all
-    `) as { id: string }[];
-    return row?.id ?? null;
-}
-
-async function readProjectKey(chatId: string) {
+async function readProjectKey(projectId: string) {
     const [row] = (await fixture.harness.sql`
         select task_keys.key from projects
         join task_keys on task_keys.server_id = projects.server_id
             and task_keys.id = projects.task_key_id
-        where projects.chat_id = ${chatId}
+        where projects.id = ${projectId}
     `) as { key: string }[];
     if (!row) {
-        throw new Error(`Chat ${chatId} is not a Project.`);
+        throw new Error(`Project ${projectId} does not exist.`);
     }
     return row.key;
 }

@@ -13,23 +13,23 @@ beforeAll(async () => {
 
 async function defaultMachine(projectId: string) {
     const projects = await fixture.owner.trpc.project.list.query({ serverId: fixture.serverId });
-    return projects.find((project) => project.chatId === projectId)?.defaultMachine;
+    return projects.find((project) => project.id === projectId)?.defaultMachine;
 }
 
 test('a Task started with no Machine runs on its Project default Machine', async () => {
     await fixture.owner.trpc.project.setDefaultMachine.mutate({
         computerId: loanerId,
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         serverId: fixture.serverId,
     });
-    expect(await defaultMachine(fixture.channelId)).toEqual({
+    expect(await defaultMachine(fixture.projectId)).toEqual({
         computerId: loanerId,
         computerName: null,
     });
 
     const { task } = await fixture.owner.trpc.task.start.mutate({
         model: 'gpt-5.6-sol',
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         prompt: 'Work on the default Machine',
         requestId: 'req-default-machine',
         serverId: fixture.serverId,
@@ -41,11 +41,11 @@ test('a Machine from another Server is refused and leaves the default alone', as
     await expect(
         fixture.owner.trpc.project.setDefaultMachine.mutate({
             computerId: `cmp_${'x'.repeat(16)}`,
-            projectId: fixture.channelId,
+            projectId: fixture.projectId,
             serverId: fixture.serverId,
         })
     ).rejects.toThrow('That Machine is not attached to this Server.');
-    expect((await defaultMachine(fixture.channelId))?.computerId).toBe(loanerId);
+    expect((await defaultMachine(fixture.projectId))?.computerId).toBe(loanerId);
 });
 
 test('removing the Machine clears every Project default that names it', async () => {
@@ -55,5 +55,5 @@ test('removing the Machine clears every Project default that names it', async ()
         machineMoves: [],
         serverId: fixture.serverId,
     });
-    expect(await defaultMachine(fixture.channelId)).toBeNull();
+    expect(await defaultMachine(fixture.projectId)).toBeNull();
 });
