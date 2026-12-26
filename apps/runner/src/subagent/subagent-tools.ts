@@ -5,7 +5,7 @@ import { shellCommandOf } from '../tools/shell-command.ts';
 const readOnlyHausSubcommands: Readonly<Record<string, ReadonlySet<string>>> = {
     agent: new Set(['list', 'show']),
     attachment: new Set(['view']),
-    channel: new Set(['list', 'show']),
+    channel: new Set(['list', 'members']),
     claim: new Set(['list', 'show']),
     computer: new Set(['list']),
     connection: new Set(['list']),

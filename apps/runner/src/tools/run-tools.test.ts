@@ -47,6 +47,51 @@ describe('run tools', () => {
         ).toMatchObject({ kind: 'agent-api', outcome: 'unknown', state: 'finished' });
     });
 
+    test('a channel started with a message counts as a send, and a taken name does not', async () => {
+        const channel = { archived: false, member: true, members: ['agt'], name: 'retries' };
+        const message = {
+            attachments: [],
+            author: { id: 'agt_1', kind: 'agent', label: null, metadata: {} },
+            body_kind: 'text',
+            chat_id: 'cht_retries',
+            content: 'Why twice?',
+            created_at: '2026-12-26T12:00:00.000Z',
+            deleted_at: null,
+            delivery_id: null,
+            id: 'msg_first',
+            metadata: {},
+            nonce: null,
+            role: 'assistant',
+            sender: { description: null, handle: 'agt', type: 'agent' },
+            sequence: 1,
+        };
+        const { run } = await startedRun({
+            '/api/agent/channels': (body) =>
+                Response.json(
+                    (body as { name: string }).name === 'retries'
+                        ? { channel, message, state: 'sent' }
+                        : { channel, state: 'exists' }
+                ),
+        });
+
+        const started = await run.tools.bash(
+            'toolu_started',
+            { command: "haus channel create retries --with @sentry <<< 'Why twice?'" },
+            live()
+        );
+        const taken = await run.tools.bash(
+            'toolu_taken',
+            { command: "haus channel create taken <<< 'Hello'" },
+            live()
+        );
+
+        expect([started.isError, taken.isError]).toEqual([false, false]);
+        expect(await run.tools.settle()).toMatchObject({
+            sendCount: 1,
+            sends: [{ chatId: 'cht_retries', done: false }],
+        });
+    });
+
     test('a haus flag naming a machine path reads it through a file-read invocation first', async () => {
         const { run, server } = await startedRun();
 
