@@ -1,16 +1,11 @@
 import type { AddressedReason } from '@haus/api';
 import { and, eq, isNull } from 'drizzle-orm';
+import { listChannelCaptains } from '../channels/channel-members.ts';
 import { mentionedAgentIds } from '../chats/reply-subscriptions.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, chatsTable } from '../postgres/schema.ts';
 import { chatTaskJoin, chatTasksTable } from '../tasks/task-chat-project.ts';
-import {
-    type HearingPlace,
-    hearersOf,
-    hears,
-    listHearingCandidates,
-    readHearingPlace,
-} from './hearing.ts';
+import { type HearingPlace, hears, listHearingCandidates } from './hearing.ts';
 import { readInlineReplyChain } from './inline-reply-recipients.ts';
 import { openMentionedReads, readOpenTask, readTaskFollows } from './task-recipients.ts';
 
@@ -52,20 +47,19 @@ export async function planAgentMessageRecipients(db: HausDatabase, input: PlanIn
               )
             : [];
     }
-    const projectId = chat.kind === 'task' ? chat.taskProjectId : input.chatId;
-    if (!projectId) {
-        return [] satisfies AgentMessageRecipientPlan[];
+    if (chat.kind === 'channel') {
+        return await planChannelRecipients(db, input);
     }
-    return chat.kind === 'task'
-        ? await planTaskRecipients(db, input, projectId)
-        : await planChannelRecipients(db, input, projectId);
+    return chat.taskProjectId ? await planTaskRecipients(db, input, chat.taskProjectId) : [];
 }
 
-async function planChannelRecipients(db: HausDatabase, input: PlanInput, projectId: string) {
+async function planChannelRecipients(db: HausDatabase, input: PlanInput) {
     const chain = input.messageId
         ? await readInlineReplyChain(db, { ...input, messageId: input.messageId })
         : null;
-    const candidates = await listPlaceCandidates(db, input, { captainId: null, projectId });
+    const candidates = (await listChannelCaptains(db, input)).filter(
+        (agent) => agent.id !== input.authorAgentId
+    );
     return heardRecipients(candidates, {
         follows: chain ?? new Map(),
         mentioned: mentionedAgentIds(input.content, candidates),
@@ -75,10 +69,11 @@ async function planChannelRecipients(db: HausDatabase, input: PlanInput, project
 
 async function planTaskRecipients(db: HausDatabase, input: PlanInput, projectId: string) {
     const task = await readOpenTask(db, input);
-    const candidates = await listPlaceCandidates(db, input, {
-        captainId: task?.captainId ?? null,
-        projectId,
-    });
+    const candidates = (await listHearingCandidates(db, input.serverId)).filter(
+        (agent) =>
+            agent.id !== input.authorAgentId &&
+            (agent.homeProjectId === projectId || agent.id === task?.captainId)
+    );
     const mentioned = mentionedAgentIds(input.content, candidates);
     const follows = await readTaskFollows(db, input);
     await openMentionedReads(
@@ -91,24 +86,6 @@ async function planTaskRecipients(db: HausDatabase, input: PlanInput, projectId:
             ? await activeAddressedRecipient(db, input.serverId, task.agentId, 'task_chat')
             : [];
     return [...taskAgent, ...heardRecipients(candidates, { follows, mentioned, place: 'task' })];
-}
-
-async function listPlaceCandidates(
-    db: HausDatabase,
-    input: PlanInput,
-    place: { captainId: string | null; projectId: string }
-) {
-    const everyone = await listHearingCandidates(db, input.serverId);
-    const hearers = new Set(
-        hearersOf(
-            everyone,
-            await readHearingPlace(db, { projectId: place.projectId, serverId: input.serverId })
-        )
-    );
-    return everyone.filter(
-        (agent) =>
-            agent.id !== input.authorAgentId && (hearers.has(agent) || agent.id === place.captainId)
-    );
 }
 
 function heardRecipients(

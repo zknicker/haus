@@ -117,10 +117,15 @@ export function conversationsSql(runner: ResolvedRunner) {
         join agents me on me.server_id = chats.server_id and me.id = ${agentId}
         left join tasks chat_task
             on chat_task.server_id = chats.server_id and chat_task.chat_id = chats.id
-        left join chats project
+        left join projects project
             on project.server_id = chat_task.server_id and project.id = chat_task.project_id
         cross join lateral (
-            select chats.kind = 'channel' and chats.id <> me.home_project_id as outside
+            select chats.kind = 'channel' and not exists (
+                select 1 from channel_members member
+                where member.server_id = chats.server_id
+                  and member.chat_id = chats.id
+                  and member.agent_id = ${agentId}
+            ) as outside
         ) place
         cross join lateral (
             select coalesce((
@@ -132,7 +137,7 @@ export function conversationsSql(runner: ResolvedRunner) {
         ) position
         cross join lateral (
             select
-                -- A channel outside the home lists only what reached the Agent, so never scan its backlog.
+                -- A channel the Agent is not in lists only what reached the Agent, so never scan its backlog.
                 case when place.outside then 0 else (
                     select count(*)::integer from chat_messages unread
                     where unread.server_id = chats.server_id
@@ -191,7 +196,6 @@ export function conversationsSql(runner: ResolvedRunner) {
                     and follow.followed
               )
           )
-          and (chats.kind in ('channel', 'captain') or project.kind = 'channel')
           and case when place.outside then counts.heard > 0 else counts.unread > 0 end
     `;
 }

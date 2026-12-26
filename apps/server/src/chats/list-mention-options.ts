@@ -5,7 +5,8 @@ import {
     type MentionOption,
 } from '@haus/api';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
-import { listHearers } from '../agent-delivery/hearing.ts';
+import { listHearers, listHearingCandidates } from '../agent-delivery/hearing.ts';
+import { listChannelCaptains } from '../channels/channel-members.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, computersTable } from '../postgres/schema.ts';
 import { listServerMembers } from '../servers/list-members.ts';
@@ -157,15 +158,17 @@ async function listChatMentionAgentIds(
         const ids = chat.captainAgentId ? [chat.captainAgentId] : [];
         return { participantAgentIds: ids, skillAgentIds: ids };
     }
-    const projectId = chat.kind === 'task' ? chat.taskProjectId : chat.id;
-    if (!projectId) {
-        return { participantAgentIds: [], skillAgentIds: [] };
+    if (chat.kind === 'channel') {
+        const everyone = await listHearingCandidates(db, input.serverId);
+        const members = await listChannelCaptains(db, input);
+        return {
+            participantAgentIds: everyone.map((agent) => agent.id),
+            skillAgentIds: members.map((agent) => agent.id),
+        };
     }
-    const agents = await listHearers(db, { projectId, serverId: input.serverId });
-    return {
-        participantAgentIds: agents.map((agent) => agent.id),
-        skillAgentIds: agents
-            .filter((agent) => agent.homeProjectId === projectId)
-            .map((agent) => agent.id),
-    };
+    const captains = chat.taskProjectId
+        ? await listHearers(db, { projectId: chat.taskProjectId, serverId: input.serverId })
+        : [];
+    const ids = captains.map((agent) => agent.id);
+    return { participantAgentIds: ids, skillAgentIds: ids };
 }

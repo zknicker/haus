@@ -1,11 +1,7 @@
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
-import { listHearers } from '../agent-delivery/hearing.ts';
+import { listChannelCaptains } from '../channels/channel-members.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import {
-    agentsTable,
-    channelParticipantsTable,
-    serverMembershipsTable,
-} from '../postgres/schema.ts';
+import { agentsTable, channelMembersTable, serverMembershipsTable } from '../postgres/schema.ts';
 
 export async function readRoutingAgents(
     db: HausDatabase,
@@ -13,8 +9,8 @@ export async function readRoutingAgents(
     chatId: string,
     mentionedAgentIds: readonly string[] = []
 ) {
-    const hearers = await listHearers(db, { projectId: chatId, serverId });
-    const agentIds = [...new Set([...hearers.map((agent) => agent.id), ...mentionedAgentIds])];
+    const captains = await listChannelCaptains(db, { chatId, serverId });
+    const agentIds = [...new Set([...captains.map((agent) => agent.id), ...mentionedAgentIds])];
     if (agentIds.length === 0) {
         return [];
     }
@@ -40,22 +36,22 @@ export async function readRoutingAgents(
 
 export async function readChannelHumanIds(db: HausDatabase, serverId: string, chatId: string) {
     const rows = await db
-        .select({ userId: channelParticipantsTable.userId })
-        .from(channelParticipantsTable)
+        .select({ userId: serverMembershipsTable.userId })
+        .from(channelMembersTable)
         .innerJoin(
             serverMembershipsTable,
             and(
-                eq(serverMembershipsTable.serverId, channelParticipantsTable.serverId),
-                eq(serverMembershipsTable.userId, channelParticipantsTable.userId)
+                eq(serverMembershipsTable.serverId, channelMembersTable.serverId),
+                eq(serverMembershipsTable.userId, channelMembersTable.userId)
             )
         )
         .where(
             and(
-                eq(channelParticipantsTable.serverId, serverId),
-                eq(channelParticipantsTable.chatId, chatId),
+                eq(channelMembersTable.serverId, serverId),
+                eq(channelMembersTable.chatId, chatId),
                 isNull(serverMembershipsTable.revokedAt)
             )
         )
-        .orderBy(asc(channelParticipantsTable.userId));
+        .orderBy(asc(serverMembershipsTable.userId));
     return rows.map((row) => row.userId);
 }

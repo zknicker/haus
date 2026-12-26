@@ -30,8 +30,8 @@ export async function readPushMessage(
             message.author_user_id as "authorUserId",
             message.chat_id as "chatId",
             message.content,
-            coalesce(project.id, chat.id) as "conversationChatId",
-            coalesce(project.kind, chat.kind) as "conversationKind",
+            chat.id as "conversationChatId",
+            case chat.kind when 'task' then 'channel' else chat.kind end as "conversationKind",
             coalesce(project.name, chat.name, captain.display_name) as "conversationName",
             array_remove(
                 array[chat.dm_member_one_user_id, chat.dm_member_two_user_id],
@@ -43,7 +43,7 @@ export async function readPushMessage(
         from chat_messages message
         join chats chat on chat.server_id = message.server_id and chat.id = message.chat_id
         left join tasks task on task.server_id = chat.server_id and task.chat_id = chat.id
-        left join chats project
+        left join projects project
             on project.server_id = task.server_id and project.id = task.project_id
         left join agents agent
             on agent.server_id = message.server_id and agent.id = message.author_agent_id

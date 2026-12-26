@@ -1,7 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { AgentTargetError, resolveAgentTarget } from '../agent-api/resolve-target.ts';
-import { isHearer } from '../agent-delivery/hearing.ts';
 import { deleteQueuedInlineReplyItems } from '../agent-delivery/inline-reply-queue.ts';
+import { isChannelMember } from '../channels/channel-members.ts';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentMessageFollowsTable, chatMessagesTable, chatsTable } from '../postgres/schema.ts';
@@ -118,7 +118,7 @@ async function unfollowInlineReply(
                 eq(agentMessageFollowsTable.agentId, runner.agentId)
             )
         );
-    if (kind === 'channel' && (await isHearer(db, runner, chatId))) {
+    if (kind === 'channel' && (await isChannelMember(db, { ...runner, chatId }))) {
         return;
     }
     await deleteQueuedInlineReplyItems(db, {

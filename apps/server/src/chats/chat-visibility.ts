@@ -42,10 +42,9 @@ export function visibleChats(userId: string) {
 
 export function followedChats(userId: string) {
     return sql`(
-        ${chatsTable.kind} not in ('captain', 'channel')
-        or (
-            ${chatsTable.kind} = 'captain'
-            and exists (
+        (
+            ${chatsTable.kind} <> 'captain'
+            or exists (
                 select 1
                 from captain_chat_members captain_member
                 where captain_member.server_id = ${chatsTable.serverId}
@@ -54,15 +53,19 @@ export function followedChats(userId: string) {
                     and captain_member.subscribed
             )
         )
-        or (
-            ${chatsTable.kind} = 'channel'
-            and exists (
-                select 1
-                from channel_members channel_member
-                where channel_member.server_id = ${chatsTable.serverId}
-                    and channel_member.chat_id = ${chatsTable.id}
-                    and channel_member.user_id = ${userId}
-            )
+        and ${joinedChats(userId)}
+    )`;
+}
+
+export function joinedChats(userId: string) {
+    return sql`(
+        ${chatsTable.kind} <> 'channel'
+        or exists (
+            select 1
+            from channel_members channel_member
+            where channel_member.server_id = ${chatsTable.serverId}
+                and channel_member.chat_id = ${chatsTable.id}
+                and channel_member.user_id = ${userId}
         )
     )`;
 }

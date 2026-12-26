@@ -82,8 +82,7 @@ export const pushNotificationConversationSchema = z.discriminatedUnion('kind', [
  * Notification from `sender` and `conversation`; the plain alert is the
  * fallback when it cannot. `taskId` and
  * `taskShortId` are non-null exactly when the message is in a Task's own Chat,
- * which is then `chatId` under its origin Channel
- * `conversationChatId`, so a tap opens the Task. `reason` is
+ * so a tap opens the Task; `conversation` then names its Project. `reason` is
  * why the message notifies the human (`messageNotificationReason`); the
  * extension maps it to Focus donation metadata (`mention`, `reply`).
  */

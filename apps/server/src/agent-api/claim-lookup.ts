@@ -25,7 +25,9 @@ export async function requireClaimAssigneeInLane(
     const isMember = lane?.members.some((agent) => agent.id === input.agentId);
     if (isCaptain && !isMember) {
         throw new AgentClaimError(
-            `@${input.handle} works in another Project, so a claim here can't go to it. File an Issue on its Project's board instead.`
+            lane?.kind === 'channel'
+                ? `@${input.handle} isn't in #${lane.name}, so a claim here can't go to it. Add it first: haus channel add "#${lane.name}" @${input.handle}.`
+                : `@${input.handle} works in another Project, so a claim here can't go to it. File an Issue on its Project's board instead.`
         );
     }
 }

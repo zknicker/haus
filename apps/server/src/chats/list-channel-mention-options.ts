@@ -16,8 +16,6 @@ export async function listChannelMentionOptions(
 
     const rows = await db
         .select({
-            color: chatsTable.color,
-            icon: chatsTable.icon,
             id: chatsTable.id,
             name: chatsTable.name,
         })
@@ -44,7 +42,6 @@ export async function listChannelMentionOptions(
                     insertText: `#${chat.name}`,
                     kind: 'chat',
                     label: chat.name,
-                    metadata: { chatColor: chat.color, chatIcon: chat.icon },
                     projection: 'chat-reference',
                     sourceLabel: 'Channels',
                 }) satisfies MentionOption
