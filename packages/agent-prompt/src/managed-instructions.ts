@@ -8,9 +8,9 @@ import {
     mentionsSection,
 } from './communication-style-instructions.ts';
 import {
+    channelsSection,
     claimsSection,
     messagingSection,
-    projectsSection,
     readingHistorySection,
     sendingMessagesSection,
 } from './conversation-instructions.ts';
@@ -55,7 +55,7 @@ export function renderAgentInstructions(input: AgentPromptRenderInput) {
         messagingSection(handle),
         sendingMessagesSection(handle),
         readingHistorySection(handle),
-        projectsSection,
+        channelsSection,
         claimsSection,
         remindersSection,
         triggersSection,

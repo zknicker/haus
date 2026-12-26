@@ -44,11 +44,13 @@ test('an idle pickup keeps routine progress on the Issue and Task', () => {
         [{ ...assignment, pickup: { channelId: 'cht_tech', channelName: 'tech' } }],
         'captain'
     );
-    expect(guidance).toContain('idle pickup');
-    expect(guidance).toContain('GEN-12 is an idle pickup in #tech');
+    expect(guidance).toContain('GEN-12 is an idle pickup.');
     expect(guidance).toContain('haus issue wait GEN-12');
     expect(guidance).toContain('routine progress on GEN-12 and its linked Task');
-    expect(guidance).toContain('Post in #tech only when others need to act or change plans');
+    expect(guidance).toContain(
+        'Post in your Captain chat only when a person needs to act or change plans'
+    );
+    expect(guidance).not.toContain('#');
 });
 
 test('an event run quotes a comment and names state changes and closed sub-issues', () => {

@@ -1,9 +1,11 @@
 import type { AddressedReason, ChatMessageReply } from '@haus/api';
+import type { AskedIn } from './asked-in-format.ts';
 
 export interface AgentInboxItem {
     /** This item names the Agent personally: a DM, an @mention, a Jev routing, or a sole Agent. */
     addressed?: boolean;
     addressedReason?: AddressedReason;
+    askedIn?: AskedIn;
     chatId: string;
     claim?: {
         assigneeAgentId: string | null;

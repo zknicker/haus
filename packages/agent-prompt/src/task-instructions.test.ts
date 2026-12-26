@@ -91,7 +91,7 @@ test('separate work is separate Tasks, started only in the home Project', () => 
 
 test('a question for another Captain carries its message, and the answer goes back to that chat', () => {
     expect(crew).toContain(
-        '`haus issue create --project <KEY> --assignee @<captain> --target <chat> --from <shortid>`'
+        'Work for another Captain goes on an Issue in its Project (`haus issue create --project <KEY> --assignee @<captain> --target <chat> --from <shortid>`, Manual topic `issues`), and talking goes in a channel.'
     );
     expect(crew).toContain(
         'The assignment notifies them and their comments reach you with the message you filed it for. The person who asked is waiting there, not on the Issue, so post the answer in that chat.'
