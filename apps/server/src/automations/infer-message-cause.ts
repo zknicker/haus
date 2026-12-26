@@ -1,5 +1,6 @@
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { findAgentMessage } from '../agent-api/message-read.ts';
+import { listWaitingAsks } from '../agent-delivery/asked-in.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentInboxTable, chatMessagesTable, chatsTable } from '../postgres/schema.ts';
 import {
@@ -44,7 +45,11 @@ export async function resolveAgentMessageCause(
 
 export async function inferMessageCause(db: HausDatabase, input: RunPost) {
     const served = await db
-        .select({ dedupeKey: agentInboxTable.dedupeKey, chatId: agentInboxTable.chatId })
+        .select({
+            chatId: agentInboxTable.chatId,
+            dedupeKey: agentInboxTable.dedupeKey,
+            id: agentInboxTable.id,
+        })
         .from(agentInboxTable)
         .where(
             and(
@@ -53,33 +58,33 @@ export async function inferMessageCause(db: HausDatabase, input: RunPost) {
                 eq(agentInboxTable.runId, input.runId),
                 isNotNull(agentInboxTable.servedAt)
             )
-        )
-        .limit(2);
+        );
+    if (served.every((item) => item.dedupeKey.startsWith('msg_'))) {
+        return await inferAskedMessage(db, input, served);
+    }
     const [item] = served;
-    if (!item || served.length !== 1) {
-        return undefined;
-    }
-    if (item.dedupeKey.startsWith('msg_')) {
-        return await inferAskedMessage(db, input, item.dedupeKey);
-    }
-    return item.chatId === input.chatId && isFireIdentity(item.dedupeKey)
+    return item && served.length === 1 && item.chatId === input.chatId && isFire(item.dedupeKey)
         ? await inferFire(db, input, item.dedupeKey)
         : undefined;
 }
 
-async function inferAskedMessage(db: HausDatabase, input: RunPost, messageId: string) {
-    const [channel] = await db
-        .select({ id: chatsTable.id })
-        .from(chatsTable)
-        .where(
-            and(
-                eq(chatsTable.serverId, input.serverId),
-                eq(chatsTable.id, input.chatId),
-                eq(chatsTable.kind, 'channel')
-            )
-        )
-        .limit(1);
-    if (!channel) {
+async function inferAskedMessage(
+    db: HausDatabase,
+    input: RunPost,
+    items: { dedupeKey: string; id: string }[]
+) {
+    if (items.length === 0 || !(await isChannel(db, input))) {
+        return undefined;
+    }
+    const waiting = await listWaitingAsks(
+        db,
+        items.map((item) => item.id)
+    );
+    const askedByItem = new Map(waiting.map((ask) => [ask.item_id, ask.asked_message_id]));
+    const [messageId, ...others] = new Set(
+        items.map((item) => askedByItem.get(item.id) ?? item.dedupeKey)
+    );
+    if (!messageId || others.length > 0) {
         return undefined;
     }
     const [asked] = await db
@@ -95,6 +100,21 @@ async function inferAskedMessage(db: HausDatabase, input: RunPost, messageId: st
               source: askedMessageCause(asked),
           } satisfies AttributedMessageCause)
         : undefined;
+}
+
+async function isChannel(db: HausDatabase, input: { chatId: string; serverId: string }) {
+    const [channel] = await db
+        .select({ id: chatsTable.id })
+        .from(chatsTable)
+        .where(
+            and(
+                eq(chatsTable.serverId, input.serverId),
+                eq(chatsTable.id, input.chatId),
+                eq(chatsTable.kind, 'channel')
+            )
+        )
+        .limit(1);
+    return channel !== undefined;
 }
 
 async function inferFire(db: HausDatabase, input: RunPost, fireId: string) {
@@ -115,7 +135,7 @@ async function inferFire(db: HausDatabase, input: RunPost, fireId: string) {
     }
 }
 
-function isFireIdentity(dedupeKey: string) {
+function isFire(dedupeKey: string) {
     return (
         (dedupeKey.startsWith('trf_') && !dedupeKey.startsWith('trf_insight_')) ||
         dedupeKey.startsWith('rmf_')

@@ -40,7 +40,7 @@ export async function readAskedIn(
     return askedIn;
 }
 
-async function listWaitingAsks(db: HausDatabase, itemIds: string[]) {
+export async function listWaitingAsks(db: HausDatabase, itemIds: string[]) {
     return (await db.execute(sql`
         select distinct on (${agentInboxTable.id})
             ${agentInboxTable.id} as item_id,
