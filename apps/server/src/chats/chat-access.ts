@@ -29,7 +29,7 @@ export class ChatAccessDeniedError extends Error {
 
 export class ChatArchivedError extends Error {
     constructor() {
-        super('This channel is archived. Restore it before adding new work.');
+        super('This Project is archived. Restore it before adding new work.');
         this.name = 'ChatArchivedError';
     }
 }
@@ -95,7 +95,6 @@ export async function requireChatWritable(
 ) {
     const [chat] = await db
         .select({
-            archivedAt: chatsTable.archivedAt,
             taskProjectArchivedAt: chatProjectsTable.archivedAt,
             taskProjectDeletedAt: chatProjectsTable.deletedAt,
         })
@@ -167,8 +166,8 @@ export async function findChatAccess(
         : null;
 }
 
-function assertChatWritable(chat: { archivedAt: Date | null; taskProjectArchivedAt: Date | null }) {
-    if (chat.archivedAt || chat.taskProjectArchivedAt) {
+function assertChatWritable(chat: { taskProjectArchivedAt: Date | null }) {
+    if (chat.taskProjectArchivedAt) {
         throw new ChatArchivedError();
     }
 }

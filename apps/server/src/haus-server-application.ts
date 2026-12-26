@@ -10,7 +10,7 @@ import { openArtifactStorage } from './artifacts/startup.ts';
 import { openAttachmentRoot } from './attachments/attachment-root.ts';
 import { reconcileAttachments } from './attachments/reconcile-attachments.ts';
 import { AvatarImageService, OpenAiAvatarImageProvider } from './avatar-generation/index.ts';
-import { purgeDeletedChannels } from './chats/channel-lifecycle.ts';
+import { purgeDeletedChannels } from './channels/delete-channel.ts';
 import { startLiveSocket } from './computer-use/live-socket.ts';
 import { ComputerConnections } from './computers/connections.ts';
 import { startComputerAttachmentSocket } from './computers/socket.ts';

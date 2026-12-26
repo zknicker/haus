@@ -1,6 +1,8 @@
 import { createRouter } from '../trpc.ts';
+import { addChannelMembersProcedure } from './add-channel-members.ts';
 import { archiveChannelProcedure } from './archive-channel.ts';
 import { setCaptainChatMembershipProcedure } from './captain-chat-membership.ts';
+import { createChannelProcedure } from './create-channel.ts';
 import { deleteChannelProcedure } from './delete-channel.ts';
 import { listChatEngagementsProcedure } from './engagements.ts';
 import { ensureDmProcedure } from './ensure-dm.ts';
@@ -21,15 +23,18 @@ import { onChatReadProcedure } from './on-read.ts';
 import { onChatThoughtProcedure } from './on-thought.ts';
 import { publishCompositionProcedure } from './publish-composition.ts';
 import { reactToChatMessageProcedure } from './react.ts';
+import { removeChannelMemberProcedure } from './remove-channel-member.ts';
+import { renameChannelProcedure } from './rename-channel.ts';
 import { searchChatMessagesProcedure } from './search.ts';
 import { sendChatMessageProcedure } from './send.ts';
 import { unarchiveChannelProcedure } from './unarchive-channel.ts';
 import { unreadChatCountProcedure } from './unread-chat-count.ts';
 import { listUnreadPreviewsProcedure } from './unread-previews.ts';
-import { updateAllChannelProcedure } from './update-all-channel.ts';
 
 export const chatRouter = createRouter({
+    addChannelMembers: addChannelMembersProcedure,
     archiveChannel: archiveChannelProcedure,
+    createChannel: createChannelProcedure,
     deleteChannel: deleteChannelProcedure,
     engagements: listChatEngagementsProcedure,
     ensureDm: ensureDmProcedure,
@@ -50,11 +55,12 @@ export const chatRouter = createRouter({
     onRead: onChatReadProcedure,
     publishComposition: publishCompositionProcedure,
     react: reactToChatMessageProcedure,
+    removeChannelMember: removeChannelMemberProcedure,
+    renameChannel: renameChannelProcedure,
     search: searchChatMessagesProcedure,
     send: sendChatMessageProcedure,
     setCaptainChatMembership: setCaptainChatMembershipProcedure,
     unarchiveChannel: unarchiveChannelProcedure,
     unreadChatCount: unreadChatCountProcedure,
     unreadPreviews: listUnreadPreviewsProcedure,
-    updateAllChannel: updateAllChannelProcedure,
 });
