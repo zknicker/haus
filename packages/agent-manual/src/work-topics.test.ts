@@ -113,7 +113,7 @@ test('the issues topic teaches the queue, claiming, and explicit state edits', (
         "In your Project's Tasks you hear what @mentions you, the claims assigned to you, and what you follow"
     );
     expect(getManualTopic('inbox')?.body).toContain(
-        'you post only in your Project, your Captain chat, and #all; a post elsewhere is refused (`POST_OUTSIDE_PROJECT`)'
+        "You can read every channel and Task, and post in your Captain chat and the channels you're in."
     );
     expect(getManualTopic('inbox')?.body).toContain(
         'You hear when a turn you asked your crew for ends'
@@ -124,7 +124,9 @@ test('another Project is asked by an assigned Issue on its board, with no @menti
     const body = getManualTopic('issues')?.body ?? '';
     expect(body).toContain('haus issue create --project TECH --assignee @forge');
     expect(body).toContain('every update on the Issue then names it');
-    expect(body).toContain('`haus channel members "#tech"` lists its Captains with what each owns');
+    expect(body).toContain(
+        '`haus server info --projects` names its Captains and `--agents` says what each owns'
+    );
     expect(body).toContain('whether the work is already tracked');
     expect(body).toContain('The assignment notifies them, so no @mention or message is needed');
     expect(body).toContain('Filing subscribes you');
@@ -137,8 +139,9 @@ test('another Project is asked by an assigned Issue on its board, with no @menti
     ]) {
         expect(body).toContain(code);
     }
-    expect(getManualTopic('channel')?.body).toContain('`MENTION_OUTSIDE_PROJECT`');
-    expect(getManualTopic('channel')?.body).not.toContain('post in every channel');
+    expect(getManualTopic('channel')?.body).toContain(
+        'work someone should track is an Issue (see issues)'
+    );
 });
 
 test('work split for other Agents is Issues; a claim stays inside the conversation', () => {
