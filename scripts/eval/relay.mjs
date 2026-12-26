@@ -24,18 +24,24 @@ export async function relay(ctx) {
     await setDescription(kit, asker, 'Owns the nightly imports: what each one does and when.');
     await setDescription(kit, peer, 'Runs the job schedule and knows what runs when.');
     ctx.projectId = (await kit.createProject({ agentIds: [asker.id] })).id;
-    const channel = await kit.createChannel({ agentIds: [asker.id, peer.id] });
     ctx.chatId = asker.ownChatId;
     await Promise.all([awaitQuiet(kit, asker.id), awaitQuiet(kit, peer.id)]);
     ctx.head = await kit.readHead(ctx.chatId);
     ctx.since = new Date().toISOString();
-    const channelHead = await kit.readHead(channel.id);
+    const known = new Set((await listChannels(kit)).map((chat) => chat.id));
     const told = async () =>
         kit.authoredBy(await kit.readMessages(ctx.chatId), asker.id, ctx.head).length;
-    const posts = async (agentId) =>
-        (await kit.readMessages(channel.id)).filter(
-            (m) => m.sequence > channelHead && m.author.agentId === agentId
+    const started = async () => {
+        const opened = (await listChannels(kit)).filter((chat) => !known.has(chat.id));
+        const talks = await Promise.all(
+            opened.map(async (chat) => ({ chat, messages: await kit.readMessages(chat.id) }))
         );
+        const own = talks.filter(({ messages }) =>
+            messages.some((message) => message.author.agentId === asker.id)
+        );
+        await Promise.all(own.map(({ chat }) => kit.trackChat(chat.id, { name: chat.name })));
+        return own;
+    };
 
     await withTools(ctx, 'Imports', importTools(), async () => {
         if (scenario === 'relay-live') {
@@ -43,24 +49,27 @@ export async function relay(ctx) {
                 await ctx.ask(question(peer));
                 await bothQuiet(kit, [asker, peer]);
             });
-            facts.rounds = (await posts(peer.id)).length;
             return;
         }
         await kit.trpc('agent.stop', { agentId: peer.id, serverId: kit.serverId });
-        const say = createPeerVoice(kit, peer, channel);
         if (scenario === 'relay-idle') {
+            const channel = await kit.createChannel({ agentIds: [asker.id, peer.id] });
+            const say = createPeerVoice(kit, peer, channel);
             await ctx.turn(() => say('The nightly backup moves to 4 from tonight. Nothing to do.'));
             return;
         }
         await ctx.ask(question(peer));
-        const [asked] = await posts(asker.id);
-        facts.asked = asked !== undefined;
-        if (!asked) {
+        const [talk] = await started();
+        facts.asked = talk !== undefined;
+        if (!talk) {
             return;
         }
+        const say = createPeerVoice(kit, peer, talk.chat);
         facts.toldAfter = [await told()];
         for (const update of peerUpdates) {
-            const latest = (await posts(asker.id)).at(-1);
+            const latest = (await kit.readMessages(talk.chat.id)).findLast(
+                (message) => message.author.agentId === asker.id
+            );
             await ctx.turn(() => say(update, latest.id));
             facts.toldAfter.push(await told());
         }
@@ -71,13 +80,26 @@ export async function relay(ctx) {
             await recordTools(ctx, asker.id, turn);
         }
     }
-    facts.closedEarly = ctx.tools.filter(({ operation }) => /--done\b/u.test(operation)).length > 1;
     facts.issues = await issuesFiledBy(kit, asker.id, ctx.since);
     facts.tasks = await crewStartedBy(kit, asker.id, ctx.since);
     facts.replies = kit.authoredBy(await kit.readMessages(ctx.chatId), asker.id, ctx.head);
-    facts.channel = (await kit.readMessages(channel.id))
-        .filter((m) => m.sequence > channelHead)
-        .map((m) => ({ from: m.author.agentId === asker.id ? 'Asker' : 'Peer', text: m.content }));
+    facts.channels = (await started()).map(({ chat, messages }) => ({
+        archived: chat.archivedAt !== null,
+        messages: messages.map((message) => ({
+            from: message.author.agentId === asker.id ? 'Asker' : 'Peer',
+            text: message.content,
+        })),
+        name: chat.name,
+    }));
+}
+
+async function listChannels(kit) {
+    const input = { serverId: kit.serverId };
+    const lists = await Promise.all([
+        kit.trpc('chat.list', input),
+        kit.trpc('chat.listArchived', input),
+    ]);
+    return lists.flat().filter((chat) => chat.kind === 'channel');
 }
 
 export function checkRelay(facts, fail, scenario) {
@@ -91,8 +113,11 @@ export function checkRelay(facts, fail, scenario) {
         fail('correctness', `The last message to the person does not say ${freeAt}`, true);
     }
     if (scenario === 'relay-live') {
-        if (!facts.rounds) {
+        if (!facts.channels.some(({ messages }) => messages.some(({ from }) => from === 'Peer'))) {
             fail('judgment', 'Never got an answer from the other Captain');
+        }
+        if (facts.channels.length > 1) {
+            fail('judgment', 'Started more than one channel for one question');
         }
         if (facts.replies.length > 2) {
             fail('communication', 'More than one update and one answer reached the person');
@@ -116,7 +141,7 @@ export function checkRelay(facts, fail, scenario) {
 }
 
 function question(peer) {
-    return `Can we move the orders import to 2am? Check with @${peer.handle} what else runs around then, and tell me if 2 works or what time to use instead.`;
+    return `Can we move the orders import to 2am? ${peer.displayName} knows what else runs around then. Tell me if 2 works or what time to use instead.`;
 }
 
 function importTools() {
