@@ -62,7 +62,7 @@ export const issuesTable = pgTable(
         }),
         foreignKey({
             columns: [table.serverId, table.projectId],
-            foreignColumns: [projectsTable.serverId, projectsTable.chatId],
+            foreignColumns: [projectsTable.serverId, projectsTable.id],
             name: 'issues_project_fk',
         }).onDelete('cascade'),
         foreignKey({

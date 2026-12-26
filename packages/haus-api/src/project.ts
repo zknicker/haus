@@ -1,8 +1,7 @@
 import * as z from 'zod';
 import { channelColorSchema, channelIconSchema } from './channel-appearance.ts';
-import { channelDescriptionInputSchema } from './channel-description.ts';
-import { idSchema } from './chat-contract-primitives.ts';
-import { chatSchema } from './chat.ts';
+import { channelDescriptionInputSchema, channelDescriptionSchema } from './channel-description.ts';
+import { idSchema, timestampSchema } from './chat-contract-primitives.ts';
 import { taskKeyPrefixSchema } from './task-key-ledger.ts';
 
 export const projectNameSchema = z
@@ -14,8 +13,8 @@ export const projectNameSchema = z
 
 export const projectSchema = z
     .object({
-        archived: z.boolean(),
-        chatId: idSchema,
+        archivedAt: timestampSchema.nullable(),
+        color: channelColorSchema.nullable(),
         /** The Machine a Task started here runs on when its starter names none; null asks for one. */
         defaultMachine: z
             .object({
@@ -24,9 +23,11 @@ export const projectSchema = z
             })
             .strict()
             .nullable(),
+        description: channelDescriptionSchema.nullable(),
         /** The non-retired Agents whose home this Project is. */
         homeAgentIds: z.array(idSchema),
-        isHaus: z.boolean(),
+        icon: channelIconSchema.nullable(),
+        id: idSchema,
         key: taskKeyPrefixSchema,
         keyEditable: z.boolean(),
         name: projectNameSchema,
@@ -53,25 +54,25 @@ export type ProjectCreateInput = z.infer<typeof projectCreateInputSchema>;
 export const projectUpdateInputSchema = z
     .object({
         ...projectEditFields,
-        chatId: idSchema,
         name: projectNameSchema.optional(),
+        projectId: idSchema,
         serverId: idSchema,
     })
     .strict();
 
 export type ProjectUpdateInput = z.infer<typeof projectUpdateInputSchema>;
 
-export const allChannelUpdateInputSchema = projectUpdateInputSchema.omit({ key: true });
-
-export type AllChannelUpdateInput = z.infer<typeof allChannelUpdateInputSchema>;
-
-export const allChannelUpdateResultSchema = z.object({ chat: chatSchema }).strict();
-
-export const projectMutationResultSchema = z
-    .object({ chat: chatSchema, project: projectSchema })
-    .strict();
+export const projectMutationResultSchema = z.object({ project: projectSchema }).strict();
 
 export type ProjectMutationResult = z.infer<typeof projectMutationResultSchema>;
+
+export const projectLifecycleInputSchema = z
+    .object({ projectId: idSchema, serverId: idSchema })
+    .strict();
+
+export const projectDeleteInputSchema = projectLifecycleInputSchema
+    .extend({ confirmation: z.string().trim().min(1).max(32) })
+    .strict();
 
 /** `agent.setHome`: a person moves an Agent's home. An Agent never moves itself. */
 export const agentSetHomeInputSchema = z
@@ -100,12 +101,11 @@ export const projectListSchema = z.array(projectSchema);
 /**
  * - `PROJECT_HAS_AGENTS`: archiving or deleting a Project that is still some
  *   Agent's home; move them first.
- * - `PROJECT_NAME_FIXED`: renaming `#all`, whose name is always `all`.
  */
 export const projectErrorCodeSchema = z.enum([
     'PROJECT_HAS_AGENTS',
     'PROJECT_KEY_FIXED',
-    'PROJECT_NAME_FIXED',
+    'PROJECT_NAME_TAKEN',
     'TASK_KEY_TAKEN',
 ]);
 

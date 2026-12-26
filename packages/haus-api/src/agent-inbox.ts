@@ -87,6 +87,14 @@ export const agentInboxItemSchema = z
         /** This item names the Agent personally: a DM, an @mention, or a committed Jev narrow. */
         addressed: z.boolean().optional(),
         addressedReason: addressedReasonSchema.optional(),
+        /**
+         * This message answers a question this Agent asked because of a person's message: that
+         * message, still waiting. Reaches only the Agent that asked.
+         */
+        askedIn: z
+            .object({ messageId: idSchema, target: z.string().trim().min(1).max(200) })
+            .strict()
+            .optional(),
         /** Canonical Agent API shape cached for Computer-local message checks. */
         message: z.record(z.string(), z.unknown()).optional(),
         mentioned: z.boolean().optional(),

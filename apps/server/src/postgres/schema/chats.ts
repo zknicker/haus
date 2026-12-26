@@ -8,33 +8,47 @@ import {
     primaryKey,
     text,
     timestamp,
+    uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { chatsTable } from './agents-chats-messages.ts';
+import { agentsTable, chatsTable } from './agents-chats-messages.ts';
 import { serverMembershipsTable } from './server-memberships.ts';
 
-export const channelParticipantsTable = pgTable(
-    'channel_participants',
+export const channelMembersTable = pgTable(
+    'channel_members',
     {
+        agentId: text('agent_id'),
         chatId: text('chat_id').notNull(),
         chatKind: text('chat_kind').notNull().default('channel'),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         serverId: text('server_id').notNull(),
-        userId: text('user_id').notNull(),
+        userId: text('user_id'),
     },
     (table) => [
-        primaryKey({ columns: [table.serverId, table.chatId, table.userId] }),
+        uniqueIndex('channel_members_user_key')
+            .on(table.serverId, table.chatId, table.userId)
+            .where(sql`${table.userId} is not null`),
+        uniqueIndex('channel_members_agent_key')
+            .on(table.serverId, table.chatId, table.agentId)
+            .where(sql`${table.agentId} is not null`),
         foreignKey({
             columns: [table.serverId, table.chatId, table.chatKind],
             foreignColumns: [chatsTable.serverId, chatsTable.id, chatsTable.kind],
-            name: 'channel_participants_chat_fk',
+            name: 'channel_members_chat_fk',
         }).onDelete('cascade'),
         foreignKey({
             columns: [table.serverId, table.userId],
             foreignColumns: [serverMembershipsTable.serverId, serverMembershipsTable.userId],
-            name: 'channel_participants_membership_fk',
+            name: 'channel_members_membership_fk',
         }).onDelete('cascade'),
-        index('channel_participants_user_idx').on(table.serverId, table.userId),
-        check('channel_participants_kind', sql`${table.chatKind} = 'channel'`),
+        foreignKey({
+            columns: [table.serverId, table.agentId],
+            foreignColumns: [agentsTable.serverId, agentsTable.id],
+            name: 'channel_members_agent_fk',
+        }).onDelete('cascade'),
+        index('channel_members_user_idx').on(table.serverId, table.userId),
+        index('channel_members_agent_idx').on(table.serverId, table.agentId),
+        check('channel_members_kind', sql`${table.chatKind} = 'channel'`),
+        check('channel_members_shape', sql`num_nonnulls(${table.userId}, ${table.agentId}) = 1`),
     ]
 );
 

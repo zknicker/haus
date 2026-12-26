@@ -260,12 +260,12 @@ test('Project appearance accepts a curated icon name and preset color id, or nul
     ).toEqual({ ...base, color: 'violet', icon: 'RocketIcon', key: 'PLAN' });
     expect(
         projectUpdateInputSchema.parse({
-            chatId: 'cht_1',
             color: null,
             icon: null,
+            projectId: 'cht_1',
             serverId: 'srv_main',
         })
-    ).toEqual({ chatId: 'cht_1', color: null, icon: null, serverId: 'srv_main' });
+    ).toEqual({ color: null, icon: null, projectId: 'cht_1', serverId: 'srv_main' });
 
     expect(() => projectCreateInputSchema.parse({ ...base, color: '#8b5cf6' })).toThrow();
     expect(() => projectCreateInputSchema.parse({ ...base, icon: 'rocket' })).toThrow();
