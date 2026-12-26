@@ -1,4 +1,5 @@
 import { type AnyColumn, and, eq, inArray, sql } from 'drizzle-orm';
+import { creditTaskStartersWithIssues } from '../issues/issue-creator-handover.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
     agentDeliveryTable,
@@ -29,6 +30,7 @@ export async function deleteProjectTasks(
         return { events: [] as PreparedRealtimeEvent[] };
     }
     const taskIds = tasks.map(({ id }) => id);
+    await creditTaskStartersWithIssues(tx, { serverId: input.serverId, taskIds });
     await tx
         .delete(tasksTable)
         .where(and(eq(tasksTable.serverId, input.serverId), inArray(tasksTable.id, taskIds)));
