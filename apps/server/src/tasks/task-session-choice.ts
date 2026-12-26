@@ -104,10 +104,7 @@ async function readProjectMachine(db: Reader, input: { projectId: string; server
         .select({ computerId: projectsTable.defaultTaskComputerId })
         .from(projectsTable)
         .where(
-            and(
-                eq(projectsTable.serverId, input.serverId),
-                eq(projectsTable.chatId, input.projectId)
-            )
+            and(eq(projectsTable.serverId, input.serverId), eq(projectsTable.id, input.projectId))
         )
         .limit(1);
     return project?.computerId ?? null;

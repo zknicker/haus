@@ -20,7 +20,7 @@ export async function requireIssueProject(db: Reader, serverId: string, projectI
     const [project] = await db
         .select({ keyId: projectsTable.taskKeyId })
         .from(projectsTable)
-        .where(and(eq(projectsTable.serverId, serverId), eq(projectsTable.chatId, projectId)))
+        .where(and(eq(projectsTable.serverId, serverId), eq(projectsTable.id, projectId)))
         .limit(1);
     if (!project) {
         throw new IssueInvariantError('An Issue belongs to a Project of this Server.');

@@ -1,9 +1,9 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { chatsTable, tasksTable } from '../postgres/schema.ts';
+import { chatsTable, projectsTable, tasksTable } from '../postgres/schema.ts';
 
 export const chatTasksTable = alias(tasksTable, 'chat_task');
-export const chatProjectsTable = alias(chatsTable, 'chat_project');
+export const chatProjectsTable = alias(projectsTable, 'chat_project');
 
 export const chatTaskJoin = [
     chatTasksTable,
@@ -20,7 +20,7 @@ export const chatProjectJoin = [
 
 const fromLiveTaskProject = sql`
     from tasks project_task
-    join chats project
+    join projects project
         on project.server_id = project_task.server_id
         and project.id = project_task.project_id
     where project_task.server_id = ${chatsTable.serverId}

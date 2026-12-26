@@ -6,32 +6,27 @@ export const messagePlaceColumns = {
     chatId: chatsTable.id,
     chatKind: chatsTable.kind,
     chatName: chatsTable.name,
-    taskProjectId: chatProjectsTable.id,
-    taskProjectName: chatProjectsTable.name,
+    projectName: chatProjectsTable.name,
 };
 
 export interface MessagePlaceRow {
     chatId: string;
     chatKind: 'captain' | 'channel' | 'dm' | 'task';
     chatName: null | string;
-    taskProjectId: null | string;
-    taskProjectName: null | string;
+    projectName: null | string;
 }
 
 export function messagePlaceOf(row: MessagePlaceRow) {
-    if (row.chatKind !== 'task') {
-        return {
-            chatId: row.chatId,
-            chatKind: row.chatKind,
-            chatName: row.chatKind === 'channel' ? row.chatName : null,
-        } satisfies TaskMessagePlace;
-    }
-    if (!row.taskProjectId) {
-        throw new Error(`Task Chat ${row.chatId} has no Project.`);
-    }
     return {
-        chatId: row.taskProjectId,
-        chatKind: 'channel',
-        chatName: row.taskProjectName,
+        chatId: row.chatId,
+        chatKind: row.chatKind,
+        chatName: placeName(row),
     } satisfies TaskMessagePlace;
+}
+
+function placeName(row: MessagePlaceRow) {
+    if (row.chatKind === 'channel') {
+        return row.chatName;
+    }
+    return row.chatKind === 'task' ? row.projectName : null;
 }

@@ -60,7 +60,7 @@ export async function readRunnerSessionPolicy(
             projectsTable,
             and(
                 eq(projectsTable.serverId, tasksTable.serverId),
-                eq(projectsTable.chatId, tasksTable.projectId)
+                eq(projectsTable.id, tasksTable.projectId)
             )
         )
         .leftJoin(
