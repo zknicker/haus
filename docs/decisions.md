@@ -30,8 +30,8 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   Tasks keep the same rule for Captains outside their Project.
 - **The Server records which message a post is for.** A person waits where they asked and never sees
   an answer left in a channel or on an Issue. Captains passed `--from` on fewer than half their
-  Tasks, so a turn that one message started links its posts by itself; with several, only `--from`
-  does.
+  Tasks, so a turn links its own posts to the message that started it, through every follow-up. A turn
+  started by messages about different things links nothing without `--from`.
 - **A new Server starts with no channel, Project or Agent.** There is no setup gate: it would pick a
   model, Device and role before the Owner has any.
 - **A removed member keeps a revoked membership row,** so authorship and DM history stay intact.
