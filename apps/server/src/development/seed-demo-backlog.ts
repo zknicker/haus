@@ -42,7 +42,7 @@ export async function seedDevelopmentBacklog(
         const seed: BacklogSeed = {
             actors: backlogActors(context, tasks),
             labels: await ensureLabels(tx, input),
-            projectId: context.productChatId,
+            projectId: context.productProjectId,
             serverId: input.serverId,
         };
         const issues = await readIssueIds(tx, seed);

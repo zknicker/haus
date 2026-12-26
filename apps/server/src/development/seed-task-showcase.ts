@@ -99,7 +99,7 @@ async function createShowcaseTasks(
     }
     const seeded = await seedDemoTasks(tx, {
         computerId: context.computerId,
-        projectId: context.productChatId,
+        projectId: context.productProjectId,
         serverId: context.serverId,
         tasks: specs.map((spec) => {
             const captainId = spec.captain === 'blippy' ? context.blippyId : context.tinyId;

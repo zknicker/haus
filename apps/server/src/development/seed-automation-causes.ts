@@ -1,12 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { insertMessageCause, resolveMessageCause } from '../automations/message-cause.ts';
+import { createChannel } from '../channels/create-channel.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 import {
-    channelParticipantsTable,
     chatMessagesTable,
-    chatsTable,
     reminderFiresTable,
     remindersTable,
     triggerFiresTable,
@@ -25,24 +24,22 @@ export async function seedDevelopmentAutomationCauses(
 ) {
     await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
-        const [existing] = await tx
-            .select({ id: chatsTable.id })
-            .from(chatsTable)
-            .where(and(eq(chatsTable.serverId, input.serverId), eq(chatsTable.name, 'automations')))
-            .limit(1);
-        if (existing) {
-            return;
-        }
         const context = await findInboxSeedContext(tx, input);
         if (!context) {
             return;
         }
         const { blippyId, serverId, tinyId, userId } = context;
-        const chatId = createOpaqueId('cht');
-        await tx
-            .insert(chatsTable)
-            .values({ id: chatId, kind: 'channel', name: 'automations', serverId });
-        await tx.insert(channelParticipantsTable).values({ chatId, serverId, userId });
+        const channel = await createChannel(tx, {
+            actor: { kind: 'user', userId },
+            agentIds: [blippyId, tinyId],
+            name: 'automations',
+            serverId,
+            userIds: [],
+        });
+        if (!channel.created) {
+            return;
+        }
+        const chatId = channel.chat.id;
 
         const start = Date.now() - 90 * minuteMs;
         const at = (minutes: number) => new Date(start + minutes * minuteMs);
