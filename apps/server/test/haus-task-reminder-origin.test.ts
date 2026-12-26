@@ -36,7 +36,7 @@ beforeAll(async () => {
     });
     await bea.trpc.invitation.accept.mutate({ token });
     await fixture.harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id)
+        insert into channel_members (server_id, chat_id, user_id)
         values (${serverId}, ${fixture.channelId}, ${await fixture.readUserId('user_task_reminder_bea')})
     `;
     const dm = await owner.trpc.chat.send.mutate({
@@ -143,7 +143,7 @@ test('a Task sets reminders only in its own chat', async () => {
         taskChatId,
         false
     );
-    const schedule = async (messageId: string) => {
+    const schedule = async (messageId: string, status: number) => {
         const response = await fetch(
             new URL('/api/agent/reminders/schedule', fixture.harness.url),
             {
@@ -160,10 +160,10 @@ test('a Task sets reminders only in its own chat', async () => {
                 method: 'POST',
             }
         );
-        expect(response.status).toBe(404);
+        expect(response.status).toBe(status);
         return await response.json();
     };
-    expect(await schedule(dmMessageId)).toMatchObject({
+    expect(await schedule(dmMessageId, 404)).toMatchObject({
         code: 'INVALID_TARGET',
         message: 'That message does not exist.',
     });
@@ -173,8 +173,8 @@ test('a Task sets reminders only in its own chat', async () => {
         nonce: 'task-reminder-channel',
         serverId: fixture.serverId,
     });
-    expect(await schedule(channel.message.id)).toMatchObject({
-        code: 'INVALID_TARGET',
-        message: 'A Task sets reminders only in its own chat. Use --target task:<your short id>.',
+    expect(await schedule(channel.message.id, 403)).toMatchObject({
+        code: 'POST_OUTSIDE_CHANNEL',
+        nextAction: 'A Task posts only in its own chat.',
     });
 });

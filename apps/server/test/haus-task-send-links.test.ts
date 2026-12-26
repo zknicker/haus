@@ -1,5 +1,6 @@
 import { beforeAll, expect, test } from 'bun:test';
 import { agentCreationFixture } from './agent-creation.fixture.ts';
+import { createTestChannel } from './channel.fixture.ts';
 import type { JsonObject, JsonValue } from './json-value.ts';
 import { captureAllTopics, publishedSince } from './realtime-capture.ts';
 import { startTestTask } from './task-place.fixture.ts';
@@ -9,11 +10,9 @@ let runner: { token: string };
 let allChatId: string;
 
 beforeAll(async () => {
+    const { owner, serverId } = fixture;
     runner = await fixture.mintRunner('run_task_send_links');
-    const [all] = (await fixture.harness.sql`
-        select id from chats where server_id = ${fixture.serverId} and is_all
-    `) as { id: string }[];
-    allChatId = all?.id ?? '';
+    allChatId = (await createTestChannel(owner, { name: 'all', serverId })).id;
 });
 
 async function createTask(title: string) {

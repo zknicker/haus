@@ -1,5 +1,6 @@
 import { beforeAll, expect, test } from 'bun:test';
 import { agentCreationFixture } from './agent-creation.fixture.ts';
+import { createTestProject } from './project.fixture.ts';
 
 const fixture = agentCreationFixture();
 const studioId = `cmp_${'t'.repeat(16)}`;
@@ -37,7 +38,7 @@ beforeAll(async () => {
 test('removing a Machine archives its Tasks, keeps their agents out of the moves, and frees it', async () => {
     const { task } = await startOn({
         computerId: studioId,
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         requestId: 'req-removal-studio',
     });
     const before = await agentRow(task.agentId ?? '');
@@ -70,21 +71,21 @@ test('removing a Machine archives its Tasks, keeps their agents out of the moves
 });
 
 test('deleting a Project stops its Task sessions before their agents retire', async () => {
-    const project = await fixture.owner.trpc.project.create.mutate({
+    const project = await createTestProject(fixture.owner, {
         key: 'TMP',
         name: 'scratch',
         serverId: fixture.serverId,
     });
     const { task } = await startOn({
         computerId: fixture.computerId,
-        projectId: project.chat.id,
+        projectId: project.id,
         requestId: 'req-removal-project',
     });
     const before = await agentRow(task.agentId ?? '');
 
-    await fixture.owner.trpc.chat.deleteChannel.mutate({
-        chatId: project.chat.id,
+    await fixture.owner.trpc.project.delete.mutate({
         confirmation: 'scratch',
+        projectId: project.id,
         serverId: fixture.serverId,
     });
 

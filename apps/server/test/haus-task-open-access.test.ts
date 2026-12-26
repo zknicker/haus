@@ -1,16 +1,28 @@
 import { beforeAll, expect, test } from 'bun:test';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { agentCreationFixture } from './agent-creation.fixture.ts';
+import { createTestChannel } from './channel.fixture.ts';
+import { createTestProject } from './project.fixture.ts';
 
 const fixture = agentCreationFixture();
 let opsId: string;
+let opsChannelId: string;
 let opsAgentId: string;
 
 beforeAll(async () => {
     const { owner, serverId } = fixture;
-    opsId = (await owner.trpc.project.create.mutate({ key: 'OPS', name: 'ops', serverId })).chat.id;
     opsAgentId = await fixture.createAgent('Opsy', 'opsy');
-    await owner.trpc.agent.setHome.mutate({ agentId: opsAgentId, projectId: opsId, serverId });
+    opsId = (
+        await createTestProject(owner, {
+            homeAgentIds: [opsAgentId],
+            key: 'OPS',
+            name: 'ops',
+            serverId,
+        })
+    ).id;
+    opsChannelId = (
+        await createTestChannel(owner, { agentIds: [opsAgentId], name: 'ops', serverId })
+    ).id;
 });
 
 async function agentCall(runner: { token: string }, path: string, body?: unknown) {
@@ -46,7 +58,7 @@ async function historyContents(runner: { token: string }, target: string) {
     };
 }
 
-test('#ops is home to its own Agent only', async () => {
+test('ops is home to its own Agent only', async () => {
     expect(
         await fixture.harness.sql`
             select id from agents where home_project_id = ${opsId}
@@ -54,7 +66,7 @@ test('#ops is home to its own Agent only', async () => {
     ).toEqual([{ id: opsAgentId }]);
 });
 
-test('an Agent outside #ops reads a filed Task there, but cannot set a reminder on it or archive it', async () => {
+test('an Agent outside ops reads a filed Task there, but cannot set a reminder on it or archive it', async () => {
     const { owner, serverId } = fixture;
     const { task } = await owner.trpc.task.create.mutate({
         projectId: opsId,
@@ -102,7 +114,7 @@ test('an Agent outside #ops reads a filed Task there, but cannot set a reminder 
 });
 
 test('an Agent outside #ops reads #ops and its Tasks but posts in neither', async () => {
-    const opsy = await fixture.mintRunner('run_open_access_opsy', opsAgentId, opsId);
+    const opsy = await fixture.mintRunner('run_open_access_opsy', opsAgentId, opsChannelId);
     const orbit = await fixture.mintRunner('run_open_access_orbit');
     const elsewhere = await humanSend(fixture.channelId, 'The ops dashboard is down');
     const body = {
@@ -113,11 +125,11 @@ test('an Agent outside #ops reads #ops and its Tasks but posts in neither', asyn
         title: 'Restore the ops dashboard',
     };
     expect(await agentCall(opsy, '/api/agent/tasks/start', body)).toMatchObject({
-        body: { code: 'POST_OUTSIDE_PROJECT' },
+        body: { code: 'POST_OUTSIDE_CHANNEL' },
         status: 403,
     });
 
-    const origin = await humanSend(opsId, 'The ops dashboard is down again');
+    const origin = await humanSend(opsChannelId, 'The ops dashboard is down again');
     const home = { ...body, from: origin.message.id, target: '#ops' };
     const first = await agentCall(opsy, '/api/agent/tasks/start', home);
     const started =
@@ -145,7 +157,7 @@ test('an Agent outside #ops reads #ops and its Tasks but posts in neither', asyn
             nonce: 'open-access-orbit-channel',
             target: '#ops',
         })
-    ).toMatchObject({ body: { code: 'POST_OUTSIDE_PROJECT' }, status: 403 });
+    ).toMatchObject({ body: { code: 'POST_OUTSIDE_CHANNEL' }, status: 403 });
     expect(await historyContents(orbit, '%23ops')).toEqual({
         contents: ['The ops dashboard is down again'],
         status: 200,

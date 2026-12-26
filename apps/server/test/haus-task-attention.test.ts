@@ -52,7 +52,7 @@ test('a Captain that follows a Task hears it until it unfollows, and a mention d
 
 async function openTask(name: string, key: string, title: string) {
     const project = await createTestProject(fixture.owner, {
-        agentIds: [fixture.orbitAgentId],
+        homeAgentIds: [fixture.orbitAgentId],
         key,
         name,
         serverId: fixture.serverId,

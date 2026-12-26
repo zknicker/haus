@@ -73,7 +73,7 @@ test('a checkout reaches the Computer with the folder the Server knows', async (
 test("a Task's checkout carries its short id and title, so its branch is haus/<short-id>-<slug>", async () => {
     await addRepo('haus/haus');
     const [project] = await setup.harness.sql<{ id: string }[]>`
-        select chat_id as id from projects where server_id = ${setup.serverId} limit 1`;
+        select id from projects where server_id = ${setup.serverId} limit 1`;
     const task = await seedTaskAgent(setup.harness, {
         captainId: setup.agentId,
         computerId: setup.computerId,

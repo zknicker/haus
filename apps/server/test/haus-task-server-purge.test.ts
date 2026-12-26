@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import type { HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 import { startTestTask } from './task-place.fixture.ts';
 import { taskFixture } from './task.fixture.ts';
 
@@ -20,7 +21,7 @@ afterAll(async () => {
 test('a Server holding real Tasks purges completely', async () => {
     const fixture = taskFixture(harness);
     const agentId = 'agt_task_purge';
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Purged Tasks',
         slug: 'purged-tasks',
     });

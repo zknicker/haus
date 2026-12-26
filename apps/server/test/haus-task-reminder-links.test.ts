@@ -6,7 +6,6 @@ import { snoozeReminder, updateReminder } from '../src/reminders/reschedule.ts';
 import { deleteExpiredReminderHistory } from '../src/reminders/retention-sweep.ts';
 import { getTask } from '../src/tasks/task-list.ts';
 import { findUserById } from '../src/users/haus-user.ts';
-import { ensureCaptainsProject } from './agent-home.fixture.ts';
 import { openCaptainChat } from './captain-chat.fixture.ts';
 import { type NotificationFixture, startNotificationFixture } from './notification.fixture.ts';
 import { captureTopic, settleRealtime, type TopicCapture } from './realtime-capture.ts';
@@ -21,10 +20,7 @@ let commands = 0;
 
 beforeAll(async () => {
     fixture = await startNotificationFixture();
-    const [all] = (await fixture.harness.sql`
-        select id from chats where server_id = ${fixture.serverId} and is_all
-    `) as { id: string }[];
-    allChatId = all?.id ?? '';
+    allChatId = await fixture.createChannel('all');
     updates = captureTopic(taskUpdatedTopic);
 });
 
@@ -115,10 +111,6 @@ test('a Reminder in a Channel reaches its members, and leaves with a deleted Cha
     const input = { serverId, taskId: task.id };
     const read = await peer.trpc.task.get.query(input);
     expect(read.reminders.map((row) => row.reminderId)).toEqual([reminder.id]);
-    const captains = await ensureCaptainsProject(owner, serverId);
-    for (const agentId of [orbitAgentId, fixture.scoutAgentId]) {
-        await owner.trpc.agent.setHome.mutate({ agentId, projectId: captains, serverId });
-    }
 
     const events = await announced(() =>
         owner.trpc.chat.deleteChannel.mutate({ chatId: channelId, confirmation: name, serverId })

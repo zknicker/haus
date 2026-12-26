@@ -178,7 +178,7 @@ async function home() {
     const { task } = await fixture.owner.trpc.task.start.mutate({
         computerId: fixture.computerId,
         model: 'gpt-5.6-sol',
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         prompt: 'Parallelize the importer fix and retry coverage.',
         repo: 'haus/web',
         ref: 'release',

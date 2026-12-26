@@ -82,12 +82,12 @@ beforeAll(async () => {
     cal = await join('user_task_places_cal', 'cal@haus.test');
     calUserId = await fixture.readUserId('user_task_places_cal');
     await fixture.harness.sql`
-        insert into channel_participants (chat_id, server_id, user_id)
+        insert into channel_members (chat_id, server_id, user_id)
         values (${fixture.channelId}, ${serverId}, ${calUserId})
     `;
     const product = await owner.trpc.project.update.mutate({
-        chatId: fixture.channelId,
         key: 'SEC',
+        projectId: fixture.projectId,
         serverId,
     });
     expect(product.project).toMatchObject({ key: 'SEC', keyEditable: true });
@@ -174,7 +174,7 @@ describe('followers and unread', () => {
             serverId: fixture.serverId,
         });
         expect(adaPreviews.previews.find((row) => row.chatId === first.chatId)).toMatchObject({
-            task: { archivedAt: null, projectId: fixture.channelId, shortId: first.shortId },
+            task: { archivedAt: null, projectId: fixture.projectId, shortId: first.shortId },
         });
         const detail = await getTask(cal, first.taskId);
         expect(detail.followed).toBe(true);
@@ -192,13 +192,14 @@ describe('followers and unread', () => {
 });
 
 describe('sidebar, archive, and reminders', () => {
-    test('listActive keeps active Tasks in Channels the viewer can see', async () => {
+    test('listActive shows every Server member the active Tasks', async () => {
         const shortIds = async (client: HausClient) =>
             (await client.trpc.task.listActive.query({ serverId: fixture.serverId }))
                 .map((task) => task.shortId)
                 .sort();
-        expect(await shortIds(fixture.owner)).toEqual([first.shortId, second.shortId].sort());
-        expect(await shortIds(bea)).toEqual([]);
+        const active = [first.shortId, second.shortId].sort();
+        expect(await shortIds(fixture.owner)).toEqual(active);
+        expect(await shortIds(bea)).toEqual(active);
     });
 
     test('archiving checks the version, cancels one-time reminders, and leaves the sidebar', async () => {

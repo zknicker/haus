@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { type NotificationFixture, startNotificationFixture } from './notification.fixture.ts';
+import { createTestProject } from './project.fixture.ts';
 import { deviceToken, FakePushSender } from './push-fake-sender.ts';
 import { taskTurns } from './task-turn.fixture.ts';
 
@@ -29,7 +30,7 @@ afterAll(async () => {
 
 test('a turn that fails for good pushes the person steering the Task, not the one who started it', async () => {
     const { owner, peer, serverId } = fixture;
-    const projectId = await fixture.createChannel('ops-failures');
+    const { id: projectId } = await createTestProject(owner, { name: 'ops-failures', serverId });
     const [computer] = (await fixture.harness.sql`select id from computers`) as { id: string }[];
     const { task } = await owner.trpc.task.start.mutate({
         computerId: computer?.id,

@@ -6,8 +6,9 @@ import {
     type InvocationHarness,
     startInvocationHarness,
 } from './agent-invocations.fixture.ts';
-import type { HausClient } from './haus-client.ts';
+import { createHausClient, type HausClient } from './haus-client.ts';
 import { addMember } from './model-connection.fixture.ts';
+import { createTestProject } from './project.fixture.ts';
 import { collectStream } from './realtime-stream.ts';
 import { seedTaskAgent } from './task-agent.fixture.ts';
 
@@ -15,27 +16,25 @@ const subject = 'user_task_checkouts_member';
 let setup: InvocationHarness;
 let computer: FrameClient;
 let member: HausClient;
-let openProjectId: string;
-let closedProjectId: string;
+let outsider: HausClient;
+let projectId: string;
 
 beforeAll(async () => {
     setup = await startInvocationHarness({ slug: 'task-checkouts' });
     const { owner, serverId } = setup;
-    const project = async (name: string) =>
-        (await owner.trpc.project.create.mutate({ name, serverId })).chat.id;
-    openProjectId = await project('open-door');
-    closedProjectId = await project('closed-door');
+    projectId = (await createTestProject(owner, { name: 'open-door', serverId })).id;
     member = await addMember(setup.harness, setup, subject);
-    await setup.harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id)
-        values (${serverId}, ${openProjectId}, ${setup.harness.humans.userIdForSubject(subject)})
-        on conflict do nothing`;
+    outsider = createHausClient(
+        setup.harness,
+        await setup.harness.humans.mintSessionToken(`${subject}_outsider`)
+    );
     computer = await connectComputer(setup.harness, setup.computerCredential);
 });
 
 afterAll(async () => {
     computer?.close();
     member?.close();
+    outsider?.close();
     await setup?.close();
 });
 
@@ -60,24 +59,18 @@ test('a Task shows the repo it started on until its Computer reports its own che
     expect(await list(task)).toEqual([{ branch: 'main', repo: 'acme/api' }]);
 });
 
-test('a person who cannot open the Task sees neither its checkouts nor that they changed', async () => {
-    const closed = await startTask({ projectId: closedProjectId, repo: 'acme/app' });
-    const open = await startTask({ repo: 'acme/app' });
+test('any Server member sees the checkouts and that they changed; a person outside sees neither', async () => {
+    const task = await startTask({ repo: 'acme/app' });
     const theirs = collectStream(member.trpc.taskCheckout.onChanged, { serverId: setup.serverId });
     await theirs.started;
-    await report(
-        open,
-        [closed, open].map(({ agentId }) => ({ agentId, branch: 'main', repo: 'acme/app' }))
-    );
+    await report(task, [{ agentId: task.agentId, branch: 'main', repo: 'acme/app' }]);
 
-    await theirs.next(({ taskId }) => taskId === open.scope.taskId);
-    expect(theirs.events.map(({ taskId }) => taskId)).not.toContain(closed.scope.taskId);
-    expect((await member.trpc.taskCheckout.list.query(open.scope)).checkouts).toEqual([
+    await theirs.next(({ taskId }) => taskId === task.scope.taskId);
+    expect((await member.trpc.taskCheckout.list.query(task.scope)).checkouts).toEqual([
         { branch: 'main', repo: 'acme/app' },
     ]);
-    await expect(member.trpc.taskCheckout.list.query(closed.scope)).rejects.toMatchObject({
+    await expect(outsider.trpc.taskCheckout.list.query(task.scope)).rejects.toMatchObject({
         data: { code: 'FORBIDDEN' },
-        message: 'You are not a participant in this Chat.',
     });
     theirs.stop();
 });
@@ -103,11 +96,11 @@ test('the last reading stays while the Computer is offline, until it reports aga
     expect(await list(task)).toEqual([{ branch: null, repo: 'acme/app' }]);
 });
 
-async function startTask(input: { projectId?: string; repo: string | null }) {
+async function startTask(input: { repo: string | null }) {
     const { agentId, taskId } = await seedTaskAgent(setup.harness, {
         captainId: setup.agentId,
         computerId: setup.computerId,
-        projectId: input.projectId ?? openProjectId,
+        projectId,
         serverId: setup.serverId,
     });
     await setup.harness.sql`update tasks set repo = ${input.repo} where id = ${taskId}`;
