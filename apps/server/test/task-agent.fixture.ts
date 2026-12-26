@@ -34,8 +34,7 @@ export async function seedTaskAgent(
             ${input.computerId}, 'codex', 'gpt-5.6-sol', ${starter.agent}, ${starter.user})
     `;
     await harness.sql`
-        insert into chats (id, server_id, kind, parent_chat_id, parent_chat_kind)
-        values (${seeded.chatId}, ${input.serverId}, 'task', ${input.projectId}, 'channel')
+        insert into chats (id, server_id, kind) values (${seeded.chatId}, ${input.serverId}, 'task')
     `;
     await harness.sql`
         insert into tasks (id, server_id, short_id, title, chat_id, project_id, agent_id,

@@ -4,9 +4,9 @@ import type { ImageGeneration } from '@haus/api';
 import { ImageProviderError } from '../src/image-generation/providers/image-provider.ts';
 import type { ImageProviderAdapters } from '../src/image-generation/run-image-generation.ts';
 import { createHomedAgent } from './agent-home.fixture.ts';
+import { createTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
-import { createTestProject } from './project.fixture.ts';
 
 const computerId = `cmp_${'i'.repeat(16)}`;
 const credential = `image-generation-computer-credential-${'x'.repeat(16)}`;
@@ -109,16 +109,13 @@ export function imageGenerationFixture() {
             })
         ).agent.id;
         channelId = (
-            await createTestProject(owner, {
+            await createTestChannel(owner, {
                 agentIds: [orbitAgentId],
                 name: 'art',
                 serverId,
+                userIds: [await readUserId('user_img_peer')],
             })
         ).id;
-        await harness.sql`
-            insert into channel_participants (server_id, chat_id, user_id)
-            values (${serverId}, ${channelId}, ${await readUserId('user_img_peer')})
-        `;
     });
 
     afterAll(async () => {

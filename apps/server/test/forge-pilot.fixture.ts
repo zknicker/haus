@@ -17,7 +17,7 @@ export async function createForgeBoard(connection: HausConnection) {
             .slice(-8)
             .toLowerCase()
             .replaceAll(/[^a-z0-9]/gu, 'a')}`,
-        homeProjectId: board.seed.channelId,
+        homeProjectId: board.projectId,
         homeTimezone: 'UTC',
         id: forgePilotAgentId,
         serverId: board.seed.serverId,
@@ -41,7 +41,7 @@ export async function forgeIssue(
         { kind: 'user', userId: board.seed.userId },
         {
             priority,
-            projectId: board.seed.channelId,
+            projectId: board.projectId,
             serverId: board.seed.serverId,
             state,
             title,

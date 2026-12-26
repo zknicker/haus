@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { openAttachmentRoot } from '../src/attachments/attachment-root.ts';
 import { readMessageCauses } from '../src/automations/message-cause-read.ts';
 import { developmentArtifactFiles } from '../src/development/seed-artifact-files.ts';
@@ -63,7 +63,7 @@ test('creates one idempotent Server-owned demo workspace', async () => {
     const seededMessages = await connection.db
         .select({ id: chatMessagesTable.id })
         .from(chatMessagesTable);
-    expect(seededMessages).toHaveLength(92);
+    expect(seededMessages).toHaveLength(104);
     const second = await seedDevelopmentServer(connection.db, userId, options);
 
     expect(second).toEqual(first);
@@ -85,7 +85,7 @@ test('creates one idempotent Server-owned demo workspace', async () => {
             .select({ userId: captainChatMembersTable.userId })
             .from(captainChatMembersTable)
     ).toEqual([{ userId }, { userId }]);
-    expect(await connection.db.select().from(chatsTable)).toHaveLength(23);
+    expect(await connection.db.select().from(chatsTable)).toHaveLength(27);
     const reseededMessages = await connection.db
         .select({ id: chatMessagesTable.id })
         .from(chatMessagesTable);
@@ -175,7 +175,7 @@ test('seeds a demo workspace an operator can actually look at', async () => {
     expect(await connection.db.select().from(avatarsTable)).toHaveLength(3);
 
     const allChannelId = (await connection.db.select().from(chatsTable)).find(
-        (chat) => chat.isAll
+        (chat) => chat.name === 'all'
     )?.id;
     const messages = await connection.db.select().from(chatMessagesTable);
     const planReplies = messages.filter(
@@ -212,11 +212,9 @@ test('seeds a demo workspace an operator can actually look at', async () => {
     expect(links).toEqual([]);
     const ledger = await connection.db.select().from(taskKeysTable);
     expect(ledger.map((entry) => `${entry.key}:${entry.nextNumber}`).sort()).toEqual(['GEN:23']);
-    const productId = (await connection.db.select().from(chatsTable)).find(
-        (chat) => chat.name === 'product'
-    )?.id;
     const projects = await connection.db.select().from(projectsTable);
-    expect(projects.map((project) => project.chatId)).toEqual([productId]);
+    expect(projects).toMatchObject([{ color: 'sky', icon: 'Telescope01Icon', name: 'product' }]);
+    const productId = projects[0]?.id;
     expect(agents.every((agent) => agent.homeProjectId === productId)).toBe(true);
     expect(tasks.every((task) => task.projectId === productId)).toBe(true);
     const followed = new Set(follows.map((follow) => follow.taskChatId));
@@ -237,7 +235,7 @@ test('seeds a demo workspace an operator can actually look at', async () => {
 
     expect(claims).toHaveLength(11);
     const [allChannel] = (await connection.db.select().from(chatsTable)).filter(
-        (chat) => chat.isAll
+        (chat) => chat.name === 'all'
     );
     expect(allChannel?.lastClaimNumber).toBe(
         Math.max(
@@ -253,6 +251,60 @@ test('seeds a demo workspace an operator can actually look at', async () => {
     expect(claims.every((claim) => claim.assigneeAgentId !== null)).toBe(true);
 
     expect(await connection.db.select().from(mcpConnectionsTable)).toHaveLength(1);
+});
+
+test('seeds joined, archived, unjoined and empty channels, and a question two Captains settle', async () => {
+    const channels = (await connection.db.execute(sql`
+        select chat.name, chat.archived_at is not null as archived,
+            chat.last_message_sequence as messages,
+            coalesce(array_agg(agent.handle order by agent.handle)
+                filter (where agent.id is not null), '{}') as captains,
+            bool_or(member.user_id is not null) as joined
+        from chats chat
+        join channel_members member on member.chat_id = chat.id
+        left join agents agent on agent.id = member.agent_id
+        where chat.name in ('backup-move', 'design-review', 'launch-week', 'release-check')
+        group by chat.id
+        order by chat.name
+    `)) as unknown;
+    expect(channels).toEqual([
+        {
+            archived: false,
+            captains: ['blippy', 'tiny'],
+            joined: false,
+            messages: 2,
+            name: 'backup-move',
+        },
+        { archived: false, captains: [], joined: true, messages: 0, name: 'design-review' },
+        {
+            archived: true,
+            captains: ['blippy', 'tiny'],
+            joined: true,
+            messages: 3,
+            name: 'launch-week',
+        },
+        {
+            archived: false,
+            captains: ['blippy', 'tiny'],
+            joined: true,
+            messages: 4,
+            name: 'release-check',
+        },
+    ]);
+
+    const links = (await connection.db.execute(sql`
+        select post.nonce as post, asked.nonce as asked, asked_chat.kind as asked_in
+        from message_causes cause
+        join chat_messages post on post.id = cause.message_id
+        join chat_messages asked on asked.id = cause.asked_message_id
+        join chats asked_chat on asked_chat.id = cause.asked_chat_id
+        where cause.kind = 'message'
+        order by post.sequence
+    `)) as unknown;
+    expect(links).toEqual([
+        { asked: 'dev-channels-asked', asked_in: 'captain', post: 'dev-channels-question' },
+        { asked: 'dev-channels-question', asked_in: 'channel', post: 'dev-channels-doubt' },
+    ]);
 });
 
 test('seeds #automations with live, archived, and replying automation causes', async () => {

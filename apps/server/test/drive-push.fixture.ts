@@ -50,14 +50,13 @@ export function drivePushFixture(
     async function taskChat(taskId: string) {
         const chatId = createOpaqueId('cht');
         await connection.db.execute(sql`
-            insert into chats (id, server_id, kind, parent_chat_id, parent_chat_kind)
-            values (${chatId}, ${fixture.serverId}, 'task', ${fixture.channelId}, 'channel')
+            insert into chats (id, server_id, kind) values (${chatId}, ${fixture.serverId}, 'task')
         `);
         await connection.db.execute(sql`
             insert into tasks (id, server_id, short_id, title, chat_id, created_by_agent_id,
                 project_id)
             values (${taskId}, ${fixture.serverId}, ${randomShortId()}, ${taskId}, ${chatId},
-                ${fixture.orbitAgentId}, ${fixture.channelId})
+                ${fixture.orbitAgentId}, ${fixture.projectId})
         `);
         return chatId;
     }

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { createHomedAgent } from './agent-home.fixture.ts';
 import { readTargetAsAgent } from './agent-read-target.ts';
+import { createTestChannel } from './channel.fixture.ts';
 import { computerSocketFixture } from './computer-socket.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
@@ -16,6 +17,7 @@ export function taskBoardFixture() {
 
     let serverId: string;
     let channelId: string;
+    let projectId: string;
     let orbitAgentId: string;
     let ownerUserId: string;
     let peerUserId: string;
@@ -71,19 +73,24 @@ export function taskBoardFixture() {
                 serverId,
             })
         ).agent.id;
-        channelId = (
+        projectId = (
             await createTestProject(owner, {
-                agentIds: [orbitAgentId],
+                homeAgentIds: [orbitAgentId],
                 name: 'product',
                 serverId,
             })
         ).id;
-        await harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id)
-        values (${serverId}, ${channelId}, ${peerUserId})
-    `;
+        channelId = (
+            await createTestChannel(owner, {
+                agentIds: [orbitAgentId],
+                name: 'product',
+                serverId,
+                userIds: [peerUserId],
+            })
+        ).id;
         task = await startTestTask(harness, owner, {
             channelId,
+            projectId,
             serverId,
             title: 'Fix the flaky delivery test',
         });
@@ -114,6 +121,9 @@ export function taskBoardFixture() {
         },
         get channelId() {
             return channelId;
+        },
+        get projectId() {
+            return projectId;
         },
         get task() {
             return task;

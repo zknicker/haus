@@ -119,6 +119,12 @@ async function seedAnsweredQuestion(tx: HausDatabase, context: InboxSeedContext,
                 nonce: 'dev-channels-person-answered',
                 reply: { rootMessageId: ids.asked, toMessageId: ids.asked },
             },
+            {
+                authorUserId: userId,
+                content: 'Good, let’s ship it Thursday.',
+                createdAt: before(now, 46 * minute),
+                nonce: 'dev-channels-person-settled',
+            },
         ],
         serverId,
     });
