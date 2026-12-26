@@ -20,6 +20,7 @@ export function buildChatGroups(context: CommandContext) {
             chat.kind === 'channel'
                 ? (chat.name ?? 'channel')
                 : (agent?.displayName ?? shortPeerLabel(chat));
+        const typedAs = chat.kind === 'channel' ? `#${title}` : title;
 
         return {
             icon:
@@ -31,7 +32,7 @@ export function buildChatGroups(context: CommandContext) {
                           kind: 'agent-avatar',
                       },
             id: `chat.${chat.id}`,
-            keywords: ['chat', chatKindKeywords[chat.kind], title, agent?.handle ?? ''],
+            keywords: ['chat', chatKindKeywords[chat.kind], typedAs, agent?.handle ?? ''],
             opensPage: true,
             run: () => context.navigate(serverChatRoute(context.serverSlug, chat.id)),
             title,

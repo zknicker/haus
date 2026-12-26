@@ -4,6 +4,7 @@ import { testChat } from '../features/chats/chat.fixture.ts';
 import { testProject } from '../features/chats/project.fixture.ts';
 import { getCurrentChatId } from './current-chat-id.ts';
 import { buildCommandGroups } from './server-commands.ts';
+import { getCommandSearchText } from './types.ts';
 
 const agent = {
     displayName: 'Cove',
@@ -77,6 +78,7 @@ describe('Server command groups', () => {
         const [project] = groups.find((group) => group.id === 'projects')?.commands ?? [];
 
         expect(channel).toMatchObject({ icon: { kind: 'channel' }, title: 'launch' });
+        expect(channel && getCommandSearchText(channel)).toContain('#launch');
         expect(project).toMatchObject({
             icon: { color: 'violet', icon: 'RocketIcon', kind: 'project' },
             title: 'ops',
