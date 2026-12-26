@@ -148,6 +148,10 @@ ALTER TABLE "message_causes" ADD CONSTRAINT "message_causes_shape" CHECK (case "
                         = case when "message_causes"."kind" = 'reminder_fire' then 2 else 0 end
             end);--> statement-breakpoint
 CREATE INDEX "message_causes_asked_message_idx" ON "message_causes" USING btree ("server_id","asked_message_id") WHERE "message_causes"."asked_message_id" is not null;--> statement-breakpoint
+-- This trigger filled in reminder and trigger facts for a Server from before 0033. It refuses the new
+-- `message` kind, and the shape check above already refuses a fire without its facts.
+DROP TRIGGER "message_cause_rollback_snapshot" ON "message_causes";--> statement-breakpoint
+DROP FUNCTION "message_cause_rollback_snapshot"();--> statement-breakpoint
 -- An idle Issue pickup no longer names a channel. The Server reads stored ones strictly.
 UPDATE "agent_inbox" SET "content" = jsonb_set("content"::jsonb, '{pickup}', 'true')::text
 WHERE "source" = 'issue_assignment' AND "dedupe_key" LIKE 'forge-pickup:%';

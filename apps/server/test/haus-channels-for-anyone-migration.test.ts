@@ -115,6 +115,18 @@ test('0193 splits each Project from its channel and keeps who was in it', async 
         expect(
             await refusal(database`UPDATE chats SET archived_at = now() WHERE id = 'cht_tech'`)
         ).toContain('chats_archive_shape');
+        await database`INSERT INTO chat_messages
+            (id, server_id, chat_id, author_user_id, content, nonce, sequence)
+            VALUES ('msg_ask', 'srv_a', 'cht_all', 'usr_ada', 'Is 2 free?', 'n-ask', 1),
+                ('msg_post', 'srv_a', 'cht_tech', 'usr_ada', 'Asking here', 'n-post', 2)`;
+        await database`INSERT INTO message_causes
+            (message_id, server_id, kind, attribution, asked_chat_id, asked_message_id)
+            VALUES ('msg_post', 'srv_a', 'message', 'inferred', 'cht_all', 'msg_ask')`;
+        expect(
+            await refusal(database`INSERT INTO message_causes
+                (message_id, server_id, kind, attribution, trigger_id, trigger_fire_id)
+                VALUES ('msg_ask', 'srv_a', 'trigger_fire', 'explicit', 'trg_a', 'trf_a')`)
+        ).toContain('message_causes_shape');
         await database`UPDATE chats SET archived_at = now(), archived_by_agent_id = 'agt_ada'
             WHERE id = 'cht_tech'`;
         await database`DELETE FROM chats WHERE id = 'cht_tech'`;
