@@ -25,12 +25,7 @@ import {
 import { hausSectionKey } from './pi-prompt.ts';
 import { openPiSessionHandle, type PiSessionHandle, piSession, piSettings } from './pi-session.ts';
 import { PiToolBinding, piTools } from './pi-tools.ts';
-import {
-    groundedSearch,
-    type WebSearchRoute,
-    webSearchOn,
-    webSearchRoute,
-} from './pi-web-search.ts';
+import { type WebSearchRoute, webSearchRoute } from './pi-web-search.ts';
 
 const expiryIntervalMs = 60_000;
 
@@ -92,7 +87,7 @@ export function createPiHarness(options: {
         const toolset: PiToolset = {
             family: piToolFamily(launch.modelId),
             descriptions: toolDescriptionsFor(launch.policy),
-            search: webSearchRoute(webSearchOn(launch.connection, opened.providerId)),
+            search: webSearchRoute(launch.connection, opened.providerId),
         };
         return {
             bootstrapFingerprint: () => piBootstrapFingerprint(toolset),
@@ -106,10 +101,7 @@ export function createPiHarness(options: {
                 }
                 const handle = await connect(launch, opened, toolset, resumeFrom);
                 handle.prompt.instructions = launch.instructions;
-                handle.binding.bind(
-                    launch.tools,
-                    toolset.search === 'grounded' ? groundedSearch(opened.models, model) : null
-                );
+                handle.binding.bind(launch.tools);
                 await handle.root.configure(
                     {
                         compaction: piCompactionSettings(model),

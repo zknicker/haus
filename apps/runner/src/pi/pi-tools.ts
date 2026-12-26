@@ -1,7 +1,11 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineTool, type ToolRegistration } from '@earendil-works/pi-durable';
 import { arr, bool, int, obj, oneOf, opt, str, tuple } from '@earendil-works/pi-schema';
-import { type RunnerToolDescriptions, runnerToolDescriptions } from '@haus/agent-prompt';
+import {
+    type RunnerToolDescriptions,
+    runnerToolDescriptions,
+    webSearchNotConfigured,
+} from '@haus/agent-prompt';
 import type { InvocationOutcome } from '@haus/api';
 import type { RunTools, ToolOutcome } from '../run-context.ts';
 import {
@@ -10,7 +14,6 @@ import {
     computerTargetDescription,
 } from '../tools/computer-target.ts';
 import { webFetch } from '../web/web-fetch.ts';
-import { type SearchBackend, webSearch } from '../web/web-search.ts';
 import type { PiToolFamily } from './pi-models.ts';
 import type { WebSearchRoute } from './pi-web-search.ts';
 
@@ -51,12 +54,10 @@ export function piToolNames(family: PiToolFamily, search: WebSearchRoute) {
 
 export class PiToolBinding {
     readonly invocations = new Map<string, InvocationOutcome>();
-    search: SearchBackend | null = null;
     tools: RunTools | null = null;
 
-    bind(tools: RunTools | null, search: SearchBackend | null) {
+    bind(tools: RunTools | null) {
         this.tools = tools;
-        this.search = search;
         this.invocations.clear();
     }
 
@@ -228,15 +229,11 @@ export function piTools(
         }),
         web_search: defineTool({
             ...shared('web_search', descriptions),
-            execute: (args, api, context) =>
-                binding.run(api.callId, context, (_tools, signal) =>
-                    webSearch({
-                        backend: binding.search,
-                        count: args.count,
-                        query: args.query,
-                        signal,
-                    })
-                ),
+            execute: () =>
+                Promise.resolve({
+                    isError: true,
+                    output: [{ text: webSearchNotConfigured, type: 'text' as const }],
+                }),
             parameters: obj({
                 count: opt(int({ maximum: 20, minimum: 1 })),
                 query: str({ minLength: 1 }),

@@ -125,7 +125,7 @@ export function piSession(deps: {
     };
     const release = () => {
         released = true;
-        handle.binding.bind(null, null);
+        handle.binding.bind(null);
     };
     const session: RuntimeSession = {
         contextUsage() {

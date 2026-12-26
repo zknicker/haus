@@ -148,7 +148,9 @@ export const invocationCancelFrameSchema = z
 
 export const runnerInventoryFrameSchema = z
     .object({
-        harnesses: z.array(z.enum(['claude-agent-sdk', 'codex-app-server', 'pi-durable'])).max(3),
+        harnesses: z
+            .array(z.enum(['claude-agent-sdk', 'codex-app-server', 'antigravity', 'pi-durable']))
+            .max(4),
         /** The curated models the runner serves, one runtime per model family. */
         runtimes: z.array(computerRuntimeSchema).max(10),
         type: z.literal('runner-inventory'),

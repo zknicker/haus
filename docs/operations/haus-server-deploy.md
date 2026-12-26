@@ -91,6 +91,12 @@ docker exec -u haus-runner haus-runner /app/apps/runner/container/prove-network-
   reopens from disk. On a Mac, text work took 104 to 176 MB. Sixty 0.7 MB screenshots took 327 MB over
   WebSocket, 1.5 GB over the HTTP fallback, and 275 MB after reopening, which takes 55 ms. Linux was
   not measured.
+- Eight Antigravity processes may run on top of those, six of them for Tasks. One took 226 to 250 MB on
+  a Mac, about 90 MB of it program code that all of them share. Eight at 250 MB, six Codex at 300 MB
+  and the runner's own 166 MB come to 3.97 GB. Linux was not measured.
+- Six Claude processes on top of those do not fit. Before the runner opens a process with less than
+  512 MB free, it closes the one that has been idle longest, whichever program it is. Nothing closes a
+  busy one.
 - `haus_runner_data` holds every Agent's session. Losing it costs their context, not Haus history.
 - If the start or the proof fails, the previous image comes back and the Server stays on the new
   release.

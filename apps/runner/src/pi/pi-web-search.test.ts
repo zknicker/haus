@@ -1,14 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { webSearchNotConfigured } from '@haus/agent-prompt';
 import { drainCleanups } from '../runner-test-server.ts';
-import {
-    geminiParts,
-    geminiStream,
-    responsesAnswer,
-    responsesStream,
-    searchTurn,
-    toolsOf,
-} from './provider-stand-in.ts';
+import { responsesAnswer, responsesStream, searchTurn, toolsOf } from './provider-stand-in.ts';
 
 afterEach(drainCleanups);
 
@@ -159,108 +152,6 @@ describe('native web search on Pi', () => {
             toolName: 'web_search',
             type: 'tool-result',
         });
-    });
-
-    test('on a Gemini connection with search off, web_search answers without a grounded request', async () => {
-        const { events, requests } = await searchTurn({
-            answers: [
-                () =>
-                    geminiStream([
-                        geminiParts([
-                            {
-                                functionCall: {
-                                    args: { query: 'haus release day' },
-                                    id: 'call_1',
-                                    name: 'web_search',
-                                },
-                            },
-                        ]),
-                    ]),
-                () => geminiStream([geminiParts([{ text: 'I could not search.' }])]),
-            ],
-            modelId: 'gemini-2.5-pro',
-            webSearch: false,
-        });
-
-        expect(requests).toHaveLength(2);
-        expect(requests.map((request) => request.body.tools)).not.toContainEqual([
-            { googleSearch: {} },
-        ]);
-        expect(events.steps).toContainEqual({
-            isError: true,
-            output: webSearchNotConfigured,
-            toolCallId: 'call_1',
-            toolName: 'web_search',
-            type: 'tool-result',
-        });
-    });
-
-    test('a Gemini web_search call sends one grounded request with only googleSearch', async () => {
-        const { events, requests } = await searchTurn({
-            answers: [
-                () =>
-                    geminiStream([
-                        geminiParts([
-                            {
-                                functionCall: {
-                                    args: { query: 'haus release day' },
-                                    id: 'call_1',
-                                    name: 'web_search',
-                                },
-                            },
-                        ]),
-                    ]),
-                () =>
-                    geminiStream([
-                        geminiParts([{ text: 'Haus ships on Tuesdays.' }], {
-                            groundingMetadata: {
-                                groundingChunks: [
-                                    {
-                                        web: {
-                                            title: 'haus.example',
-                                            uri: 'https://haus.example/releases',
-                                        },
-                                    },
-                                ],
-                                groundingSupports: [
-                                    {
-                                        groundingChunkIndices: [0],
-                                        segment: { text: 'Haus ships on Tuesdays.' },
-                                    },
-                                ],
-                                webSearchQueries: ['haus release day'],
-                            },
-                        }),
-                    ]),
-                () => geminiStream([geminiParts([{ text: 'Tuesdays.' }])]),
-            ],
-            modelId: 'gemini-2.5-pro',
-            webSearch: true,
-        });
-
-        expect(requests.map((request) => request.path)).toEqual([
-            '/google/models/gemini-2.5-pro:streamGenerateContent',
-            '/google/models/gemini-2.5-pro:streamGenerateContent',
-            '/google/models/gemini-2.5-pro:streamGenerateContent',
-        ]);
-        expect(requests[1]?.body.tools).toEqual([{ googleSearch: {} }]);
-        expect(requests[1]?.body.contents).toEqual([
-            { parts: [{ text: 'haus release day' }], role: 'user' },
-        ]);
-        expect(events.steps).toContainEqual({
-            output: [
-                'Haus ships on Tuesdays.',
-                '',
-                'Sources:',
-                '1. haus.example',
-                '   https://haus.example/releases',
-                '   Haus ships on Tuesdays.',
-            ].join('\n'),
-            toolCallId: 'call_1',
-            toolName: 'web_search',
-            type: 'tool-result',
-        });
-        expect(events.text).toBe('Tuesdays.');
     });
 });
 

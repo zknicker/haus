@@ -1,6 +1,5 @@
 import { join } from 'node:path';
 import { type AgentTurnSummary, agentPathSegment, noticeReceipt } from '@haus/api';
-import type { RunnerConfig } from '../config.ts';
 import type { DispatchLedger, RecoveredDispatch } from '../dispatch/ledger.ts';
 import type { JournalUploads } from '../journal/journal-uploads.ts';
 import type { RunJournal } from '../journal/run-journal.ts';
@@ -18,7 +17,7 @@ import { LastDriveReads } from './agent-context.ts';
 import { agentQueues } from './agent-queues.ts';
 import { agentSessions } from './agent-sessions.ts';
 import { finishTurn } from './finish-turn.ts';
-import { createHarnesses } from './harnesses.ts';
+import { createHarnesses, type HarnessConfig } from './harnesses.ts';
 import { idleCompactionGate } from './idle-compaction-gate.ts';
 import { inboxStore } from './inbox-store.ts';
 import { recoverDispatches } from './recovered-dispatches.ts';
@@ -41,7 +40,7 @@ interface ActiveRun {
 export function createTurnHost(input: {
     book: ConnectionBook;
     capacity?: CapacityReader;
-    config: Pick<RunnerConfig, 'dataDir' | 'maxClaude' | 'maxCodex' | 'maxWarm'>;
+    config: HarnessConfig;
     journal?: JournalUploads;
     ledger: DispatchLedger;
     link: RunnerLink;
@@ -52,11 +51,9 @@ export function createTurnHost(input: {
         agentBusy: (agentId) => host.busy(agentId),
         book: input.book,
         ...(input.capacity ? { capacity: input.capacity } : {}),
+        config: input.config,
         link: input.link,
         log,
-        maxClaude: input.config.maxClaude,
-        maxCodex: input.config.maxCodex,
-        maxWarm: input.config.maxWarm,
     });
     const host = createTurnHostWith({
         book: input.book,

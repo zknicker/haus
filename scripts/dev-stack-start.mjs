@@ -184,6 +184,11 @@ export async function startDevStack(controller) {
             serverUrl,
             startupEnvironment: startupUiEnv,
         });
+        await controller.spawnBackgroundProcess(
+            'runner',
+            'bun apps/runner/src/antigravity/install-antigravity.ts',
+            runnerOptions.env
+        );
         controller.spawnProcess('runner', 'bun', [...watch, 'src/index.ts'], runnerOptions);
         controller.update((snapshot) => {
             snapshot.processes.runner.status = 'running';

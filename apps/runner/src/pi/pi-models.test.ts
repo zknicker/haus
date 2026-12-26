@@ -32,7 +32,6 @@ describe('Pi model selection', () => {
         const pairs = [
             ['chatgpt', 'gpt-5.6-sol'],
             ['xai', 'grok-4.7'],
-            ['gemini', 'gemini-2.5-pro'],
             ['openrouter', 'anthropic/claude-fable-5'],
             ['xai', 'gpt-5.6-sol'],
         ] as const;
@@ -46,18 +45,22 @@ describe('Pi model selection', () => {
         ).toEqual([
             { modelId: 'gpt-5.6-sol', provider: 'openai-codex' },
             { modelId: 'grok-4.7', provider: 'xai' },
-            { modelId: 'gemini-2.5-pro', provider: 'google' },
             { modelId: 'anthropic/claude-fable-5', provider: 'openrouter' },
             null,
         ]);
         expect(() => piProviderFor('claude')).toThrow(
             'Claude connections run on the Claude Agent SDK, not Pi.'
         );
+        expect(() => piProviderFor('gemini')).toThrow(
+            'Gemini connections run on Antigravity, not Pi.'
+        );
     });
 
     test('GPT models get the Codex tool family, every other model the text editor family', () => {
         expect(
-            ['gpt-5.6-sol', 'openai/gpt-6-sol', 'grok-4.7', 'gemini-2.5-pro'].map(piToolFamily)
+            ['gpt-5.6-sol', 'openai/gpt-6-sol', 'grok-4.7', 'google/gemini-4-neon'].map(
+                piToolFamily
+            )
         ).toEqual(['gpt', 'gpt', 'text-editor', 'text-editor']);
     });
 

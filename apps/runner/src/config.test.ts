@@ -6,6 +6,7 @@ describe('runner config', () => {
         expect(
             parseRunnerConfig({
                 HAUS_RUNNER_DATA_DIR: '',
+                HAUS_RUNNER_MAX_ANTIGRAVITY: '',
                 HAUS_RUNNER_MAX_CLAUDE: '',
                 HAUS_RUNNER_MAX_CODEX: '',
                 HAUS_RUNNER_MAX_WARM: '',
@@ -14,6 +15,7 @@ describe('runner config', () => {
             })
         ).toEqual({
             dataDir: '/data',
+            maxAntigravity: 8,
             maxClaude: 6,
             maxCodex: 6,
             maxWarm: 16,
@@ -32,6 +34,7 @@ describe('runner config', () => {
             })
         ).toEqual({
             dataDir: '/data',
+            maxAntigravity: 8,
             maxClaude: 6,
             maxCodex: 6,
             maxWarm: 16,

@@ -1,6 +1,5 @@
 import type { Api, AuthContext, Model, Models, Provider } from '@earendil-works/pi-ai';
 import { createModels, isModelType } from '@earendil-works/pi-ai/models';
-import { googleProvider } from '@earendil-works/pi-ai/providers/google';
 import { openaiCodexProvider } from '@earendil-works/pi-ai/providers/openai-codex';
 import { openrouterProvider } from '@earendil-works/pi-ai/providers/openrouter';
 import { xaiProvider } from '@earendil-works/pi-ai/providers/xai';
@@ -20,12 +19,12 @@ export function piProviderFor(provider: ModelProvider) {
             return openaiCodexProvider();
         case 'xai':
             return xaiProvider();
-        case 'gemini':
-            return googleProvider();
         case 'openrouter':
             return openrouterProvider();
         case 'claude':
             throw new Error('Claude connections run on the Claude Agent SDK, not Pi.');
+        case 'gemini':
+            throw new Error('Gemini connections run on Antigravity, not Pi.');
         default:
             return provider satisfies never;
     }

@@ -9,9 +9,19 @@ import type { CarriedHistory } from './carried-history.ts';
 import type { HarnessContext } from './context-snapshot.ts';
 import type { TurnEvent } from './turn-event.ts';
 
-export const harnessIds = ['claude-agent-sdk', 'codex-app-server', 'pi-durable'] as const;
+export const harnessIds = [
+    'claude-agent-sdk',
+    'codex-app-server',
+    'antigravity',
+    'pi-durable',
+] as const;
 
 export type HarnessId = (typeof harnessIds)[number];
+
+const harnessByProvider: Partial<Record<ModelProvider, HarnessId>> = {
+    chatgpt: 'codex-app-server',
+    gemini: 'antigravity',
+};
 
 export function harnessFor(session: {
     readonly modelId: string;
@@ -19,9 +29,7 @@ export function harnessFor(session: {
 }) {
     const harness: HarnessId = session.modelId.startsWith('claude-')
         ? 'claude-agent-sdk'
-        : session.provider === 'chatgpt'
-          ? 'codex-app-server'
-          : 'pi-durable';
+        : (harnessByProvider[session.provider] ?? 'pi-durable');
     return harness;
 }
 
@@ -87,6 +95,7 @@ export interface RuntimeSession {
     readonly sessionId: string;
     startTurn(options: TurnRequest): Promise<RuntimeTurn>;
     steer(text: string): Promise<SteerResult>;
+    readonly steersDuringCalls?: true;
     stop(): Promise<string>;
 }
 

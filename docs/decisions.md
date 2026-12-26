@@ -57,10 +57,12 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   Haus bot.
 - **Whoever may message a Task may stop its dev servers,** since they could ask its agent to. Only the
   person who attached a Mac may open a page on it.
-- **Text outside `haus message send` reaches nobody, except from a Task on Claude Code or Codex.**
+- **Text outside `haus message send` reaches nobody, except from a Task on Claude Code, Codex or
+  Antigravity.**
   Silence is the default for a Captain. New product actions are CLI verbs, not engine tools.
-- **Claude runs on Claude Code and ChatGPT models on Codex; Pi runs the rest.** GPT reached through
-  OpenRouter stays on Pi, because Codex signs in only to OpenAI.
+- **Claude runs on Claude Code, ChatGPT models on Codex and Gemini on Google's Antigravity CLI; Pi runs
+  the rest.** GPT and Gemini reached through OpenRouter stay on Pi, because Codex signs in only to
+  OpenAI and Antigravity only to Google.
 - **A Task keeps its vendor's own prompt, and Haus posts the text it writes.** The models are tuned for
   those harnesses, so Haus appends only facts they cannot know. Its text skips the freshness hold and
   the rule on naming Captains from other Projects, because nobody would tell it to rewrite.
@@ -102,6 +104,32 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   notice (`incremental_tools`) needs its lite request format, which turns off parallel tool calls.
 - **Token counts for GPT leave out what a compaction used.** Codex reports it only for a session it
   has just created, not for one it resumed.
+- **Antigravity asks before each Haus tool, and Haus answers in the runner.** Its flag to skip the asking
+  would also approve any tool an upgrade adds. Refusing a call ends the turn without a word, so Haus
+  fails that turn. Three of its own tools (`list_resources`, `read_resource`, `manage_task`) cannot be
+  turned off, and `antigravity-isolation.test.ts` shows they reach nothing.
+- **Antigravity runs with an empty `PATH`.** Its sign-in runs the first `open` it finds there, whatever
+  `BROWSER` says, and would put a page on the screen of whoever sits at the runner.
+- **An Agent's Antigravity folder is named `work` so that it sorts after `subagents`.** One process reads
+  the agent file of every folder open in it, and the first path in the alphabet wins, so a subagent
+  would otherwise get its parent's prompt. All of an Agent's subagents share one folder, because each
+  new one changes the parent's prompt and loses its cache.
+- **The Haus prompt goes to Antigravity with each open, not in its agent file.** A resumed session keeps
+  the agent file it began with, so a changed prompt would never arrive.
+- **A message with a word like `/plan` in it goes to Gemini as an attached text.** Antigravity replaces
+  such words with instructions of its own anywhere in a message, and no setting stops it.
+- **A message sent to Gemini during a command goes at once, not when the command ends.** Antigravity
+  takes a message in only at its next step, so one sent as the command ends arrives a step late.
+- **Haus reads a Gemini compaction from the context size.** Antigravity compacts without saying so, and
+  the only trace is a size that falls by half or more from near the limit Haus set.
+- **Haus gives Gemini people's messages back after a compaction.** Antigravity's summary keeps the
+  start of each and about 10,000 characters in all, and Google can change that from afar. In a real
+  run it cut the instructions off a long message and Gemini stopped halfway, so a turn that ends like
+  that goes on with the whole message.
+- **Haus cuts the middle out of a tool result over 10,000 bytes for Gemini.** Antigravity would do it
+  anyway, with no setting against it, and send Gemini to a file its tools cannot open.
+- **Antigravity runs one Haus tool at a time.** The setting that allows several also lets Gemini write
+  to the chat while it waits for them.
 - **Unsettled deliveries replay at least once.** A duplicate effect is better than a dropped human
   message.
 - **The runner posts the composed-drain receipt before the model streams.** Otherwise the send
@@ -130,8 +158,6 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
 - **Haus runs idle compaction itself,** because Claude Code's never arms for the SDK entrypoint.
 - **Claude gets PDFs as text and page images.** A PDF returned from an MCP tool is saved to disk and
   the model sees only a filename.
-- **Gemini web search is a separate grounded request.** Pi's Gemini adapter drops the `toolCall` parts
-  a hosted search needs back.
 - **Web search uses the model connection's own provider.** There is no separate search key.
 - **A runtime that cannot steer mid-turn needs its own prompt variant** before it joins the harness
   map, because the system prompt promises mid-turn notices.

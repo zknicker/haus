@@ -37,3 +37,20 @@ test('a notice waits until every tool call in flight has settled', async () => {
     expect(delivered).toEqual(['Task assigned.']);
     expect(await accepted).toBe(false);
 });
+
+test('a harness that takes messages during calls gets a notice while the call runs, or as the next one starts', async () => {
+    const delivered: string[] = [];
+    const coordinator = noticeCoordinator((notice) => {
+        delivered.push(notice);
+        return Promise.resolve(true);
+    }, true);
+
+    const early = coordinator.enqueue('Before any call.');
+    expect(delivered).toEqual([]);
+    coordinator.toolCallStarted('call_1');
+    expect(delivered).toEqual(['Before any call.']);
+
+    const during = coordinator.enqueue('While it runs.');
+    expect(delivered).toEqual(['Before any call.', 'While it runs.']);
+    expect(await Promise.all([early, during])).toEqual([true, true]);
+});

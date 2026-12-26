@@ -18,11 +18,15 @@ export async function createHarnessRunner({
     const harnesses = createHarnesses({
         agentBusy: () => false,
         book: login.book,
+        config: {
+            dataDir: runnerRoot,
+            maxAntigravity: 1,
+            maxClaude: 1,
+            maxCodex: 1,
+            maxWarm: 1,
+        },
         link: login.link,
         log: (line) => process.stderr.write(`${line}\n`),
-        maxClaude: 1,
-        maxCodex: 1,
-        maxWarm: 1,
     });
     const harness = harnessFor({ modelId, provider: login.connection.provider });
     const runId = crypto.randomUUID();
