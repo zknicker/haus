@@ -37,11 +37,13 @@ test('every migration after 0128 applies in one transaction with an Agent homed 
 
         expect(
             await database`SELECT agent.id, home.name AS home
-                FROM agents agent JOIN chats home ON home.id = agent.home_project_id`
+                FROM agents agent JOIN projects home ON home.id = agent.home_project_id`
         ).toEqual([{ home: 'general', id: 'agt_homed' }]);
-        expect(await database`SELECT name, is_all FROM chats WHERE id = 'cht_all'`).toEqual([
-            { is_all: true, name: 'all' },
-        ]);
+        expect(
+            await database`SELECT chat.name, member.agent_id
+                FROM chats chat JOIN channel_members member ON member.chat_id = chat.id
+                WHERE chat.id = 'cht_all'`
+        ).toEqual([{ agent_id: 'agt_homed', name: 'all' }]);
     } finally {
         await database.close();
         await cluster.stop();
