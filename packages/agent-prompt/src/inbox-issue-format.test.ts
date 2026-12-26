@@ -40,10 +40,7 @@ test('an assignment run lists each Issue and teaches the queue once', () => {
 });
 
 test('an idle pickup keeps routine progress on the Issue and Task', () => {
-    const guidance = composeIssueAssignmentInput(
-        [{ ...assignment, pickup: { channelId: 'cht_tech', channelName: 'tech' } }],
-        'captain'
-    );
+    const guidance = composeIssueAssignmentInput([{ ...assignment, pickup: true }], 'captain');
     expect(guidance).toContain('GEN-12 is an idle pickup.');
     expect(guidance).toContain('haus issue wait GEN-12');
     expect(guidance).toContain('routine progress on GEN-12 and its linked Task');

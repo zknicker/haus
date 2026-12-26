@@ -4,22 +4,16 @@ import {
     type HausAgentSendResponse,
 } from '@haus/api';
 import type { z } from 'zod';
-import type {
-    AgentCliMessage,
-    agentChannelMembersSchema,
-    agentChannelSchema,
-    agentHistoryResponseSchema,
-    agentServerInfoSchema,
-} from './agent-api-schemas.ts';
-import { AgentCliError } from './agent-error.ts';
+import type { AgentCliMessage, agentHistoryResponseSchema } from './agent-api-schemas.ts';
+import { renderChannelRow } from './agent-channel-render.ts';
+import type { agentServerInfoSchema } from './agent-directory-schemas.ts';
 import { formatHistoryLine, formatSender, formatUtcTime } from './agent-format.ts';
+import { descriptionSuffix, handleList, timezoneSuffix } from './agent-person-render.ts';
 import { renderSentReceipt, type SendReceiptOptions } from './agent-send-receipt.ts';
 
 type AgentSendResponse = HausAgentSendResponse;
 type AgentHistoryResponse = z.infer<typeof agentHistoryResponseSchema>;
 type AgentServerInfo = z.infer<typeof agentServerInfoSchema>;
-type AgentChannel = z.infer<typeof agentChannelSchema>;
-type AgentChannelMembers = z.infer<typeof agentChannelMembersSchema>;
 
 export function renderSendResponse(
     target: string,
@@ -71,25 +65,18 @@ export function renderSearchFooter() {
     return 'Use haus message read --target <target> --around <id> to read surrounding context.';
 }
 
-export function renderServerInfo(
-    response: AgentServerInfo,
-    filters: { home?: boolean; query?: string } = {}
-) {
+export function renderServerInfo(response: AgentServerInfo, filters: { query?: string } = {}) {
     const lines = [
         '## Server summary',
-        `${response.total.channels} channels · ${response.total.agents} agents · ${response.total.humans} humans`,
-        'Use --channels, --agents, --humans, --home, or --query <text> to narrow this view.',
+        `${response.total.channels} channels · ${response.total.projects} projects · ${response.total.agents} agents · ${response.total.humans} humans`,
+        'Use --channels, --projects, --agents, --humans, or --query <text> to narrow this view.',
         'Copy a person or Agent link into notes and messages to keep its identity across handle changes.',
     ];
     if (response.channels.length > 0) {
-        lines.push(
-            '',
-            '## Server Channels',
-            ...response.channels.map(
-                (channel) =>
-                    `#${channel.handle} [${channel.project ?? 'team room'}${channel.home ? ', your Project' : ''}] Agents: ${channel.project ? handleList(channel.homeAgents) : 'everyone'}${descriptionSuffix(channel.description)}`
-            )
-        );
+        lines.push('', '## Server Channels', ...response.channels.map(renderChannelRow));
+    }
+    if (response.projects.length > 0) {
+        lines.push('', '## Server Projects', ...response.projects.map(renderProject));
     }
     if (response.agents.length > 0) {
         lines.push(
@@ -110,37 +97,6 @@ export function renderServerInfo(
         lines.push('', ...nextCommands);
     }
     return `${lines.join('\n')}\n`;
-}
-
-export function renderChannelInfo(channel: AgentChannel) {
-    return [
-        `## Channel #${channel.handle}`,
-        `Project: ${channel.project ?? 'none (the team room)'}`,
-        `Agents: ${handleList(channel.homeAgents)}`,
-        `Your Project: ${channel.home ? 'yes' : 'no'}`,
-        `Description: ${channel.description ?? 'No description.'}`,
-        `Members: ${channel.memberCount}`,
-        '',
-        `Use haus channel members "#${channel.handle}" to list members.`,
-        '',
-    ].join('\n');
-}
-
-export function renderChannelMembers(response: AgentChannelMembers) {
-    const members = response.members.map((member) => {
-        if (!member.handle) {
-            throw new AgentCliError('INVALID_JSON_RESPONSE', 'Channel member handle is missing.');
-        }
-        const handle = member.handle;
-        const zone = member.role === 'human' ? timezoneSuffix(member.timezone) : '';
-        const role = member.role === 'agent' ? 'home agent' : member.role;
-        return `@${handle} [${role}]${zone}${descriptionSuffix(member.description)}`;
-    });
-    return [
-        `## Channel Members for ${response.target}${response.project ? `, Project ${response.project}` : ''} (${members.length} members)`,
-        ...members,
-        '',
-    ].join('\n');
 }
 
 function renderHeld(target: string, response: Extract<AgentSendResponse, { state: 'held' }>) {
@@ -207,6 +163,15 @@ function preview(content: string, query: string) {
     ].join('');
 }
 
+function renderProject(project: AgentServerInfo['projects'][number]) {
+    const marks = [
+        project.key,
+        ...(project.home ? ['yours'] : []),
+        ...(project.archived ? ['archived'] : []),
+    ];
+    return `${project.name} [${marks.join(', ')}] Captains: ${handleList(project.captains)}${descriptionSuffix(project.description)}`;
+}
+
 function renderPerson(
     person: { description: string | null; handle: string; id: string; timezone?: string | null },
     kind: 'agent' | 'user'
@@ -217,24 +182,10 @@ function renderPerson(
     return `[@${person.handle}](${formatUserReferenceTarget(person.id)})${timezoneSuffix(person.timezone)}${descriptionSuffix(person.description)}`;
 }
 
-function timezoneSuffix(timezone: string | null | undefined) {
-    return ` [timezone: ${timezone ?? 'unknown'}]`;
-}
-
-function descriptionSuffix(description: string | null) {
-    return description ? ` — ${description}` : '';
-}
-
-function handleList(handles: readonly string[]) {
-    return handles.length > 0 ? handles.map((handle) => `@${handle}`).join(', ') : 'none';
-}
-
-function serverInfoNextCommands(
-    response: AgentServerInfo,
-    filters: { home?: boolean; query?: string }
-) {
+function serverInfoNextCommands(response: AgentServerInfo, filters: { query?: string }) {
     const sectionFlags = [
         ['channels', '--channels'],
+        ['projects', '--projects'],
         ['agents', '--agents'],
         ['humans', '--humans'],
     ] as const;
@@ -245,7 +196,6 @@ function serverInfoNextCommands(
         const command = [
             'haus server info',
             flag,
-            ...(filters.home ? ['--home'] : []),
             ...(filters.query ? ['--query', quoteCommandValue(filters.query)] : []),
             `--offset ${response.offset + response.limit}`,
             `--limit ${response.limit}`,

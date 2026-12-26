@@ -19,6 +19,8 @@ export const agentSendInputSchema = z
          * engagement there ends now instead of at turn end.
          */
         done: z.boolean().default(false),
+        /** The message this post answers, by short or full id. Haus infers it when one message woke the turn. */
+        from: z.string().trim().min(1).max(200).optional(),
         nonce: z.string().trim().min(1).max(128),
         /** The direct parent of an inline reply; the Server derives its root. */
         replyToMessageId: z.string().trim().min(1).optional(),

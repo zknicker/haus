@@ -20,10 +20,10 @@ const maxConceptLength = 280;
 const maxBriefLength = 4000;
 const handlePattern = /^@?[a-z0-9][a-z0-9-]{1,30}$/u;
 
-const CREATE_RECIPE = `haus agent create --target "#all" --name "Orbit" \\
+const CREATE_RECIPE = `haus agent create --target "captain:@forge" --name "Orbit" \\
   --description "Keeps release notes current and chases missing changelog entries." \\
   --project PRD \\
-  --brief "You own release notes. Draft them from merged PRs, post a digest in #product every Friday, and ask the owner before changing the format." \\
+  --brief "You own release notes. Draft them from merged PRs, post a digest in #releases every Friday, and ask the owner before changing the format." \\
   --avatar-concept "a moonlit raccoon cartographer" --emoji 🦝`;
 
 export interface AgentAgentDeps {
@@ -53,7 +53,8 @@ const CREATE_COMMAND: SubCommand = {
             valueName: '<text>',
         },
         {
-            description: 'Key of its Project, which it hears; omitted, it joins your own Project',
+            description:
+                'Key of its Project, where its Tasks and Issues go; omitted, it joins your own Project',
             name: '--project',
             valueName: '<KEY>',
         },
@@ -149,9 +150,9 @@ export async function runAgentCreate(args: ParsedArgs, deps: AgentAgentDeps) {
     const lines = [
         `Created @${agent.handle} (${agent.displayName}). Agent ID: ${agent.agentId}`,
         `Runtime ${receipt.runtimeId} · model ${receipt.modelId} · reasoning ${receipt.reasoningEffort} · Computer ${receipt.computerId} — inherited from you.`,
-        `Project: ${receipt.project}. It hears that Project's channel and Tasks.`,
+        `Project: ${receipt.project}. It's in no channel yet; haus channel add puts it in one.`,
         'Its brief is in its memory; it reads it on every startup.',
-        `@${agent.handle} introduces itself in #all on its first turn; do not post an introduction for it. Answer the human in ${receipt.target}.`,
+        `@${agent.handle} introduces itself in its Captain chat on its first turn. Answer the human in ${receipt.target}.`,
     ];
     if (receipt.avatar.status === 'unavailable') {
         lines.push(`No avatar: ${receipt.avatar.note}`);
@@ -201,7 +202,7 @@ function readProject(args: ParsedArgs) {
     if (!TASK_KEY_PREFIX_PATTERN.test(project)) {
         throw new AgentCliError('INVALID_ARG', `Invalid Project key "${raw}".`, {
             nextAction:
-                'Name the Project by its key, as --project PRD. haus server info --channels lists each key.',
+                'Name the Project by its key, as --project PRD. haus server info --projects lists each key.',
         });
     }
     return project;

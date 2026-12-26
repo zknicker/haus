@@ -143,6 +143,9 @@ export const agentMessageCheckResponseSchema = z.object({
     automations: z.array(agentAutomationEventResponseSchema).default([]),
     messages: z.array(
         z.object({
+            askedIn: z
+                .object({ messageId: z.string().min(1), target: z.string().min(1) })
+                .optional(),
             message: agentMessageSchema,
             target: z.string().min(1),
         })
@@ -163,49 +166,6 @@ export const agentHistoryResponseSchema = z.object({
     read_through_seq: z.number().int().nonnegative().nullable().optional(),
     /** `--unread` only: the read position the window starts after. Absent on an older Server. */
     unread_after_seq: z.number().int().nonnegative().nullable().optional(),
-});
-const directoryPersonSchema = z.object({
-    description: z.string().nullable(),
-    handle: z.string().min(1),
-    id: z.string().min(1),
-    timezone: z.string().nullable().optional(),
-});
-
-export const agentChannelSchema = z.object({
-    description: z.string().nullable(),
-    handle: z.string().min(1),
-    home: z.boolean(),
-    homeAgents: z.array(z.string().min(1)),
-    memberCount: z.number().int().nonnegative(),
-    project: z.string().min(1).nullable(),
-});
-
-export const agentServerInfoSchema = z.object({
-    agents: z.array(directoryPersonSchema),
-    channels: z.array(agentChannelSchema),
-    hasMore: z.object({ agents: z.boolean(), channels: z.boolean(), humans: z.boolean() }),
-    humans: z.array(directoryPersonSchema),
-    limit: z.number().int().positive(),
-    offset: z.number().int().nonnegative(),
-    total: z.object({
-        agents: z.number().int().nonnegative(),
-        channels: z.number().int().nonnegative(),
-        humans: z.number().int().nonnegative(),
-    }),
-});
-
-export const agentChannelMembersSchema = z.object({
-    members: z.array(
-        z.object({
-            description: z.string().nullable(),
-            handle: z.string().nullable(),
-            role: z.enum(['human', 'agent']),
-            /** Humans only: their IANA zone, null when unknown. Absent on an older Server. */
-            timezone: z.string().nullable().optional(),
-        })
-    ),
-    project: z.string().min(1).nullable(),
-    target: z.string().min(1),
 });
 
 export const resolvedAgentMessageSchema = z.object({ message: agentMessageSchema });

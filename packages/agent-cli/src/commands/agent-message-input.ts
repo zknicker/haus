@@ -1,5 +1,6 @@
 import { AgentCliError } from '../agent-error.ts';
 import type { ParsedArgs } from '../parse.ts';
+import { requiredValue } from './agent-command-utils.ts';
 
 export const HEREDOC_RECIPE = `haus message send --target "#general" <<'HAUSMSG'\nBody with "quotes", $vars, \`backticks\`.\nHAUSMSG`;
 
@@ -49,6 +50,22 @@ export function optionalCause(args: ParsedArgs) {
         throw new AgentCliError('INVALID_ARG', '--cause requires a fire id.');
     }
     return cause;
+}
+
+export const fromFlagDescription =
+    'The message someone sent you that this post is for, in any chat. Haus records it itself when that message alone woke you';
+
+export function optionalFrom(args: ParsedArgs) {
+    if (args.values['--from'] === undefined) {
+        return undefined;
+    }
+    if (args.values['--cause'] !== undefined) {
+        throw new AgentCliError(
+            'INVALID_ARG',
+            '--from names the message this post is for and --cause names the fire it answers; pass one.'
+        );
+    }
+    return requiredValue(args, '--from');
 }
 
 export function heredocError(code: string, message: string) {
