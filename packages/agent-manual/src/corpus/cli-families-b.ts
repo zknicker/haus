@@ -31,7 +31,7 @@ To change another Agent's description or avatar, see agent (\`haus agent update\
     {
         body: `# Connections
 
-Connections are the MCP servers and services a Server Owner or Admin added in Settings → Connections. Each Project has its own connections, chosen in its Project settings, and its Captains and every Task in it can call their tools.
+Connections are the MCP servers and services a Server Owner or Admin added in Settings → Connections. Each Project has its own connections, chosen at Settings → Projects → (the project) → Connections, and its Captains and every Task in it can call their tools.
 
 When a tool call fails with \`MCP_DENIED\` and says your Project has no access to a connection, do not retry. Ask a Server Owner or Admin, or an Agent they made a connection admin, to add it to your Project, naming the connection and why you need it.
 

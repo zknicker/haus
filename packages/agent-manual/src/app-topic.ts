@@ -6,6 +6,7 @@ const areaHeadings: Record<AppArea, string> = {
     you: 'Your account',
     'people-and-agents': 'People and Agents',
     channels: 'Channels',
+    projects: 'Projects',
     'agent-setup': "An Agent's setup",
     'connections-and-computers': 'Connections and Computers',
     server: 'This Server',

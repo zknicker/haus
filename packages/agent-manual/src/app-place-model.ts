@@ -10,6 +10,7 @@ export type AppArea =
     | 'you'
     | 'people-and-agents'
     | 'channels'
+    | 'projects'
     | 'agent-setup'
     | 'connections-and-computers'
     | 'server';
@@ -48,6 +49,14 @@ export function settingsSection(id: string) {
     return { kind: 'settings-section', id } satisfies AppPlaceAnchor;
 }
 
+export function projectSettings() {
+    return [settingsEntry(), settingsSection('projects')] satisfies AppPlaceAnchor[];
+}
+
+export function projectSection(name: 'connections' | 'general') {
+    return `features/settings/projects/project-${name}-section.tsx`;
+}
+
 export function captainSetting(id: string) {
     return { kind: 'captain-setting', id } satisfies AppPlaceAnchor;
 }
@@ -61,7 +70,7 @@ export function captainPanel() {
 }
 
 export function channelActions() {
-    return label('features/servers/chat/channel-actions.tsx', 'Project actions');
+    return label('features/servers/chat/channel-actions.tsx', 'Channel actions');
 }
 
 export function computers() {
