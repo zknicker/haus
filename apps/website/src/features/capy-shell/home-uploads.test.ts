@@ -2,14 +2,12 @@ import { expect, test } from 'bun:test';
 import { createComposerAttachment } from '../servers/chat/chat-draft-attachments.ts';
 import { forgetHomeUploads, markHomeUploadsTaken, uploadHomeAttachment } from './home-uploads.ts';
 
-test('a file is uploaded once to each Project, even while its upload is still running', async () => {
+test('a file is uploaded once, even while its upload is still running', async () => {
     const { ask, nonces, upload } = attach();
     const first = uploadHomeAttachment(ask, ask.attachments[0], upload);
     const second = uploadHomeAttachment(ask, ask.attachments[0], upload);
     expect(await Promise.all([first, second])).toEqual(['att_1', 'att_1']);
-    const elsewhere = { ...ask, projectChatId: 'cht_ops' };
-    expect(await uploadHomeAttachment(elsewhere, ask.attachments[0], upload)).toBe('att_2');
-    expect(new Set(nonces).size).toBe(2);
+    expect(nonces).toHaveLength(1);
 });
 
 test('a failed upload is tried again', async () => {
@@ -42,7 +40,6 @@ function attach() {
     };
     const ask = {
         attachments: [attachment] as const,
-        projectChatId: 'cht_eng',
         requestId: 'req_1',
     };
     return { ask, nonces, upload };

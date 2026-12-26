@@ -1,26 +1,26 @@
-import { type Chat, channelDescriptionMaxLength, type Project } from '@haus/api';
+import { channelDescriptionMaxLength, type Project } from '@haus/api';
 import { ItemCard, ItemCardGroup } from '@heroui-pro/react';
 import { Input, Separator, TextField } from '@heroui/react';
-import { useChannelUpdate } from '../../../hooks/servers/use-channel-update.ts';
+import { useProjectUpdate } from '../../../hooks/projects/use-project-update.ts';
 import { useSavedField } from '../../../hooks/use-saved-field.ts';
-import { channelHandleIssue } from '../../chats/channel-handle.ts';
+import { projectNameIssue } from '../../chats/channel-handle.ts';
 import { normalizeProjectKey, projectKeyIssue } from '../../chats/project-key.ts';
 import { SettingsFact, SettingsRowError } from '../layout/settings-text.tsx';
 import { ProjectMachineRow } from './project-machine-row.tsx';
 
-export function ProjectGeneralSection({ chat, project }: { chat: Chat; project: Project }) {
-    const isDisabled = Boolean(chat.archivedAt);
+export function ProjectGeneralSection({ project }: { project: Project }) {
+    const isDisabled = Boolean(project.archivedAt);
     return (
         <ItemCardGroup variant="transparent">
             <ItemCardGroup.Header>
                 <ItemCardGroup.Title>General</ItemCardGroup.Title>
             </ItemCardGroup.Header>
             <ItemCardGroup>
-                <ProjectNameRow chat={chat} isDisabled={isDisabled} />
+                <ProjectNameRow isDisabled={isDisabled} project={project} />
                 <Separator />
-                <ProjectDescriptionRow chat={chat} isDisabled={isDisabled} />
+                <ProjectDescriptionRow isDisabled={isDisabled} project={project} />
                 <Separator />
-                <ProjectKeyRow chat={chat} isDisabled={isDisabled} project={project} />
+                <ProjectKeyRow isDisabled={isDisabled} project={project} />
                 <Separator />
                 <ProjectMachineRow isDisabled={isDisabled} project={project} />
             </ItemCardGroup>
@@ -28,20 +28,20 @@ export function ProjectGeneralSection({ chat, project }: { chat: Chat; project: 
     );
 }
 
-function ProjectNameRow({ chat, isDisabled }: { chat: Chat; isDisabled: boolean }) {
-    const { update } = useChannelUpdate(chat);
+function ProjectNameRow({ isDisabled, project }: { isDisabled: boolean; project: Project }) {
+    const { update } = useProjectUpdate(project);
     const name = useSavedField({
-        draftKey: `chat:${chat.id}:name`,
-        invalid: channelHandleIssue,
+        draftKey: `project:${project.id}:name`,
+        invalid: projectNameIssue,
         save: (next) => update({ name: next }),
-        saved: chat.name ?? '',
+        saved: project.name,
     });
 
     return (
         <ItemCard>
             <ItemCard.Content>
                 <ItemCard.Title>Name</ItemCard.Title>
-                <ItemCard.Description>The project channel’s name.</ItemCard.Description>
+                <ItemCard.Description>Shown on its Tasks and Issues.</ItemCard.Description>
                 <SettingsRowError>{name.error}</SettingsRowError>
             </ItemCard.Content>
             <ItemCard.Action>
@@ -58,13 +58,13 @@ function ProjectNameRow({ chat, isDisabled }: { chat: Chat; isDisabled: boolean 
     );
 }
 
-function ProjectDescriptionRow({ chat, isDisabled }: { chat: Chat; isDisabled: boolean }) {
-    const { update } = useChannelUpdate(chat);
+function ProjectDescriptionRow({ isDisabled, project }: { isDisabled: boolean; project: Project }) {
+    const { update } = useProjectUpdate(project);
     const description = useSavedField({
-        draftKey: `chat:${chat.id}:description`,
+        draftKey: `project:${project.id}:description`,
         mayBeEmpty: true,
         save: (next) => update({ description: next || null }),
-        saved: chat.description ?? '',
+        saved: project.description ?? '',
     });
 
     return (
@@ -89,18 +89,10 @@ function ProjectDescriptionRow({ chat, isDisabled }: { chat: Chat; isDisabled: b
     );
 }
 
-function ProjectKeyRow({
-    chat,
-    isDisabled,
-    project,
-}: {
-    chat: Chat;
-    isDisabled: boolean;
-    project: Project;
-}) {
-    const { update } = useChannelUpdate(chat);
+function ProjectKeyRow({ isDisabled, project }: { isDisabled: boolean; project: Project }) {
+    const { update } = useProjectUpdate(project);
     const key = useSavedField({
-        draftKey: `chat:${chat.id}:key`,
+        draftKey: `project:${project.id}:key`,
         invalid: projectKeyIssue,
         normalize: normalizeProjectKey,
         save: (next) => update({ key: next }),

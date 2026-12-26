@@ -1,6 +1,6 @@
 import type { ChannelIconEntry } from '../../components/chats/channel-icon-catalog.ts';
 
-export type ChannelIconRow =
+export type ProjectIconRow =
     | {
           readonly entries: readonly ChannelIconEntry[];
           readonly key: string;
@@ -8,12 +8,12 @@ export type ChannelIconRow =
       }
     | { readonly group: string; readonly key: string; readonly kind: 'header' };
 
-export const buildChannelIconRows: (input: {
+export const buildProjectIconRows: (input: {
     columns: number;
     entries: readonly ChannelIconEntry[];
     groups: readonly string[];
     isGrouped: boolean;
-}) => readonly ChannelIconRow[] = ({ columns, entries, groups, isGrouped }) => {
+}) => readonly ProjectIconRow[] = ({ columns, entries, groups, isGrouped }) => {
     if (!isGrouped) {
         return chunk(entries, columns).map((run, index) => ({
             entries: run,
@@ -32,7 +32,7 @@ export const buildChannelIconRows: (input: {
         }
     }
 
-    const rows: ChannelIconRow[] = [];
+    const rows: ProjectIconRow[] = [];
     for (const group of groups) {
         const inGroup = byGroup.get(group);
         if (!inGroup?.length) {
@@ -48,7 +48,7 @@ export const buildChannelIconRows: (input: {
     return rows;
 };
 
-export function channelIconRowIndex(rows: readonly ChannelIconRow[], name: string) {
+export function projectIconRowIndex(rows: readonly ProjectIconRow[], name: string) {
     return rows.findIndex(
         (row) => row.kind === 'icons' && row.entries.some((entry) => entry.name === name)
     );

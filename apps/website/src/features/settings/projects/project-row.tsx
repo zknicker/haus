@@ -5,24 +5,21 @@ import { Link } from 'react-router-dom';
 import { ChannelIconBox } from '../../../components/chats/channel-icon-box.tsx';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { useAgents } from '../../../hooks/members/use-agents.ts';
-import { useChatAppearances } from '../../../hooks/servers/use-chats.ts';
 import { CaptainAvatars } from '../../computers/captain-avatars.tsx';
 import { settingsProjectRoute } from '../../servers/server-routes.ts';
 import { SettingsFact } from '../layout/settings-text.tsx';
 import { projectMachineLabel } from './project-machine-options.ts';
 
 export function ProjectRow({ project, slug }: { project: Project; slug: string }) {
-    const chat = useChatAppearances(project.serverId).get(project.chatId);
-
     return (
         <ItemCard<'a'>
             className="relative w-full cursor-(--cursor-interactive) overflow-hidden text-left"
-            render={(props) => <Link {...props} to={settingsProjectRoute(slug, project.chatId)} />}
+            render={(props) => <Link {...props} to={settingsProjectRoute(slug, project.id)} />}
         >
             <PressableFeedback.Highlight />
-            <ChannelIconBox color={chat?.color ?? null} icon={chat?.icon ?? null} size="topbar" />
+            <ChannelIconBox color={project.color} icon={project.icon} size="topbar" />
             <ItemCard.Content>
-                <ItemCard.Title>#{project.name}</ItemCard.Title>
+                <ItemCard.Title>{project.name}</ItemCard.Title>
                 <ItemCard.Description>{project.key}</ItemCard.Description>
             </ItemCard.Content>
             <ItemCard.Action className="flex items-center gap-4">

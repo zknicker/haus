@@ -9,83 +9,68 @@ import {
     useChannelIconCatalog,
 } from '../../components/chats/channel-icon-catalog.ts';
 import { Icon } from '../../components/ui/icon.tsx';
-import { cn } from '../../lib/utils.ts';
 import {
-    buildChannelIconRows,
-    type ChannelIconRow,
-    channelIconRowIndex,
-} from './channel-icon-grid-rows.ts';
+    buildProjectIconRows,
+    type ProjectIconRow,
+    projectIconRowIndex,
+} from './project-icon-grid-rows.ts';
 
-const channelIconGridVariants = {
-    compact: { columns: 8, columnsClassName: 'grid-cols-8', heightClassName: 'h-72' },
-    tall: { columns: 9, columnsClassName: 'grid-cols-9', heightClassName: 'h-80' },
-} as const;
-
-export type ChannelIconGridSize = keyof typeof channelIconGridVariants;
-
-type ChannelIconGridVariant = (typeof channelIconGridVariants)[ChannelIconGridSize];
-
+const columns = 8;
 const estimatedRowHeights = { header: 28, icons: 36 } as const;
 const overscanRows = 4;
 
-export function ChannelIconGrid({
+export function ProjectIconGrid({
     color,
     onSelect,
     query,
     selectedIcon,
-    size = 'compact',
 }: {
     color: string | null;
     onSelect: (icon: string) => void;
     query: string;
     selectedIcon: string | null;
-    size?: ChannelIconGridSize;
 }) {
     const catalog = useChannelIconCatalog();
-    const variant = channelIconGridVariants[size];
 
     if (!catalog) {
-        return <div className={cn(variant.heightClassName, 'mt-3 min-h-0')} />;
+        return <div className="mt-3 h-72 min-h-0" />;
     }
 
     return (
-        <ChannelIconCatalogGrid
+        <ProjectIconCatalogGrid
             catalog={catalog}
             color={color}
             onSelect={onSelect}
             query={query}
             selectedIcon={selectedIcon}
-            variant={variant}
         />
     );
 }
 
-function ChannelIconCatalogGrid({
+function ProjectIconCatalogGrid({
     catalog,
     color,
     onSelect,
     query,
     selectedIcon,
-    variant,
 }: {
     catalog: ChannelIconCatalog;
     color: string | null;
     onSelect: (icon: string) => void;
     query: string;
     selectedIcon: string | null;
-    variant: ChannelIconGridVariant;
 }) {
     const scrollerRef = React.useRef<HTMLDivElement | null>(null);
     const trimmedQuery = query.trim();
     const rows = React.useMemo(
         () =>
-            buildChannelIconRows({
-                columns: variant.columns,
+            buildProjectIconRows({
+                columns,
                 entries: filterChannelIcons(catalog.entries, trimmedQuery),
                 groups: catalog.groups,
                 isGrouped: trimmedQuery.length === 0,
             }),
-        [catalog, trimmedQuery, variant.columns]
+        [catalog, trimmedQuery]
     );
 
     const virtualizer = useVirtualizer({
@@ -100,10 +85,7 @@ function ChannelIconCatalogGrid({
 
     return (
         <ScrollShadow
-            className={cn(
-                variant.heightClassName,
-                'channel-icon-swatches mt-3 min-h-0 overflow-y-auto'
-            )}
+            className="project-icon-swatches mt-3 h-72 min-h-0 overflow-y-auto"
             data-scroll-shadow-mode="manual"
             ref={scrollerRef}
             style={getChannelColorStyle(color)}
@@ -120,10 +102,9 @@ function ChannelIconCatalogGrid({
                             ref={virtualizer.measureElement}
                             style={{ transform: `translateY(${item.start}px)` }}
                         >
-                            <ChannelIconGridRow
-                                columnsClassName={variant.columnsClassName}
+                            <ProjectIconGridRow
                                 onSelect={onSelect}
-                                row={rows[item.index] as ChannelIconRow}
+                                row={rows[item.index] as ProjectIconRow}
                                 selectedIcon={selectedIcon}
                             />
                         </div>
@@ -134,15 +115,13 @@ function ChannelIconCatalogGrid({
     );
 }
 
-function ChannelIconGridRow({
-    columnsClassName,
+function ProjectIconGridRow({
     onSelect,
     row,
     selectedIcon,
 }: {
-    columnsClassName: string;
     onSelect: (icon: string) => void;
-    row: ChannelIconRow;
+    row: ProjectIconRow;
     selectedIcon: string | null;
 }) {
     if (row.kind === 'header') {
@@ -150,9 +129,9 @@ function ChannelIconGridRow({
     }
 
     return (
-        <div className={cn('grid justify-items-center gap-0.5 pb-0.5', columnsClassName)}>
+        <div className="grid grid-cols-8 justify-items-center gap-0.5 pb-0.5">
             {row.entries.map((entry) => (
-                <ChannelIconButton
+                <ProjectIconButton
                     entry={entry}
                     isSelected={entry.name === selectedIcon}
                     key={entry.name}
@@ -163,7 +142,7 @@ function ChannelIconGridRow({
     );
 }
 
-const ChannelIconButton = React.memo(function ChannelIconButton({
+const ProjectIconButton = React.memo(function ProjectIconButton({
     entry,
     isSelected,
     onSelect,
@@ -191,7 +170,7 @@ function useScrollToSelection({
     selectedIcon,
     virtualizer,
 }: {
-    rows: readonly ChannelIconRow[];
+    rows: readonly ProjectIconRow[];
     selectedIcon: string | null;
     virtualizer: Virtualizer<HTMLDivElement, Element>;
 }) {
@@ -203,7 +182,7 @@ function useScrollToSelection({
             return;
         }
 
-        const index = channelIconRowIndex(rows, iconToReveal);
+        const index = projectIconRowIndex(rows, iconToReveal);
         if (index === -1) {
             return;
         }

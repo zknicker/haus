@@ -6,7 +6,7 @@ import { ChannelIconBox } from '../../components/chats/channel-icon-box.tsx';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { Icon } from '../../components/ui/icon.tsx';
 import { useAgentAppearances } from '../../hooks/members/use-agents.ts';
-import { useChatAppearances } from '../../hooks/servers/use-chats.ts';
+import { useProject } from '../../hooks/projects/use-project.ts';
 import { useHumanDirectory } from '../../hooks/servers/use-human-directory.ts';
 import { useOpenIssue } from '../issues/use-open-issue.ts';
 import { ModelAccountLogo } from '../settings/models/connections/model-account-mark.tsx';
@@ -73,14 +73,14 @@ export function TaskStarterMark({ starter }: { starter: TaskStarter }) {
 }
 
 export function TaskProjectBadge({ projectId, serverId }: { projectId: string; serverId: string }) {
-    const chat = useChatAppearances(serverId).get(projectId);
-    if (!chat?.name) {
+    const project = useProject(serverId, projectId);
+    if (!project) {
         return null;
     }
     return (
         <Chip className="task-badge" size="sm" variant="soft">
-            <ChannelIconBox color={chat.color ?? null} icon={chat.icon ?? null} size="badge" />
-            <Chip.Label className="max-w-40 truncate">{chat.name}</Chip.Label>
+            <ChannelIconBox color={project.color} icon={project.icon} size="badge" />
+            <Chip.Label className="max-w-40 truncate">{project.name}</Chip.Label>
         </Chip>
     );
 }

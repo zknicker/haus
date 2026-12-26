@@ -22,7 +22,7 @@ export function useIssueFilterFields(serverId: string, view: IssueView) {
                 label: 'Project',
                 options: (projects ?? []).map((project) => ({
                     label: project.name,
-                    value: project.chatId,
+                    value: project.id,
                 })),
             },
             ...(view === 'assigned'

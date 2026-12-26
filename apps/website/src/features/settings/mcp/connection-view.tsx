@@ -58,8 +58,8 @@ export function toConnectionView(
         name: connection.name,
         preset: connection.preset,
         projects: projects
-            .filter((project) => grantedProjectIds.has(project.chatId))
-            .map((project) => ({ id: project.chatId, name: project.name })),
+            .filter((project) => grantedProjectIds.has(project.id))
+            .map(({ id, name }) => ({ id, name })),
         summary: connection.summary,
         url: connection.url,
     } satisfies McpConnection;

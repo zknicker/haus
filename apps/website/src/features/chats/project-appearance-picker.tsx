@@ -2,17 +2,17 @@ import { Button, Popover } from '@heroui/react';
 import * as React from 'react';
 import { ChannelIconBox } from '../../components/chats/channel-icon-box.tsx';
 import { identityMarkRadius } from '../../components/ui/entity-avatar.tsx';
-import { type ChannelAppearance, ChannelAppearanceFields } from './channel-appearance-fields.tsx';
+import { type ProjectAppearance, ProjectAppearanceFields } from './project-appearance-fields.tsx';
 
-export function ChannelAppearancePicker({
+export function ProjectAppearancePicker({
     appearance,
     isDisabled = false,
     onChange,
     size = 'topbar',
 }: {
-    appearance: ChannelAppearance;
+    appearance: ProjectAppearance;
     isDisabled?: boolean;
-    onChange: (appearance: ChannelAppearance) => void;
+    onChange: (appearance: ProjectAppearance) => void;
     size?: 'header' | 'topbar';
 }) {
     const [open, setOpen] = React.useState(false);
@@ -22,7 +22,7 @@ export function ChannelAppearancePicker({
             <Button
                 aria-label="Icon and color"
                 isDisabled={isDisabled}
-                className={size === 'header' ? 'channel-appearance-trigger--header' : undefined}
+                className={size === 'header' ? 'project-appearance-trigger--header' : undefined}
                 isIconOnly
                 style={size === 'header' ? headerTriggerStyle : undefined}
                 variant="ghost"
@@ -32,7 +32,7 @@ export function ChannelAppearancePicker({
             <Popover.Content className="w-88" placement="bottom start">
                 <Popover.Dialog className="flex max-h-[inherit] flex-col gap-2">
                     <Popover.Heading className="shrink-0">Icon &amp; color</Popover.Heading>
-                    <ChannelAppearanceFields appearance={appearance} onChange={onChange} />
+                    <ProjectAppearanceFields appearance={appearance} onChange={onChange} />
                 </Popover.Dialog>
             </Popover.Content>
         </Popover>

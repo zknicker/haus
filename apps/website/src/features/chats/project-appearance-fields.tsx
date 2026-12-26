@@ -10,23 +10,21 @@ import { Undo02Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { channelColorOptions } from '../../components/chats/channel-color-options.ts';
 import { Icon } from '../../components/ui/icon.tsx';
-import { ChannelIconGrid, type ChannelIconGridSize } from './channel-icon-grid.tsx';
+import { ProjectIconGrid } from './project-icon-grid.tsx';
 
-export interface ChannelAppearance {
+export interface ProjectAppearance {
     color: string | null;
     icon: string | null;
 }
 
 const defaultColorValue = '#9ca3af';
 
-export function ChannelAppearanceFields({
+export function ProjectAppearanceFields({
     appearance,
-    gridSize = 'compact',
     onChange,
 }: {
-    appearance: ChannelAppearance;
-    gridSize?: ChannelIconGridSize;
-    onChange: (appearance: ChannelAppearance) => void;
+    appearance: ProjectAppearance;
+    onChange: (appearance: ProjectAppearance) => void;
 }) {
     const [query, setQuery] = React.useState('');
     const [isColorOpen, setIsColorOpen] = React.useState(false);
@@ -108,12 +106,11 @@ export function ChannelAppearanceFields({
                     <Tooltip.Content>Reset to hash</Tooltip.Content>
                 </Tooltip>
             </div>
-            <ChannelIconGrid
+            <ProjectIconGrid
                 color={appearance.color}
                 onSelect={selectIcon}
                 query={query}
                 selectedIcon={appearance.icon}
-                size={gridSize}
             />
         </>
     );

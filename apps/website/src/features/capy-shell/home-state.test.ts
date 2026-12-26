@@ -5,15 +5,15 @@ const captain = { displayName: 'Forge', id: 'forge' };
 const project = (id: string) => ({ id, name: id });
 
 test('Home renders nothing until Captains and Projects have loaded, and Devices when no Captain exists', () => {
-    expect(
-        homeState({ captains: undefined, deviceCount: 0, lastChatId: null, projects: [] })
-    ).toEqual({ kind: 'loading' });
-    expect(
-        homeState({ captains: [], deviceCount: 0, lastChatId: null, projects: undefined })
-    ).toEqual({ kind: 'loading' });
-    expect(
-        homeState({ captains: [], deviceCount: undefined, lastChatId: null, projects: [] })
-    ).toEqual({ kind: 'loading' });
+    expect(homeState({ captains: undefined, deviceCount: 0, projects: [] })).toEqual({
+        kind: 'loading',
+    });
+    expect(homeState({ captains: [], deviceCount: 0, projects: undefined })).toEqual({
+        kind: 'loading',
+    });
+    expect(homeState({ captains: [], deviceCount: undefined, projects: [] })).toEqual({
+        kind: 'loading',
+    });
 });
 
 test('Home with Captains and Projects never waits on the Device list', () => {
@@ -21,17 +21,19 @@ test('Home with Captains and Projects never waits on the Device list', () => {
         homeState({
             captains: [captain],
             deviceCount: undefined,
-            lastChatId: null,
             projects: [project('eng')],
         }).kind
     ).toBe('ready');
-    expect(
-        homeState({ captains: [captain], deviceCount: undefined, lastChatId: null, projects: [] })
-    ).toEqual({ kind: 'first-run', needsCaptain: false, needsDevice: false, needsProject: true });
+    expect(homeState({ captains: [captain], deviceCount: undefined, projects: [] })).toEqual({
+        kind: 'first-run',
+        needsCaptain: false,
+        needsDevice: false,
+        needsProject: true,
+    });
 });
 
 test('a new Haus with nothing needs a device, a Project and a Captain', () => {
-    expect(homeState({ captains: [], deviceCount: 0, lastChatId: null, projects: [] })).toEqual({
+    expect(homeState({ captains: [], deviceCount: 0, projects: [] })).toEqual({
         kind: 'first-run',
         needsCaptain: true,
         needsDevice: true,
@@ -40,22 +42,28 @@ test('a new Haus with nothing needs a device, a Project and a Captain', () => {
 });
 
 test('one Project and no Captain, or one Captain and no Project, is still a first run', () => {
-    expect(
-        homeState({ captains: [], deviceCount: 1, lastChatId: null, projects: [project('eng')] })
-    ).toEqual({ kind: 'first-run', needsCaptain: true, needsDevice: false, needsProject: false });
-    expect(
-        homeState({ captains: [captain], deviceCount: 0, lastChatId: null, projects: [] })
-    ).toEqual({ kind: 'first-run', needsCaptain: false, needsDevice: false, needsProject: true });
+    expect(homeState({ captains: [], deviceCount: 1, projects: [project('eng')] })).toEqual({
+        kind: 'first-run',
+        needsCaptain: true,
+        needsDevice: false,
+        needsProject: false,
+    });
+    expect(homeState({ captains: [captain], deviceCount: 0, projects: [] })).toEqual({
+        kind: 'first-run',
+        needsCaptain: false,
+        needsDevice: false,
+        needsProject: true,
+    });
 });
 
-test('with both, the composer opens on the last Project, else the first', () => {
+test('with both, the composer opens on the first Project', () => {
     const projects = [project('eng'), project('sec')];
-    expect(homeState({ captains: [captain], deviceCount: 1, lastChatId: 'sec', projects })).toEqual(
-        { captains: [captain], initialProjectId: 'sec', kind: 'ready', projects }
-    );
-    expect(
-        homeState({ captains: [captain], deviceCount: 1, lastChatId: 'gone', projects })
-    ).toMatchObject({ initialProjectId: 'eng' });
+    expect(homeState({ captains: [captain], deviceCount: 1, projects })).toEqual({
+        captains: [captain],
+        initialProjectId: 'eng',
+        kind: 'ready',
+        projects,
+    });
 });
 
 test('0 Captains and 0 Devices leads an Owner with Add a device and holds back New Captain', () => {
@@ -152,7 +160,7 @@ test('Projects alone missing offers Create a project to everyone', () => {
 });
 
 test('a Member, who cannot list devices, still gets Home and the first run', () => {
-    expect(homeState({ captains: [], deviceCount: null, lastChatId: null, projects: [] })).toEqual({
+    expect(homeState({ captains: [], deviceCount: null, projects: [] })).toEqual({
         kind: 'first-run',
         needsCaptain: true,
         needsDevice: true,
@@ -162,7 +170,6 @@ test('a Member, who cannot list devices, still gets Home and the first run', () 
         homeState({
             captains: [captain],
             deviceCount: null,
-            lastChatId: null,
             projects: [project('eng')],
         }).kind
     ).toBe('ready');

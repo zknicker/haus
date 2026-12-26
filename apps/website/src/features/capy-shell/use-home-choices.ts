@@ -56,9 +56,7 @@ function captainChoices(captain: HomeCaptain | null, projects: readonly HomeProj
     if (!captain) {
         return { machineId: null, modelId: null, projectId: null };
     }
-    const home = projects.find(({ participantAgentIds }) =>
-        participantAgentIds.includes(captain.id)
-    );
+    const home = projects.find(({ homeAgentIds }) => homeAgentIds.includes(captain.id));
     return {
         machineId: captain.crewComputerId,
         modelId: captain.crewModel ?? captain.desiredModelId,

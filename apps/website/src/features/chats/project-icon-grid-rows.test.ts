@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { IconSvgElement } from '@hugeicons/react';
 import type { ChannelIconEntry } from '../../components/chats/channel-icon-catalog.ts';
-import { buildChannelIconRows, channelIconRowIndex } from './channel-icon-grid-rows.ts';
+import { buildProjectIconRows, projectIconRowIndex } from './project-icon-grid-rows.ts';
 
 const glyph = [] as unknown as IconSvgElement;
 const groups = ['Work', 'Food'];
@@ -17,9 +17,9 @@ const entries = [
     entry('f1', 'Food'),
 ];
 
-describe('buildChannelIconRows', () => {
+describe('buildProjectIconRows', () => {
     test('opens each group with a header and chunks it into rows', () => {
-        const rows = buildChannelIconRows({ columns: 2, entries, groups, isGrouped: true });
+        const rows = buildProjectIconRows({ columns: 2, entries, groups, isGrouped: true });
 
         expect(rows.map((row) => (row.kind === 'header' ? row.group : row.entries.length))).toEqual(
             ['Work', 2, 1, 'Food', 1]
@@ -27,7 +27,7 @@ describe('buildChannelIconRows', () => {
     });
 
     test('drops groups the query emptied rather than leaving a bare header', () => {
-        const rows = buildChannelIconRows({
+        const rows = buildProjectIconRows({
             columns: 2,
             entries: [entry('f1', 'Food')],
             groups,
@@ -38,7 +38,7 @@ describe('buildChannelIconRows', () => {
     });
 
     test('follows the catalog group order, not the order icons happen to arrive', () => {
-        const rows = buildChannelIconRows({
+        const rows = buildProjectIconRows({
             columns: 4,
             entries: [entry('f1', 'Food'), entry('w1', 'Work')],
             groups,
@@ -52,30 +52,30 @@ describe('buildChannelIconRows', () => {
     });
 
     test('flattens to one headerless run while searching', () => {
-        const rows = buildChannelIconRows({ columns: 3, entries, groups, isGrouped: false });
+        const rows = buildProjectIconRows({ columns: 3, entries, groups, isGrouped: false });
 
         expect(rows.every((row) => row.kind === 'icons')).toBe(true);
         expect(rows).toHaveLength(2);
     });
 
     test('has no rows at all when the query matched nothing', () => {
-        expect(buildChannelIconRows({ columns: 3, entries: [], groups, isGrouped: false })).toEqual(
+        expect(buildProjectIconRows({ columns: 3, entries: [], groups, isGrouped: false })).toEqual(
             []
         );
     });
 });
 
-describe('channelIconRowIndex', () => {
+describe('projectIconRowIndex', () => {
     test('finds the row holding an icon, counting headers', () => {
-        const rows = buildChannelIconRows({ columns: 2, entries, groups, isGrouped: true });
+        const rows = buildProjectIconRows({ columns: 2, entries, groups, isGrouped: true });
 
-        expect(channelIconRowIndex(rows, 'w3')).toBe(2);
-        expect(channelIconRowIndex(rows, 'f1')).toBe(4);
+        expect(projectIconRowIndex(rows, 'w3')).toBe(2);
+        expect(projectIconRowIndex(rows, 'f1')).toBe(4);
     });
 
     test('reports -1 when the query filtered the icon out', () => {
-        const rows = buildChannelIconRows({ columns: 2, entries, groups, isGrouped: true });
+        const rows = buildProjectIconRows({ columns: 2, entries, groups, isGrouped: true });
 
-        expect(channelIconRowIndex(rows, 'missing')).toBe(-1);
+        expect(projectIconRowIndex(rows, 'missing')).toBe(-1);
     });
 });

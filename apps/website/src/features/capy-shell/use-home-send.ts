@@ -25,11 +25,11 @@ export function useHomeSend({ draftKey, slug }: { draftKey: string; slug: string
     const mutationKey = ['home-send', draftKey];
     const { mutate } = useMutation({
         mutationFn: async (ask: HomeAsk) => {
-            const { projectChatId: chatId, serverId } = ask;
+            const { serverId } = ask;
             const attachmentIds = await Promise.all(
                 ask.attachments.map((attachment) =>
                     uploadHomeAttachment(ask, attachment, (file) =>
-                        upload.mutateAsync({ ...file, chatId, serverId })
+                        upload.mutateAsync({ ...file, chatId: null, serverId })
                     )
                 )
             );

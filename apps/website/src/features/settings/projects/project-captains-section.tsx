@@ -10,8 +10,7 @@ import { Icon } from '../../../components/ui/icon.tsx';
 import { useAgents } from '../../../hooks/members/use-agents.ts';
 import { useAgentHomeMove } from '../../../hooks/projects/use-agent-home-move.ts';
 import { useProjects } from '../../../hooks/projects/use-projects.ts';
-import { useChatAppearances } from '../../../hooks/servers/use-chats.ts';
-import { projectCaptains, projectChoices } from '../../../lib/project-homes.ts';
+import { activeProjects, projectCaptains } from '../../../lib/project-homes.ts';
 import { SettingsEmptyRow } from '../layout/settings-empty.tsx';
 import { SettingsRowError } from '../layout/settings-text.tsx';
 
@@ -71,7 +70,7 @@ export function ProjectCaptainsSection({
                                         />
                                         <div className="flex flex-col">
                                             <Label>{agent.displayName}</Label>
-                                            <Description>Lives in #{home.name}</Description>
+                                            <Description>Lives in {home.name}</Description>
                                         </div>
                                     </Dropdown.Item>
                                 ))}
@@ -132,9 +131,7 @@ function CaptainMenu({
     projectId: string;
     serverId: string;
 }) {
-    const projects = useProjects(serverId).data ?? [];
-    const chats = useChatAppearances(serverId);
-    const choices = projectChoices(projects, chats, projectId);
+    const choices = activeProjects(useProjects(serverId).data ?? [], projectId);
     if (choices.length === 0) {
         return null;
     }
@@ -153,18 +150,10 @@ function CaptainMenu({
                 <Dropdown.Menu onAction={(homeId) => onMove(String(homeId))}>
                     <Dropdown.Section>
                         <Header>Move to</Header>
-                        {choices.map((choice) => (
-                            <Dropdown.Item
-                                id={choice.chatId}
-                                key={choice.chatId}
-                                textValue={choice.name}
-                            >
-                                <ChannelIconBox
-                                    color={choice.color}
-                                    icon={choice.icon}
-                                    size="inline"
-                                />
-                                <Label>#{choice.name}</Label>
+                        {choices.map(({ color, icon, id, name }) => (
+                            <Dropdown.Item id={id} key={id} textValue={name}>
+                                <ChannelIconBox color={color} icon={icon} size="inline" />
+                                <Label>{name}</Label>
                             </Dropdown.Item>
                         ))}
                     </Dropdown.Section>

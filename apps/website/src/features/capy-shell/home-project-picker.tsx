@@ -1,9 +1,9 @@
-import type { Chat } from '@haus/api';
+import type { Project } from '@haus/api';
 import { InlineSelect } from '@heroui-pro/react';
 import { Label, ListBox } from '@heroui/react';
 import { ChannelIconBox } from '../../components/chats/channel-icon-box.tsx';
 
-export type HomeProject = Pick<Chat, 'color' | 'icon' | 'id' | 'name' | 'participantAgentIds'>;
+export type HomeProject = Pick<Project, 'color' | 'homeAgentIds' | 'icon' | 'id' | 'name'>;
 
 export function HomeProjectPicker({
     onChange,
@@ -34,7 +34,7 @@ export function HomeProjectPicker({
             <InlineSelect.Popover className="w-64" placement="bottom start">
                 <ListBox>
                     {projects.map((entry) => (
-                        <ListBox.Item id={entry.id} key={entry.id} textValue={entry.name ?? ''}>
+                        <ListBox.Item id={entry.id} key={entry.id} textValue={entry.name}>
                             <ChannelIconBox color={entry.color} icon={entry.icon} size="inline" />
                             <Label>{entry.name}</Label>
                             <ListBox.ItemIndicator />

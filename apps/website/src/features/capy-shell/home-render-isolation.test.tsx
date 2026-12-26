@@ -6,6 +6,7 @@ import {
     createTranscriptHarness,
     installTranscriptBrowserStubs,
 } from '../../test-support/transcript-render-harness.tsx';
+import { testProject } from '../chats/project.fixture.ts';
 import { CapyHomePage } from './home-page.tsx';
 
 installKeptChatViewTestDom();
@@ -30,16 +31,14 @@ afterAll(() => {
     });
 });
 
-const project = () => chat('cht_eng', { participantAgentIds: ['agt_blippy'] });
+const project = testProject({ homeAgentIds: ['agt_blippy'], id: 'prj_eng', name: 'eng' });
 const person = (unreadCount: number) =>
     chat('cht_dm_pat', { kind: 'dm', name: null, peerUserId: 'usr_pat', unreadCount });
 
 test('a message anywhere on the Server leaves Home and its composer unrendered', async () => {
     const harness = createTranscriptHarness();
-    harness.setChats([project(), person(0)]);
-    harness.utils.project.list.setData({ serverId: 'srv_render' }, [
-        { chatId: 'cht_eng', name: 'eng' },
-    ] as never);
+    harness.setChats([chat('cht_launch'), person(0)]);
+    harness.utils.project.list.setData({ serverId: 'srv_render' }, [project]);
     const server = { id: 'srv_render', role: 'member', slug: 'render' };
     const view = await harness.mount(
         <Routes>
@@ -51,13 +50,12 @@ test('a message anywhere on the Server leaves Home and its composer unrendered',
             </Route>
         </Routes>
     );
-    expect(view.container.textContent).toContain('cht_eng');
+    expect(view.container.textContent).toContain('eng');
 
     const census = await harness.change(() => {
         harness.setChats([
-            chat('cht_eng', {
+            chat('cht_launch', {
                 lastActivityAt: '2026-11-19T12:00:00.000Z',
-                participantAgentIds: ['agt_blippy'],
                 unreadCount: 3,
             }),
             person(2),
@@ -72,7 +70,7 @@ test('a message anywhere on the Server leaves Home and its composer unrendered',
 
 test('Home warns the Owner who attached a Device that is low on disk', async () => {
     const harness = createTranscriptHarness();
-    harness.setChats([project()]);
+    harness.utils.project.list.setData({ serverId: 'srv_render' }, [project]);
     harness.utils.computer.list.setData({ serverId: 'srv_render' }, [
         {
             attachedByCurrentUser: true,

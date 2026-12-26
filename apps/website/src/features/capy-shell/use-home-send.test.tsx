@@ -43,7 +43,7 @@ test('changing only the Project, repo or model is a new request too', async () =
     const home = createHome([lostResponse]);
     const view = await home.open();
     await view.send('Fix the export');
-    await view.send('Fix the export', { projectChatId: 'cht_ops' });
+    await view.send('Fix the export', { projectId: 'cht_ops' });
     await view.send('Fix the export', { repo: { name: 'haus/web', ref: null } });
     await view.send('Fix the export', { model: 'gpt-5.6-sol' });
     expect(new Set(home.starts().map((start) => start.requestId)).size).toBe(4);
@@ -130,7 +130,7 @@ const ask = {
     captainId: null,
     computerId: 'cmp_mini',
     model: 'claude-opus-5-5',
-    projectChatId: 'cht_eng',
+    projectId: 'cht_eng',
     reasoningEffort: null,
     repo: null,
     serverId: 'srv_haus',
