@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import { AgentDelivery } from '../src/agent-delivery/delivery.ts';
+import { insertChannelMembers } from '../src/channels/insert-channel-members.ts';
 import type { ResolvedRunner } from '../src/computers/runner-credentials.ts';
 import type { HausDatabase } from '../src/postgres/connection.ts';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
@@ -12,14 +13,13 @@ import {
     chatsTable,
     tasksTable,
 } from '../src/postgres/schema.ts';
-import { moveAgentHome } from '../src/projects/agent-home.ts';
 import { randomShortId } from '../src/tasks/task-short-id.ts';
-import { testAgentHome, testProject } from './agent-home.ts';
+import { testAgentHome } from './agent-home.ts';
 import { FakeTransport, type Seed, seedAgent } from './agent-inbox-harness.ts';
 
 export async function seedReader(db: HausDatabase) {
     const seed = await seedAgent(db);
-    await homeAgentIn(db, {
+    await joinChannel(db, {
         agentId: seed.agentId,
         chatId: seed.channelId,
         serverId: seed.serverId,
@@ -27,15 +27,15 @@ export async function seedReader(db: HausDatabase) {
     return seed;
 }
 
-export async function homeAgentIn(
+export async function joinChannel(
     db: HausDatabase,
     input: { agentId: string; chatId: string; serverId: string }
 ) {
-    await testProject(db, input.serverId, input.chatId);
-    await moveAgentHome(db, {
-        agentId: input.agentId,
-        projectId: input.chatId,
+    await insertChannelMembers(db, {
+        agentIds: [input.agentId],
+        chatId: input.chatId,
         serverId: input.serverId,
+        userIds: [],
     });
 }
 
@@ -95,15 +95,12 @@ export async function postMessage(
 export async function addTask(
     db: HausDatabase,
     seed: Seed,
-    input: { anchorId: string; followed: boolean; parentChatId: string }
+    input: { anchorId: string; channelId: string; followed: boolean }
 ) {
     const chatId = createOpaqueId('cht');
-    await testProject(db, seed.serverId, input.parentChatId);
     await db.insert(chatsTable).values({
         id: chatId,
         kind: 'task',
-        parentChatId: input.parentChatId,
-        parentChatKind: 'channel',
         serverId: seed.serverId,
     });
     const shortId = randomShortId();
@@ -111,9 +108,9 @@ export async function addTask(
         chatId,
         createdByAgentId: seed.agentId,
         id: createOpaqueId('tsk'),
-        originChatId: input.parentChatId,
+        originChatId: input.channelId,
         originMessageId: input.anchorId,
-        projectId: input.parentChatId,
+        projectId: await testAgentHome(db, seed.serverId),
         serverId: seed.serverId,
         shortId,
         title: 'Fixture Task',
