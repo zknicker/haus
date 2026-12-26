@@ -190,7 +190,6 @@ export async function settleReminderScript(
                 and(
                     eq(chatsTable.serverId, remindersTable.serverId),
                     eq(chatsTable.id, remindersTable.anchorChatId),
-                    isNull(chatsTable.archivedAt),
                     isNull(chatsTable.deletedAt),
                     taskProjectOpen
                 )

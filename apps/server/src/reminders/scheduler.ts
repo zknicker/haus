@@ -236,7 +236,6 @@ function writableReminderAnchor() {
         select 1 from ${chatsTable}
         where ${chatsTable.serverId} = ${remindersTable.serverId}
             and ${chatsTable.id} = ${remindersTable.anchorChatId}
-            and ${chatsTable.archivedAt} is null
             and ${chatsTable.deletedAt} is null
             and ${taskProjectOpen}
     )`;

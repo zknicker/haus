@@ -4,6 +4,7 @@ import { readAgentSessionGeneration } from '../agent-delivery/cursors.ts';
 import type { AgentDelivery } from '../agent-delivery/delivery.ts';
 import { planAgentMessageRecipients } from '../agent-delivery/message-recipients.ts';
 import { advanceAgentChatReadsSeen } from '../agent-reads/agent-chat-reads.ts';
+import { reopenChannel } from '../channels/archive-channel.ts';
 import { requireChatWritable } from '../chats/chat-access.ts';
 import { requireMentionsInLane } from '../chats/chat-lane.ts';
 import { mentionedUserIds } from '../chats/mentioned-user-ids.ts';
@@ -70,7 +71,10 @@ export async function createAgentClaims(
         const sessionGeneration = await readAgentSessionGeneration(tx, runner.agentId);
         const created: AgentClaimRow[] = [];
         const activities: AgentActivityEvent[] = [];
-        const events: PreparedRealtimeEvent[] = [];
+        const events: PreparedRealtimeEvent[] = await reopenChannel(tx, {
+            chatId,
+            serverId: runner.serverId,
+        });
         const wakes = new Set<string>();
         for (const [index, title] of titles.entries()) {
             const startedActivity = await appendServerAgentActivity(tx, {

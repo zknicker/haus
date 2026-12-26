@@ -8,6 +8,7 @@ import {
     attachmentMetadata,
     requireMessageAttachments,
 } from '../attachments/message-attachments.ts';
+import { reopenChannel } from '../channels/archive-channel.ts';
 import { recordDriveCitations } from '../drive/citations.ts';
 import { readLinkedImageGenerations } from '../image-generation/linked-image-generations.ts';
 import { applyMessageRouting } from '../message-routing/apply-message-routing.ts';
@@ -141,6 +142,10 @@ export async function sendChatMessage(
             content,
             serverId: input.serverId,
         });
+        const reopened = await reopenChannel(tx, {
+            chatId: writeChatId,
+            serverId: input.serverId,
+        });
         const messageId = createOpaqueId('msg');
         const [message] = await tx
             .insert(chatMessagesTable)
@@ -219,6 +224,7 @@ export async function sendChatMessage(
         return {
             events: [
                 ...restored.events,
+                ...reopened,
                 created,
                 ...(await prepareMessageLinkEvents(tx, { ...linked, serverId: input.serverId })),
             ],

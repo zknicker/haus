@@ -2,6 +2,7 @@ import type { MessageClaim } from '@haus/api';
 import { and, eq, sql } from 'drizzle-orm';
 import type { AgentDelivery } from '../agent-delivery/delivery.ts';
 import { planAgentMessageRecipients } from '../agent-delivery/message-recipients.ts';
+import { reopenChannel } from '../channels/archive-channel.ts';
 import { requireActiveCaptain } from '../chats/captain-chat.ts';
 import { requireChatWriteAccess } from '../chats/chat-access.ts';
 import { requireMentionsInLane } from '../chats/chat-lane.ts';
@@ -120,6 +121,7 @@ export async function createClaim(
             content,
             serverId: input.serverId,
         });
+        const reopened = await reopenChannel(tx, input);
         const [message] = await tx
             .insert(chatMessagesTable)
             .values({
@@ -186,6 +188,7 @@ export async function createClaim(
 
         return {
             events: [
+                ...reopened,
                 messageEvent,
                 claimEvent,
                 ...(await prepareMessageLinkEvents(tx, {
