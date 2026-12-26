@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
 import { createChannelAgent } from '../support/channel-agent.ts';
 import { installDesktopBrowserStub, openDesktopWindow } from '../support/desktop-browser-stub.ts';
-import { createProjectWithAgents } from '../support/project.ts';
 import { installRenderBudget } from '../support/render-budget.ts';
 import { readRenders } from '../support/render-counter.ts';
 import { captainRow, createClient, createTestServer, openChannel } from '../support/server.ts';
@@ -157,12 +156,12 @@ async function openKeptChannels(
     });
     const channelIds: Record<string, string> = { all: agent.chatId };
     for (const name of ['design', 'ops']) {
-        const created = await createProjectWithAgents(client, {
+        const { chat } = await client.chat.createChannel.mutate({
             agentIds: [agent.agentId],
             name,
             serverId: server.id,
         });
-        channelIds[name] = created.id;
+        channelIds[name] = chat.id;
     }
     const device = createClient(session.accessToken);
     const sendAsPeerDevice = (channel: string, content: string) =>

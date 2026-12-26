@@ -15,17 +15,16 @@ test.beforeAll(async () => {
     const peer = await createAppTestFixture('peer');
     const owner = createClient(accessToken);
     const peerClient = createClient(peer.accessToken);
-    await owner.server.create.mutate({
+    const { id: serverId } = await owner.server.create.mutate({
         displayName: 'Hosted Messages',
         slug: 'hosted-messages',
     });
+    const { chat } = await owner.chat.createChannel.mutate({ name: 'all', serverId });
+    const allChatId = chat.id;
     await peerClient.server.create.mutate({
         displayName: 'Hosted Peer Root',
         slug: 'hosted-peer-root',
     });
-    const openedServer = await owner.server.bySlug.query({ slug: 'hosted-messages' });
-    const serverId = openedServer.id;
-    const allChatId = openedServer.channels.find((channel) => channel.name === 'all')?.id;
     const peerUserId = runPsql(databaseUrl, "select id from users where id = 'usr_e2e_peer'");
     assertOpaqueId(serverId);
     assertOpaqueId(allChatId);
@@ -33,10 +32,13 @@ test.beforeAll(async () => {
     runPsql(
         databaseUrl,
         `insert into server_memberships (id, server_id, user_id, role)
-         values ('mem_e2e_peer', '${serverId}', '${peerUserId}', 'member');
-         insert into channel_participants (server_id, chat_id, user_id)
-         values ('${serverId}', '${allChatId}', '${peerUserId}')`
+         values ('mem_e2e_peer', '${serverId}', '${peerUserId}', 'member')`
     );
+    await owner.chat.addChannelMembers.mutate({
+        chatId: allChatId,
+        serverId,
+        userIds: [peerUserId],
+    });
     await owner.chat.send.mutate({
         chatId: allChatId,
         content: 'First durable human message',

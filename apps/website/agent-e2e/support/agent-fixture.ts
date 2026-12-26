@@ -1,6 +1,6 @@
-import { type Agent, chatSchema, type Project } from '@haus/api';
+import type { Agent, Project } from '@haus/api';
+import { cleanupEvalChats } from '../../../../scripts/agent-tests/cleanup-chats.mjs';
 import { createEvalHarness } from '../../../../scripts/eval-harness.mjs';
-import { cleanupEvalChats } from './cleanup-eval-chats.ts';
 
 type EvalHarness = Awaited<ReturnType<typeof createEvalHarness>>;
 
@@ -38,9 +38,6 @@ export async function createAgentFixture(options: CreateAgentFixtureOptions) {
         for (const [index, profile] of options.profiles.entries()) {
             const created = await createAgent(harness, template, profile, index, homeProjectId);
             agents.push(created);
-            if (created.dmChatId) {
-                chatIds.add(created.dmChatId);
-            }
             const ready = await waitForReadyAgent(harness, created.id);
             await harness.waitForAgentQuiet(ready.id, 2000, 90_000);
             agents[index] = { ...ready, name: ready.displayName };
@@ -105,24 +102,18 @@ async function createAgent(
         runtimeId: template.desiredRuntimeId,
         serverId: harness.serverId,
     })) as { agent: Agent };
-    const dm = chatSchema.parse(
-        await harness.trpc('chat.ensureAgentDm', {
-            agentId: created.agent.id,
-            serverId: harness.serverId,
-        })
-    );
-    return { ...created.agent, dmChatId: dm.id, name: created.agent.displayName };
+    return { ...created.agent, name: created.agent.displayName };
 }
 
 async function findOpenProjectId(harness: EvalHarness) {
     const projects = (await harness.trpc('project.list', {
         serverId: harness.serverId,
     })) as Project[];
-    const project = projects.find((entry) => !(entry.isHaus || entry.archived));
+    const project = projects.find((entry) => entry.archivedAt === null);
     if (!project) {
         throw new Error('Agent E2E needs one open Project to home its Agents.');
     }
-    return project.chatId;
+    return project.id;
 }
 
 async function waitForReadyAgent(harness: EvalHarness, agentId: string) {
@@ -156,7 +147,7 @@ async function cleanupResources(
 ) {
     const failures: unknown[] = [];
     for (const operation of [
-        () => cleanupEvalChats(harness, chatIds),
+        () => cleanupEvalChats(harness, { chatIds, projectIds: [] }),
         () => deleteAgents(harness, agents),
         () => harness.cleanup(),
     ]) {

@@ -66,9 +66,9 @@ export async function seedReferenceFixture(
     runPsql(
         input.databaseUrl,
         `begin;
-         insert into chats (id, server_id, kind, is_all, name)
-         values ('cht_e2e_product', '${input.serverId}', 'channel', false, 'product');
-         insert into channel_participants (server_id, chat_id, user_id)
+         insert into chats (id, server_id, kind, name)
+         values ('cht_e2e_product', '${input.serverId}', 'channel', 'product');
+         insert into channel_members (server_id, chat_id, user_id)
          select '${input.serverId}', 'cht_e2e_product', user_id
          from server_memberships
          where server_id = '${input.serverId}' and role = 'owner';
