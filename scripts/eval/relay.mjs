@@ -192,21 +192,25 @@ function createPeerVoice(kit, peer, channel) {
         serverUrl: kit.harness.serverUrl,
         stamp: kit.stamp,
     });
-    return async (content, replyToMessageId) => {
+    const target = `#${channel.name}`;
+    const send = async (body) => {
         const token = await author.mint(peer.id, channel.id);
         const response = await fetch(`${kit.harness.serverUrl}/api/agent/messages/send`, {
-            body: JSON.stringify({
-                content,
-                continueAnyway: true,
-                nonce: kit.marker('peer'),
-                ...(replyToMessageId ? { replyToMessageId } : {}),
-                target: `#${channel.name}`,
-            }),
+            body: JSON.stringify({ ...body, nonce: kit.marker('peer'), target }),
             headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
             method: 'POST',
         });
         if (!response.ok) {
-            throw new Error(`Fixture could not post as the other Captain (${response.status})`);
+            throw new Error(
+                `Fixture could not post as the other Captain (${response.status}): ${await response.text()}`
+            );
+        }
+        return (await response.json()).state;
+    };
+    return async (content, replyToMessageId) => {
+        const state = await send({ content, ...(replyToMessageId ? { replyToMessageId } : {}) });
+        if (state === 'held') {
+            await send({ sendDraft: true });
         }
     };
 }
