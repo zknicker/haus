@@ -1,5 +1,9 @@
 import { expect, test } from 'bun:test';
-import { renderClaudeTaskNote, renderCodexTaskNote } from './task-note.ts';
+import {
+    renderAntigravityTaskNote,
+    renderClaudeTaskNote,
+    renderCodexTaskNote,
+} from './task-note.ts';
 
 const task = {
     captainHandle: 'orbit',
@@ -75,6 +79,16 @@ test('a Task on Codex hears that both its channels are the chat, and not about a
     expect(note).not.toContain('environment section');
 });
 
+test('a Task on Antigravity hears that the folders and links Google’s prompt names reach nobody', () => {
+    const note = renderAntigravityTaskNote(task);
+    expect(note).toContain(
+        "The workspace and the artifact directory in your user information are on Haus's own runner, which your tools cannot reach, so a report goes in the chat or in Drive."
+    );
+    expect(note).toContain('a `file://` link opens nothing for the people reading');
+    const claude = render().split('\n');
+    expect(note.split('\n').filter((line) => !claude.includes(line))).toHaveLength(2);
+});
+
 test('Claude Code and Codex read the same Haus facts apart from the three lines about their harness', () => {
     const claude = render().split('\n');
     const codex = renderCodex().split('\n');
@@ -86,4 +100,5 @@ test('keeps the note within its reviewed size budget', () => {
     expect(render().length).toBeLessThanOrEqual(2687);
     expect(render({ title: null }).length).toBeLessThanOrEqual(2915);
     expect(renderCodex().length).toBeLessThanOrEqual(2883);
+    expect(renderAntigravityTaskNote(task).length).toBeLessThanOrEqual(2845);
 });
