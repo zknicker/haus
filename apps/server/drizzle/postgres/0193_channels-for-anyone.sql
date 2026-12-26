@@ -2,6 +2,8 @@
 -- Each Project keeps its id and takes its name and look from the channel it used to be. That channel
 -- keeps its id and history, with the people already in it and the Captains homed there as members.
 -- `projects.chat_id` is renamed, so every foreign key onto it still holds.
+-- SET CONSTRAINTS ALL IMMEDIATE settles the checks the UPDATE queued, so an older database can take
+-- every migration in one transaction.
 ALTER TABLE "projects" DROP CONSTRAINT "projects_chat_fk";--> statement-breakpoint
 ALTER TABLE "projects" DROP CONSTRAINT "projects_chat_kind";--> statement-breakpoint
 ALTER TABLE "projects" DROP CONSTRAINT "projects_chat_not_all";--> statement-breakpoint
@@ -28,6 +30,8 @@ UPDATE "projects" SET
     "name" = "channel"."name"
 FROM "chats" "channel"
 WHERE "channel"."server_id" = "projects"."server_id" AND "channel"."id" = "projects"."id";--> statement-breakpoint
+SET CONSTRAINTS ALL IMMEDIATE;--> statement-breakpoint
+SET CONSTRAINTS ALL DEFERRED;--> statement-breakpoint
 ALTER TABLE "projects" ALTER COLUMN "name" SET NOT NULL;--> statement-breakpoint
 ALTER TABLE "projects" ADD CONSTRAINT "projects_server_id_servers_id_fk" FOREIGN KEY ("server_id") REFERENCES "public"."servers"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "projects_server_name_key" ON "projects" USING btree ("server_id",lower("name"));--> statement-breakpoint
