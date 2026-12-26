@@ -10,7 +10,7 @@ import {
     TextField,
 } from '@heroui/react';
 import * as React from 'react';
-import { ChannelIconBox } from '../../components/chats/channel-icon-box.tsx';
+import { ProjectIconBox } from '../../components/chats/project-icon-box.tsx';
 import { useProjectCreate } from '../../hooks/projects/use-project-create.ts';
 import { useProjectKeyLedger } from '../../hooks/projects/use-project-key-ledger.ts';
 import { useProjects } from '../../hooks/projects/use-projects.ts';
@@ -113,7 +113,7 @@ function ProjectCreateForm({
         <>
             <Modal.Header>
                 <Modal.Icon>
-                    <ChannelIconBox color={appearance.color} icon={appearance.icon} size="modal" />
+                    <ProjectIconBox color={appearance.color} icon={appearance.icon} size="modal" />
                 </Modal.Icon>
                 <Modal.Heading>New project</Modal.Heading>
             </Modal.Header>

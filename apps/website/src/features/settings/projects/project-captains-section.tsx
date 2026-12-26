@@ -3,7 +3,7 @@ import { ItemCard, ItemCardGroup } from '@heroui-pro/react';
 import { Button, Description, Dropdown, Header, Label, Separator } from '@heroui/react';
 import { MoreHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
-import { ChannelIconBox } from '../../../components/chats/channel-icon-box.tsx';
+import { ProjectIconBox } from '../../../components/chats/project-icon-box.tsx';
 import { AddButton } from '../../../components/ui/add-button.tsx';
 import { EntityAvatar } from '../../../components/ui/entity-avatar.tsx';
 import { Icon } from '../../../components/ui/icon.tsx';
@@ -152,7 +152,7 @@ function CaptainMenu({
                         <Header>Move to</Header>
                         {choices.map(({ color, icon, id, name }) => (
                             <Dropdown.Item id={id} key={id} textValue={name}>
-                                <ChannelIconBox color={color} icon={icon} size="inline" />
+                                <ProjectIconBox color={color} icon={icon} size="inline" />
                                 <Label>{name}</Label>
                             </Dropdown.Item>
                         ))}

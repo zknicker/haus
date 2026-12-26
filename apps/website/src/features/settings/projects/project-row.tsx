@@ -2,7 +2,7 @@ import type { Agent, Project } from '@haus/api';
 import { ItemCard, PressableFeedback } from '@heroui-pro/react';
 import { ArrowRight01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { Link } from 'react-router-dom';
-import { ChannelIconBox } from '../../../components/chats/channel-icon-box.tsx';
+import { ProjectIconBox } from '../../../components/chats/project-icon-box.tsx';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { useAgents } from '../../../hooks/members/use-agents.ts';
 import { CaptainAvatars } from '../../computers/captain-avatars.tsx';
@@ -17,7 +17,7 @@ export function ProjectRow({ project, slug }: { project: Project; slug: string }
             render={(props) => <Link {...props} to={settingsProjectRoute(slug, project.id)} />}
         >
             <PressableFeedback.Highlight />
-            <ChannelIconBox color={project.color} icon={project.icon} size="topbar" />
+            <ProjectIconBox color={project.color} icon={project.icon} size="topbar" />
             <ItemCard.Content>
                 <ItemCard.Title>{project.name}</ItemCard.Title>
                 <ItemCard.Description>{project.key}</ItemCard.Description>

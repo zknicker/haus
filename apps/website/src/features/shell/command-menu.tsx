@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import type { AppCommand, AppCommandGroup } from '../../commands/types.ts';
 import { getCommandSearchText } from '../../commands/types.ts';
 import { ChannelIconBox } from '../../components/chats/channel-icon-box.tsx';
+import { ProjectIconBox } from '../../components/chats/project-icon-box.tsx';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { Icon } from '../../components/ui/icon.tsx';
 import { opensPlace } from '../../hooks/desktop-panes/open-gesture.ts';
@@ -135,7 +136,7 @@ function CommandMenuIcon({
 
         if (command.icon.kind === 'project') {
             return (
-                <ChannelIconBox color={command.icon.color} icon={command.icon.icon} size="inline" />
+                <ProjectIconBox color={command.icon.color} icon={command.icon.icon} size="inline" />
             );
         }
 

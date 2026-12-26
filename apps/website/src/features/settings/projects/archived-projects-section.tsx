@@ -3,7 +3,7 @@ import { ItemCard, ItemCardGroup } from '@heroui-pro/react';
 import { Separator } from '@heroui/react';
 import { ArchiveRestoreIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
-import { ChannelIconBox } from '../../../components/chats/channel-icon-box.tsx';
+import { ProjectIconBox } from '../../../components/chats/project-icon-box.tsx';
 import { IconAction } from '../../../components/ui/icon-action.tsx';
 import { useProjectArchived } from '../../../hooks/projects/use-project-lifecycle.ts';
 import { SettingsRowError } from '../layout/settings-text.tsx';
@@ -44,7 +44,7 @@ export function ArchivedProjectsSection({
                     <React.Fragment key={project.id}>
                         {index > 0 ? <Separator /> : null}
                         <ItemCard>
-                            <ChannelIconBox
+                            <ProjectIconBox
                                 color={project.color}
                                 icon={project.icon}
                                 size="topbar"

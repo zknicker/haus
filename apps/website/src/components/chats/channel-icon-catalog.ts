@@ -1,4 +1,4 @@
-import { HashtagIcon } from '@hugeicons-pro/core-solid-rounded';
+import { Folder01Icon } from '@hugeicons-pro/core-solid-rounded';
 import type { IconSvgElement } from '@hugeicons/react';
 import * as React from 'react';
 import type { ChannelIconEntry } from './channel-icon-catalog.generated.ts';
@@ -11,7 +11,7 @@ export interface ChannelIconCatalog {
     groups: readonly string[];
 }
 
-export const channelHashGlyph: IconSvgElement = HashtagIcon;
+export const projectFolderGlyph: IconSvgElement = Folder01Icon;
 
 let catalog: ChannelIconCatalog | null = null;
 let loading: Promise<ChannelIconCatalog> | null = null;
@@ -57,22 +57,22 @@ export function useChannelIconCatalog(enabled = true) {
     return loaded;
 }
 
-export function useChannelIconGlyph(name: string | null | undefined) {
+export function useProjectIconGlyph(name: string | null | undefined) {
     const loaded = useChannelIconCatalog(Boolean(name));
     const isMissing = React.useSyncExternalStore(subscribe, hasFailed, hasFailed);
 
-    return channelIconGlyph(loaded, name, isMissing);
+    return projectIconGlyph(loaded, name, isMissing);
 }
 
-export function channelIconGlyph(
+export function projectIconGlyph(
     loaded: ChannelIconCatalog | null,
     name: string | null | undefined,
     isMissing: boolean
 ) {
     if (!name || isMissing) {
-        return channelHashGlyph;
+        return projectFolderGlyph;
     }
-    return loaded ? (loaded.byName.get(name)?.glyph ?? channelHashGlyph) : null;
+    return loaded ? (loaded.byName.get(name)?.glyph ?? projectFolderGlyph) : null;
 }
 
 export function filterChannelIcons(entries: readonly ChannelIconEntry[], query: string) {

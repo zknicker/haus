@@ -22,7 +22,7 @@ export class MentionOutsideChannelError extends ChatLaneRefusalError {
         const names = input.names.join(', ');
         super(
             'MENTION_OUTSIDE_CHANNEL',
-            `${names} ${input.names.length > 1 ? 'aren’t' : 'isn’t'} in #${input.channel}, so an @mention there reaches nobody.`,
+            `${names} ${input.names.length > 1 ? 'aren’t' : 'isn’t'} in #${input.channel}, so this won’t reach them.`,
             `Add them first with haus channel add "#${input.channel}" ${input.names.join(' ')}, or remove the @mention and send again.`
         );
         this.name = 'MentionOutsideChannelError';

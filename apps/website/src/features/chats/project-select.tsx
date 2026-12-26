@@ -2,7 +2,7 @@ import type { Project } from '@haus/api';
 import { Autocomplete, type Key, Label, ListBox, SearchField, Separator } from '@heroui/react';
 import { Add01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
-import { ChannelIconBox } from '../../components/chats/channel-icon-box.tsx';
+import { ProjectIconBox } from '../../components/chats/project-icon-box.tsx';
 import { Icon } from '../../components/ui/icon.tsx';
 import { useProjects } from '../../hooks/projects/use-projects.ts';
 import { activeProjects, matchesProjectSearch } from '../../lib/project-homes.ts';
@@ -111,7 +111,7 @@ export function ProjectValue({
 }) {
     return (
         <span className="inline-flex max-w-full min-w-0 items-center gap-2 align-middle">
-            <ChannelIconBox color={color} icon={icon} size="inline" />
+            <ProjectIconBox color={color} icon={icon} size="inline" />
             <span className="truncate">{name}</span>
         </span>
     );
@@ -142,7 +142,7 @@ export function ProjectSearchList({ projects }: { projects: readonly Project[] }
                         <ListBox.Section>
                             {projects.map(({ color, icon, id, name }) => (
                                 <ListBox.Item id={id} key={id} textValue={name}>
-                                    <ChannelIconBox color={color} icon={icon} size="inline" />
+                                    <ProjectIconBox color={color} icon={icon} size="inline" />
                                     <Label>{name}</Label>
                                     <ListBox.ItemIndicator />
                                 </ListBox.Item>

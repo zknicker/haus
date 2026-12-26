@@ -2,7 +2,7 @@ import { modelProviderFor, modelProviderNames, type TaskActor } from '@haus/api'
 import { Button, Chip, Tooltip } from '@heroui/react';
 import { LaptopIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
-import { ChannelIconBox } from '../../components/chats/channel-icon-box.tsx';
+import { ProjectIconBox } from '../../components/chats/project-icon-box.tsx';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { Icon } from '../../components/ui/icon.tsx';
 import { useAgentAppearances } from '../../hooks/members/use-agents.ts';
@@ -79,7 +79,7 @@ export function TaskProjectBadge({ projectId, serverId }: { projectId: string; s
     }
     return (
         <Chip className="task-badge" size="sm" variant="soft">
-            <ChannelIconBox color={project.color} icon={project.icon} size="badge" />
+            <ProjectIconBox color={project.color} icon={project.icon} size="badge" />
             <Chip.Label className="max-w-40 truncate">{project.name}</Chip.Label>
         </Chip>
     );

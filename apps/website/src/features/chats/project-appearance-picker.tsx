@@ -1,6 +1,6 @@
 import { Button, Popover } from '@heroui/react';
 import * as React from 'react';
-import { ChannelIconBox } from '../../components/chats/channel-icon-box.tsx';
+import { ProjectIconBox } from '../../components/chats/project-icon-box.tsx';
 import { identityMarkRadius } from '../../components/ui/entity-avatar.tsx';
 import { type ProjectAppearance, ProjectAppearanceFields } from './project-appearance-fields.tsx';
 
@@ -27,7 +27,7 @@ export function ProjectAppearancePicker({
                 style={size === 'header' ? headerTriggerStyle : undefined}
                 variant="ghost"
             >
-                <ChannelIconBox color={appearance.color} icon={appearance.icon} size={size} />
+                <ProjectIconBox color={appearance.color} icon={appearance.icon} size={size} />
             </Button>
             <Popover.Content className="w-88" placement="bottom start">
                 <Popover.Dialog className="flex max-h-[inherit] flex-col gap-2">
