@@ -3,6 +3,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { mentionedAgentIds } from '../chats/reply-subscriptions.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, chatsTable } from '../postgres/schema.ts';
+import { chatTaskJoin, chatTasksTable } from '../tasks/task-chat-project.ts';
 import {
     type HearingPlace,
     hearersOf,
@@ -32,9 +33,10 @@ export async function planAgentMessageRecipients(db: HausDatabase, input: PlanIn
         .select({
             captainAgentId: chatsTable.captainAgentId,
             kind: chatsTable.kind,
-            parentChatId: chatsTable.parentChatId,
+            taskProjectId: chatTasksTable.projectId,
         })
         .from(chatsTable)
+        .leftJoin(...chatTaskJoin)
         .where(and(eq(chatsTable.serverId, input.serverId), eq(chatsTable.id, input.chatId)))
         .limit(1);
     if (!chat || chat.kind === 'dm') {
@@ -50,7 +52,7 @@ export async function planAgentMessageRecipients(db: HausDatabase, input: PlanIn
               )
             : [];
     }
-    const projectId = chat.kind === 'task' ? chat.parentChatId : input.chatId;
+    const projectId = chat.kind === 'task' ? chat.taskProjectId : input.chatId;
     if (!projectId) {
         return [] satisfies AgentMessageRecipientPlan[];
     }

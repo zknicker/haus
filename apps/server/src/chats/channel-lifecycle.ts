@@ -1,5 +1,5 @@
 import type { ChannelDeleteReceipt } from '@haus/api';
-import { and, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { AgentDelivery } from '../agent-delivery/delivery.ts';
 import type { AttachmentRoot } from '../attachments/attachment-root.ts';
 import { closeOpenDecisions } from '../decisions/close-open-decisions.ts';
@@ -10,6 +10,7 @@ import { requireServerMembership } from '../servers/server-access.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { memberTaskActor } from '../tasks/task-actor.ts';
 import { archiveProjectTasks } from '../tasks/task-bulk-archive.ts';
+import { listProjectTaskChatIds } from '../tasks/task-chat.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { purgeDeletedChannel } from './channel-deletion.ts';
 import { prepareLifecycleEvent } from './lifecycle-events.ts';
@@ -215,14 +216,9 @@ async function discardQueuedChannelWork(
 }
 
 async function readChannelChatIds(db: HausDatabase, input: { chatId: string; serverId: string }) {
-    const chats = await db
-        .select({ id: chatsTable.id })
-        .from(chatsTable)
-        .where(
-            and(
-                eq(chatsTable.serverId, input.serverId),
-                or(eq(chatsTable.id, input.chatId), eq(chatsTable.parentChatId, input.chatId))
-            )
-        );
-    return chats.map(({ id }) => id);
+    const taskChatIds = await listProjectTaskChatIds(db, {
+        projectIds: [input.chatId],
+        serverId: input.serverId,
+    });
+    return [input.chatId, ...taskChatIds];
 }

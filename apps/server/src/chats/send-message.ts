@@ -174,12 +174,7 @@ export async function sendChatMessage(
         });
         await applyPostFollows(
             tx,
-            {
-                chatId: writeChatId,
-                kind: writeChat.kind,
-                parentChatId: writeChat.parentChatId,
-                serverId: input.serverId,
-            },
+            { chatId: writeChatId, kind: writeChat.kind, serverId: input.serverId },
             {
                 author: { kind: 'user', userId: member.id },
                 content,

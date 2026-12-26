@@ -22,9 +22,13 @@ export function unreadTasks(userId: string) {
     return sql`(
         ${chatsTable.kind} = 'task'
         and ${chatsTable.deletedAt} is null
-        and (${chatsTable.serverId}, ${chatsTable.parentChatId}) in (
-            select "chats"."server_id", "chats"."id"
+        and (${chatsTable.serverId}, ${chatsTable.id}) in (
+            select project_task.server_id, project_task.chat_id
             from "chats"
+            join tasks project_task
+                on project_task.server_id = "chats"."server_id"
+                and project_task.project_id = "chats"."id"
+                and project_task.chat_id is not null
             where ${listedChats(userId, 'active')}
         )
         and ${taskUnreadCount(userId)} > 0

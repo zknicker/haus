@@ -38,14 +38,17 @@ export function visibleChats(userId: string) {
             ${chatsTable.kind} = 'task'
             and exists (
                 select 1
-                from chats parent
-                join channel_participants parent_participant
-                    on parent_participant.server_id = parent.server_id
-                    and parent_participant.chat_id = parent.id
-                    and parent_participant.user_id = ${userId}
-                where parent.server_id = ${chatsTable.serverId}
-                    and parent.id = ${chatsTable.parentChatId}
-                    and parent.deleted_at is null
+                from tasks project_task
+                join chats project
+                    on project.server_id = project_task.server_id
+                    and project.id = project_task.project_id
+                join channel_participants project_participant
+                    on project_participant.server_id = project.server_id
+                    and project_participant.chat_id = project.id
+                    and project_participant.user_id = ${userId}
+                where project_task.server_id = ${chatsTable.serverId}
+                    and project_task.chat_id = ${chatsTable.id}
+                    and project.deleted_at is null
             )
         )
     )`;

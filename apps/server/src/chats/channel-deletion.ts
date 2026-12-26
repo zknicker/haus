@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, or } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import type { AttachmentRoot } from '../attachments/attachment-root.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
@@ -12,6 +12,7 @@ import { publishRealtime } from '../realtime/topic.ts';
 import { remindersAnchoredIn } from '../reminders/anchored-reminders.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { deleteTasksOfRemovedChats } from '../tasks/task-chat-removal.ts';
+import { listProjectTaskChatIds } from '../tasks/task-chat.ts';
 import { prepareTaskLinkEvents, readReminderTaskIds } from '../tasks/task-reference-links.ts';
 
 interface DeletedChannelTarget {
@@ -40,19 +41,19 @@ export async function purgeDeletedChannel(
     root: AttachmentRoot,
     input: DeletedChannelTarget
 ) {
-    const chats = await db
+    const [channel] = await db
         .select({ id: chatsTable.id })
         .from(chatsTable)
-        .where(
-            and(
-                eq(chatsTable.serverId, input.serverId),
-                or(eq(chatsTable.id, input.chatId), eq(chatsTable.parentChatId, input.chatId))
-            )
-        );
-    const chatIds = chats.map(({ id }) => id);
-    if (chatIds.length === 0) {
+        .where(and(eq(chatsTable.serverId, input.serverId), eq(chatsTable.id, input.chatId)))
+        .limit(1);
+    if (!channel) {
         return [];
     }
+    const taskChatIds = await listProjectTaskChatIds(db, {
+        projectIds: [input.chatId],
+        serverId: input.serverId,
+    });
+    const chatIds = [input.chatId, ...taskChatIds];
 
     await root.discardAttachments(
         input.serverId,
@@ -114,9 +115,8 @@ export async function purgeDeletedChannel(
             serverId: input.serverId,
         });
         await rehomeRetiredAgents(tx, input);
-        const childIds = chatIds.filter((id) => id !== input.chatId);
-        if (childIds.length > 0) {
-            await tx.delete(chatsTable).where(inArray(chatsTable.id, childIds));
+        if (taskChatIds.length > 0) {
+            await tx.delete(chatsTable).where(inArray(chatsTable.id, taskChatIds));
         }
         await tx
             .delete(chatsTable)

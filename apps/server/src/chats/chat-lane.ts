@@ -2,6 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { hearersOf, listHearingCandidates, readHearingPlace } from '../agent-delivery/hearing.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { chatsTable, projectsTable, taskKeysTable, tasksTable } from '../postgres/schema.ts';
+import { chatTaskJoin, chatTasksTable } from '../tasks/task-chat-project.ts';
 import {
     type LaneProject,
     MentionOutsideProjectError,
@@ -13,12 +14,12 @@ type Reader = Pick<HausDatabase, 'select'>;
 
 export async function readChatLane(db: Reader, input: { chatId: string; serverId: string }) {
     const [chat] = await db
-        .select({ kind: chatsTable.kind, parentChatId: chatsTable.parentChatId })
+        .select({ kind: chatsTable.kind, taskProjectId: chatTasksTable.projectId })
         .from(chatsTable)
+        .leftJoin(...chatTaskJoin)
         .where(and(eq(chatsTable.serverId, input.serverId), eq(chatsTable.id, input.chatId)))
         .limit(1);
-    const projectId =
-        chat?.kind === 'channel' ? input.chatId : chat?.kind === 'task' ? chat.parentChatId : null;
+    const projectId = chat?.kind === 'channel' ? input.chatId : chat?.taskProjectId;
     if (!(chat && projectId)) {
         return null;
     }

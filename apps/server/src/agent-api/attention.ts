@@ -3,26 +3,20 @@ import { deleteQueuedOrdinaryItems } from '../agent-delivery/store.ts';
 import { openAgentChatRead } from '../agent-reads/agent-chat-reads.ts';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { agentTaskFollowsTable, chatsTable } from '../postgres/schema.ts';
+import { agentTaskFollowsTable } from '../postgres/schema.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
+import { findTaskByChatId } from '../tasks/task-chat.ts';
 import { AgentTargetError, resolveAgentTarget } from './resolve-target.ts';
 
 export async function unfollowAgentTask(db: HausDatabase, runner: ResolvedRunner, target: string) {
     await db.transaction(async (tx) => {
         await lockServerRow(tx, runner.serverId);
         const taskChatId = await resolveAgentTarget(tx, runner, target);
-        const [task] = await tx
-            .select({ projectId: chatsTable.parentChatId })
-            .from(chatsTable)
-            .where(
-                and(
-                    eq(chatsTable.serverId, runner.serverId),
-                    eq(chatsTable.id, taskChatId),
-                    eq(chatsTable.kind, 'task')
-                )
-            )
-            .limit(1);
-        if (!task?.projectId) {
+        const task = await findTaskByChatId(tx, {
+            chatId: taskChatId,
+            serverId: runner.serverId,
+        });
+        if (!task) {
             throw new AgentTargetError('Unfollow requires a Task target.');
         }
         await tx

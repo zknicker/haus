@@ -51,6 +51,7 @@ test('one origin Message carries several Tasks, each with its own Chat', async (
     expect(await findTaskByChatId(connection.db, { chatId: first.chatId, serverId })).toEqual({
         archivedAt: null,
         chatId: first.chatId,
+        projectId: first.projectId,
         serverId,
         shortId: first.shortId,
         taskId: first.id,

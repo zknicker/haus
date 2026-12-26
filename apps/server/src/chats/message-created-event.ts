@@ -1,12 +1,9 @@
 import { sql } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { messageCreatedTopic } from '../realtime/topics.ts';
-import { findTaskByChatId } from '../tasks/task-chat.ts';
-
-type MessageEventReader = Pick<HausDatabase, 'execute' | 'select'>;
 
 export async function prepareMessageCreatedEvent(
-    db: MessageEventReader,
+    db: Pick<HausDatabase, 'execute'>,
     message: {
         authorUserId: string | null;
         chatId: string;
@@ -23,9 +20,6 @@ export async function prepareMessageCreatedEvent(
         chatId: message.chatId,
         serverId: message.serverId,
     });
-    const task = conversation.inTask
-        ? await findTaskByChatId(db, { chatId: message.chatId, serverId: message.serverId })
-        : null;
     return messageCreatedTopic.prepare({
         authorUserId: message.authorUserId,
         chatId: message.chatId,
@@ -37,8 +31,8 @@ export async function prepareMessageCreatedEvent(
         replyToAuthorUserId,
         sequence: message.sequence,
         serverId: message.serverId,
-        taskId: task?.taskId ?? null,
-        taskOriginAuthorUserId: task ? conversation.originAuthorUserId : null,
+        taskId: conversation.taskId,
+        taskOriginAuthorUserId: conversation.originAuthorUserId,
     });
 }
 
@@ -47,13 +41,13 @@ async function readConversation(
     input: { chatId: string; serverId: string }
 ) {
     const rows = (await db.execute(sql`
-        select coalesce(parent.kind, chat.kind) as kind, parent.id as parent_chat_id,
+        select coalesce(project.kind, chat.kind) as kind, task.id as task_id,
             origin.author_user_id as origin_author_user_id
         from chats chat
-        left join chats parent
-            on parent.server_id = chat.server_id and parent.id = chat.parent_chat_id
         left join tasks task
             on task.server_id = chat.server_id and task.chat_id = chat.id
+        left join chats project
+            on project.server_id = task.server_id and project.id = task.project_id
         left join chat_messages origin
             on origin.server_id = task.server_id
             and origin.chat_id = task.origin_chat_id
@@ -62,19 +56,19 @@ async function readConversation(
     `)) as Array<{
         kind: string;
         origin_author_user_id: string | null;
-        parent_chat_id: string | null;
+        task_id: string | null;
     }>;
     const kind = rows[0]?.kind;
     if (kind !== 'channel' && kind !== 'dm' && kind !== 'captain') {
         throw new Error(`Chat ${input.chatId} has no Channel, DM or Captain chat conversation.`);
     }
     return {
-        inTask: (rows[0]?.parent_chat_id ?? null) !== null,
         kind,
         originAuthorUserId: rows[0]?.origin_author_user_id ?? null,
+        taskId: rows[0]?.task_id ?? null,
     } satisfies {
-        inTask: boolean;
         kind: 'captain' | 'channel' | 'dm';
         originAuthorUserId: string | null;
+        taskId: string | null;
     };
 }

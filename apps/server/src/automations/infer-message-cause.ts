@@ -1,6 +1,7 @@
 import { and, eq, isNotNull } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { agentInboxTable, chatsTable } from '../postgres/schema.ts';
+import { agentInboxTable } from '../postgres/schema.ts';
+import { findTaskByChatId } from '../tasks/task-chat.ts';
 import {
     type AttributedMessageCause,
     MessageCauseError,
@@ -74,13 +75,6 @@ function isFireIdentity(dedupeKey: string) {
 }
 
 async function answeredChatIds(db: HausDatabase, input: { chatId: string; serverId: string }) {
-    const [chat] = await db
-        .select({ kind: chatsTable.kind, parentChatId: chatsTable.parentChatId })
-        .from(chatsTable)
-        .where(and(eq(chatsTable.serverId, input.serverId), eq(chatsTable.id, input.chatId)))
-        .limit(1);
-    if (chat?.kind === 'task' && chat.parentChatId) {
-        return [input.chatId, chat.parentChatId];
-    }
-    return [input.chatId];
+    const task = await findTaskByChatId(db, input);
+    return task ? [input.chatId, task.projectId] : [input.chatId];
 }

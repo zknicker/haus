@@ -1,7 +1,7 @@
 import { formatImageGenerationLink } from '@haus/api';
-import { and, asc, eq, isNotNull, isNull, or } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { enqueueInboxItem, ensureDeliveryState } from '../agent-delivery/store.ts';
-import { linkParentChatsTable } from '../chats/link-visibility.ts';
+import { liveChat } from '../chats/link-visibility.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { chatsTable, imageGenerationLinksTable } from '../postgres/schema.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
@@ -33,25 +33,11 @@ export async function enqueueImageGenerationFailureNotice(
                     eq(chatsTable.id, imageGenerationLinksTable.chatId)
                 )
             )
-            .leftJoin(
-                linkParentChatsTable,
-                and(
-                    eq(linkParentChatsTable.serverId, chatsTable.serverId),
-                    eq(linkParentChatsTable.id, chatsTable.parentChatId)
-                )
-            )
             .where(
                 and(
                     eq(imageGenerationLinksTable.serverId, row.serverId),
                     eq(imageGenerationLinksTable.generationId, row.id),
-                    isNull(chatsTable.deletedAt),
-                    or(
-                        isNull(chatsTable.parentChatId),
-                        and(
-                            isNotNull(linkParentChatsTable.id),
-                            isNull(linkParentChatsTable.deletedAt)
-                        )
-                    )
+                    liveChat
                 )
             )
             .orderBy(

@@ -13,6 +13,7 @@ import { publishRealtime } from '../../realtime/topic.ts';
 import { remindersAnchoredIn } from '../../reminders/anchored-reminders.ts';
 import { requireServerMembership } from '../../servers/server-access.ts';
 import { deleteTasksOfRemovedChats } from '../../tasks/task-chat-removal.ts';
+import { listProjectTaskChatIds } from '../../tasks/task-chat.ts';
 import { memberProcedure } from '../server/procedure.ts';
 
 const localhostHostPattern = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/u;
@@ -38,16 +39,10 @@ export function createCleanupEvalChatsProcedure(
 
         const requestedChatIds = [...new Set(input.chatIds)];
         const { deleted, deletedTasks } = await ctx.hausDb.transaction(async (tx) => {
-            const taskChats = await tx
-                .select({ id: chatsTable.id })
-                .from(chatsTable)
-                .where(
-                    and(
-                        eq(chatsTable.serverId, input.serverId),
-                        inArray(chatsTable.parentChatId, requestedChatIds)
-                    )
-                );
-            const taskChatIds = taskChats.map((chat) => chat.id);
+            const taskChatIds = await listProjectTaskChatIds(tx, {
+                projectIds: requestedChatIds,
+                serverId: input.serverId,
+            });
             const chatIds = [...new Set([...requestedChatIds, ...taskChatIds])];
             await tx
                 .delete(remindersTable)

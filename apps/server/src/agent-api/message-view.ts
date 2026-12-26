@@ -187,7 +187,6 @@ export async function targetForChat(db: HausDatabase, serverId: string, chatId: 
             kind: chatsTable.kind,
             captainAgentId: chatsTable.captainAgentId,
             name: chatsTable.name,
-            parentChatId: chatsTable.parentChatId,
         })
         .from(chatsTable)
         .where(and(eq(chatsTable.serverId, serverId), eq(chatsTable.id, chatId)))

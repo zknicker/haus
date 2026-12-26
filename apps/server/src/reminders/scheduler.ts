@@ -12,6 +12,7 @@ import {
 import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
 import { publishRealtime } from '../realtime/topic.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
+import { taskProjectOpen } from '../tasks/task-chat-project.ts';
 import { nextReminderFireAfterFiring, parseReminderRepeat } from './cadence.ts';
 import { cancelIfUnauthorized } from './cancel-unauthorized-reminder.ts';
 import { reminderEnvelope } from './reminder-envelope.ts';
@@ -109,10 +110,7 @@ async function fireNextDueReminder(
                 return { dispatch: null, events: canceled, fired: true };
             }
             const [chat] = await tx
-                .select({
-                    parentChatId: chatsTable.parentChatId,
-                    sequence: chatsTable.lastMessageSequence,
-                })
+                .select({ id: chatsTable.id })
                 .from(chatsTable)
                 .where(
                     and(
@@ -235,21 +233,12 @@ async function fireNextDueReminder(
 
 function writableReminderAnchor() {
     return sql`exists (
-        select 1 from chats anchor
-        where anchor.server_id = ${remindersTable.serverId}
-            and anchor.id = ${remindersTable.anchorChatId}
-            and anchor.archived_at is null
-            and anchor.deleted_at is null
-            and (
-                anchor.kind <> 'task'
-                or exists (
-                    select 1 from chats parent
-                    where parent.server_id = anchor.server_id
-                        and parent.id = anchor.parent_chat_id
-                        and parent.archived_at is null
-                        and parent.deleted_at is null
-                )
-            )
+        select 1 from ${chatsTable}
+        where ${chatsTable.serverId} = ${remindersTable.serverId}
+            and ${chatsTable.id} = ${remindersTable.anchorChatId}
+            and ${chatsTable.archivedAt} is null
+            and ${chatsTable.deletedAt} is null
+            and ${taskProjectOpen}
     )`;
 }
 

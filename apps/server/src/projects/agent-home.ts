@@ -76,7 +76,14 @@ export async function openAgentHomeReads(
         from chats heard
         where heard.server_id = ${input.serverId}
           and heard.deleted_at is null
-          and (heard.id = ${input.projectId} or heard.parent_chat_id = ${input.projectId})
+          and (
+              heard.id = ${input.projectId}
+              or heard.id in (
+                  select task.chat_id from tasks task
+                  where task.server_id = ${input.serverId}
+                    and task.project_id = ${input.projectId}
+              )
+          )
         on conflict (server_id, agent_id, chat_id) do update
         set sequence = greatest(agent_chat_reads.sequence, excluded.sequence), updated_at = now()
     `);

@@ -1,34 +1,21 @@
 import type { TaskMessagePlace } from '@haus/api';
-import { and, eq } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
 import { chatsTable } from '../postgres/schema.ts';
-
-const originChannelsTable = alias(chatsTable, 'origin_channel');
+import { chatProjectsTable } from './task-chat-project.ts';
 
 export const messagePlaceColumns = {
     chatId: chatsTable.id,
     chatKind: chatsTable.kind,
     chatName: chatsTable.name,
-    parentChatId: originChannelsTable.id,
-    parentChatKind: originChannelsTable.kind,
-    parentChatName: originChannelsTable.name,
+    taskProjectId: chatProjectsTable.id,
+    taskProjectName: chatProjectsTable.name,
 };
-
-export const originChannelJoin = [
-    originChannelsTable,
-    and(
-        eq(originChannelsTable.serverId, chatsTable.serverId),
-        eq(originChannelsTable.id, chatsTable.parentChatId)
-    ),
-] as const;
 
 export interface MessagePlaceRow {
     chatId: string;
     chatKind: 'captain' | 'channel' | 'dm' | 'task';
     chatName: null | string;
-    parentChatId: null | string;
-    parentChatKind: 'captain' | 'channel' | 'dm' | 'task' | null;
-    parentChatName: null | string;
+    taskProjectId: null | string;
+    taskProjectName: null | string;
 }
 
 export function messagePlaceOf(row: MessagePlaceRow) {
@@ -39,13 +26,12 @@ export function messagePlaceOf(row: MessagePlaceRow) {
             chatName: row.chatKind === 'channel' ? row.chatName : null,
         } satisfies TaskMessagePlace;
     }
-    const { parentChatId, parentChatKind, parentChatName } = row;
-    if (!(parentChatId && parentChatKind === 'channel')) {
-        throw new Error(`Task Chat ${row.chatId} has no Channel to hang off.`);
+    if (!row.taskProjectId) {
+        throw new Error(`Task Chat ${row.chatId} has no Project.`);
     }
     return {
-        chatId: parentChatId,
+        chatId: row.taskProjectId,
         chatKind: 'channel',
-        chatName: parentChatName,
+        chatName: row.taskProjectName,
     } satisfies TaskMessagePlace;
 }

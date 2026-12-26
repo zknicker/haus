@@ -1,6 +1,5 @@
 import type { ChatSearchResult } from '@haus/api';
-import { and, eq, gte, isNull, or, sql } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
+import { and, eq, gte, inArray, isNull, or, sql } from 'drizzle-orm';
 import { readMessageAttachments } from '../attachments/message-attachments.ts';
 import { readMessageCauses } from '../automations/message-cause-read.ts';
 import { readMessageDriveCitations } from '../drive/citations.ts';
@@ -15,6 +14,12 @@ import {
     usersTable,
 } from '../postgres/schema.ts';
 import { requireServerMembership } from '../servers/server-access.ts';
+import {
+    chatProjectJoin,
+    chatProjectsTable,
+    chatTaskJoin,
+    chatTasksTable,
+} from '../tasks/task-chat-project.ts';
 import { readMessageTaskLinks } from '../tasks/task-reference-links.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { requireChatAccess } from './chat-access.ts';
@@ -23,8 +28,6 @@ import { readMessageBodies } from './message-bodies.ts';
 import { readChatMessageReactions } from './message-reactions.ts';
 import { readStoredAuthorProfile, toChatMessage } from './message-shape.ts';
 import { readInlineReplyContexts } from './reply-context.ts';
-
-const parentChatsTable = alias(chatsTable, 'search_parent_chats');
 
 export async function searchChatMessages(
     db: HausDatabase,
@@ -59,7 +62,7 @@ export async function searchChatMessages(
             bodyKind: chatMessagesTable.bodyKind,
             chatId: chatMessagesTable.chatId,
             chatArchivedAt: chatsTable.archivedAt,
-            parentChatArchivedAt: parentChatsTable.archivedAt,
+            taskProjectArchivedAt: chatProjectsTable.archivedAt,
             content: chatMessagesTable.content,
             createdAt: chatMessagesTable.createdAt,
             id: chatMessagesTable.id,
@@ -70,8 +73,8 @@ export async function searchChatMessages(
             sequence: chatMessagesTable.sequence,
             serverId: chatMessagesTable.serverId,
             sessionGeneration: chatMessagesTable.sessionGeneration,
-            taskShortId: tasksTable.shortId,
-            taskTitle: tasksTable.title,
+            taskShortId: chatTasksTable.shortId,
+            taskTitle: chatTasksTable.title,
             authorAgentAvatarId: agentsTable.avatarId,
             authorAgentDescription: agentsTable.description,
             authorAgentDisplayName: agentsTable.displayName,
@@ -89,20 +92,8 @@ export async function searchChatMessages(
                 eq(chatsTable.id, chatMessagesTable.chatId)
             )
         )
-        .leftJoin(
-            parentChatsTable,
-            and(
-                eq(parentChatsTable.serverId, chatsTable.serverId),
-                eq(parentChatsTable.id, chatsTable.parentChatId)
-            )
-        )
-        .leftJoin(
-            tasksTable,
-            and(
-                eq(tasksTable.serverId, chatMessagesTable.serverId),
-                eq(tasksTable.chatId, chatMessagesTable.chatId)
-            )
-        )
+        .leftJoin(...chatTaskJoin)
+        .leftJoin(...chatProjectJoin)
         .leftJoin(
             agentsTable,
             and(
@@ -125,7 +116,18 @@ export async function searchChatMessages(
                 input.chatId
                     ? or(
                           eq(chatMessagesTable.chatId, input.chatId),
-                          eq(chatsTable.parentChatId, input.chatId)
+                          inArray(
+                              chatMessagesTable.chatId,
+                              db
+                                  .select({ chatId: tasksTable.chatId })
+                                  .from(tasksTable)
+                                  .where(
+                                      and(
+                                          eq(tasksTable.serverId, input.serverId),
+                                          eq(tasksTable.projectId, input.chatId)
+                                      )
+                                  )
+                          )
                       )
                     : undefined,
                 input.authorAgentId
@@ -169,7 +171,7 @@ export async function searchChatMessages(
             taskLinks: taskLinks.get(message.id),
         }),
         chatArchivedAt:
-            (message.parentChatArchivedAt ?? message.chatArchivedAt)?.toISOString() ?? null,
+            (message.taskProjectArchivedAt ?? message.chatArchivedAt)?.toISOString() ?? null,
         taskShortId: message.taskShortId,
         taskTitle: message.taskTitle,
     }));

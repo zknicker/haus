@@ -5,7 +5,6 @@ import { joinCaptainChat } from './captain-chat.ts';
 export interface PostPlace {
     chatId: string;
     kind: 'captain' | 'channel' | 'dm' | 'task';
-    parentChatId: string | null;
     serverId: string;
 }
 

@@ -1,5 +1,5 @@
-import { and, asc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
-import { linkParentChatsTable } from '../chats/link-visibility.ts';
+import { and, asc, eq, inArray } from 'drizzle-orm';
+import { liveChat } from '../chats/link-visibility.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { chatsTable, imageGenerationLinksTable } from '../postgres/schema.ts';
 import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
@@ -26,22 +26,11 @@ export async function prepareImageGenerationEvents(
                 eq(chatsTable.id, imageGenerationLinksTable.chatId)
             )
         )
-        .leftJoin(
-            linkParentChatsTable,
-            and(
-                eq(linkParentChatsTable.serverId, chatsTable.serverId),
-                eq(linkParentChatsTable.id, chatsTable.parentChatId)
-            )
-        )
         .where(
             and(
                 eq(imageGenerationLinksTable.serverId, input.serverId),
                 inArray(imageGenerationLinksTable.generationId, input.generationIds),
-                isNull(chatsTable.deletedAt),
-                or(
-                    isNull(chatsTable.parentChatId),
-                    and(isNotNull(linkParentChatsTable.id), isNull(linkParentChatsTable.deletedAt))
-                )
+                liveChat
             )
         )
         .orderBy(

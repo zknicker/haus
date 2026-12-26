@@ -12,6 +12,7 @@ import {
     serverMembershipsTable,
     taskFollowsTable,
 } from '../postgres/schema.ts';
+import { findTaskByChatId } from './task-chat.ts';
 
 type Writer = Pick<HausDatabase, 'execute' | 'insert' | 'select'>;
 
@@ -104,17 +105,13 @@ export async function followTaskMentions(
     tx: Writer,
     input: { chatId: string; mentionedUserIds: readonly string[]; serverId: string }
 ) {
-    const [chat] = await tx
-        .select({ parentChatId: chatsTable.parentChatId })
-        .from(chatsTable)
-        .where(and(eq(chatsTable.serverId, input.serverId), eq(chatsTable.id, input.chatId)))
-        .limit(1);
-    if (!chat?.parentChatId) {
+    const task = await findTaskByChatId(tx, input);
+    if (!task) {
         return;
     }
     for (const userId of input.mentionedUserIds) {
         const visible = await canSeeChannel(tx, {
-            channelId: chat.parentChatId,
+            channelId: task.projectId,
             serverId: input.serverId,
             userId,
         });

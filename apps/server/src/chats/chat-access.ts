@@ -1,13 +1,17 @@
 import { and, eq, isNull } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { chatsTable } from '../postgres/schema.ts';
 import { requireServerMembership } from '../servers/server-access.ts';
+import {
+    chatProjectJoin,
+    chatProjectsTable,
+    chatTaskJoin,
+    chatTasksTable,
+} from '../tasks/task-chat-project.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { visibleChats } from './chat-visibility.ts';
 
 type ChatReader = Pick<HausDatabase, 'select'>;
-const parentChatsTable = alias(chatsTable, 'parent_chat');
 
 export class ChatNotFoundError extends Error {
     constructor() {
@@ -40,9 +44,9 @@ export interface AccessibleChat {
     id: string;
     kind: 'captain' | 'channel' | 'dm' | 'task';
     lastMessageSequence: number;
-    parentArchivedAt: Date | null;
-    parentChatId: string | null;
     serverId: string;
+    taskProjectArchivedAt: Date | null;
+    taskProjectId: string | null;
 }
 
 export async function requireChatAccess(
@@ -92,19 +96,12 @@ export async function requireChatWritable(
     const [chat] = await db
         .select({
             archivedAt: chatsTable.archivedAt,
-            id: chatsTable.id,
-            parentArchivedAt: parentChatsTable.archivedAt,
-            parentChatId: chatsTable.parentChatId,
-            parentDeletedAt: parentChatsTable.deletedAt,
+            taskProjectArchivedAt: chatProjectsTable.archivedAt,
+            taskProjectDeletedAt: chatProjectsTable.deletedAt,
         })
         .from(chatsTable)
-        .leftJoin(
-            parentChatsTable,
-            and(
-                eq(parentChatsTable.serverId, chatsTable.serverId),
-                eq(parentChatsTable.id, chatsTable.parentChatId)
-            )
-        )
+        .leftJoin(...chatTaskJoin)
+        .leftJoin(...chatProjectJoin)
         .where(
             and(
                 eq(chatsTable.serverId, input.serverId),
@@ -113,13 +110,10 @@ export async function requireChatWritable(
             )
         )
         .limit(1);
-    if (!chat) {
+    if (!chat || chat.taskProjectDeletedAt) {
         throw new ChatNotFoundError();
     }
-    if (chat.parentChatId && chat.parentDeletedAt) {
-        throw new ChatNotFoundError();
-    }
-    assertChatWritable({ archivedAt: chat.archivedAt, parentArchivedAt: chat.parentArchivedAt });
+    assertChatWritable(chat);
 }
 
 export async function findChatAccess(
@@ -138,19 +132,13 @@ export async function findChatAccess(
             id: chatsTable.id,
             kind: chatsTable.kind,
             lastMessageSequence: chatsTable.lastMessageSequence,
-            parentChatId: chatsTable.parentChatId,
-            parentArchivedAt: parentChatsTable.archivedAt,
             serverId: chatsTable.serverId,
+            taskProjectArchivedAt: chatProjectsTable.archivedAt,
+            taskProjectId: chatTasksTable.projectId,
         })
         .from(chatsTable)
-        .leftJoin(
-            parentChatsTable,
-            and(
-                eq(parentChatsTable.serverId, chatsTable.serverId),
-                eq(parentChatsTable.id, chatsTable.parentChatId),
-                isNull(parentChatsTable.deletedAt)
-            )
-        )
+        .leftJoin(...chatTaskJoin)
+        .leftJoin(...chatProjectJoin)
         .where(
             and(
                 eq(chatsTable.serverId, input.serverId),
@@ -172,15 +160,15 @@ export async function findChatAccess(
               id: chat.id,
               kind: chat.kind,
               lastMessageSequence: chat.lastMessageSequence,
-              parentChatId: chat.parentChatId,
-              parentArchivedAt: chat.parentArchivedAt,
               serverId: chat.serverId,
+              taskProjectArchivedAt: chat.taskProjectArchivedAt,
+              taskProjectId: chat.taskProjectId,
           }
         : null;
 }
 
-function assertChatWritable(chat: { archivedAt: Date | null; parentArchivedAt: Date | null }) {
-    if (chat.archivedAt || chat.parentArchivedAt) {
+function assertChatWritable(chat: { archivedAt: Date | null; taskProjectArchivedAt: Date | null }) {
+    if (chat.archivedAt || chat.taskProjectArchivedAt) {
         throw new ChatArchivedError();
     }
 }

@@ -157,7 +157,7 @@ async function listChatMentionAgentIds(
         const ids = chat.captainAgentId ? [chat.captainAgentId] : [];
         return { participantAgentIds: ids, skillAgentIds: ids };
     }
-    const projectId = chat.kind === 'task' ? chat.parentChatId : chat.id;
+    const projectId = chat.kind === 'task' ? chat.taskProjectId : chat.id;
     if (!projectId) {
         return { participantAgentIds: [], skillAgentIds: [] };
     }

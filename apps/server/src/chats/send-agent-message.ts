@@ -199,7 +199,7 @@ export async function sendAgentMessage(
         }
 
         const [writtenChat] = await tx
-            .select({ kind: chatsTable.kind, parentChatId: chatsTable.parentChatId })
+            .select({ kind: chatsTable.kind })
             .from(chatsTable)
             .where(and(eq(chatsTable.serverId, input.serverId), eq(chatsTable.id, input.chatId)))
             .limit(1);
