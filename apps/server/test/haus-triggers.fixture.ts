@@ -1,7 +1,9 @@
 import { afterAll, beforeAll } from 'bun:test';
 import { createHomedAgent } from './agent-home.fixture.ts';
+import { joinTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 interface SuiteState {
     agentId: string;
@@ -127,7 +129,7 @@ export function registerSuiteLifecycle() {
     beforeAll(async () => {
         suiteState.harness = await startHausServerHarness();
         suiteState.owner = await signIn('user_trigger_owner');
-        const server = await suiteState.owner.trpc.server.create.mutate({
+        const server = await createTestServer(suiteState.owner, {
             displayName: 'Trigger HQ',
             slug: 'trigger-hq',
         });
@@ -149,6 +151,11 @@ export function registerSuiteLifecycle() {
             serverId: suiteState.serverId,
         });
         suiteState.agentId = created.agent.id;
+        await joinTestChannel(suiteState.harness.sql, {
+            agentIds: [suiteState.agentId],
+            chatId: suiteState.channelId,
+            serverId: suiteState.serverId,
+        });
         suiteState.anchorMessageId = await sendAnchor(
             suiteState.channelId,
             'Wire the deploy webhook to me',

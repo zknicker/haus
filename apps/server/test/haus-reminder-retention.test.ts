@@ -6,6 +6,7 @@ import { deleteExpiredReminderHistory } from '../src/reminders/retention-sweep.t
 import { testSqlAgentHome } from './agent-home.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let agentId: string;
 let anchorMessageId: string;
@@ -21,7 +22,7 @@ beforeAll(async () => {
     harness = await startHausServerHarness();
     connection = await connectHausDatabase(harness.databaseUrl);
     owner = createHausClient(harness, await harness.humans.mintSessionToken('user_retention'));
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Retention Server',
         slug: 'retention-server',
     });

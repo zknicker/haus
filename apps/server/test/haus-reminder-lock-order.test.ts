@@ -10,6 +10,7 @@ import {
 import { testSqlAgentHome } from './agent-home.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let agentId: string;
 let anchorMessageId: string;
@@ -24,7 +25,7 @@ beforeAll(async () => {
     connection = await connectHausDatabase(harness.databaseUrl);
     const token = await harness.humans.mintSessionToken('user_reminder_lock_owner');
     owner = createHausClient(harness, token);
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Reminder Lock Server',
         slug: 'reminder-lock-server',
     });

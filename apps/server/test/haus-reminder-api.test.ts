@@ -6,6 +6,7 @@ import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { captureAllTopics, publishedSince } from './realtime-capture.ts';
 import { collectStream } from './realtime-stream.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let admin: HausClient;
 let agentId: string;
@@ -22,7 +23,7 @@ beforeAll(async () => {
     harness = await startHausServerHarness();
     connection = await connectHausDatabase(harness.databaseUrl);
     owner = await signIn('user_reminder_api_owner');
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Reminder API Server',
         slug: 'reminder-api-server',
     });

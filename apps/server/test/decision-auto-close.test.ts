@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import type { DecisionChangedEvent } from '@haus/api';
 import { decisionChangedTopic } from '../src/realtime/topics.ts';
 import { agentCreationFixture } from './agent-creation.fixture.ts';
+import { createTestChannel } from './channel.fixture.ts';
 import type { HausClient } from './haus-client.ts';
 import { collectStream } from './realtime-stream.ts';
 import { seedTaskAgent } from './task-agent.fixture.ts';
@@ -51,7 +52,7 @@ test('a run still going after its Task is archived cannot open a Decision there'
     const task = await seedTaskAgent(fixture.harness, {
         captainId: fixture.orbitAgentId,
         computerId: fixture.computerId,
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         serverId: fixture.serverId,
     });
     const runner = await fixture.mintRunner('run_late_decision', task.agentId, task.chatId, false);
@@ -74,7 +75,7 @@ test('a run still going after its Task is archived cannot open a Decision there'
 });
 
 test('archiving a Task closes its Decisions, and unarchiving does not reopen them', async () => {
-    const { task } = await startTask(fixture.channelId, 'req-decision-archive');
+    const { task } = await startTask(fixture.projectId, 'req-decision-archive');
     const inTask = await seedDecision({
         asker: task.agentId ?? '',
         chatId: task.chatId ?? '',
@@ -99,47 +100,27 @@ test('archiving a Task closes its Decisions, and unarchiving does not reopen the
     expect(await readStatus(inTask)).toEqual(closed('source_closed'));
 });
 
-test('archiving a Channel closes its Decisions, and unarchiving does not reopen them', async () => {
-    const project = await createProject('DEC', 'decide');
-    const inProject = await seedDecision({ chatId: project, key: 'project' });
-    const elsewhere = await seedDecision({ key: 'channel-elsewhere' });
-
-    const input = { chatId: project, serverId: fixture.serverId };
-    await fixture.owner.trpc.chat.archiveChannel.mutate(input);
-    expect(await readStatus(inProject)).toEqual(closed('source_closed'));
-    expect(await readStatus(elsewhere)).toEqual(open);
-    expect(closedEvents()).toContain(inProject);
-
-    await fixture.owner.trpc.chat.unarchiveChannel.mutate(input);
-    expect(await readStatus(inProject)).toEqual(closed('source_closed'));
-});
-
-test('deleting a Channel closes the Decisions in it and in its Tasks', async () => {
-    const project = await createProject('DEL', 'doomed');
-    const { task } = await startTask(project, 'req-decision-delete');
-    const inProject = await seedDecision({ chatId: project, key: 'doomed' });
-    const inTask = await seedDecision({
-        asker: task.agentId ?? '',
-        chatId: task.chatId ?? '',
-        key: 'doomed-task',
+test('archiving a channel leaves its Decisions open, and deleting it closes them', async () => {
+    const channel = await createTestChannel(fixture.owner, {
+        name: 'decide',
+        serverId: fixture.serverId,
     });
+    const inChannel = await seedDecision({ chatId: channel.id, key: 'channel' });
+    const elsewhere = await seedDecision({ key: 'channel-elsewhere' });
     const addressee = collectStream(fixture.owner.trpc.decision.onChanged, {
         serverId: fixture.serverId,
     });
     await addressee.started;
 
-    await fixture.owner.trpc.chat.deleteChannel.mutate({
-        chatId: project,
-        confirmation: 'doomed',
-        serverId: fixture.serverId,
-    });
-    expect(closedEvents()).toEqual(expect.arrayContaining([inProject, inTask]));
-    const closing = (event: DecisionChangedEvent) =>
-        event.change === 'closed' && [inProject, inTask].includes(event.decisionId);
-    const heard = [await addressee.next(closing), await addressee.next(closing)];
-    expect(heard.map((event) => event.decisionId).toSorted()).toEqual(
-        [inProject, inTask].toSorted()
-    );
+    const input = { chatId: channel.id, serverId: fixture.serverId };
+    await fixture.owner.trpc.chat.archiveChannel.mutate(input);
+    expect(await readStatus(inChannel)).toEqual(open);
+
+    await fixture.owner.trpc.chat.deleteChannel.mutate({ ...input, confirmation: 'decide' });
+    await expect(
+        addressee.next((event) => event.change === 'closed' && event.decisionId === inChannel)
+    ).resolves.toMatchObject({ chatId: channel.id });
+    expect(await readStatus(elsewhere)).toEqual(open);
     addressee.stop();
 });
 
@@ -187,15 +168,6 @@ function startTask(projectId: string, requestId: string) {
         requestId,
         serverId: fixture.serverId,
     });
-}
-
-async function createProject(key: string, name: string) {
-    const project = await fixture.owner.trpc.project.create.mutate({
-        key,
-        name,
-        serverId: fixture.serverId,
-    });
-    return project.chat.id;
 }
 
 async function seedDecision(input: {

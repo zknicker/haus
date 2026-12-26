@@ -232,7 +232,6 @@ async function seedWakeRuleReminder(
     });
     await haus.db.insert(chatsTable).values({
         id: chatId,
-        isAll: true,
         kind: 'channel',
         lastMessageSequence: 1,
         name: 'all',

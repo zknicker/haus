@@ -4,7 +4,7 @@ import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { decisionChangedTopic, messageCreatedTopic } from '../src/realtime/topics.ts';
 import { agentCreationFixture } from './agent-creation.fixture.ts';
 import { openCaptainChat } from './captain-chat.fixture.ts';
-import { createTestProject } from './project.fixture.ts';
+import { createTestChannel } from './channel.fixture.ts';
 import { captureTopic } from './realtime-capture.ts';
 import { seedTaskAgent } from './task-agent.fixture.ts';
 
@@ -105,7 +105,7 @@ test('a Task asks in its own Task chat', async () => {
     const task = await seedTaskAgent(fixture.harness, {
         captainId: fixture.orbitAgentId,
         computerId: fixture.computerId,
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         serverId: fixture.serverId,
     });
     const runner = await fixture.mintRunner('run_decisions_task', task.agentId, task.chatId, false);
@@ -122,18 +122,20 @@ test('unreachable targets refuse with INVALID_TARGET', async () => {
     }
 });
 
-test('an archived Channel refuses with TARGET_READ_ONLY', async () => {
-    const archived = await createTestProject(fixture.owner, {
+test('asking in an archived channel opens the Decision and brings the channel back', async () => {
+    const channel = await createTestChannel(fixture.owner, {
+        agentIds: [fixture.orbitAgentId],
         name: 'decisions-archived',
         serverId: fixture.serverId,
     });
-    await fixture.owner.trpc.chat.archiveChannel.mutate({
-        chatId: archived.id,
-        serverId: fixture.serverId,
+    const chat = { chatId: channel.id, serverId: fixture.serverId };
+    await fixture.owner.trpc.chat.archiveChannel.mutate(chat);
+
+    await askOk(orbit, { target: '#decisions-archived' });
+
+    await expect(fixture.owner.trpc.chat.get.query(chat)).resolves.toMatchObject({
+        archivedAt: null,
     });
-    const response = await ask(orbit, { target: '#decisions-archived' });
-    expect(response.status).toBe(409);
-    expect(response.body.code).toBe('TARGET_READ_ONLY');
 });
 
 test('an addressee who is not a human member refuses with a next action', async () => {

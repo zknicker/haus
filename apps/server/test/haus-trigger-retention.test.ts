@@ -6,6 +6,7 @@ import { deleteExpiredTriggerHistory } from '../src/triggers/retention-sweep.ts'
 import { testSqlAgentHome } from './agent-home.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let agentId: string;
 let channelId: string;
@@ -23,7 +24,7 @@ beforeAll(async () => {
         harness,
         await harness.humans.mintSessionToken('user_trigger_retention')
     );
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Trigger Retention Server',
         slug: 'trigger-retention-server',
     });

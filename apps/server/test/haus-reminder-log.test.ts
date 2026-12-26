@@ -47,7 +47,6 @@ test('bounds the fire history it reads to the retention window, by real time', a
     });
     await db.insert(chatsTable).values({
         id: chatId,
-        isAll: true,
         kind: 'channel',
         lastMessageSequence: 1,
         name: 'all',
@@ -145,7 +144,6 @@ test('a script fire the Computer has not settled yet reads as "not reported", ne
     });
     await db.insert(chatsTable).values({
         id: chatId,
-        isAll: true,
         kind: 'channel',
         lastMessageSequence: 1,
         name: 'all',

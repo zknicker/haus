@@ -3,6 +3,7 @@ import { connectHausDatabase, type HausConnection } from '../src/postgres/connec
 import { testSqlAgentHome } from './agent-home.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 interface SuiteState {
     agentId: string;
@@ -30,7 +31,7 @@ export function registerSuiteLifecycle() {
         suiteState.connection = await connectHausDatabase(suiteState.harness.databaseUrl);
         const token = await suiteState.harness.humans.mintSessionToken('user_reminder_owner');
         suiteState.owner = createHausClient(suiteState.harness, token);
-        const server = await suiteState.owner.trpc.server.create.mutate({
+        const server = await createTestServer(suiteState.owner, {
             displayName: 'Reminder Server',
             slug: 'reminder-server',
         });

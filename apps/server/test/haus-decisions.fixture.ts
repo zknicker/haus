@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { testSqlAgentHome } from './agent-home.ts';
+import { createTestChannel, joinTestChannel } from './channel.fixture.ts';
 import type { HausClient } from './haus-client.ts';
 import type { HausServerHarness } from './haus-server-harness.ts';
 import { startTestTask } from './task-place.fixture.ts';
@@ -17,13 +18,10 @@ export async function seedDecisionPlace(
     const { slug } = input;
     const server = await owner.trpc.server.create.mutate({ displayName: slug, slug });
     const serverId = server.id;
-    const [all] = (await harness.sql`
-        select id from chats where server_id = ${serverId} and is_all
-    `) as { id: string }[];
-    const allChatId = all?.id ?? '';
+    const { id: sideChatId } = await createTestChannel(owner, { name: 'side', serverId });
     const ownerUserId = harness.humans.userIdForSubject(input.ownerSubject);
     const task = await startTestTask(harness, owner, {
-        channelId: allChatId,
+        channelId: sideChatId,
         serverId,
         title: 'Fix the checkout',
     });
@@ -54,25 +52,22 @@ export async function seedDecisionPlace(
             (${channelId}, ${serverId}, 'channel', null, 'decisions'),
             (${hiddenChatId}, ${serverId}, 'channel', null, 'decisions-gone')
     `;
-    const keyId = createOpaqueId('tky');
-    await harness.sql`insert into task_keys (id, server_id, key) values (${keyId}, ${serverId}, 'DEC')`;
     await harness.sql`
-        insert into projects (chat_id, server_id, task_key_id) values (${channelId}, ${serverId}, ${keyId})
-    `;
-    await harness.sql`update agents set home_project_id = ${channelId} where id = ${askerId}`;
-    await harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id) values
+        insert into channel_members (server_id, chat_id, user_id) values
             (${serverId}, ${channelId}, ${ownerUserId}),
             (${serverId}, ${hiddenChatId}, ${ownerUserId})
     `;
+    for (const chatId of [channelId, sideChatId]) {
+        await joinTestChannel(harness.sql, { agentIds: [askerId], chatId, serverId });
+    }
     return {
-        allChatId,
         askerId,
         captainChatId,
         channelId,
         hiddenChatId,
         ownerUserId,
         serverId,
+        sideChatId,
         task,
         taskAgentId,
     };
