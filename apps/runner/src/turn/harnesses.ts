@@ -8,6 +8,7 @@ import type { CapacityReader } from '../model-connections/connection-capacity.ts
 import { createPiHarness } from '../pi/pi-driver.ts';
 import { connectionModels, piProviderFor } from '../pi/pi-models.ts';
 import type { RunnerLink } from '../run-context.ts';
+import { createMemoryRoom } from './memory-room.ts';
 import type { RuntimeDriverFactory, RuntimeLaunch } from './runtime-driver.ts';
 
 export function createHarnesses(input: {
@@ -26,10 +27,12 @@ export function createHarnesses(input: {
         link: input.link,
         log: input.log,
     });
+    const memory = createMemoryRoom();
     const claude = createClaudeHarness({
         hooks,
         maxClaude: input.maxClaude,
         maxWarm: input.maxWarm,
+        memory,
         ...(capacity
             ? { onCapacity: (connection, windows) => capacity.observed(connection, windows) }
             : {}),
@@ -46,6 +49,7 @@ export function createHarnesses(input: {
         log: input.log,
         maxCodex: input.maxCodex,
         maxWarm: input.maxWarm,
+        memory,
         signIn: (launch) =>
             codexSignIn({
                 book: input.book,

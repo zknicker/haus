@@ -47,6 +47,10 @@ export class CodexThread {
         return this.input.toolNews;
     }
 
+    get pid() {
+        return this.process.rpc.pid;
+    }
+
     close() {
         return this.process.rpc.close();
     }

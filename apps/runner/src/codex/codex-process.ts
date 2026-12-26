@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { type CarriedHistory, fittedHistory } from '../turn/carried-history.ts';
 import type { ProcessSlot } from '../turn/process-slots.ts';
 import {
@@ -149,10 +148,6 @@ export async function resumeThread(process: CodexProcess, launch: RuntimeLaunch,
         })
         .catch(rejectResume);
     return threadId;
-}
-
-export function digest(text: string) {
-    return createHash('sha256').update(text).digest('hex');
 }
 
 function threadSettings({ baseInstructions, cwd }: CodexProcess, launch: RuntimeLaunch) {

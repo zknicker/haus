@@ -1,8 +1,8 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as z from 'zod';
+import { digest } from '../turn/pooled-harness.ts';
 import type { RuntimeLaunch } from '../turn/runtime-driver.ts';
-import { digest } from './codex-process.ts';
 
 const madeWithSchema = z.object({
     account: z.string(),

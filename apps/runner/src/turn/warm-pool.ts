@@ -28,6 +28,10 @@ export class WarmPool<Process> {
         return this.parked.size;
     }
 
+    get oldestParkedAt() {
+        return this.parked.values().next().value?.parkedAt ?? null;
+    }
+
     isParked(agentId: string, process: Process) {
         return this.parked.get(agentId)?.process === process;
     }

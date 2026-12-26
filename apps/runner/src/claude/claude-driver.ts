@@ -7,6 +7,7 @@ import type {
 } from '../idle-compaction/idle-compaction-scheduler.ts';
 import { idleCompactionMinTokens } from '../idle-compaction/idle-compaction.ts';
 import { toolDescriptionsFor } from '../tools/tool-descriptions.ts';
+import type { MemoryRoom } from '../turn/memory-room.ts';
 import { ProcessSlots } from '../turn/process-slots.ts';
 import {
     type OpenSessionOptions,
@@ -34,6 +35,7 @@ export function createClaudeHarness(options: {
     hooks: IdleCompactionHooks<ClaudeConnection>;
     maxClaude: number;
     maxWarm: number;
+    memory: MemoryRoom;
     onCapacity?: (
         connection: RunnerModelConnection,
         windows: readonly ModelConnectionCapacityWindow[]
@@ -55,6 +57,10 @@ export function createClaudeHarness(options: {
     const slots = new ProcessSlots({
         evict: () => closeAll(pool.evictOldest()),
         limit: options.maxClaude,
+    });
+    options.memory.join({
+        closeOldest: () => closeAll(pool.evictOldest()),
+        oldestParkedAt: () => pool.oldestParkedAt,
     });
     const expiry = setInterval(() => closeAll(pool.expire(Date.now())), expiryIntervalMs);
     expiry.unref();
@@ -94,6 +100,7 @@ export function createClaudeHarness(options: {
         if (slot.waitedMs !== null) {
             onSlotWait?.(slot.waitedMs);
         }
+        await options.memory.make();
         const sessionId = resumeFrom ?? crypto.randomUUID();
         return await ClaudeConnection.open({
             launchKey,

@@ -30,6 +30,10 @@ export class CompactingPool<Process extends IdleCompactable> {
         return this.pool.size;
     }
 
+    get oldestParkedAt() {
+        return this.pool.oldestParkedAt;
+    }
+
     setIdleCompaction(gate: IdleCompactionGate) {
         this.scheduler.setGate(gate, this.pool.closingTimes());
     }

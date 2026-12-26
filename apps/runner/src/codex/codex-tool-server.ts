@@ -3,7 +3,7 @@ import * as z from 'zod';
 import type { ToolOutcome } from '../run-context.ts';
 import { codexMcpCall } from './codex-messages.ts';
 import { wellFormedJson } from './codex-rpc.ts';
-import { type CodexToolCall, type CodexToolSpecs, failed } from './codex-tools.ts';
+import { type CodexToolCall, failed, type McpToolSpecs } from './codex-tools.ts';
 
 const requestSchema = z.object({
     id: z.union([z.number(), z.string()]).optional(),
@@ -15,7 +15,7 @@ const methodNotFound = -32_601;
 
 interface CodexToolClient {
     call(threadId: string, call: CodexToolCall): Promise<ToolOutcome>;
-    readonly tools: CodexToolSpecs;
+    readonly tools: McpToolSpecs;
 }
 
 interface Admitted extends CodexToolClient {
@@ -24,7 +24,11 @@ interface Admitted extends CodexToolClient {
 
 export type CodexToolServer = ReturnType<typeof createCodexToolServer>;
 
-export function createCodexToolServer() {
+export function createCodexToolServer(
+    readCall: (params: unknown) => Omit<CodexToolCall, 'signal'> & { threadId: string } = (
+        params
+    ) => codexMcpCall.parse(params)
+) {
     const clients = new Set<Admitted>();
     let server: ReturnType<typeof listen> | null = null;
     const listen = () =>
@@ -65,7 +69,7 @@ export function createCodexToolServer() {
             case 'tools/list':
                 return reply({ result: { tools: client.tools } });
             case 'tools/call': {
-                const { threadId, ...call } = codexMcpCall.parse(params);
+                const { threadId, ...call } = readCall(params);
                 const outcome = await client
                     .call(threadId, { ...call, signal: request.signal })
                     .catch(failed);
