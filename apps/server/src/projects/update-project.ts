@@ -1,126 +1,82 @@
 import type { ProjectUpdateInput } from '@haus/api';
 import { and, eq } from 'drizzle-orm';
-import { requireChatWriteAccess } from '../chats/chat-access.ts';
-import { prepareLifecycleEvent } from '../chats/lifecycle-events.ts';
 import { renameProjectFolder } from '../drive/project-folder.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { violatesConstraint } from '../postgres/constraint-violation.ts';
-import { chatsTable, projectsTable, taskKeysTable } from '../postgres/schema.ts';
-import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
+import { projectsTable } from '../postgres/schema.ts';
 import { artifactUpdatedTopic, projectUpdatedTopic } from '../realtime/topics.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import type { HausUser } from '../users/haus-user.ts';
-import {
-    ChannelNameTakenError,
-    HausProjectNameError,
-    ProjectNotFoundError,
-} from './project-errors.ts';
+import { requireProjectWriteAccess } from './project-access.ts';
+import { ProjectNameTakenError } from './project-errors.ts';
 import { renameProjectKey } from './project-key.ts';
-import { readProjectResult } from './project-read.ts';
+import { requireProject } from './project-read.ts';
 
-const channelFields = ['color', 'description', 'icon', 'name'] as const;
+const editableFields = ['color', 'description', 'icon', 'name'] as const;
 
 export async function updateProject(
     db: HausDatabase,
     member: HausUser | null,
     input: ProjectUpdateInput
 ) {
+    const { projectId, serverId } = input;
     const changed = await db.transaction(async (tx) => {
-        await lockServerRow(tx, input.serverId);
-        await requireChatWriteAccess(tx, member, input);
-        const [current] = await tx
-            .select({
-                color: chatsTable.color,
-                description: chatsTable.description,
-                icon: chatsTable.icon,
-                isHaus: chatsTable.isAll,
-                key: taskKeysTable.key,
-                name: chatsTable.name,
-                taskKeyId: projectsTable.taskKeyId,
-            })
-            .from(projectsTable)
-            .innerJoin(
-                chatsTable,
-                and(
-                    eq(chatsTable.serverId, projectsTable.serverId),
-                    eq(chatsTable.id, projectsTable.chatId)
-                )
-            )
-            .innerJoin(
-                taskKeysTable,
-                and(
-                    eq(taskKeysTable.serverId, projectsTable.serverId),
-                    eq(taskKeysTable.id, projectsTable.taskKeyId)
-                )
-            )
-            .where(
-                and(
-                    eq(projectsTable.serverId, input.serverId),
-                    eq(projectsTable.chatId, input.chatId)
-                )
-            );
-        if (!current) {
-            throw new ProjectNotFoundError();
-        }
-        if (current.isHaus && input.name !== undefined && input.name !== current.name) {
-            throw new HausProjectNameError();
-        }
-
+        await lockServerRow(tx, serverId);
+        await requireProjectWriteAccess(tx, member, input);
+        const current = await requireProject(tx, input);
         const edits = Object.fromEntries(
-            channelFields.flatMap((field) =>
+            editableFields.flatMap((field) =>
                 input[field] === undefined || input[field] === current[field]
                     ? []
                     : [[field, input[field]]]
             )
         );
-        const channel = Object.keys(edits).length > 0;
-        if (channel) {
-            await updateChannelRow(tx, input, edits);
+        const edited = Object.keys(edits).length > 0;
+        if (edited) {
+            await updateProjectRow(tx, input, edits);
         }
         const key = input.key === undefined || input.key === current.key ? null : input.key;
         if (key === null) {
-            return { channel, key: false, movedFiles: 0 };
+            return { movedFiles: 0, project: edited };
         }
-        await renameProjectKey(tx, {
-            key,
-            serverId: input.serverId,
-            taskKeyId: current.taskKeyId,
-        });
+        await renameProjectKey(tx, { key, serverId, taskKeyId: current.taskKeyId });
         const movedFiles = await renameProjectFolder(tx, {
             fromKey: current.key,
-            projectId: input.chatId,
-            serverId: input.serverId,
+            projectId,
+            serverId,
             toKey: key,
         });
-        return { channel, key: true, movedFiles };
+        return { movedFiles, project: true };
     });
-
-    const target = { chatId: input.chatId, serverId: input.serverId };
-    const events: PreparedRealtimeEvent[] = [
-        ...(changed.channel ? [prepareLifecycleEvent(target, 'updated')] : []),
-        ...(changed.channel || changed.key
-            ? [projectUpdatedTopic.prepare({ projectId: input.chatId, serverId: input.serverId })]
-            : []),
-        ...(changed.movedFiles > 0
-            ? [artifactUpdatedTopic.prepare({ artifactId: null, serverId: input.serverId })]
-            : []),
-    ];
-    return { ...(await readProjectResult(db, member, target)), events };
+    return {
+        events: [
+            ...(changed.project ? [projectUpdatedTopic.prepare({ projectId, serverId })] : []),
+            ...(changed.movedFiles > 0
+                ? [artifactUpdatedTopic.prepare({ artifactId: null, serverId })]
+                : []),
+        ],
+        project: await requireProject(db, input),
+    };
 }
 
-async function updateChannelRow(
+async function updateProjectRow(
     tx: Pick<HausDatabase, 'update'>,
-    input: { chatId: string; serverId: string },
-    edits: Partial<typeof chatsTable.$inferInsert>
+    input: { projectId: string; serverId: string },
+    edits: Partial<typeof projectsTable.$inferInsert>
 ) {
     try {
         await tx
-            .update(chatsTable)
+            .update(projectsTable)
             .set(edits)
-            .where(and(eq(chatsTable.serverId, input.serverId), eq(chatsTable.id, input.chatId)));
+            .where(
+                and(
+                    eq(projectsTable.serverId, input.serverId),
+                    eq(projectsTable.id, input.projectId)
+                )
+            );
     } catch (error) {
-        if (violatesConstraint(error, 'chats_server_channel_name_key')) {
-            throw new ChannelNameTakenError();
+        if (violatesConstraint(error, 'projects_server_name_key')) {
+            throw new ProjectNameTakenError();
         }
         throw error;
     }

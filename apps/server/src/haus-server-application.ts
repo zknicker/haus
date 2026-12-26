@@ -38,6 +38,7 @@ import { SessionConnections } from './identity/session-connections.ts';
 import { ModelConnectionRelay } from './model-connections/model-connection-relay.ts';
 import { isAllowedAppOrigin } from './origin.ts';
 import { connectHausDatabase } from './postgres/connection.ts';
+import { purgeDeletedProjects } from './projects/project-deletion.ts';
 import { startServerRecurringWork } from './recurring-work.ts';
 import { tickReminders } from './reminders/scheduler.ts';
 import { RunnerLink } from './runner/runner-link.ts';
@@ -83,6 +84,7 @@ export async function createHausServerApplication(options: HausServerApplication
         const attachmentRoot = await openAttachmentRoot(options.attachmentRoot, runtime);
         await reconcileAttachments(connectedHaus.db, attachmentRoot);
         await purgeDeletedChannels(connectedHaus.db, attachmentRoot);
+        await purgeDeletedProjects(connectedHaus.db, attachmentRoot);
         await purgeDeletedServers(connectedHaus.db, attachmentRoot, artifactStorage);
         await prepareAgentHosts(connectedHaus.db);
         const cloudflareAdmissions = createCloudflareAdmissions(options.cloudflareAccess);

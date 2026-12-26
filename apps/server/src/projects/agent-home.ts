@@ -1,14 +1,12 @@
 import type { AgentHome, AgentSetHomeInput } from '@haus/api';
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import { requireChatWriteAccess } from '../chats/chat-access.ts';
-import { prepareLifecycleEvent } from '../chats/lifecycle-events.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { agentsTable, chatsTable, projectsTable, taskKeysTable } from '../postgres/schema.ts';
+import { agentsTable, projectsTable, taskKeysTable } from '../postgres/schema.ts';
 import { projectUpdatedTopic } from '../realtime/topics.ts';
 import { AgentConfigDeniedError } from '../server-agents/agent-config-errors.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import type { HausUser } from '../users/haus-user.ts';
-import { ProjectNotFoundError } from './project-errors.ts';
+import { requireProjectWriteAccess } from './project-access.ts';
 
 export async function setAgentHome(
     db: HausDatabase,
@@ -17,7 +15,7 @@ export async function setAgentHome(
 ) {
     const home = await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
-        await requireHomeProject(tx, member, input);
+        await requireProjectWriteAccess(tx, member, input);
         const [agent] = await tx
             .select({
                 homeProjectId: agentsTable.homeProjectId,
@@ -60,10 +58,7 @@ export async function moveAgentHome(
 }
 
 export function homeChangeEvents(serverId: string, projectIds: readonly string[]) {
-    return projectIds.flatMap((projectId) => [
-        prepareLifecycleEvent({ chatId: projectId, serverId }, 'updated'),
-        projectUpdatedTopic.prepare({ projectId, serverId }),
-    ]);
+    return projectIds.map((projectId) => projectUpdatedTopic.prepare({ projectId, serverId }));
 }
 
 export async function openAgentHomeReads(
@@ -75,29 +70,14 @@ export async function openAgentHomeReads(
         select heard.server_id, ${input.agentId}, heard.id, heard.last_message_sequence
         from chats heard
         where heard.server_id = ${input.serverId}
-          and heard.deleted_at is null
-          and (
-              heard.id = ${input.projectId}
-              or heard.id in (
-                  select task.chat_id from tasks task
-                  where task.server_id = ${input.serverId}
-                    and task.project_id = ${input.projectId}
-              )
+          and heard.id in (
+              select task.chat_id from tasks task
+              where task.server_id = ${input.serverId}
+                and task.project_id = ${input.projectId}
           )
         on conflict (server_id, agent_id, chat_id) do update
         set sequence = greatest(agent_chat_reads.sequence, excluded.sequence), updated_at = now()
     `);
-}
-
-export async function requireHomeProject(
-    db: HausDatabase,
-    member: HausUser | null,
-    input: { projectId: string; serverId: string }
-) {
-    await requireChatWriteAccess(db, member, { chatId: input.projectId, serverId: input.serverId });
-    if (!(await isLiveProject(db, input))) {
-        throw new ProjectNotFoundError();
-    }
 }
 
 export async function isLiveProject(
@@ -105,20 +85,13 @@ export async function isLiveProject(
     input: { projectId: string; serverId: string }
 ) {
     const [project] = await db
-        .select({ id: projectsTable.chatId })
+        .select({ id: projectsTable.id })
         .from(projectsTable)
-        .innerJoin(
-            chatsTable,
-            and(
-                eq(chatsTable.serverId, projectsTable.serverId),
-                eq(chatsTable.id, projectsTable.chatId)
-            )
-        )
         .where(
             and(
                 eq(projectsTable.serverId, input.serverId),
-                eq(projectsTable.chatId, input.projectId),
-                liveProjectChat
+                eq(projectsTable.id, input.projectId),
+                liveProject
             )
         )
         .limit(1);
@@ -130,7 +103,7 @@ export async function findLiveProjectByKey(
     input: { key: string; serverId: string }
 ) {
     const [project] = await db
-        .select({ id: projectsTable.chatId, key: taskKeysTable.key })
+        .select({ id: projectsTable.id, key: taskKeysTable.key })
         .from(projectsTable)
         .innerJoin(
             taskKeysTable,
@@ -139,29 +112,18 @@ export async function findLiveProjectByKey(
                 eq(taskKeysTable.id, projectsTable.taskKeyId)
             )
         )
-        .innerJoin(
-            chatsTable,
-            and(
-                eq(chatsTable.serverId, projectsTable.serverId),
-                eq(chatsTable.id, projectsTable.chatId)
-            )
-        )
         .where(
             and(
                 eq(projectsTable.serverId, input.serverId),
                 eq(taskKeysTable.key, input.key),
-                liveProjectChat
+                liveProject
             )
         )
         .limit(1);
     return project ?? null;
 }
 
-const liveProjectChat = and(
-    isNull(chatsTable.archivedAt),
-    isNull(chatsTable.deletedAt),
-    eq(chatsTable.isAll, false)
-);
+const liveProject = and(isNull(projectsTable.archivedAt), isNull(projectsTable.deletedAt));
 
 export async function readAgentHomeKey(
     db: Pick<HausDatabase, 'select'>,
@@ -174,7 +136,7 @@ export async function readAgentHomeKey(
             projectsTable,
             and(
                 eq(projectsTable.serverId, agentsTable.serverId),
-                eq(projectsTable.chatId, agentsTable.homeProjectId)
+                eq(projectsTable.id, agentsTable.homeProjectId)
             )
         )
         .innerJoin(

@@ -32,17 +32,10 @@ export class ProjectHasAgentsError extends ProjectRefusalError {
     }
 }
 
-export class HausProjectNameError extends ProjectRefusalError {
+export class ProjectNameTakenError extends ProjectRefusalError {
     constructor() {
-        super('PROJECT_NAME_FIXED', '#all is always named all.');
-        this.name = 'HausProjectNameError';
-    }
-}
-
-export class ChannelNameTakenError extends Error {
-    constructor() {
-        super('A channel already uses that name.');
-        this.name = 'ChannelNameTakenError';
+        super('PROJECT_NAME_TAKEN', 'A Project already uses that name.');
+        this.name = 'ProjectNameTakenError';
     }
 }
 
@@ -50,6 +43,20 @@ export class ProjectNotFoundError extends Error {
     constructor(message = 'That Project does not exist on this Server.') {
         super(message);
         this.name = 'ProjectNotFoundError';
+    }
+}
+
+export class ProjectArchivedError extends Error {
+    constructor() {
+        super('This Project is archived. Restore it before adding new work.');
+        this.name = 'ProjectArchivedError';
+    }
+}
+
+export class ProjectLifecycleDeniedError extends Error {
+    constructor(message = 'Only a Server Owner or Admin can archive or delete a Project.') {
+        super(message);
+        this.name = 'ProjectLifecycleDeniedError';
     }
 }
 
