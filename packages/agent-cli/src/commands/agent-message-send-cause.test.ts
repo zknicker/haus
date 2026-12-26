@@ -5,7 +5,6 @@ import {
     type CapturedSend,
     capturingSendClient,
     depsFor,
-    message,
     sendArgs,
 } from './agent-message-send.fixture.ts';
 import { runSend } from './agent-message-send.ts';
