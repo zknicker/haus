@@ -12,6 +12,7 @@ import {
 } from '../../features/notifications/message-notification-text.ts';
 import { createMessageNotifier } from '../../features/notifications/message-notifier.ts';
 import { taskTurnNotificationText } from '../../features/notifications/task-turn-notification-text.ts';
+import { isChannelMember } from '../../lib/channel-membership.ts';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { useAgents } from '../members/use-agents.ts';
 import { useChats } from '../servers/use-chats.ts';
@@ -117,18 +118,23 @@ async function describeMessage(
     if (!viewerUserId) {
         return null;
     }
-    const page = await client.chat.messages.query({
-        aroundMessageId: event.messageId,
-        chatId: event.chatId,
-        limit: 3,
-        serverId: event.serverId,
-    });
+    const { chatId, serverId } = event;
+    const isChannel = event.conversationKind === 'channel' && !event.taskId;
+    const [page, channel] = await Promise.all([
+        client.chat.messages.query({
+            aroundMessageId: event.messageId,
+            chatId,
+            limit: 3,
+            serverId,
+        }),
+        isChannel ? client.chat.get.query({ chatId, serverId }) : null,
+    ]);
     const message = page.messages.find((candidate) => candidate.id === event.messageId);
-    if (!message) {
+    if (!message || (channel && !isChannelMember(channel, viewerUserId))) {
         return null;
     }
     return messageNotificationText({
-        chatId: event.chatId,
+        chatId,
         message,
         names: context.names,
         reason,
