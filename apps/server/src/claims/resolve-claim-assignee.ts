@@ -50,7 +50,7 @@ export async function resolveClaimAssignee(
         serverId: input.serverId,
     });
     if (!participates) {
-        throw new InvalidClaimAssigneeError('The assigned Agent must belong to the parent Chat.');
+        throw new InvalidClaimAssigneeError('The assigned Captain must be in this channel.');
     }
     return { agentId, handle: agent.handle } satisfies ResolvedClaimAssignee;
 }

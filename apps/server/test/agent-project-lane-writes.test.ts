@@ -60,7 +60,7 @@ test('a person’s claim cannot name or go to a Captain outside the channel', as
         })
     ).rejects.toMatchObject({
         data: { code: 'BAD_REQUEST' },
-        message: 'The assigned Agent must belong to the parent Chat.',
+        message: 'The assigned Captain must be in this channel.',
     });
     const assigned = await fixture.owner.trpc.claim.assign.mutate({
         assignee: { agentId: agents.ari ?? '' },

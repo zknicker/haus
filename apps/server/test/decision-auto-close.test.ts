@@ -4,6 +4,7 @@ import { decisionChangedTopic } from '../src/realtime/topics.ts';
 import { agentCreationFixture } from './agent-creation.fixture.ts';
 import { createTestChannel } from './channel.fixture.ts';
 import type { HausClient } from './haus-client.ts';
+import { createTestProject } from './project.fixture.ts';
 import { collectStream } from './realtime-stream.ts';
 import { seedTaskAgent } from './task-agent.fixture.ts';
 
@@ -122,6 +123,27 @@ test('archiving a channel leaves its Decisions open, and deleting it closes them
     ).resolves.toMatchObject({ chatId: channel.id });
     expect(await readStatus(elsewhere)).toEqual(open);
     addressee.stop();
+});
+
+test('deleting a Project closes the Decisions in its Tasks', async () => {
+    const project = await createTestProject(fixture.owner, {
+        name: 'sunset',
+        serverId: fixture.serverId,
+    });
+    const { task } = await startTask(project.id, 'req-decision-project');
+    const inTask = await seedDecision({
+        asker: task.agentId ?? '',
+        chatId: task.chatId ?? '',
+        key: 'project',
+    });
+
+    await fixture.owner.trpc.project.delete.mutate({
+        confirmation: 'sunset',
+        projectId: project.id,
+        serverId: fixture.serverId,
+    });
+    expect(await readStatus(inTask)).toBeUndefined();
+    expect(closedEvents()).toContain(inTask);
 });
 
 test('stopping the asker leaves its Decisions open; retiring it closes them', async () => {
