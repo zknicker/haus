@@ -213,7 +213,6 @@ const chatOption: MentionOption = {
     insertText: '#product',
     kind: 'chat',
     label: 'product',
-    metadata: { chatColor: null, chatIcon: null },
     projection: 'chat-reference',
     sourceLabel: 'Channels',
 };

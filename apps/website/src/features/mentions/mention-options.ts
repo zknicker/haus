@@ -1,4 +1,5 @@
 import { formatAgentReferenceTarget } from '@haus/api/rich-references';
+import { type ChannelMembers, mentionedOutsiders } from '../../lib/channel-membership.ts';
 import type { MentionOption } from './mention-types.ts';
 
 export function buildAgentMentionOption({
@@ -26,6 +27,18 @@ export function buildAgentMentionOption({
         projection: 'agent-reference',
         sourceLabel: 'Captains',
     } satisfies MentionOption;
+}
+
+export function describeOutsideChannel(option: MentionOption, channel: ChannelMembers) {
+    const { agentIds, userIds } = mentionedOutsiders(channel, [option]);
+    if (agentIds.length > 0) {
+        return { ...option, description: 'Captain not in this channel' } satisfies MentionOption;
+    }
+    return (
+        userIds.length > 0
+            ? { ...option, description: `${option.description} · not in this channel` }
+            : option
+    ) satisfies MentionOption;
 }
 
 export interface MentionAgent {
