@@ -15,7 +15,7 @@ import { connectHausDatabase, type HausConnection } from '../src/postgres/connec
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import {
     agentInboxTable,
-    channelParticipantsTable,
+    channelMembersTable,
     chatMessagesTable,
     decisionsTable,
     issueWaitsTable,
@@ -38,9 +38,10 @@ beforeAll(async () => {
     connection = await connectHausDatabase(cluster.databaseUrl);
     board = await createForgeBoard(connection);
     const { serverId, channelId, computerId } = board.seed;
-    await connection.db
-        .insert(channelParticipantsTable)
-        .values({ chatId: channelId, serverId, userId: board.seed.userId });
+    await connection.db.insert(channelMembersTable).values([
+        { chatId: channelId, serverId, userId: board.seed.userId },
+        { agentId: forgePilotAgentId, chatId: channelId, serverId },
+    ]);
     runner = {
         serverId,
         chatId: channelId,

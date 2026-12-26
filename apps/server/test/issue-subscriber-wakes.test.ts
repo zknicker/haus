@@ -32,7 +32,7 @@ test('a change by a Captain’s own crew Task queues nothing for that Captain, t
     const peerId = await addPeerAgent(connection.db, seed);
     const filed = await createIssue(connection.db, captain, {
         assignee: { agentId: peerId, kind: 'captain' },
-        projectId: seed.channelId,
+        projectId: board.projectId,
         serverId: seed.serverId,
         title: 'Crew work',
     });
@@ -67,7 +67,7 @@ test('a subscriber hears an agent’s change as agent-caused, and a person’s s
     const peerId = await addPeerAgent(connection.db, seed);
     const peer = { agentId: peerId, kind: 'captain' } as const;
     const filed = await createIssue(connection.db, peer, {
-        projectId: seed.channelId,
+        projectId: board.projectId,
         serverId: seed.serverId,
         title: 'Filed by the peer',
     });

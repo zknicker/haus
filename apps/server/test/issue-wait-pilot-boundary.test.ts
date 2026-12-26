@@ -30,7 +30,7 @@ beforeAll(async () => {
             .slice(-8)
             .toLowerCase()
             .replaceAll(/[^a-z0-9]/gu, 'a')}`,
-        homeProjectId: board.seed.channelId,
+        homeProjectId: board.projectId,
         homeTimezone: 'UTC',
         id: forgePilotAgentId,
         serverId: board.seed.serverId,
@@ -68,7 +68,7 @@ test('wait writes reject other Captains, reassigned, parked, closed, and resolve
         connection.db,
         { kind: 'user', userId: board.seed.userId },
         {
-            projectId: board.seed.channelId,
+            projectId: board.projectId,
             serverId: board.seed.serverId,
             state: 'done',
             title: 'Already resolved dependency',
@@ -79,7 +79,7 @@ test('wait writes reject other Captains, reassigned, parked, closed, and resolve
         { kind: 'user', userId: board.seed.userId },
         {
             assignee: { agentId: forgePilotAgentId, kind: 'captain' },
-            projectId: board.seed.channelId,
+            projectId: board.projectId,
             serverId: board.seed.serverId,
             title: 'Wait authorization checks',
         }
@@ -121,7 +121,7 @@ test('wait writes reject other Captains, reassigned, parked, closed, and resolve
         { kind: 'user', userId: board.seed.userId },
         {
             assignee: { agentId: forgePilotAgentId, kind: 'captain' },
-            projectId: board.seed.channelId,
+            projectId: board.projectId,
             serverId: board.seed.serverId,
             state: 'backlog',
             title: 'Parked wait check',
@@ -140,7 +140,7 @@ test('wait writes reject other Captains, reassigned, parked, closed, and resolve
         { kind: 'user', userId: board.seed.userId },
         {
             assignee: { agentId: forgePilotAgentId, kind: 'captain' },
-            projectId: board.seed.channelId,
+            projectId: board.projectId,
             serverId: board.seed.serverId,
             state: 'canceled',
             title: 'Closed wait check',
