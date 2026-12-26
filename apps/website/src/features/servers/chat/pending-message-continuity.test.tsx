@@ -77,6 +77,7 @@ const durableMessage: ChatMessage = {
     attachments: [],
     author: { kind: 'human', profile: undefined, userId: 'usr_zach' },
     body: { kind: 'text' },
+    channelPosts: [],
     chatId: 'cht_1',
     imageGenerations: [],
     driveCitations: [],

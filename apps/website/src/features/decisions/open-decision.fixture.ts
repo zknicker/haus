@@ -23,6 +23,7 @@ export function openDecisionFixture(id: string, createdAt: string, question: str
             attachments: [],
             author: { agentId: 'agt_blippy', kind: 'agent' },
             body: { kind: 'text' },
+            channelPosts: [],
             chatId: 'cht_1',
             content: question,
             createdAt,

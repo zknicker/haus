@@ -42,6 +42,9 @@ export function applyMessageCreated(
     event: MessageCreatedEvent
 ) {
     coalescer.noteMessageCreated(event);
+    if (event.asked) {
+        coalescer.noteMessageAnnotated({ ...event.asked, serverId: event.serverId });
+    }
     if (event.taskId) {
         refreshTaskReads(coalescer, queryClient, {
             serverId: event.serverId,

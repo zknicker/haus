@@ -205,6 +205,7 @@ export function message(chatId: string, sequence: number, agentId?: string) {
             ? { agentId, kind: 'agent', profile }
             : { kind: 'human', profile, userId: viewerUserId },
         body: { kind: 'text' },
+        channelPosts: [],
         chatId,
         imageGenerations: [],
         content: `Message ${sequence} in ${chatId}`,

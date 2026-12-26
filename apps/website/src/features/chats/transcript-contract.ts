@@ -4,6 +4,7 @@ import type {
     ImageGeneration,
     MessageBody,
     MessageCause,
+    MessageChannelPost,
     TaskLink,
     TaskPreview,
 } from '@haus/api';
@@ -76,6 +77,7 @@ export interface TranscriptMessage {
     actor?: TranscriptActor | null;
     body?: MessageBody;
     cause?: MessageCause | null;
+    channelPosts?: readonly MessageChannelPost[];
     claim?:
         | (MessageClaim & {
               claimed_at: string | null;

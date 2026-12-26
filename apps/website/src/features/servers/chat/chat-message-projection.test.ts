@@ -83,6 +83,7 @@ function message(id: string) {
         attachments: [],
         author: { kind: 'human', userId: 'usr_1' },
         body: { kind: 'text' },
+        channelPosts: [],
         chatId: 'cht_1',
         imageGenerations: [],
         driveCitations: [],
