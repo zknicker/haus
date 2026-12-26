@@ -6,38 +6,33 @@ import { agentHearingFixture } from './agent-hearing.fixture.ts';
 import { createInlineReplyHelpers } from './haus-inline-replies-helpers.ts';
 
 const hearing = agentHearingFixture();
-const { agents, fixture, heard, send } = hearing;
+const { agents, channel, fixture, heard, send } = hearing;
 const { sendAgentMessage } = createInlineReplyHelpers(fixture);
 const everyone = ['ari', 'bex', 'cove', 'cyl', 'dov', 'gus', 'orbit', 'peer'];
 let connection: HausConnection;
-let allTarget = '';
 
 beforeAll(async () => {
     connection = await connectHausDatabase(fixture.harness.databaseUrl);
-    const [all] = (await fixture.harness.sql`
-        select name from chats where id = ${hearing.hausId}
-    `) as { name: string }[];
-    allTarget = `#${all?.name}`;
 });
 
 afterAll(async () => {
     await connection?.close();
 });
 
-test('an unaddressed message in #all reaches every active Agent, wherever it lives', async () => {
-    expect(await heard(await send(hearing.hausId, 'Team-wide update.'))).toEqual(everyone);
+test('an unaddressed message reaches every member Captain, wherever it is homed', async () => {
+    expect(await heard(await send(channel('everyone'), 'Team-wide update.'))).toEqual(everyone);
 });
 
-test('an Agent posting in #all is not among its own hearers', async () => {
+test('an Agent posting in a channel is not among its own hearers', async () => {
     const orbit = await fixture.mintRunner(
         createOpaqueId('run'),
         fixture.orbitAgentId,
-        hearing.hausId
+        channel('everyone')
     );
     const sent = await sendAgentMessage(orbit.token, {
         content: 'Release notes are out.',
         nonce: createOpaqueId('n'),
-        target: allTarget,
+        target: '#everyone',
     });
 
     expect(sent.body.state).toBe('sent');
@@ -46,17 +41,26 @@ test('an Agent posting in #all is not among its own hearers', async () => {
     );
 });
 
-test('candidates in #all are every active Agent', async () => {
-    const message = await send(hearing.hausId, 'Who can take the release?');
-    const routing = await readRoutingAgents(connection.db, fixture.serverId, hearing.hausId);
+test('routing candidates are every member Captain', async () => {
+    const message = await send(channel('everyone'), 'Who can take the release?');
+    const routing = await readRoutingAgents(connection.db, fixture.serverId, channel('everyone'));
 
     expect(routing.map((agent) => agent.handle).toSorted()).toEqual(everyone);
     expect(await routingCandidates(message)).toEqual(everyoneIds());
 });
 
-test('a retired Agent does not hear #all', async () => {
+test('a retired Captain leaves the channel and hears nothing more', async () => {
     const rex = await fixture.createAgent('Rex', 'rex');
-    expect(await heard(await send(hearing.hausId, 'Before Rex retires.'))).toEqual(
+    expect(await heard(await send(channel('everyone'), 'Rex is not in here yet.'))).toEqual(
+        everyone
+    );
+    await fixture.owner.trpc.chat.addChannelMembers.mutate({
+        agentIds: [rex],
+        chatId: channel('everyone'),
+        serverId: fixture.serverId,
+        userIds: [],
+    });
+    expect(await heard(await send(channel('everyone'), 'Before Rex retires.'))).toEqual(
         [...everyone, 'rex'].toSorted()
     );
     await fixture.owner.trpc.agent.delete.mutate({
@@ -65,7 +69,10 @@ test('a retired Agent does not hear #all', async () => {
         serverId: fixture.serverId,
     });
 
-    expect(await heard(await send(hearing.hausId, 'After Rex retires.'))).toEqual(everyone);
+    expect(await heard(await send(channel('everyone'), 'After Rex retires.'))).toEqual(everyone);
+    expect(
+        await fixture.harness.sql`select chat_id from channel_members where agent_id = ${rex}`
+    ).toEqual([]);
 });
 
 function everyoneIds() {

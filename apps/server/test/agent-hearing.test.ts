@@ -6,7 +6,7 @@ import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { agentHearingFixture } from './agent-hearing.fixture.ts';
 
 const hearing = agentHearingFixture();
-const { agents, fixture, heard, project, send, startTask, unfollow } = hearing;
+const { agents, channel, fixture, heard, project, send, startTask, unfollow } = hearing;
 let connection: HausConnection;
 
 beforeAll(async () => {
@@ -17,8 +17,8 @@ afterAll(async () => {
     await connection?.close();
 });
 
-test('a message in its home Project channel reaches every home Agent', async () => {
-    expect(await heard(await send(project('web'), 'Morning, web.'))).toEqual(['ari', 'cyl']);
+test('a message in a channel reaches every member Captain', async () => {
+    expect(await heard(await send(channel('web'), 'Morning, web.'))).toEqual(['ari', 'cyl']);
 });
 
 test("a Project's Captain does not hear an unaddressed message in a Task of its Project", async () => {
@@ -27,9 +27,9 @@ test("a Project's Captain does not hear an unaddressed message in a Task of its 
     expect(await heard(await send(task.chatId, 'Progress on the page.'))).toEqual([]);
 });
 
-test('a Project channel reaches no Captain from another Project', async () => {
-    expect(await heard(await send(project('web'), 'Plain web traffic.'))).toEqual(['ari', 'cyl']);
-    expect(await heard(await send(project('api'), 'Plain API traffic.'))).toEqual(['bex', 'dov']);
+test('a channel reaches no Captain outside it, whatever Project it is homed in', async () => {
+    expect(await heard(await send(channel('web'), 'Plain web traffic.'))).toEqual(['ari', 'cyl']);
+    expect(await heard(await send(channel('api'), 'Plain API traffic.'))).toEqual(['bex', 'dov']);
 });
 
 test('a home Captain hears its own Project Task only while it follows it', async () => {
@@ -55,8 +55,8 @@ test('a DM reaches its Agent wherever it lives', async () => {
     expect(await heard(sent.message.id)).toEqual(['bex']);
 });
 
-test('hearing judges only among the Project home Agents', async () => {
-    const message = await send(project('web'), 'Who wants this one?');
+test("routing judges only among the channel's Captains", async () => {
+    const message = await send(channel('web'), 'Who wants this one?');
 
     expect(await routingHandles('web')).toEqual(['ari', 'cyl']);
     expect(await routingHandles('web', [agents.gus ?? ''])).toEqual(['ari', 'cyl', 'gus']);
@@ -65,29 +65,36 @@ test('hearing judges only among the Project home Agents', async () => {
     );
 });
 
-test('a Project with no home Captain reaches no Agent', async () => {
+test('a channel with no Captain and a Project with no home Captain reach no Agent', async () => {
     const task = await startTask('empty', 'Sort the backlog');
 
-    expect(await heard(await send(project('empty'), 'Anyone here?'))).toEqual([]);
+    expect(await heard(await send(channel('empty'), 'Anyone here?'))).toEqual([]);
     expect(await heard(await send(task.chatId, 'Where do we start?'))).toEqual([]);
     expect(await routingHandles('empty')).toEqual([]);
 });
 
-test('moving an Agent home changes delivery from the next message', async () => {
-    const before = await send(project('web'), 'Before the move.');
+test('joining a channel changes delivery from the next message, and moving home does not', async () => {
+    const dov = agents.dov ?? '';
     await fixture.owner.trpc.agent.setHome.mutate({
-        agentId: agents.dov ?? '',
+        agentId: dov,
         projectId: project('web'),
         serverId: fixture.serverId,
     });
+    const before = await send(channel('web'), 'After the move, before joining.');
+    await fixture.owner.trpc.chat.addChannelMembers.mutate({
+        agentIds: [dov],
+        chatId: channel('web'),
+        serverId: fixture.serverId,
+        userIds: [],
+    });
 
     expect(await heard(before)).toEqual(['ari', 'cyl']);
-    expect(await heard(await send(project('web'), 'After the move.'))).toEqual([
+    expect(await heard(await send(channel('web'), 'After joining.'))).toEqual([
         'ari',
         'cyl',
         'dov',
     ]);
-    expect(await heard(await send(project('api'), 'API after the move.'))).toEqual(['bex']);
+    expect(await heard(await send(channel('api'), 'Still in here.'))).toEqual(['bex', 'dov']);
 });
 
 test("an unfollow withdraws the Task's queued work, even in the agent's own Project", async () => {
@@ -118,7 +125,7 @@ async function routingHandles(name: string, mentioned: string[] = []) {
     const routing = await readRoutingAgents(
         connection.db,
         fixture.serverId,
-        project(name),
+        channel(name),
         mentioned
     );
     return routing.map((agent) => agent.handle).toSorted();
