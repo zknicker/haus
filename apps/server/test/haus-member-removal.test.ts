@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let harness: HausServerHarness;
 let owner: HausClient;
@@ -12,7 +13,7 @@ beforeAll(async () => {
     harness = await startHausServerHarness();
     owner = await signIn('user_removal_owner', ['removal-owner@haus.test']);
 
-    const created = await owner.trpc.server.create.mutate({ displayName: 'Removal HQ', slug });
+    const created = await createTestServer(owner, { displayName: 'Removal HQ', slug });
     serverId = created.id;
     allChatId = created.channels[0].id;
 });
@@ -81,7 +82,7 @@ test('a removed human loses access at once while their authorship remains', asyn
 
     const [personal] = await harness.sql`
         select
-            (select count(*)::int from channel_participants
+            (select count(*)::int from channel_members
                 where server_id = ${serverId} and user_id = ${leaverUserId}) as participants,
             (select count(*)::int from chat_reads
                 where server_id = ${serverId} and reader_user_id = ${leaverUserId}) as reads

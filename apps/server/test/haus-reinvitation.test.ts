@@ -1,26 +1,27 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let harness: HausServerHarness;
 let owner: HausClient;
 let serverId: string;
-let allChatId: string;
-let privateChatId: string;
+let channelId: string;
+let joinedChatId: string;
 const slug = 'return-hq';
 
 beforeAll(async () => {
     harness = await startHausServerHarness();
     owner = await signIn('user_return_owner', ['return-owner@haus.test']);
 
-    const created = await owner.trpc.server.create.mutate({ displayName: 'Return HQ', slug });
+    const created = await createTestServer(owner, { displayName: 'Return HQ', slug });
     serverId = created.id;
-    allChatId = created.channels[0].id;
+    channelId = created.channels[0].id;
 
-    privateChatId = 'cht_return_private';
+    joinedChatId = 'cht_return_joined';
     await harness.sql`
         insert into chats (id, server_id, kind, name)
-        values (${privateChatId}, ${serverId}, 'channel', 'leadership')
+        values (${joinedChatId}, ${serverId}, 'channel', 'leadership')
     `;
 });
 
@@ -28,7 +29,7 @@ afterAll(async () => {
     await harness.close();
 });
 
-test('a re-invited human returns as a Member joined only to #all', async () => {
+test('a re-invited human returns as a Member joined to no channel', async () => {
     const returner = await signIn('user_return_member', ['returner@haus.test']);
     await join(returner, 'returner@haus.test');
     const returnerUserId = await readUserId('user_return_member');
@@ -40,16 +41,16 @@ test('a re-invited human returns as a Member joined only to #all', async () => {
         userId: returnerUserId,
     });
     await harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id)
-        values (${serverId}, ${privateChatId}, ${returnerUserId})
+        insert into channel_members (server_id, chat_id, user_id)
+        values (${serverId}, ${joinedChatId}, ${returnerUserId})
     `;
     await returner.trpc.chat.send.mutate({
-        chatId: allChatId,
+        chatId: channelId,
         content: 'From my first stint',
         nonce: 'return-1',
         serverId,
     });
-    await returner.trpc.chat.markRead.mutate({ chatId: allChatId, sequence: 1, serverId });
+    await returner.trpc.chat.markRead.mutate({ chatId: channelId, sequence: 1, serverId });
 
     const [firstStint] = await harness.sql`
         select joined_at from server_memberships
@@ -67,10 +68,18 @@ test('a re-invited human returns as a Member joined only to #all', async () => {
     expect(opened.members.find((entry) => entry.userId === returnerUserId)?.role).toBe('member');
 
     const chats = await returner.trpc.chat.list.query({ serverId });
-    expect(chats.map((chat) => chat.id)).toEqual([allChatId]);
-    await expect(
-        returner.trpc.chat.messages.query({ chatId: privateChatId, serverId })
-    ).rejects.toThrow(/participant/i);
+    expect(
+        chats.map(({ id, participantUserIds, unreadCount }) => ({
+            id,
+            joined: participantUserIds.includes(returnerUserId),
+            unreadCount,
+        }))
+    ).toEqual(
+        expect.arrayContaining([
+            { id: channelId, joined: false, unreadCount: 0 },
+            { id: joinedChatId, joined: false, unreadCount: 0 },
+        ])
+    );
 
     const [secondStint] = await harness.sql`
         select joined_at, revoked_at from server_memberships
@@ -81,13 +90,11 @@ test('a re-invited human returns as a Member joined only to #all', async () => {
         new Date(firstStint.joined_at).getTime()
     );
 
-    const messages = await returner.trpc.chat.messages.query({ chatId: allChatId, serverId });
+    const messages = await returner.trpc.chat.messages.query({ chatId: channelId, serverId });
     expect(messages.messages.at(0)).toMatchObject({
         author: { kind: 'human', userId: returnerUserId },
         content: 'From my first stint',
     });
-
-    expect(chats[0].unreadCount).toBe(0);
 });
 
 test('exactly one membership row is ever kept for a returning human', async () => {
@@ -169,7 +176,7 @@ test('reinvitation restores no claim authority from a former stint', async () =>
     const ownerUserId = await readUserId('user_return_owner');
     const returnerUserId = await readUserId('user_return_claims');
     const shared = await owner.trpc.claim.create.mutate({
-        chatId: allChatId,
+        chatId: channelId,
         content: 'Shared claim from the former stint',
         nonce: 'return-claim-shared',
         serverId,
@@ -194,7 +201,7 @@ test('reinvitation restores no claim authority from a former stint', async () =>
     await expect(returner.trpc.claim.list.query({ serverId })).rejects.toThrow(/not a member/i);
     await expect(
         returner.trpc.claim.create.mutate({
-            chatId: allChatId,
+            chatId: channelId,
             content: 'Forbidden after removal',
             nonce: 'return-claim-forbidden-create',
             serverId,

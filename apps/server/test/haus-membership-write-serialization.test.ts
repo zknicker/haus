@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 import { startTestTask } from './task-place.fixture.ts';
 
 let harness: HausServerHarness;
@@ -14,7 +15,7 @@ beforeAll(async () => {
     owner = await signIn('user_membership_serialize_owner', [
         'membership-serialize-owner@haus.test',
     ]);
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Membership Serialize HQ',
         slug,
     });

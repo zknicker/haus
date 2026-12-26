@@ -7,6 +7,7 @@ import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { captureTopic } from './realtime-capture.ts';
 import { collectStream } from './realtime-stream.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let harness: HausServerHarness;
 let connection: HausConnection;
@@ -19,7 +20,7 @@ beforeAll(async () => {
     harness = await startHausServerHarness();
     connection = await connectHausDatabase(harness.databaseUrl);
     owner = await signIn('user_events_owner');
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Events Server',
         slug: 'events-server',
     });
@@ -100,46 +101,36 @@ test('an inline reply persists in its Chat and names the human it answers', asyn
     created.stop();
 });
 
-test('event delivery skips an inaccessible Chat without terminating the stream', async () => {
-    const peer = await signIn('user_events_filter_peer');
-    await peer.trpc.server.create.mutate({
-        displayName: 'Filter Peer Root',
-        slug: 'events-filter-peer',
-    });
-    const peerUserId = await readUserId('user_events_filter_peer');
-    await harness.sql`
-        insert into server_memberships (id, server_id, user_id, role)
-        values ('mem_events_filter_peer', ${serverId}, ${peerUserId}, 'member')
-    `;
+test('a channel reaches every member, and a DM between others is skipped without ending the stream', async () => {
+    const [peer, third] = [
+        await signIn('user_events_filter_peer'),
+        await signIn('user_events_filter_third'),
+    ];
+    const peerUserId = await joinServer(peer, 'user_events_filter_peer', 'events-filter-peer');
+    const thirdUserId = await joinServer(third, 'user_events_filter_third', 'events-filter-third');
+    const dm = await owner.trpc.chat.ensureDm.mutate({ peerUserId: thirdUserId, serverId });
+    expect(peerUserId).not.toBe(thirdUserId);
 
     const stream = collectStream(peer.trpc.chat.onMessageCreated, { serverId });
     await stream.started;
-    await send('not visible to peer', 'realtime-event-filtered');
-
-    await harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id)
-        values (${serverId}, ${chatId}, ${peerUserId})
-    `;
-    const visible = await send('visible after joining', 'realtime-event-visible');
+    await owner.trpc.chat.send.mutate({
+        chatId: dm.id,
+        content: 'not visible to peer',
+        nonce: 'realtime-event-filtered',
+        serverId,
+    });
+    const visible = await send('visible without joining', 'realtime-event-visible');
 
     await expect(stream.next()).resolves.toMatchObject({ messageId: visible.message.id });
     expect(stream.events).toHaveLength(1);
     stream.stop();
     peer.close();
+    third.close();
 });
 
 test('a revoked membership ends the stream with membership_lost on its next delivery', async () => {
     const peer = await signIn('user_events_peer');
-    await peer.trpc.server.create.mutate({ displayName: 'Peer Root', slug: 'events-peer' });
-    const peerUserId = await readUserId('user_events_peer');
-    await harness.sql`
-        insert into server_memberships (id, server_id, user_id, role)
-        values ('mem_events_peer', ${serverId}, ${peerUserId}, 'member')
-    `;
-    await harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id)
-        values (${serverId}, ${chatId}, ${peerUserId})
-    `;
+    const peerUserId = await joinServer(peer, 'user_events_peer', 'events-peer');
 
     await peer.trpc.chat.send.mutate({
         chatId,
@@ -203,6 +194,16 @@ function send(content: string, nonce: string) {
 async function signIn(subject: string) {
     const token = await harness.humans.mintSessionToken(subject);
     return createHausClient(harness, token);
+}
+
+async function joinServer(client: HausClient, subject: string, slug: string) {
+    await client.trpc.server.create.mutate({ displayName: slug, slug });
+    const userId = await readUserId(subject);
+    await harness.sql`
+        insert into server_memberships (id, server_id, user_id, role)
+        values (${`mem_${slug}`}, ${serverId}, ${userId}, 'member')
+    `;
+    return userId;
 }
 
 async function readUserId(subject: string) {

@@ -3,6 +3,7 @@ import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { captureAllTopics, publishedSince } from './realtime-capture.ts';
 import { collectStream } from './realtime-stream.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let harness: HausServerHarness;
 let owner: HausClient;
@@ -15,7 +16,7 @@ beforeAll(async () => {
     harness = await startHausServerHarness();
     owner = await signIn('user_composition_owner');
     peer = await signIn('user_composition_peer');
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Composition Server',
         slug: 'composition-server',
     });
@@ -35,7 +36,7 @@ beforeAll(async () => {
         values ('mem_composition_peer', ${serverId}, ${peerUserId}, 'member')
     `;
     await harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id)
+        insert into channel_members (server_id, chat_id, user_id)
         values (${serverId}, ${chatId}, ${peerUserId})
     `;
 });

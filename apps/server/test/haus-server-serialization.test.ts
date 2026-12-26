@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let harness: HausServerHarness;
 let owner: HausClient;
@@ -12,7 +13,7 @@ beforeAll(async () => {
     harness = await startHausServerHarness();
     owner = await signIn('user_serialize_owner', ['serialize-owner@haus.test']);
 
-    const created = await owner.trpc.server.create.mutate({ displayName: 'Serialize HQ', slug });
+    const created = await createTestServer(owner, { displayName: 'Serialize HQ', slug });
     serverId = created.id;
     allChatId = created.channels[0].id;
 });
