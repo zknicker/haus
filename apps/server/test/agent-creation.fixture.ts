@@ -88,16 +88,10 @@ export function agentCreationFixture(
         orbitAgentId = await createAgent('Orbit', 'orbit');
         peerAgentId = await createAgent('Peer', 'peer');
         coveAgentId = await seedCove();
-        projectId = (
-            await createTestProject(owner, {
-                homeAgentIds: [orbitAgentId],
-                name: 'product',
-                serverId,
-            })
-        ).id;
-        channelId = (
-            await createTestChannel(owner, { agentIds: [orbitAgentId], name: 'product', serverId })
-        ).id;
+        const orbits = { name: 'product', serverId };
+        projectId = (await createTestProject(owner, { ...orbits, homeAgentIds: [orbitAgentId] }))
+            .id;
+        channelId = (await createTestChannel(owner, { ...orbits, agentIds: [orbitAgentId] })).id;
     });
 
     afterAll(async () => {

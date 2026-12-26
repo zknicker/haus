@@ -248,24 +248,16 @@ function summary(agentId: string, runId: string, status: 'completed' | 'failed')
 
 async function seedAgent() {
     const db = connection.db;
-    const userId = createOpaqueId('usr');
     const serverId = createOpaqueId('srv');
     const computerId = createOpaqueId('cmp');
     const agentId = createOpaqueId('agt');
     const chatId = createOpaqueId('cht');
-    await db.insert(usersTable).values({ authSubject: createOpaqueId('clk'), id: userId });
     await db
         .insert(serversTable)
         .values({ displayName: 'Triggers', id: serverId, slug: createOpaqueId('slug') });
-    await db.insert(serverMembershipsTable).values({
-        handle: `human-${randomBytes(4).toString('hex')}`,
-        id: createOpaqueId('mem'),
-        role: 'owner',
-        serverId,
-        userId,
-    });
+    const owner = await addMember(serverId, 'owner');
     await db.insert(computersTable).values({
-        attachedByUserId: userId,
+        attachedByUserId: owner.id,
         credentialHash: randomBytes(32).toString('hex'),
         id: computerId,
         serverId,
@@ -287,11 +279,11 @@ async function seedAgent() {
         name: `room-${randomBytes(4).toString('hex')}`,
         serverId,
     });
-    await db.insert(channelMembersTable).values({ chatId, serverId, userId });
-    return { agentId, chatId, computerId, owner: { id: userId } as HausUser, serverId };
+    await db.insert(channelMembersTable).values({ chatId, serverId, userId: owner.id });
+    return { agentId, chatId, computerId, owner, serverId };
 }
 
-async function addMember(serverId: string) {
+async function addMember(serverId: string, role: 'member' | 'owner' = 'member') {
     const userId = createOpaqueId('usr');
     await connection.db
         .insert(usersTable)
@@ -299,7 +291,7 @@ async function addMember(serverId: string) {
     await connection.db.insert(serverMembershipsTable).values({
         handle: `human-${randomBytes(4).toString('hex')}`,
         id: createOpaqueId('mem'),
-        role: 'member',
+        role,
         serverId,
         userId,
     });
