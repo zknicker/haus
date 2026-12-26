@@ -130,6 +130,10 @@ function CommandMenuIcon({
 }) {
     if (typeof command.icon === 'object' && 'kind' in command.icon) {
         if (command.icon.kind === 'channel') {
+            return <ChannelIconBox size="inline" />;
+        }
+
+        if (command.icon.kind === 'project') {
             return (
                 <ChannelIconBox color={command.icon.color} icon={command.icon.icon} size="inline" />
             );

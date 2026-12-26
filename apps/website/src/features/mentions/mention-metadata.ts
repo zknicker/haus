@@ -1,6 +1,5 @@
 import {
     parseAgentReferenceTarget,
-    parseChatReferenceTarget,
     parseHausRichReferences,
     parseUserReferenceTarget,
 } from '@haus/api/rich-references';
@@ -99,33 +98,6 @@ export function applyAgentMentionAppearance(
                 agentAvatarUrl: appearance.avatarUrl,
                 agentColor: appearance.primaryColor,
                 ...(appearance.displayName ? { agentDisplayName: appearance.displayName } : {}),
-            },
-        };
-    });
-}
-
-export interface ChatMentionAppearance {
-    color: string | null;
-    icon: string | null;
-}
-
-export function applyChatMentionAppearance(
-    mentions: readonly Mention[],
-    lookupChatAppearance: (chatId: string | null | undefined) => ChatMentionAppearance
-) {
-    return mentions.map((mention) => {
-        if (mention.kind !== 'chat') {
-            return mention;
-        }
-
-        const appearance = lookupChatAppearance(parseChatReferenceTarget(mention.id));
-
-        return {
-            ...mention,
-            metadata: {
-                ...mention.metadata,
-                chatColor: appearance.color,
-                chatIcon: appearance.icon,
             },
         };
     });

@@ -1,23 +1,15 @@
 import { expect, test } from 'bun:test';
-import type { Chat, ChatMessage, ChatUnreadPreview } from '@haus/api';
+import type { ChatMessage, ChatUnreadPreview } from '@haus/api';
+import { testChat } from '../chats/chat.fixture.ts';
 import { buildCapySidebar } from './sidebar-layout.ts';
 import { nextUnreadHref, walkRows } from './unread-walk.ts';
 
-const chat = (fields: Partial<Chat> & Pick<Chat, 'id' | 'kind'>) =>
-    ({
-        name: fields.id,
-        participantAgentIds: [],
-        peerAgentId: null,
-        peerUserId: null,
-        unreadCount: 0,
-        ...fields,
-    }) as Chat;
-
+const viewerUserId = 'usr_pat';
 const chats = [
-    chat({ id: 'dm-forge', kind: 'captain', peerAgentId: 'forge', unreadCount: 2 }),
-    chat({ id: 'eng', kind: 'channel' }),
-    chat({ id: 'sec', kind: 'channel', unreadCount: 4 }),
-    chat({ id: 'dm-ada', kind: 'dm', peerUserId: 'ada', unreadCount: 1 }),
+    testChat({ id: 'dm-forge', kind: 'captain', peerAgentId: 'forge', unreadCount: 2 }),
+    testChat({ id: 'eng', participantUserIds: [viewerUserId] }),
+    testChat({ id: 'sec', participantUserIds: [viewerUserId], unreadCount: 4 }),
+    testChat({ id: 'dm-ada', kind: 'dm', peerUserId: 'ada', unreadCount: 1 }),
 ];
 const previews = [
     {
@@ -45,11 +37,12 @@ const rows = walkRows({
                 shortId: 'eng00001',
             } as never,
         ],
+        viewerUserId,
     }),
     slug: 'dev',
 });
 
-test('the walk reads the sidebar top to bottom: Captains, open Tasks, Projects, People', () => {
+test('the walk reads the sidebar top to bottom: Captains, open Tasks, channels, People', () => {
     expect(rows).toEqual([
         { href: '/s/dev/captain/forge', unread: true },
         { href: '/s/dev/captain/orbit', unread: false },
@@ -82,14 +75,14 @@ test('Alt+Up goes to the previous unread row, and nothing unread goes nowhere', 
     ).toBeNull();
 });
 
-test('Projects walk in the order they were dragged to since the sidebar mounted', () => {
+test('channels walk in the order they were dragged to since the sidebar mounted', () => {
     const reordered = walkRows({
         captainFolders: null,
         captainOrder: [],
         channelOrder: ['sec', 'eng'],
         chats,
         previews,
-        sections: [{ chatIds: ['eng', 'sec'], kind: 'projects', teamRoomId: null }],
+        sections: [{ chatIds: ['eng', 'sec'], kind: 'channels' }],
         slug: 'dev',
     });
     expect(reordered.map((row) => row.href)).toEqual(['/s/dev/chats/sec', '/s/dev/chats/eng']);
@@ -136,29 +129,5 @@ test('Captains walk as the sidebar shows them: loose Captains, then each folder 
         '/s/dev/captain/zed',
         '/s/dev/captain/tiny',
         '/s/dev/captain/forge',
-    ]);
-});
-
-test('the team room walks first among the Projects, ahead of any reorder', () => {
-    const withAll = [chat({ id: 'all', isAll: true, kind: 'channel', unreadCount: 3 }), ...chats];
-    const walk = walkRows({
-        captainFolders: null,
-        captainOrder: [],
-        channelOrder: ['sec', 'eng'],
-        chats: withAll,
-        previews: [],
-        sections: buildCapySidebar({
-            agentIds: ['forge'],
-            chats: withAll,
-            openTasks: [],
-        }),
-        slug: 'dev',
-    });
-    expect(walk.map((row) => row.href)).toEqual([
-        '/s/dev/captain/forge',
-        '/s/dev/chats/all',
-        '/s/dev/chats/sec',
-        '/s/dev/chats/eng',
-        '/s/dev/chats/dm-ada',
     ]);
 });

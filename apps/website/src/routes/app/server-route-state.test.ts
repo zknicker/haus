@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import type { Chat } from '@haus/api';
 import {
     resolveActiveSection,
     resolveChatSectionRoute,
@@ -9,16 +8,13 @@ import {
 } from './server-route-state.ts';
 
 describe('Server route state', () => {
-    test('returns directly to the remembered Chat from a full-width destination', () => {
-        const chats = [
-            { id: 'chat-all', isAll: true },
-            { id: 'chat-product', isAll: false },
-        ] as Chat[];
+    test('returns to the remembered Chat, or Home when it is gone', () => {
+        const chats = [{ id: 'chat-planning' }, { id: 'chat-product' }];
 
         expect(resolveChatSectionRoute(chats, 'chat-product', 'dev')).toBe(
             '/s/dev/chats/chat-product'
         );
-        expect(resolveChatSectionRoute(chats, 'deleted-chat', 'dev')).toBe('/s/dev/chats/chat-all');
+        expect(resolveChatSectionRoute(chats, 'deleted-chat', 'dev')).toBe('/s/dev');
         expect(resolveChatSectionRoute([], null, 'dev')).toBe('/s/dev');
     });
 

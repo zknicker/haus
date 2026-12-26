@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import type { Agent, Chat } from '@haus/api';
+import type { Agent } from '@haus/api';
+import { testChat } from '../features/chats/chat.fixture.ts';
+import { testProject } from '../features/chats/project.fixture.ts';
 import { getCurrentChatId } from './current-chat-id.ts';
 import { buildCommandGroups } from './server-commands.ts';
 
@@ -9,36 +11,11 @@ const agent = {
     id: 'agt_cove',
 } as Agent;
 const chats = [
-    {
-        color: 'violet',
-        icon: 'RocketIcon',
-        id: 'cht_all',
-        isAll: true,
-        kind: 'channel',
-        name: 'all',
-        peerAgentId: null,
-    },
-    {
-        color: null,
-        icon: null,
-        id: 'cht_cove',
-        isAll: false,
-        kind: 'captain',
-        name: null,
-        peerAgentId: agent.id,
-        peerUserId: null,
-    },
-    {
-        color: null,
-        icon: null,
-        id: 'cht_bo',
-        isAll: false,
-        kind: 'dm',
-        name: null,
-        peerAgentId: null,
-        peerUserId: 'usr_bo',
-    },
-] as Chat[];
+    testChat({ id: 'cht_launch', name: 'launch', participantUserIds: ['usr_sam'] }),
+    testChat({ id: 'cht_cove', kind: 'captain', name: null, peerAgentId: agent.id }),
+    testChat({ id: 'cht_bo', kind: 'dm', name: null, peerUserId: 'usr_bo' }),
+];
+const projects = [testProject({ color: 'violet', icon: 'RocketIcon', id: 'prj_ops', name: 'ops' })];
 
 describe('Server command groups', () => {
     test('preserves Server navigation, Chats, current-Chat actions, settings, and developer groups', () => {
@@ -50,13 +27,16 @@ describe('Server command groups', () => {
             navigate: (path) => navigated.push(path),
             openAgentProfile: () => undefined,
             pathname: '/s/dev/chats/cht_cove',
+            projects,
             role: 'owner',
             serverSlug: 'dev',
             setDevMode: () => undefined,
+            viewerUserId: 'usr_ada',
         });
 
         expect(groups.map((group) => group.title)).toEqual([
             'Navigation',
+            'Channels',
             'Projects',
             'Captains',
             'DMs',
@@ -78,24 +58,32 @@ describe('Server command groups', () => {
         expect(navigated).toEqual(['/s/dev/chats/cht_cove', '/s/dev/chats/cht_bo']);
     });
 
-    test("carries a channel's chosen icon and color into its command", () => {
+    test('a channel the person has not joined opens its chat, and a Project its settings', () => {
+        const navigated: string[] = [];
         const groups = buildCommandGroups({
             agents: [agent],
             chats,
             devMode: false,
-            navigate: () => undefined,
+            navigate: (path) => navigated.push(path),
             openAgentProfile: () => undefined,
             pathname: '/s/dev',
+            projects,
             role: 'owner',
             serverSlug: 'dev',
             setDevMode: () => undefined,
+            viewerUserId: 'usr_ada',
         });
+        const [channel] = groups.find((group) => group.id === 'channels')?.commands ?? [];
+        const [project] = groups.find((group) => group.id === 'projects')?.commands ?? [];
 
-        expect(groups.find((group) => group.id === 'channels')?.commands[0]?.icon).toEqual({
-            color: 'violet',
-            icon: 'RocketIcon',
-            kind: 'channel',
+        expect(channel).toMatchObject({ icon: { kind: 'channel' }, title: 'launch' });
+        expect(project).toMatchObject({
+            icon: { color: 'violet', icon: 'RocketIcon', kind: 'project' },
+            title: 'ops',
         });
+        channel?.run();
+        project?.run();
+        expect(navigated).toEqual(['/s/dev/chats/cht_launch', '/s/dev/settings/projects/prj_ops']);
     });
 
     test('recognizes Server Chat routes and omits operator commands for members', () => {
@@ -110,9 +98,11 @@ describe('Server command groups', () => {
             navigate: (path) => navigated.push(path),
             openAgentProfile: () => undefined,
             pathname: '/s/dev/tasks',
+            projects,
             role: 'member',
             serverSlug: 'dev',
             setDevMode: () => undefined,
+            viewerUserId: 'usr_ada',
         });
         const titles = groups.flatMap((group) => group.commands.map((command) => command.title));
 
@@ -136,9 +126,11 @@ describe('Server command groups', () => {
             navigate: (path) => navigated.push(path),
             openAgentProfile: () => undefined,
             pathname: '/s/dev/tasks',
+            projects,
             role: 'member',
             serverSlug: 'dev',
             setDevMode: () => undefined,
+            viewerUserId: 'usr_ada',
         });
 
         groups
@@ -165,15 +157,39 @@ describe('Server command groups', () => {
             navigate: () => undefined,
             openAgentProfile: () => undefined,
             pathname: '/s/dev/chats/cht_cove',
+            projects,
             role: 'owner',
             serverSlug: 'dev',
             setDevMode: () => undefined,
+            viewerUserId: 'usr_ada',
         });
         const titles = groups.flatMap((group) => group.commands.map((command) => command.title));
 
         expect(titles).not.toContain('Cove');
         expect(titles).not.toContain('Focus Composer');
     });
+
+    test('offers the composer only in a channel the person has joined', () => {
+        const titlesFor = (viewerUserId: string) =>
+            buildCommandGroups({
+                agents: [agent],
+                chats,
+                devMode: false,
+                navigate: () => undefined,
+                openAgentProfile: () => undefined,
+                pathname: '/s/dev/chats/cht_launch',
+                projects,
+                role: 'member',
+                serverSlug: 'dev',
+                setDevMode: () => undefined,
+                viewerUserId,
+            }).flatMap((group) => group.commands.map((command) => command.title));
+
+        expect(titlesFor('usr_sam')).toContain('Focus Composer');
+        expect(titlesFor('usr_ada')).toContain('Copy Chat Link');
+        expect(titlesFor('usr_ada')).not.toContain('Focus Composer');
+    });
+
     test('with the Capy shell on, Navigation offers Home in place of Chat and Inbox', () => {
         const navigated: string[] = [];
         const context = {
@@ -183,9 +199,11 @@ describe('Server command groups', () => {
             navigate: (path: string) => navigated.push(path),
             openAgentProfile: () => undefined,
             pathname: '/s/dev/chats/cht_cove',
+            projects,
             role: 'owner' as const,
             serverSlug: 'dev',
             setDevMode: () => undefined,
+            viewerUserId: 'usr_ada',
         };
         const navigation = () =>
             buildCommandGroups(context)

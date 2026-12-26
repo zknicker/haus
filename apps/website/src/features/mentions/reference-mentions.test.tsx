@@ -16,7 +16,6 @@ test('only a bare Issue code becomes a tag outside links, paths and code', () =>
 
 const directory: ReferenceDirectory = {
     agentsById: new Map([['agt_cove', { avatarUrl: null, displayName: 'Cove' }]]),
-    chatsById: new Map([['cht_ops', { color: 'green', icon: null }]]),
     humans: humanDirectory([]),
 };
 const ops26: TaskLink = {
@@ -41,7 +40,6 @@ describe('a Task description renders like a message', () => {
             { kind: 'agent', label: 'cove' },
             { kind: 'task', label: 'the rollout' },
         ]);
-        expect(mentions[1]?.metadata).toMatchObject({ chatColor: 'green' });
         expect(mentions[2]?.metadata).toMatchObject({ agentDisplayName: 'Cove' });
     });
 

@@ -12,7 +12,6 @@ const channelIconBoxVariants = {
     preview: { boxSize: 44, iconSize: 22 },
     reference: { boxSize: 18, iconSize: 13 },
     sidebar: { boxClassName: 'channel-icon-box--sidebar', boxSize: 24, iconSize: 16 },
-    tab: { boxSize: 20, iconSize: 14 },
     topbar: { boxSize: 24, iconSize: 16 },
 } as const;
 

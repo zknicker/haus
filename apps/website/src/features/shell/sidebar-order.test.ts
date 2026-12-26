@@ -16,9 +16,9 @@ test('restores known rows and appends unplaced rows in their incoming order', ()
     ]);
 });
 
-test('Captains and Projects keep separate orders per Server', () => {
+test('Captains and channels keep separate orders per Server', () => {
     expect(sidebarOrderKey('captains', 'srv_1')).toBe('haus.sidebar.captains.srv_1');
-    expect(sidebarOrderKey('projects', 'srv_1')).toBe('haus.sidebar.channels.srv_1');
+    expect(sidebarOrderKey('channels', 'srv_1')).toBe('haus.sidebar.channels.srv_1');
 });
 
 test('reordering one folder keeps every other row in its slot', () => {

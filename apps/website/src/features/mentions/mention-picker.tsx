@@ -234,7 +234,7 @@ function getGroupLabel(option: MentionOption) {
     }
 
     if (option.kind === 'chat') {
-        return 'Projects';
+        return 'Channels';
     }
 
     if (option.kind === 'app') {

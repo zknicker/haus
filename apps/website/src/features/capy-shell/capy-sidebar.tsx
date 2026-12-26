@@ -9,14 +9,14 @@ import { ShellSidebarPageContent } from '../shell/shell-sidebar.tsx';
 import { CaptainSection } from './captain-section.tsx';
 import { CapySection } from './capy-section.tsx';
 import { PersonNavigationRow } from './capy-sidebar-rows.tsx';
+import { SidebarChannels } from './sidebar-channels.tsx';
 import type { CapySidebarSection } from './sidebar-layout.ts';
-import { SidebarProjects } from './sidebar-projects.tsx';
 import { TaskSection } from './task-section.tsx';
 import { useCapySidebarSections } from './use-capy-sidebar.ts';
 import { useUnreadRowWalk } from './use-unread-row-walk.ts';
 
 export function CapySidebar({ serverId, slug }: { serverId: string; slug: string }) {
-    const sections = useCapySidebarSections(serverId);
+    const sections = useCapySidebarSections(serverId, slug);
     const { pathname } = useLocation();
     const selection = {
         pathname,
@@ -60,15 +60,14 @@ function CapySidebarSectionView({
     slug: string;
 }) {
     switch (section.kind) {
-        case 'projects':
+        case 'channels':
             return (
-                <SidebarProjects
+                <SidebarChannels
+                    channelIds={section.chatIds}
                     key={serverId}
-                    projectIds={section.chatIds}
                     selectedChatId={selection.selectedChatId}
                     serverId={serverId}
                     slug={slug}
-                    teamRoomId={section.teamRoomId}
                 />
             );
         case 'captains':

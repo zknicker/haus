@@ -53,7 +53,11 @@ export function ServerLayout() {
     const canOperate = server.data.role === 'owner' || server.data.role === 'admin';
     return (
         <HausUpdateProvider canOperate={canOperate} serverId={server.data.id}>
-            <ChatListEffects role={server.data.role} serverId={server.data.id} />
+            <ChatListEffects
+                role={server.data.role}
+                serverId={server.data.id}
+                viewerUserId={server.data.viewerUserId}
+            />
             <TopbarProvider>
                 <CommandMenuProvider>
                     {isElectronDesktopApp() ? (
@@ -92,15 +96,25 @@ function WebServerLayout({ server, serverError }: { server: ServerDetail; server
     );
 }
 
-function ChatListEffects({ role, serverId }: { role: ServerDetail['role']; serverId: string }) {
+type Viewer = Pick<ServerDetail, 'role' | 'viewerUserId'> & { serverId: string };
+
+function ChatListEffects(viewer: Viewer) {
+    const { role, serverId } = viewer;
     useDesktopDockBadge(useUnreadCount(serverId).count);
-    return <IdleWarming key={`${serverId}:${role}`} role={role} serverId={serverId} />;
+    return <IdleWarming key={`${serverId}:${role}`} {...viewer} />;
 }
 
-function IdleWarming({ role, serverId }: { role: ServerDetail['role']; serverId: string }) {
+function IdleWarming({ role, serverId, viewerUserId }: Viewer) {
     const chats = useChats(serverId).data;
     const tasks = useActiveTasks(serverId).data;
     const isOwner = role === 'owner';
-    useIdleWarming({ canOperate: isOwner || role === 'admin', chats, isOwner, serverId, tasks });
+    useIdleWarming({
+        canOperate: isOwner || role === 'admin',
+        chats,
+        isOwner,
+        serverId,
+        tasks,
+        viewerUserId,
+    });
     return null;
 }

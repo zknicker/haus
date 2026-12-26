@@ -112,6 +112,7 @@ function message(sequence: number) {
         attachments: [],
         author: { kind: 'human', userId: 'usr_navigation' },
         body: { kind: 'text' },
+        channelPosts: [],
         chatId,
         imageGenerations: [],
         driveCitations: [],

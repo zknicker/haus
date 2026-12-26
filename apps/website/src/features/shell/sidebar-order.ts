@@ -1,8 +1,8 @@
-export type SidebarOrderKind = 'captains' | 'projects';
+export type SidebarOrderKind = 'captains' | 'channels';
 
 const storageKeys = {
     captains: (serverId: string) => `haus.sidebar.captains.${serverId}`,
-    projects: (serverId: string) => `haus.sidebar.channels.${serverId}`,
+    channels: (serverId: string) => `haus.sidebar.channels.${serverId}`,
 } as const satisfies Record<SidebarOrderKind, (serverId: string) => string>;
 
 export function sidebarOrderKey(kind: SidebarOrderKind, serverId: string) {

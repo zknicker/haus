@@ -1,4 +1,4 @@
-import type { Agent, Chat, DriveCitation } from '@haus/api';
+import type { Agent, DriveCitation } from '@haus/api';
 import * as React from 'react';
 import type { useHumanDirectory } from '../../../hooks/servers/use-human-directory.ts';
 import { ChatMarkdownText } from '../../chats/chat-markdown-text.tsx';
@@ -24,7 +24,6 @@ const noDriveCitations: readonly DriveCitation[] = [];
 
 export function ServerChatMessageContent({
     agentsById,
-    chatsById,
     humans,
     message,
     onOpenArtifact,
@@ -33,7 +32,6 @@ export function ServerChatMessageContent({
     slug,
 }: {
     agentsById: ReadonlyMap<string, Agent>;
-    chatsById: ReadonlyMap<string, Chat>;
     humans: HumanDirectory;
     message: TranscriptMessage;
     serverId: string;
@@ -61,7 +59,6 @@ export function ServerChatMessageContent({
                         <SectionGap key={segment.key} open={opensSection(segments, index)}>
                             <MessageTextBody
                                 agentsById={agentsById}
-                                chatsById={chatsById}
                                 content={segment.text}
                                 hausAgentId={message.hausAgentId ?? null}
                                 humans={humans}
@@ -121,7 +118,6 @@ function SegmentColumn({ children }: { children: React.ReactNode }) {
 
 function MessageTextBody({
     agentsById,
-    chatsById,
     content,
     hausAgentId,
     humans,
@@ -130,7 +126,6 @@ function MessageTextBody({
     taskLinks,
 }: {
     agentsById: ReadonlyMap<string, Agent>;
-    chatsById: ReadonlyMap<string, Chat>;
     content: string;
     hausAgentId: string | null;
     humans: HumanDirectory;
@@ -138,7 +133,7 @@ function MessageTextBody({
     onReferenceActivate?: ReferenceActivation;
     taskLinks: TranscriptMessage['taskLinks'];
 }) {
-    const mentions = readReferenceMentions(content, taskLinks, { agentsById, chatsById, humans });
+    const mentions = readReferenceMentions(content, taskLinks, { agentsById, humans });
 
     return hausAgentId ? (
         <ArtifactMessage

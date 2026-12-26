@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { channelHandleIssue, isValidChannelHandle } from './channel-handle.ts';
+import { channelNameIssue, isValidChannelHandle, projectNameIssue } from './channel-handle.ts';
 
 test('accepts handles the runtime accepts', () => {
     expect(isValidChannelHandle('planning')).toBe(true);
@@ -17,8 +17,9 @@ test('rejects spaces, leading punctuation, and over-long handles', () => {
 });
 
 test('stays silent until an invalid name is actually typed', () => {
-    expect(channelHandleIssue('')).toBeNull();
-    expect(channelHandleIssue('   ')).toBeNull();
-    expect(channelHandleIssue(' planning ')).toBeNull();
-    expect(channelHandleIssue('new channel')).toContain('single handles');
+    expect(channelNameIssue('')).toBeNull();
+    expect(channelNameIssue('   ')).toBeNull();
+    expect(channelNameIssue(' planning ')).toBeNull();
+    expect(channelNameIssue('new channel')).toStartWith('Channel names are single handles');
+    expect(projectNameIssue('new project')).toStartWith('Project names are single handles');
 });

@@ -74,7 +74,7 @@ export function ChatView({
     const peerRetired = chat.kind === 'captain' && chat.peerAgentRetired;
     const chatName =
         chat.kind === 'channel'
-            ? (chat.name ?? 'project')
+            ? (chat.name ?? 'channel')
             : chat.peerAgentId
               ? (chat.peerAgentDisplayName ?? 'Captain')
               : `DM · ${humans.name(chat.peerUserId)}`;

@@ -3,7 +3,7 @@ import type { ChatNavigationEntry } from '../../hooks/servers/use-chats.ts';
 import { LiveChannelHoverCardContent } from '../mentions/channel-hover-card.tsx';
 import { SidebarHoverCard } from './sidebar-hover-card.tsx';
 
-export function ProjectRowHoverCard({
+export function ChannelRowHoverCard({
     chat,
     children,
     name,
@@ -20,10 +20,6 @@ export function ProjectRowHoverCard({
             className="w-fit max-w-72"
             content={
                 <LiveChannelHoverCardContent
-                    appearance={{
-                        channelAppearance: { color: chat.color, icon: chat.icon },
-                        icon: 'chat',
-                    }}
                     chatId={chat.id}
                     displayLabel={name}
                     serverId={chat.serverId}

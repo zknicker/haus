@@ -1,6 +1,7 @@
 import { Button, Description, Dropdown, Kbd, Label, Tooltip } from '@heroui/react';
 import {
     Add01Icon,
+    HashtagIcon,
     PencilEdit02Icon,
     Search01Icon,
     UserAdd01Icon,
@@ -13,12 +14,15 @@ import { useHasAgents } from '../../hooks/members/use-agents.ts';
 import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
 import { isElectronDesktopApp } from '../../lib/desktop-bridge.ts';
 import { captainChatRoute } from '../agent-panel/captain-chat-route.ts';
+import { ChannelCreateDialog } from '../chats/channel-create-dialog.tsx';
+import { ProjectCreateDialog } from '../chats/project-create-dialog.tsx';
 import { CreateAgentDialog } from '../members/create-agent-dialog.tsx';
-import { serverChatRoute } from '../servers/server-routes.ts';
+import { serverChatRoute, settingsProjectRoute } from '../servers/server-routes.ts';
 import { useCommandMenu } from '../shell/command-menu-provider.tsx';
-import { NewProjectDialog } from '../shell/new-project-dialog.tsx';
 import { newTaskShortcutText } from '../shortcuts/task-shortcuts.ts';
 import { useStartTask } from './use-start-task.ts';
+
+type Creatable = 'captain' | 'channel' | 'project';
 
 export const CapySidebarHeader = React.memo(function CapySidebarHeader({
     canOperate,
@@ -30,7 +34,7 @@ export const CapySidebarHeader = React.memo(function CapySidebarHeader({
     slug: string;
 }) {
     const navigate = useSidebarNavigate();
-    const [creating, setCreating] = React.useState<'captain' | 'project' | null>(null);
+    const [creating, setCreating] = React.useState<Creatable | null>(null);
     return (
         <div className="capy-sidebar-header">
             <SearchTrigger />
@@ -49,9 +53,16 @@ export const CapySidebarHeader = React.memo(function CapySidebarHeader({
                 open={creating === 'captain'}
                 serverId={serverId}
             />
-            <NewProjectDialog
+            <ChannelCreateDialog
                 onClose={() => setCreating(null)}
-                onCreated={(chatId) => navigate(serverChatRoute(slug, chatId))}
+                onOpen={(chatId) => navigate(serverChatRoute(slug, chatId))}
+                open={creating === 'channel'}
+                serverId={serverId}
+                slug={slug}
+            />
+            <ProjectCreateDialog
+                onClose={() => setCreating(null)}
+                onCreated={(projectId) => navigate(settingsProjectRoute(slug, projectId))}
                 open={creating === 'project'}
                 serverId={serverId}
             />
@@ -91,7 +102,7 @@ function NewMenu({
     slug,
 }: {
     canOperate: boolean;
-    onCreate: (kind: 'captain' | 'project') => void;
+    onCreate: (kind: Creatable) => void;
     serverId: string;
     slug: string;
 }) {
@@ -113,7 +124,7 @@ function NewMenu({
                         if (key === 'task') {
                             startTask();
                         }
-                        if (key === 'captain' || key === 'project') {
+                        if (key === 'captain' || key === 'channel' || key === 'project') {
                             onCreate(key);
                         }
                     }}
@@ -137,6 +148,10 @@ function NewMenu({
                             <Label>New Captain</Label>
                         </Dropdown.Item>
                     ) : null}
+                    <Dropdown.Item id="channel" textValue="New channel">
+                        <Icon aria-hidden="true" icon={HashtagIcon} size={16} />
+                        <Label>New channel</Label>
+                    </Dropdown.Item>
                     <Dropdown.Item id="project" textValue="New project">
                         <Icon aria-hidden="true" icon={FolderAddIcon} size={16} />
                         <Label>New project</Label>

@@ -1,6 +1,7 @@
 import type { Chat } from '@haus/api';
 import { useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
+import { isChannelMember } from '../../lib/channel-membership.ts';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { createIdleReads, type IdleReads, scheduleIdle } from '../../lib/idle-reads.ts';
 import { preloadCaptainPanelReads } from '../members/captain-panel-reads.ts';
@@ -19,12 +20,14 @@ export function useIdleWarming({
     isOwner,
     serverId,
     tasks,
+    viewerUserId,
 }: {
     canOperate: boolean;
     chats: readonly Chat[] | undefined;
     isOwner: boolean;
     serverId: string;
     tasks: readonly WarmTask[] | undefined;
+    viewerUserId: string;
 }) {
     const utils = hausTrpc.useUtils();
     const queryClient = useQueryClient();
@@ -46,7 +49,7 @@ export function useIdleWarming({
         const context = { canOperate, isOwner, queryClient, serverId, utils };
         const reads = [
             ...mainPageReads(context),
-            ...chatsToWarm(chats, recentCount).map(({ id: chatId, peerAgentId }) => ({
+            ...chatsToWarm(chats, viewerUserId, recentCount).map(({ id: chatId, peerAgentId }) => ({
                 key: `chat:${chatId}`,
                 read: () =>
                     Promise.all([
@@ -70,12 +73,12 @@ export function useIdleWarming({
             })),
         ];
         idle.current?.enqueue(reads);
-    }, [canOperate, chats, isOwner, queryClient, serverId, tasks, utils]);
+    }, [canOperate, chats, isOwner, queryClient, serverId, tasks, utils, viewerUserId]);
 }
 
-export function chatsToWarm(chats: readonly Chat[], count: number) {
+export function chatsToWarm(chats: readonly Chat[], viewerUserId: string, count: number) {
     const byActivity = chats
-        .filter((chat) => chat.kind === 'channel' || chat.kind === 'dm' || chat.kind === 'captain')
+        .filter((chat) => chat.kind !== 'channel' || isChannelMember(chat, viewerUserId))
         .sort((left, right) => activityTime(right) - activityTime(left));
     const unread = byActivity.filter((chat) => chat.unreadCount > 0);
     return [...new Set([...unread, ...byActivity.slice(0, count)])];

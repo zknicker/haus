@@ -41,7 +41,7 @@ export function AcceptInvitationPage() {
     return (
         <ActivationShell>
             <ActivationStep
-                description={`You will join /${preview.data.serverSlug} as a member of #all.`}
+                description={`You will join /${preview.data.serverSlug} as a member.`}
                 footer={
                     <Button isPending={accept.isPending} onPress={() => accept.mutate({ token })}>
                         Accept Invitation

@@ -5,80 +5,66 @@ import {
     ArchiveRestoreIcon,
     Delete02Icon,
     Edit02Icon,
-    PaintBrush03Icon,
-    Settings02Icon,
+    Logout01Icon,
+    UserAdd01Icon,
+    UserGroupIcon,
 } from '@hugeicons-pro/core-stroke-rounded';
-import type * as React from 'react';
 import { Icon } from '../../../components/ui/icon.tsx';
-import { channelNoun } from '../../chats/channel-noun.ts';
 import { ChatSurfaceItems } from './chat-surface-items.tsx';
+import type { ChannelActions } from './use-channel-actions.tsx';
 
-export function ChannelActionsMenu({
-    chat,
-    canManage,
-    onAction,
-}: {
-    chat: Chat;
-    canManage: boolean;
-    onAction: (key: React.Key) => void;
-}) {
+export function ChannelActionsMenu({ actions, chat }: { actions: ChannelActions; chat: Chat }) {
+    const joined = actions.isMember(chat);
     return (
-        <Dropdown.Menu onAction={onAction}>
+        <Dropdown.Menu onAction={(key) => actions.run(chat, key)}>
             <Dropdown.Section>
-                <Header>{channelNoun(chat).label}</Header>
-                {chat.isAll ? (
-                    <>
-                        <Dropdown.Item
-                            id="rename"
-                            isDisabled={Boolean(chat.archivedAt)}
-                            textValue="Name and description"
-                        >
-                            <Icon aria-hidden="true" icon={Edit02Icon} size={16} />
-                            <Label>Name &amp; description…</Label>
-                        </Dropdown.Item>
-                        <Dropdown.Item
-                            id="appearance"
-                            isDisabled={Boolean(chat.archivedAt)}
-                            textValue="Icon and color"
-                        >
-                            <Icon aria-hidden="true" icon={PaintBrush03Icon} size={16} />
-                            <Label>Icon &amp; color…</Label>
-                        </Dropdown.Item>
-                    </>
-                ) : (
-                    <Dropdown.Item id="settings" textValue="Project settings">
-                        <Icon aria-hidden="true" icon={Settings02Icon} size={16} />
-                        <Label>Project settings</Label>
-                    </Dropdown.Item>
-                )}
+                <Header>Channel</Header>
+                <Dropdown.Item id="members" textValue="Members">
+                    <Icon aria-hidden="true" icon={UserGroupIcon} size={16} />
+                    <Label>Members…</Label>
+                </Dropdown.Item>
+                <Dropdown.Item id="rename" textValue="Rename">
+                    <Icon aria-hidden="true" icon={Edit02Icon} size={16} />
+                    <Label>Rename…</Label>
+                </Dropdown.Item>
             </Dropdown.Section>
             <Separator />
             <Dropdown.Section>
                 <Header>Content</Header>
                 <ChatSurfaceItems />
             </Dropdown.Section>
-            {chat.isAll || !canManage ? null : (
-                <>
-                    <Separator />
-                    <Dropdown.Section>
-                        <Header>Actions</Header>
-                        <Dropdown.Item
-                            id={chat.archivedAt ? 'restore' : 'archive'}
-                            textValue={chat.archivedAt ? 'Restore project' : 'Archive project'}
-                        >
-                            <Icon
-                                icon={chat.archivedAt ? ArchiveRestoreIcon : ArchiveIcon}
-                                size={16}
-                            />
-                            <Label>{chat.archivedAt ? 'Restore project' : 'Archive project'}</Label>
-                        </Dropdown.Item>
-                        <Dropdown.Item id="delete" textValue="Delete project" variant="danger">
-                            <Icon icon={Delete02Icon} size={16} />
-                            <Label>Delete project</Label>
-                        </Dropdown.Item>
-                    </Dropdown.Section>
-                </>
-            )}
+            <Separator />
+            <Dropdown.Section>
+                <Header>Actions</Header>
+                <Dropdown.Item
+                    id={joined ? 'leave' : 'join'}
+                    textValue={joined ? 'Leave channel' : 'Join channel'}
+                >
+                    <Icon
+                        aria-hidden="true"
+                        icon={joined ? Logout01Icon : UserAdd01Icon}
+                        size={16}
+                    />
+                    <Label>{joined ? 'Leave channel' : 'Join channel'}</Label>
+                </Dropdown.Item>
+                <Dropdown.Item
+                    id={chat.archivedAt ? 'restore' : 'archive'}
+                    textValue={chat.archivedAt ? 'Restore channel' : 'Archive channel'}
+                >
+                    <Icon
+                        aria-hidden="true"
+                        icon={chat.archivedAt ? ArchiveRestoreIcon : ArchiveIcon}
+                        size={16}
+                    />
+                    <Label>{chat.archivedAt ? 'Restore channel' : 'Archive channel'}</Label>
+                </Dropdown.Item>
+                {actions.canDelete ? (
+                    <Dropdown.Item id="delete" textValue="Delete channel" variant="danger">
+                        <Icon aria-hidden="true" icon={Delete02Icon} size={16} />
+                        <Label>Delete channel</Label>
+                    </Dropdown.Item>
+                ) : null}
+            </Dropdown.Section>
         </Dropdown.Menu>
     );
 }

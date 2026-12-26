@@ -1,6 +1,7 @@
 import type { Agent } from '@haus/api';
 import type { ServerMember } from '@haus/api/membership';
 import type * as React from 'react';
+import { ChannelIconBox } from '../../components/chats/channel-icon-box.tsx';
 import { CursorHoverCard } from '../../components/ui/cursor-hover-card.tsx';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { useAgents } from '../../hooks/members/use-agents.ts';
@@ -8,8 +9,7 @@ import { useChat } from '../../hooks/servers/use-chat.ts';
 import { useMembers } from '../../hooks/servers/use-members.ts';
 import { formatRelativeTime } from '../../lib/format.ts';
 import { humanDisplayName } from '../servers/human-identity.ts';
-import type { MentionAppearance } from './mention-appearance.tsx';
-import { ReferencePreviewHeader, ReferencePreviewMark } from './reference-preview-header.tsx';
+import { ReferencePreviewHeader } from './reference-preview-header.tsx';
 
 export interface ChannelParticipantPreview {
     avatarUrl: null | string;
@@ -20,13 +20,11 @@ export interface ChannelParticipantPreview {
 const visibleParticipantCount = 5;
 
 export function ChannelHoverCard({
-    appearance,
     chatId,
     children,
     displayLabel,
     serverId,
 }: {
-    appearance: MentionAppearance;
     chatId: string;
     children: React.ReactNode;
     displayLabel: string;
@@ -37,7 +35,6 @@ export function ChannelHoverCard({
             className="w-fit max-w-72"
             content={
                 <LiveChannelHoverCardContent
-                    appearance={appearance}
                     chatId={chatId}
                     displayLabel={displayLabel}
                     serverId={serverId}
@@ -50,12 +47,10 @@ export function ChannelHoverCard({
 }
 
 export function LiveChannelHoverCardContent({
-    appearance,
     chatId,
     displayLabel,
     serverId,
 }: {
-    appearance: MentionAppearance;
     chatId: string;
     displayLabel: string;
     serverId: string;
@@ -77,7 +72,6 @@ export function LiveChannelHoverCardContent({
     return (
         <ChannelHoverCardContent
             activityLabel={activityLabel}
-            appearance={appearance}
             displayLabel={displayLabel}
             participants={participants}
         />
@@ -86,12 +80,10 @@ export function LiveChannelHoverCardContent({
 
 export function ChannelHoverCardContent({
     activityLabel,
-    appearance,
     displayLabel,
     participants,
 }: {
     activityLabel: string | null;
-    appearance: MentionAppearance;
     displayLabel: string;
     participants: readonly ChannelParticipantPreview[];
 }) {
@@ -99,7 +91,7 @@ export function ChannelHoverCardContent({
 
     return (
         <ReferencePreviewHeader
-            mark={<ReferencePreviewMark appearance={appearance} />}
+            mark={<ChannelIconBox size="reference" />}
             meta={activityLabel}
             title={title}
         >
@@ -120,7 +112,7 @@ function ChannelParticipantStack({
 
     return (
         <div className="haus-hover-card__faces flex min-w-0 items-center">
-            <ul aria-label="Project members" className="m-0 flex shrink-0 list-none -space-x-2 p-0">
+            <ul aria-label="Channel members" className="m-0 flex shrink-0 list-none -space-x-2 p-0">
                 {visible.map((participant) => (
                     <li key={participant.id}>
                         <EntityAvatar

@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import type { Chat } from '@haus/api';
 import type { ServerSummary } from '../../lib/haus-server.tsx';
 import {
     lastServerSlugStorageKey,
@@ -8,7 +7,6 @@ import {
     readLastServerSlug,
     rememberLastChatId,
     rememberLastServerSlug,
-    resolveEntryChat,
     resolveEntryServer,
 } from './server-choice.ts';
 
@@ -16,10 +14,6 @@ const servers = [
     { displayName: 'Arcade', id: 'server-1', role: 'owner', slug: 'arcade' },
     { displayName: 'Studio', id: 'server-2', role: 'member', slug: 'studio' },
 ] satisfies ServerSummary[];
-const chats = [
-    { id: 'chat-product', isAll: false },
-    { id: 'chat-all', isAll: true },
-] as Chat[];
 
 describe('Server entry choice', () => {
     test('uses the last joined Server and falls back to the first joined Server', () => {
@@ -43,13 +37,6 @@ describe('Server entry choice', () => {
 });
 
 describe('Chat entry choice', () => {
-    test('uses the last valid Chat, then all, then the first available Chat', () => {
-        expect(resolveEntryChat(chats, 'chat-product')?.id).toBe('chat-product');
-        expect(resolveEntryChat(chats, 'deleted-chat')?.id).toBe('chat-all');
-        expect(resolveEntryChat([{ ...chats[0], isAll: false }], null)?.id).toBe('chat-product');
-        expect(resolveEntryChat([], null)).toBeNull();
-    });
-
     test('persists the last Chat independently for each Server', () => {
         const values = new Map<string, string>();
         const storage = {
@@ -58,10 +45,10 @@ describe('Chat entry choice', () => {
         };
 
         rememberLastChatId('studio', 'chat-product', storage);
-        rememberLastChatId('arcade', 'chat-all', storage);
+        rememberLastChatId('arcade', 'chat-planning', storage);
 
         expect(readLastChatId('studio', storage)).toBe('chat-product');
-        expect(readLastChatId('arcade', storage)).toBe('chat-all');
+        expect(readLastChatId('arcade', storage)).toBe('chat-planning');
     });
 });
 

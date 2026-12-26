@@ -48,11 +48,8 @@ export function walkRows({
                         unread: dmChatId ? (unreadByChat.get(dmChatId) ?? false) : false,
                     };
                 });
-            case 'projects':
-                return [
-                    ...(section.teamRoomId ? [section.teamRoomId] : []),
-                    ...orderSidebarIds(section.chatIds, channelOrder),
-                ].map(chatRow);
+            case 'channels':
+                return orderSidebarIds(section.chatIds, channelOrder).map(chatRow);
             case 'people':
                 return section.chatIds.map(chatRow);
             default:

@@ -1,24 +1,18 @@
 import { expect, test } from 'bun:test';
-import type { Chat, ChatMessage, ChatUnreadPreview, Task } from '@haus/api';
+import type { ChatMessage, ChatUnreadPreview, Task } from '@haus/api';
+import { testChat } from '../chats/chat.fixture.ts';
 import {
     buildCapySidebar,
     type CapySidebarSources,
-    projectIds,
+    joinedChannelIds,
     sortedOpenTaskSlots,
 } from './sidebar-layout.ts';
 import { agentDm, captainRow, openTaskRow, taskUnread } from './sidebar-model.ts';
 
-const chat = (fields: Partial<Chat> & Pick<Chat, 'id' | 'kind'>) =>
-    ({
-        color: null,
-        icon: null,
-        name: null,
-        participantAgentIds: [],
-        peerAgentId: null,
-        peerUserId: null,
-        unreadCount: 0,
-        ...fields,
-    }) as Chat;
+const viewerUserId = 'usr_pat';
+const channel = (id: string, participantUserIds: string[] = [viewerUserId]) =>
+    testChat({ id, name: id, participantUserIds });
+const dm = (fields: Parameters<typeof testChat>[0]) => testChat({ name: null, ...fields });
 
 const task = (id: string, shortId: string, createdAt: string, chatId: string | null = null) =>
     ({
@@ -53,15 +47,16 @@ const sources = (fields: Partial<CapySidebarSources>) =>
         agentIds: ['forge', 'orbit'],
         chats: [],
         openTasks: [],
+        viewerUserId,
         ...fields,
     }) satisfies CapySidebarSources;
 
-test('the sidebar runs Captains, open Tasks, Projects, then People', () => {
+test('the sidebar runs Captains, open Tasks, channels, then People', () => {
     const sections = buildCapySidebar(
         sources({
             chats: [
-                chat({ id: 'eng', kind: 'channel', name: 'eng' }),
-                chat({ id: 'dm-ada', kind: 'dm', peerUserId: 'ada', unreadCount: 2 }),
+                channel('eng'),
+                dm({ id: 'dm-ada', kind: 'dm', peerUserId: 'ada', unreadCount: 2 }),
             ],
             openTasks: [task('t1', 'eng00001', '2026-11-18T10:00:00.000Z')],
         })
@@ -69,66 +64,43 @@ test('the sidebar runs Captains, open Tasks, Projects, then People', () => {
     expect(sections).toEqual([
         { agentDmChatIds: {}, agentIds: ['forge', 'orbit'], kind: 'captains' },
         { kind: 'open-tasks', tasks: [{ chatId: null, shortId: 'eng00001', taskId: 't1' }] },
-        { chatIds: ['eng'], kind: 'projects', teamRoomId: null },
+        { chatIds: ['eng'], kind: 'channels' },
         { chatIds: ['dm-ada'], kind: 'people' },
     ]);
 });
 
-test('a new Haus keeps its Projects, Captains and Tasks sections with nothing in them', () => {
+test('a new Haus keeps its Captains, Tasks and channels sections with nothing in them', () => {
     expect(buildCapySidebar(sources({ agentIds: [], chats: [] }))).toEqual([
         { agentDmChatIds: {}, agentIds: [], kind: 'captains' },
         { kind: 'open-tasks', tasks: [] },
-        { chatIds: [], kind: 'projects', teamRoomId: null },
+        { chatIds: [], kind: 'channels' },
     ]);
 });
 
-test('one Project and no Captain, or one Captain and no Project, keeps the empty section', () => {
-    expect(
-        buildCapySidebar(
-            sources({ agentIds: [], chats: [chat({ id: 'eng', kind: 'channel', name: 'eng' })] })
-        )
-    ).toEqual([
+test('one channel and no Captain, or one Captain and no channel, keeps the empty section', () => {
+    expect(buildCapySidebar(sources({ agentIds: [], chats: [channel('eng')] }))).toEqual([
         { agentDmChatIds: {}, agentIds: [], kind: 'captains' },
         { kind: 'open-tasks', tasks: [] },
-        { chatIds: ['eng'], kind: 'projects', teamRoomId: null },
+        { chatIds: ['eng'], kind: 'channels' },
     ]);
     expect(buildCapySidebar(sources({ agentIds: ['forge'], chats: [] }))).toEqual([
         { agentDmChatIds: {}, agentIds: ['forge'], kind: 'captains' },
         { kind: 'open-tasks', tasks: [] },
-        { chatIds: [], kind: 'projects', teamRoomId: null },
-    ]);
-});
-
-test('#all is the team room, pinned first under Projects but not a Project', () => {
-    const sections = buildCapySidebar(
-        sources({
-            chats: [
-                chat({ id: 'all', isAll: true, kind: 'channel', name: 'all' }),
-                chat({ id: 'eng', kind: 'channel', name: 'eng' }),
-            ],
-        })
-    );
-    expect(sections).toEqual([
-        { agentDmChatIds: {}, agentIds: ['forge', 'orbit'], kind: 'captains' },
-        { kind: 'open-tasks', tasks: [] },
-        { chatIds: ['eng'], kind: 'projects', teamRoomId: 'all' },
+        { chatIds: [], kind: 'channels' },
     ]);
 });
 
 test('People is hidden when there is no one, and Tasks stays for its New task button', () => {
     const sections = buildCapySidebar(
         sources({
-            chats: [
-                chat({ id: 'eng', kind: 'channel', name: 'eng' }),
-                chat({ id: 'dm-forge', kind: 'captain', peerAgentId: 'forge' }),
-            ],
+            chats: [channel('eng'), dm({ id: 'dm-forge', kind: 'captain', peerAgentId: 'forge' })],
         })
     );
-    expect(sections.map((section) => section.kind)).toEqual(['captains', 'open-tasks', 'projects']);
+    expect(sections.map((section) => section.kind)).toEqual(['captains', 'open-tasks', 'channels']);
 });
 
 test('a Captain row shows its working state and counts its DM unread', () => {
-    const chats = [chat({ id: 'dm-forge', kind: 'captain', peerAgentId: 'forge', unreadCount: 3 })];
+    const chats = [dm({ id: 'dm-forge', kind: 'captain', peerAgentId: 'forge', unreadCount: 3 })];
     expect(captainRow(forge, agentDm(chats, 'forge'))).toEqual({
         agentId: 'forge',
         avatarUrl: null,
@@ -144,10 +116,9 @@ test('a Captain row shows its working state and counts its DM unread', () => {
     });
 });
 
-test('Projects list in Server order; the sortable list applies the stored order', () => {
-    const eng = chat({ id: 'eng', kind: 'channel', name: 'eng', participantAgentIds: ['forge'] });
-    const sec = chat({ id: 'sec', kind: 'channel', name: 'sec', unreadCount: 4 });
-    expect(projectIds([eng, sec])).toEqual(['eng', 'sec']);
+test('only joined channels are listed, in Server order', () => {
+    const chats = [channel('eng'), channel('launch', ['usr_sam']), channel('sec')];
+    expect(joinedChannelIds(chats, viewerUserId)).toEqual(['eng', 'sec']);
 });
 
 test('open Tasks sort newest first, whoever they mention', () => {
