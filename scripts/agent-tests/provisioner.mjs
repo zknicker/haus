@@ -216,13 +216,13 @@ async function readAgentTarget(harness) {
 
 async function readEvalProjectId(harness) {
     const projects = await harness.trpc('project.list', { serverId: harness.serverId });
-    const project = projects.find((entry) => !(entry.isHaus || entry.archived));
+    const project = projects.find((entry) => entry.archivedAt === null);
     if (!project) {
         throw new Error(
             'The eval Server has no open Project, so the agent tests cannot create Agents.'
         );
     }
-    return project.chatId;
+    return project.id;
 }
 
 export function requestedTarget(value = process.env.HAUS_AGENT_TESTS_MODEL) {

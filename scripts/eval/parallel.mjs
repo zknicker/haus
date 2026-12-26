@@ -10,7 +10,7 @@ export async function parallel(ctx) {
     const { kit, facts } = ctx;
     const target = await resolveAgentTarget(kit.harness);
     ctx.model = target.runtimeId + '/' + target.modelId + '/default';
-    ctx.projectId = (await kit.createChannel({ agentIds: [] })).id;
+    ctx.projectId = (await kit.createProject({ agentIds: [] })).id;
     using repo = repository();
     const tools = {
         ...repo.tools,

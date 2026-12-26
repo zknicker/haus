@@ -14,6 +14,13 @@ export function classify(error) {
         : { blocked: message };
 }
 
+function captainsNeeded(scenario) {
+    if (scenario === 'handoff') {
+        return 3;
+    }
+    return scenario.startsWith('relay') ? 2 : 1;
+}
+
 export async function observe(harness, slot) {
     const started = Date.now();
     const kit = createAgentTestKit(harness, { scenarioName: slot.scenario });
@@ -25,7 +32,7 @@ export async function observe(harness, slot) {
             trial.captain = ctx.parent.agentId;
             trial.model = ctx.model;
         } else {
-            const requests = Array.from({ length: slot.scenario === 'handoff' ? 3 : 1 }, () => ({
+            const requests = Array.from({ length: captainsNeeded(slot.scenario) }, () => ({
                 kind: slot.scenario.startsWith('initiative') ? 'shop' : 'worker',
             }));
             ctx.agents = await kit.provision(requests);

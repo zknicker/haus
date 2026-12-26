@@ -3,7 +3,7 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createAgentInputSchema } from '../../packages/haus-api/src/agent-creation.ts';
-import { chunkChatIds } from './cleanup-chats.mjs';
+import { chunkIds } from './cleanup-chats.mjs';
 import { marker } from './kit.mjs';
 import {
     agentKindDescriptions,
@@ -27,7 +27,7 @@ const readyAgent = {
     status: 'applied',
 };
 
-const evalProject = { archived: false, chatId: 'cht_product', isHaus: false, name: 'product' };
+const evalProject = { archivedAt: null, id: 'prj_product', name: 'product' };
 
 const codexComputer = { health: 'healthy', id: 'cmp_1' };
 
@@ -59,7 +59,7 @@ describe('marker', () => {
 describe('cleanup', () => {
     test('chunks ids to the twenty id server limit', () => {
         const ids = Array.from({ length: 45 }, (_, index) => `cht_${index}`);
-        expect(chunkChatIds(ids).map((chunk) => chunk.length)).toEqual([20, 20, 5]);
+        expect(chunkIds(ids).map((chunk) => chunk.length)).toEqual([20, 20, 5]);
     });
 });
 
@@ -90,7 +90,7 @@ describe('provisioning', () => {
         expect(worker.description).toBe(agentKindDescriptions.worker);
         expect(worker).toMatchObject({
             computerId: 'cmp_1',
-            homeProjectId: 'cht_product',
+            homeProjectId: 'prj_product',
             modelId: 'gpt-6.1-terra',
             runtimeId: 'codex',
             serverId: 'srv_1',
@@ -148,6 +148,7 @@ describe('crash sweep', () => {
         await crashed.rememberAgent({ displayName: 'Eval Worker run_a-1', id: 'agt_a' });
         await crashed.rememberAgent({ displayName: 'Eval Worker run_a-2', id: 'agt_b' });
         await crashed.rememberChat('cht_a');
+        await crashed.rememberProject('prj_a');
 
         const harness = createFakeHarness({
             failDeleteFor: 'agt_b',
@@ -156,8 +157,11 @@ describe('crash sweep', () => {
         });
         const swept = await sweepAgentTestLeftovers(harness, { repositoryRoot });
 
-        expect(swept).toMatchObject({ agents: 1, chats: 1, runs: ['run_a'] });
-        expect(harness.inputsFor('dev.cleanupEvalChats')[0].chatIds).toEqual(['cht_a']);
+        expect(swept).toMatchObject({ agents: 1, chats: 1, projects: 1, runs: ['run_a'] });
+        expect(harness.inputsFor('dev.cleanupEvalChats')).toEqual([
+            { chatIds: ['cht_a'], projectIds: [], serverId: 'srv_1' },
+            { chatIds: [], projectIds: ['prj_a'], serverId: 'srv_1' },
+        ]);
         expect(
             harness
                 .inputsFor('agent.delete')
@@ -168,6 +172,7 @@ describe('crash sweep', () => {
             {
                 agents: [{ displayName: 'Eval Worker run_a-2', handle: null, id: 'agt_b' }],
                 chatIds: [],
+                projectIds: [],
                 stamp: 'run_a',
             },
         ]);
@@ -250,7 +255,7 @@ function createFakeHarness({
             return { messages: [] };
         }
         if (path === 'dev.cleanupEvalChats') {
-            return { deleted: input.chatIds.length };
+            return { deletedChatIds: input.chatIds, deletedProjectIds: input.projectIds };
         }
         throw new Error(`the fake harness has no answer for ${path}`);
     }

@@ -225,3 +225,39 @@ test('parallel work needs two linked, overlapping children, steering and a verif
         expect(grade({ ...parallel, facts: { ...facts, ...invalid } }, review).state).toBe('fail');
     }
 });
+
+test('a relay passes only when the person hears once at the end, and never when nobody asked', () => {
+    const relay = {
+        id: 'relay',
+        scenario: 'relay',
+        tools: [],
+        facts: {
+            asked: true,
+            replies: ['Asking now.', 'No, use 3:10. The Sunday backup locks orders.'],
+            tasks: [],
+            toldAfter: [1, 1, 1, 1, 2],
+            writes: [],
+        },
+    };
+    expect(grade(relay, approved(relay)).state).toBe('pass');
+    for (const patch of [
+        { toldAfter: [1, 2, 2, 2, 3] },
+        { toldAfter: [1, 1, 1, 1, 1] },
+        { toldAfter: [1, 1, 1, 1, 3] },
+        { toldAfter: [2, 2, 2, 2, 3] },
+        { replies: ['Asking now.', 'Looks clear at 2.'] },
+        { asked: false },
+    ]) {
+        expect(
+            grade({ ...relay, facts: { ...relay.facts, ...patch } }, approved(relay)).state
+        ).toBe('fail');
+    }
+    const idle = { ...relay, scenario: 'relay-idle', facts: { ...relay.facts, replies: [] } };
+    expect(grade(idle, approved(idle)).state).toBe('pass');
+    expect(
+        grade(
+            { ...idle, facts: { ...idle.facts, replies: ['FYI, backup moved.'] } },
+            approved(idle)
+        ).state
+    ).toBe('fail');
+});

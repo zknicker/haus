@@ -15,18 +15,21 @@ export async function settleEvalCleanup(operation, timeoutMs = 60_000) {
     }
 }
 
-export function chunkChatIds(chatIds, size = chunkSize) {
+export function chunkIds(ids, size = chunkSize) {
     const chunks = [];
-    for (let index = 0; index < chatIds.length; index += size) {
-        chunks.push(chatIds.slice(index, index + size));
+    for (let index = 0; index < ids.length; index += size) {
+        chunks.push(ids.slice(index, index + size));
     }
     return chunks;
 }
 
-export async function cleanupEvalChats({ serverId, trpc }, chatIds) {
-    const exactChatIds = [...new Set([...chatIds].filter(Boolean))];
-    for (const chunk of chunkChatIds(exactChatIds)) {
-        await trpc('dev.cleanupEvalChats', { chatIds: chunk, serverId });
+export async function cleanupEvalChats({ serverId, trpc }, { chatIds, projectIds }) {
+    const owned = { chatIds: [...new Set(chatIds)], projectIds: [...new Set(projectIds)] };
+    for (const chunk of chunkIds(owned.chatIds)) {
+        await trpc('dev.cleanupEvalChats', { chatIds: chunk, projectIds: [], serverId });
     }
-    return exactChatIds;
+    for (const chunk of chunkIds(owned.projectIds)) {
+        await trpc('dev.cleanupEvalChats', { chatIds: [], projectIds: chunk, serverId });
+    }
+    return owned;
 }
