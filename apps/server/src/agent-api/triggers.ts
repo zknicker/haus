@@ -7,6 +7,7 @@ import type {
     TriggerStatus,
 } from '@haus/api';
 import type { FastifyRequest } from 'fastify';
+import { requireAgentPostsInLane } from '../chats/chat-lane.ts';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { previewGithubTrigger } from '../triggers/github-trigger-preview.ts';
@@ -72,6 +73,7 @@ export async function createAgentTrigger(
     services: TriggerAuthoringServices
 ) {
     const anchor = await resolveAgentMessage(db, runner, input.messageId);
+    await requireAgentPostsInLane(db, { ...runner, chatId: anchor.chat_id });
     if (input.kind === 'github') {
         const created = await createAgentGithubTrigger(
             { db, transport: services.githubTransport },
