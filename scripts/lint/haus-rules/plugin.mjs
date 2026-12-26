@@ -3,6 +3,7 @@ import { computerNoModelCalls } from './computer-no-model-calls.mjs';
 import { configEnvLoader } from './config-env-loader.mjs';
 import { herouiCompoundChildren } from './heroui-compound-children.mjs';
 import { herouiDialogForm } from './heroui-dialog-form.mjs';
+import { herouiItemKey } from './heroui-item-key.mjs';
 import { herouiOverlayState } from './heroui-overlay-state.mjs';
 import { herouiSpacingOverride } from './heroui-spacing-override.mjs';
 import { hugeiconsProOnly } from './hugeicons-pro-only.mjs';
@@ -25,6 +26,7 @@ export default {
         'config-env-loader': configEnvLoader,
         'heroui-compound-children': herouiCompoundChildren,
         'heroui-dialog-form': herouiDialogForm,
+        'heroui-item-key': herouiItemKey,
         'heroui-overlay-state': herouiOverlayState,
         'heroui-spacing-override': herouiSpacingOverride,
         'hugeicons-pro-only': hugeiconsProOnly,

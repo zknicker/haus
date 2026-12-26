@@ -28,6 +28,7 @@ export function ProjectBandMenu({ project, slug }: { project: Project; slug: str
                     <Dropdown.Menu>
                         <Dropdown.Item
                             id={archived ? 'restore' : 'archive'}
+                            key={archived ? 'restore' : 'archive'}
                             onAction={archived ? actions.restore : actions.archive}
                             textValue={archived ? 'Restore project' : 'Archive project'}
                         >

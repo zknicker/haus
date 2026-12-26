@@ -43,6 +43,7 @@ export function ChannelContextMenuItems({
             <Separator />
             <ContextMenu.Item
                 id={joined ? 'leave' : 'join'}
+                key={joined ? 'leave' : 'join'}
                 textValue={joined ? 'Leave channel' : 'Join channel'}
             >
                 <Icon aria-hidden="true" icon={joined ? Logout01Icon : UserAdd01Icon} size={16} />
@@ -50,6 +51,7 @@ export function ChannelContextMenuItems({
             </ContextMenu.Item>
             <ContextMenu.Item
                 id={archived ? 'restore' : 'archive'}
+                key={archived ? 'restore' : 'archive'}
                 textValue={archived ? 'Restore channel' : 'Archive channel'}
             >
                 <Icon

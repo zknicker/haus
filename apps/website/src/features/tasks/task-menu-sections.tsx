@@ -73,6 +73,7 @@ export function TaskMenuSections({
                 ) : null}
                 <Dropdown.Item
                     id={archived ? 'restore' : 'archive'}
+                    key={archived ? 'restore' : 'archive'}
                     isDisabled={task.chatId === null}
                     onAction={() => setArchived(task, !archived)}
                     textValue={archived ? 'Restore' : 'Archive'}

@@ -29,6 +29,7 @@ export default defineConfig({
         'haus/runner-boundary': 'error',
         'haus/heroui-compound-children': 'error',
         'haus/heroui-dialog-form': 'error',
+        'haus/heroui-item-key': 'error',
         'haus/heroui-overlay-state': 'error',
         'haus/hugeicons-pro-only': 'error',
         'haus/loading-mark-only': 'error',

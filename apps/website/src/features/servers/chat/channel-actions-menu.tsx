@@ -38,6 +38,7 @@ export function ChannelActionsMenu({ actions, chat }: { actions: ChannelActions;
                 <Header>Actions</Header>
                 <Dropdown.Item
                     id={joined ? 'leave' : 'join'}
+                    key={joined ? 'leave' : 'join'}
                     textValue={joined ? 'Leave channel' : 'Join channel'}
                 >
                     <Icon
@@ -49,6 +50,7 @@ export function ChannelActionsMenu({ actions, chat }: { actions: ChannelActions;
                 </Dropdown.Item>
                 <Dropdown.Item
                     id={chat.archivedAt ? 'restore' : 'archive'}
+                    key={chat.archivedAt ? 'restore' : 'archive'}
                     textValue={chat.archivedAt ? 'Restore channel' : 'Archive channel'}
                 >
                     <Icon
