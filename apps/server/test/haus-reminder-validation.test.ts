@@ -4,10 +4,11 @@ import { agentCreationFixture } from './agent-creation.fixture.ts';
 const fixture = agentCreationFixture();
 
 beforeAll(async () => {
-    await fixture.owner.trpc.agent.setHome.mutate({
-        agentId: fixture.coveAgentId,
-        projectId: fixture.channelId,
+    await fixture.owner.trpc.chat.addChannelMembers.mutate({
+        agentIds: [fixture.coveAgentId],
+        chatId: fixture.channelId,
         serverId: fixture.serverId,
+        userIds: [],
     });
 });
 
