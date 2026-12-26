@@ -147,4 +147,7 @@ ALTER TABLE "message_causes" ADD CONSTRAINT "message_causes_shape" CHECK (case "
                     and num_nonnulls("message_causes"."reminder_id", "message_causes"."reminder_fire_id")
                         = case when "message_causes"."kind" = 'reminder_fire' then 2 else 0 end
             end);--> statement-breakpoint
-CREATE INDEX "message_causes_asked_message_idx" ON "message_causes" USING btree ("server_id","asked_message_id") WHERE "message_causes"."asked_message_id" is not null;
+CREATE INDEX "message_causes_asked_message_idx" ON "message_causes" USING btree ("server_id","asked_message_id") WHERE "message_causes"."asked_message_id" is not null;--> statement-breakpoint
+-- An idle Issue pickup no longer names a channel. The Server reads stored ones strictly.
+UPDATE "agent_inbox" SET "content" = jsonb_set("content"::jsonb, '{pickup}', 'true')::text
+WHERE "source" = 'issue_assignment' AND "dedupe_key" LIKE 'forge-pickup:%';

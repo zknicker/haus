@@ -92,6 +92,13 @@ test('0193 splits each Project from its channel and keeps who was in it', async 
             { chat_id: 'cht_tech', member: 'agt_ada' },
             { chat_id: 'cht_tech', member: 'usr_ada' },
         ]);
+        expect(
+            await database`SELECT dedupe_key, content::jsonb AS content
+                FROM agent_inbox ORDER BY dedupe_key`
+        ).toEqual([
+            { content: { code: 'TECH-1', pickup: true }, dedupe_key: 'forge-pickup:iss_a:1' },
+            { content: { code: 'TECH-2' }, dedupe_key: 'issue-assign:iss_b:1' },
+        ]);
         expect(await database`SELECT id, project_id, chat_id FROM tasks`).toEqual([
             { chat_id: 'cht_task', id: 'tsk_a', project_id: 'cht_tech' },
         ]);
@@ -163,5 +170,11 @@ async function seedProjectChannels(database: SQL) {
                 ('agt_bob', 'srv_a', 'Bob', 'bob', 'UTC', 'captain', 'cht_old', null),
                 ('agt_gone', 'srv_a', 'Gone', 'gone', 'UTC', 'captain', 'cht_tech', now()),
                 ('agt_task', 'srv_a', 'Task', 'task-1', 'UTC', 'task', null, null)`;
+        await tx`INSERT INTO agent_inbox (id, server_id, agent_id, dedupe_key, source, content)
+            VALUES
+                ('inb_aaaaaaaaaaaaaaaa', 'srv_a', 'agt_ada', 'forge-pickup:iss_a:1', 'issue_assignment',
+                    '{"code":"TECH-1","pickup":{"channelId":"cht_tech","channelName":"Tech"}}'),
+                ('inb_bbbbbbbbbbbbbbbb', 'srv_a', 'agt_ada', 'issue-assign:iss_b:1', 'issue_assignment',
+                    '{"code":"TECH-2"}')`;
     });
 }
