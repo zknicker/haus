@@ -80,7 +80,7 @@ test('with a second human, Jev decides the one Agent at the gate and recipients 
         values (${userId}, 'cf_sole_second_human', 'Bea')`;
     await fixture.harness.sql`insert into server_memberships (id, server_id, user_id, role)
         values ('mem_sole_second_human', ${fixture.serverId}, ${userId}, 'member')`;
-    await fixture.harness.sql`insert into channel_participants (server_id, chat_id, user_id)
+    await fixture.harness.sql`insert into channel_members (server_id, chat_id, user_id)
         values (${fixture.serverId}, ${fixture.channelId}, ${userId})`;
 
     judge = async () => ({

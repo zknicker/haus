@@ -1,9 +1,14 @@
 import { expect, test } from 'bun:test';
 import { subscribeToAgentLifecycle } from '../src/agent-delivery/lifecycle.ts';
+import { createTestChannel } from './channel.fixture.ts';
 import { mintRunner, agentSend, suiteState } from './haus-agent-run.fixture.ts';
 
 export function registerChatMentionOptionsExposeCases() {
     test('chat mention options expose the DM Agent, active humans, visible channels, and skills', async () => {
+        const channel = await createTestChannel(suiteState.owner, {
+            name: 'mentionable',
+            serverId: suiteState.serverId,
+        });
         const result = await suiteState.owner.trpc.chat.mentionOptions.query({
             agentIds: [suiteState.agentId],
             chatId: suiteState.captainChatId,
@@ -22,17 +27,10 @@ export function registerChatMentionOptionsExposeCases() {
                 label: 'Ada',
             }),
             expect.objectContaining({
-                id: expect.stringMatching(/^chat:\/\/cht_/u),
-                insertText: '#all',
+                id: `chat://${channel.id}`,
+                insertText: '#mentionable',
                 kind: 'chat',
-                label: 'all',
-                sourceLabel: 'Channels',
-            }),
-            expect.objectContaining({
-                id: expect.stringMatching(/^chat:\/\/cht_/u),
-                insertText: '#captains',
-                kind: 'chat',
-                label: 'captains',
+                label: 'mentionable',
                 sourceLabel: 'Channels',
             }),
             expect.objectContaining({

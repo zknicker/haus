@@ -1,18 +1,17 @@
 import { expect, test } from 'bun:test';
 import { recordExactMessagesServed } from '../src/agent-delivery/cursors.ts';
+import { joinTestChannel } from './channel.fixture.ts';
 import { mintRunner, agentPost, suiteState } from './haus-agent-run.fixture.ts';
-import { homeAgentsInChannel } from './project-home.fixture.ts';
 import { captureAllTopics, publishedKinds } from './realtime-capture.ts';
 
 export function registerThePortedAgentDirectoryCases() {
     test('the ported Agent claim flow creates, claims, updates, and releases its own work', async () => {
         const realtime = captureAllTopics();
-        await homeAgentsInChannel(
-            suiteState.harness.sql,
-            suiteState.serverId,
-            'cht_targetchannel01',
-            [suiteState.agentId]
-        );
+        await joinTestChannel(suiteState.harness.sql, {
+            agentIds: [suiteState.agentId],
+            chatId: 'cht_targetchannel01',
+            serverId: suiteState.serverId,
+        });
         const minted = await mintRunner({
             chatId: suiteState.captainChatId,
             runId: 'run_claims_1',

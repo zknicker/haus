@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { joinTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { captureAllTopics, publishedSince } from './realtime-capture.ts';
@@ -24,10 +25,7 @@ beforeAll(async () => {
     chatId = server.channels[0].id;
     peer = await signIn('user_topics_peer');
     peerUserId = await joinAsMember(peer, 'user_topics_peer', serverId, 'topics-peer');
-    await harness.sql`
-        insert into channel_members (server_id, chat_id, user_id)
-        values (${serverId}, ${chatId}, ${peerUserId})
-    `;
+    await joinTestChannel(harness.sql, { chatId, serverId, userIds: [peerUserId] });
 });
 
 afterAll(async () => {

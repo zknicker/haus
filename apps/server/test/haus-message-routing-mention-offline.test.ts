@@ -1,13 +1,13 @@
 import { beforeAll, expect, test } from 'bun:test';
 import { agentCreationFixture } from './agent-creation.fixture.ts';
-import { createTestProject } from './project.fixture.ts';
+import { createTestChannel } from './channel.fixture.ts';
 
 const fixture = agentCreationFixture();
 let channelId: string;
 
 beforeAll(async () => {
     channelId = (
-        await createTestProject(fixture.owner, {
+        await createTestChannel(fixture.owner, {
             agentIds: [fixture.orbitAgentId, fixture.peerAgentId],
             name: 'offline-mentions',
             serverId: fixture.serverId,

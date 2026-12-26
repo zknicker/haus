@@ -2,8 +2,8 @@ import { beforeAll, expect, test } from 'bun:test';
 import type { MessageRouter, RoutingDecision, RoutingState } from '../src/message-routing/jev.ts';
 import type { MentionScopeDecision } from '../src/message-routing/mention-scope.ts';
 import { agentCreationFixture } from './agent-creation.fixture.ts';
+import { createTestChannel } from './channel.fixture.ts';
 import { createInlineReplyHelpers } from './haus-inline-replies-helpers.ts';
-import { createTestProject } from './project.fixture.ts';
 
 const followUp =
     'How are we looking compared to this time last year? Like, are we way underdoing it on the effectiveness of our Halloween ads, or is it kind of on target?';
@@ -66,7 +66,7 @@ beforeAll(async () => {
     beaconId = await fixture.createAgent('Beacon', 'beacon');
     juniperId = await fixture.createAgent('Juniper', 'juniper');
     channelId = (
-        await createTestProject(fixture.owner, {
+        await createTestChannel(fixture.owner, {
             agentIds: [beaconId, juniperId],
             name: 'joy-haus-ops',
             serverId: fixture.serverId,

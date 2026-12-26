@@ -1,7 +1,6 @@
 import { beforeAll, expect, test } from 'bun:test';
 import type { MessageRouter, RoutingDecision, RoutingState } from '../src/message-routing/jev.ts';
 import { agentCreationFixture } from './agent-creation.fixture.ts';
-import { ensureCaptainsProject } from './agent-home.fixture.ts';
 import { openCaptainChat } from './captain-chat.fixture.ts';
 import { createInlineReplyHelpers } from './haus-inline-replies-helpers.ts';
 
@@ -36,10 +35,11 @@ const narrow = async () =>
     }) satisfies RoutingDecision;
 
 beforeAll(async () => {
-    await fixture.owner.trpc.agent.setHome.mutate({
-        agentId: fixture.peerAgentId,
-        projectId: fixture.channelId,
+    await fixture.owner.trpc.chat.addChannelMembers.mutate({
+        agentIds: [fixture.peerAgentId],
+        chatId: fixture.channelId,
         serverId: fixture.serverId,
+        userIds: [],
     });
     await send('@orbit, fix the CSV importer.');
 });
@@ -256,12 +256,11 @@ test('a concurrent message does not wait for inference and invalidates the old s
     expect(rows[0].outcome).toBe('stale');
 });
 
-test('a home move during inference cannot be bypassed by the selected Agent', async () => {
-    const captains = await ensureCaptainsProject(fixture.owner, fixture.serverId);
+test('a removal during inference cannot be bypassed by the selected Agent', async () => {
     judge = async () => {
-        await fixture.owner.trpc.agent.setHome.mutate({
+        await fixture.owner.trpc.chat.removeChannelMember.mutate({
             agentId: fixture.orbitAgentId,
-            projectId: captains,
+            chatId: fixture.channelId,
             serverId: fixture.serverId,
         });
         return await narrow();

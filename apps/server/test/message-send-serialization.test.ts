@@ -5,8 +5,7 @@ import { createCaptainChat } from '../src/chats/captain-chat.ts';
 import { sendChatMessage } from '../src/chats/send-message.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
-import { agentsTable, channelParticipantsTable, usersTable } from '../src/postgres/schema.ts';
-import { testProject } from './agent-home.ts';
+import { agentsTable, channelMembersTable, usersTable } from '../src/postgres/schema.ts';
 import {
     type BackgroundClaim,
     FakeTransport,
@@ -29,7 +28,7 @@ afterAll(async () => {
 });
 
 test('a Channel send that mentions an Agent plans recipients without wedging its transaction', async () => {
-    const claim = await seedChannelParticipants();
+    const claim = await seedChannelMembers();
     const handle = await agentHandle(claim);
 
     const result = await sendChatMessage(
@@ -49,7 +48,7 @@ test('a Channel send that mentions an Agent plans recipients without wedging its
 });
 
 test('a send to a Captain lands in its Captain chat without wedging its transaction', async () => {
-    const claim = await seedChannelParticipants();
+    const claim = await seedChannelMembers();
     const captainChatId = await createCaptainChat(connection.db, {
         agentId: claim.agentId,
         ownerUserId: null,
@@ -76,19 +75,12 @@ test('a send to a Captain lands in its Captain chat without wedging its transact
     expect(result.wakes).toEqual([{ agentId: claim.agentId, serverId: claim.serverId }]);
 });
 
-async function seedChannelParticipants() {
+async function seedChannelMembers() {
     const claim = await seedBackgroundClaim(connection.db);
-    await connection.db
-        .update(agentsTable)
-        .set({
-            homeProjectId: await testProject(connection.db, claim.serverId, claim.chatId),
-        })
-        .where(eq(agentsTable.id, claim.agentId));
-    await connection.db.insert(channelParticipantsTable).values({
-        chatId: claim.chatId,
-        serverId: claim.serverId,
-        userId: claim.userId,
-    });
+    await connection.db.insert(channelMembersTable).values([
+        { chatId: claim.chatId, serverId: claim.serverId, userId: claim.userId },
+        { agentId: claim.agentId, chatId: claim.chatId, serverId: claim.serverId },
+    ]);
     return claim;
 }
 
