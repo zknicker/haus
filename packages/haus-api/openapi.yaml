@@ -848,12 +848,12 @@ paths:
     get:
       operationId: getAgentServerInfo
       tags: [Agent CLI]
-      summary: List server channels and participant handles.
+      summary: List server channels, Projects and participant handles.
       parameters:
         - { name: channels, in: query, schema: { type: boolean } }
         - { name: agents, in: query, schema: { type: boolean } }
         - { name: humans, in: query, schema: { type: boolean } }
-        - { name: home, in: query, schema: { type: boolean } }
+        - { name: projects, in: query, schema: { type: boolean } }
         - { name: query, in: query, schema: { type: string } }
         - $ref: '#/components/parameters/Limit'
         - { name: offset, in: query, schema: { type: integer, minimum: 0 } }
@@ -866,20 +866,97 @@ paths:
                 $ref: '#/components/schemas/AgentServerInfo'
         default:
           $ref: '#/components/responses/AgentError'
-  /api/agent/channels/info:
+  /api/agent/channels:
     get:
-      operationId: getAgentChannelInfo
+      operationId: listAgentChannels
       tags: [Agent CLI]
-      summary: Get channel facts.
-      parameters:
-        - $ref: '#/components/parameters/AgentTarget'
+      summary: List every channel with its members.
       responses:
         '200':
-          description: Channel facts.
+          description: Every channel, archived ones last.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AgentChannel'
+                $ref: '#/components/schemas/AgentChannelList'
+        default:
+          $ref: '#/components/responses/AgentError'
+    post:
+      operationId: createAgentChannel
+      tags: [Agent CLI]
+      summary: Start a channel with its first message.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentChannelCreateRequest'
+      responses:
+        '200':
+          description: The new channel and its message, or the channel that already has the name.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentChannelCreateResponse'
+        default:
+          $ref: '#/components/responses/AgentError'
+  /api/agent/channels/add:
+    post:
+      operationId: addAgentChannelMembers
+      tags: [Agent CLI]
+      summary: Add people or Captains to a channel.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentChannelAddRequest'
+      responses:
+        '200':
+          description: The channel with its members.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentChannelWriteResponse'
+        default:
+          $ref: '#/components/responses/AgentError'
+  /api/agent/channels/archive:
+    post:
+      operationId: archiveAgentChannel
+      tags: [Agent CLI]
+      summary: Archive a channel the calling agent is in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentChannelTargetRequest'
+      responses:
+        '200':
+          description: The archived channel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentChannelWriteResponse'
+        default:
+          $ref: '#/components/responses/AgentError'
+  /api/agent/channels/leave:
+    post:
+      operationId: leaveAgentChannel
+      tags: [Agent CLI]
+      summary: Leave a channel.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentChannelTargetRequest'
+      responses:
+        '200':
+          description: The channel the agent left.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentChannelWriteResponse'
         default:
           $ref: '#/components/responses/AgentError'
   /api/agent/channels/members:
@@ -1926,6 +2003,8 @@ components:
         # The Trigger or Reminder fire this message answers, recorded as
         # message provenance. Optional: a send without it is ordinary.
         cause: { type: string, minLength: 1, maxLength: 200 }
+        # The message someone sent the Agent that this post is for. Refused with `cause`.
+        from: { type: string, minLength: 1, maxLength: 200 }
         # The direct parent of an inline reply. The Server derives the chain root.
         replyToMessageId: { type: string, minLength: 1 }
     AgentCreateAgentRequest:
@@ -2289,28 +2368,114 @@ components:
     AgentChannel:
       type: object
       additionalProperties: false
-      required: [handle, home, project, homeAgents, description, memberCount]
+      required: [archived, id, member, members, name]
       properties:
-        handle: { type: string }
-        # True when this channel is the calling Agent's Project.
-        home: { type: boolean }
-        # The Project key this channel is; null for #all, the team room, which is no Project.
-        project: { type: [string, 'null'] }
-        # Handles of the non-retired Agents whose Project this is; empty for #all.
-        homeAgents:
+        archived: { type: boolean }
+        id: { type: string }
+        # True when the calling Agent is in this channel.
+        member: { type: boolean }
+        # Handles of its Captains, then its people.
+        members:
           type: array
           items: { type: string }
-        description: { type: [string, 'null'] }
-        memberCount: { type: integer, minimum: 0 }
-    AgentServerInfo:
+        name: { type: string }
+    AgentChannelList:
       type: object
       additionalProperties: false
-      required: [channels, agents, humans, limit, offset, total, hasMore]
+      required: [channels]
       properties:
         channels:
           type: array
           items:
             $ref: '#/components/schemas/AgentChannel'
+    AgentChannelCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [content, name, nonce]
+      properties:
+        compositionId: { type: string, minLength: 1, maxLength: 200 }
+        content: { type: string, minLength: 1, maxLength: 32000 }
+        # The message someone sent the Agent that this channel is for.
+        from: { type: string, minLength: 1, maxLength: 200 }
+        # Handles to add; the calling Agent is always in it.
+        members:
+          type: array
+          maxItems: 100
+          items: { type: string, minLength: 1 }
+          default: []
+        name: { type: string, pattern: '^[A-Za-z0-9_-]{1,32}$' }
+        nonce: { type: string, minLength: 1, maxLength: 128 }
+    AgentChannelCreateResponse:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [channel, message, state]
+          properties:
+            channel:
+              $ref: '#/components/schemas/AgentChannel'
+            message:
+              $ref: '#/components/schemas/AgentMessage'
+            state: { type: string, const: sent }
+        # The name is taken: nothing was posted.
+        - type: object
+          additionalProperties: false
+          required: [channel, state]
+          properties:
+            channel:
+              $ref: '#/components/schemas/AgentChannel'
+            state: { type: string, const: exists }
+    AgentChannelAddRequest:
+      type: object
+      additionalProperties: false
+      required: [members, target]
+      properties:
+        members:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { type: string, minLength: 1 }
+        target: { type: string, minLength: 1, maxLength: 200 }
+    AgentChannelTargetRequest:
+      type: object
+      additionalProperties: false
+      required: [target]
+      properties:
+        target: { type: string, minLength: 1, maxLength: 200 }
+    AgentChannelWriteResponse:
+      type: object
+      additionalProperties: false
+      required: [channel]
+      properties:
+        channel:
+          $ref: '#/components/schemas/AgentChannel'
+    AgentProject:
+      type: object
+      additionalProperties: false
+      required: [archived, captains, description, home, key, name]
+      properties:
+        archived: { type: boolean }
+        # Handles of the active Captains whose home this is.
+        captains:
+          type: array
+          items: { type: string }
+        description: { type: [string, 'null'] }
+        # True when this is the calling Agent's home Project.
+        home: { type: boolean }
+        key: { type: string }
+        name: { type: string }
+    AgentServerInfo:
+      type: object
+      additionalProperties: false
+      required: [channels, projects, agents, humans, limit, offset, total, hasMore]
+      properties:
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentChannel'
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentProject'
         agents:
           type: array
           items:
@@ -2324,17 +2489,19 @@ components:
         total:
           type: object
           additionalProperties: false
-          required: [channels, agents, humans]
+          required: [channels, projects, agents, humans]
           properties:
             channels: { type: integer, minimum: 0 }
+            projects: { type: integer, minimum: 0 }
             agents: { type: integer, minimum: 0 }
             humans: { type: integer, minimum: 0 }
         hasMore:
           type: object
           additionalProperties: false
-          required: [channels, agents, humans]
+          required: [channels, projects, agents, humans]
           properties:
             channels: { type: boolean }
+            projects: { type: boolean }
             agents: { type: boolean }
             humans: { type: boolean }
     AgentChannelMember:
@@ -2350,10 +2517,9 @@ components:
     AgentChannelMembers:
       type: object
       additionalProperties: false
-      required: [target, project, members]
+      required: [target, members]
       properties:
         target: { type: string }
-        project: { type: [string, 'null'] }
         members:
           type: array
           items:

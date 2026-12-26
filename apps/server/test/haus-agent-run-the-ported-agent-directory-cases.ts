@@ -1,54 +1,10 @@
 import { expect, test } from 'bun:test';
 import { recordExactMessagesServed } from '../src/agent-delivery/cursors.ts';
-import { mintRunner, agentGet, agentPost, suiteState } from './haus-agent-run.fixture.ts';
+import { mintRunner, agentPost, suiteState } from './haus-agent-run.fixture.ts';
 import { homeAgentsInChannel } from './project-home.fixture.ts';
-import { createTestProject } from './project.fixture.ts';
 import { captureAllTopics, publishedKinds } from './realtime-capture.ts';
 
 export function registerThePortedAgentDirectoryCases() {
-    test('the ported Agent directory reports each channel as a Project with its home Agents', async () => {
-        await createTestProject(suiteState.owner, {
-            agentIds: [],
-            key: 'RES',
-            name: 'research',
-            serverId: suiteState.serverId,
-        });
-        const minted = await mintRunner({
-            chatId: suiteState.captainChatId,
-            runId: 'run_directory_1',
-        });
-
-        const info = await agentGet(minted.runnerToken, '/api/agent/channels/info', {
-            target: '#research',
-        });
-        expect(info.body).toMatchObject({
-            handle: 'research',
-            home: false,
-            homeAgents: [],
-            project: 'RES',
-        });
-
-        const directory = await agentGet(minted.runnerToken, '/api/agent/server', {
-            channels: 'true',
-            home: 'true',
-        });
-        expect(directory.body.channels).toEqual([
-            expect.objectContaining({ home: true, homeAgents: expect.arrayContaining(['sage']) }),
-        ]);
-        const home = await agentGet(minted.runnerToken, '/api/agent/channels/members', {
-            target: `#${String(directory.body.channels?.[0]?.handle)}`,
-        });
-        expect(home.body.members).toEqual(
-            expect.arrayContaining([expect.objectContaining({ handle: 'sage', role: 'agent' })])
-        );
-        const research = await agentGet(minted.runnerToken, '/api/agent/channels/members', {
-            target: '#research',
-        });
-        expect(research.body.members).not.toEqual(
-            expect.arrayContaining([expect.objectContaining({ handle: 'sage' })])
-        );
-    });
-
     test('the ported Agent claim flow creates, claims, updates, and releases its own work', async () => {
         const realtime = captureAllTopics();
         await homeAgentsInChannel(

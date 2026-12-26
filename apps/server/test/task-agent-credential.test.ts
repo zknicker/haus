@@ -45,7 +45,8 @@ test('the scope names the routes that change things outside a Task', () => {
             '/api/agent/agents/update',
             '/api/agent/artifacts/move',
             '/api/agent/actions/delete-artifact',
-            '/api/agent/channels/join',
+            '/api/agent/channels',
+            '/api/agent/channels/add',
             '/api/agent/drive/push/put',
             '/api/agent/profile/update',
         ].every(isOutsideTaskScope)

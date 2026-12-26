@@ -5,13 +5,6 @@ import { createTestProject } from './project.fixture.ts';
 
 const fixture = agentCreationFixture();
 
-async function agentGet(path: string, runner: { token: string }) {
-    const response = await fetch(new URL(path, fixture.harness.url), {
-        headers: { authorization: `Bearer ${runner.token}` },
-    });
-    return { body: (await response.json()) as Record<string, unknown>, status: response.status };
-}
-
 async function allChannel() {
     const chats = await fixture.owner.trpc.chat.list.query({ serverId: fixture.serverId });
     const all = chats.find((chat) => chat.isAll);
@@ -60,25 +53,4 @@ test('humans set, trim, clear, and keep a channel description', async () => {
         serverId: fixture.serverId,
     });
     expect(allEdited.chat.description).toBe(allChannelDescription);
-});
-
-test('Agents read channel descriptions with bare handles from server and channel info', async () => {
-    const runner = await fixture.mintRunner('run_channel_description');
-
-    const server = await agentGet('/api/agent/server?channels=true', runner);
-    expect(server.status).toBe(200);
-    const channels = server.body.channels as { description: string | null; handle: string }[];
-    expect(channels).toContainEqual(
-        expect.objectContaining({ description: allChannelDescription, handle: 'all' })
-    );
-    expect(channels).toContainEqual(
-        expect.objectContaining({ description: null, handle: 'product' })
-    );
-
-    const info = await agentGet(
-        `/api/agent/channels/info?target=${encodeURIComponent('#all')}`,
-        runner
-    );
-    expect(info.status).toBe(200);
-    expect(info.body).toMatchObject({ description: allChannelDescription, handle: 'all' });
 });
