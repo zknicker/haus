@@ -15,7 +15,7 @@ import { useProjectCreate } from '../../hooks/projects/use-project-create.ts';
 import { useProjectKeyLedger } from '../../hooks/projects/use-project-key-ledger.ts';
 import { useProjects } from '../../hooks/projects/use-projects.ts';
 import { SettingsRowError } from '../settings/layout/settings-text.tsx';
-import { projectNameIssue } from './channel-handle.ts';
+import { dashSpaces, projectNameIssue } from './channel-handle.ts';
 import type { ProjectAppearance } from './project-appearance-fields.tsx';
 import { ProjectAppearancePicker } from './project-appearance-picker.tsx';
 import { normalizeProjectKey, projectKeyIssue } from './project-key.ts';
@@ -127,7 +127,7 @@ function ProjectCreateForm({
                         <TextField
                             fullWidth
                             isInvalid={Boolean(nameIssue)}
-                            onChange={setName}
+                            onChange={(value) => setName(dashSpaces(value))}
                             value={name}
                             variant="secondary"
                         >

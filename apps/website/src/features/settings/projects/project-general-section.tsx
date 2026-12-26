@@ -3,7 +3,7 @@ import { ItemCard, ItemCardGroup } from '@heroui-pro/react';
 import { Input, Separator, TextField } from '@heroui/react';
 import { useProjectUpdate } from '../../../hooks/projects/use-project-update.ts';
 import { useSavedField } from '../../../hooks/use-saved-field.ts';
-import { projectNameIssue } from '../../chats/channel-handle.ts';
+import { dashSpaces, projectNameIssue } from '../../chats/channel-handle.ts';
 import { normalizeProjectKey, projectKeyIssue } from '../../chats/project-key.ts';
 import { SettingsFact, SettingsRowError } from '../layout/settings-text.tsx';
 import { ProjectMachineRow } from './project-machine-row.tsx';
@@ -50,6 +50,7 @@ function ProjectNameRow({ isDisabled, project }: { isDisabled: boolean; project:
                     aria-label="Project name"
                     className="settings-control--wide"
                     isDisabled={isDisabled}
+                    onChange={(value) => name.field.onChange(dashSpaces(value))}
                 >
                     <Input {...name.input} placeholder="planning" />
                 </TextField>
